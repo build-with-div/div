@@ -351,3 +351,26 @@ fn calc_sizes_match_chromium() {
         &unexpected[..unexpected.len().min(40)],
     );
 }
+
+#[test]
+fn calc_sizes_follow_the_font_and_the_viewport() {
+    let document = Document::new(800, 600).unwrap();
+    let body = document.body();
+    set(&body, "margin", "0px");
+    let element = Element::create(&document, "div").unwrap();
+    set(&element, "font-size", "16px");
+    set(&element, "width", "calc(50vw + 1em)");
+    set(&element, "height", "calc(10vh + 2em)");
+    body.append_child(&element).unwrap();
+    let size = || {
+        let rect = element.bounding_rect().unwrap().unwrap();
+        (rect.width, rect.height)
+    };
+    assert_eq!(size(), (416.0, 92.0));
+    set(&element, "font-size", "20px");
+    assert_eq!(size(), (420.0, 100.0));
+    document
+        .set_viewport(ViewportMetrics::from_logical_size(1000.0, 400.0, 1.0).unwrap())
+        .unwrap();
+    assert_eq!(size(), (520.0, 80.0));
+}

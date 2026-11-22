@@ -397,4 +397,23 @@ mod tests {
         assert_ne!(Length::px(10.0), Length::percent(10.0));
         assert_ne!(Length::auto(), Length::none());
     }
+
+    #[test]
+    fn calc_value_keeps_its_range() {
+        let any = Length::calc_percent_px(10.0, -50.0);
+        assert_eq!(any.calc_value(100.0), -40.0);
+        let non_negative = any.with_non_negative_calc();
+        assert_eq!(non_negative.calc_value(100.0), 0.0);
+        assert_eq!(non_negative.calc_value(1000.0), 50.0);
+        assert_ne!(any, non_negative);
+    }
+
+    #[test]
+    fn only_calc_takes_a_value_range() {
+        assert_eq!(Length::px(-5.0).with_non_negative_calc(), Length::px(-5.0));
+        assert_eq!(
+            Length::percent(5.0).with_non_negative_calc(),
+            Length::percent(5.0)
+        );
+    }
 }
