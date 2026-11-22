@@ -81,6 +81,16 @@ CONTEXTS = {
         "parent": {**SIZED, "display": "table"},
         "target": {"display": "table-cell"},
     },
+    # A ratio moves a minimum or maximum to the other axis.
+    "aspect-block": {"parent": {"width": "300px"}, "target": {"aspect-ratio": "2 / 1"}},
+    "aspect-flex": {
+        "parent": {"width": "300px", "display": "flex"},
+        "target": {"aspect-ratio": "2 / 1"},
+    },
+    "aspect-flex-column": {
+        "parent": {"width": "300px", "display": "flex", "flex-direction": "column"},
+        "target": {"aspect-ratio": "2 / 1"},
+    },
 }
 
 VALID = [
@@ -89,6 +99,7 @@ VALID = [
     "100px",
     "2em",
     "0px",
+    "3.3px",
     # One unit.
     "calc(100px)",
     "calc(50%)",

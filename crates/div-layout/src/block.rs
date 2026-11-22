@@ -8292,11 +8292,9 @@ pub(crate) fn resolve_inline_size(
 
                 let transferred_min =
                     if !style.min_height.is_auto() && !style.min_height.is_content_or_intrinsic() {
-                        let min_h_raw = resolve_length(
+                        let min_h_raw = crate::length_resolver::resolve_min_size(
                             &style.min_height,
                             space.percentage_resolution_block_size,
-                            LayoutUnit::zero(),
-                            LayoutUnit::zero(),
                         );
                         if min_h_raw > LayoutUnit::zero() {
                             let transferred = if ar_uses_border_box {
@@ -8404,8 +8402,8 @@ pub(crate) fn resolve_block_size(
     // A percentage against an indefinite containing-block height computes
     // to auto for an ordinary block. Its preferred ratio must then transfer
     // the definite inline size just as an authored auto height would.
-    let percentage_resolved_to_auto =
-        style.height.is_percent() && space.percentage_resolution_block_size.is_indefinite();
+    let percentage_resolved_to_auto = (style.height.is_percent() || style.height.is_calculated())
+        && space.percentage_resolution_block_size.is_indefinite();
     let resolved = if style.height.is_auto() || percentage_resolved_to_auto {
         if is_viewport {
             space.available_block_size

@@ -3,7 +3,7 @@
 //!
 //! `tools/qualification/capture_calc_sizing_oracle.py` recorded, in the pinned
 //! Windows Chrome-for-Testing at device scale 1, how Chromium reads each value
-//! on each sizing property in thirteen layout contexts, and the used size of the
+//! on each sizing property in sixteen layout contexts, and the used size of the
 //! target and of its parent. This test builds the same boxes from the same
 //! declarations, through Div's literal parser, and requires the same
 //! acceptance and the same four sizes, exactly, except for the gaps named
@@ -13,7 +13,7 @@
 //! was measured with Windows' Arial, so those values are compared on Windows.
 
 use div::prelude::*;
-use div::typed_style::parse_literal;
+use div::typed_style::{parse_literal, AspectRatio, RendererStyleValue, StyleValue};
 use serde_json::Value;
 
 const ORACLE: &str =
@@ -215,9 +215,402 @@ const GAPS: &[(&str, &str, &str, &str)] = &[
         "calc(1px / 0)",
         "height 33554428 (Chromium 200); parent height 33554428 (Chromium 200)",
     ),
+    // A percentage height on a flex item with an aspect ratio in a row of
+    // indefinite height: Chromium's item is 17 by 8.5, Div's 26 by 13. Plain
+    // `50%` differs the same way (div-layout, flex).
+    (
+        "aspect-flex",
+        "height",
+        "50%",
+        "width 26 (Chromium 17); height 13 (Chromium 8.5); parent height 13 (Chromium 8.5)",
+    ),
+    (
+        "aspect-flex",
+        "height",
+        "calc(50%)",
+        "width 26 (Chromium 17); height 13 (Chromium 8.5); parent height 13 (Chromium 8.5)",
+    ),
+    (
+        "aspect-flex",
+        "height",
+        "calc(100% / 3)",
+        "width 26 (Chromium 17); height 13 (Chromium 8.5); parent height 13 (Chromium 8.5)",
+    ),
+    (
+        "aspect-flex",
+        "height",
+        "calc(100% - 6px - 2em)",
+        "width 26 (Chromium 17); height 13 (Chromium 8.5); parent height 13 (Chromium 8.5)",
+    ),
+    (
+        "aspect-flex",
+        "height",
+        "calc(50% + 10px)",
+        "width 26 (Chromium 17); height 13 (Chromium 8.5); parent height 13 (Chromium 8.5)",
+    ),
+    (
+        "aspect-flex",
+        "height",
+        "calc(50% - 10px)",
+        "width 26 (Chromium 17); height 13 (Chromium 8.5); parent height 13 (Chromium 8.5)",
+    ),
+    (
+        "aspect-flex",
+        "height",
+        "calc(10px + 50%)",
+        "width 26 (Chromium 17); height 13 (Chromium 8.5); parent height 13 (Chromium 8.5)",
+    ),
+    (
+        "aspect-flex",
+        "height",
+        "calc(33.3333% + 0.5px)",
+        "width 26 (Chromium 17); height 13 (Chromium 8.5); parent height 13 (Chromium 8.5)",
+    ),
+    (
+        "aspect-flex",
+        "height",
+        "calc(100% / 3 + 1px)",
+        "width 26 (Chromium 17); height 13 (Chromium 8.5); parent height 13 (Chromium 8.5)",
+    ),
+    (
+        "aspect-flex",
+        "height",
+        "calc((100% - 10px) / 3)",
+        "width 26 (Chromium 17); height 13 (Chromium 8.5); parent height 13 (Chromium 8.5)",
+    ),
+    (
+        "aspect-flex",
+        "height",
+        "calc(2 * (25% + 3px))",
+        "width 26 (Chromium 17); height 13 (Chromium 8.5); parent height 13 (Chromium 8.5)",
+    ),
+    (
+        "aspect-flex",
+        "height",
+        "calc(12.5px + 12.5%)",
+        "width 26 (Chromium 17); height 13 (Chromium 8.5); parent height 13 (Chromium 8.5)",
+    ),
+    (
+        "aspect-flex",
+        "height",
+        "calc(0% + 40px)",
+        "width 26 (Chromium 17); height 13 (Chromium 8.5); parent height 13 (Chromium 8.5)",
+    ),
+    (
+        "aspect-flex",
+        "height",
+        "calc(40px + 0%)",
+        "width 26 (Chromium 17); height 13 (Chromium 8.5); parent height 13 (Chromium 8.5)",
+    ),
+    (
+        "aspect-flex",
+        "height",
+        "calc(0px + 25%)",
+        "width 26 (Chromium 17); height 13 (Chromium 8.5); parent height 13 (Chromium 8.5)",
+    ),
+    (
+        "aspect-flex",
+        "height",
+        "calc(10% + 1em)",
+        "width 26 (Chromium 17); height 13 (Chromium 8.5); parent height 13 (Chromium 8.5)",
+    ),
+    (
+        "aspect-flex",
+        "height",
+        "calc(-10%)",
+        "width 26 (Chromium 17); height 13 (Chromium 8.5); parent height 13 (Chromium 8.5)",
+    ),
+    (
+        "aspect-flex",
+        "height",
+        "calc(10% - 500px)",
+        "width 26 (Chromium 17); height 13 (Chromium 8.5); parent height 13 (Chromium 8.5)",
+    ),
+    (
+        "aspect-flex",
+        "height",
+        "calc(100% - 1000px)",
+        "width 26 (Chromium 17); height 13 (Chromium 8.5); parent height 13 (Chromium 8.5)",
+    ),
+    (
+        "aspect-flex",
+        "height",
+        "-webkit-calc(50% - 1px)",
+        "width 26 (Chromium 17); height 13 (Chromium 8.5); parent height 13 (Chromium 8.5)",
+    ),
+    (
+        "aspect-flex",
+        "height",
+        "CALC(50% + 1px)",
+        "width 26 (Chromium 17); height 13 (Chromium 8.5); parent height 13 (Chromium 8.5)",
+    ),
+    // A small width, minimum or maximum on a flex item with an aspect ratio
+    // in a row: Chromium keeps the content's 17 by 13 where Div follows the
+    // ratio. Plain `3.3px` or `0px` differs the same way (div-layout, flex).
+    (
+        "aspect-flex",
+        "width",
+        "3.3px",
+        "height 1.640625 (Chromium 13); parent height 1.640625 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "width",
+        "calc(1px / 3)",
+        "height 0.15625 (Chromium 13); parent height 0.15625 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "width",
+        "calc(1px * 3.3)",
+        "height 1.640625 (Chromium 13); parent height 1.640625 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "width",
+        "calc(1in / 7)",
+        "height 6.84375 (Chromium 13); parent height 6.84375 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "width",
+        "calc(1em + 2px)",
+        "height 9 (Chromium 13); parent height 9 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "min-width",
+        "0px",
+        "height 10 (Chromium 13); parent height 10 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "min-width",
+        "3.3px",
+        "height 10 (Chromium 13); parent height 10 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "min-width",
+        "calc(1px / 3)",
+        "height 10 (Chromium 13); parent height 10 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "min-width",
+        "calc(1px * 3.3)",
+        "height 10 (Chromium 13); parent height 10 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "min-width",
+        "calc(1in / 7)",
+        "height 10 (Chromium 13); parent height 10 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "min-width",
+        "calc(1em + 2px)",
+        "height 10 (Chromium 13); parent height 10 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "min-width",
+        "calc(-10px)",
+        "height 10 (Chromium 13); parent height 10 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "min-width",
+        "calc(-10%)",
+        "height 10 (Chromium 13); parent height 10 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "min-width",
+        "calc(10% - 500px)",
+        "height 10 (Chromium 13); parent height 10 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "min-width",
+        "calc(100% - 1000px)",
+        "height 10 (Chromium 13); parent height 10 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "min-width",
+        "calc(1px * -infinity)",
+        "height 10 (Chromium 13); parent height 10 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "min-width",
+        "calc(1px * NaN)",
+        "height 10 (Chromium 13); parent height 10 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "max-width",
+        "3.3px",
+        "height 1.640625 (Chromium 13); parent height 1.640625 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "max-width",
+        "calc(1px / 3)",
+        "height 0.15625 (Chromium 13); parent height 0.15625 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "max-width",
+        "calc(1px * 3.3)",
+        "height 1.640625 (Chromium 13); parent height 1.640625 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "max-width",
+        "calc(1in / 7)",
+        "height 6.84375 (Chromium 13); parent height 6.84375 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "max-width",
+        "calc(1em + 2px)",
+        "height 9 (Chromium 13); parent height 9 (Chromium 13)",
+    ),
+    ("aspect-flex", "max-height", "0px", "width 0 (Chromium 17)"),
+    (
+        "aspect-flex",
+        "max-height",
+        "3.3px",
+        "width 6.59375 (Chromium 17)",
+    ),
+    (
+        "aspect-flex",
+        "max-height",
+        "calc(1px / 3)",
+        "width 0.65625 (Chromium 17)",
+    ),
+    (
+        "aspect-flex",
+        "max-height",
+        "calc(1px * 3.3)",
+        "width 6.59375 (Chromium 17)",
+    ),
+    (
+        "aspect-flex",
+        "max-height",
+        "calc(-10px)",
+        "width 0 (Chromium 17)",
+    ),
+    (
+        "aspect-flex",
+        "max-height",
+        "calc(1px * -infinity)",
+        "width 0 (Chromium 17)",
+    ),
+    (
+        "aspect-flex",
+        "max-height",
+        "calc(1px * NaN)",
+        "width 0 (Chromium 17)",
+    ),
+    // A small `max-width` on a flex item with an aspect ratio in a column:
+    // Chromium's column takes the height from the ratio, Div's keeps the
+    // content's 13px. Plain `3.3px` or `0px` differs the same way
+    // (div-layout, flex).
+    (
+        "aspect-flex-column",
+        "max-width",
+        "0px",
+        "parent height 13 (Chromium 0)",
+    ),
+    (
+        "aspect-flex-column",
+        "max-width",
+        "3.3px",
+        "parent height 13 (Chromium 1.640625)",
+    ),
+    (
+        "aspect-flex-column",
+        "max-width",
+        "calc(1px / 3)",
+        "parent height 13 (Chromium 0.15625)",
+    ),
+    (
+        "aspect-flex-column",
+        "max-width",
+        "calc(1px * 3.3)",
+        "parent height 13 (Chromium 1.640625)",
+    ),
+    (
+        "aspect-flex-column",
+        "max-width",
+        "calc(1in / 7)",
+        "parent height 13 (Chromium 6.84375)",
+    ),
+    (
+        "aspect-flex-column",
+        "max-width",
+        "calc(1em + 2px)",
+        "parent height 13 (Chromium 9)",
+    ),
+    (
+        "aspect-flex-column",
+        "max-width",
+        "calc(-10px)",
+        "parent height 13 (Chromium 0)",
+    ),
+    (
+        "aspect-flex-column",
+        "max-width",
+        "calc(-10%)",
+        "parent height 13 (Chromium 0)",
+    ),
+    (
+        "aspect-flex-column",
+        "max-width",
+        "calc(10% - 500px)",
+        "parent height 13 (Chromium 0)",
+    ),
+    (
+        "aspect-flex-column",
+        "max-width",
+        "calc(100% - 1000px)",
+        "parent height 13 (Chromium 0)",
+    ),
+    (
+        "aspect-flex-column",
+        "max-width",
+        "calc(1px * -infinity)",
+        "parent height 13 (Chromium 0)",
+    ),
+    (
+        "aspect-flex-column",
+        "max-width",
+        "calc(1px * NaN)",
+        "parent height 13 (Chromium 0)",
+    ),
 ];
 
 fn set(element: &Element, name: &str, literal: &str) {
+    // Div's parser has no `aspect-ratio` literal, so the contexts' one ratio
+    // is set as its typed value.
+    if name == "aspect-ratio" {
+        assert_eq!(literal, "2 / 1");
+        let ratio = AspectRatio {
+            ratio: (2.0, 1.0),
+            auto_flag: false,
+        };
+        element
+            .set_property(
+                StyleProperty::AspectRatio,
+                StyleValue::Renderer(RendererStyleValue::AspectRatio(Some(ratio))),
+            )
+            .unwrap();
+        return;
+    }
     let property = StyleProperty::from_css_name(name).unwrap();
     element
         .set_property(property, parse_literal(property, literal).unwrap())

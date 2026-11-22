@@ -2188,7 +2188,7 @@ fn resolve_content_based_size(
                     (&child_style.min_width, &child_style.max_width)
                 };
                 if !max_cross.is_none() && !max_cross.is_auto() {
-                    if !max_cross.is_percent() || !cross_pct.is_indefinite() {
+                    if !crate::length_resolver::max_size_is_indefinite(max_cross, cross_pct) {
                         let max_v = resolve_length(
                             max_cross,
                             cross_pct,
@@ -2202,12 +2202,7 @@ fn resolve_content_based_size(
                 }
                 if !min_cross.is_auto() && !min_cross.is_none() && *min_cross != Length::zero() {
                     if !min_cross.is_percent() || !cross_pct.is_indefinite() {
-                        let min_v = resolve_length(
-                            min_cross,
-                            cross_pct,
-                            LayoutUnit::zero(),
-                            LayoutUnit::zero(),
-                        );
+                        let min_v = crate::length_resolver::resolve_min_size(min_cross, cross_pct);
                         if cross_val < min_v {
                             cross_val = min_v;
                         }
@@ -2265,12 +2260,8 @@ fn resolve_content_based_size(
                 };
                 if !min_cross.is_auto() && !min_cross.is_none() && *min_cross != Length::zero() {
                     if !min_cross.is_percent() || !cross_pct.is_indefinite() {
-                        let cross_val = resolve_length(
-                            min_cross,
-                            cross_pct,
-                            LayoutUnit::zero(),
-                            LayoutUnit::zero(),
-                        );
+                        let cross_val =
+                            crate::length_resolver::resolve_min_size(min_cross, cross_pct);
                         let b = resolve_border(child_style);
                         let p = resolve_padding(child_style, LayoutUnit::zero());
                         let cross_bp = if is_main_axis_horizontal {
@@ -2306,7 +2297,7 @@ fn resolve_content_based_size(
                 };
                 if !max_cross.is_none()
                     && !max_cross.is_auto()
-                    && (!max_cross.is_percent() || !cross_pct.is_indefinite())
+                    && !crate::length_resolver::max_size_is_indefinite(max_cross, cross_pct)
                 {
                     let natural_cross = doc.node(child_id).replaced.and_then(|replaced| {
                         let explicit = if is_main_axis_horizontal {
@@ -2921,8 +2912,7 @@ fn compute_transferred_size_suggestion(
             {
                 return None;
             }
-            let resolved =
-                resolve_length(cross_min, cross_pct, LayoutUnit::zero(), LayoutUnit::zero());
+            let resolved = crate::length_resolver::resolve_min_size(cross_min, cross_pct);
             if is_border_box {
                 resolved
             } else {
@@ -2961,14 +2951,11 @@ fn compute_transferred_size_suggestion(
     };
     let cross_min = if !cross_min_prop.is_auto()
         && !cross_min_prop.is_none()
-        && (!cross_pct.is_indefinite() || cross_min_prop.is_fixed())
+        && (!cross_pct.is_indefinite()
+            || cross_min_prop.is_fixed()
+            || cross_min_prop.is_calculated())
     {
-        let r = resolve_length(
-            cross_min_prop,
-            cross_pct,
-            LayoutUnit::zero(),
-            LayoutUnit::zero(),
-        );
+        let r = crate::length_resolver::resolve_min_size(cross_min_prop, cross_pct);
         let cross_min_bb = if is_border_box { r } else { r + cross_bp };
         if ar_uses_border_box {
             let main_min_bb = if is_main_axis_horizontal {
@@ -3226,13 +3213,12 @@ fn resolve_main_axis_min_max(
                                     && !child_style.min_height.is_none()
                                 {
                                     if child_style.min_height.is_fixed()
+                                        || child_style.min_height.is_calculated()
                                         || !pct_block.is_indefinite()
                                     {
-                                        let min_v = resolve_length(
+                                        let min_v = crate::length_resolver::resolve_min_size(
                                             &child_style.min_height,
                                             pct_block,
-                                            LayoutUnit::zero(),
-                                            LayoutUnit::zero(),
                                         );
                                         if cross_raw < min_v {
                                             cross_raw = min_v;
@@ -3294,13 +3280,13 @@ fn resolve_main_axis_min_max(
                         && child_style.height.is_auto()
                         && !child_style.min_height.is_auto()
                         && !child_style.min_height.is_none()
-                        && (child_style.min_height.is_fixed() || !pct_block.is_indefinite())
+                        && (child_style.min_height.is_fixed()
+                            || child_style.min_height.is_calculated()
+                            || !pct_block.is_indefinite())
                     {
-                        let cross_raw = resolve_length(
+                        let cross_raw = crate::length_resolver::resolve_min_size(
                             &child_style.min_height,
                             pct_block,
-                            LayoutUnit::zero(),
-                            LayoutUnit::zero(),
                         );
                         let b = resolve_border(child_style);
                         let p = resolve_padding(child_style, pct_block);

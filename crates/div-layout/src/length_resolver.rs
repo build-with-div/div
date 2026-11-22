@@ -47,6 +47,12 @@ pub fn resolve_length(
     }
 }
 
+/// Whether a maximum size has no effect: a value with a percentage against an
+/// indefinite base behaves as `none` (Blink's `length_utils.cc`).
+pub fn max_size_is_indefinite(length: &Length, containing_block_size: LayoutUnit) -> bool {
+    containing_block_size.is_indefinite() && (length.is_percent() || length.is_calculated())
+}
+
 /// Resolve a minimum size. Blink's `ResolveInlineLengthInternal` and its block
 /// counterpart resolve a minimum's percentage against zero when the base is
 /// indefinite, so the definite part of a `calc()` still applies:
