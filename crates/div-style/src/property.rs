@@ -666,6 +666,22 @@ impl std::fmt::Display for LiteralError {
 
 impl std::error::Error for LiteralError {}
 
+impl StyleProperty {
+    /// `width`, `height`, and their minimums and maximums: the properties
+    /// that accept `calc()` as a non-negative length-percentage.
+    pub fn accepts_sizing_calc(self) -> bool {
+        matches!(
+            self,
+            Self::Width
+                | Self::Height
+                | Self::MinWidth
+                | Self::MinHeight
+                | Self::MaxWidth
+                | Self::MaxHeight
+        )
+    }
+}
+
 fn invalid(property: StyleProperty, input: &str) -> LiteralError {
     LiteralError(format!(
         "invalid literal `{input}` for `{}` (expected {})",
@@ -2057,6 +2073,13 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
             _ => None,
         }
         .map(|value| StyleValue::Renderer(RendererStyleValue::ScrollbarGutter(value))),
+        _ if property.accepts_sizing_calc()
+            && crate::math::MathFunction::parse(input).is_some() =>
+        {
+            crate::math::MathFunction::parse(input)
+                .filter(crate::math::MathFunction::is_valid_for_sizing)
+                .map(StyleValue::Math)
+        }
         P::Width
         | P::Height
         | P::MinWidth
@@ -2710,12 +2733,43 @@ pub fn apply_to_computed(
             style.fields.overflow_x = *v;
             style.fields.overflow_y = *v;
         }
-        (P::Width, StyleValue::Length(v)) => style.fields.width = resolve(*v),
-        (P::Height, StyleValue::Length(v)) => style.fields.height = resolve(*v),
-        (P::MinWidth, StyleValue::Length(v)) => style.fields.min_width = resolve(*v),
-        (P::MinHeight, StyleValue::Length(v)) => style.fields.min_height = resolve(*v),
-        (P::MaxWidth, StyleValue::Length(v)) => style.fields.max_width = resolve(*v),
-        (P::MaxHeight, StyleValue::Length(v)) => style.fields.max_height = resolve(*v),
+        (P::Width, StyleValue::Length(v)) => {
+            style.fields.width = resolve(*v).with_non_negative_calc()
+        }
+        (P::Height, StyleValue::Length(v)) => {
+            style.fields.height = resolve(*v).with_non_negative_calc()
+        }
+        (P::MinWidth, StyleValue::Length(v)) => {
+            style.fields.min_width = resolve(*v).with_non_negative_calc()
+        }
+        (P::MinHeight, StyleValue::Length(v)) => {
+            style.fields.min_height = resolve(*v).with_non_negative_calc()
+        }
+        (P::MaxWidth, StyleValue::Length(v)) => {
+            style.fields.max_width = resolve(*v).with_non_negative_calc()
+        }
+        (P::MaxHeight, StyleValue::Length(v)) => {
+            style.fields.max_height = resolve(*v).with_non_negative_calc()
+        }
+        (_, StyleValue::Math(function)) if property.accepts_sizing_calc() => {
+            // Without a selected font, the metric units use the same
+            // fallbacks as `LengthValue::resolve`.
+            let resolver = crate::math::MathResolver {
+                font_size,
+                root_font_size: 16.0,
+                viewport,
+                ch: font_size * 0.5,
+                ex: font_size * 0.5,
+                lh: font_size * 1.2,
+            };
+            let length = function.sizing_length(&resolver).ok_or_else(mismatch)?;
+            return apply_to_computed(
+                style,
+                property,
+                &StyleValue::Length(LengthValue::Computed(length)),
+                viewport,
+            );
+        }
         (P::Margin, StyleValue::Edges(v)) => {
             style.fields.margin_top = resolve(v.top);
             style.fields.margin_right = resolve(v.right);

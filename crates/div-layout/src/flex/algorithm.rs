@@ -600,9 +600,11 @@ pub(crate) fn flex_layout_contents(
                         _ => sizes.max_content_block_size,
                     };
                     (intrinsic - border_scrollbar_padding_block).clamp_negative_to_zero()
-                } else if !pct_base.is_indefinite() || min_block.is_fixed() {
-                    let min_raw =
-                        resolve_length(min_block, pct_base, LayoutUnit::zero(), LayoutUnit::zero());
+                } else if !pct_base.is_indefinite()
+                    || min_block.is_fixed()
+                    || min_block.is_calculated()
+                {
+                    let min_raw = crate::length_resolver::resolve_min_size(min_block, pct_base);
                     if style.box_sizing == div_style::BoxSizing::BorderBox {
                         (min_raw - border_scrollbar_padding_block).clamp_negative_to_zero()
                     } else {
@@ -1154,11 +1156,9 @@ fn resolve_container_block_size_for_flex(
 
                     // Apply min-height / max-height clamping
                     let min_h = if !min_block_size.is_auto() {
-                        let raw = resolve_length(
+                        let raw = crate::length_resolver::resolve_min_size(
                             min_block_size,
                             space.percentage_resolution_block_size,
-                            LayoutUnit::zero(),
-                            LayoutUnit::zero(),
                         );
                         if style.box_sizing == div_style::BoxSizing::BorderBox {
                             (raw - border_padding_block).clamp_negative_to_zero()
@@ -1305,6 +1305,7 @@ fn resolve_total_block_size(
     let min = if !min_block_size.is_auto()
         && (!pct_base.is_indefinite()
             || min_block_size.is_fixed()
+            || min_block_size.is_calculated()
             || min_block_size.is_content_or_intrinsic())
     {
         if min_block_size.is_content_or_intrinsic() {
@@ -1319,12 +1320,7 @@ fn resolve_total_block_size(
                 _ => sizes.max_content_block_size.max_of(border_padding_block),
             }
         } else {
-            let min_raw = resolve_length(
-                min_block_size,
-                pct_base,
-                LayoutUnit::zero(),
-                LayoutUnit::zero(),
-            );
+            let min_raw = crate::length_resolver::resolve_min_size(min_block_size, pct_base);
             if style.box_sizing == div_style::BoxSizing::BorderBox {
                 min_raw
             } else {
@@ -3661,7 +3657,7 @@ fn resolve_main_axis_min_max(
             (val - main_axis_border_padding).clamp_negative_to_zero()
         }
     } else {
-        let resolved = resolve_length(min_prop, pct_base, LayoutUnit::zero(), LayoutUnit::zero());
+        let resolved = crate::length_resolver::resolve_min_size(min_prop, pct_base);
         if child_style.box_sizing == div_style::BoxSizing::BorderBox {
             (resolved - main_axis_border_padding).clamp_negative_to_zero()
         } else {
@@ -3758,15 +3754,11 @@ fn resolve_cross_min_max(
             _ => sizes.max,
         };
     }
-    let (auto_val, none_val) = if is_min {
-        (LayoutUnit::zero(), LayoutUnit::zero())
-    } else {
-        (
-            LayoutUnit::from_i32(33554431),
-            LayoutUnit::from_i32(33554431),
-        )
-    };
-    resolve_length(prop, pct_base, auto_val, none_val)
+    if is_min {
+        return crate::length_resolver::resolve_min_size(prop, pct_base);
+    }
+    let unconstrained = LayoutUnit::from_i32(33554431);
+    resolve_length(prop, pct_base, unconstrained, unconstrained)
 }
 
 /// Compute cross-axis sizes for each line.
@@ -4131,14 +4123,11 @@ fn resolve_cross_size(
         };
         if !cross_min_prop.is_auto()
             && !cross_min_prop.is_none()
-            && (!pct_base.is_indefinite() || cross_min_prop.is_fixed())
+            && (!pct_base.is_indefinite()
+                || cross_min_prop.is_fixed()
+                || cross_min_prop.is_calculated())
         {
-            let resolved = resolve_length(
-                cross_min_prop,
-                pct_base,
-                LayoutUnit::zero(),
-                LayoutUnit::zero(),
-            );
+            let resolved = crate::length_resolver::resolve_min_size(cross_min_prop, pct_base);
             return if child_style.box_sizing == div_style::BoxSizing::BorderBox {
                 (resolved - cross_border_padding).clamp_negative_to_zero()
             } else {

@@ -27,8 +27,9 @@ pub fn resolve_length(
                 // Percentage against indefinite containing block → auto
                 auto_value
             } else {
-                // Blink: (percentage / 100) * containing_block_size
-                LayoutUnit::from_f32(length.value() / 100.0 * containing_block_size.to_f32())
+                // Blink: containing_block_size * percentage / 100, in this
+                // order: 33.333332% of 300 is exactly 100.
+                LayoutUnit::from_f32(containing_block_size.to_f32() * length.value() / 100.0)
             }
         }
         LengthType::Auto => auto_value,
@@ -38,12 +39,28 @@ pub fn resolve_length(
             if containing_block_size.is_indefinite() {
                 auto_value
             } else {
-                let pct_part = length.value() / 100.0 * containing_block_size.to_f32();
-                LayoutUnit::from_f32(pct_part + length.calc_offset())
+                LayoutUnit::from_f32(length.calc_value(containing_block_size.to_f32()))
             }
         }
         // Intrinsic sizes resolved elsewhere.
         _ => auto_value,
+    }
+}
+
+/// Resolve a minimum size. Blink's `ResolveInlineLengthInternal` and its block
+/// counterpart resolve a minimum's percentage against zero when the base is
+/// indefinite, so the definite part of a `calc()` still applies:
+/// `min-height: calc(0% + 40px)` is 40px where `height` would be `auto`.
+pub fn resolve_min_size(length: &Length, containing_block_size: LayoutUnit) -> LayoutUnit {
+    if length.is_calculated() && containing_block_size.is_indefinite() {
+        LayoutUnit::from_f32(length.calc_value(0.0))
+    } else {
+        resolve_length(
+            length,
+            containing_block_size,
+            LayoutUnit::zero(),
+            LayoutUnit::zero(),
+        )
     }
 }
 
@@ -69,8 +86,7 @@ pub fn resolve_margin_or_padding(
             if containing_inline_size.is_indefinite() {
                 LayoutUnit::zero()
             } else {
-                let pct_part = length.value() / 100.0 * containing_inline_size.to_f32();
-                LayoutUnit::from_f32(pct_part + length.calc_offset())
+                LayoutUnit::from_f32(length.calc_value(containing_inline_size.to_f32()))
             }
         }
         _ => LayoutUnit::zero(),

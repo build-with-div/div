@@ -8621,11 +8621,9 @@ pub(crate) fn resolve_block_size(
             LayoutUnit::zero()
         }
     } else {
-        resolve_length(
+        crate::length_resolver::resolve_min_size(
             &style.min_height,
             space.percentage_resolution_block_size,
-            LayoutUnit::zero(),
-            LayoutUnit::zero(),
         )
     };
     let min = if apply_automatic_min_size && style.min_height.is_auto() {

@@ -53,6 +53,9 @@ pub struct Length {
     /// E.g., `calc(50% - 10px)` → value=50.0, calc_offset=-10.0.
     /// Zero for all non-calc types.
     calc_offset: f32,
+    /// For `Calculated` type: the result clamps to zero when evaluated, as
+    /// Blink's `CalculationValue` with a non-negative value range does.
+    non_negative: bool,
 }
 
 impl Length {
@@ -65,6 +68,7 @@ impl Length {
             value: 0.0,
             length_type: LengthType::Fixed,
             calc_offset: 0.0,
+            non_negative: false,
         }
     }
 
@@ -75,6 +79,7 @@ impl Length {
             value: 0.0,
             length_type: LengthType::Auto,
             calc_offset: 0.0,
+            non_negative: false,
         }
     }
 
@@ -85,6 +90,7 @@ impl Length {
             value: 0.0,
             length_type: LengthType::None,
             calc_offset: 0.0,
+            non_negative: false,
         }
     }
 
@@ -95,6 +101,7 @@ impl Length {
             value,
             length_type: LengthType::Fixed,
             calc_offset: 0.0,
+            non_negative: false,
         }
     }
 
@@ -105,6 +112,7 @@ impl Length {
             value,
             length_type: LengthType::Percent,
             calc_offset: 0.0,
+            non_negative: false,
         }
     }
 
@@ -115,6 +123,7 @@ impl Length {
             value: 0.0,
             length_type: LengthType::MinContent,
             calc_offset: 0.0,
+            non_negative: false,
         }
     }
 
@@ -125,6 +134,7 @@ impl Length {
             value: 0.0,
             length_type: LengthType::MaxContent,
             calc_offset: 0.0,
+            non_negative: false,
         }
     }
 
@@ -135,6 +145,7 @@ impl Length {
             value: 0.0,
             length_type: LengthType::Stretch,
             calc_offset: 0.0,
+            non_negative: false,
         }
     }
 
@@ -145,6 +156,7 @@ impl Length {
             value: 0.0,
             length_type: LengthType::FitContent,
             calc_offset: 0.0,
+            non_negative: false,
         }
     }
 
@@ -156,6 +168,7 @@ impl Length {
             value: 0.0,
             length_type: LengthType::FitContent,
             calc_offset: px,
+            non_negative: false,
         }
     }
 
@@ -167,6 +180,7 @@ impl Length {
             value: percent,
             length_type: LengthType::FitContent,
             calc_offset: 0.0,
+            non_negative: false,
         }
     }
 
@@ -177,6 +191,7 @@ impl Length {
             value: 0.0,
             length_type: LengthType::Content,
             calc_offset: 0.0,
+            non_negative: false,
         }
     }
 
@@ -187,6 +202,7 @@ impl Length {
             value,
             length_type: LengthType::Flex,
             calc_offset: 0.0,
+            non_negative: false,
         }
     }
 
@@ -198,6 +214,7 @@ impl Length {
             value: percent,
             length_type: LengthType::Calculated,
             calc_offset: px_offset,
+            non_negative: false,
         }
     }
 
@@ -297,6 +314,28 @@ impl Length {
         self.calc_offset
     }
 
+    /// This length with a non-negative value range, if it is `Calculated`.
+    /// Other types are unchanged.
+    #[inline]
+    pub const fn with_non_negative_calc(mut self) -> Self {
+        if matches!(self.length_type, LengthType::Calculated) {
+            self.non_negative = true;
+        }
+        self
+    }
+
+    /// A `Calculated` length against `basis`: Blink's
+    /// `CalculationValue::Evaluate`, pixels plus percent / 100 of the basis.
+    #[inline]
+    pub fn calc_value(&self, basis: f32) -> f32 {
+        let value = self.value / 100.0 * basis + self.calc_offset;
+        if self.non_negative && value < 0.0 {
+            0.0
+        } else {
+            value
+        }
+    }
+
     // ── Equality — Blink compares type + value ───────────────────────
 }
 
@@ -305,6 +344,7 @@ impl PartialEq for Length {
         self.length_type == other.length_type
             && self.value == other.value
             && self.calc_offset == other.calc_offset
+            && self.non_negative == other.non_negative
     }
 }
 

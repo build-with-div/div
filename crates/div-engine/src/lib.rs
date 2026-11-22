@@ -2204,9 +2204,11 @@ impl Engine {
             StyleValue::Transform(value) => {
                 StyleValue::Transform(div_style::map_transform_lengths(value, &resolve))
             }
-            // A `calc()` line height computes to a number or a length once
-            // the font, the root font and the viewport are known.
-            StyleValue::Math(function) if property == StyleProperty::LineHeight => {
+            // A `calc()` line height or size computes once the font, the
+            // root font and the viewport are known.
+            StyleValue::Math(function)
+                if property == StyleProperty::LineHeight || property.accepts_sizing_calc() =>
+            {
                 let metrics = metrics.unwrap_or(div_style::FontRelativeLengthMetrics {
                     ch: font * 0.5,
                     ex: font * 0.5,
@@ -2220,6 +2222,12 @@ impl Engine {
                     ex: metrics.ex,
                     lh: metrics.lh,
                 };
+                if property.accepts_sizing_calc() {
+                    return match function.sizing_length(&resolver) {
+                        Some(length) => StyleValue::Length(LengthValue::Computed(length)),
+                        None => value.clone(),
+                    };
+                }
                 match function.line_height(&resolver) {
                     Some(line_height) => {
                         StyleValue::Typography(div_style::TypographyValue::LineHeight(line_height))
