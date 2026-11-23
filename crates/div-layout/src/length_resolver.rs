@@ -27,8 +27,8 @@ pub fn resolve_length(
                 // Percentage against indefinite containing block → auto
                 auto_value
             } else {
-                // Blink: containing_block_size * percentage / 100, in this
-                // order: 33.333332% of 300 is exactly 100.
+                // Blink: (percentage / 100) * containing_block_size
+                // Div multiplies first, so 33.333332% of 300 is exactly 100.
                 LayoutUnit::from_f32(containing_block_size.to_f32() * length.value() / 100.0)
             }
         }
