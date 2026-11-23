@@ -6383,6 +6383,96 @@ fn replaced_object_rect(
 /// (Chromium BSD and Apple BSD): the whole bitmap into the pixel-snapped
 /// object rectangle, `SrcOver`, or `Src` for an opaque canvas. A slot with no
 /// frame has no context, and paints nothing.
+/// `LayoutHTMLCanvas::DrawsBackgroundOntoContentLayer` for a canvas with a
+/// frame: no box decorations or background image, and a background inside the
+/// replaced content rect. `HasBoxDecorations` is taken here as a border,
+/// border radius, border image or box shadow.
+fn canvas_draws_background_on_layer(
+    fragment: &Fragment,
+    style: &ComputedStyle,
+    abs_offset: PhysicalOffset,
+    object: Rect,
+) -> bool {
+    if style.has_border_radius()
+        || style.border_image.is_some()
+        || !style.box_shadow.is_empty()
+        || [
+            (style.border_top_width, style.border_top_style),
+            (style.border_right_width, style.border_right_style),
+            (style.border_bottom_width, style.border_bottom_style),
+            (style.border_left_width, style.border_left_style),
+        ]
+        .iter()
+        .any(|(width, border)| {
+            *width > 0 && !matches!(border, BorderStyle::None | BorderStyle::Hidden)
+        })
+        || !style.background_layers.is_empty()
+        || style.background_linear_gradient.is_some()
+    {
+        return false;
+    }
+    if style.background_color.is_transparent() {
+        return true;
+    }
+    let background = if style.background_clip == BackgroundClip::ContentBox {
+        resource_content_rect(fragment, abs_offset)
+    } else {
+        Rect::from_xywh(
+            abs_offset.left.to_f32(),
+            abs_offset.top.to_f32(),
+            fragment.size.width.to_f32(),
+            fragment.size.height.to_f32(),
+        )
+    };
+    object.contains(background)
+}
+
+/// A drawn canvas whose compositor layer is opaque and covers the element's
+/// background hides it: cc culls the occluded background, so it adds no second
+/// antialiased edge. cc tracks occlusion only through axis-aligned transforms.
+fn canvas_layer_occludes_background(
+    canvas: &Canvas,
+    fragment: &Fragment,
+    doc: &Document,
+    style: &ComputedStyle,
+    abs_offset: PhysicalOffset,
+    opacity_multiplier: f32,
+) -> bool {
+    let Some(ReplacedResourceKind::Canvas(slot)) = doc
+        .node(fragment.node_id)
+        .replaced
+        .map(|replaced| replaced.resource)
+    else {
+        return false;
+    };
+    let Some(image) = doc
+        .canvas_frame(slot)
+        .and_then(crate::canvas_frame::canvas_frame_image)
+    else {
+        return false;
+    };
+    let content_rect = resource_content_rect(fragment, abs_offset);
+    if opacity_multiplier < 1.0
+        || content_rect.width() <= 0.0
+        || content_rect.height() <= 0.0
+        || !canvas.local_to_device_as_3x3().rect_stays_rect()
+    {
+        return false;
+    }
+    let (x, y, width, height) = replaced_object_rect(
+        style,
+        content_rect,
+        image.width() as f32,
+        image.height() as f32,
+    );
+    canvas_draws_background_on_layer(
+        fragment,
+        style,
+        abs_offset,
+        Rect::from_xywh(x, y, width, height),
+    ) && (image.alpha_type() == skia_safe::AlphaType::Opaque || style.background_color.is_opaque())
+}
+
 fn paint_canvas_slot(
     canvas: &Canvas,
     fragment: &Fragment,
@@ -6422,10 +6512,47 @@ fn paint_canvas_slot(
         snap(object_x + object_width),
         snap(object_y + object_height),
     );
+    // viz `SoftwareRenderer::DrawTextureQuad`. A layer that carries the
+    // background blends it under a non-opaque bitmap with a color filter, which
+    // also moves the draw to Skia's exact filter from its 1/16-pixel legacy
+    // blitter, so the filter must be kept even where it changes no color.
+    let image_is_opaque = image.alpha_type() == skia_safe::AlphaType::Opaque;
+    let layer_background = (!image_is_opaque
+        && !style.background_color.is_transparent()
+        && canvas_draws_background_on_layer(
+            fragment,
+            style,
+            abs_offset,
+            Rect::from_xywh(object_x, object_y, object_width, object_height),
+        ))
+    .then_some(style.background_color);
     let mut paint = Paint::default();
-    paint.set_anti_alias(true);
-    paint.set_alpha_f(opacity_multiplier);
-    if image.alpha_type() == skia_safe::AlphaType::Opaque {
+    match layer_background {
+        Some(background) => {
+            let mut filter = color_filters::blend(
+                crate::text_painter::to_sk_color4f(&background).to_color(),
+                BlendMode::DstOver,
+            );
+            if opacity_multiplier < 1.0 {
+                // `MakeOpacityFilter`.
+                let alpha = skia_safe::Color4f::new(1.0, 1.0, 1.0, opacity_multiplier).to_color();
+                if let (Some(opacity), Some(inner)) = (
+                    color_filters::blend(alpha, BlendMode::DstIn),
+                    filter.clone(),
+                ) {
+                    filter = opacity.composed(inner);
+                }
+            }
+            paint.set_color_filter(filter);
+        }
+        None => {
+            paint.set_alpha_f(opacity_multiplier);
+        }
+    }
+    // A quad drawn without blending, for an opaque layer at full opacity.
+    if opacity_multiplier >= 1.0
+        && (image_is_opaque || layer_background.is_some_and(|color| color.is_opaque()))
+    {
         paint.set_blend_mode(skia_safe::BlendMode::Src);
     }
     canvas.save();
@@ -6454,6 +6581,27 @@ fn paint_canvas_slot(
             canvas.clip_rect(clip, ClipOp::Intersect, false);
         }
     }
+    // viz draws the quad in the layer's whole device pixels. Drawing it in CSS
+    // pixels would move the filter's sample positions by float error.
+    let device_edge = |value: f32| (f64::from(value) * scale + 0.5).floor() as f32;
+    let device_rect = Rect::from_ltrb(
+        device_edge(object_x),
+        device_edge(object_y),
+        device_edge(object_x + object_width),
+        device_edge(object_y + object_height),
+    );
+    let inverse_scale = (1.0 / scale) as f32;
+    canvas.scale((inverse_scale, inverse_scale));
+    // `DoDrawQuad`: antialiased unless the layer's device matrix is a scale
+    // and an integer translation.
+    let device_matrix = canvas.local_to_device_as_3x3();
+    let device_origin = device_matrix.map_point((device_rect.left, device_rect.top));
+    let is_integer = |value: f32| (value - value.round()).abs() < 1.0e-3;
+    paint.set_anti_alias(
+        !(device_matrix.is_scale_translate()
+            && is_integer(device_origin.x)
+            && is_integer(device_origin.y)),
+    );
     // `CanvasDefaultInterpolationQuality` is `kInterpolationLow`. Div has no
     // `image-rendering` property yet, so `pixelated` is a named gap.
     canvas.draw_image_rect_with_sampling_options(
@@ -6462,7 +6610,7 @@ fn paint_canvas_slot(
             &Rect::from_iwh(image.width(), image.height()),
             SrcRectConstraint::Strict,
         )),
-        destination,
+        device_rect,
         SamplingOptions::new(FilterMode::Linear, skia_safe::MipmapMode::None),
         &paint,
     );
@@ -20884,7 +21032,15 @@ fn paint_box_decoration_background(
         && opaque_in_flow_child_covers_inner_border_box(fragment, doc);
     let background_color_is_occluded = opacity_multiplier >= 1.0
         && (opaque_child_occludes_background
-            || repeated_background_image_occludes_color(doc, style, effective_background_clip));
+            || repeated_background_image_occludes_color(doc, style, effective_background_clip)
+            || canvas_layer_occludes_background(
+                canvas,
+                fragment,
+                doc,
+                style,
+                abs_offset,
+                opacity_multiplier,
+            ));
     if !style.background_color.is_transparent() && !background_color_is_occluded {
         // A local background is exposed through the scrollport's hard clip
         // before its rounded fill is rasterized (AdjustRectForScrolledContent).

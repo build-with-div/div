@@ -86,9 +86,13 @@ fn replaced_content(slot: CanvasSlotId, width: u32, height: u32) -> ReplacedCont
 struct CanvasEntry {
     width: u32,
     height: u32,
+    /// The first `getContext` call's `alpha`, which later calls cannot change.
+    alpha: bool,
     context: Option<CanvasRenderingContext2D>,
     /// A context was requested but the bitmap size cannot be allocated.
     context_lost: bool,
+    /// The context's content version in the document's frame.
+    committed_version: Option<u64>,
 }
 
 /// Per element: the bitmap size and the context. Indexed by [`CanvasSlotId`].
@@ -103,8 +107,10 @@ impl CanvasTable {
         let entry = CanvasEntry {
             width,
             height,
+            alpha: true,
             context: None,
             context_lost: false,
+            committed_version: None,
         };
         if let Some(index) = self.free.pop() {
             self.entries[index as usize] = Some(entry);
@@ -206,15 +212,17 @@ impl Engine {
         let size_changed = (entry.width, entry.height) != (width, height);
         entry.width = width;
         entry.height = height;
+        entry.committed_version = None;
         if entry.context.is_some() || entry.context_lost {
             let reset = context_can_hold(width, height)
                 && match entry.context.as_mut() {
                     Some(context) => context.reset(width as i32, height as i32),
                     None => {
-                        entry.context = CanvasRenderingContext2D::with_fonts(
+                        entry.context = CanvasRenderingContext2D::with_fonts_and_alpha(
                             width as i32,
                             height as i32,
                             fonts,
+                            entry.alpha,
                         );
                         entry.context.is_some()
                     }
@@ -233,12 +241,14 @@ impl Engine {
         }
     }
 
-    /// The canvas's 2D context, created on first use. There is one per canvas.
-    /// `None` means the context is lost, because the bitmap size is past
-    /// Chromium's limits. Fails if the node holds no canvas slot.
+    /// The canvas's 2D context, created on first use with `alpha`. There is
+    /// one per canvas, and later calls' `alpha` is ignored. `None` means the
+    /// context is lost, because the bitmap size is past Chromium's limits.
+    /// Fails if the node holds no canvas slot.
     pub fn canvas_context_2d(
         &mut self,
         handle: NodeHandle,
+        alpha: bool,
     ) -> Result<Option<&mut CanvasRenderingContext2D>, EngineError> {
         let node = self.resolve(handle)?;
         let slot = self
@@ -247,16 +257,46 @@ impl Engine {
         let fonts = self.document.font_collection().clone();
         let entry = self.canvases.entry_mut(slot);
         if entry.context.is_none() && !entry.context_lost {
+            entry.alpha = alpha;
             if context_can_hold(entry.width, entry.height) {
-                entry.context = CanvasRenderingContext2D::with_fonts(
+                entry.context = CanvasRenderingContext2D::with_fonts_and_alpha(
                     entry.width as i32,
                     entry.height as i32,
                     fonts,
+                    alpha,
                 );
             }
             entry.context_lost = entry.context.is_none();
         }
         Ok(entry.context.as_mut())
+    }
+
+    /// Puts the canvas's current bitmap in the document for the next paint.
+    /// Does nothing when the bitmap has not changed since the last commit.
+    /// Fails if the node holds no canvas slot.
+    pub fn commit_canvas_frame(&mut self, handle: NodeHandle) -> Result<(), EngineError> {
+        let node = self.resolve(handle)?;
+        let slot = self
+            .canvas_slot(node)
+            .ok_or(EngineError::InvalidInput("not a canvas element"))?;
+        let entry = self.canvases.entry_mut(slot);
+        let Some(context) = entry.context.as_mut() else {
+            return Ok(());
+        };
+        let version = context.content_version();
+        if entry.committed_version == Some(version) {
+            return Ok(());
+        }
+        entry.committed_version = Some(version);
+        match context.snapshot() {
+            Some(snapshot) => {
+                let frame = div_paint::canvas_frame(snapshot.image().clone());
+                self.document.set_canvas_frame(slot, frame);
+            }
+            None => self.document.clear_canvas_frame(slot),
+        }
+        self.mark_dirty(InvalidationClass::Paint);
+        Ok(())
     }
 }
 

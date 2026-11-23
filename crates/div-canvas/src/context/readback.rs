@@ -57,14 +57,9 @@ impl CanvasRenderingContext2D {
         };
 
         let mut image = ImageData::validate_and_create(sw as u32, Some(sh as u32), None, true)?;
-        // A read entirely outside the canvas leaves the zeroed buffer.
-        if self.width > 0
-            && self.height > 0
-            && sx < self.width
-            && sy < self.height
-            && right > 0
-            && bottom > 0
-        {
+        // A read entirely outside the canvas, or with no resource provider
+        // yet (`GetImage` is null), leaves the zeroed buffer.
+        if self.has_backing && sx < self.width && sy < self.height && right > 0 && bottom > 0 {
             let info = ImageInfo::new((sw, sh), ColorType::RGBA8888, AlphaType::Unpremul, None);
             let row_bytes = sw as usize * 4;
             let read = self
@@ -105,6 +100,8 @@ impl CanvasRenderingContext2D {
         if dirty_width.checked_mul(dirty_height).is_none() {
             return;
         }
+        // `CanCreateResourceProvider`.
+        self.ensure_backing();
         if dirty_width < 0 {
             if dirty_x < 0 {
                 dirty_x = 0;
@@ -152,7 +149,12 @@ impl CanvasRenderingContext2D {
                 (dest_bottom - dest_top) as i32,
             ),
             ColorType::RGBA8888,
-            AlphaType::Unpremul,
+            // An opaque canvas takes the bytes as they are (a memcpy).
+            if self.alpha {
+                AlphaType::Unpremul
+            } else {
+                AlphaType::Opaque
+            },
             None,
         );
         self.mark_drawn();
