@@ -5,8 +5,8 @@
  * https://html.spec.whatwg.org/multipage/rendering.html (Living Standard,
  * last updated 20 November 2026). The rules below are adapted from its style
  * sheet blocks. Chromium 147's computed style is the oracle that checks them.
- * Where Chromium differs, the rule follows Chromium and cites the Chromium
- * source beside it. No text is taken from Chromium's html.css.
+ * Where Chromium's computed style differs, the rule follows it, and a comment
+ * beside the rule or a test names the difference.
  *
  * The section's `@namespace` rule limits its rules to HTML elements. Div's
  * selectors have no namespaces, so that rule is left out and rules that would
