@@ -174,6 +174,7 @@ impl Engine {
             self.adjust_native_control_style(index, node, &mut style);
             self.document.install_resolved_style(node, style);
             let metadata = self.native_control_metadata(node);
+            self.release_overwritten_canvas_slot(node, metadata);
             self.document.node_mut(node).replaced = metadata;
         }
     }

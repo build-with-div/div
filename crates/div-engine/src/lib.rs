@@ -4,6 +4,7 @@ mod accessibility;
 mod animation;
 mod animation_timeline;
 mod authored_source;
+mod canvas_element;
 mod client_geometry;
 mod compositor_scene;
 mod control_geometry;
@@ -410,6 +411,7 @@ pub struct Engine {
     /// The sequential focus navigation starting point (`focus_navigation.rs`).
     focus_start: Option<focus_navigation::FocusStart>,
     controls: HashMap<u32, ControlState>,
+    canvases: canvas_element::CanvasTable,
     scroll_buttons: scroll_button::ScrollButtons,
     radio_associations: HashMap<u32, forms::RadioAssociation>,
     semantics: HashMap<u32, accessibility::SemanticProperties>,
@@ -524,6 +526,7 @@ impl Engine {
             mouse_press_node: None,
             focus_start: None,
             controls: HashMap::new(),
+            canvases: Default::default(),
             scroll_buttons: scroll_button::ScrollButtons::default(),
             radio_associations: HashMap::new(),
             semantics: HashMap::new(),
@@ -788,6 +791,9 @@ impl Engine {
         let node = self.document.create_node(tag);
         let handle = self.register_native_node(node);
         self.initialize_control(handle, tag);
+        if tag == ElementTag::Canvas {
+            self.initialize_canvas_element(node);
+        }
         self.mark_dirty(InvalidationClass::Subtree);
         Ok(handle)
     }
@@ -1228,7 +1234,9 @@ impl Engine {
             data.attributes.remove("data-divui-focused");
             data.attributes.remove("data-divui-composition-start");
             data.attributes.remove("data-divui-composition-end");
+            let fresh_replaced = self.document.node(duplicate_node).replaced;
             *self.document.node_mut(duplicate_node) = data;
+            self.finish_canvas_clone(duplicate_node, fresh_replaced);
             self.slots[duplicate.index as usize].native_source =
                 self.slots[original.index as usize].native_source.clone();
             self.slots[duplicate.index as usize].authored = authored;
@@ -1429,6 +1437,7 @@ impl Engine {
         self.remove_radio_subtree(node)?;
         for node in &descendants {
             if let Some(index) = self.node_slots.remove(node) {
+                self.release_canvas_slot(*node);
                 self.controls.remove(&index);
                 self.radio_associations.remove(&index);
                 self.semantics.remove(&index);
@@ -1539,12 +1548,15 @@ impl Engine {
         let name = name.into().to_ascii_lowercase();
         let value = value.into();
         if self.document.node(node).attributes.get(&name) == Some(&value) {
+            // Assigning a canvas's current size still resets its bitmap.
+            self.canvas_size_attribute_assigned(node, &name);
             return Ok(());
         }
         let previous = self.document.attribute(node, &name).map(str::to_owned);
         let previous_id = (name == "id").then(|| previous.clone()).flatten();
         self.document
             .set_attribute(node, name.clone(), value.clone());
+        self.canvas_size_attribute_assigned(node, &name);
         if name == "id" {
             self.radio_id_targets_changed(&[previous_id.as_deref().unwrap_or_default(), &value])?;
         }
@@ -1625,6 +1637,7 @@ impl Engine {
             .remove(&name.to_ascii_lowercase());
         let removed = previous.is_some();
         if removed {
+            self.canvas_size_attribute_assigned(node, &name.to_ascii_lowercase());
             if name.eq_ignore_ascii_case("id") {
                 self.radio_id_targets_changed(&[previous.as_deref().unwrap_or_default()])?;
             }
@@ -2320,11 +2333,20 @@ impl Engine {
                         | ReplacedResourceKind::MediaPoster(id)
                         | ReplacedResourceKind::PackagedDocument(id) => Some(id),
                         ReplacedResourceKind::TransparentCanvas => None,
+                        // A canvas slot is only ever the node's own: a forged
+                        // or stale id would alias another canvas.
+                        ReplacedResourceKind::Canvas(slot) => {
+                            if self.canvas_slot(node) != Some(slot) {
+                                return Err(EngineError::UnknownResource);
+                            }
+                            None
+                        }
                     };
                     if resource.is_some_and(|id| self.document.image_resource(id).is_none()) {
                         return Err(EngineError::UnknownResource);
                     }
                 }
+                self.release_overwritten_canvas_slot(node, value);
                 if let Some(control) = self.controls.get_mut(&handle.index) {
                     control.native_intrinsic_sizing = false;
                     control.intrinsic_capture_scrollbar_width = None;
@@ -2506,6 +2528,7 @@ impl Engine {
             control.native_intrinsic_sizing = false;
             control.intrinsic_capture_scrollbar_width = None;
         }
+        self.release_canvas_slot(node);
         self.document.node_mut(node).replaced = Some(ReplacedContent {
             resource: ReplacedResourceKind::Image(resource),
             intrinsic_width,

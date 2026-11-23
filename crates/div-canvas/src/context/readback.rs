@@ -58,7 +58,13 @@ impl CanvasRenderingContext2D {
 
         let mut image = ImageData::validate_and_create(sw as u32, Some(sh as u32), None, true)?;
         // A read entirely outside the canvas leaves the zeroed buffer.
-        if sx < self.width && sy < self.height && right > 0 && bottom > 0 {
+        if self.width > 0
+            && self.height > 0
+            && sx < self.width
+            && sy < self.height
+            && right > 0
+            && bottom > 0
+        {
             let info = ImageInfo::new((sw, sh), ColorType::RGBA8888, AlphaType::Unpremul, None);
             let row_bytes = sw as usize * 4;
             let read = self
@@ -149,6 +155,7 @@ impl CanvasRenderingContext2D {
             AlphaType::Unpremul,
             None,
         );
+        self.mark_drawn();
         let wrote = self.canvas().write_pixels(
             &info,
             &data.data()[first..],

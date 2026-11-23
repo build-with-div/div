@@ -12,6 +12,7 @@ keywords.workspace = true
 
 [dependencies]
 accesskit = "=0.25.0"
+div-canvas = { version = "=0.2.0", path = "../div-canvas" }
 div-compositor = { version = "=0.2.0", path = "../div-compositor" }
 div-dom = { version = "=0.2.0", path = "../div-dom" }
 div-geometry = { version = "=0.2.0", path = "../div-geometry" }

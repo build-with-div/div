@@ -32,7 +32,7 @@ mod text;
 pub mod trace;
 
 pub use affine::AffineTransform;
-pub use context::{CanvasRenderingContext2D, FillRule};
+pub use context::{CanvasRenderingContext2D, CanvasSnapshot, FillRule};
 pub use image_data::ImageData;
 pub use path::{CanvasPath, RoundRectRadius};
 pub use path2d::{DomMatrix2DInit, Path2D};

@@ -6336,6 +6336,139 @@ fn paint_embedded_canvas(
     canvas.restore();
 }
 
+/// The concrete object's x, y, width and height in a replaced element's
+/// content box, under `object-fit` and `object-position`.
+fn replaced_object_rect(
+    style: &ComputedStyle,
+    content_rect: Rect,
+    intrinsic_width: f32,
+    intrinsic_height: f32,
+) -> (f32, f32, f32, f32) {
+    let content_width = content_rect.width();
+    let content_height = content_rect.height();
+    let contain_scale = (content_width / intrinsic_width).min(content_height / intrinsic_height);
+    let cover_scale = (content_width / intrinsic_width).max(content_height / intrinsic_height);
+    let (object_width, object_height) = match style.object_fit {
+        ObjectFit::Fill => (content_width, content_height),
+        ObjectFit::Contain => (
+            intrinsic_width * contain_scale,
+            intrinsic_height * contain_scale,
+        ),
+        ObjectFit::Cover => (
+            intrinsic_width * cover_scale,
+            intrinsic_height * cover_scale,
+        ),
+        ObjectFit::None => (intrinsic_width, intrinsic_height),
+        ObjectFit::ScaleDown => {
+            let scale = contain_scale.min(1.0);
+            (intrinsic_width * scale, intrinsic_height * scale)
+        }
+    };
+    let object_x = resolve_background_position(
+        style.object_position.x,
+        content_rect.left,
+        content_width,
+        object_width,
+    );
+    let object_y = resolve_background_position(
+        style.object_position.y,
+        content_rect.top,
+        content_height,
+        object_height,
+    );
+    (object_x, object_y, object_width, object_height)
+}
+
+/// `HTMLCanvasPainter::PaintReplaced` and `HTMLCanvasElement::PaintInternal`
+/// (Chromium BSD and Apple BSD): the whole bitmap into the pixel-snapped
+/// object rectangle, `SrcOver`, or `Src` for an opaque canvas. A slot with no
+/// frame has no context, and paints nothing.
+fn paint_canvas_slot(
+    canvas: &Canvas,
+    fragment: &Fragment,
+    doc: &Document,
+    style: &ComputedStyle,
+    abs_offset: PhysicalOffset,
+    opacity_multiplier: f32,
+    slot: div_dom::CanvasSlotId,
+) {
+    let Some(image) = doc
+        .canvas_frame(slot)
+        .and_then(crate::canvas_frame::canvas_frame_image)
+    else {
+        return;
+    };
+    let content_rect = resource_content_rect(fragment, abs_offset);
+    if content_rect.width() <= 0.0
+        || content_rect.height() <= 0.0
+        || image.width() <= 0
+        || image.height() <= 0
+    {
+        return;
+    }
+    let (object_x, object_y, object_width, object_height) = replaced_object_rect(
+        style,
+        content_rect,
+        image.width() as f32,
+        image.height() as f32,
+    );
+    // `ToPixelSnappedRect`. At real zoom Blink lays out in device pixels, so
+    // an edge rounds to a device pixel, with halves rounding up.
+    let scale = style.device_scale_factor.max(f64::EPSILON);
+    let snap = |value: f32| (((f64::from(value) * scale + 0.5).floor()) / scale) as f32;
+    let destination = Rect::from_ltrb(
+        snap(object_x),
+        snap(object_y),
+        snap(object_x + object_width),
+        snap(object_y + object_height),
+    );
+    let mut paint = Paint::default();
+    paint.set_anti_alias(true);
+    paint.set_alpha_f(opacity_multiplier);
+    if image.alpha_type() == skia_safe::AlphaType::Opaque {
+        paint.set_blend_mode(skia_safe::BlendMode::Src);
+    }
+    canvas.save();
+    let (overflow_x, overflow_y) = paint_overflow_pair(fragment, style, doc);
+    if overflow_x != Overflow::Visible || overflow_y != Overflow::Visible {
+        if style.has_border_radius() && !fragment.ignore_border_radius {
+            canvas.clip_rrect(
+                build_clip_rrect(
+                    &content_rect,
+                    fragment,
+                    style,
+                    OverflowClipBox::ContentBox,
+                    0.0,
+                    0.0,
+                ),
+                ClipOp::Intersect,
+                true,
+            );
+        } else if !content_rect.contains(destination) {
+            let clip = Rect::from_ltrb(
+                snap(content_rect.left),
+                snap(content_rect.top),
+                snap(content_rect.right),
+                snap(content_rect.bottom),
+            );
+            canvas.clip_rect(clip, ClipOp::Intersect, false);
+        }
+    }
+    // `CanvasDefaultInterpolationQuality` is `kInterpolationLow`. Div has no
+    // `image-rendering` property yet, so `pixelated` is a named gap.
+    canvas.draw_image_rect_with_sampling_options(
+        image,
+        Some((
+            &Rect::from_iwh(image.width(), image.height()),
+            SrcRectConstraint::Strict,
+        )),
+        destination,
+        SamplingOptions::new(FilterMode::Linear, skia_safe::MipmapMode::None),
+        &paint,
+    );
+    canvas.restore();
+}
+
 fn paint_replaced_content(
     canvas: &Canvas,
     fragment: &Fragment,
@@ -6357,6 +6490,18 @@ fn paint_replaced_content(
         | ReplacedResourceKind::StaticSvg(id)
         | ReplacedResourceKind::MediaPoster(id) => id,
         ReplacedResourceKind::TransparentCanvas | ReplacedResourceKind::PackagedDocument(_) => {
+            return;
+        }
+        ReplacedResourceKind::Canvas(slot) => {
+            paint_canvas_slot(
+                canvas,
+                fragment,
+                doc,
+                style,
+                abs_offset,
+                opacity_multiplier,
+                slot,
+            );
             return;
         }
     };
@@ -6381,36 +6526,8 @@ fn paint_replaced_content(
         .intrinsic_height
         .filter(|value| *value > 0.0)
         .unwrap_or(image.height() as f32);
-    let contain_scale = (content_width / intrinsic_width).min(content_height / intrinsic_height);
-    let cover_scale = (content_width / intrinsic_width).max(content_height / intrinsic_height);
-    let (object_width, object_height) = match style.object_fit {
-        ObjectFit::Fill => (content_width, content_height),
-        ObjectFit::Contain => (
-            intrinsic_width * contain_scale,
-            intrinsic_height * contain_scale,
-        ),
-        ObjectFit::Cover => (
-            intrinsic_width * cover_scale,
-            intrinsic_height * cover_scale,
-        ),
-        ObjectFit::None => (intrinsic_width, intrinsic_height),
-        ObjectFit::ScaleDown => {
-            let scale = contain_scale.min(1.0);
-            (intrinsic_width * scale, intrinsic_height * scale)
-        }
-    };
-    let object_x = resolve_background_position(
-        style.object_position.x,
-        content_x,
-        content_width,
-        object_width,
-    );
-    let object_y = resolve_background_position(
-        style.object_position.y,
-        content_y,
-        content_height,
-        object_height,
-    );
+    let (object_x, object_y, object_width, object_height) =
+        replaced_object_rect(style, content_rect, intrinsic_width, intrinsic_height);
     // Blink records the replaced object in a CSS-pixel-snapped destination,
     // then resolves that contour through the frame's physical transform. The
     // two stages are intentionally distinct: integer CSS edges can still
@@ -20316,9 +20433,13 @@ fn uses_squared_replaced_background_coverage(
         // `TransparentCanvas` supplies intrinsic geometry for native form
         // controls; it is not a composited replaced-content backing. Squaring
         // its box-background coverage would darken the control's independently
-        // rasterized border at fractional device scales.
+        // rasterized border at fractional device scales. Chromium does not
+        // square a real `<canvas>` element's background either.
         || replaced_resource.is_none_or(|resource| {
-            matches!(resource, ReplacedResourceKind::TransparentCanvas)
+            matches!(
+                resource,
+                ReplacedResourceKind::TransparentCanvas | ReplacedResourceKind::Canvas(_)
+            )
         })
         || (style.overflow_x == Overflow::Visible && style.overflow_y == Overflow::Visible)
     {
@@ -29689,6 +29810,11 @@ mod tests {
             &style,
             Rect::from_xywh(20.0, 20.0, 70.0, 70.0),
             Some(ReplacedResourceKind::TransparentCanvas),
+        ));
+        assert!(!uses_squared_replaced_background_coverage(
+            &style,
+            Rect::from_xywh(20.0, 20.0, 70.0, 70.0),
+            Some(ReplacedResourceKind::Canvas(div_dom::CanvasSlotId::new(0))),
         ));
     }
 

@@ -11,8 +11,8 @@
 use div_style::Color;
 use skia_safe::{
     canvas::SaveLayerRec, path_utils, AlphaType, BlendMode, Canvas, ClipOp, ColorType, IRect,
-    ImageInfo, Matrix, Paint, PaintStyle, Path, PathBuilder, PathFillType, PixelGeometry, Rect,
-    Surface, SurfaceProps, SurfacePropsFlags, M44,
+    Image, ImageInfo, Matrix, Paint, PaintStyle, Path, PathBuilder, PathFillType, PixelGeometry,
+    Rect, Surface, SurfaceProps, SurfacePropsFlags, M44,
 };
 
 use std::sync::Arc;
@@ -53,11 +53,20 @@ impl FillRule {
     }
 }
 
+/// An immutable image of a canvas's bitmap at one moment (RFC 0008 §5). The
+/// surface's snapshot is copy-on-write, so later draws do not change it.
+#[derive(Clone)]
+pub struct CanvasSnapshot {
+    image: Image,
+}
+
 /// A `CanvasRenderingContext2D` over its own raster backing store.
 pub struct CanvasRenderingContext2D {
     surface: Surface,
     width: i32,
     height: i32,
+    /// Changes whenever the bitmap may have changed.
+    content_version: u64,
     states: Vec<CanvasState>,
     path: CanvasPath,
     /// The fonts text resolves against (a document's `FontFaceSet` and the
@@ -101,6 +110,26 @@ fn platform_raster_configuration() -> RasterConfiguration {
     }
 }
 
+/// The raster backing store. A canvas with a zero dimension has no pixels,
+/// but its context still works, so it draws into one hidden pixel that no
+/// read or snapshot reaches.
+fn raster_surface(raster: &RasterConfiguration, width: i32, height: i32) -> Option<Surface> {
+    if width < 0 || height < 0 {
+        return None;
+    }
+    // `CanvasResourceProvider::GetSkSurfaceProps` for a canvas with alpha:
+    // `LegacyDisplayGlobals::ComputeSurfaceProps(false)`, unknown pixel
+    // geometry (no LCD text) with the display's text contrast and gamma.
+    let props = SurfaceProps::new_with_text_properties(
+        SurfacePropsFlags::default(),
+        PixelGeometry::Unknown,
+        raster.contrast(),
+        raster.gamma(),
+    );
+    let info = ImageInfo::new_n32_premul((width.max(1), height.max(1)), None);
+    skia_safe::surfaces::raster(&info, None, Some(&props))
+}
+
 impl CanvasRenderingContext2D {
     /// A transparent `width`×`height` canvas (N32, premultiplied, as Blink's
     /// software canvas resource). Returns `None` for a size Skia rejects.
@@ -114,21 +143,12 @@ impl CanvasRenderingContext2D {
         // SkGraphics::Init before this Skia user exists (see div-text).
         div_text::initialize_skia();
         let raster = platform_raster_configuration();
-        // `CanvasResourceProvider::GetSkSurfaceProps` for a canvas with alpha:
-        // `LegacyDisplayGlobals::ComputeSurfaceProps(false)`, unknown pixel
-        // geometry (no LCD text) with the display's text contrast and gamma.
-        let props = SurfaceProps::new_with_text_properties(
-            SurfacePropsFlags::default(),
-            PixelGeometry::Unknown,
-            raster.contrast(),
-            raster.gamma(),
-        );
-        let info = ImageInfo::new_n32_premul((width, height), None);
-        let surface = skia_safe::surfaces::raster(&info, None, Some(&props))?;
+        let surface = raster_surface(&raster, width, height)?;
         Some(Self {
             surface,
             width,
             height,
+            content_version: 0,
             states: vec![CanvasState::default()],
             path: CanvasPath::new(),
             fonts,
@@ -150,6 +170,40 @@ impl CanvasRenderingContext2D {
 
     pub fn height(&self) -> i32 {
         self.height
+    }
+
+    /// An immutable image of the bitmap as it is now.
+    pub fn snapshot(&mut self) -> CanvasSnapshot {
+        CanvasSnapshot {
+            image: self.surface.image_snapshot(),
+        }
+    }
+
+    /// A value that changes whenever the bitmap may have changed.
+    pub fn content_version(&self) -> u64 {
+        self.content_version
+    }
+
+    /// The 2D context's part of the HTML Standard's "set bitmap dimensions":
+    /// reset the rendering context to its default state and give it a blank
+    /// `width`×`height` output bitmap. Returns `false`, changing nothing, for
+    /// a size Skia rejects.
+    pub fn reset(&mut self, width: i32, height: i32) -> bool {
+        let Some(surface) = raster_surface(&self.raster, width, height) else {
+            return false;
+        };
+        self.surface = surface;
+        self.width = width;
+        self.height = height;
+        self.states = vec![CanvasState::default()];
+        self.path = CanvasPath::new();
+        self.origin_clean = true;
+        self.mark_drawn();
+        true
+    }
+
+    fn mark_drawn(&mut self) {
+        self.content_version = self.content_version.wrapping_add(1);
     }
 
     fn state(&self) -> &CanvasState {
@@ -609,6 +663,7 @@ impl CanvasRenderingContext2D {
             foreground.set_blend_mode(BlendMode::SrcOver);
             let mut composite_paint = Paint::default();
             composite_paint.set_blend_mode(composite);
+            self.mark_drawn();
             let canvas = self.canvas();
             let ctm = canvas.local_to_device();
             canvas.set_matrix(&M44::new_identity());
@@ -619,6 +674,7 @@ impl CanvasRenderingContext2D {
             canvas.set_matrix(&ctm);
         } else if composite == BlendMode::Src {
             let paint = state.paint(paint_type);
+            self.mark_drawn();
             let canvas = self.canvas();
             canvas.clear(skia_safe::Color4f::new(0.0, 0.0, 0.0, 0.0));
             draw(canvas, &paint);
@@ -627,6 +683,7 @@ impl CanvasRenderingContext2D {
                 return;
             }
             let paint = state.paint(paint_type);
+            self.mark_drawn();
             draw(self.canvas(), &paint);
         }
     }
@@ -832,6 +889,7 @@ impl CanvasRenderingContext2D {
         paint.set_style(PaintStyle::Fill);
         paint.set_blend_mode(BlendMode::Clear);
         let sk = Rect::from_xywh(rect.0, rect.1, rect.2, rect.3);
+        self.mark_drawn();
         self.canvas().draw_rect(sk, &paint);
     }
 
@@ -922,6 +980,9 @@ impl CanvasRenderingContext2D {
     /// The whole bitmap as unpremultiplied RGBA8888, as `getImageData(0, 0,
     /// width, height)` returns it.
     pub fn image_data(&mut self) -> Vec<u8> {
+        if self.width == 0 || self.height == 0 {
+            return Vec::new();
+        }
         let info = ImageInfo::new(
             (self.width, self.height),
             ColorType::RGBA8888,

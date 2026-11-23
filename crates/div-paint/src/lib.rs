@@ -6,6 +6,7 @@
 //! This renders layout fragments to a Skia canvas using the exact same
 //! draw calls, paint flags, and coordinate handling as Blink.
 
+mod canvas_frame;
 mod collapsed_table_painter;
 mod content_layer;
 mod damage;
@@ -23,6 +24,7 @@ mod source_layer_program;
 mod surface_program;
 pub mod text_painter;
 
+pub use canvas_frame::canvas_frame;
 pub use content_layer::RecordedContentLayer;
 pub use layered_program::*;
 pub use paint_program::{

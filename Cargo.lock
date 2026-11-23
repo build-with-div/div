@@ -912,6 +912,7 @@ name = "div-engine"
 version = "0.2.0"
 dependencies = [
  "accesskit",
+ "div-canvas",
  "div-compositor",
  "div-dom",
  "div-geometry",
