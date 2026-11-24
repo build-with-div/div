@@ -1,0 +1,16 @@
+{"canvas":"c","width":60,"height":40}
+{"path2d":"e"}
+{"path2d":"e","call":"arc","args":[10,10,-1,0,1]}
+{"path2d":"e","call":"arcTo","args":[0,0,10,10,-2]}
+{"path2d":"e","call":"ellipse","args":[10,10,-1,5,0,0,1]}
+{"path2d":"e","call":"ellipse","args":[10,10,5,-1,0,0,1]}
+{"path2d":"e","call":"roundRect","args":[0,0,10,10,[-1]]}
+{"path2d":"e","call":"roundRect","args":[0,0,10,10,[1,2,3,4,5]]}
+{"path2d":"e","call":"moveTo","args":["NaN",4]}
+{"path2d":"e","call":"lineTo","args":[4,"Infinity"]}
+{"path2d":"e","call":"rect","args":[5,5,"NaN",10]}
+{"path2d":"e","call":"moveTo","args":[5,5]}
+{"path2d":"e","call":"lineTo","args":[55,35]}
+{"path2d":"e","call":"arc","args":[30,20,0,0,3]}
+{"canvas":"c","set":"lineWidth","value":3}
+{"canvas":"c","call":"stroke","args":[{"path2d":"e"}]}

@@ -24,6 +24,7 @@ mod context;
 mod image_data;
 mod math;
 mod path;
+mod path2d;
 mod shape_cache;
 mod state;
 mod style;
@@ -34,6 +35,7 @@ pub use affine::AffineTransform;
 pub use context::{CanvasRenderingContext2D, FillRule};
 pub use image_data::ImageData;
 pub use path::{CanvasPath, RoundRectRadius};
+pub use path2d::{DomMatrix2DInit, Path2D};
 pub use state::{LineCap, LineJoin};
 pub use style::{CanvasGradient, CanvasStyleValue};
 pub use text::{
@@ -56,6 +58,8 @@ pub enum CanvasError {
     Security,
     /// `SyntaxError` (a gradient stop's colour that does not parse).
     Syntax,
+    /// `TypeError` (a `DOMMatrix2DInit` whose aliases disagree).
+    Type,
 }
 
 impl CanvasError {
@@ -68,6 +72,7 @@ impl CanvasError {
             Self::NotSupported => "NotSupportedError",
             Self::Security => "SecurityError",
             Self::Syntax => "SyntaxError",
+            Self::Type => "TypeError",
         }
     }
 }

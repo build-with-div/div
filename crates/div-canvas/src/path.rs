@@ -173,6 +173,23 @@ impl CanvasPath {
         self.builder.transform(&t.to_sk_matrix());
     }
 
+    /// `CanvasPath(const Path&)`: the general form only, so neither fast form
+    /// applies even when `path` is a single line or arc.
+    pub(crate) fn from_sk_path(path: &Path) -> Self {
+        Self {
+            builder: SkPathBuilder::new_path(path),
+            ..Self::new()
+        }
+    }
+
+    /// `GetModifiablePath().AddPath(src, t)`: `SkPathBuilder::addPath` in
+    /// append mode.
+    pub(crate) fn add_path(&mut self, src: &Path, t: &AffineTransform) {
+        self.update_for_mutation();
+        self.builder
+            .add_path_with_transform(src, &t.to_sk_matrix(), None);
+    }
+
     /// `BoundingRect()` as `(x, y, width, height)`.
     pub(crate) fn bounding_rect(&self) -> (f32, f32, f32, f32) {
         if self.line_state != LineState::Empty {
