@@ -53,8 +53,6 @@ pub struct Length {
     /// E.g., `calc(50% - 10px)` → value=50.0, calc_offset=-10.0.
     /// Zero for all non-calc types.
     calc_offset: f32,
-    /// For `Calculated` type: the result clamps to zero when evaluated, as
-    /// Blink's `CalculationValue` with a non-negative value range does.
     non_negative: bool,
 }
 
@@ -314,28 +312,6 @@ impl Length {
         self.calc_offset
     }
 
-    /// This length with a non-negative value range, if it is `Calculated`.
-    /// Other types are unchanged.
-    #[inline]
-    pub const fn with_non_negative_calc(mut self) -> Self {
-        if matches!(self.length_type, LengthType::Calculated) {
-            self.non_negative = true;
-        }
-        self
-    }
-
-    /// A `Calculated` length against `basis`: Blink's
-    /// `CalculationValue::Evaluate`, pixels plus percent / 100 of the basis.
-    #[inline]
-    pub fn calc_value(&self, basis: f32) -> f32 {
-        let value = self.value / 100.0 * basis + self.calc_offset;
-        if self.non_negative && value < 0.0 {
-            0.0
-        } else {
-            value
-        }
-    }
-
     // ── Equality — Blink compares type + value ───────────────────────
 }
 
@@ -357,6 +333,7 @@ impl Default for Length {
     }
 }
 
+mod calc;
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -396,24 +373,5 @@ mod tests {
         assert_eq!(Length::px(10.0), Length::px(10.0));
         assert_ne!(Length::px(10.0), Length::percent(10.0));
         assert_ne!(Length::auto(), Length::none());
-    }
-
-    #[test]
-    fn calc_value_keeps_its_range() {
-        let any = Length::calc_percent_px(10.0, -50.0);
-        assert_eq!(any.calc_value(100.0), -40.0);
-        let non_negative = any.with_non_negative_calc();
-        assert_eq!(non_negative.calc_value(100.0), 0.0);
-        assert_eq!(non_negative.calc_value(1000.0), 50.0);
-        assert_ne!(any, non_negative);
-    }
-
-    #[test]
-    fn only_calc_takes_a_value_range() {
-        assert_eq!(Length::px(-5.0).with_non_negative_calc(), Length::px(-5.0));
-        assert_eq!(
-            Length::percent(5.0).with_non_negative_calc(),
-            Length::percent(5.0)
-        );
     }
 }

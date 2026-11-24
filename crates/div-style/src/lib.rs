@@ -56,11 +56,6 @@ pub use enums::*;
 pub use font_types::*;
 pub use inline_style::*;
 pub use layout_systems::*;
-// The constructor expressions of `style!` name these under the crate root.
-pub use math::{
-    MathBaseType, MathCategory, MathFunction, MathNode, MathOperation, MathOperator, MathType,
-    MathUnit,
-};
 pub use property::*;
 pub use radius_axes::*;
 pub use transform_composition::*;

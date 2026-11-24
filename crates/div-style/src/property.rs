@@ -669,7 +669,7 @@ impl std::error::Error for LiteralError {}
 impl StyleProperty {
     /// `width`, `height`, and their minimums and maximums: the properties
     /// that accept `calc()` as a non-negative length-percentage.
-    pub fn accepts_sizing_calc(self) -> bool {
+    pub(crate) fn accepts_sizing_calc(self) -> bool {
         matches!(
             self,
             Self::Width

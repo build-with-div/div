@@ -1176,7 +1176,7 @@ impl MathFunction {
 
     /// `width`, `height` and their minimums and maximums accept a length, a
     /// percentage or both. Div stores them as pixels plus a percentage.
-    pub fn is_valid_for_sizing(&self) -> bool {
+    pub(crate) fn is_valid_for_sizing(&self) -> bool {
         let probe = MathResolver {
             font_size: 16.0,
             root_font_size: 16.0,
@@ -1193,6 +1193,7 @@ impl MathFunction {
     }
 
     /// The computed value of a sizing property, whose range is non-negative.
+    #[doc(hidden)]
     pub fn sizing_length(&self, resolver: &MathResolver) -> Option<Length> {
         match self.category() {
             MathCategory::Length => {

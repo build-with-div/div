@@ -229,7 +229,8 @@ impl ConstructorTokens for Length {
         };
         let same = rebuilt.length_type() == self.length_type()
             && rebuilt.value().to_bits() == value.to_bits()
-            && rebuilt.calc_offset().to_bits() == offset.to_bits();
+            && rebuilt.calc_offset().to_bits() == offset.to_bits()
+            && rebuilt.is_non_negative_calc() == self.is_non_negative_calc();
         if same {
             Ok(tokens)
         } else {

@@ -39,7 +39,7 @@ pub fn resolve_length(
             if containing_block_size.is_indefinite() {
                 auto_value
             } else {
-                LayoutUnit::from_f32(length.calc_value(containing_block_size.to_f32()))
+                LayoutUnit::from_f32(calc_value(length, containing_block_size.to_f32()))
             }
         }
         // Intrinsic sizes resolved elsewhere.
@@ -47,9 +47,20 @@ pub fn resolve_length(
     }
 }
 
+/// A `Calculated` length against `basis`: Blink's
+/// `CalculationValue::Evaluate`, pixels plus percent / 100 of the basis.
+pub(crate) fn calc_value(length: &Length, basis: f32) -> f32 {
+    let value = length.value() / 100.0 * basis + length.calc_offset();
+    if length.is_non_negative_calc() && value < 0.0 {
+        0.0
+    } else {
+        value
+    }
+}
+
 /// Whether a maximum size has no effect: a value with a percentage against an
 /// indefinite base behaves as `none` (Blink's `length_utils.cc`).
-pub fn max_size_is_indefinite(length: &Length, containing_block_size: LayoutUnit) -> bool {
+pub(crate) fn max_size_is_indefinite(length: &Length, containing_block_size: LayoutUnit) -> bool {
     containing_block_size.is_indefinite() && (length.is_percent() || length.is_calculated())
 }
 
@@ -57,9 +68,9 @@ pub fn max_size_is_indefinite(length: &Length, containing_block_size: LayoutUnit
 /// counterpart resolve a minimum's percentage against zero when the base is
 /// indefinite, so the definite part of a `calc()` still applies:
 /// `min-height: calc(0% + 40px)` is 40px where `height` would be `auto`.
-pub fn resolve_min_size(length: &Length, containing_block_size: LayoutUnit) -> LayoutUnit {
+pub(crate) fn resolve_min_size(length: &Length, containing_block_size: LayoutUnit) -> LayoutUnit {
     if length.is_calculated() && containing_block_size.is_indefinite() {
-        LayoutUnit::from_f32(length.calc_value(0.0))
+        LayoutUnit::from_f32(calc_value(length, 0.0))
     } else {
         resolve_length(
             length,
@@ -92,7 +103,7 @@ pub fn resolve_margin_or_padding(
             if containing_inline_size.is_indefinite() {
                 LayoutUnit::zero()
             } else {
-                LayoutUnit::from_f32(length.calc_value(containing_inline_size.to_f32()))
+                LayoutUnit::from_f32(calc_value(length, containing_inline_size.to_f32()))
             }
         }
         _ => LayoutUnit::zero(),
@@ -102,6 +113,15 @@ pub fn resolve_margin_or_padding(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn calc_value_keeps_its_range() {
+        let any = Length::calc_percent_px(10.0, -50.0);
+        assert_eq!(calc_value(&any, 100.0), -40.0);
+        let non_negative = any.with_non_negative_calc();
+        assert_eq!(calc_value(&non_negative, 100.0), 0.0);
+        assert_eq!(calc_value(&non_negative, 1000.0), 50.0);
+    }
 
     #[test]
     fn resolve_fixed() {

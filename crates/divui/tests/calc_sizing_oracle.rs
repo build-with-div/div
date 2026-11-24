@@ -18,6 +18,9 @@ use serde_json::Value;
 
 const ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/calc-sizing-v1/chromium-windows.json");
+const DIALOG_ORACLE: &str = include_str!(
+    "../../../tests/fidelity/fixtures/calc-sizing-v1/dialog-negative-max-chromium-windows.json"
+);
 
 // Cases that differ from Chromium: (context, property, value, what differs).
 const GAPS: &[(&str, &str, &str, &str)] = &[
@@ -766,4 +769,51 @@ fn calc_sizes_follow_the_font_and_the_viewport() {
         .set_viewport(ViewportMetrics::from_logical_size(1000.0, 400.0, 1.0).unwrap())
         .unwrap();
     assert_eq!(size(), (520.0, 80.0));
+}
+
+/// The modal dialog's `max-width: calc(100% - 6px - 2em)` is negative in a
+/// viewport narrower than 38px at a 16px font, and clamps to zero. The fixture
+/// holds Chromium's real modal dialog and a fixed box with the same longhands.
+#[test]
+fn the_dialog_maximum_clamps_a_negative_result_to_zero() {
+    let oracle: Value = serde_json::from_str(DIALOG_ORACLE).unwrap();
+    assert_eq!(oracle["chromium"], "147.0.7727.50");
+    let cases = oracle["cases"].as_array().unwrap();
+    let negative = cases
+        .iter()
+        .filter(|case| case[0].as_f64().unwrap() < 38.0 || case[1].as_f64().unwrap() < 38.0)
+        .count();
+    assert_eq!(negative, 4);
+    for case in cases {
+        let number = |column: usize| case[column].as_f64().unwrap();
+        assert_eq!(
+            (number(2), number(3)),
+            (number(4), number(5)),
+            "Chromium's dialog and box differ"
+        );
+        let document = Document::new(number(0) as i32, number(1) as i32).unwrap();
+        let body = document.body();
+        set(&body, "margin", "0px");
+        let element = Element::create(&document, "div").unwrap();
+        for (name, value) in oracle["declarations"].as_object().unwrap() {
+            // Div's literal for a border width is a whole number of pixels.
+            let value = value.as_str().unwrap();
+            let border_width = name.starts_with("border-") && name.ends_with("-width");
+            let literal = if border_width {
+                value.trim_end_matches("px")
+            } else {
+                value
+            };
+            set(&element, name, literal);
+        }
+        body.append_child(&element).unwrap();
+        let rect = element.bounding_rect().unwrap().unwrap();
+        assert_eq!(
+            (rect.width as f64, rect.height as f64),
+            (number(4), number(5)),
+            "viewport {} by {}",
+            number(0),
+            number(1)
+        );
+    }
 }

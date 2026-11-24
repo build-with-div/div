@@ -2207,7 +2207,7 @@ impl Engine {
             // A `calc()` line height or size computes once the font, the
             // root font and the viewport are known.
             StyleValue::Math(function)
-                if property == StyleProperty::LineHeight || property.accepts_sizing_calc() =>
+                if property == StyleProperty::LineHeight || Self::is_sizing_property(property) =>
             {
                 let metrics = metrics.unwrap_or(div_style::FontRelativeLengthMetrics {
                     ch: font * 0.5,
@@ -2222,7 +2222,7 @@ impl Engine {
                     ex: metrics.ex,
                     lh: metrics.lh,
                 };
-                if property.accepts_sizing_calc() {
+                if Self::is_sizing_property(property) {
                     return match function.sizing_length(&resolver) {
                         Some(length) => StyleValue::Length(LengthValue::Computed(length)),
                         None => value.clone(),
@@ -2237,6 +2237,20 @@ impl Engine {
             }
             _ => value.clone(),
         }
+    }
+
+    /// `width`, `height`, and their minimums and maximums: the properties
+    /// whose `calc()` computes to a non-negative length-percentage.
+    fn is_sizing_property(property: StyleProperty) -> bool {
+        matches!(
+            property,
+            StyleProperty::Width
+                | StyleProperty::Height
+                | StyleProperty::MinWidth
+                | StyleProperty::MinHeight
+                | StyleProperty::MaxWidth
+                | StyleProperty::MaxHeight
+        )
     }
 
     fn native_font_length_metrics(
