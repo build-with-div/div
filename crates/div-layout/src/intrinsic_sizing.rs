@@ -3574,7 +3574,9 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
         let raw = match length.length_type() {
             LengthType::MinContent => min_content,
             LengthType::MaxContent | LengthType::FitContent | LengthType::Content => max_content,
-            LengthType::Calculated => LayoutUnit::from_f32(crate::length_resolver::calc_value(length, 0.0)),
+            LengthType::Calculated => {
+                LayoutUnit::from_f32(crate::length_resolver::calc_value(length, 0.0))
+            }
             LengthType::Fixed => LayoutUnit::from_f32(length.value()),
             _ => return None,
         };
