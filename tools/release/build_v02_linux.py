@@ -34,6 +34,7 @@ PUBLIC_CRATES = (
     "div-dom",
     "div-text",
     "div-layout",
+    "div-canvas",
     "div-paint",
     "div-compositor",
     "div-engine",

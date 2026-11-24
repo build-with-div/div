@@ -116,7 +116,7 @@ package with `cargo package --list`, then publish and verify in this order:
 1. `div-geometry`;
 2. `div-style` and `div-platform`;
 3. `div-dom`, `div-text`, and `div-macros`;
-4. `div-layout`;
+4. `div-layout` and `div-canvas`;
 5. `div-paint`;
 6. `div-compositor`;
 7. `div-engine`;

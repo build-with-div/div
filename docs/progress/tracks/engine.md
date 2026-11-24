@@ -304,6 +304,17 @@ on Windows and Linux and by a D4 census and coverage pair.
   `gfx::RectF::Union`. A new 96-call trace found one more gap, in `div-text`:
   `word-spacing` is not added to U+00A0. It is listed as a known gap for this
   track. [Record](../canvas-measure-spaces-2026-11-22.md).
+- 23 November 2026: the `<canvas>` element's engine half (C1 step 5a, RFC 0008
+  Amendment 1). On Linux only, against Chromium 147.0.7727.50, 25 of 29 pages
+  are byte-exact at scales 1 and 2, and 9 at all four scales. The Windows run,
+  the census pair and the damage tests are still to come, and 5b owes the RFC
+  §7 element gate. Gaps: `render-pixelated` (no `image-rendering`,
+  `html_canvas_painter.cc`); `opaque-undrawn` and `opaque-undrawn-t`
+  (`HTMLCanvasElement::PaintInternal`, waiting on a decision); `bg-img-t` (a
+  transformed `<img>`'s background edge, engine); 17 pages at 1.25 and 1.5
+  (RFC 0011); LCD text on `alpha: false`, unmeasured
+  (`canvas_resource_provider.cc`).
+  [Record](../canvas-element-2026-11-23.md).
 - 22 November 2026: `div-canvas` gains readback (RFC 0008 §5): `ImageData`,
   `createImageData`, `getImageData` and `putImageData`. Replaying 38 traces
   against Chromium 147.0.7727.50 on Linux, all 258 observations and 74 of 75
