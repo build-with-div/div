@@ -76,12 +76,21 @@ canvases and 25 observations are byte-identical to Linux.
 | Platform | Canvases exact | Observations exact |
 | --- | --- | --- |
 | Linux, local (Intel) | 181 of 182 | 406 of 406 |
-| Windows | not run locally (Div on Windows needs the post-#112 Skia rebuild) | not run |
+| Windows, local (Intel) | 182 of 182 | 406 of 406 |
 
-The canvas left is the existing known gap `text-transform-composite.c`. The
+On Linux, the canvas left is the existing known gap
+`text-transform-composite.c`, which is listed for Linux only. The
 corpus on `main` at 59d4b202 plus these traces is 51 traces, 182 canvases and
 406 observations.
 
 ```bash
 cargo test -p div-canvas
 ```
+
+The Windows run (25 November 2026, at `bd8605a`) used the VS 18 Build Tools
+(MSVC 14.52.37025, Windows SDK 10.0.26100.0, not CI's 14.44), clang 23.1.3
+and rustc 1.94.1, with Skia built from source with `main`'s windows-msvc
+`SKIA_GN_ARGS` from `ci.yml`, ending in `/clang:-ffp-contract=off`. The
+flag is in the build's `args.gn` and `obj/hsw.ninja`. The Linux figures were
+measured before #142 (Linux Skia at `-O2`) and are measured again after a
+rebase onto it.
