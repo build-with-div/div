@@ -68,6 +68,7 @@ mod native {
                 viewport,
                 stride: width as usize * 4,
                 pixels: [shade, 0x80, 0xff - shade, 0xff].repeat((width * height) as usize),
+                damage: None,
             })
         }
 

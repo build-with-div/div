@@ -330,6 +330,7 @@ pub struct SoftwareCompositor {
     last_source_frame: Option<(Arc<div_paint::SourceLayerPaintCapture>, Frame)>,
     stats: CompositorStats,
     partial: PartialRasterStats,
+    last_damage: Option<Vec<PhysicalSceneRect>>,
 }
 
 /// Frames rastered from the previous frame's raster, and the tiles they
@@ -351,6 +352,7 @@ impl Default for SoftwareCompositor {
             last_source_frame: None,
             stats: CompositorStats::default(),
             partial: PartialRasterStats::default(),
+            last_damage: None,
         }
     }
 }
@@ -391,27 +393,33 @@ impl SoftwareCompositor {
             ));
         }
         self.stats.submitted += 1;
+        // Until this render succeeds, any pixel can differ from what the
+        // previous render returned.
+        self.last_damage = None;
         if let Some(frame) = self
             .last_frame
             .as_ref()
             .and_then(|cached| cached.frame_for(scene))
         {
             self.stats.reused += 1;
+            self.last_damage = Some(Vec::new());
             return Ok(frame);
         }
-        let cached = match self.last_frame.take() {
+        let (cached, damage) = match self.last_frame.take() {
             Some(previous) => self.raster_since(previous, scene)?,
             None => {
                 let mut raster =
                     RetainedRaster::new(&scene.picture).map_err(CompositorError::Raster)?;
                 let frame = frame_from_surface(scene, raster.surface())?;
-                CachedFrame {
+                let cached = CachedFrame {
                     scene: scene.clone(),
                     raster,
                     frame,
-                }
+                };
+                (cached, None)
             }
         };
+        self.last_damage = damage;
         let frame = cached.frame.clone();
         self.stats.rasterized += 1;
         self.last_presented = Some(scene.generation);
@@ -421,12 +429,13 @@ impl SoftwareCompositor {
 
     /// Rasters `scene` from the previous frame's raster: only the tiles that
     /// the damage between the two scenes meets are rastered again, and only
-    /// the pixels that can have changed are read back.
+    /// the pixels that can have changed are read back. Also returns those
+    /// pixels' rects, or `None` when any pixel can have changed.
     fn raster_since(
         &mut self,
         previous: CachedFrame,
         scene: &SceneSnapshot,
-    ) -> Result<CachedFrame, CompositorError> {
+    ) -> Result<(CachedFrame, Option<Vec<PhysicalSceneRect>>), CompositorError> {
         let CachedFrame {
             scene: previous_scene,
             mut raster,
@@ -451,26 +460,42 @@ impl SoftwareCompositor {
             self.partial.frames += 1;
             self.partial.tiles += tiles as u64;
         }
-        let frame = match update.changed {
+        let (frame, damage) = match update.changed {
             Some(changed)
                 if previous_frame.viewport == scene.viewport
                     && previous_frame.raster_configuration == scene.raster_configuration =>
             {
-                patch_frame(previous_frame, scene, raster.surface(), &changed)?
+                let damage = frame_rects(&previous_frame, &changed);
+                (
+                    patch_frame(previous_frame, scene, raster.surface(), &changed)?,
+                    Some(damage),
+                )
             }
-            _ => frame_from_surface(scene, raster.surface())?,
+            _ => (frame_from_surface(scene, raster.surface())?, None),
         };
-        Ok(CachedFrame {
+        let cached = CachedFrame {
             scene: scene.clone(),
             raster,
             frame,
-        })
+        };
+        Ok((cached, damage))
     }
 
     /// Frames rastered partially, and their re-rastered tiles.
     #[doc(hidden)]
     pub fn partial_raster_stats(&self) -> PartialRasterStats {
         self.partial
+    }
+
+    /// The physical rects of the frame the last [`Self::render`] returned
+    /// whose pixels can differ from the frame the render before it returned,
+    /// or `None` when any pixel can: after the first frame, a full raster, a
+    /// failed render or a change of size or raster configuration. A frame
+    /// reused for an unchanged scene has no rects. A presenter that still
+    /// shows the earlier frame needs to copy only these rects (RFC 0006 A3).
+    #[doc(hidden)]
+    pub fn last_render_damage(&self) -> Option<&[PhysicalSceneRect]> {
+        self.last_damage.as_deref()
     }
 
     /// Explicit static layer diagnostic using the existing CPU tile, clear,
@@ -536,6 +561,22 @@ impl SoftwareCompositor {
         self.stats.rasterized += 1;
         Ok(data.as_bytes().to_vec())
     }
+}
+
+/// `changed` clipped to the frame: the rects [`patch_frame`] reads back.
+fn frame_rects(frame: &Frame, changed: &[skia_safe::IRect]) -> Vec<PhysicalSceneRect> {
+    let bounds = skia_safe::IRect::from_wh(frame.width as i32, frame.height as i32);
+    changed
+        .iter()
+        .filter_map(|rect| skia_safe::IRect::intersect(rect, &bounds))
+        .filter(|rect| !rect.is_empty())
+        .map(|rect| PhysicalSceneRect {
+            x: rect.left as u32,
+            y: rect.top as u32,
+            width: rect.width() as u32,
+            height: rect.height() as u32,
+        })
+        .collect()
 }
 
 /// Reads back only `changed` into the previous frame's pixels. The rest of
