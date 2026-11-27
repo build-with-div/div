@@ -128,6 +128,7 @@ impl Engine {
         handle: NodeHandle,
     ) -> Result<ResizeObservation, EngineError> {
         let node = self.resolve(handle)?;
+        self.debug_assert_outside_layout_view("resize observation");
         let depth = self.resize_observation_depth(node);
         if !self.node_is_connected(node) {
             return Ok(ResizeObservation {

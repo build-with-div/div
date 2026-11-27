@@ -180,6 +180,7 @@ impl Engine {
                 }
                 style.resolve_current_color_dependencies();
                 self.adjust_native_control_style(index, node, &mut style);
+                self.adjust_top_layer_style(node, &mut style);
                 let pseudo_root_font = if node == self.document.root() {
                     style.font_size
                 } else {

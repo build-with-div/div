@@ -399,10 +399,27 @@ impl Engine {
     }
 
     /// The top layer changed: `:modal`, inertness, the hit-test order and
-    /// the accessibility tree follow it.
+    /// the accessibility tree follow it, and so do layout (a top-layer box's
+    /// containing block is the initial containing block) and paint (the top
+    /// layer paints after the document), which read the document's copy.
     fn note_top_layer_change(&mut self) {
+        let nodes = self
+            .top_layer
+            .elements
+            .iter()
+            .filter_map(|element| self.resolve(*element).ok())
+            .collect();
+        self.document.set_top_layer(nodes);
         self.note_selector_state_change();
         self.dirty.hit_test = true;
+        // The element's box leaves or joins its old parent's subtree, so
+        // the old ancestors' intrinsic sizes change as well as their layout.
+        // Div keeps intrinsic sizes only for the length of one layout pass
+        // (`div_layout::pass_cache`), so the engine-wide marks cover every
+        // box on the old parent chain and the root.
+        self.mark_dirty(InvalidationClass::Intrinsic);
+        self.mark_dirty(InvalidationClass::Layout);
+        self.mark_dirty(InvalidationClass::Paint);
         self.mark_dirty(InvalidationClass::Accessibility);
     }
 
