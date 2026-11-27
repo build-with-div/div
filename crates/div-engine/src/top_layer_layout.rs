@@ -26,13 +26,41 @@ use div_style::{ComputedStyle, Display, Position};
 
 use crate::{Engine, NativeDocument};
 
-/// Whether the fragment of `node`, a child of a fragment of `parent`, is a
-/// top-layer box: a child of the root's fragment for an element in the top
-/// layer. Hit testing puts these above the root's other children, bottom to
-/// top, as paint does. It asks the fragment tree, not the document's, since
-/// it also runs outside the window in which the document's tree is lifted.
-pub(crate) fn is_top_layer_box(document: &NativeDocument, parent: NodeId, node: NodeId) -> bool {
-    !node.is_none() && parent == document.root() && document.top_layer().contains(&node)
+/// The top-layer rank that the fragment of `node`, a child of a fragment
+/// of `parent`, stacks at under the root, bottom first. A top-layer box
+/// has its own rank. So does a box under the root whose element is a
+/// descendant of a top-layer element with a `z-index` of `auto` or not
+/// negative: a fixed-position descendant, whose containing block is the
+/// viewport but whose stacking context is that element's. It has the
+/// element's rank, and comes after the element itself, as paint orders
+/// them (`div_paint`'s `top_layer::descendant_stacking_key`). `None` for
+/// any other fragment. Hit testing asks the fragment tree, not the
+/// document's, since it also runs outside the window in which the
+/// document's tree is lifted.
+pub(crate) fn top_layer_stacking_rank(
+    document: &NativeDocument,
+    parent: NodeId,
+    node: NodeId,
+) -> Option<(usize, bool)> {
+    let root = document.root();
+    if node.is_none() || parent != root || document.top_layer().is_empty() {
+        return None;
+    }
+    let rank = |element: NodeId| document.top_layer().iter().position(|e| *e == element);
+    if let Some(rank) = rank(node) {
+        return Some((rank, false));
+    }
+    if document.node(node).style.z_index.is_some_and(|z| z < 0) {
+        return None;
+    }
+    let mut current = document.node(node).parent;
+    while !current.is_none() && current != root {
+        if let Some(rank) = rank(current) {
+            return Some((rank, true));
+        }
+        current = document.node(current).parent;
+    }
+    None
 }
 
 /// The engine's journal of nodes moved for the layout view.

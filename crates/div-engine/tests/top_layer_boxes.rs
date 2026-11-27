@@ -414,3 +414,48 @@ fn scroll_into_view_inside_a_modal_dialog_leaves_an_authored_ancestor_scroller()
     // the scroller's, so revealing it scrolls nothing.
     assert_eq!(engine.scroll_offset(scroller).unwrap(), (0.0, 0.0));
 }
+
+/// A 10x10 red fixed-position child of `dialog` at (70, 70) in the
+/// viewport, inside the dialog's box (61..139). Its containing block is the
+/// viewport, so its box is the root's child, but its stacking context is the
+/// dialog's.
+fn red_fixed_child(engine: &mut Engine, dialog: NodeHandle) -> NodeHandle {
+    block(
+        engine,
+        dialog,
+        &[
+            RendererStyleValue::Position(Position::Fixed),
+            RendererStyleValue::Left(Length::px(70.0)),
+            RendererStyleValue::Top(Length::px(70.0)),
+            RendererStyleValue::Width(Length::px(10.0)),
+            RendererStyleValue::Height(Length::px(10.0)),
+            RendererStyleValue::BackgroundColor(red()),
+        ],
+    )
+}
+
+#[test]
+fn a_fixed_child_of_a_modal_dialog_paints_and_hits_above_the_dialog() {
+    let mut engine = engine();
+    let root = engine.root();
+    let dialog = green_modal(&mut engine, root);
+    let child = red_fixed_child(&mut engine, dialog);
+    let frame = frame(&mut engine);
+    assert!(is_red(&frame, 75, 75));
+    assert!(is_green(&frame, 100, 100));
+    assert_eq!(engine.hit_test(75.0, 75.0).unwrap(), Some(child));
+}
+
+#[test]
+fn a_fixed_child_of_a_lower_modal_dialog_stays_below_a_higher_one() {
+    let mut engine = engine();
+    let root = engine.root();
+    let lower = green_modal(&mut engine, root);
+    let child = red_fixed_child(&mut engine, lower);
+    let upper = green_modal(&mut engine, root);
+    let frame = frame(&mut engine);
+    assert!(is_green(&frame, 75, 75));
+    let hit = engine.hit_test(75.0, 75.0).unwrap();
+    assert_ne!(hit, Some(child));
+    assert_eq!(hit, Some(upper));
+}

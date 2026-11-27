@@ -3521,32 +3521,40 @@ impl Engine {
                 child_world
             };
             let mut children: Vec<_> = fragment.children.iter().enumerate().collect();
+            // A top-layer box, and a fixed-position descendant's box after
+            // it, stack above the root's other children, bottom to top.
+            let top_layer_rank = |child: &Fragment| {
+                child
+                    .owns_element_box()
+                    .then(|| {
+                        top_layer_layout::top_layer_stacking_rank(
+                            document,
+                            fragment.node_id,
+                            child.node_id,
+                        )
+                    })
+                    .flatten()
+            };
             children.sort_by_key(|(order, child)| {
+                let rank = top_layer_rank(child);
                 let z = if !child.owns_element_box() {
                     0
-                } else if top_layer_layout::is_top_layer_box(
-                    document,
-                    fragment.node_id,
-                    child.node_id,
-                ) {
+                } else if rank.is_some() {
                     i32::MAX
                 } else {
                     document.node(child.node_id).style.z_index.unwrap_or(0)
                 };
-                (z, *order)
+                (z, rank, *order)
             });
             let child_entries_start = out.len();
             let mut paint_ranges = Vec::with_capacity(children.len());
             for (order, child) in children {
+                let rank = top_layer_rank(child);
                 let (z, phase) = if !child.owns_element_box() {
                     (0, div_paint::paint_order::InFlowPaintPhase::BlockBackground)
                 } else {
                     let style = &document.node(child.node_id).style;
-                    let z = if top_layer_layout::is_top_layer_box(
-                        document,
-                        fragment.node_id,
-                        child.node_id,
-                    ) {
+                    let z = if rank.is_some() {
                         i32::MAX
                     } else {
                         style.z_index.unwrap_or(0)
@@ -3565,7 +3573,7 @@ impl Engine {
                     rects,
                     box_worlds,
                 );
-                paint_ranges.push(((z, phase, order), start, out.len()));
+                paint_ranges.push(((z, rank, phase, order), start, out.len()));
             }
             if paint_ranges.windows(2).any(|pair| pair[0].0 > pair[1].0) {
                 // Layout rectangle collection retains its original order.
