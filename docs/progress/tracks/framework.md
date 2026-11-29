@@ -85,7 +85,7 @@ framework track as its owner. The translator is a new
 `tools/wpt_script/`; `tools/wpt` and the renderer contract stay untouched.
 Item 1.2 (`matchMedia` change events, OS reduced-motion and colour-scheme,
 `devicePixelRatio`) moves ahead of T3b–T3d once the engine's S3/S4 PR 2
-merges. (Item 1.2 is in review: see the 27 November 2026 log entry.) The editor gaps below wait behind T3.
+merges. (Item 1.2 merged as #159.) The editor gaps below wait behind T3.
 
 | # | Item | State |
 | --- | --- | --- |
@@ -117,6 +117,88 @@ element identity) merges, because the samples' icons are written in `view!`.
 | F1 | RFC 0009: `Element::create_ns`, and `view!` with SVG's namespace and spellings (waits on the engine's E1) | Not started |
 
 ## Log
+
+### 29 November 2026: the system's preferences on Linux (S4 follow-up to item 1.2)
+
+`SystemPreferences::system()` reads Linux's preferences from the XDG
+desktop portal, and the desktop runtime reports their changes, as it does
+on Windows. No public API changes. The user approved the zbus 5.13.0 (MIT)
+edge under the `linux` feature on 29 November 2026, relayed by the parent
+session.
+
+Changes:
+
+- `crates/div-platform/src/preferences.rs`, module `linux`: `ReadOne` on
+  `org.freedesktop.portal.Settings` for `org.freedesktop.appearance`'s
+  `color-scheme` (1 is dark; 0, 2 and unknown values are light) and
+  `reduced-motion` (1 is reduce). A portal with only version 1 of the
+  interface answers through `Read`, whose extra variant layer is unwrapped.
+- Fallbacks: no session bus, no portal, a missing setting (a portal from
+  before `reduced-motion`), an error or a value of another type leave that
+  preference at its default. zbus sets no time limit, so a read waits at
+  most one second for an answer. After a timeout the process does not ask
+  again; the watcher, which sets no limit, reports the settings when the
+  portal answers. While the watcher runs, a read gives its latest report,
+  so a window opened later starts with what the open ones were told.
+- The change listener: `run_windows` starts a thread that subscribes to
+  the portal's `SettingChanged` for the appearance namespace (the bus
+  matches the sender, so other programs' signals never arrive), then reads
+  both settings and reports them, so a change between the app's first read
+  and the subscription is not lost. It reports each later change to one of the
+  two preferences through the event-loop proxy (`UserEvent::PreferencesRead`),
+  and the runtime sends `PlatformEvent::SystemPreferencesChanged` only when
+  the preferences differ from the last ones it reported, as for Windows'
+  `WM_SETTINGCHANGE`. The thread ends at the first change after the loop
+  has gone.
+- `crates/div-platform/Cargo.toml`: the `linux` feature enables the
+  existing optional `zbus` 5.13.0 and its pinned `zbus_macros`, `zvariant`
+  and `zvariant_derive`. No crate is added and `Cargo.lock` is unchanged:
+  `cargo tree -p div-platform --no-default-features --features linux
+  --target x86_64-unknown-linux-gnu -e normal,build` lists the same 159
+  crates on `b555612b` and with this change, because accesskit_unix already
+  builds zbus. Only zbus's `blocking-api` feature is new, as under
+  `dialog`; it rebuilds `zbus` and `zbus_macros` (about 8 s in WSL at
+  `-j 4`). zbus and the 67 crates below it all offer MIT or Apache-2.0
+  (memchr is Unlicense OR MIT; unicode-ident adds Unicode-3.0 and was
+  already in every build).
+- `.github/workflows/hardening.yml`: the Linux platform job runs the tests
+  below with `DIV_REQUIRE_SESSION_BUS=1`, so a missing `dbus-daemon` fails
+  instead of skipping.
+
+Tests (`crates/div-platform/src/preferences.rs`, `linux::tests`): each
+starts its own `dbus-daemon` with a configuration that activates no
+services, so a real portal never answers, and serves a stand-in portal
+where the case has one. They cover no session bus, no portal, the value table for both settings, a
+missing and a mistyped setting, a version 1 portal, a portal that does not
+answer (one timeout, then no more asking, then the watcher's answer), and
+the watcher (the starting report; a signal from another sender, in another
+namespace, for another key or with the same value reports nothing; each
+change reports once; a read gives the latest report; the thread ends once
+nobody listens, and its report goes with it).
+
+Remaining gaps:
+
+- Which portal backends implement `reduced-motion` is not checked; where
+  it is missing the default applies.
+- A portal that starts only after the watcher's first read failed is not
+  read until it reports a change.
+- macOS needs a desktop runtime in `div-platform` first.
+
+Verification, at `b555612b` plus this change:
+
+- WSL: `DIV_REQUIRE_SESSION_BUS=1 cargo test --locked -j 4 -p div-platform
+  --features linux --lib`: 23 passed, 0 failed, including the 7 new tests.
+  Clippy with `linux` and with `linux dialog menu`, `--all-targets
+  --no-deps`: no new warnings (the one warning, `lib.rs:198`, is on
+  `main`). The crate builds without features.
+- Windows, MSVC 14.52: clippy with `windows dialog menu` and `cargo test -p
+  div-platform --features windows --lib` (19 passed).
+- WSL debug with CI's Skia flags: `-p div-platform -p divui -p div-ffi
+  --features "div-platform/linux divui/linux divui/async divui/testing
+  div-ffi/linux" --lib`: div-ffi 146, div-platform 23 and divui 143 passed,
+  0 failed. The integration tests were left to CI.
+- On WSL's real session bus no portal is installed; `ReadOne` fails at once
+  with `ServiceUnknown`, so apps start with the defaults without waiting.
 
 ### 27 November 2026: `matchMedia` change events and the system's preferences (item 1.2)
 

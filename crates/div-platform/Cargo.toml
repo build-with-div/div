@@ -23,6 +23,12 @@ linux = [
     "dep:softbuffer",
     "dep:winit",
     "dep:x11-clipboard",
+    # The XDG desktop portal's appearance settings (`SystemPreferences`).
+    # accesskit_unix already builds zbus, so this adds no crates.
+    "dep:zbus",
+    "dep:zbus_macros",
+    "dep:zvariant",
+    "dep:zvariant_derive",
 ]
 windows = [
     "dep:accesskit",
