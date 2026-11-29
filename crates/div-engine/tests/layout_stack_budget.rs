@@ -1,10 +1,9 @@
-//! Layout fits a Windows main thread. A Windows executable's main thread has
-//! a 1 MiB stack, and a debug build of the `tasks` example once overflowed
-//! it while laying out the text of an inline-block `<button>`: each nested
-//! layout level held several `Fragment` and `ComputedStyle` values by value.
-//! This builds the same tree and runs `update()` on a thread whose stack is
-//! 1 MiB less 128 KiB, the share left to the platform's window-message frames
-//! and the application, so a frame-size regression fails here first. An
+//! Builds a fixed tree and calls `Engine::update()` directly, without a
+//! window, on a thread with an 896 KiB stack. The tree is a `div` with 16px
+//! padding that holds three `p` and two `button` elements in the order `p`,
+//! `button`, `p`, `p`, `button`, each with one text node. The buttons have
+//! 6px padding and 4px margins, and text uses the deterministic test fonts.
+//! This doesn't reproduce the `tasks` app. An
 //! overflow aborts the test binary instead of failing this test alone.
 use div_dom::ElementTag;
 use div_engine::{Engine, FontCollection, NodeHandle};
@@ -33,8 +32,8 @@ fn text(engine: &mut Engine, parent: NodeHandle, value: &str) {
     engine.append_child(parent, node).unwrap();
 }
 
-/// The `tasks` example's view: a padded `div` with paragraphs and two
-/// inline-block buttons, each holding a line of text.
+/// A `div` with 16px padding that holds three `p` and two `button` elements,
+/// each with one text node. This isn't the `tasks` example's view.
 fn tasks_tree(engine: &mut Engine) {
     let root = engine.root();
     let column = element(engine, root, ElementTag::Div, "div");
