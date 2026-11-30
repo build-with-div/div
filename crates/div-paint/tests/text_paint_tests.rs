@@ -1523,12 +1523,12 @@ fn paint_ellipsis_hidden_visibility_no_output() {
         shape_result: Some(Arc::clone(&sr)),
         text_content: Some("\u{2026}".to_string()),
         text_run_orientation: div_layout::TextRunOrientation::Horizontal,
-        inherited_style: Some({
+        inherited_style: Some(Arc::new({
             let mut s = ComputedStyle::default();
             s.update_derived(|computed| computed.color = Color::BLACK);
             s.update_derived(|computed| computed.visibility = Visibility::Hidden);
             s
-        }),
+        })),
         is_line_clamp_marker: false,
         paint_background_color_override: None,
         baseline_offset: metrics.ascent,

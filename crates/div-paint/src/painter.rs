@@ -1126,7 +1126,10 @@ fn paint_fragment_contents(
     // even though they have no DOM node. Use inherited style if available.
     if fragment.kind == FragmentKind::Text && fragment.node_id.is_none() {
         let default_style = ComputedStyle::default();
-        let style = fragment.inherited_style.as_ref().unwrap_or(&default_style);
+        let style = fragment
+            .inherited_style
+            .as_deref()
+            .unwrap_or(&default_style);
         if style.visibility != Visibility::Visible {
             return;
         }
@@ -1526,7 +1529,10 @@ fn paint_fragment_contents(
         canvas_adjusted_style = Some(adjusted);
     }
     let source_style = if fragment.kind == FragmentKind::Text {
-        fragment.inherited_style.as_ref().unwrap_or(original_style)
+        fragment
+            .inherited_style
+            .as_deref()
+            .unwrap_or(original_style)
     } else {
         canvas_adjusted_style.as_ref().unwrap_or(original_style)
     };
@@ -11091,7 +11097,10 @@ fn scan_layer_lcd_text_contents(
     let default_style;
     let style = if fragment.node_id.is_none() {
         default_style = ComputedStyle::default();
-        fragment.inherited_style.as_ref().unwrap_or(&default_style)
+        fragment
+            .inherited_style
+            .as_deref()
+            .unwrap_or(&default_style)
     } else {
         &doc.node(fragment.node_id).style
     };

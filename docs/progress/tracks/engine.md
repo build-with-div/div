@@ -518,3 +518,25 @@ From the framework track's review of #149:
   as before, so a hover change still reaches `~`, `+` and `:has()`
   dependents (found in engine review, with two regression tests).
   [Record](../targeted-sampling-b-2026-11-27.md).
+- 29 November 2026: `div_layout::Fragment::inherited_style` is now
+  `Option<Arc<ComputedStyle>>`. This breaks code that uses the public
+  field's old type. The user approved it (option A) on 29 November,
+  relayed by the parent session. A new stack guard lays out a small tree
+  on a thread with an 896 KiB stack. Its test names do not show that it
+  reproduces the `tasks` app or runs on a Windows main thread. No stack is
+  made larger. `3a7779c` only changes comments. It also corrects `40d754a`'s
+  "about 4 KB" and stack details, which the guard and probes do not
+  support. The probes, crash runs, local suites and smoke runs are history
+  from the commits the record names and were not repeated for `3a7779c`;
+  the saved `main` executable's commit is unconfirmed. The census and CSS
+  Grid coverage pair, `3a7779c` against `main` `b5556120`, changed no test
+  at any of the four profiles (evidence `72b2e0ff`). The 156 coverage
+  failures on both sides are still failures. `cargo clean` ignored its
+  37 package IDs' versions and paths and cleaned by name in a shared
+  target. The removed files aren't listed. Some generator checks are
+  left to CI, including the two that need `clang-format`.
+  `calc()` for sizes (0.2 PR 2) and `var()` (#163) are on
+  hold. `calc()` in margins and padding waits for
+  PR 2, and whichever of PR 2 and #163 goes second needs a joint `calc()`
+  and `var()` review before its final runs.
+  [Record](../layout-frame-size-2026-11-29.md).

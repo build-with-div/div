@@ -213,7 +213,7 @@ pub(crate) fn retain_layout_box(
         fragment.box_ownership = crate::FragmentBoxOwnership::LayoutHelper;
         fragment.anonymous_layout_box =
             Some(crate::AnonymousLayoutBox::FieldsetContent { owner: node });
-        fragment.inherited_style = Some(doc.node(node).style.clone());
+        fragment.inherited_style = Some(Arc::new(doc.node(node).style.clone()));
         fragment.skip_box_decoration = true;
         if fragment.box_geometry.is_none() {
             let rect = fragment.border_box_rect();

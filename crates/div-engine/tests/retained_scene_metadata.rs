@@ -518,7 +518,7 @@ fn fieldset_content_owns_separate_scroll_clip_scope_without_legend_or_effect_dup
     assert_eq!(
         clips.projections[0].border_radius_percent,
         helper
-            .layout_style(helper.inherited_style.as_ref().unwrap())
+            .layout_style(helper.inherited_style.as_deref().unwrap())
             .border_radius_percent
     );
     assert_eq!(

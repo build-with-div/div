@@ -4975,7 +4975,7 @@ fn create_line_box(
                 // inline item stream. Preserve that resolved style on the
                 // fragment; looking the DOM node up again during paint would
                 // lose pseudo colors, backgrounds, shadows, and decorations.
-                text_fragment.inherited_style = Some(style.clone());
+                text_fragment.inherited_style = Some(Arc::new(style.clone()));
                 text_fragment.offset = PhysicalOffset::new(inline_offset, text_top);
                 // Store the baseline offset (distance from fragment top to baseline)
                 // so paint can use it directly instead of recomputing from metrics.
@@ -5391,7 +5391,7 @@ fn create_line_box(
             Arc::clone(hyphen_sr),
             hyphen_text.clone(),
         );
-        hyphen_fragment.inherited_style = Some(hyphen_style.clone());
+        hyphen_fragment.inherited_style = Some(Arc::new(hyphen_style.clone()));
         hyphen_fragment.baseline_offset = (hyphen_baseline - hyphen_top).to_f32();
         hyphen_fragment.text_run_orientation =
             resolve_text_run_orientation(hyphen_style, hyphen_text);
@@ -5462,7 +5462,7 @@ fn create_line_box(
             );
             ellipsis_fragment.offset =
                 PhysicalOffset::new(text_align_offset + physical_text_indent, ellipsis_top);
-            ellipsis_fragment.inherited_style = Some(block_style.clone());
+            ellipsis_fragment.inherited_style = Some(Arc::new(block_style.clone()));
             ellipsis_fragment.is_line_clamp_marker = line_info.ellipsis_is_line_clamp;
             ellipsis_fragment.baseline_offset = ellipsis_baseline_offset;
             ellipsis_fragment.text_run_orientation =
@@ -5487,7 +5487,7 @@ fn create_line_box(
                 inline_offset + line_info.ellipsis_inline_start_advance,
                 ellipsis_top,
             );
-            ellipsis_fragment.inherited_style = Some(block_style.clone());
+            ellipsis_fragment.inherited_style = Some(Arc::new(block_style.clone()));
             ellipsis_fragment.is_line_clamp_marker = line_info.ellipsis_is_line_clamp;
             ellipsis_fragment.baseline_offset = ellipsis_baseline_offset;
             ellipsis_fragment.text_run_orientation =
@@ -6457,7 +6457,7 @@ fn fragment_at_path_mut<'a>(
 fn last_text_style(fragment: &Fragment) -> Option<ComputedStyle> {
     fragment.children.iter().rev().find_map(|child| {
         if child.kind == FragmentKind::Text {
-            child.inherited_style.clone()
+            child.inherited_style.as_deref().cloned()
         } else {
             last_text_style(child)
         }
@@ -6476,7 +6476,7 @@ fn trim_last_text_fragment_for_marker(
             let Some(shape) = child.shape_result.as_ref() else {
                 continue;
             };
-            let style = child.inherited_style.as_ref();
+            let style = child.inherited_style.as_deref();
             let wrapping_allowed = style.is_none_or(|style| {
                 !matches!(
                     style.white_space,
@@ -6602,7 +6602,7 @@ pub(crate) fn append_clamp_marker_to_last_line(
         marker.to_string(),
     );
     marker_fragment.offset = PhysicalOffset::new(inline_end, top);
-    marker_fragment.inherited_style = Some(marker_style.clone());
+    marker_fragment.inherited_style = Some(Arc::new(marker_style.clone()));
     marker_fragment.is_line_clamp_marker = true;
     marker_fragment.baseline_offset = (baseline - top).to_f32();
     marker_fragment.text_run_orientation = resolve_text_run_orientation(&marker_style, marker);

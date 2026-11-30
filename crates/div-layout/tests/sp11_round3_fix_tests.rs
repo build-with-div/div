@@ -154,7 +154,7 @@ fn ellipsis_inherits_parent_text_color() {
     let ef = ellipsis_frags[0];
     let inherited = ef
         .inherited_style
-        .as_ref()
+        .as_deref()
         .expect("Ellipsis fragment should have inherited_style set");
     assert_eq!(
         inherited.color,

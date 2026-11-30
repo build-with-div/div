@@ -431,7 +431,8 @@ pub struct Fragment {
 
     /// Inherited style for anonymous fragments (e.g., ellipsis "…") that have
     /// no DOM node. Used by the painter to render with the correct color/font.
-    pub inherited_style: Option<ComputedStyle>,
+    /// The style is held in an `Arc`, so it can have more than one owner.
+    pub inherited_style: Option<Arc<ComputedStyle>>,
 
     /// Whether anonymous text is the generated marker of a block/line clamp.
     /// Paint consumes this after the anonymous fragment has lost its DOM
@@ -820,7 +821,7 @@ impl Fragment {
     #[inline]
     pub fn layout_style<'a>(&'a self, authored: &'a ComputedStyle) -> &'a ComputedStyle {
         if self.anonymous_layout_box.is_some() {
-            self.inherited_style.as_ref().unwrap_or(authored)
+            self.inherited_style.as_deref().unwrap_or(authored)
         } else {
             authored
         }
