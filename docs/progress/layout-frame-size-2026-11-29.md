@@ -159,11 +159,11 @@ November smoke run labelled `main`, whose commit is unconfirmed:
 
 | Check | Result |
 | --- | --- |
-| rustfmt, locally | Run once in `unshare -rn`, on the two files that `3a7779c` changes: 2 checked, 0 not clean. This does not prove that the run used no network. CI's format check is below |
+| rustfmt, locally | Run once in `unshare -rn`, on the two files that `3a7779c` changes: 2 checked, 0 not clean. This does not prove that the run used no network. CI's Rust format check does not count as evidence; see "CI's Rust format check: still open" below |
 | Generator checks, locally | Run once in `unshare -rn`, in a new clone of `3a7779c`: `fidelity_data.py verify` (30,651 files match data `9a83f98`) and six checks all returned 0: `check_skia_flags.py`, `check_platform_scoped_tests.py`, `generate_v02_contract.py --check`, `generate_properties.py --check`, `generate_ffi.py --check` and `restore_frozen_openui_archive.py --check`. Log SHA-256 `f8c9bddb…`. This does not show that the run used no network |
-| Generator checks not run locally at this head | `generate_control_keyboard_cases.py` and `generate_form_owner_cases.py` need `clang-format` 18. These count as passed only once CI passes on the final head, with 18.1.8 confirmed in its logs. Also left to CI: `generate_renderer_contract.py`, the `sp13r`, `sp17`, `sp18` and `sp20` closures, `port_coverage_area.py`, `audit.py`, `check_cli_template.py`, `wpt_script/codegen.py` and `wpt_script/ledger.py` |
-| Stack guard, suites and Windows smoke step | Not run for this head when this record was written. Before the PR is queued, CI must run them on its head, and its logs must show that the guard ran and passed on both Linux and Windows |
-| CI format check | Not run when this record was written. It must pass on the PR head before the PR is queued |
+| Generator checks not run locally at this head | `generate_control_keyboard_cases.py` and `generate_form_owner_cases.py` need `clang-format` 18. For `f6307be2`, both passed in CI with an 18.x version. **The original condition, 18.1.8 confirmed in the logs, was not met.** The parent session accepted the narrower result, for this PR only (see below). Also left to CI: `generate_renderer_contract.py`, the `sp13r`, `sp17`, `sp18` and `sp20` closures, `port_coverage_area.py`, `audit.py`, `check_cli_template.py`, `wpt_script/codegen.py` and `wpt_script/ledger.py`. Their results for `f6307be2` are below |
+| Stack guard, suites and Windows smoke step | Not run locally for `3a7779c`. CI ran them for `f6307be2`, on merge commit `7afa9de`, which merges `f6307be2` into `main` `b5556120`. They passed, and the logs show that the guard ran and passed on both Linux and Windows. See the results and limits below. "Before the PR is queued" below lists what the final head still needs |
+| CI's Rust format check | **Not evidence, and still open.** The step passed for `f6307be2` even though it printed a memory allocation error (see below). A pass from this step is not evidence, so it is no longer a condition for queueing. The `rust-parity` job must still pass. The replacement check below covers only the 8 Rust files this PR changes |
 | Census and CSS Grid coverage pair, `3a7779c` against `b5556120` | No test changed on either suite, and D4 reports no changed Div images, gains or losses. The expanded census has 16,297 of 23,728 exact on both sides. CSS Grid coverage has 1,473 of 4,204 exact and 156 failures on both sides. All four profiles ran, in WSL. Evidence: `div-fidelity-data` `72b2e0ff`, `archive/docs/progress/evidence/layout-frame-size-div-{census,coverage}-v1.json` and `layout-frame-size-div-pair-v1-sources.json`. See the counts and limits below |
 | Merge check against `main` and queued PRs | Not run when this record was written. It must be run against the current `main` and the queued PRs before the PR is queued |
 | Freeze and existing comments | None of the 8 code and test files is frozen or off limits under the licence-rewrite freeze. A word search found no mention of Blink, Chromium, other upstream projects or licences on any added or removed line in them. It would miss a comment that gives only an upstream symbol's name. **This is not a source review.** Whether anyone read upstream source for this change is unknown, so this record does not claim that nobody did |
@@ -244,6 +244,154 @@ Exact, different and failed, the same on both sides:
   they included other checkouts' output, and whether other work needed
   them. These are Cargo's own records. They do not show what was in the 74
   reused artifacts.
+
+## CI results for `f6307be2`, added 30 November 2026 (UTC)
+
+**These results are only for `f6307be2`.** They are not results for the
+commit that adds this section, or for any later head. The parent session
+read the results and logs. The engine track did not. CI tested merge commit
+`7afa9de`, which merges `f6307be2` into `main` `b5556120`. Run 46330725144
+has the `ci.yml` jobs. Other workflows' run IDs are not recorded here.
+They do not change the historical results above, and CI does not repeat
+the stack probes or crash runs.
+
+- **Jobs:** all 8 required checks passed on the first attempt.
+  `components-rust`, `components-reference` and
+  `conformance-and-platform` passed too. Five checks were skipped:
+  `c-undefined-sanitizer`, `fuzz-smoke`, `miri-handles`, `msrv` and
+  `native-sanitizers`. **`rust-parity` passed even though its Rust format
+  check does not count as evidence (see below).**
+- **Guard:** `tasks_layout_fits_a_windows_main_thread_stack ... ok` is in
+  both the `rust-parity` (Linux) and `windows-msvc` logs.
+- **Suites:** neither log has a failed test result, "FAILED" or "panicked
+  at". Adding every "test result" line in each job's log gives 9,889
+  passed, 0 failed and 17 ignored for `rust-parity`, and 10,484 passed, 0
+  failed and 31 ignored for `windows-msvc`. Those sums cover every test
+  command in the job, and some packages run more than once. **They are
+  not suite totals, so do not compare them with the `40d754a` suites.**
+- **Windows smoke step:** it uses `-e -o pipefail` and reached its last
+  line, "native C/C++ window consumers passed: protocol=win32
+  backend=software". The log also has "tasks: primes=Some(17984)
+  square=Some(Ok(9))", the clipboard line, "dialogs: started", "menus:
+  opened a window from the menu action" and "fetch: 200". `hello` and
+  `multi-window` have no identifiable success line, so only the `-e`
+  shell shows that they exited 0. This says nothing about the cause of
+  #163's crash.
+- **Data:** `python-accountability`, `windows-msvc` and
+  `historical-pixel-audit` each restored 7,284 files at `72b2e0ff6a0a`
+  (`gates`). **None of them checked `archive` or this change's three
+  evidence files.**
+- **Generators that need `clang-format`:** both checks passed with an
+  18.x version. The ruling on 18.1.8 is below.
+- **`audit.py`:** the `windows-msvc` log has "AUDIT PASSED". The
+  `python-accountability` log has "AUDIT PASSED: All checks clean".
+- **Other checks:** `generate_renderer_contract.py`, the `sp13r`, `sp17`,
+  `sp18` and `sp20` closures, and `port_coverage_area.py` printed their
+  normal results in `python-accountability` and `windows-msvc`.
+  `check_cli_template.py` passed and printed its report on both
+  platforms. `wpt_script/codegen.py --check` and `wpt_script/ledger.py
+  --check` print nothing when they pass. They ran in
+  `python-accountability` under `bash -e`, and later commands ran, so
+  they exited 0.
+
+### CI's Rust format check: still open
+
+This failure is not fixed here.
+
+- **Owning subsystem:** CI. No track owns `.github/workflows`.
+- **Source:** the "Check Rust formatting" step of the `rust-parity` job in
+  `.github/workflows/ci.yml`.
+- **Command:** `cargo fmt --all --check`.
+- **Result for `f6307be2`:** at 00:45:30 UTC on 30 November 2026, the step
+  printed "memory allocation of 41686016528 bytes failed", and the
+  backtrace goes through `rustfmt_diff::make_diff`. **The step still
+  passed.**
+- **Affected runs:** these seven `rust-parity` runs have that line, with
+  the same size. The other six runs are earlier than this PR's run. This
+  PR did not introduce the failure. No other runs were checked.
+
+  | Run | What ran |
+  | --- | --- |
+  | 46330725144 | This PR, `f6307be2` |
+  | 46090968270 | Push to `main`, `b5556120` |
+  | 46084105767 | Merge queue, listed at `b5556120` |
+  | 46302546684 | #164, `ad17cb16` |
+  | 46091096632 | #163, `b76f6f87` |
+  | 46066113248 | Push to `main`, `087de2b0` |
+  | 46057169062 | Merge queue, listed at `087de2b0` |
+
+- **Unknown:** the cause, which file triggers the error, which files were
+  not checked, and when it started.
+- **Passes do not count:** a pass from this step is not evidence that the
+  code is formatted. That includes passes in the merge queue.
+
+### Replacement format check for this PR's Rust files
+
+The parent session ran this check with its own script, `fmtcheck.sh`,
+which is not part of this change. **All 8 files passed. The check covers
+only these 8 files, which are all the Rust files this PR changes. It is
+not a format check of the whole workspace.**
+
+- **Files:** each file was fetched from GitHub by its blob ID. The IDs
+  were recomputed and all match. No file has a CR byte.
+
+  | File | Blob ID |
+  | --- | --- |
+  | `crates/div-engine/tests/layout_stack_budget.rs` | `386b426bc39ecbf0d2a04fb00b61ee29ba7836f0` |
+  | `crates/div-engine/tests/retained_scene_metadata.rs` | `6413f75e2573c34b07fb69c72ca643226270836a` |
+  | `crates/div-layout/src/fragment.rs` | `491977b1234c106bd0ff1e712056d5215320b7af` |
+  | `crates/div-layout/src/inline/algorithm.rs` | `7887f91611228a93e061feade31fc5727fedbd72` |
+  | `crates/div-layout/src/layout_context.rs` | `b3ee208c328d2ec0961fa93538c766b7f138977c` |
+  | `crates/div-layout/tests/sp11_round3_fix_tests.rs` | `4027278954e8db27e43a18da6ef35765a0f1d69d` |
+  | `crates/div-paint/src/painter.rs` | `077e4b9ea5a571e0221bfd8eebf29070ba51f8b6` |
+  | `crates/div-paint/tests/text_paint_tests.rs` | `6d05aa83dae4cafb5558b79ce518055e51b8b20a` |
+
+- **Command:** WSL's installed `rustfmt` 1.8.0-stable (e408947bfd,
+  toolchain 1.94.1) ran on each file through stdin, with `--edition 2021
+  --emit stdout`. It was called directly, not through the rustup proxy,
+  with a 4 GiB `ulimit -v` and a 60-second `timeout`.
+- **Pass rule:** the output had to match the file byte for byte. An empty
+  output counted as a failure.
+- **Result:** all 8 outputs were identical, with exit 0 and no stderr. A
+  badly formatted control file came out different, so the comparison can
+  fail.
+- **Settings:** there is no rustfmt config in the repository root or in
+  the three crates' root folders. All three crates use edition 2021.
+
+### `clang-format` 18.x, not confirmed as 18.1.8
+
+**The original condition, that the logs show `clang-format` 18.1.8, was
+not met.** Both jobs that run the two generators installed 18.1.8, but
+the logs do not show which copy the generators used.
+
+- **How they choose one:** they use `DIV_CLANG_FORMAT` if it is set.
+  Otherwise they look for `clang-format-18`, then `clang-format`. They
+  stop unless it reports "version 18.". A pass therefore shows 18.x, not
+  18.1.8.
+- **What they check:** each one reads one JSON fixture
+  (`native-form-owner-cases.json` or
+  `native-control-keyboard-cases.json`) and checks one header
+  (`form_owner_cases.h` or `control_keyboard_cases.h`). This PR changes
+  none of those four files and neither script.
+- **Ruling:** the parent session accepted the narrower 18.x result, for
+  this PR only. The 18.1.8 condition was an extra one. The scripts' own
+  rule has not changed.
+
+### Before the PR is queued
+
+This commit cannot record its own CI results, and the results above
+cannot stand in for them. The PR text must record the final head's
+results. On that head:
+
+- **Required checks:** all 8 must pass.
+- **Log items:** every required log item must be checked again in that
+  head's own logs.
+- **Rust files:** the 8 blob IDs above must be unchanged, so that the
+  replacement check still applies.
+- **Format step:** the `rust-parity` job must pass, but its format step
+  will not count as evidence.
+
+The merge check in the table above is also still needed.
 
 ## Other rows in the new data pin
 
