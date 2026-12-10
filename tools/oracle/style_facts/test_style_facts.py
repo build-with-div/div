@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -52,7 +54,7 @@ def make_pack(root: Path, body: str = PAGE, *, tamper: bool = False) -> Path:
         digest = "0" * 64
     (root / "SOURCES").write_text(
         "# header\n"
-        f"https://example.test/spec/\thttps://example.test/spec/\t2026-12-09\tCC-BY-4.0\t{digest}\tpage.html\n",
+        f"https://example.test/spec/\thttps://example.test/final/\t2026-12-09\tCC-BY-4.0 (stated on the cover)\t{digest}\tpage.html\n",
         encoding="utf-8",
     )
     return root
@@ -84,16 +86,33 @@ class CandidateTests(unittest.TestCase):
     def test_sources_are_attributed(self) -> None:
         result = sc.build(make_pack(self.root))
         self.assertEqual([s["url"] for s in result["sources"]], ["https://example.test/spec/"])
-        self.assertEqual(result["sources"][0]["licence"], "CC-BY-4.0")
+        source = result["sources"][0]
+        self.assertEqual(source["licence"], "CC-BY-4.0")
+        self.assertEqual(source["licence_basis"], "stated on the cover")
+        self.assertEqual(source["final_url"], "https://example.test/final/")
+        self.assertEqual(source["file"], "page.html")
+        self.assertEqual(sorted(source), sorted(sc.SOURCE_FIELDS))
         self.assertEqual(result["properties"]["zz-mode"]["specs"], ["https://example.test/spec/"])
 
     def test_hash_mismatch_is_refused(self) -> None:
         with self.assertRaises(sc.SourceError):
             sc.build(make_pack(self.root, tamper=True))
 
-    def test_output_is_deterministic(self) -> None:
+    def test_licence_field_is_split_into_id_and_basis(self) -> None:
+        self.assertEqual(sc.split_licence("W3C-Document-License"), ("W3C-Document-License", "stated on the page"))
+        self.assertEqual(sc.split_licence("CC-BY-4.0 (stated at x (y))"), ("CC-BY-4.0", "stated at x (y)"))
+
+    def test_output_is_identical_across_processes_and_hash_seeds(self) -> None:
         pack = make_pack(self.root)
-        self.assertEqual(capture.canonical(sc.build(pack)), capture.canonical(sc.build(pack)))
+        outputs = []
+        for seed in ("0", "1", "12345"):
+            out = self.root / f"out-{seed}.json"
+            env = dict(os.environ, PYTHONHASHSEED=seed)
+            subprocess.run([sys.executable, str(HERE / "spec_candidates.py"), str(pack), str(out)],
+                           check=True, capture_output=True, env=env)
+            outputs.append(out.read_bytes())
+        self.assertEqual(len(set(outputs)), 1)
+        self.assertEqual(json.loads(outputs[0]), sc.build(pack))
 
     def test_controls_and_css_wide_are_fixed(self) -> None:
         result = sc.build(make_pack(self.root))
@@ -121,26 +140,74 @@ class CaptureTests(unittest.TestCase):
         self.assertIn("--remote-debugging-pipe", capture.CHROME_FLAGS)
         self.assertFalse(any("no-sandbox" in f or "remote-debugging-port" in f for f in capture.CHROME_FLAGS))
 
+    def test_window_size_is_pinned(self) -> None:
+        self.assertIn("--window-size=800,600", capture.CHROME_FLAGS)
+
+    def test_only_unreachable_counts_as_blocked(self) -> None:
+        self.assertEqual(capture.UNREACHABLE, ("ENETUNREACH", "EHOSTUNREACH"))
+        self.assertNotIn("timeout", capture.UNREACHABLE)
+
+    def test_display_path_hides_the_home_directory(self) -> None:
+        self.assertEqual(capture.display_path(Path.home() / "a" / "b"), "~/a/b")
+
     def test_canonical_json(self) -> None:
         self.assertEqual(capture.canonical({"b": 1, "a": "é"}), '{\n "a": "é",\n "b": 1\n}\n'.encode("utf-8"))
         json.loads(capture.canonical({"x": [1, 2]}))
 
 
 class FixtureTests(unittest.TestCase):
-    """The committed capture matches its own report."""
+    """The committed capture matches its own report and the committed tool."""
 
     FIXTURE = HERE.parents[2] / "tests" / "fidelity" / "fixtures" / "style-facts-v1"
 
+    def setUp(self) -> None:
+        self.report = json.loads((self.FIXTURE / "report.json").read_text(encoding="utf-8"))
+        self.facts = json.loads((self.FIXTURE / "chromium-linux.json").read_text(encoding="utf-8"))
+        self.candidates_bytes = (self.FIXTURE / "candidates.json").read_bytes()
+
     def test_fixture_matches_report(self) -> None:
-        report = json.loads((self.FIXTURE / "report.json").read_text(encoding="utf-8"))
-        facts = json.loads((self.FIXTURE / "chromium-linux.json").read_text(encoding="utf-8"))
+        report, facts = self.report, self.facts
         self.assertTrue(report["complete"] and report["identical"])
         digest = hashlib.sha256(capture.canonical(facts["facts"])).hexdigest()
         self.assertEqual({run["results_sha256"] for run in report["runs"]}, {digest})
-        candidates = (self.FIXTURE / "candidates.json").read_bytes()
-        self.assertEqual(hashlib.sha256(candidates).hexdigest(), report["hashes"]["candidates.json"])
-        self.assertEqual(facts["inputs"]["candidates.json"], report["hashes"]["candidates.json"])
+        self.assertEqual(hashlib.sha256(self.candidates_bytes).hexdigest(), report["hashes"]["candidates.json"])
         self.assertEqual(facts["chrome"]["sha256"], report["chrome"]["sha256"])
+
+    def test_report_hashes_match_the_committed_tool(self) -> None:
+        hashes = self.report["hashes"]
+        for name in ("capture.py", "spec_candidates.py", "probe.js"):
+            self.assertEqual(hashes[name], hashlib.sha256((HERE / name).read_bytes()).hexdigest(), name)
+        page = hashlib.sha256(capture.page_html().encode("utf-8")).hexdigest()
+        self.assertEqual(hashes["page.html"], page)
+
+    def test_facts_inputs_match_the_report(self) -> None:
+        self.assertEqual(self.facts["inputs"], {k: self.report["hashes"][k] for k in self.facts["inputs"]})
+        self.assertEqual(sorted(self.facts["inputs"]), ["candidates.json", "page.html", "probe.js"])
+
+    def test_sources_and_limits_match(self) -> None:
+        candidates = json.loads(self.candidates_bytes)
+        self.assertEqual(self.facts["sources"], candidates["sources"])
+        self.assertEqual(self.facts["limits"], list(capture.LIMITS))
+
+    def test_chrome_is_the_pinned_build(self) -> None:
+        self.assertEqual(self.report["chrome"], {"sha256": capture.CHROME_SHA256, "version": capture.CHROME_VERSION})
+        product = self.facts["chrome"]["browser_version"]["product"]
+        self.assertEqual(product.split("/")[-1], capture.CHROME_VERSION)
+        for run in self.report["runs"]:
+            self.assertEqual(run["browser_version"], self.facts["chrome"]["browser_version"])
+            self.assertEqual(run["fonts"], self.facts["fonts"])
+            self.assertIn(run["namespace"]["outside_connect"], capture.UNREACHABLE)
+
+    def test_shorthands_carry_no_inheritance_label(self) -> None:
+        properties = self.facts["facts"]["properties"]
+        shorthands = [name for name, entry in properties.items() if entry["kind"] == "shorthand"]
+        self.assertIn("text-box", shorthands)
+        for name in shorthands:
+            self.assertEqual(properties[name]["inherited"], "shorthand", name)
+            self.assertGreater(len(properties[name]["sets"]), 1, name)
+        for name, entry in properties.items():
+            if entry["kind"] != "shorthand":
+                self.assertIn(entry["inherited"], (True, False, "undetermined"), name)
 
 
 if __name__ == "__main__":

@@ -14,9 +14,11 @@ Nothing is chosen by hand:
   types its expanded grammar references.
 
 The pack is a directory of HTML files with a ``SOURCES`` file whose lines are
-``url<TAB>final_url<TAB>date<TAB>licence<TAB>sha256<TAB>file``. Every page is
-checked against its recorded hash, and the output names each page's URL and
-licence so the result can be attributed.
+``url<TAB>final_url<TAB>date<TAB>licence<TAB>sha256<TAB>file``. The licence
+field is an identifier, optionally followed by the basis for it in
+parentheses. Every page is checked against its recorded hash, and the output
+names each page's URL, final URL, file, hash and licence, so the result can be
+attributed and the pack rebuilt.
 """
 
 from __future__ import annotations
@@ -30,7 +32,9 @@ from pathlib import Path
 
 SCHEMA = "div-style-facts-candidates-v1"
 CSS_WIDE = ("initial", "inherit", "unset", "revert", "revert-layer")
-# Tokens no CSS property accepts, as negative controls.
+# Nonsense tokens. They're negative controls only for properties without a
+# <custom-ident> in their grammar: Chrome accepts `qqnotakeyword` wherever a
+# <custom-ident> is allowed.
 CONTROLS = ("qqnotakeyword", "-qq-vendor-word", "none-none")
 _IDENT = re.compile(r"-?[A-Za-z_][A-Za-z0-9_-]*")
 _NAME = re.compile(r"-?[a-z][a-z0-9-]*")
@@ -57,6 +61,7 @@ TYPE_SAMPLES = {
     "string": ('"qq"',),
 }
 _CELL_TAGS = ("th", "td")
+SOURCE_FIELDS = ("url", "final_url", "date", "licence", "licence_basis", "sha256", "file")
 
 
 class SourceError(Exception):
@@ -222,12 +227,33 @@ def read_pack(pack: Path) -> list[dict]:
         fields = line.split("\t")
         if len(fields) != 6:
             raise SourceError(f"bad SOURCES line: {line[:80]!r}")
-        url, _final, date, licence, sha256, name = fields
+        url, final_url, date, licence_field, sha256, name = fields
         body = (pack / name).read_bytes()
         if hashlib.sha256(body).hexdigest() != sha256:
             raise SourceError(f"hash mismatch for {name}")
-        pages.append({"url": url, "date": date, "licence": licence, "sha256": sha256, "body": body})
+        licence, basis = split_licence(licence_field)
+        pages.append(
+            {
+                "url": url,
+                "final_url": final_url,
+                "date": date,
+                "licence": licence,
+                "licence_basis": basis,
+                "sha256": sha256,
+                "file": name,
+                "body": body,
+            }
+        )
     return pages
+
+
+def split_licence(field: str) -> tuple[str, str]:
+    """``Id (basis)`` -> (Id, basis); a bare id was stated on the page itself."""
+    field = field.strip()
+    if field.endswith(")") and " (" in field:
+        licence, basis = field[:-1].split(" (", 1)
+        return licence.strip(), basis.strip()
+    return field, "stated on the page"
 
 
 def build(pack: Path) -> dict:
@@ -254,7 +280,7 @@ def build(pack: Path) -> dict:
     return {
         "schema": SCHEMA,
         "sources": [
-            {k: used[url][k] for k in ("url", "date", "licence", "sha256")} for url in sorted(used)
+            {k: used[url][k] for k in SOURCE_FIELDS} for url in sorted(used)
         ],
         "css_wide": list(CSS_WIDE),
         "controls": list(CONTROLS),
@@ -273,7 +299,7 @@ def main(argv: list[str]) -> int:
         print("usage: spec_candidates.py <spec-pack-dir> <out.json>", file=sys.stderr)
         return 2
     result = build(Path(argv[0]))
-    Path(argv[1]).write_text(json.dumps(result, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    Path(argv[1]).write_bytes((json.dumps(result, indent=1, sort_keys=True) + "\n").encode("utf-8"))
     print(f"{len(result['properties'])} properties from {len(result['sources'])} pages")
     return 0
 

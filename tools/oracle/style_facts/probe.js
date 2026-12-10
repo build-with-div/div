@@ -51,6 +51,16 @@ function styleFactsProbe(input) {
     entry.plain_computed = computed(plain, prop);
     entry.initial_computed = computed(initial, prop);
     entry.initial_specified = initial.style.getPropertyValue(prop);
+    // What `prop: initial` sets: the property itself for a longhand, its
+    // longhands for a shorthand, the target for an alias, nothing if unknown.
+    entry.sets = Array.from(initial.style).sort();
+    if (entry.sets.length === 0) {
+      entry.kind = "unknown";
+    } else if (entry.sets.length > 1) {
+      entry.kind = "shorthand";
+    } else {
+      entry.kind = entry.sets[0] === prop ? "longhand" : "alias";
+    }
 
     const words = Array.from(new Set([...candidates, ...cssWide, ...controls])).sort();
     const keywords = {};
@@ -81,11 +91,12 @@ function styleFactsProbe(input) {
     // separates an unstyled child from a sibling set to `initial` decides it.
     // Both children sit under a parent set to that keyword, so values resolved
     // against the parent's box affect both alike.
-    entry.inherited = "undetermined";
+    // A shorthand gets no label of its own: its longhands can differ.
+    entry.inherited = entry.kind === "shorthand" ? "shorthand" : "undetermined";
     entry.inherited_by = null;
     const probes = [...candidates.slice().sort(), ...samples.slice().sort()];
     const accepted = (word) => (word in keywords ? keywords[word] : sampleFacts[word]).supports;
-    for (const word of probes) {
+    for (const word of entry.kind === "shorthand" ? [] : probes) {
       if (!accepted(word)) {
         continue;
       }
