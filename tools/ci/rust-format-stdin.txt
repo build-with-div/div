@@ -1,0 +1,27 @@
+# path edition ruling reason
+tools/canvas/rcpps_fingerprint.rs 2021 orch-2026-12-10-fmt-B standalone file outside any package
+site/showcase/src/docs/cc_events.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs
+site/showcase/src/docs/cc_flex.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs
+site/showcase/src/docs/cc_fonts.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs
+site/showcase/src/docs/cc_grid.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs
+site/showcase/src/docs/cc_styling.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs
+site/showcase/src/docs/cc_views.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs
+site/showcase/src/docs/el_br.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs
+site/showcase/src/docs/el_button.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs
+site/showcase/src/docs/el_details.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs
+site/showcase/src/docs/el_div.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs
+site/showcase/src/docs/el_embedded.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs
+site/showcase/src/docs/el_fieldset.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs
+site/showcase/src/docs/el_form.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs
+site/showcase/src/docs/el_img.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs
+site/showcase/src/docs/el_input_choice.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs
+site/showcase/src/docs/el_input_other.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs
+site/showcase/src/docs/el_input_text.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs
+site/showcase/src/docs/el_lists.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs
+site/showcase/src/docs/el_meter_progress.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs
+site/showcase/src/docs/el_no_defaults.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs
+site/showcase/src/docs/el_ruby.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs
+site/showcase/src/docs/el_select.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs
+site/showcase/src/docs/el_span.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs
+site/showcase/src/docs/el_table.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs
+site/showcase/src/docs/el_textarea.rs 2021 orch-2026-12-10-fmt-D module declared by the examples! macro in docs/mod.rs

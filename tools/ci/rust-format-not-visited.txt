@@ -1,0 +1,5 @@
+# path reason (with ruling)
+tests/fidelity/pixel-compare/src/wpt/ generated WPT ports under #[rustfmt::skip] on mod wpt, ruling orch-2026-12-10-fmt-E
+crates/div-style/src/generated_authored_fields.rs generated; byte-exact via generate_properties.py --check, ruling orch-2026-12-10-fmt-C
+crates/div-style/src/generated_computed_accessors.rs generated; byte-exact via generate_properties.py --check, ruling orch-2026-12-10-fmt-C
+crates/div-style/src/generated_properties.rs generated; byte-exact via generate_properties.py --check, ruling orch-2026-12-10-fmt-C
