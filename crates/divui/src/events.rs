@@ -200,6 +200,14 @@ pub struct Event {
     pub modifiers: i32,
     pub pointer_id: u64,
     pub is_composing: bool,
+    /// A `beforetoggle` or `toggle` event's state before the change, as the
+    /// DOM's `ToggleEvent.oldState`: `"open"` or `"closed"`. Empty for
+    /// other events.
+    pub old_state: String,
+    /// A `beforetoggle` or `toggle` event's state after the change, as the
+    /// DOM's `ToggleEvent.newState`: `"open"` or `"closed"`. Empty for
+    /// other events.
+    pub new_state: String,
     state: Rc<EventState>,
 }
 
@@ -260,6 +268,8 @@ impl Event {
             modifiers: modifiers.bits() as i32,
             pointer_id,
             is_composing: false,
+            old_state: String::new(),
+            new_state: String::new(),
             state,
         }
     }
@@ -286,6 +296,8 @@ impl Event {
             modifiers: modifiers.bits() as i32,
             pointer_id: 0,
             is_composing: false,
+            old_state: String::new(),
+            new_state: String::new(),
             state,
         }
     }
@@ -323,6 +335,20 @@ impl Event {
     /// Timestamp supplied by the native event source, or zero when unavailable.
     pub fn timestamp_ns(&self) -> u64 {
         self.state.timestamp_ns
+    }
+
+    /// A dialog's `beforetoggle` or `toggle` event, which does not bubble,
+    /// with its old and new states.
+    pub(crate) fn toggle(
+        event_type: &str,
+        cancelable: bool,
+        old_state: &str,
+        new_state: &str,
+    ) -> Self {
+        let mut event = Self::new(event_type, false, cancelable);
+        event.old_state = old_state.to_owned();
+        event.new_state = new_state.to_owned();
+        event
     }
 
     pub(crate) fn input(

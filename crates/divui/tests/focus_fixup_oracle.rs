@@ -23,9 +23,9 @@
 //! step then runs two more frames, as Chromium's page renders frames while
 //! the capture waits for its state to settle.
 //!
-//! `show()` and `showModal()` have no `divui` method until RFC 0015 PR 5, so
-//! the two dialog scenarios are replayed by the engine
-//! (`crates/div-engine/tests/focus_fixup_oracle.rs`) and listed here.
+//! The two dialog scenarios open their dialog with `Element::show` and
+//! `Element::show_modal` (RFC 0015 PR 5). The engine replays them too,
+//! without their events (`crates/div-engine/tests/focus_fixup_oracle.rs`).
 
 use div::prelude::*;
 use div::typed_style::parse_literal;
@@ -48,9 +48,8 @@ const EVENTS: &[&str] = &[
     "focusout",
 ];
 
-/// Replayed by the engine, without their events: they need `show()` and
-/// `showModal()`, which `divui` gains in RFC 0015 PR 5.
-const ENGINE_REPLAYED: &[&str] = &["remove_open_non_modal", "remove_open_modal"];
+/// The scenarios that open a dialog, which the engine replays too.
+const DIALOG_SCENARIOS: &[&str] = &["remove_open_non_modal", "remove_open_modal"];
 
 /// A frame's length in the replay; the time is not observed.
 const FRAME_MS: f64 = 16.0;
@@ -262,6 +261,12 @@ fn mutate(page: &Page, action: &str) {
         // The DOM's `remove()` keeps the node and its listeners, as
         // `detach` does; `divui`'s `remove` destroys them.
         "remove-a" => page.element("a").detach().unwrap(),
+        "remove-open-d1" => {
+            page.element("d1").remove_attribute("open").unwrap();
+        }
+        "remove-open-d2" => {
+            page.element("d2").remove_attribute("open").unwrap();
+        }
         other => panic!("unknown action {other}"),
     }
 }
@@ -290,6 +295,9 @@ fn send(page: &Page, input: &[Value]) {
                     .unwrap();
             }
         }
+        // Opening a dialog is plain script, with no marks.
+        "do" if input[1] == "show-d1" => page.element("d1").show().unwrap(),
+        "do" if input[1] == "show-modal-d2" => page.element("d2").show_modal().unwrap(),
         "do" => {
             // The capture script's `fix`: the mutation, the focused element
             // after it and after a forced layout, then a mark in the second
@@ -319,7 +327,7 @@ fn send(page: &Page, input: &[Value]) {
 }
 
 /// The capture, replayed through a document: every step of every scenario
-/// that needs no dialog method matches Chromium.
+/// matches Chromium.
 #[test]
 fn focus_fixup_matches_chromium() {
     let oracle: Value = serde_json::from_str(LINUX).unwrap();
@@ -328,9 +336,6 @@ fn focus_fixup_matches_chromium() {
     let mut found = Vec::new();
     let mut replayed = 0;
     for (name, steps) in oracle["scenarios"].as_object().unwrap() {
-        if ENGINE_REPLAYED.contains(&name.as_str()) {
-            continue;
-        }
         replayed += 1;
         let page = page(&oracle);
         for (index, step) in steps.as_array().unwrap().iter().enumerate() {
@@ -347,7 +352,7 @@ fn focus_fixup_matches_chromium() {
             }
         }
     }
-    assert_eq!(replayed, 7, "the oracle's scenarios changed");
+    assert_eq!(replayed, 9, "the oracle's scenarios changed");
     assert!(
         found.is_empty(),
         "{} steps differ from Chromium:\n{}",
@@ -356,12 +361,12 @@ fn focus_fixup_matches_chromium() {
     );
 }
 
-/// Every scenario is replayed here or by the engine.
+/// The scenarios this test expects, the dialog ones among them.
 #[test]
 fn every_scenario_is_replayed() {
     let oracle: Value = serde_json::from_str(LINUX).unwrap();
     let scenarios = oracle["scenarios"].as_object().unwrap();
-    for name in ENGINE_REPLAYED {
+    for name in DIALOG_SCENARIOS {
         assert!(scenarios.contains_key(*name), "{name} is not in the oracle");
     }
     assert_eq!(scenarios.len(), 9);

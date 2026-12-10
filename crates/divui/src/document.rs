@@ -113,6 +113,7 @@ pub(crate) struct DocumentInner {
     active_clicks: RefCell<HashSet<NodeHandle>>,
     pointers: RefCell<pointer_dispatch::PointerDispatchState>,
     selection_tasks: selection_tasks::SelectionTasks,
+    pub(crate) dialog_events: crate::dialog_element::DialogEvents,
     transaction_depth: Cell<usize>,
     /// The compositor `render_to_bitmap` keeps between frames, so a frame
     /// rasters only the tiles its damage meets (RFC 0006 A2). It goes with
@@ -244,6 +245,7 @@ impl Document {
                 active_clicks: RefCell::new(HashSet::new()),
                 pointers: RefCell::default(),
                 selection_tasks: selection_tasks::SelectionTasks::default(),
+                dialog_events: Default::default(),
                 transaction_depth: Cell::new(0),
                 compositor: RefCell::new(None),
                 #[cfg(feature = "ffi-integration")]
@@ -282,6 +284,7 @@ impl Document {
                 active_clicks: RefCell::new(HashSet::new()),
                 pointers: RefCell::default(),
                 selection_tasks: selection_tasks::SelectionTasks::default(),
+                dialog_events: Default::default(),
                 transaction_depth: Cell::new(0),
                 compositor: RefCell::new(None),
                 foreign_event_handler: RefCell::new(None),
@@ -371,11 +374,16 @@ impl Document {
     /// Deliver one bounded native selection/scroll task turn on the owning thread.
     /// Callbacks run after all engine/listener/task borrows are released. Callback
     /// mutations may leave tasks for a later turn; recursive pumping does no work.
+    ///
+    /// The turn ends with the `<dialog>` events queued before it: `toggle`
+    /// and `close` ([`Element::show_modal`] and its siblings).
     pub fn dispatch_pending_events(&self) -> Result<(), Error> {
-        self.inner.selection_tasks.dispatch(self)
+        self.inner.selection_tasks.dispatch(self)?;
+        self.dispatch_dialog_events()
     }
     pub fn has_pending_events(&self) -> Result<bool, Error> {
         Ok(self.inner.selection_tasks.is_pending()?
+            || self.inner.dialog_events.is_pending()?
             || self.with_engine(Engine::has_pending_scroll_events)?)
     }
     fn control_selection_snapshot(
@@ -1428,6 +1436,12 @@ impl Document {
                 document: self.inner.clone(),
                 activation: self.inner.keyboard_activation.get(),
             });
+        let is_escape = key_code == 27 || key == "Escape";
+        // A keydown other than Escape is a user activation (HTML's
+        // activation-triggering input events).
+        if event_type == KeyEventType::Down && !is_escape {
+            self.inner.dialog_events.note_user_activation();
+        }
         let mut event = Event::keyboard(event_type.name(), key_code, key_text, modifiers);
         event.repeat = repeat && event_type == KeyEventType::Down;
         self.dispatch_to(target, &event)?;
@@ -1465,6 +1479,11 @@ impl Document {
         }
         if event_type != KeyEventType::Down {
             return Ok(KeyDefault::Unhandled);
+        }
+        // An Escape that nothing cancelled is a close request for the
+        // topmost modal dialog (RFC 0015 section 5).
+        if is_escape && self.escape_close_request()? {
+            return Ok(KeyDefault::Handled);
         }
         if (is_space || key_code == 13 || key.eq_ignore_ascii_case("enter"))
             && self.target_is_live(target)?
@@ -1955,7 +1974,7 @@ impl Document {
         Ok(None)
     }
 
-    fn target_is_live(&self, target: NodeHandle) -> Result<bool, Error> {
+    pub(crate) fn target_is_live(&self, target: NodeHandle) -> Result<bool, Error> {
         self.with_engine(|engine| target.downgrade().upgrade(engine).is_ok())
     }
 
@@ -2518,7 +2537,7 @@ impl Document {
         Ok(())
     }
 
-    fn dispatch_to(&self, target: NodeHandle, event: &Event) -> Result<(), Error> {
+    pub(crate) fn dispatch_to(&self, target: NodeHandle, event: &Event) -> Result<(), Error> {
         let _dispatch_scope = event.dispatch_scope()?;
         let route = self.with_engine(|engine| engine.event_route(target))??;
         let target = route.target;
@@ -2795,7 +2814,7 @@ impl Document {
         self.dispatch_to(target, &Event::focus(event_type, related))
     }
 
-    fn dispatch_focus_change(
+    pub(crate) fn dispatch_focus_change(
         &self,
         previous: Option<NodeHandle>,
         next: Option<NodeHandle>,

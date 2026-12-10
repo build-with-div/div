@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- `divui`: the `<dialog>` element's script API on `Element`: `show_modal`,
+  `show`, `close`, `request_close`, `return_value` and `set_return_value`
+  (RFC 0015 PR 5). Dialogs fire `beforetoggle`, `toggle`, `cancel` and
+  `close`, and Escape is a close request for the topmost modal dialog.
+- `divui::Event` has two new fields, `old_state` and `new_state`, set for
+  `beforetoggle` and `toggle` and empty otherwise. `Event` already had a
+  private field, so code outside `divui` could not build it with a struct
+  literal; the new fields break no such code.
+- **Breaking:** `divui::Error` has a new variant, `InvalidState(&'static
+  str)`, for calls the element's state refuses, such as `show()` on an open
+  modal dialog. `Error` is not `#[non_exhaustive]`, so an exhaustive `match`
+  on it needs a new arm. The text is divui's own.
+
 ## 0.2.0 — release candidate
 
 - Converged the Rust framework, headless renderer, C ABI, and Linux runtime on

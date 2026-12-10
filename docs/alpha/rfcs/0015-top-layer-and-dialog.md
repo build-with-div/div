@@ -228,3 +228,40 @@ close them, these gaps remain:
 
 When T3 (RFC 0005) lands, `the-dialog-element` is measured again through it
 and the gap list is updated. The components track then builds `Dialog`.
+
+## Amendment, 9 December 2026: PR 5 as built
+
+This adds to section 2 and the PR 5 row; nothing above changes.
+
+**Error text.** `Error::InvalidState` keeps the three cases of section 2,
+with divui's own text instead of Blink's message. The text was written by
+an author who saw only the failed conditions and divui's method names, not
+Blink's source or messages. The oracle records the exception's name, not
+its message, so it is unaffected. divui chooses the error from the
+dialog's state; the engine's error text never reaches `Display`, `Debug` or
+`source()`.
+
+**Event timing.** `toggle` and `close` are queued and fire in the
+document's next turn of pending events: `Document::dispatch_pending_events`,
+which is the first step of `begin_frame`. A closing dialog queues `close`
+and then `toggle`, the order the oracle measured. A dialog whose `toggle`
+has not fired yet when it toggles again gets one `toggle`, with the first
+old state, at the end of the queue.
+
+**Close requests.** Escape's `cancel` is cancelable only while the document
+has a user activation (a press, or a keydown other than Escape) that no
+cancelled `cancel` has used up. A call to `request_close` can always be
+cancelled. A dialog that Escape closes gets an empty return value, as
+measured; `request_close(None)` keeps it, as `close(None)` does (not
+measured). Close-watcher groups and the `closedby` attribute are not
+modelled.
+
+**Gate status.** divui's test `src/dialog_oracle_tests.rs` replays the ten
+scenarios that waited for PR 5 with every step. It also checks the
+toggle-family events of the fifteen scenarios the engine replays. The
+oracle's pending list is now `click_inert` and `nested`, which wait for
+PR 4. The PR 5 PR does not include the Rust translations of the WPT files
+the gate names. The dialog WPT folder is not in any local checkout, so
+fetching it falls under the source-fetch rule and needs ledger rows (WPT is
+BSD-3-Clause). The translations follow in their own PR, and the PR 5 row
+is not met until they land.

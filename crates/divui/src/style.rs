@@ -50,6 +50,10 @@ pub enum Error {
     TasksStillRunning(usize),
     /// A style sheet could not be adopted or removed.
     StyleSheet(div_engine::StyleSheetError),
+    /// The call is not allowed in the element's current state, such as
+    /// [`Element::show`](crate::Element::show) on a dialog that is open as
+    /// a modal dialog. The text is divui's own.
+    InvalidState(&'static str),
 }
 
 impl std::fmt::Display for Error {
@@ -72,6 +76,7 @@ impl std::fmt::Display for Error {
                 write!(f, "{count} UI task(s) were still running")
             }
             Self::StyleSheet(error) => error.fmt(f),
+            Self::InvalidState(message) => f.write_str(message),
         }
     }
 }
