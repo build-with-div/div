@@ -178,8 +178,15 @@ sampling and update dominate and the total ranges overlap (A2 to main ratio
 0.92 to 0.98). The idle 1280x800
 frame (no change) rasters in 0.16 ms instead of 1.45 (median of round
 medians). These are headless frames without a present; RFC 0006's
-one-square target (under 1 ms, from 6.95 ms) is measured in a window and
-also needs A3, so it is not claimed here.
+one-square target (under 1 ms, from 6.95 ms, A1 to A3) is not claimed
+here.
+
+**Correction, 29 November 2026.** This record first said that the target
+"is measured in a window". It is not: 6.95 ms is the headless
+`measure_frame_cost` result in sample-motion's `docs/design.md` (line 307
+at sample-motion `91abab0`), without a window or a present. The target is
+still not claimed: 6.95 ms was measured on Windows with the CPU at 83 to
+100% (Div `565db46a`), and the medians above are from WSL.
 
 **`start_cost_by_animation_count`** (same probe). Per-animation start cost
 ranges overlap at 100 and 300 animations. At 1,000, A2's three rounds are
