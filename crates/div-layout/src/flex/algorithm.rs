@@ -3444,9 +3444,11 @@ fn resolve_main_axis_min_max(
                     }
                 }
                 if let Some(ref ar) = effective_aspect_ratio {
+                    // CSS Flexbox §4.5: the content size suggestion is clamped
+                    // by a definite opposite-axis maximum size converted
+                    // through the ratio, whether or not the width is auto.
                     if ar.ratio.0 != 0.0
                         && ar.ratio.1 != 0.0
-                        && child_style.width.is_auto()
                         && !child_style.max_width.is_auto()
                         && !child_style.max_width.is_none()
                         && (child_style.max_width.is_fixed() || !pct_inline.is_indefinite())
@@ -4017,6 +4019,43 @@ fn resolve_cross_size(
                             LayoutUnit::from_f32(main_content.to_f32() * ratio.0 / ratio.1)
                         }
                     };
+                    // CSS Sizing 4 §4.3: in the ratio-dependent axis, the
+                    // automatic minimum size of a box that is neither replaced
+                    // nor a scroll container is its min-content size, capped
+                    // by its maximum size (the caller's cross clamp). Here
+                    // that axis is the item's block axis, whose min-content
+                    // size is its content laid out at the flexed inline size.
+                    let axis_mapping =
+                        FlexItemAxisMapping::new(child_style, is_column, is_main_axis_horizontal);
+                    let cross_min = if is_main_axis_horizontal {
+                        &child_style.min_height
+                    } else {
+                        &child_style.min_width
+                    };
+                    if axis_mapping.main_axis_is_child_inline
+                        && cross_min.is_auto()
+                        && doc.node(item.node_id).replaced.is_none()
+                        && !child_style.is_scroll_container()
+                    {
+                        let mut child_space = axis_mapping.child_space(
+                            main_size,
+                            LayoutUnit::from_raw(-64),
+                            child_percentage_inline,
+                            child_percentage_block,
+                        );
+                        axis_mapping.set_main_fixed(&mut child_space);
+                        let fragment = layout_flex_item(doc, item.node_id, &child_space);
+                        let content_block = if is_main_axis_horizontal {
+                            fragment.height()
+                        } else {
+                            fragment.width()
+                        };
+                        if !content_block.is_indefinite() {
+                            return cross_content.max_of(
+                                (content_block - cross_border_padding).clamp_negative_to_zero(),
+                            );
+                        }
+                    }
                     return cross_content;
                 }
             }
@@ -4534,7 +4573,12 @@ fn give_items_final_position(
                                 };
                                 content_main + item.main_axis_border_padding
                             };
-                            final_main = final_main.min_of(main_limit);
+                            // A minimum size wins over a maximum (CSS 2.2
+                            // §10.4), so the cap stops at the item's minimum
+                            // main size, here as a border-box size.
+                            final_main = final_main
+                                .min_of(main_limit)
+                                .max_of(item.main_axis_min_max.min + item.main_axis_border_padding);
                         }
                     }
                 }
