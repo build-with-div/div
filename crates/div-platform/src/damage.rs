@@ -326,4 +326,165 @@ mod tests {
         );
         assert_eq!(history.region(&b, 1), Some(vec![rect(1, 1, 2, 2)]));
     }
+
+    /// A small deterministic generator, so every run sees the same frames.
+    struct Rng(u64);
+
+    impl Rng {
+        fn below(&mut self, n: u32) -> u32 {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            (self.0 % u64::from(n)) as u32
+        }
+    }
+
+    /// The screen of a window system that keeps a window's pixels: a full
+    /// present shows the whole buffer, a partial one only the damage.
+    #[derive(Default)]
+    struct Screen {
+        size: Option<(u32, u32)>,
+        pixels: Vec<u32>,
+    }
+
+    /// `frame` as the presenters' buffer holds it after a full copy.
+    fn buffer(frame: &SoftwareFrame) -> Vec<u32> {
+        let mut pixels = vec![0; (frame.width * frame.height) as usize];
+        copy_frame_rects(frame, frame.width, frame.height, &mut pixels, None).unwrap();
+        pixels
+    }
+
+    /// Runs `steps` frames of a simulated application through the software
+    /// presenter's full copy and present choice, as `present_software` makes
+    /// it, with `partial` deciding whether a frame with damage is presented
+    /// in part. The application changes random rects and reports them,
+    /// sometimes past the frame's edge; some frames have no damage; the size
+    /// changes now and then; and some frames are rendered but not presented.
+    /// Returns the partial and full presents, or the first step whose screen
+    /// differs from its frame.
+    fn simulate(
+        seed: u64,
+        steps: usize,
+        partial: impl Fn(&DamageHistory, &SoftwareFrame, &Screen) -> bool,
+    ) -> Result<(usize, usize), String> {
+        let mut rng = Rng(seed);
+        let mut history = DamageHistory::default();
+        let mut screen = Screen::default();
+        let mut rendered: Option<SoftwareFrame> = None;
+        let mut size = (8, 6);
+        let (mut partials, mut fulls) = (0, 0);
+        for step in 0..steps {
+            if rng.below(20) == 0 {
+                size = if size == (8, 6) { (7, 6) } else { (8, 6) };
+            }
+            history.start();
+            let current = match rendered.as_ref().filter(|r| (r.width, r.height) == size) {
+                Some(previous) => {
+                    let mut next = previous.clone();
+                    let mut damage = Vec::new();
+                    for _ in 0..rng.below(4) {
+                        let x = rng.below(size.0);
+                        let y = rng.below(size.1);
+                        let r = rect(
+                            x,
+                            y,
+                            1 + rng.below(size.0 - x + 2),
+                            1 + rng.below(size.1 - y + 2),
+                        );
+                        for py in r.y..(r.y + r.height).min(size.1) {
+                            for px in r.x..(r.x + r.width).min(size.0) {
+                                let i = py as usize * next.stride + px as usize * 4;
+                                for channel in 0..3 {
+                                    next.pixels[i + channel] = rng.below(256) as u8;
+                                }
+                            }
+                        }
+                        damage.push(r);
+                    }
+                    next.damage = (rng.below(10) != 0).then_some(damage);
+                    next
+                }
+                None => {
+                    // After a size change the application's damage describes
+                    // nothing the presenter shows; it may still give some.
+                    let damage = (rng.below(2) == 0).then(|| vec![rect(0, 0, 1, 1)]);
+                    frame(size.0, size.1, rng.below(256) as u8, damage)
+                }
+            };
+            rendered = Some(current.clone());
+            if rng.below(15) == 0 {
+                // Rendered, never presented: an error, or a window with no area.
+                continue;
+            }
+            let pixels = buffer(&current);
+            match current.damage.as_deref() {
+                Some(damage) if partial(&history, &current, &screen) => {
+                    if screen.size != Some(size) {
+                        return Err(format!(
+                            "step {step}: partial present onto a {:?} screen",
+                            screen.size
+                        ));
+                    }
+                    for r in clip(damage, size.0, size.1) {
+                        for y in r.y..r.y + r.height {
+                            for x in r.x..r.x + r.width {
+                                let i = (y * size.0 + x) as usize;
+                                screen.pixels[i] = pixels[i];
+                            }
+                        }
+                    }
+                    partials += 1;
+                }
+                _ => {
+                    screen.size = Some(size);
+                    screen.pixels = pixels.clone();
+                    fulls += 1;
+                }
+            }
+            history.presented(&current);
+            if screen.pixels != pixels {
+                return Err(format!("step {step}: the screen differs from the frame"));
+            }
+        }
+        Ok((partials, fulls))
+    }
+
+    fn seed(n: u64) -> u64 {
+        n.wrapping_mul(0x9E37_79B9_7F4A_7C15)
+    }
+
+    /// T3 (logic on simulated buffers, never backend evidence): presenting
+    /// only the damage when `region(frame, 1)` is `Some`, as
+    /// `present_software` does, shows every presented frame exactly.
+    #[test]
+    fn presenting_only_the_damage_at_age_one_shows_every_frame() {
+        let (mut partials, mut fulls) = (0, 0);
+        for n in 1..=8 {
+            let (p, f) = simulate(seed(n), 2_000, |history, frame, _| {
+                history.region(frame, 1).is_some()
+            })
+            .unwrap();
+            partials += p;
+            fulls += f;
+        }
+        assert!(
+            partials > 1_000 && fulls > 1_000,
+            "{partials} partial and {fulls} full presents"
+        );
+    }
+
+    /// The control for the test above: a choice that looks only at the
+    /// damage and the screen's size, not at the history, presents in part
+    /// after a frame that was rendered but not presented, and the
+    /// simulation catches it.
+    #[test]
+    fn the_simulation_catches_a_partial_present_without_the_history() {
+        let caught = (1..=8).any(|n| {
+            simulate(seed(n), 2_000, |_, frame, screen| {
+                screen.size == Some((frame.width, frame.height))
+            })
+            .is_err()
+        });
+        assert!(caught);
+    }
 }

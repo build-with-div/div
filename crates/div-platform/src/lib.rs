@@ -430,7 +430,8 @@ pub struct SoftwareFrame {
     pub pixels: Vec<u8>,
     /// The rects whose pixels can differ from the frame the application
     /// returned before this one, or `None` when any pixel can. A presenter
-    /// that still shows that frame copies only these rects (RFC 0006 A3).
+    /// that still shows that frame may present only these rects (RFC 0006
+    /// A3).
     pub damage: Option<Vec<DamageRect>>,
 }
 
