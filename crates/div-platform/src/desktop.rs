@@ -24,7 +24,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use std::time::Instant;
 use winit::application::ApplicationHandler;
-use winit::dpi::{LogicalPosition, LogicalSize};
+use winit::dpi::{LogicalPosition, LogicalSize, PhysicalSize};
 use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, TouchPhase, WindowEvent};
 use winit::event_loop::{
     ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy, OwnedDisplayHandle,
@@ -261,6 +261,18 @@ impl OpenGlPresenter {
         if physical.width == 0 || physical.height == 0 {
             return Ok(());
         }
+        self.draw(frame, physical)?;
+        self.surface
+            .swap_buffers(&self.context)
+            .map_err(|error| PlatformError::Presentation(error.to_string()))
+    }
+
+    /// Draws `frame` into the back buffer of this `physical`-sized surface.
+    fn draw(
+        &mut self,
+        frame: &SoftwareFrame,
+        physical: PhysicalSize<u32>,
+    ) -> Result<(), PlatformError> {
         // Each window has its own context; make this one current before
         // touching GL state.
         self.context
@@ -323,9 +335,7 @@ impl OpenGlPresenter {
             gl::BindVertexArray(0);
             gl::PixelStorei(gl::UNPACK_ROW_LENGTH, 0);
         }
-        self.surface
-            .swap_buffers(&self.context)
-            .map_err(|error| PlatformError::Presentation(error.to_string()))
+        Ok(())
     }
 }
 
@@ -911,31 +921,10 @@ impl WindowState {
                                 NonZeroU32::new(physical.height).expect("nonzero height checked"),
                             )
                             .map_err(|error| PlatformError::Presentation(error.to_string()))?;
-                        let mut buffer = surface
+                        let buffer = surface
                             .buffer_mut()
                             .map_err(|error| PlatformError::Presentation(error.to_string()))?;
-                        // The buffer gets the whole frame, so its age does
-                        // not matter. The window system is told only the
-                        // damage when the frame on screen is the one this
-                        // presenter presented last (RFC 0006 A3).
-                        copy_frame_rects(
-                            &frame,
-                            physical.width,
-                            physical.height,
-                            &mut buffer,
-                            None,
-                        )?;
-                        let partial = *present_damage && history.region(&frame, 1).is_some();
-                        let presented = match frame.damage.as_deref() {
-                            Some(damage) if partial => buffer.present_with_damage(
-                                &softbuffer_rects(damage, frame.width, frame.height),
-                            ),
-                            _ => buffer.present(),
-                        };
-                        presented
-                            .map_err(|error| PlatformError::Presentation(error.to_string()))?;
-                        history.presented(&frame);
-                        Ok(())
+                        present_software(buffer, physical, frame, history, *present_damage)
                     })
             }
             None => Err(PlatformError::Presentation(
@@ -1801,6 +1790,32 @@ fn key_code(key: &Key) -> i32 {
         }
         _ => 0,
     }
+}
+
+/// Copies `frame` into `buffer`, the software presenter's buffer for a
+/// `physical`-sized window, and presents it, whole or only its damage.
+fn present_software(
+    mut buffer: softbuffer::Buffer<'_, OwnedDisplayHandle, Arc<Window>>,
+    physical: PhysicalSize<u32>,
+    frame: SoftwareFrame,
+    history: &mut DamageHistory,
+    present_damage: bool,
+) -> Result<(), PlatformError> {
+    // The buffer gets the whole frame, so its age does
+    // not matter. The window system is told only the
+    // damage when the frame on screen is the one this
+    // presenter presented last (RFC 0006 A3).
+    copy_frame_rects(&frame, physical.width, physical.height, &mut buffer, None)?;
+    let partial = present_damage && history.region(&frame, 1).is_some();
+    let presented = match frame.damage.as_deref() {
+        Some(damage) if partial => {
+            buffer.present_with_damage(&softbuffer_rects(damage, frame.width, frame.height))
+        }
+        _ => buffer.present(),
+    };
+    presented.map_err(|error| PlatformError::Presentation(error.to_string()))?;
+    history.presented(&frame);
+    Ok(())
 }
 
 /// `damage` as softbuffer rects, limited to the frame.
