@@ -49,6 +49,9 @@ enum UserEvent {
     /// [`crate::SystemPreferences`].
     #[cfg_attr(not(all(feature = "windows", target_os = "windows")), allow(dead_code))]
     SettingsChanged,
+    /// The system's preferences, as a watcher thread read them.
+    #[cfg_attr(not(all(feature = "linux", target_os = "linux")), allow(dead_code))]
+    PreferencesRead(crate::SystemPreferences),
 }
 
 /// Set by `div dev` for the apps it runs.
@@ -1364,10 +1367,14 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
                     self.exit_if_requested(event_loop);
                 }
             }
-            UserEvent::SettingsChanged => {
+            event @ (UserEvent::SettingsChanged | UserEvent::PreferencesRead(_)) => {
                 // Windows broadcasts one message per top-level window and
-                // for every setting; report only an actual change, once.
-                let preferences = crate::SystemPreferences::system();
+                // for every setting, and the Linux watcher reports the
+                // settings it starts with; report only an actual change, once.
+                let preferences = match event {
+                    UserEvent::PreferencesRead(preferences) => preferences,
+                    _ => crate::SystemPreferences::system(),
+                };
                 if preferences == self.preferences {
                     return;
                 }
@@ -1525,6 +1532,17 @@ pub fn run_windows<C: WindowController>(mut controller: C) -> Result<(), Platfor
     controller.clipboard(Clipboard::new(weak));
     #[cfg(all(feature = "menu", target_os = "windows"))]
     native_menu::route_events_to(proxy.clone());
+    // The XDG desktop portal's changes, read on a thread of their own. Its
+    // first report covers any change since the app read the preferences.
+    #[cfg(all(feature = "linux", target_os = "linux"))]
+    crate::preferences::linux::watch({
+        let proxy = proxy.clone();
+        move |preferences| {
+            proxy
+                .send_event(UserEvent::PreferencesRead(preferences))
+                .is_ok()
+        }
+    });
     let mut runtime = Runtime {
         windows: Vec::new(),
         controller,

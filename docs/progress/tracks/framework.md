@@ -118,6 +118,85 @@ element identity) merges, because the samples' icons are written in `view!`.
 
 ## Log
 
+### 9 December 2026: the system's preferences on Linux, from the XDG desktop portal
+
+Closes the 27 November gap "Linux reports the default preferences".
+`SystemPreferences` and `system()` keep their API; on Linux with the `linux`
+feature they now come from the XDG desktop portal's appearance settings on
+the session bus. The PR's *Sources* section lists every interface fact and
+where it came from; the implementation is original.
+
+Changes:
+
+- `crates/div-platform/src/preferences/linux.rs` (new): reads the
+  `org.freedesktop.appearance` keys `color-scheme` and `reduced-motion` with
+  `ReadOne`, and with `Read` from a version 1 portal, which has no
+  `ReadOne` and wraps the value in one more variant. `dark` and
+  `reduced_motion` are true only for the value 1. A missing setting, a value
+  of another type and any error keep the default. Each call waits at most
+  500 ms, a timeout of Div's own choosing; after one call without an
+  answer, the remaining setting keeps its default without a second wait.
+  Calls go straight to the zbus connection, without a generated proxy.
+- The same file's `watch` runs on a thread of its own. It subscribes to
+  `SettingChanged` for the appearance namespace, then reads the settings and
+  reports them, then reports each change that alters the preferences. It
+  ends when its callback returns false or the bus closes, and reports
+  nothing without a session bus or portal.
+- `crates/div-platform/src/preferences.rs`: `system()` reads the portal on
+  Linux.
+- `crates/div-platform/src/desktop.rs`: the Linux runtime starts the watcher;
+  its reports reach the windows as `SystemPreferencesChanged`, once per
+  actual change, as on Windows.
+- `crates/div-platform/Cargo.toml`: the `linux` feature enables zbus 5.13.0,
+  zbus_macros 5.13.0, zvariant 5.9.0 and zvariant_derive 5.9.0, which the
+  lockfile already had. A Linux dev-dependency enables zbus's `p2p` feature
+  for the tests; `Cargo.lock` gains one edge, `uuid` to `getrandom` 0.4.3,
+  both already locked, and `docs/v02/generated/dependency-policy.json` is
+  regenerated for the new lockfile hash.
+
+Tests: the seven `preferences::linux::tests` serve a stand-in portal on a
+peer-to-peer zbus connection over a Unix socket pair, so they need no
+session bus, `dbus-daemon` or portal. The hardening workflow's Linux job
+gains one step that runs them; no other job ran div-platform's Linux library
+tests outside `dialog`. They cover a
+missing bus, a peer without a portal, a portal that never answers (one
+timeout, then the defaults), a version 1 portal, missing and mistyped
+values, which values set the preferences, and the watcher's first report,
+its filtering and its end.
+
+Remaining gaps:
+
+- Not run against a real portal: this machine's WSL has none installed.
+- The portal's other appearance keys, `accent-color` and `contrast`, are
+  not read.
+- On a machine whose portal prefers dark, an App built in a Linux test
+  starts dark, as one built on a dark Windows machine does.
+- The watcher notices that the runtime has gone only at the next change.
+- The Rust 1.85 floor for the Linux surface is left to scheduled CI.
+
+Verification, on the branch rebased onto `main` `758eafe1`, offline in WSL
+under `unshare --net` with Rust 1.94.1:
+
+- `cargo test --locked -p div-platform --features linux,dialog,menu`, in a
+  new target directory: 28 library tests passed, 0 failed; the integration
+  binaries passed. That library binary ran 680 more times, whole or
+  filtered to `preferences::linux`, 240 of them four at a time; one batch
+  of 50 had 4 aborts and the other 630 runs passed. Built with
+  `CARGO_INCREMENTAL=0`, it passed 640 of 640 runs.
+- A test binary of the same features built incrementally in a reused target
+  directory, which had built the earlier draft, aborted in zbus's client
+  handshake (an unsafe precondition check while dropping a boxed write
+  future) in every test that opens a connection. Rebuilding from a new
+  target directory, incrementally or not, gave a binary that passes. The
+  cause is not established; it is recorded here in case it returns.
+- `cargo test --locked -p div-platform --lib` (headless): 12 passed.
+- `cargo clippy -p div-platform --all-targets` with `linux`, with
+  `linux,dialog,menu` and headless: no warnings in the changed files.
+- Windows, MSVC 14.52 (CI pins 14.44): `cargo check --locked -p
+  div-platform --all-targets`, with `windows` and headless: passed.
+- `python3 tools/release/generate_v02_contract.py --check`: drift 0.
+- rustfmt 1.94.1, `--edition 2021`, on each changed `.rs` file: no change.
+
 ### 27 November 2026: `matchMedia` change events and the system's preferences (item 1.2)
 
 The framework's half of `matchMedia()` (RFC 0014 step 3). The engine's

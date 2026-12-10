@@ -120,6 +120,8 @@ jobs:
           cargo test --locked --package div-platform --features "linux dialog" --lib dialog
           DIV_REQUIRE_SESSION_BUS=1 dbus-run-session -- \
             cargo test --locked --package div-platform --features "linux dialog" --test dialog_portal
+      - name: Read the appearance settings from a stand-in portal, without a session bus
+        run: cargo test --locked --package div-platform --features linux --lib preferences::linux
       - name: Smoke-test pure Wayland software presentation
         run: |
           export XDG_RUNTIME_DIR="$RUNNER_TEMP/div-wayland"
