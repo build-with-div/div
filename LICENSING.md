@@ -117,3 +117,29 @@ The list may only shrink. An addition needs the approval recorded in the
 pull request that makes it, and the *Sources* section must name the file.
 `licensing/provenance-baseline.txt` lists the same files and classes in a
 plain form for other tools.
+
+## Checks
+
+CI runs these in the `python-accountability` and `dependency-security` jobs:
+
+- `tools/licensing/check_provenance.py` finds upstream file citations and
+  port-style wording ("ported from", "extracted from", "mirrors") under
+  `crates/`, `tools/`, `tests/` and `include/`. Each must match a ledger
+  source that lists the file (in `ported_to` for port-style wording).
+  Baseline files may keep the violations listed for them and no more, and
+  class R files change only as described above. It also fails on any
+  tracked file whose header or SPDX line grants a copyleft licence.
+- `tools/licensing/check_dependency_licences.py` checks every package in the
+  Cargo and npm lockfiles that Div builds or runs in CI, and every tool a
+  workflow installs, against the allowlist. Anything else needs a reviewed
+  entry in `licensing/dependencies.toml` naming its exact version and
+  declared licence; fonts and data are listed there too.
+- `tools/licensing/check_pr_sources.py` requires the *Sources* section and
+  that it names every ledger entry and baseline file the pull request adds.
+- `tools/licensing/generate_notices.py --check` keeps `NOTICE` and the
+  `THIRD_PARTY.md` files in step with the ledger.
+
+Run them locally with `python tools/licensing/<tool>.py`. When a baseline
+file loses violations, `check_provenance.py --shrink-baseline` lowers its
+counts; the dependency check takes `--offline` when the crates are already
+downloaded.

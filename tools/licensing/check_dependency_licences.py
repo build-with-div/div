@@ -26,7 +26,8 @@ or listed in `[[ignored_lockfile]]` with a reason.
 
 Limits: Cargo and npm report the licence a package declares. A package that
 builds or bundles native code (skia-bindings, for example) is checked by its
-declaration only.
+declaration only; `[[bundled]]` records in licensing/dependencies.toml name
+what such packages bundle.
 """
 
 from __future__ import annotations
@@ -122,6 +123,10 @@ def load_data(path: Path) -> Data:
             if not str(row.get(key, "")).strip():
                 raise ValueError(f"{DATA}: a tool lacks {key}: {row.get('name')}")
         tools.append(Tool(row["ecosystem"], row["name"], row["version"], row["spdx"], row["evidence"]))
+    for row in raw.get("bundled", []):
+        for key in ("name", "source", "licence", "note"):
+            if not str(row.get(key, "")).strip():
+                raise ValueError(f"{DATA}: a bundled record lacks {key}: {row.get('name')}")
     ignored = {}
     for row in raw.get("ignored_lockfile", []):
         if not str(row.get("reason", "")).strip():

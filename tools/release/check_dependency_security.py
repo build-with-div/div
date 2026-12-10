@@ -33,7 +33,9 @@ AUDIT_VERSION = "0.22.2"
 AUDIT_TOOLCHAIN = "1.94.1"
 ADVISORY_URL = "https://github.com/RustSec/advisory-db"
 REGISTRY_SOURCE = "registry+https://github.com/rust-lang/crates.io-index"
-LOCKFILES = ("Cargo.lock", "fuzz/Cargo.lock")
+LOCKFILES = ("Cargo.lock", "fuzz/Cargo.lock", "site/showcase/Cargo.lock")
+# The name of each lockfile's cargo-audit output files.
+LOCK_PREFIXES = {"Cargo.lock": "production", "fuzz/Cargo.lock": "fuzz", "site/showcase/Cargo.lock": "showcase"}
 
 # Reviewed exemptions. Each accepts one advisory for one package as an
 # informational `unmaintained` notice only; vulnerabilities and every other
@@ -358,7 +360,7 @@ def audit(root: Path, binary: Path, output: Path) -> dict:
                                   "--url", ADVISORY_URL, "--json", "--deny", "warnings"], sandbox)
                 receipt["commands"].append(result)
                 row["command_index"] = len(receipt["commands"]) - 1
-                prefix = "production" if name == LOCKFILES[0] else "fuzz"
+                prefix = LOCK_PREFIXES[name]
                 (output / f"{prefix}.stdout").write_bytes(base64.b64decode(result["stdout_base64"]))
                 (output / f"{prefix}.stderr").write_bytes(base64.b64decode(result["stderr_base64"]))
                 try:

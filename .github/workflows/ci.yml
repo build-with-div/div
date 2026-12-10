@@ -40,13 +40,16 @@ jobs:
           printf 'DIV_CARGO_AUDIT=%s\n' \
             "$RUNNER_TEMP/divui-audit-tool/bin/cargo-audit" >> "$GITHUB_ENV"
 
-      - name: Enforce dependency security for both reviewed lockfiles
+      - name: Enforce dependency security for the reviewed lockfiles
         run: |
           python3 -m unittest tools.release.test_dependency_security
           python3 tools/release/check_dependency_security.py \
             --output "$RUNNER_TEMP/dependency-security/ci"
 
+      # Runs whatever the advisory and yank audit above finds, so each
+      # result is reported; either failure fails the job.
       - name: Enforce dependency licences (LICENSING.md)
+        if: always()
         run: python3 tools/licensing/check_dependency_licences.py
 
       - name: Preserve dependency security diagnostics

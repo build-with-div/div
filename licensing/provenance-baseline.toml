@@ -1,0 +1,507 @@
+# Files whose provenance is being re-established by independent
+# reimplementation (LICENSING.md), with their class and the provenance
+# violations each one has. R: delete, replace whole, or add lines only.
+# P: edits allowed, violations may not grow. The list may only shrink;
+# an addition needs an `approval` and the pull request's Sources section
+# must name the file. Counts: tools/licensing/check_provenance.py
+# --shrink-baseline.
+schema = 2
+
+[[file]]
+path = "crates/div-canvas/src/lib.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-engine/src/dialog.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-engine/src/focus_navigation.rs"
+class = "R"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"document.cc" = 1
+"element.cc" = 1
+
+[[file]]
+path = "crates/div-engine/src/interaction.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"<port claim without a file>" = 2
+
+[[file]]
+path = "crates/div-engine/src/lib.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-engine/src/table_spans.rs"
+class = "R"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"element.cc" = 1
+"html_parser_idioms.cc" = 1
+"html_table_cell_element.cc" = 1
+"html_table_col_element.cc" = 1
+"table_constants.h" = 1
+
+[[file]]
+path = "crates/div-ffi/src/generated.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-geometry/src/length.rs"
+class = "R"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"<port claim without a file>" = 1
+"platform/geometry/length.h" = 2
+"third_party/blink/renderer/platform/geometry/length.h" = 1
+
+[[file]]
+path = "crates/div-layout/src/flex/alignment.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"<port claim without a file>" = 1
+
+[[file]]
+path = "crates/div-layout/src/fragment.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-layout/src/inline/first_line.rs"
+class = "R"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"style_adjuster.cc" = 1
+
+[[file]]
+path = "crates/div-layout/src/inline/line_width.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"third_party/blink/renderer/core/layout/inline/line_width.cc" = 1
+
+[[file]]
+path = "crates/div-layout/src/inline/mod.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-layout/src/lib.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-layout/src/resolved_table_borders.rs"
+class = "R"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"computed_style.h" = 1
+
+[[file]]
+path = "crates/div-layout/src/ruby/mod.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"<port claim without a file>" = 1
+"core/layout/layout_ruby_base.cc" = 1
+"core/layout/layout_ruby_run.cc" = 1
+"core/layout/layout_ruby_text.cc" = 1
+"core/layout/ng/inline/ng_ruby_utils.cc" = 1
+
+[[file]]
+path = "crates/div-layout/src/scroll_area.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-paint/src/lib.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-platform/src/dialog.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-platform/tests/dialog_portal.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/canonical-style-field-ids.csv"
+class = "R"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/canonical-style-fields.csv"
+class = "R"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/internal-style-fields.csv"
+class = "R"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/property-schema.csv"
+class = "R"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/src/animation.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/src/animation_value.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/src/authored_style.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/src/authored_style_tests.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/src/color.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/src/color_function.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"skcms.cc" = 1
+
+[[file]]
+path = "crates/div-style/src/color_function_tests.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/src/computed.rs"
+class = "R"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"computed_style_base.h" = 2
+"computed_style_initial_values.h" = 1
+"core/style/computed_style.h" = 1
+"style_adjuster.cc" = 1
+"third_party/blink/renderer/core/style/computed_style.h" = 1
+
+[[file]]
+path = "crates/div-style/src/constructor_tokens.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/src/declaration_block.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/src/enums.rs"
+class = "R"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"computed_style.h" = 1
+"computed_style_base_constants.h" = 8
+"computed_style_constants.h" = 26
+"core/style/computed_style_constants.h" = 2
+"font_description.h" = 1
+"out/Release/gen/third_party/blink/renderer/core/style/computed_style_base_constants.h" = 1
+"shadow_data.h" = 1
+"text_decoration.h" = 1
+
+[[file]]
+path = "crates/div-style/src/font_types.rs"
+class = "R"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"computed_style_constants.h" = 1
+"font_description.h" = 4
+
+[[file]]
+path = "crates/div-style/src/generated_authored_fields.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/src/generated_computed_accessors.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/src/generated_properties.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/src/grid_literal.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/src/inline_style.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/src/layout_systems.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/src/lib.rs"
+class = "R"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"computed_style_base.h" = 1
+"computed_style_constants.h" = 1
+
+[[file]]
+path = "crates/div-style/src/math.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/src/property.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/src/radius_axes.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/src/selector.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/src/selector_parser.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/src/stylesheet.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/src/stylesheet_parser.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/src/transform_composition.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"<port claim without a file>" = 1
+
+[[file]]
+path = "crates/div-style/src/transform_literal.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/src/typography.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-svg/src/lib.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-svg/src/text.rs"
+class = "R"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"svg_character_data.h" = 1
+
+[[file]]
+path = "crates/div-text/src/font/description.rs"
+class = "R"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"<port claim without a file>" = 1
+"platform/fonts/font_description.h" = 1
+
+[[file]]
+path = "crates/div-text/src/font/fallback.rs"
+class = "R"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"platform/fonts/font_fallback_list.h" = 2
+
+[[file]]
+path = "crates/div-text/src/font/font.rs"
+class = "R"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"platform/fonts/font.h" = 2
+
+[[file]]
+path = "crates/div-text/src/font/metrics.rs"
+class = "R"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"platform/fonts/font_metrics.h" = 2
+
+[[file]]
+path = "crates/div-text/src/font/mod.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-text/src/font/platform.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"ui/gfx/font_render_params_linux.cc" = 1
+
+[[file]]
+path = "crates/div-text/src/hyphenation/mod.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"external/minikin/libs/minikin/Hyphenator.cpp" = 1
+
+[[file]]
+path = "crates/div-text/src/lib.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-text/src/shaping/harfbuzz.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"SkShaper_harfbuzz.cpp" = 1
+"modules/skshaper/src/SkShaper_harfbuzz.cpp" = 1
+
+[[file]]
+path = "crates/div-text/src/shaping/mod.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "crates/div-text/src/transform.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"blink/renderer/platform/text/case_map.cc" = 1
+"text_transform.cc" = 1
+"third_party/blink/renderer/platform/text/case_map.cc" = 2
+"third_party/blink/renderer/platform/text/text_transform.h" = 1
+
+[[file]]
+path = "crates/divui/src/generated_style_setters.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "docs/v02/generated/style-properties.md"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "include/divui.h"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "include/divui_style_properties.h"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "tools/qualification/native_collapsed_tables/lower_guards.py"
+class = "R"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
+path = "tools/qualification/native_collapsed_tables/pinned-source-receipt.json"
+class = "R"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"third_party/blink/renderer/core/dom/element.cc" = 2
+"third_party/blink/renderer/core/dom/element.h" = 2
+"third_party/blink/renderer/core/html/html_table_cell_element.cc" = 2
+"third_party/blink/renderer/core/html/html_table_cell_element.h" = 2
+"third_party/blink/renderer/core/html/html_table_cell_element.idl" = 2
+"third_party/blink/renderer/core/html/html_table_col_element.cc" = 2
+"third_party/blink/renderer/core/html/html_table_col_element.h" = 2
+"third_party/blink/renderer/core/html/html_table_col_element.idl" = 2
+"third_party/blink/renderer/core/html/parser/html_parser_idioms.cc" = 2
+"third_party/blink/renderer/core/html/parser/html_parser_idioms.h" = 2
+"third_party/blink/renderer/core/html/resources/html.css" = 2
+"third_party/blink/renderer/core/html/table_constants.h" = 2
+"third_party/blink/renderer/platform/wtf/text/string_to_number.cc" = 2
+"third_party/blink/renderer/platform/wtf/text/string_to_number.h" = 2

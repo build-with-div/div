@@ -522,51 +522,99 @@ class ProvenanceTests(unittest.TestCase):
         self.assertIn("crates/demo/src/c.rs:1: third_party/x/c.h: citation not recorded; add the file to L0003", output)
         self.assertIn("crates/plain/src/d.rs:1: <port claim without a file>: port-style wording in a file", output)
 
-    def test_baseline_must_match_and_may_only_shrink(self):
+    def seed(self, *lines, approval="approved in the test"):
+        listing = self.root / "list.txt"
+        listing.write_text("\n".join(lines) + "\n")
+        code, output = self.check("--write-baseline", str(listing), "--approval", approval)
+        self.assertEqual(code, 0, output)
+        listing.unlink()
+        return self.commit()
+
+    def test_baseline_counts_must_match_and_may_only_shrink(self):
         write(self.root, {"crates/plain/src/lib.rs": "// Ported from Blink's third_party/x/zz.cc\n"})
         self.commit()
-        code, output = self.check("--write-baseline", "crates/plain/src/lib.rs")
-        self.assertEqual(code, 0, output)
-        base = self.commit()
+        base = self.seed("P crates/plain/src/lib.rs")
+        self.assertIn("P crates/plain/src/lib.rs\n", (self.root / check_provenance.BASELINE_TXT).read_text())
         self.assertEqual(self.check("--base", base)[0], 0)
         # A second citation in a baseline file is a new violation.
         write(self.root, {"crates/plain/src/lib.rs": "// Ported from Blink's third_party/x/zz.cc\n"
                                                      "// Ported from Blink's third_party/x/yy.cc\n"})
         code, output = self.check()
         self.assertIn("yy.cc: no allowlisted ledger source", output)
-        # Removing the citation without shrinking the baseline fails.
-        write(self.root, {"crates/plain/src/lib.rs": "fn replacement() {}\n"})
+        # Fewer violations than listed: shrink the baseline.
+        write(self.root, {"crates/plain/src/lib.rs": "fn edited() {}\n"})
         code, output = self.check()
-        self.assertIn("shrink licensing/provenance-baseline.toml", output)
-        # Growing the baseline relative to the base fails.
-        baseline = self.root / check_provenance.BASELINE
-        write(self.root, {"crates/plain/src/lib.rs": "// Ported from Blink's third_party/x/zz.cc\n"
-                                                     "// Ported from Blink's third_party/x/yy.cc\n"})
-        baseline.write_text(baseline.read_text().replace(
-            '"third_party/x/zz.cc" = 1', '"third_party/x/zz.cc" = 1\n"third_party/x/yy.cc" = 1'))
-        self.commit()
-        code, output = self.check("--base", base)
-        self.assertIn("grew in licensing/provenance-baseline.toml", output)
-
-    def test_baseline_files_change_only_by_replacement(self):
-        lines = "".join(f"let value_number_{i} = compute_something({i});\n" for i in range(30))
-        write(self.root, {"crates/plain/src/lib.rs": "// Ported from Blink's third_party/x/zz.cc\n" + lines})
-        self.commit()
-        self.check("--write-baseline", "crates/plain/src/lib.rs")
+        self.assertIn("run --shrink-baseline", output)
+        self.assertEqual(self.check("--shrink-baseline")[0], 0)
         base = self.commit()
-        write(self.root, {"crates/plain/src/lib.rs": "// Ported from Blink's third_party/x/zz.cc\n" + lines
-                          + "let added_line_here = compute_something(99);\n"})
+        self.assertEqual(self.check("--base", base)[0], 0)
+        # Raising it again needs a new approval.
+        write(self.root, {"crates/plain/src/lib.rs": "// Ported from Blink's third_party/x/zz.cc\n"})
+        baseline = self.root / check_provenance.BASELINE
+        baseline.write_text(baseline.read_text() + '"third_party/x/zz.cc" = 1\n')
         self.commit()
         code, output = self.check("--base", base)
-        self.assertIn("may change only by deletion or a whole-file replacement", output)
-        # A whole-file replacement that drops the citation, with the baseline shrunk.
-        write(self.root, {"crates/plain/src/lib.rs": "fn written_from_the_specification() -> u32 { 7 }\n"})
-        (self.root / check_provenance.BASELINE).write_text(check_provenance.render_baseline({}))
+        self.assertIn("without a new `approval`", output)
+        baseline.write_text(baseline.read_text().replace("approved in the test", "approved again"))
         self.commit()
         code, output = self.check("--base", base)
         self.assertEqual(code, 0, output)
-        # Deleting a baseline file is allowed too.
+
+    def test_plain_listing_must_match(self):
+        write(self.root, {"crates/plain/src/lib.rs": "// Ported from Blink's third_party/x/zz.cc\n"})
+        self.commit()
+        self.seed("R crates/plain/src/lib.rs")
+        (self.root / check_provenance.BASELINE_TXT).write_text("P crates/plain/src/lib.rs\n")
+        self.assertIn("does not match", self.check()[1])
+
+    def test_new_entries_need_an_approval(self):
+        write(self.root, {"crates/plain/src/lib.rs": "// Ported from Blink's third_party/x/zz.cc\n",
+                          "crates/plain/src/two.rs": "// Ported from Blink's third_party/x/yy.cc\n"})
+        self.commit()
+        base = self.seed("P crates/plain/src/lib.rs")
+        self.seed("P crates/plain/src/lib.rs", "R crates/plain/src/two.rs")
+        baseline = self.root / check_provenance.BASELINE
+        entry = baseline.read_text().split("[[file]]")[2]
+        baseline.write_text(baseline.read_text().replace(
+            entry, entry.replace('approval = "approved in the test"\n', "")))
+        self.commit()
+        self.assertIn("two.rs: added to or raised", self.check("--base", base)[1])
+        self.seed("P crates/plain/src/lib.rs", "R crates/plain/src/two.rs", approval="split, approved in #1")
+        self.assertEqual(self.check("--base", base)[0], 0)
+
+    def test_class_r_files_change_only_by_replacement_or_additions(self):
+        lines = "".join(f"let value_number_{i} = compute_something({i});\n" for i in range(30))
+        cited = "// Ported from Blink's third_party/x/zz.cc\n"
+        write(self.root, {"crates/plain/src/lib.rs": cited + lines, "crates/plain/src/p.rs": cited + lines})
+        self.commit()
+        base = self.seed("R crates/plain/src/lib.rs", "P crates/plain/src/p.rs")
+        # Additions are allowed; P files may be edited.
+        write(self.root, {"crates/plain/src/lib.rs": cited + lines + "let added_field = 1;\n",
+                          "crates/plain/src/p.rs": cited + lines.replace("(3)", "(4)")})
+        self.commit()
+        self.assertEqual(self.check("--base", base)[0], 0)
+        # Changing a line is not.
+        write(self.root, {"crates/plain/src/lib.rs": cited + lines.replace("(3)", "(4)")})
+        self.commit()
+        self.assertIn("class R files change only by", self.check("--base", base)[1])
+        # Nor is adding a citation, even one the ledger lists.
+        write(self.root, {"crates/plain/src/lib.rs": cited + lines + "// See third_party/x/c.h in Chromium.\n"})
+        self.commit()
+        self.assertIn("adds an upstream citation to a class R file", self.check("--base", base)[1])
+        # A replacement must drop the old citation lines.
+        write(self.root, {"crates/plain/src/lib.rs": cited + "fn written_from_the_specification() {}\n"})
+        self.commit()
+        self.assertIn("keeps old citation lines", self.check("--base", base)[1])
+        # A whole-file replacement with no violations, the baseline shrunk.
+        write(self.root, {"crates/plain/src/lib.rs": "fn written_from_the_specification() -> u32 { 7 }\n"})
+        self.check("--shrink-baseline")
+        self.commit()
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 0, output)
+        # Deleting a class R file is allowed too, with the baseline shrunk.
         (self.root / "crates/plain/src/lib.rs").unlink()
+        self.assertIn("not tracked", self.commit() and self.check()[1])
+        self.check("--shrink-baseline")
         self.commit()
         self.assertEqual(self.check("--base", base)[0], 0)
 
@@ -672,6 +720,9 @@ class PrSourcesTests(unittest.TestCase):
         self.assertEqual(check(self.TEMPLATE.replace("\n", "\r\n") + "Specification: CSS Box 4.\r\n", set()), [])
         self.assertIn("L0172", check(self.TEMPLATE + "Ported: L0042.\n", {"L0172", "L0042"})[0])
         self.assertEqual(check(self.TEMPLATE + "Ported: L0172, M0021.\n\n## Notes\n", {"L0172", "M0021"}), [])
+        self.assertIn("crates/a/src/b.rs", check(self.TEMPLATE + "Original work.\n", set(), {"crates/a/src/b.rs"})[0])
+        self.assertEqual(check(self.TEMPLATE + "Baseline: crates/a/src/b.rs (class R), approved in #1.\n",
+                               set(), {"crates/a/src/b.rs"}), [])
 
     def test_ledger_ids(self):
         self.assertEqual(check_pr_sources.ledger_ids(LEDGER), {"L0001", "L0002", "L0003", "M0001"})

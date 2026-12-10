@@ -130,6 +130,7 @@ class DependencySecurityTests(unittest.TestCase):
         self.assertEqual(result["registry_completed_versions"], 1)
         self.assertTrue((self.output / "production.stdout").is_file())
         self.assertTrue((self.output / "fuzz.stdout").is_file())
+        self.assertTrue((self.output / "showcase.stdout").is_file())
 
     def test_findings_and_nonzero_tool_status_remain_failures(self) -> None:
         for case in ("finding", "warning", "status"):
@@ -145,7 +146,7 @@ class DependencySecurityTests(unittest.TestCase):
                 result = self.run_audit(case)
                 self.assertFalse(result["passed"])
                 self.assertFalse(result["advisory_complete"])
-                self.assertEqual(len(result["locks"]), 2)
+                self.assertEqual(len(result["locks"]), len(security.LOCKFILES))
 
     def test_reviewed_zbus_notices_pass_only_as_exact_unmaintained_notices(self) -> None:
         reviewed = security.REVIEWED_EXEMPTIONS

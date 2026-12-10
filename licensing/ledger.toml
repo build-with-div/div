@@ -38,6 +38,7 @@ exclude = [
     # tools/svg/licence_audit.py; it lists paths, it does not use them.
     "tools/svg/licence-audit-147.0.7727.50.tsv",
     # The licensing tools' own tests and usage examples: synthetic citations.
+    "tools/licensing/citations.py",
     "tools/licensing/fetch_upstream.py",
     "tools/licensing/test_licensing.py",
 ]
@@ -2555,6 +2556,88 @@ ported_to = [
     "crates/div-canvas/src/style.rs",
 ]
 referenced_by = []
+
+[[source]]
+id = "L0172"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/paint/box_border_painter.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-09: BSD-3-Clause (LICENSE file)"
+ported_to = [
+    "crates/div-paint/src/painter.rs",
+]
+referenced_by = [
+    "crates/div-paint/src/collapsed_table_painter.rs",
+]
+
+[[source]]
+id = "L0173"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/paint/table_painters.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = ""
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-09: BSD-3-Clause (LICENSE file)"
+ported_to = []
+referenced_by = [
+    "crates/div-paint/src/collapsed_table_painter.rs",
+]
+
+[[source]]
+id = "L0174"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/flex/flex_layout_algorithm.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-09: BSD-3-Clause (LICENSE file)"
+ported_to = [
+    "crates/div-layout/src/flex/algorithm.rs",
+    "crates/div-layout/src/flex/intrinsic.rs",
+    "crates/div-layout/src/flex/mod.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0175"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/column_layout_algorithm.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-09: BSD-3-Clause (LICENSE file)"
+ported_to = [
+    "crates/div-layout/src/multicol/mod.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0176"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/fonts/web_font_typeface_factory.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = ""
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-09: BSD-3-Clause (LICENSE file)"
+ported_to = []
+referenced_by = [
+    "crates/div-text/src/shaping/web_font_outlines.rs",
+]
+
+[[source]]
+id = "L0177"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/css_color_mix_value.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = ""
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-09: BSD-3-Clause (LICENSE file)"
+ported_to = []
+referenced_by = [
+    "tools/qualification/reproducers/oklch_chromium_emulation.py",
+]
 
 [[source]]
 id = "L0181"
