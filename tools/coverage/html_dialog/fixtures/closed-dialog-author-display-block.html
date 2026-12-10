@@ -4,12 +4,8 @@
   "author `dialog { display: block }` shows a closed dialog"). No WPT file at
   the pin declares `display: block` on a closed dialog.
 
-  #shown is closed, and the author's `display: block` beats the user agent's
-  `dialog:not([open]) { display: none }`; the rest of the user agent's
-  dialog rule still applies (absolute position, left and right 0, a 3px
-  border). The comparison harness's `* { margin: 0; padding: 0 }` is
-  author CSS too, so it replaces the user agent's margin and padding.
-  #hidden is closed with no author display, so it renders nothing.
+  #shown and #hidden are both closed. Only #shown has an author `display`,
+  and the comparison shows how each renders.
 -->
 <style>
 dialog {
