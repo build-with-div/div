@@ -9,8 +9,10 @@
 ///
 /// Windows reports both: `dark` when apps use the dark theme ("Choose your
 /// app mode" in Settings), and `reduced_motion` when "Animation effects" is
-/// off. Other platforms report the defaults, a light scheme with no motion
-/// preference, until their desktop settings are read.
+/// off. Linux reports both from the XDG desktop portal's appearance settings:
+/// `dark` when the color scheme prefers dark, and `reduced_motion` when the
+/// motion setting asks for less. Without a portal, and on other platforms,
+/// they are the defaults: a light scheme with no motion preference.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub struct SystemPreferences {
     /// Apps should use a dark color scheme: `prefers-color-scheme: dark`.
@@ -26,12 +28,22 @@ impl SystemPreferences {
         {
             windows::read()
         }
-        #[cfg(not(all(feature = "windows", target_os = "windows")))]
+        #[cfg(all(feature = "linux", target_os = "linux"))]
+        {
+            linux::read()
+        }
+        #[cfg(not(any(
+            all(feature = "windows", target_os = "windows"),
+            all(feature = "linux", target_os = "linux")
+        )))]
         {
             Self::default()
         }
     }
 }
+
+#[cfg(all(feature = "linux", target_os = "linux"))]
+pub(crate) mod linux;
 
 #[cfg(all(feature = "windows", target_os = "windows"))]
 pub(crate) mod windows {
