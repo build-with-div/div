@@ -194,12 +194,16 @@ class CensusLockQueueTests(unittest.TestCase):
         return waiter
 
     def tickets_of(self, *waiters: subprocess.Popen) -> list[str]:
+        # A waiter creates its ticket and then writes it, so a poll can find
+        # the ticket still empty. Read it as read_queue does and skip a ticket
+        # that is gone or not readable yet; wait_for looks again.
         pids = {waiter.pid for waiter in waiters}
-        return [
-            ticket.name
-            for ticket in sorted(self.queue.glob("*.json"))
-            if json.loads(ticket.read_text(encoding="utf-8"))["pid"] in pids
-        ]
+        names = []
+        for ticket in sorted(self.queue.glob("*.json")):
+            record = census_lock.read_holder(ticket)
+            if record is not None and record.get("pid") in pids:
+                names.append(ticket.name)
+        return names
 
     def wait_for(self, condition, what: str) -> None:
         deadline = time.monotonic() + 30
