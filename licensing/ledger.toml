@@ -1,0 +1,2796 @@
+# Div's provenance ledger: every upstream source Div's code ports or cites,
+# and the third-party material it bundles. Policy: LICENSING.md.
+#
+# - [[source]]: one upstream file at a pinned revision. `ported_to` lists the
+#   Div files whose code was ported from it (their notice is reproduced in
+#   NOTICE and the crate's THIRD_PARTY.md); `referenced_by` lists Div files
+#   that only cite it. `cited_as` lists other spellings Div comments use.
+# - [[notice]]: a notice text under licensing/notices/.
+# - [[material]]: bundled third-party material (npm builds, fonts, data).
+#   Fonts and data whose licence is not on the allowlist are the reviewed
+#   exceptions of LICENSING.md and may only be redistributed unmodified.
+#
+# Ids are permanent: a new source takes the next free L number, a new
+# material the next M number. Regenerate the notices after any change:
+#     python tools/licensing/generate_notices.py
+schema = 1
+
+[upstream.chromium]
+name = "Chromium"
+url = "https://chromium.googlesource.com/chromium/src/+/refs/tags/{revision}/{path}"
+revisions = ["147.0.7727.50"]
+
+[upstream.wpt]
+name = "web-platform-tests, as vendored in Chromium"
+url = "https://chromium.googlesource.com/chromium/src/+/{revision}/third_party/blink/web_tests/external/wpt/{path}"
+revisions = ["09d377d9438dc95267369f74a073acd81bdde38f"]
+
+[scan]
+# Tracked files the citation scan skips, with the reason. Licence texts and
+# the generated notice files are skipped by name (tools/licensing/citations.py).
+exclude = [
+    # Header-only licence classification of Chromium paths by
+    # tools/svg/licence_audit.py; it lists paths, it does not use them.
+    "tools/svg/licence-audit-147.0.7727.50.tsv",
+]
+
+[[notice]]
+id = "chromium-147"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/chromium-147-LICENSE.txt"
+description = "Chromium's LICENSE at 147.0.7727.50. Covers every Chromium file whose header says it is governed by a BSD-style license that can be found in the LICENSE file."
+
+[[notice]]
+id = "chromium-affine-transform-cc"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-affine-transform-cc.txt"
+description = ""
+
+[[notice]]
+id = "chromium-affine-transform-h"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-affine-transform-h.txt"
+description = ""
+
+[[notice]]
+id = "chromium-canvas-gradient-cc"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-canvas-gradient-cc.txt"
+description = ""
+
+[[notice]]
+id = "chromium-canvas-gradient-h"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-canvas-gradient-h.txt"
+description = ""
+
+[[notice]]
+id = "chromium-canvas-path-cc"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-canvas-path-cc.txt"
+description = ""
+
+[[notice]]
+id = "chromium-canvas-path-h"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-canvas-path-h.txt"
+description = ""
+
+[[notice]]
+id = "chromium-canvas-style-h"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-canvas-style-h.txt"
+description = "Both files carry this header."
+
+[[notice]]
+id = "chromium-color-cc"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-color-cc.txt"
+description = ""
+
+[[notice]]
+id = "chromium-color-h"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-color-h.txt"
+description = ""
+
+[[notice]]
+id = "chromium-css-math-expression-node-cc"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/chromium-css-math-expression-node-cc.txt"
+description = ""
+
+[[notice]]
+id = "chromium-float-rounded-rect-h"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-float-rounded-rect-h.txt"
+description = ""
+
+[[notice]]
+id = "chromium-font-family-h"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-font-family-h.txt"
+description = ""
+
+[[notice]]
+id = "chromium-font-orientation-h"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-font-orientation-h.txt"
+description = ""
+
+[[notice]]
+id = "chromium-font-platform-data-h"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/chromium-font-platform-data-h.txt"
+description = ""
+
+[[notice]]
+id = "chromium-gradient-cc"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-gradient-cc.txt"
+description = ""
+
+[[notice]]
+id = "chromium-gradient-h"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-gradient-h.txt"
+description = ""
+
+[[notice]]
+id = "chromium-harfbuzz-face-cc"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/chromium-harfbuzz-face-cc.txt"
+description = ""
+
+[[notice]]
+id = "chromium-harfbuzz-shaper-cc"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/chromium-harfbuzz-shaper-cc.txt"
+description = ""
+
+[[notice]]
+id = "chromium-harfbuzz-shaper-h"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/chromium-harfbuzz-shaper-h.txt"
+description = ""
+
+[[notice]]
+id = "chromium-image-data-h"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/chromium-image-data-h.txt"
+description = "`image_data.h` carries this header. `image_data.cc` carries the same text with the copyright year 2008 only."
+
+[[notice]]
+id = "chromium-math-extras-h"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-math-extras-h.txt"
+description = ""
+
+[[notice]]
+id = "chromium-media-query-exp-cc"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-media-query-exp-cc.txt"
+description = ""
+
+[[notice]]
+id = "chromium-path-cc"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-path-cc.txt"
+description = ""
+
+[[notice]]
+id = "chromium-shape-result-cc"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/chromium-shape-result-cc.txt"
+description = "Both files carry this header."
+
+[[notice]]
+id = "chromium-shape-result-h"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/chromium-shape-result-h.txt"
+description = ""
+
+[[notice]]
+id = "chromium-simple-font-data-cc"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/chromium-simple-font-data-cc.txt"
+description = "Both files carry this header."
+
+[[notice]]
+id = "chromium-stroke-data-cc"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/chromium-stroke-data-cc.txt"
+description = ""
+
+[[notice]]
+id = "wpt"
+spdx = "BSD-3-Clause"
+file = "crates/div-text/fonts/certification/LICENSE-WPT.md"
+description = "web-platform-tests' LICENSE.md."
+
+[[source]]
+id = "L0001"
+upstream = "chromium"
+path = "build/config/compiler/BUILD.gn"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-fidelity-2026-11-17.txt:8"
+ported_to = []
+referenced_by = [
+    "crates/div-cli/src/skia.rs",
+]
+
+[[source]]
+id = "L0002"
+upstream = "chromium"
+path = "cc/input/input_handler.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:8; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-engine/src/lib.rs",
+    "crates/div-engine/tests/wheel_scroll_limits.rs",
+]
+
+[[source]]
+id = "L0003"
+upstream = "chromium"
+path = "cc/input/scroll_snap_data.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:9; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-engine/src/scroll_button.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0004"
+upstream = "chromium"
+path = "cc/input/scroll_utils.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:10; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-engine/src/scroll_button.rs",
+]
+referenced_by = [
+    "crates/div-engine/src/lib.rs",
+    "crates/div-engine/tests/wheel_scroll_limits.rs",
+]
+
+[[source]]
+id = "L0005"
+upstream = "chromium"
+path = "cc/paint/paint_op.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES.txt:228; crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+copyright = "2017 The Chromium Authors"
+note = "`DrawArcImpl`"
+ported_to = [
+    "crates/div-canvas/src/context.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0006"
+upstream = "chromium"
+path = "cc/paint/paint_shader.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
+ported_to = []
+referenced_by = [
+    "crates/div-svg/src/paint_server.rs",
+    "tests/fidelity/fixtures/svg-paint-v4/known-gaps.txt",
+    "tools/svg/README.md",
+]
+
+[[source]]
+id = "L0007"
+upstream = "chromium"
+path = "skia/BUILD.gn"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-svg-2026-11-17.txt:20"
+ported_to = []
+referenced_by = [
+    "tools/ci/check_skia_flags.py",
+]
+
+[[source]]
+id = "L0008"
+upstream = "chromium"
+path = "skia/ext/legacy_display_globals.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+copyright = "2020 The Chromium Authors"
+note = "`ComputeSurfaceProps`"
+ported_to = [
+    "crates/div-canvas/src/context.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0009"
+upstream = "chromium"
+path = "skia/ext/skcms_ext.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:11; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-style/src/color_function.rs",
+    "tools/qualification/reproducers/oklch_chromium_emulation.py",
+]
+
+[[source]]
+id = "L0010"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/animation/animation.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = ""
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:12; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-engine/src/animation_timeline.rs",
+    "crates/div-engine/tests/animation_local_clock.rs",
+]
+
+[[source]]
+id = "L0011"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/animation/animation_effect.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = ""
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:13; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-engine/src/animation_timeline.rs",
+]
+
+[[source]]
+id = "L0012"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/animation/timing_calculations.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:14; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-engine/tests/animation_local_clock.rs",
+]
+
+[[source]]
+id = "L0013"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/color_function.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:15; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-style/src/color_function.rs",
+]
+
+[[source]]
+id = "L0014"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/css_gradient_value.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = ""
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:16; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-paint/src/painter.rs",
+]
+
+[[source]]
+id = "L0015"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/css_math_expression_node.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-css-math-expression-node-cc"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
+ported_to = [
+    "crates/div-style/src/math.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0016"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/css_math_function_value.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
+ported_to = [
+    "crates/div-style/src/math.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0017"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/css_properties.json5"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:17; licence header check of 2026-11-23; tools/svg/licence-audit-147.0.7727.50.tsv:4"
+ported_to = []
+referenced_by = [
+    "crates/div-layout/src/resolved_table_borders.rs",
+    "crates/div-style/src/computed.rs",
+    "crates/div-style/src/enums.rs",
+    "tools/style/generate_properties.py",
+]
+
+[[source]]
+id = "L0018"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/media_query.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = ""
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
+ported_to = []
+referenced_by = [
+    "crates/div-style/src/media_query.rs",
+]
+
+[[source]]
+id = "L0019"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/media_query_evaluator.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = ""
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
+ported_to = []
+referenced_by = [
+    "crates/div-style/src/media_query.rs",
+]
+
+[[source]]
+id = "L0020"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/media_query_exp.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-media-query-exp-cc"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
+ported_to = [
+    "crates/div-style/src/media_query.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0021"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/parser/conditional_parser.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
+ported_to = [
+    "crates/div-style/src/media_query.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0022"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/parser/media_query_parser.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
+ported_to = [
+    "crates/div-style/src/media_query.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0023"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/dom/events/event_target.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = ""
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:18; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/divui/tests/listener_options.rs",
+]
+
+[[source]]
+id = "L0024"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/dom/scroll_button_pseudo_element.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:19; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-engine/src/scroll_button.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0025"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/html/canvas/canvas_font_cache.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+copyright = "2015 The Chromium Authors"
+note = "font limit"
+ported_to = [
+    "crates/div-canvas/src/shape_cache.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0026"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/html/canvas/image_data.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-image-data-h"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+ported_to = [
+    "crates/div-canvas/src/image_data.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0027"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/html/canvas/image_data.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-image-data-h"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+ported_to = [
+    "crates/div-canvas/src/image_data.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0028"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/html/canvas/text_metrics.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES.txt:71; crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+copyright = "2017 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/text.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0029"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/html/canvas/unique_font_selector.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES.txt:76; crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+copyright = "2025 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/shape_cache.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0030"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/html/html_dialog_element.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES.txt:273"
+ported_to = []
+referenced_by = [
+    "crates/div-engine/src/dialog.rs",
+]
+
+[[source]]
+id = "L0031"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/input/event_handler.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = ""
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:20; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-engine/src/focus_navigation.rs",
+]
+
+[[source]]
+id = "L0032"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/input/keyboard_event_manager.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:21; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/divui/src/document.rs",
+]
+
+[[source]]
+id = "L0033"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/input/mouse_event_manager.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:22; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-engine/src/focus_navigation.rs",
+]
+
+[[source]]
+id = "L0034"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/input/pointer_event_manager.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:23; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-engine/tests/pointer_capture.rs",
+]
+
+[[source]]
+id = "L0035"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/input/scroll_manager.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:24; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-engine/src/keyboard_scroll.rs",
+]
+
+[[source]]
+id = "L0036"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/block_break_token.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:25; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-layout/src/fragmentation/mod.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0037"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/block_layout_algorithm.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:26; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-layout/src/bfc_resolution.rs",
+    "crates/div-layout/src/block.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0038"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/block_layout_algorithm.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:27; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-layout/src/inflow_position.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0039"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/break_appeal.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:28; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-layout/src/fragmentation/mod.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0040"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/break_token.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:29; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-layout/src/fragmentation/mod.rs",
+]
+
+[[source]]
+id = "L0041"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/constraint_space.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:30; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-layout/src/constraint_space.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0042"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/constraint_space_builder.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:31; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-layout/src/constraint_space.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0043"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/exclusions/exclusion_space.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:32; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-layout/src/exclusions/mod.rs",
+]
+referenced_by = [
+    "crates/div-layout/src/exclusions/exclusion_space.rs",
+]
+
+[[source]]
+id = "L0044"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/flex/flex_child_iterator.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:33; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-layout/src/flex/mod.rs",
+]
+
+[[source]]
+id = "L0045"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/flex/flex_item.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:34; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-layout/src/flex/item.rs",
+]
+referenced_by = [
+    "crates/div-layout/src/flex/mod.rs",
+]
+
+[[source]]
+id = "L0046"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/flex/flex_line.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:35; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-layout/src/flex/line.rs",
+]
+referenced_by = [
+    "crates/div-layout/src/flex/mod.rs",
+]
+
+[[source]]
+id = "L0047"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/flex/flex_line_breaker.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:36; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-layout/src/flex/line_breaker.rs",
+]
+referenced_by = [
+    "crates/div-layout/src/flex/mod.rs",
+]
+
+[[source]]
+id = "L0048"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/flex/line_flexer.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:37; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-layout/src/flex/line_flexer.rs",
+]
+referenced_by = [
+    "crates/div-layout/src/flex/mod.rs",
+]
+
+[[source]]
+id = "L0049"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/floats_utils.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:38; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-layout/src/exclusions/float_utils.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0050"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/floats_utils.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:39; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-layout/src/exclusions/float_utils.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0051"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/geometry/axis.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:40; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-layout/src/css_sizing.rs",
+]
+
+[[source]]
+id = "L0052"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/geometry/bfc_offset.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:41; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-geometry/src/bfc_offset.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0053"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/geometry/bfc_rect.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:42; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-geometry/src/bfc_offset.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0054"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/geometry/box_strut.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:43; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-geometry/src/box_strut.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0055"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/geometry/logical_offset.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:44; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-geometry/src/logical_offset.rs",
+]
+
+[[source]]
+id = "L0056"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/geometry/logical_rect.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:45; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-geometry/src/logical_rect.rs",
+]
+
+[[source]]
+id = "L0057"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/geometry/logical_size.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:46; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-geometry/src/logical_size.rs",
+]
+
+[[source]]
+id = "L0058"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/geometry/margin_strut.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:47; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-geometry/src/margin_strut.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0059"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/geometry/physical_rect.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:48; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-geometry/src/physical_rect.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0060"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/geometry/writing_mode_converter.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:49; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-geometry/src/writing_mode.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0061"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/inline/fragment_item.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
+ported_to = []
+referenced_by = [
+    "crates/div-svg/src/text.rs",
+]
+
+[[source]]
+id = "L0062"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/inline/initial_letter_utils.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:50; licence header check of 2026-11-23; tools/svg/licence-audit-147.0.7727.50.tsv:26"
+ported_to = []
+referenced_by = [
+    "crates/div-layout/src/inline/initial_letter.rs",
+]
+
+[[source]]
+id = "L0063"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/inline/inline_box_state.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:51; licence header check of 2026-11-23; tools/svg/licence-audit-147.0.7727.50.tsv:28"
+ported_to = []
+referenced_by = [
+    "crates/div-layout/src/inline/algorithm.rs",
+    "crates/div-layout/tests/sp13_b_box_decoration_tests.rs",
+]
+
+[[source]]
+id = "L0064"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/inline/inline_break_token.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:52; licence header check of 2026-11-23; tools/svg/licence-audit-147.0.7727.50.tsv:31"
+ported_to = []
+referenced_by = [
+    "crates/div-layout/src/fragmentation/mod.rs",
+]
+
+[[source]]
+id = "L0065"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/inline/inline_item.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:53; licence header check of 2026-11-23; tools/svg/licence-audit-147.0.7727.50.tsv:43"
+ported_to = [
+    "crates/div-layout/src/inline/items.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0066"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/inline/inline_items_builder.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:54; licence header check of 2026-11-23; tools/svg/licence-audit-147.0.7727.50.tsv:51"
+ported_to = [
+    "crates/div-layout/src/inline/items_builder.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0067"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/inline/inline_layout_algorithm.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
+ported_to = [
+    "crates/div-layout/src/inline/algorithm.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0068"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/inline/line_breaker.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
+ported_to = [
+    "crates/div-layout/src/inline/line_breaker.rs",
+]
+referenced_by = [
+    "crates/div-layout/src/flex/algorithm.rs",
+]
+
+[[source]]
+id = "L0069"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/inline/line_info.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:55; licence header check of 2026-11-23; tools/svg/licence-audit-147.0.7727.50.tsv:78"
+ported_to = [
+    "crates/div-layout/src/inline/line_info.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0070"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/inline/score_line_breaker.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:56; licence header check of 2026-11-23; tools/svg/licence-audit-147.0.7727.50.tsv:110"
+ported_to = []
+referenced_by = [
+    "crates/div-layout/src/inline/score_line_breaker.rs",
+]
+
+[[source]]
+id = "L0071"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/layout_result.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:57; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-layout/src/layout_result.rs",
+]
+
+[[source]]
+id = "L0072"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/layout_text_combine.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:58; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-layout/src/inline/text_combine.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0073"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/length_utils.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
+ported_to = [
+    "crates/div-layout/src/length_resolver.rs",
+]
+referenced_by = [
+    "crates/div-layout/src/css_sizing.rs",
+    "crates/div-layout/src/size_constraints.rs",
+]
+
+[[source]]
+id = "L0074"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/length_utils.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:59; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-layout/src/length_resolver.rs",
+]
+referenced_by = [
+    "crates/div-layout/src/block.rs",
+    "crates/div-layout/src/size_constraints.rs",
+]
+
+[[source]]
+id = "L0075"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/out_of_flow_layout_part.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:61; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-layout/src/out_of_flow.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0076"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/physical_fragment.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:62; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-layout/src/fragment.rs",
+]
+
+[[source]]
+id = "L0077"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/svg/svg_text_layout_algorithm.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-svg-text-2026-11-17.txt:3; tools/svg/licence-audit-147.0.7727.50.tsv:205"
+ported_to = []
+referenced_by = [
+    "crates/div-svg/src/text.rs",
+]
+
+[[source]]
+id = "L0078"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/svg/svg_text_layout_attributes_builder.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-svg-text-2026-11-17.txt:5; tools/svg/licence-audit-147.0.7727.50.tsv:208"
+ported_to = [
+    "crates/div-svg/src/text.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0079"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/svg/svg_text_query.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-svg-text-2026-11-17.txt:8; tools/svg/licence-audit-147.0.7727.50.tsv:211"
+ported_to = []
+referenced_by = [
+    "crates/div-svg/src/text.rs",
+]
+
+[[source]]
+id = "L0080"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/table/table_borders.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:63; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-layout/src/resolved_table_borders.rs",
+    "crates/div-layout/src/table.rs",
+]
+
+[[source]]
+id = "L0081"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/unpositioned_float.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:64; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-layout/src/exclusions/float_utils.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0082"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/page/focus_controller.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = ""
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:65; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-engine/src/focus_navigation.rs",
+]
+
+[[source]]
+id = "L0083"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/paint/box_fragment_painter.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:66; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-paint/src/lib.rs",
+    "crates/div-paint/src/painter.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0084"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/paint/box_painter_base.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-fidelity-2026-11-17.txt:2"
+ported_to = [
+    "crates/div-paint/src/lib.rs",
+    "crates/div-paint/src/painter.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0085"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/paint/clip_path_clipper.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
+ported_to = [
+    "crates/div-svg/src/clip.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0086"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/paint/css_mask_painter.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
+ported_to = [
+    "crates/div-svg/src/mask.rs",
+    "tools/svg/README.md",
+]
+referenced_by = []
+
+[[source]]
+id = "L0087"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/paint/svg_container_painter.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-svg-2026-11-17.txt:15; tools/svg/licence-audit-147.0.7727.50.tsv:225"
+ported_to = []
+referenced_by = [
+    "crates/div-svg/src/paint.rs",
+    "crates/div-svg/src/viewport.rs",
+]
+
+[[source]]
+id = "L0088"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/paint/svg_mask_painter.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
+ported_to = [
+    "crates/div-svg/src/mask.rs",
+]
+referenced_by = [
+    "tools/svg/README.md",
+]
+
+[[source]]
+id = "L0089"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/paint/svg_model_object_painter.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-svg-2026-11-17.txt:11; tools/svg/licence-audit-147.0.7727.50.tsv:234"
+ported_to = []
+referenced_by = [
+    "crates/div-svg/src/paint.rs",
+]
+
+[[source]]
+id = "L0090"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/paint/svg_object_painter.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-svg-2026-11-17.txt:9; tools/svg/licence-audit-147.0.7727.50.tsv:236"
+ported_to = []
+referenced_by = [
+    "crates/div-svg/src/paint.rs",
+    "crates/div-svg/src/paint_server.rs",
+]
+
+[[source]]
+id = "L0091"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/paint/svg_root_painter.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-svg-2026-11-17.txt:13; tools/svg/licence-audit-147.0.7727.50.tsv:238"
+ported_to = []
+referenced_by = [
+    "crates/div-svg/src/paint.rs",
+]
+
+[[source]]
+id = "L0092"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/paint/svg_shape_painter.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-svg-2026-11-17.txt:7; tools/svg/licence-audit-147.0.7727.50.tsv:240"
+ported_to = []
+referenced_by = [
+    "crates/div-svg/src/paint.rs",
+]
+
+[[source]]
+id = "L0093"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/paint/text_combine_painter.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:67; licence header check of 2026-11-23; tools/svg/licence-audit-147.0.7727.50.tsv:242"
+ported_to = [
+    "crates/div-paint/src/text_painter.rs",
+]
+referenced_by = [
+    "crates/div-layout/src/inline/text_combine.rs",
+]
+
+[[source]]
+id = "L0094"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/paint/text_decoration_info.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:68; licence header check of 2026-11-23; tools/svg/licence-audit-147.0.7727.50.tsv:244"
+ported_to = []
+referenced_by = [
+    "crates/div-paint/src/decoration_painter.rs",
+    "crates/div-paint/src/emphasis_painter.rs",
+    "crates/div-text/src/emphasis.rs",
+]
+
+[[source]]
+id = "L0095"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/paint/text_decoration_painter.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:69; licence header check of 2026-11-23; tools/svg/licence-audit-147.0.7727.50.tsv:246"
+ported_to = [
+    "crates/div-paint/src/decoration_painter.rs",
+    "crates/div-paint/src/lib.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0096"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/paint/text_fragment_painter.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-svg-text-2026-11-17.txt:10; tools/svg/licence-audit-147.0.7727.50.tsv:248"
+ported_to = []
+referenced_by = [
+    "crates/div-svg/src/text.rs",
+]
+
+[[source]]
+id = "L0097"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/paint/text_painter.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
+ported_to = [
+    "crates/div-paint/src/emphasis_painter.rs",
+    "crates/div-paint/src/lib.rs",
+    "crates/div-paint/src/painter.rs",
+    "crates/div-paint/src/text_painter.rs",
+]
+referenced_by = [
+    "crates/div-svg/src/text.rs",
+]
+
+[[source]]
+id = "L0098"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/resize_observer/resize_observer_entry.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:70; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-engine/src/resize_observation.rs",
+]
+
+[[source]]
+id = "L0099"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/resize_observer/resize_observer_utilities.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:71; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-engine/src/resize_observation.rs",
+]
+
+[[source]]
+id = "L0100"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/style/style_content_alignment_data.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:75; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-style/src/enums.rs",
+]
+
+[[source]]
+id = "L0101"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/style/style_self_alignment_data.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:76; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-style/src/enums.rs",
+]
+
+[[source]]
+id = "L0102"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/style/text_decoration_thickness.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:77; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-style/src/enums.rs",
+]
+
+[[source]]
+id = "L0103"
+upstream = "chromium"
+path = "third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES.txt:86; crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+copyright = "2016 The Chromium Authors"
+note = "text readback"
+ported_to = [
+    "crates/div-canvas/src/context/readback.rs",
+    "crates/div-canvas/src/context/text_methods.rs",
+    "crates/div-canvas/src/text.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0104"
+upstream = "chromium"
+path = "third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+copyright = "2025 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/context.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0105"
+upstream = "chromium"
+path = "third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+copyright = "2025 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/context.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0106"
+upstream = "chromium"
+path = "third_party/blink/renderer/modules/canvas/canvas2d/canvas_gradient.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-canvas-gradient-cc"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+ported_to = [
+    "crates/div-canvas/src/style.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0107"
+upstream = "chromium"
+path = "third_party/blink/renderer/modules/canvas/canvas2d/canvas_gradient.h"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-canvas-gradient-h"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+ported_to = [
+    "crates/div-canvas/src/style.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0108"
+upstream = "chromium"
+path = "third_party/blink/renderer/modules/canvas/canvas2d/canvas_path.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-canvas-path-cc"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+ported_to = [
+    "crates/div-canvas/src/path.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0109"
+upstream = "chromium"
+path = "third_party/blink/renderer/modules/canvas/canvas2d/canvas_path.h"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-canvas-path-h"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+ported_to = [
+    "crates/div-canvas/src/path.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0110"
+upstream = "chromium"
+path = "third_party/blink/renderer/modules/canvas/canvas2d/canvas_rendering_context_2d_state.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES.txt:124; crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+copyright = "2015 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/state.rs",
+    "crates/div-canvas/src/text.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0111"
+upstream = "chromium"
+path = "third_party/blink/renderer/modules/canvas/canvas2d/canvas_style.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-canvas-style-h"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+ported_to = [
+    "crates/div-canvas/src/state.rs",
+    "crates/div-canvas/src/style.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0112"
+upstream = "chromium"
+path = "third_party/blink/renderer/modules/canvas/canvas2d/canvas_style.h"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-canvas-style-h"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+ported_to = [
+    "crates/div-canvas/src/state.rs",
+    "crates/div-canvas/src/style.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0113"
+upstream = "chromium"
+path = "third_party/blink/renderer/modules/canvas/canvas2d/clip_list.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+copyright = "2014 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/context.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0114"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/fonts/font_family.h"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-font-family-h"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:80; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-style/src/font_types.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0115"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/fonts/font_metrics.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-simple-font-data-cc"
+licence_evidence = "out/chromium-ref/SOURCES.txt:251; crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+ported_to = [
+    "crates/div-canvas/src/text.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0116"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/fonts/font_orientation.h"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-font-orientation-h"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:81; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-style/src/enums.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0117"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/fonts/font_palette.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:82; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-style/src/enums.rs",
+]
+
+[[source]]
+id = "L0118"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/fonts/font_platform_data.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-font-platform-data-h"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:83; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-text/src/font/platform.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0119"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/fonts/plain_text_node.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES.txt:242; crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+copyright = "2025 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/text.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0120"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/fonts/plain_text_painter.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES.txt:237; crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+copyright = "2025 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/shape_cache.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0121"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/fonts/shaping/font_features.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/svg/licence-audit-147.0.7727.50.tsv:637"
+ported_to = [
+    "crates/div-text/src/font/features.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0122"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/fonts/shaping/frame_shape_cache.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES.txt:270; tools/svg/licence-audit-147.0.7727.50.tsv:640; crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+copyright = "2025 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/shape_cache.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0123"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/fonts/shaping/frame_shape_cache.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+copyright = "2025 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/shape_cache.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0124"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/fonts/shaping/glyph_bounds_accumulator.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-shape-result-cc"
+licence_evidence = "out/chromium-ref/SOURCES.txt:264; tools/svg/licence-audit-147.0.7727.50.tsv:643; crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+ported_to = [
+    "crates/div-canvas/src/text.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0125"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/fonts/shaping/harfbuzz_face.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-harfbuzz-face-cc"
+licence_evidence = "tools/svg/licence-audit-147.0.7727.50.tsv:652"
+ported_to = [
+    "crates/div-text/src/shaping/harfbuzz.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0126"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/fonts/shaping/harfbuzz_shaper.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-harfbuzz-shaper-cc"
+licence_evidence = "tools/svg/licence-audit-147.0.7727.50.tsv:660"
+ported_to = [
+    "crates/div-text/src/shaping/shaper.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0127"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/fonts/shaping/harfbuzz_shaper.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-harfbuzz-shaper-h"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:84; licence header check of 2026-11-23; tools/svg/licence-audit-147.0.7727.50.tsv:661"
+ported_to = [
+    "crates/div-text/src/shaping/shaper.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0128"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/fonts/shaping/run_segmenter.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:85; licence header check of 2026-11-23; tools/svg/licence-audit-147.0.7727.50.tsv:666"
+ported_to = []
+referenced_by = [
+    "crates/div-text/src/shaping/segmenter.rs",
+]
+
+[[source]]
+id = "L0129"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/fonts/shaping/run_segmenter.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:86; licence header check of 2026-11-23; tools/svg/licence-audit-147.0.7727.50.tsv:667"
+ported_to = [
+    "crates/div-text/src/shaping/segmenter.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0130"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/fonts/shaping/shape_result.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-shape-result-cc"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11); tools/svg/licence-audit-147.0.7727.50.tsv:670"
+ported_to = [
+    "crates/div-canvas/src/text.rs",
+]
+referenced_by = [
+    "crates/div-canvas/tests/multi_run_width.rs",
+    "crates/div-text/src/shaping/shaper.rs",
+]
+
+[[source]]
+id = "L0131"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/fonts/shaping/shape_result.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-shape-result-h"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:87; licence header check of 2026-11-23; tools/svg/licence-audit-147.0.7727.50.tsv:671"
+ported_to = [
+    "crates/div-text/src/shaping/shape_result.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0132"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/fonts/shaping/shape_result_spacing.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11); tools/svg/licence-audit-147.0.7727.50.tsv:679"
+copyright = "2016 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/text.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0133"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/fonts/simple_font_data.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-simple-font-data-cc"
+licence_evidence = "out/chromium-ref/SOURCES.txt:249; crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+ported_to = [
+    "crates/div-canvas/src/text.rs",
+]
+referenced_by = [
+    "crates/div-text/src/font/metrics.rs",
+    "crates/div-text/tests/sp11_round21_fix_tests.rs",
+    "crates/div-text/tests/sp11_round29_fix_tests.rs",
+]
+
+[[source]]
+id = "L0134"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/fonts/skia/skia_text_metrics.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11); tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
+copyright = "2016 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/text.rs",
+    "crates/div-text/src/shaping/harfbuzz.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0135"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/geometry/calculation_value.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
+ported_to = [
+    "crates/div-style/src/math.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0136"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/geometry/float_rounded_rect.h"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-float-rounded-rect-h"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+ported_to = [
+    "crates/div-canvas/src/path.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0137"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/geometry/layout_unit.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = ""
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
+ported_to = []
+referenced_by = [
+    "crates/div-engine/src/resize_observation.rs",
+    "crates/div-engine/src/scroll_button.rs",
+    "crates/div-geometry/src/layout_unit.rs",
+]
+
+[[source]]
+id = "L0138"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/geometry/path.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-path-cc"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+ported_to = [
+    "crates/div-canvas/src/context.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0139"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/geometry/path_builder.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES.txt:154; tools/svg/licence-audit-147.0.7727.50.tsv:700; crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+copyright = "2025 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/path.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0140"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/geometry/skia_geometry_utils.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+copyright = "2025 The Chromium Authors"
+note = "`ClampNonFiniteToSafeFloat`"
+ported_to = [
+    "crates/div-canvas/src/style.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0141"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/geometry/stroke_data.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-stroke-data-cc"
+licence_evidence = "out/chromium-ref/SOURCES.txt:157; tools/svg/licence-audit-147.0.7727.50.tsv:703; crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+ported_to = [
+    "crates/div-canvas/src/context.rs",
+]
+referenced_by = [
+    "crates/div-svg/src/paint.rs",
+]
+
+[[source]]
+id = "L0142"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/graphics/canvas_resource_provider.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+copyright = "2017 The Chromium Authors"
+note = "`GetSkSurfaceProps`"
+ported_to = [
+    "crates/div-canvas/src/context.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0143"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/graphics/color.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-color-cc"
+licence_evidence = "out/chromium-ref/SOURCES.txt:279; crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+ported_to = [
+    "crates/div-canvas/src/style.rs",
+    "crates/div-paint/src/collapsed_table_painter.rs",
+]
+referenced_by = [
+    "crates/div-style/src/color_function.rs",
+    "tools/qualification/reproducers/oklch_chromium_emulation.py",
+]
+
+[[source]]
+id = "L0144"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/graphics/color.h"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-color-h"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:91; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-style/src/color.rs",
+]
+referenced_by = [
+    "crates/div-style/src/color_function.rs",
+]
+
+[[source]]
+id = "L0145"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/graphics/gradient.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-gradient-cc"
+licence_evidence = "out/chromium-ref/SOURCES.txt:159; tools/svg/licence-audit-147.0.7727.50.tsv:705; crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+ported_to = [
+    "crates/div-canvas/src/style.rs",
+    "crates/div-svg/src/paint_server.rs",
+    "tools/svg/README.md",
+]
+referenced_by = [
+    "tests/fidelity/fixtures/svg-paint-v4/known-gaps.txt",
+]
+
+[[source]]
+id = "L0146"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/graphics/gradient.h"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-gradient-h"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+ported_to = [
+    "crates/div-canvas/src/style.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0147"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/graphics/paint_record_pattern.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
+ported_to = []
+referenced_by = [
+    "crates/div-svg/src/paint_server.rs",
+    "tools/svg/README.md",
+]
+
+[[source]]
+id = "L0148"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/graphics/skia/skia_utils.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = ""
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:92; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-canvas/src/math.rs",
+]
+
+[[source]]
+id = "L0149"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/graphics/styled_stroke_data.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = ""
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:93; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-paint/src/collapsed_table_painter.rs",
+    "crates/div-paint/src/painter.rs",
+]
+
+[[source]]
+id = "L0150"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/runtime_enabled_features.json5"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+copyright = "The Chromium Authors"
+note = "one entry"
+ported_to = [
+    "crates/div-canvas/src/path.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0151"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/text/bidi_paragraph.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:94; licence header check of 2026-11-23"
+ported_to = [
+    "crates/div-text/src/bidi/mod.rs",
+    "crates/div-text/src/bidi/paragraph.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0152"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/text/character.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = ""
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:95; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-paint/src/decoration_painter.rs",
+]
+
+[[source]]
+id = "L0153"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/text/character.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = ""
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
+ported_to = []
+referenced_by = [
+    "crates/div-text/src/char_orientation.rs",
+    "crates/div-text/src/emoji.rs",
+]
+
+[[source]]
+id = "L0154"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/text/tab_size.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:96; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-style/src/enums.rs",
+]
+
+[[source]]
+id = "L0155"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/text/text_direction.h"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = ""
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:97; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-text/src/shaping/shape_result.rs",
+]
+
+[[source]]
+id = "L0156"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/text/writing_direction_mode.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:98; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-geometry/src/writing_mode.rs",
+]
+
+[[source]]
+id = "L0157"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/text/writing_mode_utils.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:99; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-style/src/enums.rs",
+]
+
+[[source]]
+id = "L0158"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/transforms/affine_transform.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-affine-transform-cc"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+ported_to = [
+    "crates/div-canvas/src/affine.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0159"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/transforms/affine_transform.h"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-affine-transform-h"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+ported_to = [
+    "crates/div-canvas/src/affine.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0160"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/wtf/math_extras.h"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-math-extras-h"
+licence_evidence = "out/chromium-ref/SOURCES.txt:218; crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+ported_to = [
+    "crates/div-canvas/src/math.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0161"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/wtf/text/case_map.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:100; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-text/src/transform.rs",
+]
+
+[[source]]
+id = "L0162"
+upstream = "chromium"
+path = "ui/color/fluent_ui_color_mixer.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:101; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-paint/src/painter.rs",
+]
+
+[[source]]
+id = "L0163"
+upstream = "chromium"
+path = "ui/events/blink/web_input_event_builders_win.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:102; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-platform/src/click.rs",
+    "crates/div-platform/src/wheel.rs",
+    "crates/divui/src/click_count.rs",
+]
+
+[[source]]
+id = "L0164"
+upstream = "chromium"
+path = "ui/events/event.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:103; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-platform/src/click.rs",
+    "crates/div-platform/src/wheel.rs",
+    "crates/divui/src/click_count.rs",
+]
+
+[[source]]
+id = "L0165"
+upstream = "chromium"
+path = "ui/events/gesture_detection/gesture_configuration.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:104; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/divui/src/click_count.rs",
+    "crates/divui/src/pointer_dispatch.rs",
+]
+
+[[source]]
+id = "L0166"
+upstream = "chromium"
+path = "ui/events/x/events_x_utils.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:105; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-platform/src/wheel.rs",
+]
+
+[[source]]
+id = "L0167"
+upstream = "chromium"
+path = "ui/gfx/color_conversions.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:107; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-style/src/color_function.rs",
+    "tools/qualification/reproducers/oklch_chromium_emulation.py",
+]
+
+[[source]]
+id = "L0168"
+upstream = "chromium"
+path = "ui/gfx/color_utils.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:108; licence header check of 2026-11-23"
+ported_to = []
+referenced_by = [
+    "crates/div-paint/src/collapsed_table_painter.rs",
+]
+
+[[source]]
+id = "L0169"
+upstream = "chromium"
+path = "ui/gfx/font_render_params_win.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-fidelity-2026-11-17.txt:9"
+ported_to = []
+referenced_by = [
+    "crates/div-canvas/src/context.rs",
+    "crates/div-platform/src/text_raster.rs",
+    "tools/qualification/windows_chrome.py",
+]
+
+[[source]]
+id = "L0170"
+upstream = "chromium"
+path = "ui/gfx/font_util_win.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-fidelity-2026-11-17.txt:11"
+ported_to = []
+referenced_by = [
+    "crates/div-platform/src/text_raster.rs",
+    "tools/qualification/windows_chrome.py",
+]
+
+[[source]]
+id = "L0171"
+upstream = "chromium"
+path = "ui/gfx/geometry/clamp_float_geometry.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
+copyright = "2022 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/style.rs",
+]
+referenced_by = []
+
+# Crates whose THIRD_PARTY.md carries hand-written framing around the
+# generated tables. Other crates get the default framing.
+[[crate]]
+path = "crates/div-components"
+title = "Third-party material in `components/`"
+outro = "The fonts are under the SIL Open Font License 1.1: they may be bundled and\nredistributed with their license, but not sold by themselves, and a modified\nfont (subsetting counts) may not keep the Reserved Font Name. They are\ntherefore bundled unmodified, byte for byte as published; `build.mjs --check`\nand `tests/fidelity/components/assets/manifest.json` hold their SHA-256 digests, and\n`.gitattributes` keeps git from converting the CRLF line endings of the\nlicense and SVG files."
+
+[[material]]
+id = "M0001"
+kind = "material"
+name = "shadcn/ui component and theme sources"
+version = "`shadcn@4.23.0` (`96da9cc`)"
+spdx = "MIT"
+licence_display = "MIT"
+notice = "tests/fidelity/components/reference/shadcn/LICENSE.md"
+where = "`reference/shadcn/` with [LICENSE.md](../../tests/fidelity/components/reference/shadcn/LICENSE.md)"
+use = "Vendored; rendered into the reference pages. The Rust components are reimplementations of the same designs."
+crates = ["crates/div-components"]
+
+[[material]]
+id = "M0002"
+kind = "material"
+name = "Tailwind CSS (preflight and theme)"
+version = "4.3.5"
+spdx = "MIT"
+licence_display = "MIT"
+notice = ""
+where = "compiled into `reference/pages/reference.css`"
+use = "Build tool; its generated CSS is committed in the reference pages."
+crates = ["crates/div-components"]
+
+[[material]]
+id = "M0003"
+kind = "material"
+name = "tw-animate-css"
+version = "1.4.0"
+spdx = "MIT"
+licence_display = "MIT"
+notice = ""
+where = "compiled into `reference/pages/reference.css`"
+use = "Imported by shadcn's theme."
+crates = ["crates/div-components"]
+
+[[material]]
+id = "M0004"
+kind = "material"
+name = "React, React DOM"
+version = "19.3.1"
+spdx = "MIT"
+licence_display = "MIT, Copyright (c) Meta Platforms, Inc. and affiliates"
+notice = ""
+where = "npm, `reference/package-lock.json`"
+use = "Build tool; renders the fixtures to static markup. Bundled, minified with its `@license` comments, into `reference/pages/interactive.js`, which renders the trace fixtures in Chromium."
+crates = ["crates/div-components"]
+
+[[material]]
+id = "M0005"
+kind = "material"
+name = "Radix UI (`radix-ui`)"
+version = "1.8.1 (`@radix-ui/react-tabs` and `react-roving-focus` 1.2.1, `react-switch` and `react-checkbox` 1.4.1)"
+spdx = "MIT"
+licence_display = "MIT, Copyright (c) 2022 WorkOS"
+notice = ""
+where = "npm"
+use = "The primitives shadcn's components render. Bundled, minified, into `reference/pages/interactive.js` with a license banner. `crates/div-components/src/primitives/` ports the behavior of its tabs, roving focus, switch and checkbox to Rust."
+crates = ["crates/div-components"]
+
+[[material]]
+id = "M0006"
+kind = "material"
+name = "class-variance-authority"
+version = "0.7.1"
+spdx = "Apache-2.0"
+licence_display = "Apache-2.0"
+notice = ""
+where = "npm"
+use = "Build tool. Not committed."
+crates = ["crates/div-components"]
+
+[[material]]
+id = "M0007"
+kind = "material"
+name = "cn"
+version = "0.5.2"
+spdx = "MIT"
+licence_display = "MIT"
+notice = ""
+where = "npm"
+use = "Build tool. Not committed."
+crates = ["crates/div-components"]
+
+[[material]]
+id = "M0008"
+kind = "material"
+name = "esbuild"
+version = "0.28.2"
+spdx = "MIT"
+licence_display = "MIT"
+notice = ""
+where = "npm"
+use = "Build tool. Not committed."
+crates = ["crates/div-components"]
+
+[[material]]
+id = "M0009"
+kind = "font"
+name = "Geist and Geist Mono (`geist`)"
+version = "1.9.2"
+spdx = "OFL-1.1"
+licence_display = "SIL OFL 1.1"
+notice = "tests/fidelity/components/assets/fonts/geist/OFL.txt"
+where = "`assets/fonts/geist/` with [OFL.txt](../../tests/fidelity/components/assets/fonts/geist/OFL.txt)"
+use = "Bundled: `Geist-Variable.woff2` and `GeistMono-Variable.woff2`, unmodified. Loaded by the reference pages and compiled into `div-components`."
+crates = ["crates/div-components"]
+
+[[material]]
+id = "M0010"
+kind = "font"
+name = "Inter (`inter-ui`)"
+version = "4.1.1"
+spdx = "OFL-1.1"
+licence_display = "SIL OFL 1.1"
+notice = "tests/fidelity/components/assets/fonts/inter/OFL.txt"
+where = "`assets/fonts/inter/` with [OFL.txt](../../tests/fidelity/components/assets/fonts/inter/OFL.txt)"
+use = "Bundled: `InterVariable.woff2`, unmodified. As for Geist."
+crates = ["crates/div-components"]
+
+[[material]]
+id = "M0011"
+kind = "material"
+name = "Lucide icons for React (`lucide-react`)"
+version = "1.70.0"
+spdx = "ISC"
+licence_display = "ISC"
+notice = ""
+where = "npm, `reference/package-lock.json`"
+use = "Build tool; renders the icons shadcn's components import (the checkbox's `CheckIcon`) into the reference pages. Bundled, minified with its `@license` comment, into `reference/pages/interactive.js`."
+crates = ["crates/div-components"]
+
+[[material]]
+id = "M0012"
+kind = "material"
+name = "Lucide icons (`lucide-static`)"
+version = "1.70.0"
+spdx = "ISC"
+licence_display = "ISC"
+notice = "tests/fidelity/components/assets/icons/lucide/LICENSE"
+where = "`assets/icons/lucide/` with [LICENSE](../../tests/fidelity/components/assets/icons/lucide/LICENSE)"
+use = "Bundled: the 20 icons the new-york-v4 components import, unmodified. Not drawn by Div yet."
+crates = ["crates/div-components"]
+
+[[material]]
+id = "M0013"
+kind = "font"
+name = "Ahem (`Ahem.ttf`)"
+version = "WPT"
+spdx = "NOASSERTION"
+licence_display = "not recorded in Div"
+notice = ""
+where = "`crates/div-text/fonts/Ahem.ttf`, `tools/accountability/data/wpt_assets/sp20/b719ecb31c5b21fc573c03f6421c74ac63c271a5a3ff841e34f9705fb94b8448.ttf`"
+use = "Bundled, unmodified, in the deterministic test font collection."
+crates = ["crates/div-text"]
+
+[[material]]
+id = "M0014"
+kind = "font"
+name = "Droid Sans Fallback (reduced) and Noto Sans Devanagari"
+version = "Chromium 147.0.7727.50 test fixtures"
+spdx = "Apache-2.0"
+licence_display = "Apache-2.0"
+notice = "crates/div-text/fonts/LICENSE-Apache-2.0.txt"
+where = "`crates/div-text/fonts/`"
+use = "Bundled, unmodified, in the deterministic test font collection."
+crates = ["crates/div-text"]
+
+[[material]]
+id = "M0015"
+kind = "font"
+name = "Noto Color Emoji"
+version = "2.051"
+spdx = "OFL-1.1"
+licence_display = "SIL OFL 1.1"
+notice = "crates/div-text/fonts/LICENSE-OFL-1.1.txt"
+where = "`crates/div-text/fonts/NotoColorEmoji.ttf`"
+use = "Bundled, unmodified, in the deterministic test font collection."
+crates = ["crates/div-text"]
+
+[[material]]
+id = "M0016"
+kind = "font"
+name = "DejaVu Sans, Sans Mono and Serif"
+version = "2.37"
+spdx = "Bitstream-Vera"
+licence_display = "Bitstream Vera Fonts licence with DejaVu changes"
+notice = "crates/div-text/fonts/LICENSE-DejaVu.txt"
+where = "`crates/div-text/fonts/DejaVu*.ttf`"
+use = "Bundled, unmodified, in the deterministic test font collection."
+crates = ["crates/div-text"]
+
+[[material]]
+id = "M0017"
+kind = "font"
+name = "Font certification fixtures"
+version = "WPT 09d377d9"
+spdx = "BSD-3-Clause"
+licence_display = "BSD-3-Clause (web-platform-tests)"
+notice = "crates/div-text/fonts/certification/LICENSE-WPT.md"
+where = "`crates/div-text/fonts/certification/`"
+use = "Test fixtures generated by `tools/qualification/generate_font_fixtures.py`."
+crates = ["crates/div-text"]
+
+[[material]]
+id = "M0018"
+kind = "font"
+name = "`variabletest_box.ttf`"
+version = "Chromium WPT"
+spdx = "OFL-1.1"
+licence_display = "SIL OFL 1.1"
+notice = "crates/divui/examples/data/LICENSE-OFL-1.1.txt"
+where = "`crates/div-text/tests/data/`, `crates/divui/examples/data/`"
+use = "Unmodified test and example fixture."
+crates = ["crates/div-text", "crates/divui"]
+
+[[material]]
+id = "M0019"
+kind = "data"
+name = "FreeType runtime (`libfreetype.so.6`)"
+version = "VER-2-14-2-12-g45556a19a"
+spdx = "FTL"
+licence_display = "FreeType License"
+notice = "tools/accountability/data/fonts/sp16_linux_x86_64/LICENSE-FTL.txt"
+where = "`tools/accountability/data/fonts/sp16_linux_x86_64/`"
+use = "Binary runtime for the SP16 accountability comparison only; not shipped."
+crates = []
+
+[[material]]
+id = "M0020"
+kind = "material"
+name = "web-platform-tests"
+version = "Chromium 147 (09d377d9)"
+spdx = "BSD-3-Clause"
+licence_display = "BSD-3-Clause"
+notice = "wpt"
+where = "`tools/wpt/fixtures/upstream/`, the tests generated by `tools/wpt` and `tools/wpt_script`"
+use = "Tests converted into Div tests and fixtures."
+crates = []
