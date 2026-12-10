@@ -1,7 +1,8 @@
 # `Path2D` in `div-canvas`, 24 November 2026
 
 RFC 0008 §7 step 4 (C3): `Path2D` objects, without the string constructor.
-Notice rows are in `THIRD_PARTY.md`; the ledger entry is pending.
+Its sources are ledger entries L0182 and L0183, and the notices are generated
+from the ledger.
 
 ## What changed
 
@@ -72,8 +73,13 @@ new file was fetched.
   `NaN` pair, a `0` and `-0` pair, aliases that disagree (`TypeError`) and
   non-finite entries.
 
-The notice rows for `path_2d.{h,cc}` and the new context file are in
-`crates/div-canvas/THIRD_PARTY.md`; the ledger entry is pending.
+`licensing/ledger.toml` gains L0182 (`path_2d.cc`, BSD-3-Clause) and L0183
+(`path_2d.h`, BSD-2-Clause, with its own Adobe notice in
+`licensing/notices/chromium-path-2d-h.txt`), both classified by
+`tools/licensing/fetch_upstream.py`. `canvas_path.h` (L0109) is now also
+ported to `src/path2d.rs`, and `canvas_2d_recorder_context.cc` (L0104) to
+`src/context/path2d_methods.rs`. `NOTICE` and
+`crates/div-canvas/THIRD_PARTY.md` are regenerated from the ledger.
 
 ## Verification
 
@@ -86,13 +92,15 @@ canvases and 25 observations are byte-identical to Linux.
 
 | Platform | Canvases exact | Observations exact |
 | --- | --- | --- |
-| Linux, local (Intel), 9 December 2026 | 181 of 182 | 406 of 406 |
+| Linux, local (Intel), 10 December 2026 | 182 of 183 | 501 of 502 |
 | Windows | from the `windows-msvc` CI job | from the same job |
 
-On Linux, the canvas left is the existing known gap
-`text-transform-composite.c`, which is listed for Linux only. The
-corpus on `main` at 758eafe plus these traces is 51 traces, 182 canvases and
-406 observations.
+The Linux run is on `main` at 9432e4d, after #144 (`measureText` of spaces)
+merged. What is left are the two existing known gaps: the canvas
+`text-transform-composite.c`, listed for Linux only, and the observation
+`text-measure-spaces#78`, the `div-text` word-spacing gap that #144 records.
+The corpus with #144 and these traces is 52 traces, 183 canvases and 502
+observations.
 
 ```bash
 cargo --config 'target.x86_64-unknown-linux-gnu.rustflags=[]' test --locked -p div-canvas
@@ -106,7 +114,8 @@ already on disk (`SKIA_SOURCE_DIR`, rust-skia's offline build) with Cargo
 offline and no network access.
 
 Earlier local results predate #142 and #152 on both platforms and are
-superseded: Linux at 181 of 182 canvases and 406 of 406 observations, and a
+superseded: Linux at 181 of 182 canvases and 406 of 406 observations (on
+`main` before #144, also on 9 December with the current flags), and a
 Windows run on 25 November at `bd8605a` (MSVC 14.52, not CI's 14.44) at 182
 of 182 and 406 of 406. Windows has not been run locally with the current
 flags.

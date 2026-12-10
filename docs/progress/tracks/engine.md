@@ -293,10 +293,10 @@ on Windows and Linux and by a D4 census and coverage pair.
   vendor in Chromium itself, so they have one oracle per class, chosen by
   RCPPS fingerprint; Windows Intel comes from a local capture.
   [Record](../canvas-gradients-2026-11-22.md).
-- 24 November 2026, measured again on 9 December: `div-canvas` gains
+- 24 November 2026, measured again on 10 December: `div-canvas` gains
   `Path2D` without the string constructor, which is left to a later PR.
-  Four new traces; on Linux 181 of 182 canvases and 406 of 406 observations
-  are exact, the one left being the text gap above. The Windows oracle is a
+  Four new traces; on Linux 182 of 183 canvases and 501 of 502 observations
+  are exact, the two left being the known text gaps. The Windows oracle is a
   local capture; Div on Windows is checked by CI.
   [Record](../canvas-path2d-2026-11-24.md).
 - 22 November 2026: `measureText` of a string of spaces now reports the ink
