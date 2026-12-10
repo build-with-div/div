@@ -268,7 +268,7 @@ jobs:
             build-essential clang libclang-18-dev libfontconfig1-dev \
             libfreetype-dev libgl1-mesa-dev ninja-build pkg-config
           rustup toolchain install nightly-2026-09-01 --profile minimal
-          cargo +nightly-2026-09-01 install cargo-fuzz --locked
+          cargo +nightly-2026-09-01 install cargo-fuzz --version =0.13.2 --locked
       - name: Run each fuzz target
         working-directory: fuzz
         run: |

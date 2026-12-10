@@ -153,6 +153,12 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
          ported to crates/div-text/src/bidi/mod.rs, crates/div-text/src/bidi/paragraph.rs
   L0171  ui/gfx/geometry/clamp_float_geometry.h @ 147.0.7727.50
          ported to crates/div-canvas/src/style.rs
+  L0172  third_party/blink/renderer/core/paint/box_border_painter.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/painter.rs
+  L0174  third_party/blink/renderer/core/layout/flex/flex_layout_algorithm.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/flex/algorithm.rs, crates/div-layout/src/flex/intrinsic.rs, crates/div-layout/src/flex/mod.rs
+  L0175  third_party/blink/renderer/core/layout/column_layout_algorithm.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/multicol/mod.rs
 
 Copyright 2015 The Chromium Authors
 
@@ -1006,6 +1012,40 @@ PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
 OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+==============================================================================
+HTML Standard (WHATWG Living Standard)
+==============================================================================
+
+------------------------------------------------------------------------------
+  L0178  rendering.html @ 2026-11-20
+         ported to crates/divui/src/user_agent/html.css
+
+Copyright (c) WHATWG (Apple, Google, Mozilla, Microsoft)
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice,
+   this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from this
+   software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
 
 ==============================================================================
 Bundled third-party material

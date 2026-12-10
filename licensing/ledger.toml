@@ -25,6 +25,11 @@ name = "web-platform-tests, as vendored in Chromium"
 url = "https://chromium.googlesource.com/chromium/src/+/{revision}/third_party/blink/web_tests/external/wpt/{path}"
 revisions = ["09d377d9438dc95267369f74a073acd81bdde38f"]
 
+[upstream.whatwg-html]
+name = "HTML Standard (WHATWG Living Standard)"
+url = "https://html.spec.whatwg.org/multipage/{path}"
+revisions = ["2026-11-20"]
+
 [upstream.acorn]
 name = "Acorn"
 url = "https://github.com/acornjs/acorn/blob/{revision}/acorn/{path}"
@@ -37,6 +42,10 @@ exclude = [
     # Header-only licence classification of Chromium paths by
     # tools/svg/licence_audit.py; it lists paths, it does not use them.
     "tools/svg/licence-audit-147.0.7727.50.tsv",
+    # The licensing tools' own tests and usage examples: synthetic citations.
+    "tools/licensing/citations.py",
+    "tools/licensing/fetch_upstream.py",
+    "tools/licensing/test_licensing.py",
 ]
 
 [[notice]]
@@ -212,6 +221,12 @@ id = "wpt"
 spdx = "BSD-3-Clause"
 file = "crates/div-text/fonts/certification/LICENSE-WPT.md"
 description = "web-platform-tests' LICENSE.md."
+
+[[notice]]
+id = "whatwg-html"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/whatwg-html.txt"
+description = "The WHATWG licenses the HTML Standard's text under CC BY 4.0 and the portions of it incorporated into source code under the BSD 3-Clause License, whose notice follows."
 
 [[source]]
 id = "L0001"
@@ -2550,6 +2565,103 @@ licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
 copyright = "2022 The Chromium Authors"
 ported_to = [
     "crates/div-canvas/src/style.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0172"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/paint/box_border_painter.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-09: BSD-3-Clause (LICENSE file)"
+ported_to = [
+    "crates/div-paint/src/painter.rs",
+]
+referenced_by = [
+    "crates/div-paint/src/collapsed_table_painter.rs",
+]
+
+[[source]]
+id = "L0173"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/paint/table_painters.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = ""
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-09: BSD-3-Clause (LICENSE file)"
+ported_to = []
+referenced_by = [
+    "crates/div-paint/src/collapsed_table_painter.rs",
+]
+
+[[source]]
+id = "L0174"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/flex/flex_layout_algorithm.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-09: BSD-3-Clause (LICENSE file)"
+ported_to = [
+    "crates/div-layout/src/flex/algorithm.rs",
+    "crates/div-layout/src/flex/intrinsic.rs",
+    "crates/div-layout/src/flex/mod.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0175"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/column_layout_algorithm.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-09: BSD-3-Clause (LICENSE file)"
+ported_to = [
+    "crates/div-layout/src/multicol/mod.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0176"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/fonts/web_font_typeface_factory.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = ""
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-09: BSD-3-Clause (LICENSE file)"
+ported_to = []
+referenced_by = [
+    "crates/div-text/src/shaping/web_font_outlines.rs",
+]
+
+[[source]]
+id = "L0177"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/css_color_mix_value.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = ""
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-09: BSD-3-Clause (LICENSE file)"
+ported_to = []
+referenced_by = [
+    "tools/qualification/reproducers/oklch_chromium_emulation.py",
+]
+
+[[source]]
+id = "L0178"
+upstream = "whatwg-html"
+path = "rendering.html"
+revision = "2026-11-20"
+spdx = "BSD-3-Clause"
+notice = "whatwg-html"
+licence_evidence = "The HTML Standard's licence statement (text under CC BY 4.0; portions incorporated into source code under the BSD 3-Clause License), with the BSD 3-Clause text taken from the header of crates/divui/src/user_agent/html.css as merged in #129 (7bfefa2), which cites https://html.spec.whatwg.org/multipage/rendering.html; not re-fetched here. Orchestrator ruling 2026-12-10."
+copyright = "WHATWG (Apple, Google, Mozilla, Microsoft)"
+note = "section 15, Rendering"
+ported_to = [
+    "crates/divui/src/user_agent/html.css",
 ]
 referenced_by = []
 

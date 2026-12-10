@@ -36,6 +36,8 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0074 | `third_party/blink/renderer/core/layout/length_utils.h` | 147.0.7727.50 | The Chromium Authors | `src/length_resolver.rs` |
 | L0075 | `third_party/blink/renderer/core/layout/out_of_flow_layout_part.cc` | 147.0.7727.50 | The Chromium Authors | `src/out_of_flow.rs` |
 | L0081 | `third_party/blink/renderer/core/layout/unpositioned_float.h` | 147.0.7727.50 | The Chromium Authors | `src/exclusions/float_utils.rs` |
+| L0174 | `third_party/blink/renderer/core/layout/flex/flex_layout_algorithm.cc` | 147.0.7727.50 | The Chromium Authors | `src/flex/algorithm.rs`, `src/flex/intrinsic.rs` and `src/flex/mod.rs` |
+| L0175 | `third_party/blink/renderer/core/layout/column_layout_algorithm.cc` | 147.0.7727.50 | The Chromium Authors | `src/multicol/mod.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors

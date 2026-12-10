@@ -52,7 +52,7 @@ jobs:
               --root "$RUNNER_TEMP/divui-audit-tool"
           printf 'DIV_CARGO_AUDIT=%s\n' \
             "$RUNNER_TEMP/divui-audit-tool/bin/cargo-audit" >> "$GITHUB_ENV"
-      - name: Enforce dependency security for both reviewed lockfiles
+      - name: Enforce dependency security for the reviewed lockfiles
         run: |
           python3 -m unittest tools.release.test_dependency_security
           python3 tools/release/check_dependency_security.py \

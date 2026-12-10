@@ -179,10 +179,13 @@ def leading_comment(text: str, max_lines: int = HEADER_LINES, plain: bool = Fals
     """The comment block at the top of a source file, within `max_lines`.
 
     Recognises //, #, ;, --, /* */ and <!-- --> comments. A file that starts
-    with code has an empty header. With `plain` (a licence or text file), a
-    file without comment syntax is returned whole, up to `max_lines`.
+    with code has an empty header. With `plain` (a licence, Markdown or text
+    file, where `#` is a heading rather than a comment), the first
+    `max_lines` lines are returned whole.
     """
     lines = text.splitlines()[:max_lines]
+    if plain:
+        return "\n".join(lines)
     kept: list[str] = []
     in_block = None
     saw_comment = False
@@ -215,9 +218,6 @@ def leading_comment(text: str, max_lines: int = HEADER_LINES, plain: bool = Fals
             continue
         if stripped.startswith(("<!DOCTYPE", "<!doctype", "<?xml")):
             continue
-        if plain and not saw_comment and not kept:
-            # No comment syntax at all: a plain licence or notice file.
-            return "\n".join(lines)
         break
     return "\n".join(kept)
 
@@ -256,6 +256,45 @@ def copyleft_marker(text: str) -> str | None:
             if is_copyleft_id(identifier):
                 return identifier
     return None
+
+
+# A licence grant, as opposed to a mention: the wording a file uses to put
+# itself under a licence. Div's own documentation and tools may name copyleft
+# licences; only a grant (or an SPDX line) marks a tracked file as copyleft.
+_FAMILY = (r"(?:GNU|Mozilla|Eclipse|Common\s+Development|Server\s+Side|European\s+Union|"
+           r"(?:L|A)?GPL|MPL|EPL|CDDL|SSPL|EUPL)")
+_GRANT_RES = (
+    re.compile(r"under\s+the\s+terms\s+of\s+(?:the\s+)?(?:version\s+\S+\s+of\s+)?(?:the\s+)?" + _FAMILY, re.I),
+    re.compile(r"free\s+software;\s+you\s+can\s+redistribute\s+it", re.I),
+    re.compile(r"(?:licensed|distributed|released|available|dual-licensed)\s+under\s+(?:either\s+)?(?:the\s+)?"
+               + _FAMILY, re.I),
+    re.compile(r"Source\s+Code\s+Form\s+is\s+subject\s+to\s+the\s+terms", re.I),
+)
+
+
+def copyleft_grant(text: str) -> str | None:
+    """A copyleft family that `text` (a header) places itself under, by a
+    grant phrase or an SPDX line, else None. Unlike copyleft_marker, merely
+    naming a licence is not a grant."""
+    for regex in _GRANT_RES:
+        match = regex.search(text)
+        if match:
+            window = text[match.start():match.end() + 300]
+            return copyleft_marker(window) or _abbreviation(window) or "copyleft grant"
+    for match in _SPDX_LINE.finditer(text):
+        try:
+            ids = spdx_ids(parse_spdx(match.group(1)))
+        except SpdxError:
+            return "unparsable SPDX line"
+        for identifier in sorted(ids):
+            if is_copyleft_id(identifier):
+                return identifier
+    return None
+
+
+def _abbreviation(text: str) -> str | None:
+    match = _COPYLEFT_ABBREVIATION.search(text)
+    return match.group(1) if match else None
 
 
 def classify_header(text: str, default: str | None = None, plain: bool = False) -> Classification:
