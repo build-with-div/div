@@ -345,7 +345,8 @@ fn area_axis_range(
             }
         }
     }
-    (first != usize::MAX).then_some(AxisRange {
+    // Lazy: with no cell named `name`, `last - first` would underflow.
+    (first != usize::MAX).then(|| AxisRange {
         start: first,
         span: last - first,
     })
@@ -3107,6 +3108,31 @@ mod tests {
         );
         track.base = LayoutUnit::from_i32(base);
         track
+    }
+
+    fn areas(rows: &[&[&str]]) -> div_style::GridTemplateAreas {
+        div_style::GridTemplateAreas {
+            rows: rows
+                .iter()
+                .map(|row| {
+                    row.iter()
+                        .map(|cell| (*cell != ".").then(|| cell.to_string()))
+                        .collect()
+                })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn an_area_name_with_no_cells_has_no_range() {
+        let areas = areas(&[&["b", "b"], &["c", "."]]);
+        let range = |name: &str, columns: bool| {
+            area_axis_range(&areas, name, columns).map(|range| (range.start, range.span))
+        };
+        assert_eq!(range("a", true), None);
+        assert_eq!(range("a", false), None);
+        assert_eq!(range("b", true), Some((0, 2)));
+        assert_eq!(range("c", false), Some((1, 1)));
     }
 
     #[test]
