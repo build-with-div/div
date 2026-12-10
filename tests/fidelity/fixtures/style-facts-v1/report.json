@@ -1,8 +1,7 @@
 {
  "candidates": {
-  "SOURCES_sha256": "1d2452c46cad8dbd96e8d3b22cb6a5c2128acbcf069f3eef9e9e8ec13028fb9e",
-  "from": "spec_pack",
-  "path": "/mnt/e/open-ui/out/spec-ref"
+  "SOURCES_sha256": "94df62c3c2a08671167bee9624198d6f8bd2084b1ef992b0183dd4f34584eca0",
+  "from": "spec_pack"
  },
  "chrome": {
   "sha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
@@ -20,10 +19,10 @@
  ],
  "complete": true,
  "hashes": {
-  "candidates.json": "1dc4af489f2a6f6274bf1fa3010f70acd3802ae52cd55c4d1f98176076f8711a",
-  "capture.py": "fe4be454b4caf439a0beb75fcf4591e543d011b9a24bb078764f3544bd3be12f",
-  "page.html": "9d2135bbb6d1e9a115c3f9ad999289685e85e80d1b70d72378f2e8594a2aa506",
-  "probe.js": "91df442a8b210816ebb802d50ddbb9cd2819763d68896e95235786a900b7d0c2",
+  "candidates.json": "3c36dc28285339bc30bce7cc4a1061587e86a344710304e3584c1f30285eec37",
+  "capture.py": "07c2ced6ed42c5e32df2afb479b424fcf0102ff7eeadfc3cacfab7c22adb9a9b",
+  "page.html": "cc3cb423a4653a70e180eb7149a62bbd882a15b3f2dec94a2a35afc338b3b795",
+  "probe.js": "930e3e5d82965e26e067571c4a0cdee7d43905c2386caf7c8ede09d049601eb2",
   "spec_candidates.py": "0699323a63e68b16eb35211eb51e6424e6dfc54dd61dbe7e7a3af032637f01a6"
  },
  "identical": true,
@@ -49,7 +48,7 @@
     "<page.html as a file URL>"
    ],
    "chrome_exit": 0,
-   "ended": "2026-12-09T17:44:04-08:00",
+   "ended": "2026-12-09T17:48:59-08:00",
    "exit": 0,
    "fonts": {
     "available": true,
@@ -88,9 +87,9 @@
    },
    "page_targets": 1,
    "problems": [],
-   "results_sha256": "334986643ed374dea0d46b6d7ce64c9db54235bf07ac3dc815a79419e86dc7bc",
+   "results_sha256": "0ee537f1aca8c3ab0a5358ce72b1b151023a0e6207e62a5daa0262eb037b5126",
    "run": 1,
-   "started": "2026-12-09T17:44:04-08:00"
+   "started": "2026-12-09T17:48:58-08:00"
   },
   {
    "browser_version": {
@@ -112,7 +111,7 @@
     "<page.html as a file URL>"
    ],
    "chrome_exit": 0,
-   "ended": "2026-12-09T17:44:06-08:00",
+   "ended": "2026-12-09T17:49:01-08:00",
    "exit": 0,
    "fonts": {
     "available": true,
@@ -139,7 +138,7 @@
    },
    "message_types": {
     "event:Target.attachedToTarget": 1,
-    "response": 7
+    "response": 6
    },
    "namespace": {
     "devices": [
@@ -151,9 +150,9 @@
    },
    "page_targets": 1,
    "problems": [],
-   "results_sha256": "334986643ed374dea0d46b6d7ce64c9db54235bf07ac3dc815a79419e86dc7bc",
+   "results_sha256": "0ee537f1aca8c3ab0a5358ce72b1b151023a0e6207e62a5daa0262eb037b5126",
    "run": 2,
-   "started": "2026-12-09T17:44:05-08:00"
+   "started": "2026-12-09T17:49:00-08:00"
   }
  ],
  "schema": "div-style-facts-v1-report"

@@ -206,7 +206,8 @@ class FixtureTests(unittest.TestCase):
         self.assertIn("text-box", shorthands)
         for name in shorthands:
             self.assertEqual(properties[name]["inherited"], "shorthand", name)
-            self.assertGreater(len(properties[name]["sets"]), 1, name)
+            if name != "all":  # element.style lists `all` as itself
+                self.assertGreater(len(properties[name]["sets"]), 1, name)
         for name, entry in properties.items():
             if entry["kind"] != "shorthand":
                 self.assertIn(entry["inherited"], (True, False, "undetermined"), name)
@@ -237,7 +238,9 @@ class FixtureTests(unittest.TestCase):
 
     def test_licence_bases_are_statements(self) -> None:
         for source in self.facts["sources"]:
-            self.assertTrue(source["licence_basis"].startswith("stated "), source["url"])
+            basis = source["licence_basis"]
+            self.assertIn("stated ", basis, source["url"])
+            self.assertFalse(basis.startswith(("http://", "https://")), source["url"])
 
 
 if __name__ == "__main__":

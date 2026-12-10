@@ -2634,7 +2634,7 @@
    "all": {
     "enumerated": false,
     "from_spec": true,
-    "inherited": "undetermined",
+    "inherited": "shorthand",
     "inherited_by": null,
     "initial_computed": "",
     "initial_specified": "initial",
@@ -2680,7 +2680,7 @@
       "supports": true
      }
     },
-    "kind": "longhand",
+    "kind": "shorthand",
     "plain_computed": "",
     "samples": {},
     "sets": [
@@ -44424,9 +44424,9 @@
   }
  },
  "inputs": {
-  "candidates.json": "1dc4af489f2a6f6274bf1fa3010f70acd3802ae52cd55c4d1f98176076f8711a",
-  "page.html": "9d2135bbb6d1e9a115c3f9ad999289685e85e80d1b70d72378f2e8594a2aa506",
-  "probe.js": "91df442a8b210816ebb802d50ddbb9cd2819763d68896e95235786a900b7d0c2"
+  "candidates.json": "3c36dc28285339bc30bce7cc4a1061587e86a344710304e3584c1f30285eec37",
+  "page.html": "cc3cb423a4653a70e180eb7149a62bbd882a15b3f2dec94a2a35afc338b3b795",
+  "probe.js": "930e3e5d82965e26e067571c4a0cdee7d43905c2386caf7c8ede09d049601eb2"
  },
  "limits": [
   "Linux Chrome only, at device scale 1.",
@@ -44653,7 +44653,7 @@
    "file": "www.w3.org_TR_css-position-4.html",
    "final_url": "https://www.w3.org/TR/css-position-4/",
    "licence": "W3C-Software-and-Document-License",
-   "licence_basis": "https://www.w3.org/copyright/software-license/",
+   "licence_basis": "stated on the page",
    "sha256": "7ac90cc3d25e38d054d28f5899774eb3eb7ce50b8a930fee6530681cab043412",
    "url": "https://www.w3.org/TR/css-position-4/"
   },

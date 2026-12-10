@@ -46,7 +46,7 @@ inputs are mechanical, and the output is Chrome's. A fresh reviewer who hasn't r
 
 ## Run
 
-Two runs were made with the committed tool at `5687ee5`, each in its own namespace from
+Two runs were made with the committed tool at `9351fa7`, each in its own namespace from
 `unshare --user --map-current-user --net`:
 
 - **Identity:** the current user. Chrome refuses to run as root with its sandbox on.
@@ -64,7 +64,7 @@ Two runs were made with the committed tool at `5687ee5`, each in its own namespa
 | Recorded problems | none | none |
 | Fonts seen through fontconfig 2.17.1 | 90, list sha256 `a21e2c0c…35bc` | the same |
 | `serif` / `sans-serif` / `monospace` | DejaVu Serif / DejaVu Sans / DejaVu Sans Mono | the same |
-| `results.json` sha256 | `33498664…dc7bc` | `33498664…dc7bc` |
+| `results.json` sha256 | `0ee537f1…5126` | `0ee537f1…5126` |
 
 A second capture from the committed `candidates.json` (`capture.py run --candidates`, no spec pack) made two more runs with the
 same `results.json` and a byte-identical `style-facts-v1.json`. All four runs were on one machine.
@@ -72,10 +72,10 @@ same `results.json` and a byte-identical `style-facts-v1.json`. All four runs we
 | Hash | sha256 |
 | --- | --- |
 | Chrome binary | `0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848` |
-| `results.json` (all four runs) | `334986643ed374dea0d46b6d7ce64c9db54235bf07ac3dc815a79419e86dc7bc` |
-| `report.json` | `7f411ccee97c13ef73d024ccdbb2fe87c77db57eb4acc411c3a196817094ba07` |
-| `chromium-linux.json` | `57f4cd83e94324e4ea9545a39114556c704f3f33a73741fa11eef06b17b651ee` |
-| `candidates.json` | `1dc4af489f2a6f6274bf1fa3010f70acd3802ae52cd55c4d1f98176076f8711a` |
+| `results.json` (all four runs) | `0ee537f1aca8c3ab0a5358ce72b1b151023a0e6207e62a5daa0262eb037b5126` |
+| `report.json` | `54b6cfed9c5311d6d2b840424267cfa0a1d1aae16ae7692d61cd904c2638198f` |
+| `chromium-linux.json` | `739c40a1f5604c0548fdf12a1be91e646862eb2d711b1a39690dc8ed6461b263` |
+| `candidates.json` | `3c36dc28285339bc30bce7cc4a1061587e86a344710304e3584c1f30285eec37` |
 
 The network namespace blocks network sockets only. Host Unix sockets with a filesystem path stay reachable, because the
 filesystem is shared; the logged count of 0 is the new namespace's own `/proc/net/unix`.
@@ -92,11 +92,11 @@ Chrome started as a non-root user.
 | Enumerated, but defined on no pack page | 157 |
 | `CSS.supports(prop, "initial")` true | 522 |
 | Named by the spec pack but unknown to Chrome | 45 |
-| Longhands / shorthands / unknown | 452 / 70 / 45 |
+| Longhands / shorthands / unknown | 451 / 71 / 45 |
 | Keyword and fixed-word facts | 6,454, of which 4,056 accepted |
 | Properties accepting the control `qqnotakeyword` (as `<custom-ident>`) | 23 |
-| Inherited: `true` / `false` / undetermined / `shorthand` | 73 / 194 / 230 / 70 |
-| Undetermined properties defined on no pack page | 156 of 230 |
+| Inherited: `true` / `false` / undetermined / `shorthand` | 73 / 194 / 229 / 71 |
+| Undetermined properties defined on no pack page | 156 of 229 |
 
 ## Limits
 
@@ -111,7 +111,9 @@ Chrome started as a non-root user.
 - "Accepted" can mean "matched `<custom-ident>`".
 - Inheritance stays undetermined when no accepted keyword or sample separates the parent from an `initial` sibling. One
   example: border widths compute to 0 while `border-style` is `none`. Shorthands are labelled `shorthand`; for example
-  `text-box` is a shorthand, and its longhand `text-box-edge` is inherited.
+  `text-box` is a shorthand, and its longhand `text-box-edge` is inherited. `all` is classed as a shorthand by name,
+  because `element.style` lists it as itself. A property whose `initial` sets one other name would be `sets_one_other`,
+  since an alias and a one-longhand shorthand look the same there; none occurs in this capture.
 - Byte-identity is shown for runs on one machine.
 
 ## Reproduce
@@ -123,8 +125,10 @@ python3 tools/oracle/style_facts/capture.py run --chrome <chrome-linux64/chrome>
 python3 -m unittest tools.oracle.style_facts.test_style_facts
 ```
 
-The unit tests (22) check that the committed report matches the committed scripts, page, candidates, sources, limits and
+The unit tests (25) check that the committed report matches the committed scripts, page, candidates, sources, limits and
 pinned Chrome. They pass on Windows and in WSL at this head.
 
-The pack's `SOURCES` sha256 is `1d2452c46cad8dbd96e8d3b22cb6a5c2128acbcf069f3eef9e9e8ec13028fb9e`. Each page is checked
+The pack's `SOURCES` sha256 is `94df62c3c2a08671167bee9624198d6f8bd2084b1ef992b0183dd4f34584eca0`. Its css-position-4 row
+once gave the licence URL as the basis; it now uses the stated-on-the-page form, as the page states the licence with a
+link to it. Each page is checked
 against its own hash.
