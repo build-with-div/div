@@ -2,12 +2,14 @@
 
 ``capture.py run`` builds the candidates from a specification pack, writes the
 page, and runs Chrome twice. Each run is a separate process in a new user and
-network namespace:
+network namespace, as the current user (Chrome refuses to run as root with its
+sandbox on), with loopback left down:
 
-    unshare --user --map-root-user --net -- sh -c 'ip link set lo up && exec python3 capture.py inner ...'
+    unshare --user --map-current-user --net -- python3 capture.py inner ...
 
-Inside, the runner logs ``ip -o link`` and the result of a connect to an
-outside address, which must fail, then starts Chrome headless with
+Inside, the runner logs ``ip -o link``, which must list only ``lo``, down, and
+the result of a connect to an outside address, which must fail. It then starts
+Chrome headless with
 ``--remote-debugging-pipe`` and a fresh profile, evaluates the probe, and
 writes the result. The two results must be byte-identical. The report holds
 the hashes of Chrome, the page, the scripts, the candidates and both results.
@@ -46,6 +48,7 @@ SCHEMA = "div-style-facts-v1"
 REPORT_SCHEMA = "div-style-facts-v1-report"
 CHROME_VERSION = "147.0.7727.50"
 OUTSIDE_ADDRESS = ("192.0.2.1", 80)  # TEST-NET-1, never routed
+NAMESPACE = ("unshare", "--user", "--map-current-user", "--net", "--")
 CHROME_FLAGS = (
     "--headless",
     "--remote-debugging-pipe",
@@ -61,7 +64,7 @@ LIMITS = (
     "Where values match, computed styles can't tell inherit from unset or revert.",
     "Initial values that depend on the platform, such as fonts and system colours, are Linux values.",
     "Keyword candidates come only from the specification pack's grammars, so keywords that the pack defines in prose are missing.",
-    "Inheritance is undetermined when no accepted spec keyword computes differently from the initial value.",
+    "Inheritance is undetermined when no accepted keyword or type sample separates the parent from an initial sibling.",
 )
 PAGE_TEMPLATE = """<!DOCTYPE html>
 <html>
@@ -70,7 +73,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
 <title>style-facts-v1</title>
 <style>
 html, body { margin: 0; }
-.facts-parent { width: 400px; height: 300px; font-size: 16px; }
+.facts-parent { display: block; width: 400px; height: 300px; font-size: 16px; }
 </style>
 <script>
 {probe}
@@ -157,13 +160,18 @@ def high_fd(fd: int) -> int:
 def namespace_check() -> dict:
     links = subprocess.run(["ip", "-o", "link"], capture_output=True, text=True, check=False).stdout
     devices = sorted({line.split(":")[1].strip().split("@")[0] for line in links.splitlines() if ":" in line})
+    up = sorted(
+        line.split(":")[1].strip().split("@")[0]
+        for line in links.splitlines()
+        if ":" in line and "UP" in line.split("<", 1)[-1].split(">", 1)[0].split(",")
+    )
     try:
         with socket.create_connection(OUTSIDE_ADDRESS, timeout=3):
             outside = "connected"
     except OSError as error:
         outside = errno.errorcode.get(error.errno, "timeout" if isinstance(error, TimeoutError) else str(error.errno))
     unix = sum(1 for _ in Path("/proc/net/unix").read_text().splitlines()[1:]) if Path("/proc/net/unix").exists() else -1
-    return {"devices": devices, "outside_connect": outside, "unix_sockets": unix}
+    return {"devices": devices, "devices_up": up, "outside_connect": outside, "unix_sockets": unix}
 
 
 def inner(args: argparse.Namespace) -> int:
@@ -173,6 +181,8 @@ def inner(args: argparse.Namespace) -> int:
     record["namespace"] = namespace_check()
     if record["namespace"]["devices"] != ["lo"]:
         record["problems"].append("devices_other_than_lo")
+    if record["namespace"]["devices_up"]:
+        record["problems"].append("device_up")
     if record["namespace"]["outside_connect"] == "connected":
         record["problems"].append("outside_connect_succeeded")
     if record["problems"]:
@@ -284,13 +294,13 @@ def run(args: argparse.Namespace) -> int:
             }.items()
         },
         "chrome_flags": list(CHROME_FLAGS),
+        "namespace": " ".join(NAMESPACE),
         "runs": [],
     }
     for index in (1, 2):
         run_dir = out / f"run{index}"
         command = [
-            "unshare", "--user", "--map-root-user", "--net", "--",
-            "sh", "-c", 'ip link set lo up && exec "$@"', "sh",
+            *NAMESPACE,
             sys.executable, str(HERE / "capture.py"), "inner",
             "--chrome", str(chrome), "--page", str(out / "page.html"),
             "--candidates", str(out / "candidates.json"), "--run-dir", str(run_dir),

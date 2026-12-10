@@ -9,7 +9,9 @@ Nothing is chosen by hand:
   productions of the form ``<type> = grammar``;
 * a property's keyword candidates are the identifiers in its grammar, after
   expanding ``<type>`` and ``<'property'>`` references through those
-  productions, without function names or quoted literals.
+  productions, without function names or quoted literals;
+* a property's sample values are the fixed ``TYPE_SAMPLES`` of the basic data
+  types its expanded grammar references.
 
 The pack is a directory of HTML files with a ``SOURCES`` file whose lines are
 ``url<TAB>final_url<TAB>date<TAB>licence<TAB>sha256<TAB>file``. Every page is
@@ -40,6 +42,20 @@ _PRODUCTION = re.compile(
     re.S,
 )
 _VALUE_ROWS = ("value", "new values")
+# One fixed sample per basic data type, used when a property's grammar
+# references the type. Chosen per type, never per property.
+TYPE_SAMPLES = {
+    "length": ("7px",),
+    "length-percentage": ("7px", "37%"),
+    "percentage": ("37%",),
+    "number": ("3",),
+    "integer": ("3",),
+    "alpha-value": ("0.5",),
+    "color": ("rgb(1, 2, 3)",),
+    "time": ("3s",),
+    "angle": ("7deg",),
+    "string": ('"qq"',),
+}
 _CELL_TAGS = ("th", "td")
 
 
@@ -172,8 +188,10 @@ def property_names(text: str) -> list[str]:
     return sorted({n for n in (p.strip() for p in text.split(",")) if _NAME.fullmatch(n)})
 
 
-def expand(grammars: list[str], types: dict[str, list[str]], values: dict[str, list[str]]) -> list[str]:
-    """Keywords of grammars, following type and property references once each."""
+def expand(
+    grammars: list[str], types: dict[str, list[str]], values: dict[str, list[str]]
+) -> tuple[list[str], list[str]]:
+    """Keywords and referenced type names of grammars, following references once each."""
     words: set[str] = set()
     pending = list(grammars)
     seen_types: set[str] = set()
@@ -189,7 +207,11 @@ def expand(grammars: list[str], types: dict[str, list[str]], values: dict[str, l
             if name not in seen_props:
                 seen_props.add(name)
                 pending.extend(values.get(name, ()))
-    return sorted(words)
+    return sorted(words), sorted(seen_types)
+
+
+def samples_for(type_names: list[str]) -> list[str]:
+    return sorted({value for name in type_names for value in TYPE_SAMPLES.get(name, ())})
 
 
 def read_pack(pack: Path) -> list[dict]:
@@ -236,11 +258,14 @@ def build(pack: Path) -> dict:
         ],
         "css_wide": list(CSS_WIDE),
         "controls": list(CONTROLS),
-        "properties": {
-            name: {"keywords": expand(values[name], types, values), "specs": sorted(origin[name])}
-            for name in sorted(values)
-        },
+        "type_samples": {name: list(samples) for name, samples in sorted(TYPE_SAMPLES.items())},
+        "properties": {name: _entry(values[name], types, values, origin[name]) for name in sorted(values)},
     }
+
+
+def _entry(grammars, types, values, specs) -> dict:
+    keywords, type_names = expand(grammars, types, values)
+    return {"keywords": keywords, "samples": samples_for(type_names), "specs": sorted(specs)}
 
 
 def main(argv: list[str]) -> int:

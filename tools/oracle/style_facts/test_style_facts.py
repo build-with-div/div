@@ -100,6 +100,12 @@ class CandidateTests(unittest.TestCase):
         self.assertEqual(result["css_wide"], ["initial", "inherit", "unset", "revert", "revert-layer"])
         self.assertTrue(all(word not in result["properties"]["zz-mode"]["keywords"] for word in result["controls"]))
 
+    def test_samples_come_from_referenced_types_only(self) -> None:
+        props = sc.build(make_pack(self.root))["properties"]
+        self.assertEqual(props["zz-mode"]["samples"], ["7px"])
+        self.assertEqual(props["zz-see"]["samples"], [])
+        self.assertEqual(sc.samples_for(["length-percentage", "unknown-type"]), ["37%", "7px"])
+
     def test_own_keywords(self) -> None:
         self.assertEqual(sc.own_keywords("none | [ <length> | thin ]# | calc ( <x> )"), ["none", "thin"])
         self.assertEqual(sc.own_keywords("'/' | Mixed | -webkit-box"), ["-webkit-box"])
