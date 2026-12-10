@@ -39,3 +39,33 @@ gradient-clip | 1 | div | position: absolute; left: 10px; top: 10px; width: 120p
 # background-clip is still border-box, so Blink fills the padding box's
 # rounded rect directly (PaintFastBottomLayer) instead of clipping.
 local-hidden | 0 | div | position: absolute; left: 20px; top: 10px; width: 100px; height: 100px; border-top-width: 10px; border-right-width: 10px; border-bottom-width: 10px; border-left-width: 10px; border-top-style: solid; border-right-style: solid; border-bottom-style: solid; border-left-style: solid; border-top-color: rgba(255, 0, 0, 0.5); border-right-color: rgba(255, 0, 0, 0.5); border-bottom-color: rgba(255, 0, 0, 0.5); border-left-color: rgba(255, 0, 0, 0.5); border-top-left-radius: 40px; border-top-right-radius: 40px; border-bottom-right-radius: 40px; border-bottom-left-radius: 40px; background-color: lightblue; overflow-x: hidden; overflow-y: hidden; background-attachment: local
+
+# A rounded `overflow: clip` box with a solid border, split across two
+# columns (as in css_break/rounded-clipped-border). Each column holds one
+# fragment: the first draws the top corners, the second the bottom ones,
+# and the break edge has no border. Every length is a multiple of 4px, so
+# every edge is on a whole device pixel at all four scales.
+fragment-corners | 0 | div | position: absolute; left: 8px; top: 8px; width: 136px; height: 64px; column-count: 2; column-gap: 8px; column-fill: auto; background-color: lightgray
+fragment-corners | 1 | div | height: 112px; border-top-width: 8px; border-right-width: 8px; border-bottom-width: 8px; border-left-width: 8px; border-top-style: solid; border-right-style: solid; border-bottom-style: solid; border-left-style: solid; border-top-color: blue; border-right-color: blue; border-bottom-color: blue; border-left-color: blue; border-top-left-radius: 24px; border-top-right-radius: 24px; border-bottom-right-radius: 24px; border-bottom-left-radius: 24px; overflow-x: clip; overflow-y: clip; background-color: red
+fragment-corners | 2 | div | height: 112px; background-color: yellow
+
+# The same box in vertical multicol containers, where the columns stack
+# downward and the block direction is horizontal: in vertical-rl each
+# fragment keeps both right corners (the block-start side), in vertical-lr
+# both left ones.
+fragment-corners-vrl | 0 | div | position: absolute; left: 8px; top: 4px; width: 64px; height: 136px; writing-mode: vertical-rl; column-count: 2; column-gap: 8px; column-fill: auto; background-color: lightgray
+fragment-corners-vrl | 1 | div | width: 112px; border-top-width: 8px; border-right-width: 8px; border-bottom-width: 8px; border-left-width: 8px; border-top-style: solid; border-right-style: solid; border-bottom-style: solid; border-left-style: solid; border-top-color: blue; border-right-color: blue; border-bottom-color: blue; border-left-color: blue; border-top-left-radius: 24px; border-top-right-radius: 24px; border-bottom-right-radius: 24px; border-bottom-left-radius: 24px; overflow-x: clip; overflow-y: clip; background-color: red
+fragment-corners-vrl | 2 | div | width: 112px; background-color: yellow
+fragment-corners-vlr | 0 | div | position: absolute; left: 8px; top: 4px; width: 64px; height: 136px; writing-mode: vertical-lr; column-count: 2; column-gap: 8px; column-fill: auto; background-color: lightgray
+fragment-corners-vlr | 1 | div | width: 112px; border-top-width: 8px; border-right-width: 8px; border-bottom-width: 8px; border-left-width: 8px; border-top-style: solid; border-right-style: solid; border-bottom-style: solid; border-left-style: solid; border-top-color: blue; border-right-color: blue; border-bottom-color: blue; border-left-color: blue; border-top-left-radius: 24px; border-top-right-radius: 24px; border-bottom-right-radius: 24px; border-bottom-left-radius: 24px; overflow-x: clip; overflow-y: clip; background-color: red
+fragment-corners-vlr | 2 | div | width: 112px; background-color: yellow
+# The vertical-rl box inside an `overflow-y: scroll` box whose content
+# overflows it by 4px and whose top edge is at 1px, a fractional device
+# position at 1.25x and 1.5x. There Div rasters the scroll contents into
+# their own backing, already scaled to device pixels, as Chromium's
+# composited scroll layer. Scrollbars are hidden.
+fragment-corners-scroll | 0 | div | position: absolute; left: 1px; top: 1px; width: 150px; height: 136px; overflow-x: hidden; overflow-y: scroll; scrollbar-width: none
+fragment-corners-scroll | 1 | div | margin-left: 8px; width: 64px; height: 136px; writing-mode: vertical-rl; column-count: 2; column-gap: 8px; column-fill: auto; background-color: lightgray
+fragment-corners-scroll | 2 | div | width: 112px; border-top-width: 8px; border-right-width: 8px; border-bottom-width: 8px; border-left-width: 8px; border-top-style: solid; border-right-style: solid; border-bottom-style: solid; border-left-style: solid; border-top-color: blue; border-right-color: blue; border-bottom-color: blue; border-left-color: blue; border-top-left-radius: 24px; border-top-right-radius: 24px; border-bottom-right-radius: 24px; border-bottom-left-radius: 24px; overflow-x: clip; overflow-y: clip; background-color: red
+fragment-corners-scroll | 3 | div | width: 112px; background-color: yellow
+fragment-corners-scroll | 1 | div | height: 4px

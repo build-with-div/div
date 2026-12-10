@@ -39,6 +39,22 @@
   "local-hidden-1.png": "2c3adfb66faf9614918e34c8fa0c85a2f08b1732ec89116638c2db9ac05f39e1",
   "local-hidden-1.25.png": "4ea2ecef57833719866204920acfa1a0a67f7b19c7e25fa4014dbccdd2469a69",
   "local-hidden-1.5.png": "c2996ad19bc89a18a2565ab76f1d31216194fbc44a3095d33dd6386d52de3603",
-  "local-hidden-2.png": "6e7e3b3955f5e3df4c5de0ce4b01296c5923639a5898a17f825c4aa17da7681a"
+  "local-hidden-2.png": "6e7e3b3955f5e3df4c5de0ce4b01296c5923639a5898a17f825c4aa17da7681a",
+  "fragment-corners-1.png": "6be2796ac11dd2894fecdcc26bdab766b7ceb4c21225b9b97f3f61dd90a964e7",
+  "fragment-corners-1.25.png": "f7eff197173d3354e5c36fd1f76590210115f7cf2cb015c606e526de40014c0b",
+  "fragment-corners-1.5.png": "38a78b78b6931dc89371900a44e05881b983765303ae438f989653c9a381bd65",
+  "fragment-corners-2.png": "6465bca2817cb1934b2a7bb7e7ff5ce8d33fde403f0a895b09427ede9ac0ee74",
+  "fragment-corners-vrl-1.png": "69568809b8542ffb9e8f2d33bf79a8007fcc4196d61005f03ff84f445060094c",
+  "fragment-corners-vrl-1.25.png": "2eefa1aaabc055883518aa872e043ac88000990e4c2dcc81457906031e04823a",
+  "fragment-corners-vrl-1.5.png": "099af9fe4d33cab5230bb6023c4812e72684935d686368e7f853e7e9f3f19105",
+  "fragment-corners-vrl-2.png": "26544369dbcd8d754d4a412d5505357725fcc4e367c8b680970c274113f1cd57",
+  "fragment-corners-vlr-1.png": "4acb89b0b64ea30abd4c50e798ff5c3c91ae6ed3757ad174c26f7099254a237c",
+  "fragment-corners-vlr-1.25.png": "d36fe55e27a462efbb83e70a0fb079766e039944fc2391e29610da8756a0f641",
+  "fragment-corners-vlr-1.5.png": "b636903ed495dbf8df099d294034c162aaa2b0b46b4440d688fb19f43ccef83e",
+  "fragment-corners-vlr-2.png": "98a3dab516d40b66878ccc4232e5f6272384506b36f5548d0646f330a702f806",
+  "fragment-corners-scroll-1.png": "5804bbc48bbe3679efc79f90a40481cca26a1c863981193d564ca3c21a2290cd",
+  "fragment-corners-scroll-1.25.png": "b160d8f01d0587a4c10aba8bef5dc9e50d5c0677f4c2a14e81353aa3db53c5c0",
+  "fragment-corners-scroll-1.5.png": "696a65c8e5d8541ca8f35cbb7414d4daa44f591d547ca7576ffb95f7e1290b26",
+  "fragment-corners-scroll-2.png": "f794e506abcd2af1ae69e69cf157363b8f518d94e7f08baa2753b1805a8d38fd"
  }
 }
