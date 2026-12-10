@@ -22,7 +22,7 @@ path = "src/main.rs"
 # renderer itself uses only HeadlessApp.
 divui = { version = "=0.2.0", path = "../../crates/divui", features = ["desktop", "menu", "dialog", "http", "testing"] }
 div-components = { path = "../../crates/div-components" }
-serde_json = "=1.0.149"
+serde_json = "=1.0.157"
 
 [patch.crates-io]
 skia-safe = { git = "https://github.com/rust-skia/rust-skia.git", rev = "a31b86ba3b767344d39af3b8c30043003d8fc991" }
