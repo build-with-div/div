@@ -75,6 +75,7 @@ sys.stdout.buffer.write(data)
 CLEAN_LIB = "mod inner;\n\npub fn add(a: u32, b: u32) -> u32 {\n    a + b\n}\n"
 CLEAN_INNER = "pub fn one() -> u32 {\n    1\n}\n"
 UNFORMATTED = "pub fn one()->u32{1}\n"
+TEST_RULINGS = [f"T-{n}" for n in range(1, 10)] + [f"orch-test-{n}" for n in range(1, 10)] + ["R-1", "R-2"]
 
 
 class Repo:
@@ -90,7 +91,8 @@ class Repo:
         self.write("src/lib.rs", CLEAN_LIB)
         self.write("src/inner.rs", CLEAN_INNER)
         self.write(crf.ROOT_CONFIG, "# rustfmt's defaults\n")
-        self.write(crf.NOT_VISITED_LIST, "# path reason\n")
+        self.write(crf.NOT_VISITED_LIST, "# path ruling reason\n")
+        self.write(crf.RULINGS_LIST, "# ruling summary\n" + "".join(f"{ruling} test ruling\n" for ruling in TEST_RULINGS))
         self.write(crf.BASELINE, "# path sha256 group ruling\n")
         self.write(crf.LISTING_LIMIT_LIST, "# root ruling reason\n")
         self.write(crf.STDIN_LIST, "# path edition ruling reason\n")
@@ -155,7 +157,7 @@ class RealRustfmt(Base):
     def test_clean_package_with_listed_include_passes(self) -> None:
         self.repo.write("src/lib.rs", CLEAN_LIB + '\ninclude!("generated.rs");\n')
         self.repo.write("src/generated.rs", "pub fn g() {}\n")
-        self.repo.write(crf.NOT_VISITED_LIST, "src/generated.rs include! from lib.rs, ruling T-1\n")
+        self.repo.write(crf.NOT_VISITED_LIST, "src/generated.rs T-1 include! from lib.rs\n")
         code, output = self.run_check()
         self.assertEqual(code, 0, output)
         self.assertIn("rust-format: OK", output)
@@ -264,7 +266,7 @@ class RealRustfmt(Base):
     def test_nested_rustfmt_toml_without_visited_files_is_allowed(self) -> None:
         self.repo.write("vendor/other/rustfmt.toml", "hard_tabs = true\n")
         self.repo.write("vendor/other/lib.rs", "fn x(){}\n")
-        self.repo.write(crf.NOT_VISITED_LIST, "vendor/other/lib.rs vendored, not a root, ruling T-5\n")
+        self.repo.write(crf.NOT_VISITED_LIST, "vendor/other/lib.rs T-5 vendored, not a root\n")
         code, output = self.run_check()
         self.assertEqual(code, 0, output)
 
@@ -311,9 +313,9 @@ class RealRustfmt(Base):
         self.assertFails(output, "FAIL src/inner_skip/child.rs: skipped: not visited and not listed")
         self.repo.write(
             crf.NOT_VISITED_LIST,
-            "src/skipped.rs outer rustfmt::skip in lib.rs, ruling T-2\n"
-            "src/inner_skip.rs inner rustfmt::skip, ruling T-3\n"
-            "src/inner_skip/child.rs declared in a skipped file, ruling T-4\n",
+            "src/skipped.rs T-2 outer rustfmt::skip in lib.rs\n"
+            "src/inner_skip.rs T-3 inner rustfmt::skip\n"
+            "src/inner_skip/child.rs T-4 declared in a skipped file\n",
         )
         code, output = self.run_check()
         self.assertEqual(code, 0, output)
@@ -400,12 +402,12 @@ class RealRustfmt(Base):
         code, output = self.run_check(None, *groups)
         self.assertEqual(code, 0, output)
         code, output = self.run_check(None, *groups, "--base-ref", base)
-        self.assertFails(output, f"FAIL src/inner.rs: baseline digest or group differs from {base[:12]}'s")
+        self.assertFails(output, f"FAIL src/inner.rs: baseline line differs from {base[:12]}'s")
         # The same file moved to the other group.
         self.repo.write("src/inner.rs", UNFORMATTED)
         self.repo.write(crf.BASELINE, f"src/inner.rs {self.repo.sha('src/inner.rs')} frozen-R7 R-1\n")
         code, output = self.run_check(None, *groups, "--base-ref", base)
-        self.assertFails(output, "baseline digest or group differs")
+        self.assertFails(output, "baseline line differs")
 
     def test_new_list_lines_against_the_base(self) -> None:
         self.repo.write("src/lib.rs", CLEAN_LIB + '\ninclude!("generated.rs");\n')
@@ -417,7 +419,7 @@ class RealRustfmt(Base):
         self.assertIn("0 failures, 0 new list lines since the base", output)
         # A new exemption is shown for review.
         self.repo.write("src/unreached.rs", UNFORMATTED)
-        self.repo.write(crf.NOT_VISITED_LIST, "src/unreached.rs not compiled, ruling T-1\n")
+        self.repo.write(crf.NOT_VISITED_LIST, "src/unreached.rs T-1 not compiled\n")
         code, output = self.run_check(None, "--base-ref", base)
         self.assertEqual(code, 0, output)
         self.assertIn(f"note: new line in {crf.NOT_VISITED_LIST} since {base[:12]}: src/unreached.rs", output)
@@ -426,6 +428,49 @@ class RealRustfmt(Base):
         self.repo.write(crf.LISTING_LIMIT_LIST, "src/lib.rs orch-test-1 rustfmt aborts on a module\n")
         code, output = self.run_check(None, "--base-ref", base)
         self.assertFails(output, f"FAIL src/lib.rs: new line in {crf.LISTING_LIMIT_LIST}: it may only shrink")
+
+    def test_every_list_line_cites_a_listed_ruling(self) -> None:
+        self.repo.write("src/lib.rs", CLEAN_LIB + '\ninclude!("generated.rs");\n')
+        self.repo.write("src/generated.rs", "pub fn g() {}\n")
+        self.repo.write("vendor/up-v1/src/lib.rs", CLEAN_INNER)
+        for name, text in (
+            (crf.NOT_VISITED_LIST, "src/generated.rs NOPE-1 include! from lib.rs\n"),
+            (crf.STDIN_LIST, "src/generated.rs 2021 NOPE-1 include! from lib.rs\n"),
+            (crf.VENDORED_LIST, "vendor/up-v1/ NOPE-1 vendored\n"),
+            (crf.LISTING_LIMIT_LIST, "src/lib.rs NOPE-1 aborts\n"),
+            (crf.BASELINE, f"src/inner.rs {self.repo.sha('src/inner.rs')} replacement NOPE-1\n"),
+        ):
+            with self.subTest(name=name):
+                original = (self.repo.root / name).read_text(encoding="utf-8")
+                self.repo.write(name, text)
+                code, output = self.run_check()
+                self.assertEqual(code, 1)
+                self.assertFails(output, f"{name}: ruling 'NOPE-1' is not on {crf.RULINGS_LIST}")
+                self.repo.write(name, original)
+
+    def test_a_ruling_must_be_on_the_base_rulings_list(self) -> None:
+        self.repo.write("src/lib.rs", CLEAN_LIB + '\ninclude!("generated.rs");\n')
+        self.repo.write("src/generated.rs", "pub fn g() {}\n")
+        self.repo.write(crf.NOT_VISITED_LIST, "src/generated.rs T-1 include! from lib.rs\n")
+        base = self.repo.commit("rulings")
+        # A pull request that adds a ruling and cites it at once.
+        rulings = (self.repo.root / crf.RULINGS_LIST).read_text(encoding="utf-8")
+        self.repo.write(crf.RULINGS_LIST, rulings + "NEW-1 granted in the same change\n")
+        self.repo.write(crf.NOT_VISITED_LIST, "src/generated.rs NEW-1 include! from lib.rs\n")
+        code, output = self.run_check()
+        self.assertEqual(code, 0, output)
+        code, output = self.run_check(None, "--base-ref", base)
+        self.assertFails(output, f"FAIL src/generated.rs: {crf.NOT_VISITED_LIST}: ruling 'NEW-1' is not on the base's {crf.RULINGS_LIST}: land it first")
+        # Once the ruling is on the base, the line passes.
+        with_ruling = self.repo.commit("the ruling lands")
+        code, output = self.run_check(None, "--base-ref", with_ruling)
+        self.assertEqual(code, 0, output)
+
+    def test_rulings_list_is_required(self) -> None:
+        (self.repo.root / crf.RULINGS_LIST).unlink()
+        subprocess.run(["git", "rm", "-q", "--cached", crf.RULINGS_LIST], cwd=self.repo.root, check=True)
+        code, output = self.run_check()
+        self.assertFails(output, f"FAIL {crf.RULINGS_LIST}: missing")
 
     def test_configurations_outside_the_checkout_do_not_apply(self) -> None:
         # rustfmt reads these when the checkout has no configuration of its own.
@@ -468,11 +513,11 @@ class RealRustfmt(Base):
         code, output = self.run_check()
         self.assertFails(output, f"FAIL {crf.NOT_VISITED_LIST}: missing")
         for text, needle in (
-            ("src/gone.rs reason\n", "listed in tools/ci/rust-format-not-visited.txt but not tracked"),
-            ("src/inner.rs reason\n", "but visited"),
-            ("src/*.rs reason\n", "patterns are not allowed"),
-            ("src/inner.rs\n", "expected 2 fields"),
-            ("src/x.rs a\nsrc/x.rs b\n", "is listed twice"),
+            ("src/gone.rs T-1 reason\n", "listed in tools/ci/rust-format-not-visited.txt but not tracked"),
+            ("src/inner.rs T-1 reason\n", "but visited"),
+            ("src/*.rs T-1 reason\n", "patterns are not allowed"),
+            ("src/inner.rs T-1\n", "expected 3 fields"),
+            ("src/x.rs T-1 a\nsrc/x.rs T-1 b\n", "is listed twice"),
         ):
             with self.subTest(text=text):
                 self.repo.write(crf.NOT_VISITED_LIST, text)
@@ -546,7 +591,7 @@ class RealRustfmt(Base):
                 code, output = self.run_check()
                 self.assertFails(output, needle)
         self.repo.write(crf.STDIN_LIST, "src/standalone.rs 2021 orch-test-5 standalone\n")
-        self.repo.write(crf.NOT_VISITED_LIST, "src/standalone.rs ruling T-1\n")
+        self.repo.write(crf.NOT_VISITED_LIST, "src/standalone.rs T-1 standalone\n")
         code, output = self.run_check()
         self.assertFails(output, f"listed in both {crf.NOT_VISITED_LIST} and {crf.STDIN_LIST}")
 
@@ -624,7 +669,7 @@ class RealRustfmt(Base):
                 code, output = self.run_check()
                 self.assertFails(output, needle)
         self.repo.write(crf.VENDORED_LIST, "vendor/up-v1/ orch-test-3 vendored upstream crate, kept byte-identical\n")
-        self.repo.write(crf.NOT_VISITED_LIST, "vendor/up-v1/src/lib.rs ruling T-1\n")
+        self.repo.write(crf.NOT_VISITED_LIST, "vendor/up-v1/src/lib.rs T-1 vendored\n")
         code, output = self.run_check()
         self.assertFails(output, f"listed in {crf.NOT_VISITED_LIST} but under a vendored directory")
 
@@ -644,7 +689,7 @@ class RealRustfmt(Base):
         self.write_skipped_module("\n#[rustfmt::skip]\nmod gen;\n")
         code, output = self.run_check()
         self.assertFails(output, "FAIL src/gen/mod.rs: skipped: not visited and not listed")
-        self.repo.write(crf.NOT_VISITED_LIST, "src/gen/ #[rustfmt::skip] mod gen; generated, ruling orch-test-9\n")
+        self.repo.write(crf.NOT_VISITED_LIST, "src/gen/ orch-test-9 #[rustfmt::skip] mod gen; generated\n")
         code, output = self.run_check()
         self.assertEqual(code, 0, output)
         self.assertIn("1 listed as not visited (1 directories, 2 files), 0 failures", output)
@@ -653,7 +698,7 @@ class RealRustfmt(Base):
         self.repo.write("src/lib.rs", CLEAN_LIB + "\nmod outer;\n")
         self.repo.write("src/outer.rs", "#[rustfmt::skip]\nmod gen;\n")
         self.repo.write("src/outer/gen/mod.rs", UNFORMATTED)
-        self.repo.write(crf.NOT_VISITED_LIST, "src/outer/gen/ #[rustfmt::skip] mod gen; in outer.rs, ruling orch-test-9\n")
+        self.repo.write(crf.NOT_VISITED_LIST, "src/outer/gen/ orch-test-9 #[rustfmt::skip] mod gen; in outer.rs\n")
         code, output = self.run_check()
         self.assertEqual(code, 0, output)
         self.repo.write("src/outer.rs", "mod gen;\n")
@@ -661,7 +706,7 @@ class RealRustfmt(Base):
         self.assertFails(output, "but no .rs file in src/outer/ declares `mod gen;` directly under #[rustfmt::skip]")
 
     def test_skipped_module_directory_line_needs_the_skip_on_that_mod(self) -> None:
-        self.repo.write(crf.NOT_VISITED_LIST, "src/gen/ #[rustfmt::skip] mod gen; generated, ruling orch-test-9\n")
+        self.repo.write(crf.NOT_VISITED_LIST, "src/gen/ orch-test-9 #[rustfmt::skip] mod gen; generated\n")
         for declaration, needle in (
             # The skip moved onto a module inserted above (a9d80bd1's shape).
             ("\n#[rustfmt::skip]\nmod other;\nmod gen;\n",
@@ -681,16 +726,16 @@ class RealRustfmt(Base):
     def test_skipped_module_directory_line_entries(self) -> None:
         self.write_skipped_module("\n#[rustfmt::skip]\nmod gen;\n")
         for text, needle in (
-            ("src/gen/ ruling orch-test-9\nsrc/gen/part.rs ruling T-1\n",
+            ("src/gen/ orch-test-9 dir\nsrc/gen/part.rs T-1 file\n",
              f"FAIL src/gen/part.rs: listed in {crf.NOT_VISITED_LIST} but under a directory line"),
-            ("src/none/ ruling orch-test-9\n", "holds no tracked .rs file"),
-            ("src/ ruling orch-test-9\n", "but visited (2 files, first src/inner.rs)"),
+            ("src/none/ orch-test-9 none\n", "holds no tracked .rs file"),
+            ("src/ orch-test-9 all\n", "but visited (2 files, first src/inner.rs)"),
         ):
             with self.subTest(text=text):
                 self.repo.write(crf.NOT_VISITED_LIST, text)
                 code, output = self.run_check()
                 self.assertFails(output, needle)
-        self.repo.write(crf.NOT_VISITED_LIST, "src/gen/ ruling orch-test-9\n")
+        self.repo.write(crf.NOT_VISITED_LIST, "src/gen/ orch-test-9 dir\n")
         self.repo.write(crf.STDIN_LIST, "src/gen/part.rs 2021 orch-test-5 under the directory\n")
         code, output = self.run_check()
         self.assertFails(output, f"listed in {crf.STDIN_LIST} but under a directory line")
@@ -719,7 +764,7 @@ class FakeRustfmt(Base):
         self.repo.write("src/extra.rs", CLEAN_INNER)
         self.repo.write("src/known_gap.rs", "// FAKE_UNFORMATTED\n")
         self.repo.write(crf.LISTING_LIMIT_LIST, "src/lib.rs orch-test-2 rustfmt aborts on a module\n")
-        self.repo.write(crf.NOT_VISITED_LIST, "src/known_gap.rs rustfmt aborts on it, orch-test-1\n")
+        self.repo.write(crf.NOT_VISITED_LIST, "src/known_gap.rs orch-test-1 rustfmt aborts on it\n")
         fake = self.fake_bin("abort-listing")
         code, output = self.run_check(fake)
         self.assertEqual(code, 1)

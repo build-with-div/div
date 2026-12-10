@@ -44,9 +44,13 @@
    go, so the list only shrinks.
 6. Files listed in the baseline (frozen or awaiting replacement) must still be
    badly formatted and unchanged. The baseline may only shrink.
-7. With --base-ref, the lists are compared with the base commit's: a new
-   baseline or listing-limit line fails, a baseline line whose digest or group
-   differs from the base's fails, and a new line on the not-visited, stdin or
+7. Every line of every list cites a ruling: an id on the rulings list. With
+   --base-ref the rulings list is read from the base commit as well, and a
+   ruling must be on both, so a pull request cannot grant itself a ruling: a
+   new ruling lands on its own first.
+8. With --base-ref, the lists are compared with the base commit's: a new
+   baseline or listing-limit line fails, a baseline line kept from the base
+   must equal the base's line, and a new line on the not-visited, stdin or
    vendored list is printed as a note for review.
 
 It never prints or saves file contents, diffs or rustfmt's own output: only
@@ -78,6 +82,7 @@ STDIN_LIST = "tools/ci/rust-format-stdin.txt"
 VENDORED_LIST = "tools/ci/rust-format-vendored.txt"
 EDITIONS = ("2015", "2018", "2021", "2024")
 BASELINE = "tools/ci/rust-format-baseline.txt"
+RULINGS_LIST = "tools/ci/rust-format-rulings.txt"
 BASELINE_GROUPS = ("frozen-R7", "replacement")
 MEMORY_LIMIT = 4 * 1024 * 1024 * 1024
 CPU_SECONDS = 60
@@ -463,6 +468,20 @@ def check(args: argparse.Namespace) -> int:
     limits = Limits(args.memory_limit, args.cpu_seconds, args.wall_seconds)
     env = tool_env(Path(args.toolchain_bin))
     report = Report()
+
+    # Rulings: those on this commit's list and, with --base-ref, on the base's.
+    rulings = set(read_repo_list(repo, RULINGS_LIST, 2, report))
+    base_rulings: set[str] | None = None
+    if args.base_ref:
+        base_text = list_at(repo, args.base_ref, RULINGS_LIST)
+        if base_text is not None:
+            base_rulings = set(read_list(base_text, 2, f"{RULINGS_LIST}@base", Report()))
+
+    def check_ruling(where: str, name: str, ruling: str) -> None:
+        if ruling not in rulings:
+            report.fail(where, None, f"{name}: ruling {ruling!r} is not on {RULINGS_LIST}")
+        elif base_rulings is not None and ruling not in base_rulings:
+            report.fail(where, None, f"{name}: ruling {ruling!r} is not on the base's {RULINGS_LIST}: land it first")
     rustfmt, cargo = check_tools(Path(args.toolchain_bin), env, args.expected_rustfmt, args.expected_cargo)
     tracked = git_files(repo)
     tracked_rs = git_files(repo, "*.rs")
@@ -482,8 +501,7 @@ def check(args: argparse.Namespace) -> int:
         if len(parts) != 3 or parts[0] != "vendor" or not parts[1] or parts[2] or parts[1] in (".", ".."):
             report.fail(directory, None, f"{VENDORED_LIST} may only list vendor/<crate>/ directories")
             continue
-        if not ruling.strip():
-            report.fail(directory, None, "vendored entry has no ruling")
+        check_ruling(directory, VENDORED_LIST, ruling)
         if not any(path.startswith(directory) for path in tracked_rs):
             report.fail(directory, None, f"no tracked Rust files: remove its line from {VENDORED_LIST}")
         vendored.append(directory)
@@ -497,7 +515,9 @@ def check(args: argparse.Namespace) -> int:
     ]
     roots = [root for root in find_roots(cargo, repo, env, manifests) if not is_vendored(root.path)]
 
-    not_visited = read_repo_list(repo, NOT_VISITED_LIST, 2, report)
+    not_visited = read_repo_list(repo, NOT_VISITED_LIST, 3, report)
+    for path, (ruling, _reason) in sorted(not_visited.items()):
+        check_ruling(path, NOT_VISITED_LIST, ruling)
     stdin_listed = read_repo_list(repo, STDIN_LIST, 4, report)
     for name, entries in ((NOT_VISITED_LIST, not_visited), (STDIN_LIST, stdin_listed)):
         for path in sorted(entries):
@@ -536,6 +556,8 @@ def check(args: argparse.Namespace) -> int:
     root_paths = {root.path for root in roots}
     for path in sorted(set(listing_limit) - root_paths):
         report.fail(path, None, f"listed in {LISTING_LIMIT_LIST} but not a target root")
+    for path, (ruling, _reason) in sorted(listing_limit.items()):
+        check_ruling(path, LISTING_LIMIT_LIST, ruling)
 
     # Visited files, listed in a copy whose path is chosen now.
     planned: dict[tuple[str, str], int] = {}
@@ -583,8 +605,7 @@ def check(args: argparse.Namespace) -> int:
         if edition not in EDITIONS:
             report.fail(path, None, f"{STDIN_LIST}: edition {edition!r} is not one of {', '.join(EDITIONS)}")
             continue
-        if not ruling.strip():
-            report.fail(path, None, f"{STDIN_LIST} entry has no ruling")
+        check_ruling(path, STDIN_LIST, ruling)
         if path not in tracked_rs:
             report.fail(path, None, f"listed in {STDIN_LIST} but not a tracked .rs file")
             continue
@@ -651,8 +672,7 @@ def check(args: argparse.Namespace) -> int:
             report.fail(path, None, f"baseline group {group} cannot be confirmed: its list is missing")
         elif path not in members:
             report.fail(path, None, f"baseline says {group}, but the {group} list does not hold it")
-        if not ruling.strip():
-            report.fail(path, None, "baseline entry has no ruling")
+        check_ruling(path, BASELINE, ruling)
         if path not in tracked:
             report.fail(path, None, "baselined but not tracked")
             continue
@@ -690,9 +710,10 @@ def check(args: argparse.Namespace) -> int:
                     new_lines += 1
                     report.notes.append(f"new line in {name} since {base}: {path}")
             if name == BASELINE:
+                # A line kept from the base must be the base's line.
                 for path in sorted(set(entries) & set(old)):
-                    if entries[path][:2] != old[path][:2]:
-                        report.fail(path, None, f"baseline digest or group differs from {base}'s: it may only shrink")
+                    if entries[path] != old[path]:
+                        report.fail(path, None, f"baseline line differs from {base}'s: it may only shrink")
 
     for line in report.failures:
         print(line)
