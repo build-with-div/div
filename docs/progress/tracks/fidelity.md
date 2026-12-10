@@ -13,6 +13,55 @@ Each named gap is pinned by a test that fails if its count changes.
 | `opacity-lcd-grayscale-raster`: Chromium's grayscale raster of LCD-configured text in an opacity group that cc does not let keep LCD text differs from Div's | fidelity (text raster) | `native_opacity_lcd_text.rs`, page `filter-elsewhere` | 1,271 text pixels at 1x, plus 700 in the blurred box | 17 November 2026 |
 | `rounded-border-raster-1.25x`: the outer curve of a solid rounded border ring at 1.25x differs from Chromium's by up to 7, and the clipped content next to it follows | fidelity (border raster) | `native_rounded_clip.rs`, page `rrect` | 23 pixels at 1.25x, all in the bottom-left corner | 17 November 2026 |
 | `gradient-dither-fractional-scale`: Chromium's dithered gradient blends to 129 on a rounded clip's curve where Div blends to 128 | fidelity (gradient raster) | `native_rounded_clip.rs`, page `gradient-clip` | 36 pixels at 1.25x | 17 November 2026 |
+| `rounded-fragment-sliced-edge`: where the content of a rounded `overflow: clip` box meets its sliced (block-end) edge next to the inner curve, Div's coverage differs from Chromium's by a few levels, e.g. (252, 228, 2) against (252, 224, 3) at 1x | fidelity (not yet attributed) | `native_rounded_clip.rs`, pages `fragment-corners`, `-vrl` and `-vlr` | 2, 2, 3 and 6 pixels (horizontal) and 2, 2, 3 and 4 (vertical) at 1x, 1.25x, 1.5x and 2x | 10 December 2026 |
+
+## 10 December 2026: the diagonal seam of a sliced rounded border
+
+- **Problem:** `css_break/rounded-clipped-border` and its reference have a
+  one-device-pixel line along the 45° diagonal of each rounded corner of the
+  `overflow: clip` box's column fragments in the vertical-rl and vertical-lr
+  multicol containers. Chromium paints that line in the border colour; Div
+  shows the background (outside) and the box's red background (inside). It
+  appears at 2x, 1.25x and 1.5x, not at 1x. Census, engine calc2 pair run 2,
+  base side, main 758eafe1: 52 of the test's 71 differing pixels at 2x (52 of
+  the reference's 62), 62 at 1.25x and 76 at 1.5x.
+- **Cause** (`div-paint`, `painter.rs`, `paint_borders`): a clipped rounded
+  border piece draws each side under a hard clip of its trapezoid. When both
+  rounded corners of a fragment are on the right edge, the right side is
+  moved right by a seam bias so that the horizontal sides own the diagonal,
+  and on the left edge the diagonal is repainted with a one-pixel stroke.
+  Both were 1.0 in local units. The canvas records in CSS px and the device
+  scale applies later, so above 1x the bias opened a gap of more than one
+  device pixel and the stroke covered more than one.
+- **Change:** the bias and the stroke width are one device pixel in local
+  units: `1 / (canvas scale × style.device_scale_factor)`. At 1x nothing
+  changes.
+- **Native test:** `crates/divui/tests/native_rounded_clip.rs` gains three
+  pages in fixture `tests/fidelity/fixtures/rounded-clip-v1`, captured with
+  pinned Linux Chrome 147.0.7727.50 at real zoom by
+  `tools/qualification/capture_rounded_clip_oracle.py` (offline). The
+  existing 24 frames reproduced byte for byte. Each page holds the box in a
+  two-column multicol container; every length is a multiple of 4px, so no
+  edge is fractional at any scale. Differing pixels before → after:
+
+  | Page | 1x | 1.25x | 1.5x | 2x |
+  | --- | --- | --- | --- | --- |
+  | `fragment-corners` (horizontal) | 2 → 2 | 2 → 2 | 3 → 3 | 6 → 6 |
+  | `fragment-corners-vrl` | 2 → 2 | 18 → 2 | 28 → 3 | 36 → 4 |
+  | `fragment-corners-vlr` | 2 → 2 | 18 → 2 | 28 → 3 | 36 → 4 |
+
+  The pixels left are the `rounded-fragment-sliced-edge` gap above.
+- **Verification** (WSL, offline in a network namespace, Skia from
+  `SKIA_SOURCE_DIR` with the build reporting an offline build and no
+  synchronisation, `CARGO_INCREMENTAL=0`, `-j 4`):
+  - `cargo test -p divui --features divui/testing --test native_rounded_clip`:
+    passes.
+  - `cargo test -p divui --features divui/testing -p div-paint -p div-engine
+    -p div-components --no-fail-fast`: 172 test binaries, 2,304 passed,
+    0 failed, 10 ignored.
+  - rustfmt 1.8.0 per file on the two changed `.rs` files: formatted.
+- **Not measured yet:** the census pair (decision D4), which waits for disk
+  space; the renderer contract check runs in CI.
 
 ## 22 November 2026: HTML element names (S6a and S6b)
 

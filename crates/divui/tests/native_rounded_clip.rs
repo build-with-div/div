@@ -86,9 +86,6 @@ fn radius_axes(name: &str) -> Option<[StyleProperty; 2]> {
 //   such pixels on the second fragment's inner curve. The same pixels
 //   appear in css_break/rounded-clipped-border at 1x. Not yet attributed;
 //   owner: fidelity (rounded-clip residue, item D).
-// - `fragment-corners-vrl` and `-vlr` above 1x: the rest is a line along
-//   the diagonal of each corner whose two rounded corners share an edge.
-//   Owner: fidelity (border side seam, div-paint).
 const GAPS: &[(&str, &str, usize)] = &[
     ("rrect", "1.25", 23),
     ("padding-clip", "1.25", 457),
@@ -99,13 +96,13 @@ const GAPS: &[(&str, &str, usize)] = &[
     ("fragment-corners", "1.5", 3),
     ("fragment-corners", "2", 6),
     ("fragment-corners-vrl", "1", 2),
-    ("fragment-corners-vrl", "1.25", 18),
-    ("fragment-corners-vrl", "1.5", 28),
-    ("fragment-corners-vrl", "2", 36),
+    ("fragment-corners-vrl", "1.25", 2),
+    ("fragment-corners-vrl", "1.5", 3),
+    ("fragment-corners-vrl", "2", 4),
     ("fragment-corners-vlr", "1", 2),
-    ("fragment-corners-vlr", "1.25", 18),
-    ("fragment-corners-vlr", "1.5", 28),
-    ("fragment-corners-vlr", "2", 36),
+    ("fragment-corners-vlr", "1.25", 2),
+    ("fragment-corners-vlr", "1.5", 3),
+    ("fragment-corners-vlr", "2", 4),
 ];
 
 // (depth, tag, declarations) of each box, page by page in spec order.

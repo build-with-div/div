@@ -22081,6 +22081,20 @@ fn paint_borders(
                 // shared ContouredRect side-clip algorithm and prevent a
                 // seam where fragment edges suppress one pair of corners.
                 let is_rounded = |radius: Point| radius.x > 0.0 && radius.y > 0.0;
+                // The diagonal seam below is owned by one device pixel, so its
+                // bias and stroke are one device pixel in local units. At 2x a
+                // one-CSS-pixel bias left a device pixel of the seam unpainted.
+                // The canvas records in CSS px; the device scale applies later.
+                let one_device_px = {
+                    let matrix = canvas.local_to_device_as_3x3();
+                    let scale =
+                        matrix.scale_x().hypot(matrix.skew_y()) * style.device_scale_factor as f32;
+                    if scale.is_finite() && scale > 0.0 {
+                        1.0 / scale
+                    } else {
+                        1.0
+                    }
+                };
                 let inner_half = |index: usize| match index {
                     0 => Point::new(
                         inner_rect.left + inner_radii[0].x * 0.5,
@@ -22193,7 +22207,7 @@ fn paint_borders(
                             && top_rounded
                             && bottom_rounded
                         {
-                            1.0
+                            one_device_px
                         } else {
                             0.0
                         };
@@ -22328,7 +22342,7 @@ fn paint_borders(
                             // established outer/inner contour clips.
                             let mut seam_paint = Paint::default();
                             seam_paint.set_style(PaintStyle::Stroke);
-                            seam_paint.set_stroke_width(1.0);
+                            seam_paint.set_stroke_width(one_device_px);
                             seam_paint.set_anti_alias(false);
                             set_paint_css_color(&mut seam_paint, &color);
                             if top_rounded {
