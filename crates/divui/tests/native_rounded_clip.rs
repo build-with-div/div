@@ -1,6 +1,6 @@
 //! Content and backgrounds under rounded clips against pinned Chromium 147.
 //!
-//! `tests/fidelity/fixtures/rounded-clip-v1/pages.txt` describes nine
+//! `tests/fidelity/fixtures/rounded-clip-v1/pages.txt` describes ten
 //! pages: a circular overflow clip around a green block that overflows it,
 //! the same clip around a green `<img>` (css_backgrounds/border-radius-clip-001,
 //! `#bg` and `#img-contain`), a rounded overflow clip inside a solid
@@ -11,7 +11,9 @@
 //! translucent border (background-attachment-local-hidden), and a rounded
 //! `overflow: clip` box with a solid border split across two columns, in
 //! horizontal, vertical-rl and vertical-lr multicol containers
-//! (css_break/rounded-clipped-border).
+//! (css_break/rounded-clipped-border), the vertical-rl one also inside an
+//! `overflow-y: scroll` box at a fractional device position, whose contents
+//! are rastered in their own backing.
 //! The fixture holds Chromium's frames at device scales 1, 1.25, 1.5
 //! and 2, captured through the census oracle (headless Chromium at real zoom
 //! above scale 1, RFC 0010); regenerate them with
@@ -86,6 +88,12 @@ fn radius_axes(name: &str) -> Option<[StyleProperty; 2]> {
 //   such pixels on the second fragment's inner curve. The same pixels
 //   appear in css_break/rounded-clipped-border at 1x. Not yet attributed;
 //   owner: fidelity (rounded-clip residue, item D).
+// - `fragment-corners-scroll` at 1.25x and 1.5x: Div rasters the scroll
+//   contents into a backing at a fractional phase and resamples it, so
+//   edges Chromium keeps sharp come out as 25% and 50% blends, e.g.
+//   (63, 63, 191) where Chromium has (255, 255, 0). Main has the same gap
+//   (1565 and 1806 pixels). Not yet attributed; owner: fidelity
+//   (fractional scroll backing).
 const GAPS: &[(&str, &str, usize)] = &[
     ("rrect", "1.25", 23),
     ("padding-clip", "1.25", 457),
@@ -103,6 +111,10 @@ const GAPS: &[(&str, &str, usize)] = &[
     ("fragment-corners-vlr", "1.25", 2),
     ("fragment-corners-vlr", "1.5", 3),
     ("fragment-corners-vlr", "2", 4),
+    ("fragment-corners-scroll", "1", 2),
+    ("fragment-corners-scroll", "1.25", 1535),
+    ("fragment-corners-scroll", "1.5", 1764),
+    ("fragment-corners-scroll", "2", 4),
 ];
 
 // (depth, tag, declarations) of each box, page by page in spec order.

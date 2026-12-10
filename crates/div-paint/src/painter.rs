@@ -21729,6 +21729,26 @@ fn paint_sole_curved_border(
 /// Paint borders around the border-box.
 ///
 /// Extracted from Blink's `BoxBorderPainter` (box_border_painter.cc).
+/// One device pixel in the local units of `canvas`. A recording canvas is in
+/// CSS px and the device scale applies when the picture is rastered; a
+/// composited scroll backing's canvas is already scaled to device pixels
+/// (`BackgroundRecordingScope::for_raster`). A recording that starts at
+/// identity inside a scaled ancestor does not see the ancestor's scale.
+fn one_device_pixel(canvas: &Canvas, style: &ComputedStyle) -> f32 {
+    let matrix = canvas.local_to_device_as_3x3();
+    let pending_device_scale = if CONTENT_BACKGROUND_DEVICE_SPACE.with(|space| space.get()) {
+        1.0
+    } else {
+        style.device_scale_factor as f32
+    };
+    let scale = matrix.scale_x().hypot(matrix.skew_y()) * pending_device_scale;
+    if scale.is_finite() && scale > 0.0 {
+        1.0 / scale
+    } else {
+        1.0
+    }
+}
+
 fn paint_borders(
     canvas: &Canvas,
     fragment: &Fragment,
@@ -22084,17 +22104,7 @@ fn paint_borders(
                 // The diagonal seam below is owned by one device pixel, so its
                 // bias and stroke are one device pixel in local units. At 2x a
                 // one-CSS-pixel bias left a device pixel of the seam unpainted.
-                // The canvas records in CSS px; the device scale applies later.
-                let one_device_px = {
-                    let matrix = canvas.local_to_device_as_3x3();
-                    let scale =
-                        matrix.scale_x().hypot(matrix.skew_y()) * style.device_scale_factor as f32;
-                    if scale.is_finite() && scale > 0.0 {
-                        1.0 / scale
-                    } else {
-                        1.0
-                    }
-                };
+                let one_device_px = one_device_pixel(canvas, style);
                 let inner_half = |index: usize| match index {
                     0 => Point::new(
                         inner_rect.left + inner_radii[0].x * 0.5,
@@ -26273,6 +26283,32 @@ mod tests {
         BoxShadow, ConicGradient, CssLinearGradient, Direction, GradientStop, ImageResourceId,
         RadialGradient, WritingMode,
     };
+
+    #[test]
+    fn border_seam_is_one_device_pixel_in_recordings_and_scroll_backings() {
+        let style = ComputedStyle::default().derive(|adjusted| adjusted.device_scale_factor = 2.0);
+        // A recording canvas is in CSS px; the device scale is still to come.
+        let mut recorder = PictureRecorder::new();
+        let canvas = recorder.begin_recording(Rect::from_wh(40.0, 40.0), false);
+        assert_eq!(one_device_pixel(canvas, &style), 0.5);
+        canvas.scale((0.5, 0.5));
+        assert_eq!(one_device_pixel(canvas, &style), 1.0);
+        // A composited scroll backing is already scaled to device pixels.
+        let mut surface = surfaces::raster_n32_premul((40, 40)).expect("surface");
+        surface.canvas().scale((2.0, 2.0));
+        let backing = BackgroundRecordingScope::for_raster();
+        assert_eq!(one_device_pixel(surface.canvas(), &style), 0.5);
+        {
+            // A layer recorded inside the backing is in CSS px again.
+            let _nested = BackgroundRecordingScope::new();
+            let mut nested = PictureRecorder::new();
+            let nested_canvas = nested.begin_recording(Rect::from_wh(40.0, 40.0), false);
+            assert_eq!(one_device_pixel(nested_canvas, &style), 0.5);
+        }
+        assert_eq!(one_device_pixel(surface.canvas(), &style), 0.5);
+        drop(backing);
+        assert_eq!(one_device_pixel(surface.canvas(), &style), 0.25);
+    }
 
     fn surface_bytes(surface: &mut skia_safe::Surface) -> Vec<u8> {
         surface
