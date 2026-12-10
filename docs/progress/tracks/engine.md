@@ -131,6 +131,19 @@ From the framework track's review of #149:
   flag without bumping a dirty generation, so a state change from outside
   input handling may not request a frame on its own.
 
+## Next after calc() PR 2: flex automatic minimum size with aspect-ratio (9 December 2026)
+
+The next engine PR after calc() PR 2 fixes how a flex item with an
+aspect ratio takes its automatic minimum size. With a small specified
+width, minimum or maximum, Chromium keeps the item's content-based size
+where Div follows the ratio, in a row and in a column. It's one
+behaviour in div-layout's flex code, behind the two `aspect-flex` and
+`aspect-flex-column` gap families in
+`crates/divui/tests/calc_sizing_oracle.rs` (48 named rows after PR 2,
+including its 8 `ch`, `ex` and `lh` rows that only Windows compares).
+None of those gaps is meant to stay. The fix is measured by that test
+on Windows and Linux and by a D4 census and coverage pair.
+
 ## Log
 
 - 9 November 2026, PR #89: RFC 0001 typed style rules merged. Docs only;

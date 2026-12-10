@@ -349,7 +349,9 @@ const GAPS: &[(&str, &str, &str, &str)] = &[
     ),
     // A small width, minimum or maximum on a flex item with an aspect ratio
     // in a row: Chromium keeps the content's 17 by 13 where Div follows the
-    // ratio. Plain `3.3px` or `0px` differs the same way (div-layout, flex).
+    // ratio. Plain `3.3px` or `0px` differs the same way (div-layout, flex:
+    // flex automatic minimum size with aspect-ratio, engine follow-up PR).
+    // The `ch`, `ex` and `lh` rows are compared only on Windows.
     (
         "aspect-flex",
         "width",
@@ -379,6 +381,18 @@ const GAPS: &[(&str, &str, &str, &str)] = &[
         "width",
         "calc(1em + 2px)",
         "height 9 (Chromium 13); parent height 9 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "width",
+        "calc(1ch + 1ex)",
+        "height 8.59375 (Chromium 13); parent height 8.59375 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "width",
+        "calc(1lh + 1px)",
+        "height 9.5 (Chromium 13); parent height 9.5 (Chromium 13)",
     ),
     (
         "aspect-flex",
@@ -414,6 +428,18 @@ const GAPS: &[(&str, &str, &str, &str)] = &[
         "aspect-flex",
         "min-width",
         "calc(1em + 2px)",
+        "height 10 (Chromium 13); parent height 10 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "min-width",
+        "calc(1ch + 1ex)",
+        "height 10 (Chromium 13); parent height 10 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "min-width",
+        "calc(1lh + 1px)",
         "height 10 (Chromium 13); parent height 10 (Chromium 13)",
     ),
     (
@@ -482,6 +508,18 @@ const GAPS: &[(&str, &str, &str, &str)] = &[
         "calc(1em + 2px)",
         "height 9 (Chromium 13); parent height 9 (Chromium 13)",
     ),
+    (
+        "aspect-flex",
+        "max-width",
+        "calc(1ch + 1ex)",
+        "height 8.59375 (Chromium 13); parent height 8.59375 (Chromium 13)",
+    ),
+    (
+        "aspect-flex",
+        "max-width",
+        "calc(1lh + 1px)",
+        "height 9.5 (Chromium 13); parent height 9.5 (Chromium 13)",
+    ),
     ("aspect-flex", "max-height", "0px", "width 0 (Chromium 17)"),
     (
         "aspect-flex",
@@ -522,7 +560,9 @@ const GAPS: &[(&str, &str, &str, &str)] = &[
     // A small `max-width` on a flex item with an aspect ratio in a column:
     // Chromium's column takes the height from the ratio, Div's keeps the
     // content's 13px. Plain `3.3px` or `0px` differs the same way
-    // (div-layout, flex).
+    // (div-layout, flex: flex automatic minimum size with aspect-ratio,
+    // engine follow-up PR). The `ch`, `ex` and `lh` rows are compared only
+    // on Windows.
     (
         "aspect-flex-column",
         "max-width",
@@ -558,6 +598,18 @@ const GAPS: &[(&str, &str, &str, &str)] = &[
         "max-width",
         "calc(1em + 2px)",
         "parent height 13 (Chromium 9)",
+    ),
+    (
+        "aspect-flex-column",
+        "max-width",
+        "calc(1ch + 1ex)",
+        "parent height 13 (Chromium 8.59375)",
+    ),
+    (
+        "aspect-flex-column",
+        "max-width",
+        "calc(1lh + 1px)",
+        "parent height 13 (Chromium 9.5)",
     ),
     (
         "aspect-flex-column",
