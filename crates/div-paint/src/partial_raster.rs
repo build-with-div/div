@@ -127,19 +127,21 @@ impl RetainedRaster {
         };
         let tiles = drawn.len();
         let closed = self.compose(recording)?;
-        let changed = match (&self.composed, closed) {
-            (Some(_), _) => None,
-            (None, true) => {
-                let (width, height, _) = raster_size(recording)?;
-                let mut changed = drawn;
-                changed.push(IRect::from_xywh(0, height - 1, width, 1));
-                Some(changed)
-            }
-            (None, false) => Some(drawn),
-        };
+        let mut changed = drawn;
+        // The viewport controls are drawn over a copy of the tiles each
+        // frame. Outside the tiles rastered again they differ from the last
+        // frame's only where they changed, which the damage covers as it
+        // covers every other changed pixel (RFC 0006 A1).
+        if self.composed.is_some() {
+            changed.extend(damage.iter().copied());
+        }
+        if closed {
+            let (width, height, _) = raster_size(recording)?;
+            changed.push(IRect::from_xywh(0, height - 1, width, 1));
+        }
         Ok(RasterUpdate {
             tiles: Some(tiles),
-            changed,
+            changed: Some(changed),
         })
     }
 
@@ -150,7 +152,7 @@ impl RetainedRaster {
 
     /// Draws the viewport controls and the scanline closure, over a copy of
     /// the tiles when the recording has controls. Returns whether the last
-    /// scanline was rewritten in the tile surface itself.
+    /// scanline was rewritten.
     fn compose(&mut self, recording: &RecordedPicture) -> Result<bool, String> {
         if recording.viewport_overlay.is_none() {
             self.composed = None;
@@ -166,9 +168,9 @@ impl RetainedRaster {
             .ok_or_else(|| "tile surface has no pixels".to_string())?;
         // Both surfaces have the same image info, so this copies the bytes.
         composed.write_pixels_from_pixmap(&pixels, (0, 0));
-        compose_viewport_overlay(recording, &mut composed);
+        let closed = compose_viewport_overlay(recording, &mut composed);
         self.composed = Some(composed);
-        Ok(false)
+        Ok(closed)
     }
 }
 

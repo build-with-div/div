@@ -50,6 +50,7 @@ mod native {
                 viewport,
                 stride: width as usize * 4,
                 pixels: vec![0xff; (width * height * 4) as usize],
+                damage: None,
             })
         }
 

@@ -1,3 +1,4 @@
+use crate::damage::{clip, copy_frame_rects, DamageHistory, DamageRect};
 use crate::{
     BackendPreference, BackendStatus, Clipboard, ClipboardBackend, CursorIcon, KeyPhase, LoopWaker,
     Modifiers, PlatformApplication, PlatformError, PlatformEvent, PointerButton, PointerPhase,
@@ -10,9 +11,9 @@ use glutin::display::{GetGlDisplay, GlDisplay};
 use glutin::prelude::{GlSurface, NotCurrentGlContext, PossiblyCurrentGlContext};
 use glutin::surface::{Surface as GlutinSurface, SwapInterval, WindowSurface};
 use glutin_winit::{DisplayBuilder, GlWindow};
-use raw_window_handle::HasWindowHandle;
 #[cfg(target_os = "linux")]
 use raw_window_handle::{HasDisplayHandle, RawDisplayHandle};
+use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use softbuffer::{Context as SoftContext, Surface as SoftSurface};
 use std::ffi::CString;
 use std::num::NonZeroU32;
@@ -23,7 +24,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use std::time::Instant;
 use winit::application::ApplicationHandler;
-use winit::dpi::{LogicalPosition, LogicalSize};
+use winit::dpi::{LogicalPosition, LogicalSize, PhysicalSize};
 use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, TouchPhase, WindowEvent};
 use winit::event_loop::{
     ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy, OwnedDisplayHandle,
@@ -76,6 +77,9 @@ enum Presenter {
     Software {
         _context: SoftContext<OwnedDisplayHandle>,
         surface: SoftSurface<OwnedDisplayHandle, Arc<Window>>,
+        history: DamageHistory,
+        /// The window system keeps the window's pixels outside the damage.
+        present_damage: bool,
     },
     OpenGl(OpenGlPresenter),
 }
@@ -260,6 +264,18 @@ impl OpenGlPresenter {
         if physical.width == 0 || physical.height == 0 {
             return Ok(());
         }
+        self.draw(frame, physical)?;
+        self.surface
+            .swap_buffers(&self.context)
+            .map_err(|error| PlatformError::Presentation(error.to_string()))
+    }
+
+    /// Draws `frame` into the back buffer of this `physical`-sized surface.
+    fn draw(
+        &mut self,
+        frame: &SoftwareFrame,
+        physical: PhysicalSize<u32>,
+    ) -> Result<(), PlatformError> {
         // Each window has its own context; make this one current before
         // touching GL state.
         self.context
@@ -322,9 +338,7 @@ impl OpenGlPresenter {
             gl::BindVertexArray(0);
             gl::PixelStorei(gl::UNPACK_ROW_LENGTH, 0);
         }
-        self.surface
-            .swap_buffers(&self.context)
-            .map_err(|error| PlatformError::Presentation(error.to_string()))
+        Ok(())
     }
 }
 
@@ -505,11 +519,21 @@ fn software_presenter(
 ) -> Result<Presenter, PlatformError> {
     let context = SoftContext::new(display.clone())
         .map_err(|error| PlatformError::Initialization(error.to_string()))?;
+    // Win32 (composited by DWM) and Wayland keep a window's pixels outside
+    // the damage. An X11 window without a compositing manager loses the
+    // pixels of a region another window uncovers, and its redraw cannot be
+    // told from Div's own, so X11 presents the whole buffer each time.
+    let present_damage = matches!(
+        window.window_handle().map(|handle| handle.as_raw()),
+        Ok(RawWindowHandle::Win32(_) | RawWindowHandle::Wayland(_))
+    );
     let surface = SoftSurface::new(&context, window)
         .map_err(|error| PlatformError::Presentation(error.to_string()))?;
     Ok(Presenter::Software {
         _context: context,
         surface,
+        history: DamageHistory::default(),
+        present_damage,
     })
 }
 
@@ -883,25 +907,29 @@ impl WindowState {
                 .render(elapsed_ms)
                 .map_err(PlatformError::Application)
                 .and_then(|frame| presenter.present(&frame)),
-            Some(Presenter::Software { surface, .. }) => self
-                .application
-                .render(elapsed_ms)
-                .map_err(PlatformError::Application)
-                .and_then(|frame| {
-                    surface
-                        .resize(
-                            NonZeroU32::new(physical.width).expect("nonzero width checked"),
-                            NonZeroU32::new(physical.height).expect("nonzero height checked"),
-                        )
-                        .map_err(|error| PlatformError::Presentation(error.to_string()))?;
-                    let mut buffer = surface
-                        .buffer_mut()
-                        .map_err(|error| PlatformError::Presentation(error.to_string()))?;
-                    copy_frame(&frame, physical.width, physical.height, &mut buffer)?;
-                    buffer
-                        .present()
-                        .map_err(|error| PlatformError::Presentation(error.to_string()))
-                }),
+            Some(Presenter::Software {
+                surface,
+                history,
+                present_damage,
+                ..
+            }) => {
+                history.start();
+                self.application
+                    .render(elapsed_ms)
+                    .map_err(PlatformError::Application)
+                    .and_then(|frame| {
+                        surface
+                            .resize(
+                                NonZeroU32::new(physical.width).expect("nonzero width checked"),
+                                NonZeroU32::new(physical.height).expect("nonzero height checked"),
+                            )
+                            .map_err(|error| PlatformError::Presentation(error.to_string()))?;
+                        let buffer = surface
+                            .buffer_mut()
+                            .map_err(|error| PlatformError::Presentation(error.to_string()))?;
+                        present_software(buffer, physical, frame, history, *present_damage)
+                    })
+            }
             None => Err(PlatformError::Presentation(
                 "presentation backend is unavailable".into(),
             )),
@@ -1782,35 +1810,43 @@ fn key_code(key: &Key) -> i32 {
     }
 }
 
-fn copy_frame(
-    frame: &SoftwareFrame,
-    destination_width: u32,
-    destination_height: u32,
-    destination: &mut [u32],
+/// Copies `frame` into `buffer`, the software presenter's buffer for a
+/// `physical`-sized window, and presents it, whole or only its damage.
+fn present_software(
+    mut buffer: softbuffer::Buffer<'_, OwnedDisplayHandle, Arc<Window>>,
+    physical: PhysicalSize<u32>,
+    frame: SoftwareFrame,
+    history: &mut DamageHistory,
+    present_damage: bool,
 ) -> Result<(), PlatformError> {
-    if frame.width != destination_width
-        || frame.height != destination_height
-        || frame.width == 0
-        || frame.height == 0
-        || frame.stride < frame.width as usize * 4
-        || frame.pixels.len() < frame.stride * frame.height as usize
-        || destination.len() < destination_width as usize * destination_height as usize
-    {
-        return Err(PlatformError::Presentation(
-            "application returned an invalid software frame".into(),
-        ));
-    }
-    for y in 0..destination_height {
-        for x in 0..destination_width {
-            let source = y as usize * frame.stride + x as usize * 4;
-            let red = u32::from(frame.pixels[source]);
-            let green = u32::from(frame.pixels[source + 1]);
-            let blue = u32::from(frame.pixels[source + 2]);
-            destination[y as usize * destination_width as usize + x as usize] =
-                blue | (green << 8) | (red << 16);
+    // The buffer gets the whole frame, so its age does
+    // not matter. The window system is told only the
+    // damage when the frame on screen is the one this
+    // presenter presented last (RFC 0006 A3).
+    copy_frame_rects(&frame, physical.width, physical.height, &mut buffer, None)?;
+    let partial = present_damage && history.region(&frame, 1).is_some();
+    let presented = match frame.damage.as_deref() {
+        Some(damage) if partial => {
+            buffer.present_with_damage(&softbuffer_rects(damage, frame.width, frame.height))
         }
-    }
+        _ => buffer.present(),
+    };
+    presented.map_err(|error| PlatformError::Presentation(error.to_string()))?;
+    history.presented(&frame);
     Ok(())
+}
+
+/// `damage` as softbuffer rects, limited to the frame.
+fn softbuffer_rects(damage: &[DamageRect], width: u32, height: u32) -> Vec<softbuffer::Rect> {
+    clip(damage, width, height)
+        .into_iter()
+        .map(|rect| softbuffer::Rect {
+            x: rect.x,
+            y: rect.y,
+            width: NonZeroU32::new(rect.width).expect("clipped rects are not empty"),
+            height: NonZeroU32::new(rect.height).expect("clipped rects are not empty"),
+        })
+        .collect()
 }
 
 fn empty_tree_update() -> accesskit::TreeUpdate {
@@ -1821,6 +1857,10 @@ fn empty_tree_update() -> accesskit::TreeUpdate {
         focus: accesskit::NodeId(0),
     }
 }
+
+#[cfg(test)]
+#[path = "present_tests.rs"]
+mod present_tests;
 
 #[cfg(test)]
 mod tests {
@@ -1899,11 +1939,12 @@ mod tests {
             viewport,
             stride: 8,
             pixels: vec![255, 0, 0, 255, 0, 0, 255, 255],
+            damage: None,
         };
         let mut output = [0; 2];
-        copy_frame(&frame, 2, 1, &mut output).unwrap();
+        copy_frame_rects(&frame, 2, 1, &mut output, None).unwrap();
         assert_eq!(output, [0xff0000, 0x0000ff]);
-        assert!(copy_frame(&frame, 4, 2, &mut [0; 8]).is_err());
+        assert!(copy_frame_rects(&frame, 4, 2, &mut [0; 8], None).is_err());
     }
 
     #[test]
@@ -1915,6 +1956,7 @@ mod tests {
             viewport,
             stride: 8,
             pixels: vec![0; 15],
+            damage: None,
         };
         assert!(matches!(
             validate_frame(&short),
@@ -1927,6 +1969,7 @@ mod tests {
             viewport,
             stride: 12,
             pixels: vec![0; 24],
+            damage: None,
         };
         validate_frame(&padded).unwrap();
     }

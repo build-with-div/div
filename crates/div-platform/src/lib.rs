@@ -29,6 +29,8 @@ mod text_raster;
 pub use text_raster::system_raster_configuration;
 mod preferences;
 pub use preferences::SystemPreferences;
+mod damage;
+pub use damage::DamageRect;
 
 use div_geometry::ViewportMetrics;
 use std::path::PathBuf;
@@ -426,6 +428,11 @@ pub struct SoftwareFrame {
     pub viewport: ViewportMetrics,
     pub stride: usize,
     pub pixels: Vec<u8>,
+    /// The rects whose pixels can differ from the frame the application
+    /// returned before this one, or `None` when any pixel can. A presenter
+    /// that still shows that frame may present only these rects (RFC 0006
+    /// A3).
+    pub damage: Option<Vec<DamageRect>>,
 }
 
 /// Application-side contract used by the owned native event loop.

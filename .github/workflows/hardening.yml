@@ -157,6 +157,33 @@ jobs:
           env -u DISPLAY WAYLAND_DISPLAY=wayland-div \
             python3 tools/ffi/verify_native_window.py --protocol wayland \
               --backend software --report "$RUNNER_TEMP/native-wayland-software.json"
+      # RFC 0006 A3 T2: the real present code on real surfaces, with the
+      # GL vendor, renderer and version in the log (Mesa here, not a GPU).
+      - name: Present frames on X11 with software and Mesa OpenGL (RFC 0006 A3 T2)
+        timeout-minutes: 20
+        run: |
+          cargo test --locked --no-run --package div-platform --features linux --lib
+          xvfb-run --auto-servernum env DIV_T2_EXPECT=software,opengl,auto-runtime \
+            timeout 120 cargo test --locked --package div-platform --features linux --lib \
+            present_tests -- --ignored --nocapture
+      - name: Present frames on headless Wayland (RFC 0006 A3 T2)
+        timeout-minutes: 20
+        run: |
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/div-wayland-t2"
+          mkdir -p "$XDG_RUNTIME_DIR"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          weston --backend=headless-backend.so --socket=wayland-div-t2 --idle-time=0 >"$RUNNER_TEMP/weston-t2.log" 2>&1 &
+          weston_pid=$!
+          trap 'kill "$weston_pid" || true' EXIT
+          for attempt in $(seq 1 50); do
+            test -S "$XDG_RUNTIME_DIR/wayland-div-t2" && break
+            sleep 0.1
+          done
+          cargo test --locked --no-run --package div-platform --features linux --lib
+          # Which Auto case runs depends on whether EGL works on headless Weston.
+          env -u DISPLAY WAYLAND_DISPLAY=wayland-div-t2 DIV_T2_EXPECT=software,auto \
+            timeout 120 cargo test --locked --package div-platform --features linux --lib \
+            present_tests -- --ignored --nocapture
       - name: Preserve native C/C++ smoke reports
         if: always()
         uses: actions/upload-artifact@v7

@@ -142,34 +142,73 @@ fn assert_same(partial: &Frame, full: &Frame, step: &str) {
     assert_eq!(partial.scene_generation, full.scene_generation, "{step}");
 }
 
+/// What a presenter shows after it copies the frame `retained` last
+/// returned into a buffer holding the frame before it (RFC 0006 A3): only
+/// the rects of `last_render_damage`, or the whole frame without them.
+/// Returns whether the copy was partial.
+fn present(buffer: &mut Frame, retained: &SoftwareCompositor, frame: &Frame) -> bool {
+    let Some(damage) = retained.last_render_damage() else {
+        *buffer = frame.clone();
+        return false;
+    };
+    assert_eq!(
+        (buffer.width, buffer.height, buffer.stride),
+        (frame.width, frame.height, frame.stride)
+    );
+    for rect in damage {
+        assert!(rect.x + rect.width <= frame.width && rect.y + rect.height <= frame.height);
+        for y in rect.y as usize..(rect.y + rect.height) as usize {
+            let start = y * frame.stride + rect.x as usize * 4;
+            let end = start + rect.width as usize * 4;
+            buffer.pixels[start..end].copy_from_slice(&frame.pixels[start..end]);
+        }
+    }
+    buffer.scene_generation = frame.scene_generation;
+    true
+}
+
 /// Runs every change on one page, rendering each scene through a retained
-/// compositor and a fresh one. Returns the retained compositor and the tiles
-/// each change rastered again.
-fn run(width: f64, height: f64, scale: f64, root_scrolls: bool) -> (SoftwareCompositor, Vec<u64>) {
+/// compositor and a fresh one, and presenting each retained frame with its
+/// damage. Returns the retained compositor, the tiles each change rastered
+/// again and how many frames were presented partially.
+fn run(
+    width: f64,
+    height: f64,
+    scale: f64,
+    root_scrolls: bool,
+) -> (SoftwareCompositor, Vec<u64>, usize) {
     let mut page = page(width, height, scale, root_scrolls);
     let mut retained = SoftwareCompositor::default();
     let first = page.engine.scene().unwrap();
-    assert_same(
-        &retained.render(&first).unwrap(),
-        &full(&first),
-        "first frame",
-    );
+    let mut shown = retained.render(&first).unwrap();
+    assert_same(&shown, &full(&first), "first frame");
+    assert_eq!(retained.last_render_damage(), None, "first frame");
     let mut tiles = Vec::new();
+    let mut partial = 0;
     for (name, change) in CHANGES {
         change(&mut page);
         let scene = page.engine.scene().unwrap();
         let step = format!("{width}x{height}@{scale} {name}");
         let before = retained.partial_raster_stats().tiles;
-        assert_same(&retained.render(&scene).unwrap(), &full(&scene), &step);
+        let frame = retained.render(&scene).unwrap();
+        let expected = full(&scene);
+        assert_same(&frame, &expected, &step);
+        partial += usize::from(present(&mut shown, &retained, &frame));
+        assert_same(&shown, &expected, &format!("{step}, presented"));
         tiles.push(retained.partial_raster_stats().tiles - before);
     }
-    (retained, tiles)
+    // The same scene again reuses the frame, and nothing is copied.
+    let scene = page.engine.scene().unwrap();
+    retained.render(&scene).unwrap();
+    assert_eq!(retained.last_render_damage(), Some(&[][..]));
+    (retained, tiles, partial)
 }
 
 #[test]
 fn partial_frames_equal_full_rasters_at_1x() {
-    let (retained, tiles) = run(1280.0, 800.0, 1.0, false);
+    let (retained, tiles, partial) = run(1280.0, 800.0, 1.0, false);
     assert_eq!(retained.partial_raster_stats().frames, CHANGES.len() as u64);
+    assert_eq!(partial, CHANGES.len());
     // 1280x800 is 6 by 4 tiles. A background change inside the first tile
     // column rasters one tile, or two where its damage meets a tile edge.
     assert!(tiles[0] <= 2, "{tiles:?}");
@@ -177,13 +216,17 @@ fn partial_frames_equal_full_rasters_at_1x() {
 
 #[test]
 fn partial_frames_equal_full_rasters_at_2x() {
-    let (retained, _) = run(640.0, 400.0, 2.0, false);
+    let (retained, _, partial) = run(640.0, 400.0, 2.0, false);
     assert_eq!(retained.partial_raster_stats().frames, CHANGES.len() as u64);
+    assert_eq!(partial, CHANGES.len());
 }
 
 #[test]
 fn partial_frames_equal_full_rasters_under_viewport_controls() {
-    run(1024.0, 700.0, 1.0, true);
+    // The controls are composed over a copy of the tiles each frame; only
+    // the rastered tiles and the damage are read back and presented.
+    let (_, _, partial) = run(1024.0, 700.0, 1.0, true);
+    assert_eq!(partial, CHANGES.len());
 }
 
 #[test]
@@ -219,6 +262,7 @@ fn an_untiled_page_rasters_in_full() {
     let scene = engine.scene().unwrap();
     assert_same(&retained.render(&scene).unwrap(), &full(&scene), "untiled");
     assert_eq!(retained.partial_raster_stats().frames, 0);
+    assert_eq!(retained.last_render_damage(), None, "untiled");
 }
 
 /// A presenter can skip scenes the engine built; the next frame must still
@@ -228,14 +272,18 @@ fn skipped_scenes_still_give_full_raster_pixels() {
     let mut page = page(1280.0, 800.0, 1.0, true);
     let mut retained = SoftwareCompositor::default();
     let first = page.engine.scene().unwrap();
-    retained.render(&first).unwrap();
+    let mut shown = retained.render(&first).unwrap();
     for (index, (name, change)) in CHANGES.iter().enumerate() {
         change(&mut page);
         let scene = page.engine.scene().unwrap();
         if index % 2 == 0 {
             continue;
         }
-        assert_same(&retained.render(&scene).unwrap(), &full(&scene), name);
+        let frame = retained.render(&scene).unwrap();
+        let expected = full(&scene);
+        assert_same(&frame, &expected, name);
+        present(&mut shown, &retained, &frame);
+        assert_same(&shown, &expected, &format!("{name}, presented"));
     }
 }
 
@@ -257,4 +305,6 @@ fn an_undamaged_scene_rasters_no_tile() {
         "no damage",
     );
     assert_eq!(retained.partial_raster_stats().tiles, 0);
+    // Nothing needs presenting.
+    assert_eq!(retained.last_render_damage(), Some(&[][..]));
 }

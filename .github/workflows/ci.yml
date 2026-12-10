@@ -334,6 +334,17 @@ jobs:
           pwsh -NoProfile -File tools/platform/verify_windows_uia.ps1 \
             -Executable "$CARGO_TARGET_DIR/debug/accessibility.exe" -TimeoutSeconds 120
 
+      # RFC 0006 A3 T2: the real present code on real Win32 surfaces. Hosted
+      # runners have no OpenGL, so OpenGL and the fallback after an OpenGL
+      # present error are covered on X11 with Mesa (hardening.yml), not here.
+      - name: Present frames on real Win32 surfaces (RFC 0006 A3 T2)
+        timeout-minutes: 20
+        run: |
+          $SKIA_CARGO test --locked --no-run --package div-platform --lib --features div-platform/windows
+          DIV_T2_EXPECT=software,auto-creation timeout 120 $SKIA_CARGO test --locked \
+            --package div-platform --lib --features div-platform/windows \
+            present_tests -- --ignored --nocapture
+
       - name: Build and smoke the Windows SDK archive
         run: |
           python tools/release/build_v02_windows.py \

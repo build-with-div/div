@@ -14,6 +14,11 @@
 //! Each frame is also rendered by one compositor kept for the fixture, which
 //! rasters only the tiles the damage meets (RFC 0006 A2). That frame must
 //! equal the full raster byte for byte.
+//!
+//! Each such frame is then presented as a window does (RFC 0006 A3): only
+//! the rects the compositor reports as changed are copied onto the frame
+//! presented before it. The presented buffer must also equal the full
+//! raster byte for byte.
 
 use div_compositor::{Frame, PhysicalSceneRect, SceneSnapshot, SoftwareCompositor};
 use div_dom::ElementTag;
@@ -235,6 +240,33 @@ fn same_frame(partial: &Frame, full: &Frame) -> bool {
         && partial.pixels == full.pixels
 }
 
+/// Presents `frame`, which `retained` just returned, onto `shown`, the
+/// frame presented before it: only the rects of `last_render_damage`, or
+/// the whole frame when there are none. Returns the area copied, or `None`
+/// for a whole frame.
+fn present(shown: &mut Option<Frame>, retained: &SoftwareCompositor, frame: &Frame) -> Option<u64> {
+    let damage = retained.last_render_damage();
+    let Some((buffer, damage)) = shown.as_mut().zip(damage).filter(|(buffer, _)| {
+        (buffer.width, buffer.height, buffer.stride) == (frame.width, frame.height, frame.stride)
+    }) else {
+        *shown = Some(frame.clone());
+        return None;
+    };
+    let mut area = 0;
+    for rect in damage {
+        let right = (rect.x + rect.width).min(frame.width) as usize;
+        let bottom = (rect.y + rect.height).min(frame.height);
+        for y in rect.y..bottom {
+            let row = y as usize * frame.stride;
+            let span = row + rect.x as usize * 4..row + right * 4;
+            buffer.pixels[span.clone()].copy_from_slice(&frame.pixels[span]);
+        }
+        area += u64::from(rect.width) * u64::from(rect.height);
+    }
+    buffer.scene_generation = frame.scene_generation;
+    Some(area)
+}
+
 /// Runs the gate over `fixtures` and returns whether every step passed.
 /// Each step is announced on stderr first, so an abort names its step.
 pub fn run(
@@ -244,6 +276,7 @@ pub fn run(
 ) -> bool {
     let (mut steps, mut failures, mut fallbacks, mut errors) = (0usize, 0usize, 0usize, 0usize);
     let mut partial_failures = 0usize;
+    let (mut present_failures, mut partial_presents, mut presented_area) = (0usize, 0usize, 0u64);
     let (mut damaged, mut total_area) = (0u64, 0u64);
     let mut totals: Vec<Totals> = MUTATIONS.iter().map(|_| Totals::default()).collect();
     for (id, builder) in fixtures {
@@ -264,8 +297,11 @@ pub fn run(
             continue;
         };
         let mut retained = SoftwareCompositor::default();
+        let mut shown = None;
         match retained.render(&previous_scene) {
-            Ok(partial) if same_frame(&partial, &previous) => {}
+            Ok(partial) if same_frame(&partial, &previous) => {
+                present(&mut shown, &retained, &partial);
+            }
             _ => {
                 partial_failures += 1;
                 println!("PARTIAL {id} first frame: retained frame differs from the full raster");
@@ -286,9 +322,21 @@ pub fn run(
             let damage = scene.physical_damage_since(&previous_scene);
             let step = compare(&previous, &next, &damage);
             match retained.render(&scene) {
-                Ok(partial) if same_frame(&partial, &next) => {}
+                Ok(partial) if same_frame(&partial, &next) => {
+                    if let Some(area) = present(&mut shown, &retained, &partial) {
+                        partial_presents += 1;
+                        presented_area += area;
+                    }
+                    if !shown.as_ref().is_some_and(|shown| same_frame(shown, &next)) {
+                        present_failures += 1;
+                        println!(
+                            "PRESENT {id} {name}: presented buffer differs from the full raster"
+                        );
+                    }
+                }
                 _ => {
                     partial_failures += 1;
+                    shown = None;
                     println!("PARTIAL {id} {name}: retained frame differs from the full raster");
                 }
             }
@@ -319,11 +367,21 @@ pub fn run(
     println!(
         "damage-coverage: {steps} steps, {failures} with uncovered pixels, \
          {partial_failures} with a partial frame unequal to the full raster, \
+         {present_failures} with a presented buffer unequal to the full raster, \
          {fallbacks} full-viewport, {errors} fixture errors; damaged area {:.1}% of the viewport",
         if total_area == 0 {
             0.0
         } else {
             damaged as f64 * 100.0 / total_area as f64
+        }
+    );
+    println!(
+        "  presented: {partial_presents} of {steps} steps by their damage only, \
+         copying {:.1}% of the viewport",
+        if total_area == 0 {
+            0.0
+        } else {
+            presented_area as f64 * 100.0 / total_area as f64
         }
     );
     for ((name, _), total) in MUTATIONS.iter().zip(&totals) {
@@ -343,5 +401,5 @@ pub fn run(
             percent(total.changed)
         );
     }
-    failures == 0 && partial_failures == 0
+    failures == 0 && partial_failures == 0 && present_failures == 0
 }

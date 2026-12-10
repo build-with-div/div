@@ -560,11 +560,23 @@ impl div_platform::PlatformApplication for App {
             .document
             .with_engine_mut(|engine| engine.scene())
             .map_err(|error| error.to_string())?;
-        let frame = self
-            .software_compositor
-            .borrow_mut()
+        let mut compositor = self.software_compositor.borrow_mut();
+        let frame = compositor
             .render(&scene)
             .map_err(|error| error.to_string())?;
+        // What changed since the frame the last call returned (RFC 0006 A3).
+        let damage = compositor.last_render_damage().map(|rects| {
+            rects
+                .iter()
+                .map(|rect| div_platform::DamageRect {
+                    x: rect.x,
+                    y: rect.y,
+                    width: rect.width,
+                    height: rect.height,
+                })
+                .collect()
+        });
+        drop(compositor);
         self.rendered_generations.set(Some(
             self.document
                 .with_engine(visual_generations)
@@ -576,6 +588,7 @@ impl div_platform::PlatformApplication for App {
             viewport: frame.viewport,
             stride: frame.stride,
             pixels: frame.pixels,
+            damage,
         })
     }
 
