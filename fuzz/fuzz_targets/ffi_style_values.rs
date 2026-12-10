@@ -1,7 +1,7 @@
 #![no_main]
 
-use libfuzzer_sys::fuzz_target;
 use div_ffi::*;
+use libfuzzer_sys::fuzz_target;
 use std::mem::size_of;
 use std::ptr;
 

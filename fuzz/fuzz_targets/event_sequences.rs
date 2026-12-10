@@ -1,9 +1,9 @@
 #![no_main]
 
-use libfuzzer_sys::fuzz_target;
 use div_dom::ElementTag;
 use div_engine::{Engine, PointerEventKind, ViewportMetrics};
 use div_style::{Display, LengthValue, StyleProperty};
+use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
     let mut engine =
