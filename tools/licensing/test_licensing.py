@@ -230,6 +230,11 @@ class FetchTests(unittest.TestCase):
         line, _ = self.run_one(path, {path: "<!doctype html>\n<p>x</p>\n"}, revision=wpt)
         self.assertIn("saved BSD-3-Clause (tree)", line)
         self.assertTrue((self.out / "wpt-09d377d9" / path).is_file())
+        # Chromium's baselines inside the WPT tree are not WPT files.
+        baseline = fetch_upstream.WPT_PREFIX + "css/a-expected.txt"
+        line, _ = self.run_one(baseline, {baseline: "This is a testharness.js-based test.\n"}, revision=wpt)
+        self.assertIn("refused: unknown", line)
+        self.assertFalse((self.out / "wpt-09d377d9" / baseline).exists())
 
     def test_unpinned_revision_is_rejected(self):
         with self.assertRaises(SystemExit):
@@ -686,12 +691,12 @@ class DependencyLicenceTests(unittest.TestCase):
         bad = "LGPL" + "-3.0-or-later"
         errors, _, used = self.data(
             f'[[exception]]\necosystem = "npm"\nname = "bad"\nversion = "3.0.0"\nlicence = "{bad}"\n'
-            'kind = "build-tool"\nreason = "test"\n'
+            'kind = "build-tool"\nreason = "test"\nstatus = "pending_user_decision"\n'
             '[[exception]]\necosystem = "npm"\nname = "none"\nversion = "4.0.1"\nlicence = "NONE"\n'
-            'kind = "data"\nreason = "test"\n'
+            'kind = "data"\nreason = "test"\nstatus = "approved"\n'
             '[[tool]]\necosystem = "pip"\nname = "Pillow"\nversion = "12.2.0"\nspdx = "MIT"\nevidence = "test"\n'
             '[[ignored_lockfile]]\npath = "vendor/x/Cargo.lock"\nreason = "test"\n')
-        self.assertEqual(used, ["npm bad 3.0.0 (build-tool)"])
+        self.assertEqual(used, [f"npm bad 3.0.0 {bad} (build-tool, pending_user_decision)"])
         text = "\n".join(errors)
         self.assertNotIn("npm bad", text)
         self.assertNotIn("Pillow", text)

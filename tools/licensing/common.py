@@ -179,10 +179,13 @@ def leading_comment(text: str, max_lines: int = HEADER_LINES, plain: bool = Fals
     """The comment block at the top of a source file, within `max_lines`.
 
     Recognises //, #, ;, --, /* */ and <!-- --> comments. A file that starts
-    with code has an empty header. With `plain` (a licence or text file), a
-    file without comment syntax is returned whole, up to `max_lines`.
+    with code has an empty header. With `plain` (a licence, Markdown or text
+    file, where `#` is a heading rather than a comment), the first
+    `max_lines` lines are returned whole.
     """
     lines = text.splitlines()[:max_lines]
+    if plain:
+        return "\n".join(lines)
     kept: list[str] = []
     in_block = None
     saw_comment = False
@@ -215,9 +218,6 @@ def leading_comment(text: str, max_lines: int = HEADER_LINES, plain: bool = Fals
             continue
         if stripped.startswith(("<!DOCTYPE", "<!doctype", "<?xml")):
             continue
-        if plain and not saw_comment and not kept:
-            # No comment syntax at all: a plain licence or notice file.
-            return "\n".join(lines)
         break
     return "\n".join(kept)
 

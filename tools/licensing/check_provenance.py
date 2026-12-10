@@ -142,6 +142,7 @@ class Entry:
     klass: str
     approval: str
     counts: collections.Counter
+    owner: str = ""
 
 
 def load_baseline(text: str) -> dict[str, Entry]:
@@ -159,7 +160,8 @@ def load_baseline(text: str) -> dict[str, Entry]:
         counts = collections.Counter({key: int(count) for key, count in row.get("violations", {}).items()})
         if any(count <= 0 for count in counts.values()):
             raise ValueError(f"{path}: violation counts must be positive")
-        baseline[path] = Entry(path, klass, str(row.get("approval", "")).strip(), counts)
+        baseline[path] = Entry(path, klass, str(row.get("approval", "")).strip(), counts,
+                               str(row.get("owner", "")).strip())
     return baseline
 
 
@@ -179,6 +181,8 @@ def render_baseline(entries: dict[str, Entry]) -> str:
     for path in sorted(entries):
         entry = entries[path]
         lines += ["", "[[file]]", f"path = {_quote(path)}", f'class = "{entry.klass}"']
+        if entry.owner:
+            lines.append(f"owner = {_quote(entry.owner)}")
         if entry.approval:
             lines.append(f"approval = {_quote(entry.approval)}")
         lines.append("[file.violations]")
@@ -348,7 +352,7 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
                 continue
             counts = collections.Counter({key: min(count, by_file.get(path, {}).get(key, 0))
                                           for key, count in entry.counts.items()})
-            shrunk[path] = Entry(path, entry.klass, entry.approval, +counts)
+            shrunk[path] = Entry(path, entry.klass, entry.approval, +counts, entry.owner)
         write_baseline(root, shrunk)
         print(f"shrank {BASELINE}: {len(baseline)} -> {len(shrunk)} files")
         return 0

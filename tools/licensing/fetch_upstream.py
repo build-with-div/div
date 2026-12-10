@@ -139,14 +139,20 @@ def decode(raw: bytes) -> bytes:
     return data
 
 
-def classify_bytes(data: bytes, revision: Revision, plain: bool = False) -> Classification:
+# Chromium's own test baselines sit inside the WPT tree but are not WPT
+# files, so the WPT tree licence does not cover them.
+CHROMIUM_BASELINE = re.compile(r"-expected\.(?:txt|png|wav|pdf)$")
+
+
+def classify_bytes(data: bytes, revision: Revision, plain: bool = False, path: str = "") -> Classification:
+    default = None if CHROMIUM_BASELINE.search(path) else revision.default
     if b"\0" in data[:8192]:
         # Binary files carry no header; only a tree licence can cover them.
-        if revision.default:
-            return Classification("permissive", revision.default, "tree")
+        if default:
+            return Classification("permissive", default, "tree")
         return Classification("unknown", "binary file without a header")
     text = data.decode("utf-8", errors="replace")
-    return classify_file(text, revision.default, plain)
+    return classify_file(text, default, plain)
 
 
 def notice_text(data: bytes, plain: bool = False) -> str:
@@ -202,7 +208,7 @@ def process(path: str, revision: Revision, out_dir: Path, mode: str, notice_to: 
     digest = hashlib.sha256(data).hexdigest()
     try:
         plain = is_plain_text_name(path.rsplit("/", 1)[-1])
-        result = classify_bytes(data, revision, plain)
+        result = classify_bytes(data, revision, plain, path)
         if result.kind != "permissive":
             raise Refused(str(result))
         if mode == "classify":

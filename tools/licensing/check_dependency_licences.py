@@ -19,9 +19,12 @@ Covers, transitively:
   lists in a `[[tool]]` entry.
 
 A dependency passes when its declared licence is an SPDX expression the
-allowlist satisfies (tools/licensing/common.py), or when a reviewed
-`[[exception]]` in licensing/dependencies.toml names its exact ecosystem,
-name, version and declared licence (NONE when it declares none). Every tracked lockfile must be checked
+allowlist satisfies (tools/licensing/common.py), or when an `[[exception]]`
+in licensing/dependencies.toml names its exact ecosystem, name, version and
+declared licence (NONE when it declares none). An exception's status is
+`approved` (reviewed and accepted) or `pending_user_decision` (held at that
+exact version until the user decides, not accepted, and printed on every
+run); any new package or version outside the allowlist fails either way. Every tracked lockfile must be checked
 or listed in `[[ignored_lockfile]]` with a reason.
 
 Limits: Cargo and npm report the licence a package declares. A package that
@@ -88,6 +91,10 @@ class Exception_:
     licence: str
     kind: str
     reason: str
+    status: str
+
+
+STATUSES = ("approved", "pending_user_decision")
 
 
 @dataclass(frozen=True)
@@ -112,11 +119,13 @@ def load_data(path: Path) -> Data:
         raise ValueError(f"{DATA}: schema must be 1")
     exceptions = []
     for row in raw.get("exception", []):
-        for key in ("ecosystem", "name", "version", "licence", "kind", "reason"):
+        for key in ("ecosystem", "name", "version", "licence", "kind", "reason", "status"):
             if not str(row.get(key, "")).strip():
                 raise ValueError(f"{DATA}: an exception lacks {key}: {row.get('name')}")
+        if row["status"] not in STATUSES:
+            raise ValueError(f"{DATA}: exception {row['name']}: status must be one of {', '.join(STATUSES)}")
         exceptions.append(Exception_(row["ecosystem"], row["name"], row["version"], row["licence"],
-                                     row["kind"], row["reason"]))
+                                     row["kind"], row["reason"], row["status"]))
     tools = []
     for row in raw.get("tool", []):
         for key in ("ecosystem", "name", "version", "spdx", "evidence"):
@@ -365,7 +374,8 @@ def check(root: Path, offline: bool = False) -> tuple[list[str], dict[str, int],
         if exception not in used:
             errors.append(f"{DATA}: exception {exception.ecosystem} {exception.name} {exception.version} "
                           f"matches no dependency; remove it")
-    return errors, counts, sorted(f"{e.ecosystem} {e.name} {e.version} ({e.kind})" for e in used)
+    return errors, counts, sorted(f"{e.ecosystem} {e.name} {e.version} {e.licence} ({e.kind}, {e.status})"
+                                  for e in used)
 
 
 def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
@@ -379,8 +389,12 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
         return 1
     for error in errors:
         print(error, file=sys.stderr)
+    pending = [label for label in used if label.endswith(", pending_user_decision)")]
+    for label in pending:
+        print(f"PENDING USER DECISION (held at this exact version, not accepted): {label}")
     summary = ", ".join(f"{count} {name}" for name, count in counts.items())
-    print(f"dependency licences: {summary}; {len(used)} reviewed exceptions applied; {len(errors)} errors")
+    print(f"dependency licences: {summary}; {len(used) - len(pending)} approved exceptions and "
+          f"{len(pending)} pending a user decision applied; {len(errors)} errors")
     return 1 if errors else 0
 
 

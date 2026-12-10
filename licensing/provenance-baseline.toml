@@ -14,6 +14,22 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
 
 [[file]]
+path = "crates/div-canvas/tests/support/rcpps.rs"
+class = "P"
+owner = "canvas"
+approval = "Orchestrator ruling 2026-12-09 (round 2): pending a Skia fetch source (user decision), then ledger rows"
+[file.violations]
+"SkRasterPipeline_opts.h" = 1
+
+[[file]]
+path = "crates/div-components/src/primitives/mod.rs"
+class = "P"
+owner = "components"
+approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording; Radix needs a fetch source (user decision)"
+[file.violations]
+"<port claim without a file>" = 1
+
+[[file]]
 path = "crates/div-engine/src/dialog.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
@@ -41,6 +57,22 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
 
 [[file]]
+path = "crates/div-engine/src/rule_cascade.rs"
+class = "P"
+owner = "engine"
+approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
+[file.violations]
+"<port claim without a file>" = 2
+
+[[file]]
+path = "crates/div-engine/src/selector_match.rs"
+class = "P"
+owner = "engine"
+approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
+[file.violations]
+"<port claim without a file>" = 1
+
+[[file]]
 path = "crates/div-engine/src/table_spans.rs"
 class = "R"
 approval = "Initial baseline from the licence programme, 2026-12-09"
@@ -50,6 +82,14 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 "html_table_cell_element.cc" = 1
 "html_table_col_element.cc" = 1
 "table_constants.h" = 1
+
+[[file]]
+path = "crates/div-engine/tests/native_scrollbar_arrow_chromium_oracles/README.md"
+class = "P"
+owner = "engine"
+approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
+[file.violations]
+"<port claim without a file>" = 1
 
 [[file]]
 path = "crates/div-ffi/src/generated.rs"
@@ -67,6 +107,30 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 "third_party/blink/renderer/platform/geometry/length.h" = 1
 
 [[file]]
+path = "crates/div-geometry/src/min_max_sizes.rs"
+class = "P"
+owner = "engine"
+approval = "Orchestrator ruling 2026-12-09 (round 2): ledger row against the 147 path follows in the ledger PR"
+[file.violations]
+"core/layout/geometry/min_max_sizes.h" = 1
+
+[[file]]
+path = "crates/div-geometry/src/physical_offset.rs"
+class = "P"
+owner = "engine"
+approval = "Orchestrator ruling 2026-12-09 (round 2): ledger row against the 147 path follows in the ledger PR"
+[file.violations]
+"third_party/blink/renderer/core/layout/geometry/physical_offset.h" = 1
+
+[[file]]
+path = "crates/div-geometry/src/physical_size.rs"
+class = "P"
+owner = "engine"
+approval = "Orchestrator ruling 2026-12-09 (round 2): ledger row against the 147 path follows in the ledger PR"
+[file.violations]
+"third_party/blink/renderer/core/layout/geometry/physical_size.h" = 1
+
+[[file]]
 path = "crates/div-layout/src/flex/alignment.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
@@ -78,6 +142,22 @@ path = "crates/div-layout/src/fragment.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
+
+[[file]]
+path = "crates/div-layout/src/grid.rs"
+class = "P"
+owner = "engine"
+approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
+[file.violations]
+"<port claim without a file>" = 1
+
+[[file]]
+path = "crates/div-layout/src/inline/first_letter.rs"
+class = "P"
+owner = "fidelity"
+approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
+[file.violations]
+"first_letter_utils.cc" = 1
 
 [[file]]
 path = "crates/div-layout/src/inline/first_line.rs"
@@ -100,6 +180,14 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
 
 [[file]]
+path = "crates/div-layout/src/intrinsic_sizing.rs"
+class = "P"
+owner = "engine"
+approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
+[file.violations]
+"<port claim without a file>" = 1
+
+[[file]]
 path = "crates/div-layout/src/lib.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
@@ -111,6 +199,14 @@ class = "R"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
 "computed_style.h" = 1
+
+[[file]]
+path = "crates/div-layout/src/ruby/layout.rs"
+class = "P"
+owner = "engine"
+approval = "Orchestrator ruling 2026-12-09 (round 2): ledger row against the 147 path follows in the ledger PR"
+[file.violations]
+"ng_ruby_utils.cc" = 2
 
 [[file]]
 path = "crates/div-layout/src/ruby/mod.rs"
@@ -128,6 +224,22 @@ path = "crates/div-layout/src/scroll_area.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
+
+[[file]]
+path = "crates/div-layout/tests/grid_auto_placement_cursor_tests.rs"
+class = "P"
+owner = "engine"
+approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
+[file.violations]
+"<port claim without a file>" = 1
+
+[[file]]
+path = "crates/div-paint/src/image_resource.rs"
+class = "P"
+owner = "fidelity"
+approval = "Orchestrator ruling 2026-12-09 (round 2): pending a Skia fetch source (user decision), then ledger rows"
+[file.violations]
+"SkScan_Antihair.cpp" = 1
 
 [[file]]
 path = "crates/div-paint/src/lib.rs"
@@ -232,6 +344,13 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
 
 [[file]]
+path = "crates/div-style/src/css_tokens.rs"
+class = "P"
+owner = "engine"
+approval = "Orchestrator ruling 2026-12-09 (round 2): the whole of crates/div-style/src is class P"
+[file.violations]
+
+[[file]]
 path = "crates/div-style/src/declaration_block.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
@@ -310,6 +429,20 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
 
 [[file]]
+path = "crates/div-style/src/media_query.rs"
+class = "P"
+owner = "engine"
+approval = "Orchestrator ruling 2026-12-09 (round 2): the whole of crates/div-style/src is class P"
+[file.violations]
+
+[[file]]
+path = "crates/div-style/src/media_query_tests.rs"
+class = "P"
+owner = "engine"
+approval = "Orchestrator ruling 2026-12-09 (round 2): the whole of crates/div-style/src is class P"
+[file.violations]
+
+[[file]]
 path = "crates/div-style/src/property.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
@@ -365,6 +498,14 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
 
 [[file]]
+path = "crates/div-svg/src/arc.rs"
+class = "P"
+owner = "svg"
+approval = "Orchestrator ruling 2026-12-09 (round 2): pending a Skia fetch source (user decision), then ledger rows"
+[file.violations]
+"src/core/SkPathBuilder.cpp" = 1
+
+[[file]]
 path = "crates/div-svg/src/lib.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
@@ -376,6 +517,14 @@ class = "R"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
 "svg_character_data.h" = 1
+
+[[file]]
+path = "crates/div-text/src/emphasis.rs"
+class = "P"
+owner = "fidelity"
+approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
+[file.violations]
+"emphasis_mark_info.cc" = 1
 
 [[file]]
 path = "crates/div-text/src/font/description.rs"
@@ -391,6 +540,14 @@ class = "R"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
 "platform/fonts/font_fallback_list.h" = 2
+
+[[file]]
+path = "crates/div-text/src/font/features.rs"
+class = "P"
+owner = "fidelity"
+approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
+[file.violations]
+"platform/fonts/font_features.cc" = 1
 
 [[file]]
 path = "crates/div-text/src/font/font.rs"
@@ -447,6 +604,15 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
 
 [[file]]
+path = "crates/div-text/src/shaping/web_font_outlines.rs"
+class = "P"
+owner = "fidelity"
+approval = "Orchestrator ruling 2026-12-09 (round 2): pending a Skia fetch source (user decision), then ledger rows"
+[file.violations]
+"SkTypeface_fontations.cpp" = 1
+"src/ports/SkTypeface_fontations.cpp" = 1
+
+[[file]]
 path = "crates/div-text/src/transform.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
@@ -481,6 +647,22 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
 
 [[file]]
+path = "tests/fidelity/fixtures/canvas-traces-v1/README.md"
+class = "P"
+owner = "canvas"
+approval = "Orchestrator ruling 2026-12-09 (round 2): pending a Skia fetch source (user decision), then ledger rows"
+[file.violations]
+"SkRasterPipeline_opts.h" = 1
+
+[[file]]
+path = "tools/accountability/generate_sp12_5_csv.py"
+class = "P"
+owner = "setup"
+approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
+[file.violations]
+"<port claim without a file>" = 1
+
+[[file]]
 path = "tools/qualification/native_collapsed_tables/lower_guards.py"
 class = "R"
 approval = "Initial baseline from the licence programme, 2026-12-09"
@@ -505,3 +687,43 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 "third_party/blink/renderer/core/html/table_constants.h" = 2
 "third_party/blink/renderer/platform/wtf/text/string_to_number.cc" = 2
 "third_party/blink/renderer/platform/wtf/text/string_to_number.h" = 2
+
+[[file]]
+path = "tools/qualification/reproducers/oklch_chromium_emulation.py"
+class = "P"
+owner = "fidelity"
+approval = "Orchestrator ruling 2026-12-09 (round 2): pending a Skia fetch source (user decision), then ledger rows"
+[file.violations]
+"skcms.cc" = 1
+
+[[file]]
+path = "tools/skia_prebuilt.py"
+class = "P"
+owner = "setup"
+approval = "Orchestrator ruling 2026-12-09 (round 2): pending a Skia fetch source (user decision), then ledger rows"
+[file.violations]
+"gn/BUILDCONFIG.gn" = 1
+
+[[file]]
+path = "tools/svg/paint_corpus.py"
+class = "P"
+owner = "svg"
+approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
+[file.violations]
+"<port claim without a file>" = 1
+
+[[file]]
+path = "tools/svg/text_corpus.py"
+class = "P"
+owner = "svg"
+approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
+[file.violations]
+"<port claim without a file>" = 1
+
+[[file]]
+path = "tools/wpt/port_wpt.py"
+class = "P"
+owner = "components"
+approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
+[file.violations]
+"<port claim without a file>" = 1

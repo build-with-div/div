@@ -54,12 +54,22 @@ evidence = "npm registry metadata; not installed locally."
 
 [[tool]]
 ecosystem = "cargo"
+name = "cargo-fuzz"
+version = "0.13.2"
+spdx = "MIT OR Apache-2.0"
+evidence = "crates.io metadata; the version the green hardening run on main 758eafe1 installed (run 47854489734)."
+
+[[tool]]
+ecosystem = "cargo"
 name = "cargo-audit"
 version = "0.22.2"
 spdx = "Apache-2.0 OR MIT"
 evidence = "crates.io metadata; not installed locally."
 
-# Reviewed exceptions: exact ecosystem, name, version and declared licence.
+# Exceptions: exact ecosystem, name, version and declared licence. `approved`
+# entries were reviewed and accepted (orchestrator ruling, 2026-12-09, under
+# the user's delegation); `pending_user_decision` entries are held at these
+# exact versions until the user decides and are not accepted.
 
 [[exception]]
 ecosystem = "cargo"
@@ -68,6 +78,7 @@ version = "1.0.11"
 licence = "CDLA-Permissive-2.0"
 kind = "data"
 reason = "Mozilla's root certificate list as data, under a permissive data licence."
+status = "approved"
 
 [[exception]]
 ecosystem = "cargo"
@@ -76,6 +87,7 @@ version = "0.4.13"
 licence = "(MIT OR Apache-2.0) AND NCSA"
 kind = "build-tool"
 reason = "Fuzzing harness, fuzz/ only; NCSA is LLVM's older permissive licence. Not shipped."
+status = "approved"
 
 [[exception]]
 ecosystem = "npm"
@@ -84,6 +96,7 @@ version = "2.0.1"
 licence = "Python-2.0"
 kind = "build-tool"
 reason = "Site build dependency; permissive PSF licence. Not shipped in Div."
+status = "approved"
 
 [[exception]]
 ecosystem = "npm"
@@ -92,6 +105,7 @@ version = "2.0.0"
 licence = "BlueOak-1.0.0"
 kind = "build-tool"
 reason = "Site build dependency; permissive Blue Oak licence. Not shipped in Div."
+status = "approved"
 
 [[exception]]
 ecosystem = "npm"
@@ -100,6 +114,7 @@ version = "11.5.3"
 licence = "BlueOak-1.0.0"
 kind = "build-tool"
 reason = "Site build dependency; permissive Blue Oak licence. Not shipped in Div."
+status = "approved"
 
 [[exception]]
 ecosystem = "npm"
@@ -108,6 +123,7 @@ version = "1.6.1"
 licence = "BlueOak-1.0.0"
 kind = "build-tool"
 reason = "Site build dependency; permissive Blue Oak licence. Not shipped in Div."
+status = "approved"
 
 [[exception]]
 ecosystem = "npm"
@@ -116,6 +132,7 @@ version = "1.0.30001823"
 licence = "CC-BY-4.0"
 kind = "data"
 reason = "Browser support data used by the reference app's CSS build. Not shipped in Div."
+status = "approved"
 
 [[exception]]
 ecosystem = "npm"
@@ -124,6 +141,7 @@ version = "1.9.2"
 licence = "SIL OPEN FONT LICENSE"
 kind = "font"
 reason = "Font used by the shadcn reference app for fidelity oracles."
+status = "approved"
 
 [[exception]]
 ecosystem = "npm"
@@ -132,6 +150,7 @@ version = "4.1.1"
 licence = "OFL-1.1"
 kind = "font"
 reason = "Font used by the shadcn reference app for fidelity oracles."
+status = "approved"
 
 [[exception]]
 ecosystem = "pip"
@@ -140,6 +159,7 @@ version = "12.2.0"
 licence = "MIT-CMU"
 kind = "build-tool"
 reason = "CI image comparison tool; permissive HPND-style licence. Not shipped."
+status = "approved"
 
 [[exception]]
 ecosystem = "pip"
@@ -148,6 +168,7 @@ version = "18.1.8"
 licence = "Apache-2.0 WITH LLVM-exception"
 kind = "build-tool"
 reason = "CI format checker; the LLVM exception only adds permissions. Not shipped."
+status = "approved"
 
 [[exception]]
 ecosystem = "npm"
@@ -155,7 +176,8 @@ name = "@img/sharp-libvips-darwin-arm64"
 version = "1.3.4"
 licence = "LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -163,7 +185,8 @@ name = "@img/sharp-libvips-darwin-x64"
 version = "1.3.4"
 licence = "LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -171,7 +194,8 @@ name = "@img/sharp-libvips-linux-arm"
 version = "1.3.4"
 licence = "LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -179,7 +203,8 @@ name = "@img/sharp-libvips-linux-arm64"
 version = "1.3.4"
 licence = "LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -187,7 +212,8 @@ name = "@img/sharp-libvips-linux-ppc64"
 version = "1.3.4"
 licence = "LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -195,7 +221,8 @@ name = "@img/sharp-libvips-linux-riscv64"
 version = "1.3.4"
 licence = "LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -203,7 +230,8 @@ name = "@img/sharp-libvips-linux-s390x"
 version = "1.3.4"
 licence = "LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -211,7 +239,8 @@ name = "@img/sharp-libvips-linux-x64"
 version = "1.3.4"
 licence = "LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -219,7 +248,8 @@ name = "@img/sharp-libvips-linuxmusl-arm64"
 version = "1.3.4"
 licence = "LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -227,7 +257,8 @@ name = "@img/sharp-libvips-linuxmusl-x64"
 version = "1.3.4"
 licence = "LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -235,7 +266,8 @@ name = "@img/sharp-wasm32"
 version = "0.35.5"
 licence = "Apache-2.0 AND LGPL-3.0-or-later AND MIT"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -243,7 +275,8 @@ name = "@img/sharp-win32-arm64"
 version = "0.35.5"
 licence = "Apache-2.0 AND LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -251,7 +284,8 @@ name = "@img/sharp-win32-ia32"
 version = "0.35.5"
 licence = "Apache-2.0 AND LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -259,7 +293,8 @@ name = "@img/sharp-win32-x64"
 version = "0.35.5"
 licence = "Apache-2.0 AND LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -267,7 +302,8 @@ name = "lightningcss"
 version = "1.33.0"
 licence = "MPL-2.0"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -275,7 +311,8 @@ name = "lightningcss-android-arm64"
 version = "1.33.0"
 licence = "MPL-2.0"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -283,7 +320,8 @@ name = "lightningcss-darwin-arm64"
 version = "1.33.0"
 licence = "MPL-2.0"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -291,7 +329,8 @@ name = "lightningcss-darwin-x64"
 version = "1.33.0"
 licence = "MPL-2.0"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -299,7 +338,8 @@ name = "lightningcss-freebsd-x64"
 version = "1.33.0"
 licence = "MPL-2.0"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -307,7 +347,8 @@ name = "lightningcss-linux-arm-gnueabihf"
 version = "1.33.0"
 licence = "MPL-2.0"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -315,7 +356,8 @@ name = "lightningcss-linux-arm64-gnu"
 version = "1.33.0"
 licence = "MPL-2.0"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -323,7 +365,8 @@ name = "lightningcss-linux-arm64-musl"
 version = "1.33.0"
 licence = "MPL-2.0"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -331,7 +374,8 @@ name = "lightningcss-linux-x64-gnu"
 version = "1.33.0"
 licence = "MPL-2.0"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -339,7 +383,8 @@ name = "lightningcss-linux-x64-musl"
 version = "1.33.0"
 licence = "MPL-2.0"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -347,7 +392,8 @@ name = "lightningcss-win32-arm64-msvc"
 version = "1.33.0"
 licence = "MPL-2.0"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 [[exception]]
 ecosystem = "npm"
@@ -355,7 +401,8 @@ name = "lightningcss-win32-x64-msvc"
 version = "1.33.0"
 licence = "MPL-2.0"
 kind = "copyleft-build-tool"
-reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div. Pending review."
+reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
+status = "pending_user_decision"
 
 # Git dependencies that build bundled native code. The licence check reads
 # only what their manifests declare; these records name the bundled code.
