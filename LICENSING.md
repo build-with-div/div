@@ -102,7 +102,7 @@ Use the template's section. Examples:
 
 ## Files being reimplemented
 
-Some files' provenance could not be shown to be compatible with this rule.
-They are being reimplemented independently. Until that is done they stay as
-they are; their comments are changed only by a pull request that replaces
-the whole file or by a ledger change.
+Some files' provenance is being re-established by independent
+reimplementation. Until that is done they stay as they are; their comments
+are changed only by a pull request that replaces the whole file or by a
+ledger change.
