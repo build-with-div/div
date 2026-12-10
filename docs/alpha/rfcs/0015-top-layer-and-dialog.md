@@ -283,3 +283,102 @@ the gate names. The dialog WPT folder is not in any local checkout, so
 fetching it falls under the source-fetch rule and needs ledger rows (WPT is
 BSD-3-Clause). The translations follow in their own PR, and the PR 5 row
 is not met until they land.
+
+## Amendment, 10 December 2026: the WPT translations
+
+This adds to the PR 5 row and its amendment above; nothing above changes.
+
+`crates/divui/tests/dialog_wpt.rs` translates the 16 files the row names,
+through `divui`'s public API. The files and the three helpers they load
+come from WPT at `09d377d9` (3-Clause BSD License, ledger rows in
+`licensing/ledger.toml`). The test's `LEDGER` has one row for each of the
+51 upstream subtests:
+
+| Status | Subtests | Meaning |
+| --- | --- | --- |
+| translated | 37 | Every assertion runs; all pass. |
+| partial | 2 | Passes; the assertions named in the row have no `divui` surface (`isTrusted`; a second document from `createHTMLDocument`). |
+| recorded failure | 5 | Div differs from Chromium at the point the row names; the test checks that it still does and stops there. |
+| not translated | 7 | The `inert` attribute (2), shadow DOM (2), the viewport's scroll position, `Object.defineProperty` on `returnValue`, and the `html` element. |
+
+The recorded failures:
+
+- `dialog-cancel-events`, `dialog-cancel-preventDefault` and
+  `dialog-canceling` get their user activation from a click on an empty
+  `<button>`. Div gives an empty button no box (no user-agent padding or
+  border), so the click lands on nothing. Owner: the user-agent style
+  rules for `<button>`, not the dialog. `divui`'s oracle test already
+  replays the same Escape, `cancel` and activation steps.
+- `modal-dialog-ancestor-is-inert`: a click on the modal dialog's inert
+  ancestor reaches no listener in Div; Chromium delivers it to `document`.
+  Owner: the engine's press on inert content (`div-engine`, `lib.rs`).
+- `dialog-showModal`, "the most recently opened is rendered on top":
+  Div ≠ Chromium in top-layer order after `removeAttribute('open')` and
+  `showModal()`. Owner: the rewrite lead, with the top layer (L3b). It is
+  described with Chromium's results below.
+
+A recorded failure that starts passing fails its test until its row is
+updated, so every claimed pass is measured.
+
+**Chromium's results, measured.** None of the 16 files has an
+`-expected.txt` baseline at `147.0.7727.50` (32 paths, checked with
+`tools/licensing/fetch_upstream.py --classify-only`; `TestExpectations`
+stays unread, since the tool refuses it). So the components lane ran the
+16 files once, black-box, on 10 December 2026:
+
+- Pinned Chrome `147.0.7727.50` (sha256 `0ba87684…`), headless, 800 by
+  600 at scale factor 1, a fresh profile per file, in a network namespace
+  where only loopback works (engine's checks: an outside connect fails).
+- WPT's `testharness.js` at `09d377d9`, fetched through
+  `fetch_upstream.py` (BSD-3-Clause through WPT's licence). The test
+  driver and the reporter are the lane's own: upstream's testdriver files
+  are refused by the tool. The driver follows WebDriver's Element Click,
+  Element Send Keys and Perform Actions, and sends trusted input over the
+  DevTools protocol.
+- The kit's `SHA256SUMS` hashes to `5255d5c2…`; the results file was
+  written once. Both are kept outside the repository, under
+  `F:\div-out\components\`.
+
+Every file finished with harness status OK; 49 subtests passed and 2
+failed. A subtest whose run used the lane's driver (a click, `bless`,
+Escape or pointer actions, in the subtest or its setup) is
+driver-dependent: its result is not counted as Chromium's on its own. Each
+`LEDGER` row now carries this result beside Div's:
+
+| Chromium | Subtests | Div passes | Div recorded failure | Not translated |
+| --- | --- | --- | --- | --- |
+| passes | 26 | 21 (2 partial) | 0 | 5 |
+| driver-dependent | 23 | 18 | 4 | 1 |
+| fails | 2 | 0 | 1 | 1 |
+
+Div's target is default Chrome 147 behaviour, the census's oracle, not the
+WPT expectation. So where Chromium fails a subtest that Div passes, Div's
+pass is a named fidelity gap, not a pass. Chromium fails two subtests:
+
+- `dialog-showModal`, "the most recently opened is rendered on top": after
+  `d10`'s `open` attribute is removed and `d10.showModal()` runs again,
+  Chrome 147 still finds `d11` on top. Div finds `d10`, as the test
+  expects. The row is the recorded failure "Div ≠ Chromium: top-layer
+  order after `removeAttribute('open')` + `showModal()`", owned by the
+  rewrite lead with the top layer (L3b). PR 5 changes no behaviour.
+- `dialog-focusing-steps-inert`, the `show()` subtest: Chrome moves focus
+  to `body` instead of leaving it on `#outer-input`. Div doesn't translate
+  this file (no `inert` attribute).
+
+Why Chrome fails these wasn't investigated. One unverified possibility:
+Chromium's own web tests run with experimental features enabled, and this
+run uses Chrome's defaults.
+
+The other four recorded failures are driver-dependent rows. Chromium
+passed each of them with the lane's driver, which is consistent with the
+recorded gaps but not counted as proof.
+
+**Named gaps and owners.** The empty `<button>`'s box: components, with
+the user-agent rules. The click on an inert ancestor: engine. Top-layer
+order after `removeAttribute('open')` + `showModal()`: the rewrite lead
+(L3b).
+
+The PR 5 row's oracle part is met (section above). For its WPT part, Div
+and Chromium both pass 21 subtests without the driver, and 18 more with
+it. The other 12 are named above: 5 recorded failures and 7 not
+translated.

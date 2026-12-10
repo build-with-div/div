@@ -1474,6 +1474,9 @@ impl Document {
         }
         let target =
             self.with_engine(|engine| engine.focused().unwrap_or_else(|| engine.root()))?;
+        // `key_text` is the DOM key name (`Key::dom_text`), which the Tab
+        // and Enter checks below also read, so `key == "Escape"` covers a
+        // caller that sends the name with key code 0.
         let key = key_text.unwrap_or_default();
         let is_space = key_code == 32 || key == " ";
         let release =
