@@ -1,0 +1,953 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP, no input, 1x, no network",
+ "viewport": [
+  400,
+  300
+ ],
+ "page": "<!DOCTYPE html><html><head><style>\nhtml { margin: 0; padding: 0 }\nbody { margin: 0; padding: 0; height: 300px; display: flow-root }\n</style></head><body>{body}</body></html>",
+ "record": "[offsetParent id | 'body' | null, offsetLeft, offsetTop, offsetWidth, offsetHeight]",
+ "scenarios": {
+  "walk": {
+   "body": "<div id=\"static1\" style=\"height:20px;margin:3px 0 0 5px\"></div><div id=\"rel\" style=\"position:relative;margin:10px 0 0 12px;border:5px solid black;padding:7px;width:200px\"><div id=\"inRel\" style=\"height:10px;margin-left:2px\"></div><div id=\"plain\" style=\"padding:4px;border:1px solid black\"><div id=\"deep\" style=\"height:5px\"></div></div><div id=\"absInRel\" style=\"position:absolute;left:30px;top:40px;width:20px;height:10px\"></div></div><div id=\"fixed\" style=\"position:fixed;left:15px;top:25px;width:30px;height:12px\"></div><div id=\"none\" style=\"display:none\"><div id=\"inNone\"></div></div><div id=\"contents\" style=\"display:contents;position:relative\"><div id=\"inContents\" style=\"position:absolute;left:300px;top:0;width:4px;height:4px\"></div></div><div id=\"xform\" style=\"transform:translate(3px,4px);margin-left:9px;width:100px\"><div id=\"inXform\" style=\"height:6px\"></div><div id=\"fixedInXform\" style=\"position:fixed;left:2px;top:1px;width:3px;height:3px\"></div></div><div id=\"contain\" style=\"contain:layout;margin-left:11px\"><div id=\"inContain\" style=\"height:6px\"></div></div><div id=\"sticky\" style=\"position:sticky;top:0;margin-left:13px\"><div id=\"inSticky\" style=\"height:6px\"></div></div><table id=\"table\" style=\"border-spacing:3px;border:2px solid black;margin-left:4px\"><tbody><tr><td id=\"td\" style=\"padding:5px;border:1px solid black\"><div id=\"inTd\" style=\"height:4px;width:10px\"></div><div id=\"absInTd\" style=\"position:absolute;width:5px;height:5px\"></div><div id=\"relInTd\" style=\"position:relative;left:1px;width:3px;height:2px\"></div></td><th id=\"th\" style=\"padding:2px\"><div id=\"inTh\" style=\"width:8px;height:8px\"></div></th></tr></tbody></table><div id=\"scroller\" style=\"position:relative;height:30px;overflow:auto;scrollbar-width:none\"><div id=\"tall\" style=\"height:200px\"></div><div id=\"afterTall\" style=\"height:5px\"></div></div><div id=\"scroller2\" style=\"height:12px;width:100px;overflow:auto;padding:2px;scrollbar-width:none\"><div id=\"tall2\" style=\"height:100px\"></div><div id=\"afterTall2\" style=\"height:5px\"></div></div><div id=\"line\" style=\"font-size:0;line-height:0\"><span id=\"relSpan\" style=\"position:relative;padding:3px;border:2px solid black;margin-left:7px\"><span id=\"inSpan\" style=\"display:inline-block;width:6px;height:6px\"></span></span></div>",
+   "steps": {
+    "initial": {
+     "body": [
+      null,
+      0,
+      0,
+      400,
+      300
+     ],
+     "static1": [
+      "body",
+      5,
+      3,
+      395,
+      20
+     ],
+     "rel": [
+      "body",
+      12,
+      33,
+      224,
+      49
+     ],
+     "inRel": [
+      "rel",
+      9,
+      7,
+      198,
+      10
+     ],
+     "plain": [
+      "rel",
+      7,
+      17,
+      200,
+      15
+     ],
+     "deep": [
+      "rel",
+      12,
+      22,
+      190,
+      5
+     ],
+     "absInRel": [
+      "rel",
+      30,
+      40,
+      20,
+      10
+     ],
+     "fixed": [
+      null,
+      15,
+      25,
+      30,
+      12
+     ],
+     "none": [
+      null,
+      0,
+      0,
+      0,
+      0
+     ],
+     "inNone": [
+      null,
+      0,
+      0,
+      0,
+      0
+     ],
+     "contents": [
+      null,
+      0,
+      0,
+      0,
+      0
+     ],
+     "inContents": [
+      "body",
+      300,
+      0,
+      4,
+      4
+     ],
+     "xform": [
+      "body",
+      9,
+      82,
+      100,
+      6
+     ],
+     "inXform": [
+      "xform",
+      0,
+      0,
+      100,
+      6
+     ],
+     "fixedInXform": [
+      "xform",
+      2,
+      1,
+      3,
+      3
+     ],
+     "contain": [
+      "body",
+      11,
+      88,
+      389,
+      6
+     ],
+     "inContain": [
+      "contain",
+      0,
+      0,
+      389,
+      6
+     ],
+     "sticky": [
+      "body",
+      13,
+      94,
+      387,
+      6
+     ],
+     "inSticky": [
+      "sticky",
+      0,
+      0,
+      387,
+      6
+     ],
+     "table": [
+      "body",
+      4,
+      100,
+      47,
+      28
+     ],
+     "td": [
+      "table",
+      3,
+      3,
+      22,
+      18
+     ],
+     "inTd": [
+      "td",
+      5,
+      5,
+      10,
+      4
+     ],
+     "absInTd": [
+      "body",
+      15,
+      115,
+      5,
+      5
+     ],
+     "relInTd": [
+      "body",
+      16,
+      115,
+      3,
+      2
+     ],
+     "th": [
+      "table",
+      28,
+      3,
+      12,
+      18
+     ],
+     "inTh": [
+      "th",
+      2,
+      5,
+      8,
+      8
+     ],
+     "scroller": [
+      "body",
+      0,
+      128,
+      400,
+      30
+     ],
+     "tall": [
+      "scroller",
+      0,
+      0,
+      400,
+      200
+     ],
+     "afterTall": [
+      "scroller",
+      0,
+      200,
+      400,
+      5
+     ],
+     "scroller2": [
+      "body",
+      0,
+      158,
+      104,
+      16
+     ],
+     "tall2": [
+      "body",
+      2,
+      160,
+      100,
+      100
+     ],
+     "afterTall2": [
+      "body",
+      2,
+      260,
+      100,
+      5
+     ],
+     "line": [
+      "body",
+      0,
+      174,
+      400,
+      6
+     ],
+     "relSpan": [
+      "body",
+      7,
+      175,
+      16,
+      10
+     ],
+     "inSpan": [
+      "relSpan",
+      5,
+      -1,
+      6,
+      6
+     ],
+     "detached": [
+      null,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "scrolled": {
+     "body": [
+      null,
+      0,
+      0,
+      400,
+      300
+     ],
+     "static1": [
+      "body",
+      5,
+      3,
+      395,
+      20
+     ],
+     "rel": [
+      "body",
+      12,
+      33,
+      224,
+      49
+     ],
+     "inRel": [
+      "rel",
+      9,
+      7,
+      198,
+      10
+     ],
+     "plain": [
+      "rel",
+      7,
+      17,
+      200,
+      15
+     ],
+     "deep": [
+      "rel",
+      12,
+      22,
+      190,
+      5
+     ],
+     "absInRel": [
+      "rel",
+      30,
+      40,
+      20,
+      10
+     ],
+     "fixed": [
+      null,
+      15,
+      25,
+      30,
+      12
+     ],
+     "none": [
+      null,
+      0,
+      0,
+      0,
+      0
+     ],
+     "inNone": [
+      null,
+      0,
+      0,
+      0,
+      0
+     ],
+     "contents": [
+      null,
+      0,
+      0,
+      0,
+      0
+     ],
+     "inContents": [
+      "body",
+      300,
+      0,
+      4,
+      4
+     ],
+     "xform": [
+      "body",
+      9,
+      82,
+      100,
+      6
+     ],
+     "inXform": [
+      "xform",
+      0,
+      0,
+      100,
+      6
+     ],
+     "fixedInXform": [
+      "xform",
+      2,
+      1,
+      3,
+      3
+     ],
+     "contain": [
+      "body",
+      11,
+      88,
+      389,
+      6
+     ],
+     "inContain": [
+      "contain",
+      0,
+      0,
+      389,
+      6
+     ],
+     "sticky": [
+      "body",
+      13,
+      94,
+      387,
+      6
+     ],
+     "inSticky": [
+      "sticky",
+      0,
+      0,
+      387,
+      6
+     ],
+     "table": [
+      "body",
+      4,
+      100,
+      47,
+      28
+     ],
+     "td": [
+      "table",
+      3,
+      3,
+      22,
+      18
+     ],
+     "inTd": [
+      "td",
+      5,
+      5,
+      10,
+      4
+     ],
+     "absInTd": [
+      "body",
+      15,
+      115,
+      5,
+      5
+     ],
+     "relInTd": [
+      "body",
+      16,
+      115,
+      3,
+      2
+     ],
+     "th": [
+      "table",
+      28,
+      3,
+      12,
+      18
+     ],
+     "inTh": [
+      "th",
+      2,
+      5,
+      8,
+      8
+     ],
+     "scroller": [
+      "body",
+      0,
+      128,
+      400,
+      30
+     ],
+     "tall": [
+      "scroller",
+      0,
+      0,
+      400,
+      200
+     ],
+     "afterTall": [
+      "scroller",
+      0,
+      200,
+      400,
+      5
+     ],
+     "scroller2": [
+      "body",
+      0,
+      158,
+      104,
+      16
+     ],
+     "tall2": [
+      "body",
+      2,
+      160,
+      100,
+      100
+     ],
+     "afterTall2": [
+      "body",
+      2,
+      260,
+      100,
+      5
+     ],
+     "line": [
+      "body",
+      0,
+      174,
+      400,
+      6
+     ],
+     "relSpan": [
+      "body",
+      7,
+      175,
+      16,
+      10
+     ],
+     "inSpan": [
+      "relSpan",
+      5,
+      -1,
+      6,
+      6
+     ]
+    }
+   }
+  },
+  "rounding": {
+   "body": "<div id=\"frac\" style=\"position:absolute;left:5.6px;top:3.4px;width:380px;height:150px\"><div id=\"h00\" style=\"position:absolute;left:10px;top:2px;width:20px;height:4px\"></div><div id=\"v00\" style=\"position:absolute;top:10px;left:200px;height:20px;width:4px\"></div><div id=\"h01\" style=\"position:absolute;left:10px;top:2px;width:20.3px;height:4px\"></div><div id=\"v01\" style=\"position:absolute;top:10px;left:230px;height:20.3px;width:4px\"></div><div id=\"h02\" style=\"position:absolute;left:10px;top:2px;width:20.5px;height:4px\"></div><div id=\"v02\" style=\"position:absolute;top:10px;left:260px;height:20.5px;width:4px\"></div><div id=\"h03\" style=\"position:absolute;left:10px;top:2px;width:20.7px;height:4px\"></div><div id=\"v03\" style=\"position:absolute;top:10px;left:290px;height:20.7px;width:4px\"></div><div id=\"h10\" style=\"position:absolute;left:10.3px;top:32px;width:20px;height:4px\"></div><div id=\"v10\" style=\"position:absolute;top:10.3px;left:200px;height:20px;width:4px\"></div><div id=\"h11\" style=\"position:absolute;left:10.3px;top:32px;width:20.3px;height:4px\"></div><div id=\"v11\" style=\"position:absolute;top:10.3px;left:230px;height:20.3px;width:4px\"></div><div id=\"h12\" style=\"position:absolute;left:10.3px;top:32px;width:20.5px;height:4px\"></div><div id=\"v12\" style=\"position:absolute;top:10.3px;left:260px;height:20.5px;width:4px\"></div><div id=\"h13\" style=\"position:absolute;left:10.3px;top:32px;width:20.7px;height:4px\"></div><div id=\"v13\" style=\"position:absolute;top:10.3px;left:290px;height:20.7px;width:4px\"></div><div id=\"h20\" style=\"position:absolute;left:10.5px;top:62px;width:20px;height:4px\"></div><div id=\"v20\" style=\"position:absolute;top:10.5px;left:200px;height:20px;width:4px\"></div><div id=\"h21\" style=\"position:absolute;left:10.5px;top:62px;width:20.3px;height:4px\"></div><div id=\"v21\" style=\"position:absolute;top:10.5px;left:230px;height:20.3px;width:4px\"></div><div id=\"h22\" style=\"position:absolute;left:10.5px;top:62px;width:20.5px;height:4px\"></div><div id=\"v22\" style=\"position:absolute;top:10.5px;left:260px;height:20.5px;width:4px\"></div><div id=\"h23\" style=\"position:absolute;left:10.5px;top:62px;width:20.7px;height:4px\"></div><div id=\"v23\" style=\"position:absolute;top:10.5px;left:290px;height:20.7px;width:4px\"></div><div id=\"h30\" style=\"position:absolute;left:10.7px;top:92px;width:20px;height:4px\"></div><div id=\"v30\" style=\"position:absolute;top:10.7px;left:200px;height:20px;width:4px\"></div><div id=\"h31\" style=\"position:absolute;left:10.7px;top:92px;width:20.3px;height:4px\"></div><div id=\"v31\" style=\"position:absolute;top:10.7px;left:230px;height:20.3px;width:4px\"></div><div id=\"h32\" style=\"position:absolute;left:10.7px;top:92px;width:20.5px;height:4px\"></div><div id=\"v32\" style=\"position:absolute;top:10.7px;left:260px;height:20.5px;width:4px\"></div><div id=\"h33\" style=\"position:absolute;left:10.7px;top:92px;width:20.7px;height:4px\"></div><div id=\"v33\" style=\"position:absolute;top:10.7px;left:290px;height:20.7px;width:4px\"></div><div id=\"n0\" style=\"position:absolute;left:-2.3px;top:-1.5px;width:1px;height:1px\"></div><div id=\"n1\" style=\"position:absolute;left:-2.5px;top:-1.7px;width:1px;height:1px\"></div><div id=\"n2\" style=\"position:absolute;left:-2.7px;top:-1.3px;width:1px;height:1px\"></div></div><div id=\"flow\" style=\"position:absolute;left:0;top:170px;width:300px\"><div id=\"m1\" style=\"margin-left:2.4px;margin-top:1.6px;width:30.4px;height:5.6px\"></div><div id=\"m2\" style=\"margin-left:2.6px;margin-top:0.5px;width:30.5px;height:5.5px\"></div><div id=\"m3\" style=\"padding-left:1.5px;border:0.5px solid black;width:10.25px;height:3.75px\"></div></div><div id=\"xformed\" style=\"position:absolute;left:20px;top:200px;width:40.5px;height:10.5px;transform:scale(2) rotate(10deg)\"></div>",
+   "steps": {
+    "initial": {
+     "body": [
+      null,
+      0,
+      0,
+      400,
+      300
+     ],
+     "frac": [
+      "body",
+      6,
+      3,
+      380,
+      150
+     ],
+     "h00": [
+      "frac",
+      10,
+      2,
+      20,
+      4
+     ],
+     "v00": [
+      "frac",
+      200,
+      10,
+      4,
+      20
+     ],
+     "h01": [
+      "frac",
+      10,
+      2,
+      20,
+      4
+     ],
+     "v01": [
+      "frac",
+      230,
+      10,
+      4,
+      20
+     ],
+     "h02": [
+      "frac",
+      10,
+      2,
+      21,
+      4
+     ],
+     "v02": [
+      "frac",
+      260,
+      10,
+      4,
+      21
+     ],
+     "h03": [
+      "frac",
+      10,
+      2,
+      21,
+      4
+     ],
+     "v03": [
+      "frac",
+      290,
+      10,
+      4,
+      21
+     ],
+     "h10": [
+      "frac",
+      10,
+      32,
+      20,
+      4
+     ],
+     "v10": [
+      "frac",
+      200,
+      10,
+      4,
+      20
+     ],
+     "h11": [
+      "frac",
+      10,
+      32,
+      20,
+      4
+     ],
+     "v11": [
+      "frac",
+      230,
+      10,
+      4,
+      20
+     ],
+     "h12": [
+      "frac",
+      10,
+      32,
+      21,
+      4
+     ],
+     "v12": [
+      "frac",
+      260,
+      10,
+      4,
+      21
+     ],
+     "h13": [
+      "frac",
+      10,
+      32,
+      21,
+      4
+     ],
+     "v13": [
+      "frac",
+      290,
+      10,
+      4,
+      21
+     ],
+     "h20": [
+      "frac",
+      11,
+      62,
+      20,
+      4
+     ],
+     "v20": [
+      "frac",
+      200,
+      11,
+      4,
+      20
+     ],
+     "h21": [
+      "frac",
+      11,
+      62,
+      20,
+      4
+     ],
+     "v21": [
+      "frac",
+      230,
+      11,
+      4,
+      20
+     ],
+     "h22": [
+      "frac",
+      11,
+      62,
+      21,
+      4
+     ],
+     "v22": [
+      "frac",
+      260,
+      11,
+      4,
+      21
+     ],
+     "h23": [
+      "frac",
+      11,
+      62,
+      21,
+      4
+     ],
+     "v23": [
+      "frac",
+      290,
+      11,
+      4,
+      21
+     ],
+     "h30": [
+      "frac",
+      11,
+      92,
+      20,
+      4
+     ],
+     "v30": [
+      "frac",
+      200,
+      11,
+      4,
+      20
+     ],
+     "h31": [
+      "frac",
+      11,
+      92,
+      20,
+      4
+     ],
+     "v31": [
+      "frac",
+      230,
+      11,
+      4,
+      20
+     ],
+     "h32": [
+      "frac",
+      11,
+      92,
+      21,
+      4
+     ],
+     "v32": [
+      "frac",
+      260,
+      11,
+      4,
+      21
+     ],
+     "h33": [
+      "frac",
+      11,
+      92,
+      21,
+      4
+     ],
+     "v33": [
+      "frac",
+      290,
+      11,
+      4,
+      21
+     ],
+     "n0": [
+      "frac",
+      -2,
+      -1,
+      1,
+      1
+     ],
+     "n1": [
+      "frac",
+      -2,
+      -2,
+      1,
+      1
+     ],
+     "n2": [
+      "frac",
+      -3,
+      -1,
+      1,
+      1
+     ],
+     "flow": [
+      "body",
+      0,
+      170,
+      300,
+      19
+     ],
+     "m1": [
+      "flow",
+      2,
+      2,
+      30,
+      6
+     ],
+     "m2": [
+      "flow",
+      3,
+      8,
+      31,
+      6
+     ],
+     "m3": [
+      "flow",
+      0,
+      13,
+      14,
+      6
+     ],
+     "xformed": [
+      "body",
+      20,
+      200,
+      41,
+      11
+     ]
+    }
+   }
+  },
+  "inline": {
+   "body": "<div id=\"para\" style=\"position:relative;width:120px;font-size:0;line-height:0\"><span id=\"lead\" style=\"display:inline-block;width:30px;height:10px\"></span><span id=\"wrap\"><span id=\"w1\" style=\"display:inline-block;width:50px;height:10px\"></span><span id=\"w2\" style=\"display:inline-block;width:50px;height:12px\"></span><span id=\"w3\" style=\"display:inline-block;width:50px;height:10px\"></span></span><span id=\"padded\" style=\"padding:2px 3px;border:1px solid black;margin-left:4px\"><span id=\"p1\" style=\"display:inline-block;width:20px;height:8px\"></span></span><span id=\"empty\"></span><span id=\"ib\" style=\"display:inline-block;width:13.5px;height:7.5px;margin-left:0.5px\"></span></div>",
+   "steps": {
+    "initial": {
+     "body": [
+      null,
+      0,
+      0,
+      400,
+      300
+     ],
+     "para": [
+      "body",
+      0,
+      0,
+      120,
+      30
+     ],
+     "lead": [
+      "para",
+      0,
+      0,
+      30,
+      10
+     ],
+     "wrap": [
+      "para",
+      30,
+      10,
+      100,
+      12
+     ],
+     "w1": [
+      "para",
+      30,
+      0,
+      50,
+      10
+     ],
+     "w2": [
+      "para",
+      0,
+      10,
+      50,
+      12
+     ],
+     "w3": [
+      "para",
+      50,
+      12,
+      50,
+      10
+     ],
+     "padded": [
+      "para",
+      4,
+      27,
+      28,
+      6
+     ],
+     "p1": [
+      "para",
+      8,
+      22,
+      20,
+      8
+     ],
+     "empty": [
+      "para",
+      32,
+      30,
+      0,
+      0
+     ],
+     "ib": [
+      "para",
+      33,
+      23,
+      14,
+      8
+     ]
+    }
+   }
+  },
+  "columns": {
+   "body": "<div id=\"cols\" style=\"position:relative;width:210px;height:40px;column-count:2;column-gap:10px;column-fill:auto\"><div id=\"before\" style=\"height:10px\"></div><div id=\"split\" style=\"height:50px;border:1px solid black;margin-left:3px\"><div id=\"inSplit\" style=\"height:45px\"></div></div><div id=\"after\" style=\"height:5px\"></div></div>",
+   "steps": {
+    "initial": {
+     "body": [
+      null,
+      0,
+      0,
+      400,
+      300
+     ],
+     "cols": [
+      "body",
+      0,
+      0,
+      210,
+      40
+     ],
+     "before": [
+      "cols",
+      0,
+      0,
+      100,
+      10
+     ],
+     "split": [
+      "cols",
+      3,
+      10,
+      207,
+      40
+     ],
+     "inSplit": [
+      "cols",
+      4,
+      11,
+      205,
+      40
+     ],
+     "after": [
+      "cols",
+      110,
+      22,
+      100,
+      5
+     ]
+    }
+   }
+  }
+ }
+}
