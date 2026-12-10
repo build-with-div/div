@@ -37,6 +37,29 @@ directory, and give each worktree its own `CARGO_TARGET_DIR` there (for
 example `out\cargo-<track>`): concurrent builds in one target directory block
 and invalidate each other.
 
+## Licensing
+
+Div contains only original code and code from permissively licensed
+sources, with their notices. [LICENSING.md](LICENSING.md) is the rule; in
+short:
+
+- Write original code, implement from specifications, or port from a source
+  under an allowed licence (MIT, MIT-0, BSD-2-Clause, BSD-3-Clause,
+  Apache-2.0, ISC, Zlib, BSL-1.0, 0BSD, CC0-1.0, Unicode-3.0,
+  Unicode-DFS-2016). Never read, copy, translate or port code under any
+  other licence, or code whose licence is unknown.
+- Fetch upstream files only with `tools/licensing/fetch_upstream.py`. Do not
+  open upstream source any other way.
+- Record every port, and every new upstream citation, in
+  `licensing/ledger.toml`, then run
+  `python tools/licensing/generate_notices.py`. Keep upstream notices.
+- New dependencies must be under allowed licences, transitively, and must
+  not regress quality.
+- Give every PR a *Sources* section: original work, specifications, ported
+  ledger ids or new dependencies.
+- Do not edit provenance comments in files awaiting reimplementation except
+  in a PR that replaces the whole file or changes the ledger.
+
 ## Track ownership
 
 | Track | Owns |

@@ -1,0 +1,68 @@
+# Third-party notices for div-layout
+
+<!-- Generated from licensing/ledger.toml by tools/licensing/generate_notices.py. Do not edit by hand. -->
+
+`div-layout` contains code ported from the upstream files below, at the revisions
+shown. Their notices follow, as their licences require. Each row's ledger id is
+its entry in `licensing/ledger.toml`.
+
+## Files under the Chromium licence
+
+These files say they are governed by a BSD-style licence found in Chromium's
+`LICENSE` file, which follows the table.
+
+| Ledger id | File | Revision | Copyright | Ported to |
+| --- | --- | --- | --- | --- |
+| L0036 | `third_party/blink/renderer/core/layout/block_break_token.h` | 147.0.7727.50 | The Chromium Authors | `src/fragmentation/mod.rs` |
+| L0037 | `third_party/blink/renderer/core/layout/block_layout_algorithm.cc` | 147.0.7727.50 | The Chromium Authors | `src/bfc_resolution.rs` and `src/block.rs` |
+| L0038 | `third_party/blink/renderer/core/layout/block_layout_algorithm.h` | 147.0.7727.50 | The Chromium Authors | `src/inflow_position.rs` |
+| L0039 | `third_party/blink/renderer/core/layout/break_appeal.h` | 147.0.7727.50 | The Chromium Authors | `src/fragmentation/mod.rs` |
+| L0041 | `third_party/blink/renderer/core/layout/constraint_space.h` | 147.0.7727.50 | The Chromium Authors | `src/constraint_space.rs` |
+| L0042 | `third_party/blink/renderer/core/layout/constraint_space_builder.h` | 147.0.7727.50 | The Chromium Authors | `src/constraint_space.rs` |
+| L0043 | `third_party/blink/renderer/core/layout/exclusions/exclusion_space.h` | 147.0.7727.50 | The Chromium Authors | `src/exclusions/mod.rs` |
+| L0045 | `third_party/blink/renderer/core/layout/flex/flex_item.h` | 147.0.7727.50 | The Chromium Authors | `src/flex/item.rs` |
+| L0046 | `third_party/blink/renderer/core/layout/flex/flex_line.h` | 147.0.7727.50 | The Chromium Authors | `src/flex/line.rs` |
+| L0047 | `third_party/blink/renderer/core/layout/flex/flex_line_breaker.cc` | 147.0.7727.50 | The Chromium Authors | `src/flex/line_breaker.rs` |
+| L0048 | `third_party/blink/renderer/core/layout/flex/line_flexer.cc` | 147.0.7727.50 | The Chromium Authors | `src/flex/line_flexer.rs` |
+| L0049 | `third_party/blink/renderer/core/layout/floats_utils.cc` | 147.0.7727.50 | The Chromium Authors | `src/exclusions/float_utils.rs` |
+| L0050 | `third_party/blink/renderer/core/layout/floats_utils.h` | 147.0.7727.50 | The Chromium Authors | `src/exclusions/float_utils.rs` |
+| L0065 | `third_party/blink/renderer/core/layout/inline/inline_item.h` | 147.0.7727.50 | The Chromium Authors | `src/inline/items.rs` |
+| L0066 | `third_party/blink/renderer/core/layout/inline/inline_items_builder.cc` | 147.0.7727.50 | The Chromium Authors | `src/inline/items_builder.rs` |
+| L0067 | `third_party/blink/renderer/core/layout/inline/inline_layout_algorithm.cc` | 147.0.7727.50 | The Chromium Authors | `src/inline/algorithm.rs` |
+| L0068 | `third_party/blink/renderer/core/layout/inline/line_breaker.cc` | 147.0.7727.50 | The Chromium Authors | `src/inline/line_breaker.rs` |
+| L0069 | `third_party/blink/renderer/core/layout/inline/line_info.h` | 147.0.7727.50 | The Chromium Authors | `src/inline/line_info.rs` |
+| L0072 | `third_party/blink/renderer/core/layout/layout_text_combine.cc` | 147.0.7727.50 | The Chromium Authors | `src/inline/text_combine.rs` |
+| L0073 | `third_party/blink/renderer/core/layout/length_utils.cc` | 147.0.7727.50 | The Chromium Authors | `src/length_resolver.rs` |
+| L0074 | `third_party/blink/renderer/core/layout/length_utils.h` | 147.0.7727.50 | The Chromium Authors | `src/length_resolver.rs` |
+| L0075 | `third_party/blink/renderer/core/layout/out_of_flow_layout_part.cc` | 147.0.7727.50 | The Chromium Authors | `src/out_of_flow.rs` |
+| L0081 | `third_party/blink/renderer/core/layout/unpositioned_float.h` | 147.0.7727.50 | The Chromium Authors | `src/exclusions/float_utils.rs` |
+
+```text
+Copyright 2015 The Chromium Authors
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google LLC nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```

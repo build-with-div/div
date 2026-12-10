@@ -41,6 +41,18 @@ prefix, opaque types use the `Oui` prefix, and exported functions return
 `DivUiStatus`. New public structs require `struct_size` and `abi_version`; UTF-8
 inputs are length-delimited.
 
+## Licensing
+
+Div contains only original code and code from permissively licensed
+sources, with their notices. Read [LICENSING.md](LICENSING.md) before porting
+anything or adding a dependency. Record ports and upstream citations in
+`licensing/ledger.toml`, regenerate the notices, and fill in the *Sources*
+section of the pull request template.
+
+```bash
+python3 tools/licensing/generate_notices.py --check
+```
+
 ## Generated files
 
 Never hand-edit generated style, ABI, migration, or closure artifacts. Change

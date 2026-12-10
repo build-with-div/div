@@ -1,5 +1,7 @@
 # Third-party material in `components/`
 
+<!-- Generated from licensing/ledger.toml by tools/licensing/generate_notices.py. Do not edit by hand. -->
+
 | Material | Version | License | Where | How it is used |
 | --- | --- | --- | --- | --- |
 | shadcn/ui component and theme sources | `shadcn@4.23.0` (`96da9cc`) | MIT | `reference/shadcn/` with [LICENSE.md](../../tests/fidelity/components/reference/shadcn/LICENSE.md) | Vendored; rendered into the reference pages. The Rust components are reimplementations of the same designs. |
