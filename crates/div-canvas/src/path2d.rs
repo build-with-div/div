@@ -1,5 +1,5 @@
-//! `Path2D`: `blink::Path2D` (`modules/canvas/canvas2d/path_2d.{h,cc}`,
-//! Adobe and Chromium BSD licences) over [`CanvasPath`].
+//! `Path2D`: `blink::Path2D` (`modules/canvas/canvas2d/path_2d.h` and
+//! `path_2d.cc`, Adobe and Chromium BSD licences) over [`CanvasPath`].
 //!
 //! A `Path2D` has no transform of its own: its coordinates are taken in the
 //! context's user space when it is drawn, clipped or hit-tested. The string

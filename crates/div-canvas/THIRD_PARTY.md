@@ -19,7 +19,7 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0028 | `third_party/blink/renderer/core/html/canvas/text_metrics.cc` | 147.0.7727.50 | 2017 The Chromium Authors | `src/text.rs` |
 | L0029 | `third_party/blink/renderer/core/html/canvas/unique_font_selector.cc` | 147.0.7727.50 | 2025 The Chromium Authors | `src/shape_cache.rs` |
 | L0103 | `third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc` (text readback) | 147.0.7727.50 | 2016 The Chromium Authors | `src/context/readback.rs`, `src/context/text_methods.rs` and `src/text.rs` |
-| L0104 | `third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.cc` | 147.0.7727.50 | 2025 The Chromium Authors | `src/context.rs` |
+| L0104 | `third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.cc` | 147.0.7727.50 | 2025 The Chromium Authors | `src/context.rs` and `src/context/path2d_methods.rs` |
 | L0105 | `third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.h` | 147.0.7727.50 | 2025 The Chromium Authors | `src/context.rs` |
 | L0110 | `third_party/blink/renderer/modules/canvas/canvas2d/canvas_rendering_context_2d_state.cc` | 147.0.7727.50 | 2015 The Chromium Authors | `src/state.rs` and `src/text.rs` |
 | L0113 | `third_party/blink/renderer/modules/canvas/canvas2d/clip_list.cc` | 147.0.7727.50 | 2014 The Chromium Authors | `src/context.rs` |
@@ -36,6 +36,7 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0171 | `ui/gfx/geometry/clamp_float_geometry.h` | 147.0.7727.50 | 2022 The Chromium Authors | `src/style.rs` |
 | L0179 | `ui/gfx/geometry/rect_f.cc` | 147.0.7727.50 | 2012 The Chromium Authors | `src/text.rs` |
 | L0180 | `ui/gfx/geometry/size_f.h` | 147.0.7727.50 | 2012 The Chromium Authors | `src/text.rs` |
+| L0182 | `third_party/blink/renderer/modules/canvas/canvas2d/path_2d.cc` | 147.0.7727.50 | 2021 The Chromium Authors | `src/path2d.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors
@@ -204,7 +205,7 @@ SUCH DAMAGE.
 
 ### `third_party/blink/renderer/modules/canvas/canvas2d/canvas_path.h` (L0109)
 
-Revision 147.0.7727.50. Ported to `src/path.rs`.
+Revision 147.0.7727.50. Ported to `src/path.rs` and `src/path2d.rs`.
 
 ```text
 Copyright (C) 2006, 2007, 2009, 2010, 2011, 2012 Apple Inc. All rights
@@ -621,4 +622,35 @@ PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
 OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+### `third_party/blink/renderer/modules/canvas/canvas2d/path_2d.h` (L0183)
+
+Revision 147.0.7727.50. Ported to `src/path2d.rs`.
+
+```text
+Copyright (C) 2012, 2013 Adobe Systems Incorporated. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+1.  Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+2.  Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDER "AS IS" AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR
+TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF
+THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+SUCH DAMAGE.
 ```
