@@ -41,17 +41,25 @@ rule, from `chromium.googlesource.com` at the pinned tag, and logged in
 The trace `text-measure-spaces` makes 96 `measureText` calls: 12 strings of
 spaces, tabs, no-break spaces and letters, across three fonts, two alignments,
 right-to-left, word spacing and letter spacing. The capture left every earlier
-trace's entry unchanged on both platforms. Rebased on `main` at 59d4b202, after
-the gradients, the corpus is 48 traces, 178 canvases and 477 observations.
+trace's entry unchanged on both platforms. Rebased on `main` at 758eafe, the
+corpus is 48 traces, 178 canvases and 477 observations.
 
 | Platform | Canvases exact | Observations exact |
 | --- | --- | --- |
-| Linux, local (Intel) | 177 of 178 | 476 of 477 |
+| Linux, local (Intel), 9 December 2026 | 177 of 178 | 476 of 477 |
 | Windows | from the `windows-msvc` CI job | from the same job |
 
 The canvas left on Linux is the known gap `text-transform-composite.c`. The
 observation left on each platform is the word-spacing gap above.
 
+The Linux run used the Skia flags of `ci.yml`'s `rust-parity` job at this
+commit, including `-O2` and the four raster defines added in #152, and
+confirmed them in the build's `args.gn`. It used rustc 1.94.1 and clang
+21.1.8, where CI uses clang 18. Skia was built from the rust-skia checkout
+already on disk (`SKIA_SOURCE_DIR`, rust-skia's offline build) with Cargo
+offline and no network access. The 22 November results, at 59d4b202, predate
+#142 and #152 and are superseded.
+
 ```bash
-cargo test -p div-canvas
+cargo --config 'target.x86_64-unknown-linux-gnu.rustflags=[]' test --locked -p div-canvas
 ```
