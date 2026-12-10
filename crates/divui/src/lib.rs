@@ -206,6 +206,9 @@ pub use context::{current_document, with_document};
 pub use renderer::{DynChild, For, Show};
 #[doc(hidden)]
 pub use view_node::__forward_listener;
+#[doc(hidden)]
+#[path = "props.rs"]
+pub mod __props;
 pub use view_node::{mount_view, IntoView, ViewNode};
 
 // ─── Re-exports: application shell ─────────────────────────

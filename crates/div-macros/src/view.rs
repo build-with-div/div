@@ -673,6 +673,11 @@ fn gen_component_node(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -> Tok
 
 /// Generate the actual component function call expression.
 ///
+/// Props go through the builder `#[component]` generates:
+/// `Tag(TagProps::__builder().name(value)..__build())`, so an optional prop
+/// may be left out and a given one is its plain value. A prop given twice is
+/// a compile error here, since the builder would keep the last value.
+///
 /// `on:` attributes are forwarded to the element the component returns (see
 /// `div::__forward_listener`). Attributes a component cannot take, `style:`
 /// and valueless ones, are compile errors rather than dropped.
@@ -682,16 +687,28 @@ fn gen_component_call_expr(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -
 
     let mut errors = TokenStream::new();
     let mut listeners = Vec::new();
-    let fields: Vec<_> = attrs
+    let mut given: Vec<&str> = Vec::new();
+    for attr in attrs {
+        let (Attr::Dynamic { name, span, .. } | Attr::Static { name, span, .. }) = attr else {
+            continue;
+        };
+        if given.contains(&name.as_str()) {
+            let message = format!("the prop `{name}` is given twice on `<{tag_str}>`");
+            errors.extend(syn::Error::new(*span, message).to_compile_error());
+        } else {
+            given.push(name);
+        }
+    }
+    let setters: Vec<_> = attrs
         .iter()
         .filter_map(|attr| match attr {
-            Attr::Dynamic { name, value, .. } => {
-                let field = format_ident!("{}", name);
-                Some(quote! { #field: #value })
+            Attr::Dynamic { name, value, span } => {
+                let setter = format_ident!("{}", name);
+                Some(quote_spanned! {*span=> .#setter(#value) })
             }
-            Attr::Static { name, value, .. } => {
-                let field = format_ident!("{}", name);
-                Some(quote! { #field: ::std::string::ToString::to_string(&#value) })
+            Attr::Static { name, value, span } => {
+                let setter = format_ident!("{}", name);
+                Some(quote_spanned! {*span=> .#setter(::std::string::ToString::to_string(&#value)) })
             }
             Attr::Event {
                 name,
@@ -723,18 +740,21 @@ fn gen_component_call_expr(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -
         return quote! {{ #errors ::div::ViewNode::Empty }};
     }
 
-    // If there are children, collect them into a `children` field
-    let children_field = if children.is_empty() {
+    // Children, if any, are the `children` prop.
+    let children_setter = if children.is_empty() {
         None
     } else {
+        if given.contains(&"children") {
+            let message =
+                format!("`<{tag_str}>` has children and a `children` prop; give one of them");
+            return quote! {{ ::std::compile_error!(#message); ::div::ViewNode::Empty }};
+        }
         let child_exprs: Vec<_> = children.iter().map(gen_view_node).collect();
-        Some(quote! { children: ::std::vec![#(#child_exprs),*] })
+        Some(quote! { .children(::std::vec![#(#child_exprs),*]) })
     };
 
-    let all_fields: Vec<_> = fields.into_iter().chain(children_field).collect();
-
     let call = quote! {
-        #tag(#props_type { #(#all_fields),* })
+        #tag(#props_type::__builder() #(#setters)* #children_setter .__build())
     };
     if listeners.is_empty() {
         return call;
@@ -1181,7 +1201,41 @@ mod tests {
         let output = generate(&body).to_string();
         assert!(output.contains("__forward_listener"), "{output}");
         assert!(output.contains("\"Button\" , \"click\""), "{output}");
-        assert!(output.contains("label :"), "{output}");
+        assert!(
+            output.contains(". label (:: std :: string :: ToString :: to_string (& \"Go\"))"),
+            "{output}"
+        );
+    }
+
+    #[test]
+    fn codegen_component_calls_the_props_builder() {
+        let body = parse_ok(quote! { <Badge label=name count=3><span>"x"</span></Badge> });
+        let output = generate(&body).to_string();
+        assert!(
+            output.contains("Badge (BadgeProps :: __builder ()"),
+            "{output}"
+        );
+        assert!(output.contains(". label (name)"), "{output}");
+        assert!(output.contains(". count (3)"), "{output}");
+        assert!(output.contains(". children (:: std :: vec !"), "{output}");
+        assert!(output.contains(". __build ())"), "{output}");
+    }
+
+    #[test]
+    fn codegen_component_rejects_a_prop_given_twice() {
+        let body = parse_ok(quote! { <Badge label="a" label=b /> });
+        let output = generate(&body).to_string();
+        assert!(output.contains("compile_error"), "{output}");
+        assert!(
+            output.contains("the prop `label` is given twice on `<Badge>`"),
+            "{output}"
+        );
+        let body = parse_ok(quote! { <Card children=items><span /></Card> });
+        let output = generate(&body).to_string();
+        assert!(
+            output.contains("`<Card>` has children and a `children` prop"),
+            "{output}"
+        );
     }
 
     #[test]
