@@ -131,6 +131,56 @@ From the framework track's review of #149:
   flag without bumping a dirty generation, so a state change from outside
   input handling may not request a frame on its own.
 
+## Open coverage gap: 39 CSS Grid tests Div fails to render (9 December 2026)
+
+In the CSS Grid coverage suite, Div fails to render these 39 tests in
+every census profile ("Div render failed", so no image is compared). It's
+a known gap that predates calc() PR 2: the same ids fail at f9ac1638,
+b5556120, 40d754ac and main 758eafe1. Engine owns it, in grid named-line,
+auto-repeat and subgrid line-name handling. D4 pairs compare these rows
+only for an identical failure on both sides. All ids are under
+`wpt/css_grid/`:
+
+- `grid-definition_grid-auto-repeat-multiple-values-004`
+- `grid-definition_grid-auto-repeat-multiple-values-004-ref`
+- `grid-definition_grid-auto-repeat-multiple-values-005`
+- `grid-definition_grid-auto-repeat-multiple-values-005-ref`
+- `grid-definition_grid-support-named-grid-lines-002`
+- `grid-definition_grid-support-named-grid-lines-003`
+- `placement_grid-layout-lines`
+- `placement_grid-layout-lines-shorthands`
+- `placement_grid-placement-using-named-grid-lines-001`
+- `placement_grid-placement-using-named-grid-lines-002`
+- `placement_grid-placement-using-named-grid-lines-003`
+- `placement_grid-placement-using-named-grid-lines-004`
+- `placement_grid-placement-using-named-grid-lines-006`
+- `placement_grid-placement-using-named-grid-lines-008`
+- `placement_grid-placement-using-named-grid-lines-009`
+- `placement_grid-template-areas-must-keep-named-columns-order-001`
+- `subgrid_line-names-002`
+- `subgrid_line-names-003`
+- `subgrid_line-names-006`
+- `subgrid_line-names-007`
+- `subgrid_line-names-007-ref`
+- `subgrid_line-names-008`
+- `subgrid_line-names-009`
+- `subgrid_line-names-009-ref`
+- `subgrid_line-names-010`
+- `subgrid_line-names-011`
+- `subgrid_line-names-012`
+- `subgrid_line-names-015`
+- `subgrid_orthogonal-writing-mode-005`
+- `subgrid_parent-repeat-auto-fit-001-ref`
+- `subgrid_parent-repeat-auto-fit-002-ref`
+- `subgrid_placement-implicit-001`
+- `subgrid_placement-implicit-001-ref`
+- `subgrid_repeat-auto-fill-002`
+- `subgrid_repeat-auto-fill-003`
+- `subgrid_repeat-auto-fill-004`
+- `subgrid_repeat-auto-fill-005`
+- `subgrid_repeat-auto-fill-007`
+- `subgrid_repeat-auto-fill-008-ref`
+
 ## Next after calc() PR 2: flex automatic minimum size with aspect-ratio (9 December 2026)
 
 The next engine PR after calc() PR 2 fixes how a flex item with an
