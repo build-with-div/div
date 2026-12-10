@@ -776,8 +776,10 @@ fn calc_sizes_match_chromium() {
                 .any(|gap| gap.0 == *context && gap.1 == *name && gap.2 == *value && gap.3 == what)
         })
         .collect();
+    // Only Windows compares the font-dependent cases, so only it expects their gaps.
     let fixed: Vec<_> = GAPS
         .iter()
+        .filter(|gap| cfg!(windows) || !font_dependent(gap.2))
         .filter(|gap| {
             !differences.iter().any(|(context, name, value, what)| {
                 gap.0 == *context && gap.1 == *name && gap.2 == *value && gap.3 == what
