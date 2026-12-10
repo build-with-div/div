@@ -567,6 +567,7 @@ impl Engine {
     }
 
     fn build_accessibility_nodes(&self) -> Result<HashMap<NodeId, Node>, EngineError> {
+        self.debug_assert_outside_layout_view("accessibility rebuild");
         let mut nodes = HashMap::new();
         self.build_accessibility_subtree(self.root(), true, &mut nodes)?;
         Ok(nodes)

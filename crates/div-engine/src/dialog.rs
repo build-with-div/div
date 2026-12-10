@@ -401,6 +401,7 @@ impl Engine {
     /// The top layer changed: `:modal`, inertness, the hit-test order and
     /// the accessibility tree follow it.
     fn note_top_layer_change(&mut self) {
+        self.note_top_layer_boxes();
         self.note_selector_state_change();
         self.dirty.hit_test = true;
         self.mark_dirty(InvalidationClass::Accessibility);

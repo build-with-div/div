@@ -1583,6 +1583,7 @@ impl Engine {
     }
 
     pub fn drain_animation_events(&mut self) -> Vec<AnimationEvent> {
+        self.debug_assert_outside_layout_view("animation event delivery");
         std::mem::take(&mut self.animation_events)
     }
 

@@ -1023,6 +1023,9 @@ impl Engine {
     /// can bypass DOM ancestors that scrolling would not move; a viewport-fixed
     /// box must not request scrolling of that viewport.
     fn reveal_parent(&self, node: NodeId) -> Option<NodeId> {
+        if let Some(parent) = self.top_layer_reveal_parent(node) {
+            return parent;
+        }
         let source = self.document.node(node);
         if source.style.position.is_absolutely_positioned() {
             if let Some(positioned) = self

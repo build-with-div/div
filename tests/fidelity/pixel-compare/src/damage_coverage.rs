@@ -8,6 +8,11 @@
 //! and animation steps; they run in sequence on one engine, so each step is
 //! compared with the frame before it.
 //!
+//! A last fixture, `damage/top-layer`, runs its own steps on two modal
+//! dialogs inside a clipped, transformed and faded container (RFC 0015 PR
+//! 3b): open one, move it, open a second over it, bring the first back to
+//! the top, and close both.
+//!
 //! The over-damage it prints (damaged area over viewport area, and how many
 //! steps fell back to the whole viewport) is a statistic, not a gate.
 //!
@@ -20,8 +25,8 @@ use div_dom::ElementTag;
 use div_engine::{AnimationTimeline, Engine, NodeHandle};
 use div_geometry::{Length, ViewportMetrics};
 use div_style::{
-    AnimationOptions, Color, Display, FillMode, Keyframes, PropertyKeyframes, RendererStyleValue,
-    StyleProperty,
+    AnimationOptions, Color, Display, FillMode, Keyframes, LengthValue, Overflow,
+    PropertyKeyframes, RendererStyleValue, StyleProperty, StyleValue, Transform2D,
 };
 
 type Mutation = (&'static str, fn(&mut Engine, &[NodeHandle]) -> bool);
@@ -134,6 +139,134 @@ const MUTATIONS: &[Mutation] = &[
     }),
 ];
 
+const TOP_LAYER_FIXTURE: &str = "damage/top-layer";
+
+/// The top-layer fixture's steps; its targets are its two dialogs.
+const TOP_LAYER_MUTATIONS: &[Mutation] = &[
+    ("top-layer/show-modal", |engine, dialogs| {
+        engine.show_modal(dialogs[0]).is_ok()
+    }),
+    ("top-layer/move", |engine, dialogs| {
+        engine
+            .set_property(
+                dialogs[0],
+                StyleProperty::MarginLeft,
+                StyleValue::from(LengthValue::px(10.0)),
+            )
+            .is_ok()
+    }),
+    ("top-layer/show-second-modal", |engine, dialogs| {
+        engine.show_modal(dialogs[1]).is_ok()
+    }),
+    ("top-layer/reorder", |engine, dialogs| {
+        engine.close_dialog(dialogs[0], None).is_ok() && engine.show_modal(dialogs[0]).is_ok()
+    }),
+    ("top-layer/close", |engine, dialogs| {
+        engine.close_dialog(dialogs[0], None).is_ok()
+            && engine.close_dialog(dialogs[1], None).is_ok()
+    }),
+];
+
+/// Content under a 40px clipped, scaled and faded container that holds two
+/// closed 160x120 dialogs, which overlap when both are open. The fixture
+/// sets the dialogs' position, insets, margins, padding and border itself.
+fn top_layer_fixture(viewport: ViewportMetrics) -> Result<(Engine, Vec<NodeHandle>), String> {
+    let mut engine = Engine::new(viewport).map_err(|e| e.to_string())?;
+    let root = engine.root();
+    let block = |engine: &mut Engine, parent: NodeHandle, values: &[RendererStyleValue]| {
+        let node = engine.create_native_element(ElementTag::Div)?;
+        engine.set_renderer_style(node, RendererStyleValue::Display(Display::Block))?;
+        for value in values {
+            engine.set_renderer_style(node, value.clone())?;
+        }
+        engine.append_child(parent, node)?;
+        Ok::<_, div_engine::EngineError>(node)
+    };
+    let build = |engine: &mut Engine| {
+        engine.set_renderer_style(root, RendererStyleValue::Display(Display::Block))?;
+        for (red, green, blue) in [(200, 40, 40), (40, 40, 200), (40, 160, 40)] {
+            block(
+                engine,
+                root,
+                &[
+                    RendererStyleValue::Height(Length::px(90.0)),
+                    RendererStyleValue::BackgroundColor(Color::from_rgba8(red, green, blue, 255)),
+                ],
+            )?;
+        }
+        let container = block(
+            engine,
+            root,
+            &[
+                RendererStyleValue::Width(Length::px(40.0)),
+                RendererStyleValue::Height(Length::px(40.0)),
+                RendererStyleValue::OverflowX(Overflow::Hidden),
+                RendererStyleValue::OverflowY(Overflow::Hidden),
+                RendererStyleValue::Opacity(0.5),
+                RendererStyleValue::Transform(Transform2D {
+                    a: 0.5,
+                    d: 0.5,
+                    ..Transform2D::IDENTITY
+                }),
+            ],
+        )?;
+        let mut dialogs = Vec::new();
+        for (margin_top, (red, green, blue)) in [(30.0, (230, 180, 20)), (80.0, (20, 180, 230))] {
+            let dialog = engine.create_native_element_named(ElementTag::Div, "dialog")?;
+            // The fixture sets the dialogs' geometry itself: fixed, zero
+            // insets, auto margins and no padding or border; the margins'
+            // top is set below.
+            for (property, literal) in [
+                (StyleProperty::Position, "fixed"),
+                (StyleProperty::Top, "0px"),
+                (StyleProperty::Right, "0px"),
+                (StyleProperty::Bottom, "0px"),
+                (StyleProperty::Left, "0px"),
+                (StyleProperty::Margin, "auto"),
+                (StyleProperty::Padding, "0px"),
+            ] {
+                let value = div_style::parse_literal(property, literal)
+                    .map_err(|_| div_engine::EngineError::InvalidInput("dialog geometry"))?;
+                engine.set_property(dialog, property, value)?;
+            }
+            engine.set_property(
+                dialog,
+                StyleProperty::Border,
+                StyleValue::from(div_style::Border {
+                    width: 0.0,
+                    style: div_style::BorderStyle::None,
+                    color: Color::from_rgba8(0, 0, 0, 255),
+                }),
+            )?;
+            for (property, value) in [
+                (
+                    StyleProperty::Width,
+                    StyleValue::from(LengthValue::px(160.0)),
+                ),
+                (
+                    StyleProperty::Height,
+                    StyleValue::from(LengthValue::px(120.0)),
+                ),
+                (
+                    StyleProperty::MarginTop,
+                    StyleValue::from(LengthValue::px(margin_top)),
+                ),
+                (
+                    StyleProperty::BackgroundColor,
+                    StyleValue::from(Color::from_rgba8(red, green, blue, 255)),
+                ),
+            ] {
+                engine.set_property(dialog, property, value)?;
+            }
+            engine.append_child(container, dialog)?;
+            dialogs.push(dialog);
+        }
+        Ok::<_, div_engine::EngineError>(dialogs)
+    };
+    let dialogs = build(&mut engine).map_err(|e| e.to_string())?;
+    Ok((engine, dialogs))
+}
+
 fn elements(engine: &Engine) -> Vec<NodeHandle> {
     let mut out = Vec::new();
     let mut stack = vec![engine.root()];
@@ -242,80 +375,57 @@ pub fn run(
     viewport: ViewportMetrics,
     filter: Option<&str>,
 ) -> bool {
-    let (mut steps, mut failures, mut fallbacks, mut errors) = (0usize, 0usize, 0usize, 0usize);
-    let mut partial_failures = 0usize;
-    let (mut damaged, mut total_area) = (0u64, 0u64);
-    let mut totals: Vec<Totals> = MUTATIONS.iter().map(|_| Totals::default()).collect();
-    for (id, builder) in fixtures {
-        // A filter is an id prefix, or one exact id when it ends in `$`.
-        let selected = filter.is_none_or(|filter| match filter.strip_suffix('$') {
-            Some(exact) => id.len() == exact.len() && id.starts_with(exact),
+    // A filter is an id prefix, or one exact id when it ends in `$`.
+    let selected = |id: &str| {
+        filter.is_none_or(|filter| match filter.strip_suffix('$') {
+            Some(exact) => id == exact,
             None => id.starts_with(filter),
-        });
-        if !selected {
+        })
+    };
+    let mut summary = Summary {
+        totals: MUTATIONS
+            .iter()
+            .chain(TOP_LAYER_MUTATIONS)
+            .map(|_| Totals::default())
+            .collect(),
+        ..Summary::default()
+    };
+    for (id, builder) in fixtures {
+        if !selected(id) {
             continue;
         }
         let Ok(mut engine) = builder(viewport) else {
-            errors += 1;
+            summary.errors += 1;
             continue;
         };
-        let Ok((mut previous, mut previous_scene)) = frame(&mut engine) else {
-            errors += 1;
-            continue;
-        };
-        let mut retained = SoftwareCompositor::default();
-        match retained.render(&previous_scene) {
-            Ok(partial) if same_frame(&partial, &previous) => {}
-            _ => {
-                partial_failures += 1;
-                println!("PARTIAL {id} first frame: retained frame differs from the full raster");
-            }
-        }
         let picked = targets(&engine);
-        for (index, (name, mutation)) in MUTATIONS.iter().enumerate() {
-            eprintln!("step {id} {name}");
-            if !mutation(&mut engine, &picked) {
-                continue;
+        summary.run_steps(id, &mut engine, &picked, MUTATIONS, 0);
+    }
+    if selected(TOP_LAYER_FIXTURE) {
+        match top_layer_fixture(viewport) {
+            Ok((mut engine, dialogs)) => summary.run_steps(
+                TOP_LAYER_FIXTURE,
+                &mut engine,
+                &dialogs,
+                TOP_LAYER_MUTATIONS,
+                MUTATIONS.len(),
+            ),
+            Err(error) => {
+                println!("ERROR {TOP_LAYER_FIXTURE}: {error}");
+                summary.errors += 1;
             }
-            let Ok((next, scene)) = frame(&mut engine) else {
-                errors += 1;
-                break;
-            };
-            // What a presenter would use: the damage from the scene it last
-            // presented, across any scenes the engine built in between.
-            let damage = scene.physical_damage_since(&previous_scene);
-            let step = compare(&previous, &next, &damage);
-            match retained.render(&scene) {
-                Ok(partial) if same_frame(&partial, &next) => {}
-                _ => {
-                    partial_failures += 1;
-                    println!("PARTIAL {id} {name}: retained frame differs from the full raster");
-                }
-            }
-            steps += 1;
-            damaged += step.damaged_area;
-            total_area += u64::from(next.width) * u64::from(next.height);
-            fallbacks += usize::from(step.full);
-            let total = &mut totals[index];
-            total.steps += 1;
-            total.unchanged += usize::from(step.changed == 0);
-            total.full += usize::from(step.full);
-            total.damaged += step.damaged_area;
-            total.changed += step.changed as u64;
-            total.area += u64::from(next.width) * u64::from(next.height);
-            if step.uncovered > 0 {
-                failures += 1;
-                println!(
-                    "UNCOVERED {id} {name}: {} of {} changed pixels outside {} damage rects",
-                    step.uncovered,
-                    step.changed,
-                    damage.len()
-                );
-            }
-            previous = next;
-            previous_scene = scene;
         }
     }
+    let Summary {
+        steps,
+        failures,
+        partial_failures,
+        fallbacks,
+        errors,
+        damaged,
+        total_area,
+        totals,
+    } = summary;
     println!(
         "damage-coverage: {steps} steps, {failures} with uncovered pixels, \
          {partial_failures} with a partial frame unequal to the full raster, \
@@ -326,7 +436,7 @@ pub fn run(
             damaged as f64 * 100.0 / total_area as f64
         }
     );
-    for ((name, _), total) in MUTATIONS.iter().zip(&totals) {
+    for ((name, _), total) in MUTATIONS.iter().chain(TOP_LAYER_MUTATIONS).zip(&totals) {
         let percent = |part: u64| {
             if total.area == 0 {
                 0.0
@@ -344,4 +454,87 @@ pub fn run(
         );
     }
     failures == 0 && partial_failures == 0
+}
+
+/// The gate's counts over every fixture and step.
+#[derive(Default)]
+struct Summary {
+    steps: usize,
+    failures: usize,
+    partial_failures: usize,
+    fallbacks: usize,
+    errors: usize,
+    damaged: u64,
+    total_area: u64,
+    totals: Vec<Totals>,
+}
+
+impl Summary {
+    /// Render `engine`, then apply each of `mutations` to `targets` in turn
+    /// and check each frame against the one before it. `offset` is the
+    /// first mutation's index in `totals`.
+    fn run_steps(
+        &mut self,
+        id: &str,
+        engine: &mut Engine,
+        targets: &[NodeHandle],
+        mutations: &[Mutation],
+        offset: usize,
+    ) {
+        let Ok((mut previous, mut previous_scene)) = frame(engine) else {
+            self.errors += 1;
+            return;
+        };
+        let mut retained = SoftwareCompositor::default();
+        match retained.render(&previous_scene) {
+            Ok(partial) if same_frame(&partial, &previous) => {}
+            _ => {
+                self.partial_failures += 1;
+                println!("PARTIAL {id} first frame: retained frame differs from the full raster");
+            }
+        }
+        for (index, (name, mutation)) in mutations.iter().enumerate() {
+            eprintln!("step {id} {name}");
+            if !mutation(engine, targets) {
+                continue;
+            }
+            let Ok((next, scene)) = frame(engine) else {
+                self.errors += 1;
+                break;
+            };
+            // What a presenter would use: the damage from the scene it last
+            // presented, across any scenes the engine built in between.
+            let damage = scene.physical_damage_since(&previous_scene);
+            let step = compare(&previous, &next, &damage);
+            match retained.render(&scene) {
+                Ok(partial) if same_frame(&partial, &next) => {}
+                _ => {
+                    self.partial_failures += 1;
+                    println!("PARTIAL {id} {name}: retained frame differs from the full raster");
+                }
+            }
+            self.steps += 1;
+            self.damaged += step.damaged_area;
+            self.total_area += u64::from(next.width) * u64::from(next.height);
+            self.fallbacks += usize::from(step.full);
+            let total = &mut self.totals[offset + index];
+            total.steps += 1;
+            total.unchanged += usize::from(step.changed == 0);
+            total.full += usize::from(step.full);
+            total.damaged += step.damaged_area;
+            total.changed += step.changed as u64;
+            total.area += u64::from(next.width) * u64::from(next.height);
+            if step.uncovered > 0 {
+                self.failures += 1;
+                println!(
+                    "UNCOVERED {id} {name}: {} of {} changed pixels outside {} damage rects",
+                    step.uncovered,
+                    step.changed,
+                    damage.len()
+                );
+            }
+            previous = next;
+            previous_scene = scene;
+        }
+    }
 }

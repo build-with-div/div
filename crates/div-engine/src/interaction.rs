@@ -438,6 +438,7 @@ pub struct CheckableActivation {
 
 impl Engine {
     pub fn event_route(&self, target: NodeHandle) -> Result<EventRoute, EngineError> {
+        self.debug_assert_outside_layout_view("event routing");
         self.resolve(target)?;
         let target = self.public_event_target(target);
         let mut path = vec![target];
@@ -495,6 +496,7 @@ impl Engine {
         y: f32,
         buttons: u16,
     ) -> Result<PointerUpdate, EngineError> {
+        self.debug_assert_outside_layout_view("pointer dispatch");
         if !x.is_finite() || !y.is_finite() {
             return Err(EngineError::InvalidInput(
                 "pointer coordinates must be finite",

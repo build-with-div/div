@@ -23,6 +23,7 @@ mod scroll_notifications;
 mod scroll_overflow;
 mod selector_match;
 mod table_spans;
+mod top_layer_layout;
 use rule_cascade::SelectorChange;
 
 pub use scroll_button::{
@@ -423,6 +424,7 @@ pub struct Engine {
     focus_before_modal: Option<NodeHandle>,
     /// The top layer and its dialogs (`dialog.rs`).
     top_layer: dialog::TopLayer,
+    layout_view: top_layer_layout::LayoutView,
     animation_time_ms: f64,
     animations: BTreeMap<AnimationId, animation::AnimationInstance>,
     animation_events: Vec<AnimationEvent>,
@@ -532,6 +534,7 @@ impl Engine {
             modal_root: None,
             focus_before_modal: None,
             top_layer: dialog::TopLayer::default(),
+            layout_view: top_layer_layout::LayoutView::default(),
             animation_time_ms: 0.0,
             animations: BTreeMap::new(),
             animation_events: Vec::new(),
@@ -2961,7 +2964,7 @@ impl Engine {
         }
         if self.dirty.hit_test && !self.dirty.layout {
             if let Some(fragment) = self.latest_fragment.clone() {
-                self.rebuild_hit_test(&fragment);
+                self.with_layout_view(|engine| engine.rebuild_hit_test(&fragment));
             }
             self.dirty.hit_test = false;
         }
@@ -2974,84 +2977,108 @@ impl Engine {
         let hidden_details_content = self.hide_closed_details_content();
         let width = self.viewport.logical_width();
         let height = self.viewport.logical_height();
-        if self.dirty.layout || self.latest_fragment.is_none() {
-            self.relocate_owned_scroll_buttons()?;
-            self.refresh_native_control_geometry();
-            let root_style = &self.document.node(self.document.root()).style;
-            let direction = root_style
-                .direction
-                .writing_direction(root_style.writing_mode);
-            let space = div_layout::ConstraintSpace::for_root_with_writing_direction(
-                div_geometry::LayoutUnit::from_f64(width),
-                div_geometry::LayoutUnit::from_f64(height),
-                direction,
-            );
-            let mut fragment =
-                div_layout::block_layout(&self.document, self.document.root(), &space);
-            fn collect_clamped_offsets(
-                fragment: &Fragment,
-                document: &NativeDocument,
-                seen: &mut std::collections::HashSet<NodeId>,
-                changes: &mut Vec<(NodeId, f32, f32)>,
-            ) {
-                if let Some(area) = fragment.scroll_area.filter(|_| fragment.owns_scroll_box()) {
-                    if seen.insert(fragment.node_id) {
-                        let node = document.node(fragment.node_id);
-                        let (x, y) =
-                            area.clamp_offset(node.scroll_left as f64, node.scroll_top as f64);
-                        if (node.scroll_left, node.scroll_top) != (x, y) {
-                            changes.push((fragment.node_id, x, y));
+        let needs_layout = self.dirty.layout || self.latest_fragment.is_none();
+        // Scroll buttons are placed before the top layer is lifted, so a
+        // top-layer element's buttons move with it. Every exit restores the
+        // closed <details> content.
+        let relocated = if needs_layout {
+            self.relocate_owned_scroll_buttons()
+        } else {
+            Ok(())
+        };
+        let produced = relocated.map(|()| {
+            self.with_layout_view(|engine| {
+                if needs_layout {
+                    engine.refresh_native_control_geometry();
+                    let root_style = &engine.document.node(engine.document.root()).style;
+                    let direction = root_style
+                        .direction
+                        .writing_direction(root_style.writing_mode);
+                    let space = div_layout::ConstraintSpace::for_root_with_writing_direction(
+                        div_geometry::LayoutUnit::from_f64(width),
+                        div_geometry::LayoutUnit::from_f64(height),
+                        direction,
+                    );
+                    let mut fragment =
+                        div_layout::block_layout(&engine.document, engine.document.root(), &space);
+                    fn collect_clamped_offsets(
+                        fragment: &Fragment,
+                        document: &NativeDocument,
+                        seen: &mut std::collections::HashSet<NodeId>,
+                        changes: &mut Vec<(NodeId, f32, f32)>,
+                    ) {
+                        if let Some(area) =
+                            fragment.scroll_area.filter(|_| fragment.owns_scroll_box())
+                        {
+                            if seen.insert(fragment.node_id) {
+                                let node = document.node(fragment.node_id);
+                                let (x, y) = area
+                                    .clamp_offset(node.scroll_left as f64, node.scroll_top as f64);
+                                if (node.scroll_left, node.scroll_top) != (x, y) {
+                                    changes.push((fragment.node_id, x, y));
+                                }
+                            }
+                        }
+                        for child in &fragment.children {
+                            collect_clamped_offsets(child, document, seen, changes);
                         }
                     }
+                    let mut changes = Vec::new();
+                    collect_clamped_offsets(
+                        &fragment,
+                        &engine.document,
+                        &mut std::collections::HashSet::new(),
+                        &mut changes,
+                    );
+                    if !changes.is_empty() {
+                        for (node, x, y) in changes {
+                            let data = engine.document.node_mut(node);
+                            data.scroll_left = x;
+                            data.scroll_top = y;
+                            engine.enqueue_scroll_notification(node);
+                        }
+                        // Sticky descendants also consume the retained offsets.
+                        fragment = div_layout::block_layout(
+                            &engine.document,
+                            engine.document.root(),
+                            &space,
+                        );
+                    }
+                    div_layout::finalize_fragment_transforms(&engine.document, &mut fragment);
+                    if engine.settle_native_snap_after_layout(&fragment) {
+                        // Retained snap offsets and sticky descendants are recorded
+                        // from the same final-state layout, without shifting fixtures.
+                        fragment = div_layout::block_layout(
+                            &engine.document,
+                            engine.document.root(),
+                            &space,
+                        );
+                    }
+                    div_layout::finalize_fragment_transforms(&engine.document, &mut fragment);
+                    let fragment = Arc::new(fragment);
+                    engine.stats.layouts += 1;
+                    engine.rebuild_hit_test(&fragment);
+                    engine.latest_fragment = Some(fragment);
+                    engine.scroll_buttons.dirty = true;
                 }
-                for child in &fragment.children {
-                    collect_clamped_offsets(child, document, seen, changes);
-                }
-            }
-            let mut changes = Vec::new();
-            collect_clamped_offsets(
-                &fragment,
-                &self.document,
-                &mut std::collections::HashSet::new(),
-                &mut changes,
-            );
-            if !changes.is_empty() {
-                for (node, x, y) in changes {
-                    let data = self.document.node_mut(node);
-                    data.scroll_left = x;
-                    data.scroll_top = y;
-                    self.enqueue_scroll_notification(node);
-                }
-                // Sticky descendants also consume the retained offsets.
-                fragment = div_layout::block_layout(&self.document, self.document.root(), &space);
-            }
-            div_layout::finalize_fragment_transforms(&self.document, &mut fragment);
-            if self.settle_native_snap_after_layout(&fragment) {
-                // Retained snap offsets and sticky descendants are recorded
-                // from the same final-state layout, without shifting fixtures.
-                fragment = div_layout::block_layout(&self.document, self.document.root(), &space);
-            }
-            div_layout::finalize_fragment_transforms(&self.document, &mut fragment);
-            let fragment = Arc::new(fragment);
-            self.stats.layouts += 1;
-            self.rebuild_hit_test(&fragment);
-            self.latest_fragment = Some(fragment);
-            self.scroll_buttons.dirty = true;
-        }
-        self.refresh_scroll_button_states();
-        let fragment = self
-            .latest_fragment
-            .as_ref()
-            .expect("visual dirtiness always establishes a fragment")
-            .clone();
-        let recording = if self.layered_paint_capture_enabled {
-            record_fragment_with_program(&self.document, &fragment, self.viewport)
-                .map(|capture| (capture.canonical.clone(), Some(capture)))
-        } else {
-            record_fragment(&self.document, &fragment, self.viewport)
-                .map(|recording| (recording, None))
-        };
+                engine.refresh_scroll_button_states();
+                let fragment = engine
+                    .latest_fragment
+                    .as_ref()
+                    .expect("visual dirtiness always establishes a fragment")
+                    .clone();
+                let recording = if engine.layered_paint_capture_enabled {
+                    record_fragment_with_program(&engine.document, &fragment, engine.viewport)
+                        .map(|capture| (capture.canonical.clone(), Some(capture)))
+                } else {
+                    record_fragment(&engine.document, &fragment, engine.viewport)
+                        .map(|recording| (recording, None))
+                };
+                (fragment, recording)
+            })
+        });
         self.restore_closed_details_content(hidden_details_content);
+        let (fragment, recording) = produced?;
         let (recording, capture) = recording.map_err(EngineError::Render)?;
         self.stats.paints += 1;
         let generation = SceneGeneration(self.stats.scenes + 1);
@@ -3225,6 +3252,7 @@ impl Engine {
         }
     }
     fn resolve(&self, handle: NodeHandle) -> Result<NodeId, EngineError> {
+        self.debug_assert_authored_tree();
         if handle.document != self.id {
             return Err(EngineError::WrongDocument);
         }
@@ -3493,25 +3521,45 @@ impl Engine {
                 child_world
             };
             let mut children: Vec<_> = fragment.children.iter().enumerate().collect();
+            // A top-layer box, and a fixed-position descendant's box after
+            // it, stack above the root's other children, bottom to top.
+            let top_layer_rank = |child: &Fragment| {
+                child
+                    .owns_element_box()
+                    .then(|| {
+                        top_layer_layout::top_layer_stacking_rank(
+                            document,
+                            fragment.node_id,
+                            child.node_id,
+                        )
+                    })
+                    .flatten()
+            };
             children.sort_by_key(|(order, child)| {
+                let rank = top_layer_rank(child);
                 let z = if !child.owns_element_box() {
                     0
+                } else if rank.is_some() {
+                    i32::MAX
                 } else {
                     document.node(child.node_id).style.z_index.unwrap_or(0)
                 };
-                (z, *order)
+                (z, rank, *order)
             });
             let child_entries_start = out.len();
             let mut paint_ranges = Vec::with_capacity(children.len());
             for (order, child) in children {
+                let rank = top_layer_rank(child);
                 let (z, phase) = if !child.owns_element_box() {
                     (0, div_paint::paint_order::InFlowPaintPhase::BlockBackground)
                 } else {
                     let style = &document.node(child.node_id).style;
-                    (
-                        style.z_index.unwrap_or(0),
-                        div_paint::paint_order::in_flow_paint_phase(style),
-                    )
+                    let z = if rank.is_some() {
+                        i32::MAX
+                    } else {
+                        style.z_index.unwrap_or(0)
+                    };
+                    (z, div_paint::paint_order::in_flow_paint_phase(style))
                 };
                 let start = out.len();
                 walk(
@@ -3525,7 +3573,7 @@ impl Engine {
                     rects,
                     box_worlds,
                 );
-                paint_ranges.push(((z, phase, order), start, out.len()));
+                paint_ranges.push(((z, rank, phase, order), start, out.len()));
             }
             if paint_ranges.windows(2).any(|pair| pair[0].0 > pair[1].0) {
                 // Layout rectangle collection retains its original order.

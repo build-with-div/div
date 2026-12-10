@@ -7433,6 +7433,12 @@ fn paint_children_with_stacking_order(
         .next()
         .is_some_and(|parent_id| doc.node(parent_id).style.display.is_flex());
     let mut order = 0usize;
+    // Only the root's children include top-layer boxes, and only there does
+    // a top-layer element's descendant have a box of its own (see
+    // `top_layer::descendant_stacking_key`).
+    let has_top_layer_box = children
+        .iter()
+        .any(|child| crate::top_layer::is_top_layer_box(doc, child.node_id));
 
     for (i, child) in children.iter().enumerate() {
         if child.node_id.is_none()
@@ -7457,6 +7463,20 @@ fn paint_children_with_stacking_order(
         let is_flex_item = !parent_id.is_none() && doc.node(parent_id).style.display.is_flex();
         let has_z_index = child_style.z_index.is_some();
 
+        if let Some((z, top_layer_order)) = crate::top_layer::stacking_key(doc, child.node_id) {
+            non_negative_z.push((z, top_layer_order, StackingEntry::Direct(i)));
+            order += 1;
+            continue;
+        }
+        if is_positioned && has_top_layer_box {
+            if let Some((z, top_layer_order)) =
+                crate::top_layer::descendant_stacking_key(doc, child.node_id)
+            {
+                non_negative_z.push((z, top_layer_order, StackingEntry::Direct(i)));
+                order += 1;
+                continue;
+            }
+        }
         if is_positioned || (is_flex_item && has_z_index) || child_style.opacity < 1.0 {
             let z = child_style.z_index.unwrap_or(0);
             let paint_order = if parent_is_flex {
@@ -9436,6 +9456,7 @@ fn is_fragment_stacking_context(fragment: &Fragment, doc: &Document) -> bool {
         || style.opacity < 1.0
         || style.has_paint_containment()
         || style.establishes_transform_containing_block
+        || crate::top_layer::is_top_layer_box(doc, fragment.node_id)
 }
 
 /// Walk an in-flow fragment subtree, collecting zero-or-positive stacking

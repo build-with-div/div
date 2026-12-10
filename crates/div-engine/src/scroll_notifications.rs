@@ -41,6 +41,7 @@ impl Engine {
     /// invokes no callbacks; consumers deliver only to live targets after the
     /// Engine borrow has ended. A later offset change can schedule a new turn.
     pub fn drain_scroll_events(&mut self) -> Vec<NodeHandle> {
+        self.debug_assert_outside_layout_view("scroll event delivery");
         self.scroll_notifications.targets.clear();
         self.scroll_notifications.pending.drain(..).collect()
     }

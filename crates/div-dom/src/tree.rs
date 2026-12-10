@@ -436,6 +436,7 @@ pub struct Document {
     raster_configuration: RasterConfiguration,
     device_scale_factor: f64,
     platform_accent_color: Option<Color>,
+    top_layer: Vec<NodeId>,
 }
 
 /// Chromium's default form-control accent when the platform supplies none.
@@ -472,6 +473,7 @@ impl Document {
             raster_configuration,
             device_scale_factor,
             platform_accent_color: None,
+            top_layer: Vec::new(),
         };
         let root_id = doc.create_node(ElementTag::Viewport);
         doc.root = root_id;
@@ -481,6 +483,31 @@ impl Document {
             .style
             .set_raster_context(raster_configuration, device_scale_factor);
         doc
+    }
+
+    /// The top layer, bottom to top (RFC 0015): the elements that lay out
+    /// from the initial containing block and paint after the document.
+    /// Layout and paint read it. `div-engine` is its only writer.
+    #[doc(hidden)]
+    pub fn top_layer(&self) -> &[NodeId] {
+        &self.top_layer
+    }
+
+    /// Replace the top layer, bottom to top. `div-engine` is the only
+    /// caller, from the one place where its own top-layer list changes.
+    /// Every id must be a live element: slots are reused without a
+    /// generation, so a removed element must leave the list first.
+    #[doc(hidden)]
+    pub fn set_top_layer(&mut self, nodes: Vec<NodeId>) {
+        debug_assert!(
+            nodes.iter().all(|node| {
+                node.index() < self.nodes.len()
+                    && !self.free_nodes.contains(&node.0)
+                    && self.nodes[node.index()].tag != ElementTag::Text
+            }),
+            "the top layer holds only live elements"
+        );
+        self.top_layer = nodes;
     }
 
     /// Own reflected disabled state, without inheritance from a group.

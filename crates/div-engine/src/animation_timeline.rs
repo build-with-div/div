@@ -597,7 +597,7 @@ impl Engine {
                         break;
                     }
                 }
-                sticky_node = self.document.node(sticky_node).parent;
+                sticky_node = self.box_parent(sticky_node);
             }
         }
         if end <= start {
