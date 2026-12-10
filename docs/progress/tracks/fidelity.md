@@ -80,8 +80,22 @@ Each named gap is pinned by a test that fails if its count changes.
     -p div-components --no-fail-fast`: 172 test binaries, 2,305 passed,
     0 failed, 10 ignored.
   - rustfmt 1.8.0 per file on the two changed `.rs` files: formatted.
-- **Not measured yet:** the census pair (decision D4), which waits for disk
-  space; the renderer contract check runs in CI.
+- **Census pair (decision D4):** measured at d9afde67; b506de85 moves one
+  function (3 lines), with no token change. Main 758eafe against d9afde67,
+  each built offline in a new target under `census_lock.py`, with the
+  pinned evidence (data 72b2e0ff) verified on both sides:
+  - Census, 23,728 comparisons per side across the four profiles, Chromium
+    images identical in all: exact 16,297 → 16,300; 3 gains, 11 improved,
+    0 losses, 0 worsened, 0 errors. The gains are at `mobile-375x667@2`:
+    `css_backgrounds/box-shadow-radius-001` and its reference, and
+    `css_break/rounded-clipped-border-ref`. The improved rows (test and
+    reference unless noted) are `rounded-clipped-border` at 1.25x and 1.5x
+    and its test at 2x (71 to 9 differing pixels), `border-radius-012` at
+    1.5x and 2x (72 to 8 at 2x), and `box-shadow-radius-001` at 1.5x.
+  - CSS Grid coverage, 4,204 comparisons per side: exact 1,473 on both,
+    no row changed. The 156 error rows ("Div render failed", 39 tests per
+    profile) are the same on both sides.
+- The renderer contract check runs in CI.
 
 ## 22 November 2026: HTML element names (S6a and S6b)
 
