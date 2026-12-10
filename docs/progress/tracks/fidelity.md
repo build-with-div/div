@@ -74,21 +74,33 @@ keeps `<svg hidden>` displayed.
   Chromium 147, under either preset. The replaced-elements part of the sheet,
   or the constructor defaults, should settle this.
 
-**Verification** (WSL, CI Skia flags, at `28580bb` on main `4e69bdf`):
+**Verification** (WSL, CI Skia flags, at `ee5af1a` on main `758eafe`, built
+with no network access):
 
 - Format of the 4 changed `.rs` files, one at a time on stdin, comparing
   rustfmt's output with the file: clean. `rustfmt --check` is not used here
   because rustfmt 1.8.0 exits 0 on stdin even when it prints a diff.
 - `cargo test --locked --no-fail-fast -p divui -p div-macros -p div-components
   -p div-engine -p div-dom` with `divui/async divui/http divui/testing`:
-  132 test binaries, 1,028 passed, 0 failed, 15 ignored.
+  151 test binaries, 1,095 passed, 6 failed, 15 ignored. The 6 failures are
+  all in `divui`'s `tests/http.rs`, which needs loopback networking, and the
+  run had none ("Network is unreachable"). Rerun alone with loopback only,
+  that binary passes: 7 passed, 0 failed.
   - `tests/style_preset.rs` covers: `NONE` adds nothing; `BROWSER` hides
     `[hidden]` and `input[type=hidden i]`, and leaves `hidden=until-found`,
     a hidden `embed` and a hidden `svg` displayed; author rules, the `style`
     attribute and element styles outrank the sheet; user-agent `!important`
     outranks author `!important`; switching back to `NONE` removes the rules.
-- Census and coverage were not run: `pixel-compare` does not depend on
-  `divui`, so this change cannot reach them.
+  - `none_keeps_the_computed_style_of_a_document_without_presets` compares the
+    full computed style of the body and nine elements across three documents:
+    one that never sets a preset, one that sets `NONE`, and one that returns
+    to `NONE` from `BROWSER`. All three match.
+- Census and coverage were not run. The preset is opt-in, `NONE` is the
+  default, nothing outside these files calls `set_style_preset`, and
+  `pixel-compare` does not depend on `divui`, so this change cannot reach
+  either one.
+- `generate_renderer_contract.py --check` needs the pinned fidelity data, so
+  its result is CI's `python-accountability` and `windows-msvc` jobs.
 
 **Sources.** The sheet's rules come from the HTML Standard's rendering
 section (WHATWG; text under CC BY 4.0, portions in source code under the
