@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!--
+  Div fixture, not a WPT file (RFC 0015 3p; the engine's style-channel case
+  "author `dialog { display: block }` shows a closed dialog"). No WPT file at
+  the pin declares `display: block` on a closed dialog.
+
+  #shown and #hidden are both closed. Only #shown has an author `display`,
+  and the comparison shows how each renders.
+-->
+<style>
+dialog {
+  width: 100px;
+  height: 40px;
+}
+#shown {
+  display: block;
+  background-color: green;
+  top: 30px;
+}
+#hidden {
+  background-color: red;
+  top: 90px;
+}
+</style>
+<div style="width: 300px; height: 150px; background-color: silver"></div>
+<dialog id="shown"></dialog>
+<dialog id="hidden"></dialog>

@@ -25,6 +25,11 @@ name = "web-platform-tests, as vendored in Chromium"
 url = "https://chromium.googlesource.com/chromium/src/+/{revision}/third_party/blink/web_tests/external/wpt/{path}"
 revisions = ["09d377d9438dc95267369f74a073acd81bdde38f"]
 
+[upstream.acorn]
+name = "Acorn"
+url = "https://github.com/acornjs/acorn/blob/{revision}/acorn/{path}"
+revisions = ["8.14.0"]
+
 [scan]
 # Tracked files the citation scan skips, with the reason. Licence texts and
 # the generated notice files are skipped by name (tools/licensing/citations.py).
@@ -2547,6 +2552,23 @@ ported_to = [
     "crates/div-canvas/src/style.rs",
 ]
 referenced_by = []
+
+[[source]]
+id = "L0181"
+upstream = "acorn"
+path = "dist/acorn.mjs"
+revision = "8.14.0"
+spdx = "MIT"
+notice = ""
+licence_evidence = "MIT, as recorded for the pinned acorn 8.14.0 tool in licensing/dependencies.toml"
+cited_as = [
+    "third_party/node/node_modules/acorn/dist/acorn.mjs",
+]
+ported_to = []
+referenced_by = [
+    "tools/coverage/html_dialog/mutation-ir.json",
+    "tools/wpt/port_coverage_area.py",
+]
 
 # Crates whose THIRD_PARTY.md carries hand-written framing around the
 # generated tables. Other crates get the default framing.
