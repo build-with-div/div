@@ -46,6 +46,67 @@ Behavior is compared with Radix running in Chromium by the traces in
 | input | focus by Tab, focus by a click, disabled | 3 of 3 | [`traces-v1.json`](../../../tests/fidelity/components/evidence/traces-v1.json) | `5c227193`, 26 November 2026 |
 | checkbox | keyboard (Space, Enter), pointer, disabled | 3 of 3 | [`traces-v1.json`](../../../tests/fidelity/components/evidence/traces-v1.json) | `5c227193`, 26 November 2026 |
 
+## 9 December 2026: the `divui` dialog API and events (H4, RFC 0015 PR 5)
+
+Script can now open and close a `<dialog>` through `divui`, and a page sees
+the events pinned Chromium 147 sends. Escape closes the topmost modal
+dialog.
+
+### Change
+
+| Change | Owner | Source |
+| --- | --- | --- |
+| `Element::show_modal`, `show`, `close`, `request_close`, `return_value` and `set_return_value`, each `Err(Error::InvalidArgument("not a dialog"))` on other elements | framework (`divui`) | `crates/divui/src/dialog_element.rs` |
+| `Error::InvalidState(&'static str)` for the three states that refuse to open a dialog, with divui's own text, chosen from the dialog's state. The engine's error text never reaches `Display`, `Debug` or `source()`. A breaking change for an exhaustive `match` on `Error` | framework (`divui`) | `crates/divui/src/style.rs`, `dialog_element.rs` |
+| `Event::old_state` and `Event::new_state`, `"open"` or `"closed"` on `beforetoggle` and `toggle`, empty otherwise | framework (`divui`) | `crates/divui/src/events.rs` |
+| `beforetoggle` before a dialog opens (cancelable) and before it closes (not cancelable). `toggle` and `close` are queued for the next turn of pending events, one `toggle` per dialog | framework (`divui`) | `dialog_element.rs`, `Document::dispatch_pending_events` |
+| Escape that no listener cancels is a close request for the topmost modal dialog: `cancel` is cancelable while a user activation (a press, or a keydown other than Escape) is unused. A dialog Escape closes gets an empty return value | framework (`divui`) | `document.rs`, `pointer_dispatch.rs`, `dialog_element.rs` |
+| RFC 0015 amendment, added after the Migration section | components | `docs/alpha/rfcs/0015-top-layer-and-dialog.md` |
+
+The engine did not change: `divui` calls its existing dialog methods.
+
+The error text was written by a fresh subagent that opened no files and
+was given only the three failed conditions and divui's method names. This
+session had read Blink's messages, so it did not write the text.
+
+### Replays
+
+| Test | Scenarios | Compared |
+| --- | --- | --- |
+| `crates/divui/src/dialog_oracle_tests.rs` (dialog-v1) | the 10 that waited for PR 5 | every step: input and toggle-family events, in order, with their fields, in the step and in the two frames after it; errors; the focused element; each dialog's `open`, `:modal` and `returnValue` |
+| the same | the 15 the engine replays | their toggle-family events |
+| `crates/divui/tests/focus_fixup_oracle.rs` (focus-fixup-v1) | `remove_open_non_modal`, `remove_open_modal`, now in `divui` too | as for its other 7 scenarios |
+
+`crates/divui/tests/dialog_oracle.rs` lists the 10 as replayed by `divui`.
+Its pending list is now `click_inert` and `nested`, both waiting for PR 4
+(`::backdrop`).
+
+### Remaining failures
+
+| Gap | Where | Owner |
+| --- | --- | --- |
+| The Rust translations of the WPT files named in the PR 5 gate. The dialog WPT folder is in no local checkout; a fetch goes through the source-fetch rule and needs ledger rows (WPT is BSD-3-Clause) | RFC 0015 PR 5 gate | components, after a fetch ruling |
+| Close-watcher groups and `closedby` are not modelled | `dialog_element.rs` | components |
+| `click_inert`, `nested` | dialog-v1 | RFC 0015 PR 4 |
+
+### Verification
+
+In WSL with the Skia flags of `ci.yml`'s `rust-parity` job, offline:
+`unshare --user --map-current-user --net`, Skia built from the rust-skia
+checkout through `SKIA_SOURCE_DIR`, with "STARTING OFFLINE BUILD" in the
+build script's output and no "Synchronizing" line, and an ext4 target. The
+only change from CI is `LIBCLANG_PATH`, which points at this machine's
+llvm-21. The tests ran in a namespace whose only interface is loopback,
+which `tests/http.rs` needs for its local servers.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Dialog API and events | `cargo test --locked -p divui --features "divui/async divui/http divui/testing" --lib dialog_oracle_tests` | 5 passed; the 10 scenarios match in every field, and the 15 in their toggle-family events |
+| Full `divui` suite | `cargo test --locked --no-fail-fast -p divui --features "divui/async divui/http divui/testing"` | 423 passed in 63 binaries, including `dialog_oracle` and `focus_fixup_oracle` (9 scenarios) |
+| Dependent crates | `cargo test --locked --no-fail-fast -p div-ffi -p div-cli -p div-components` with the same features | 185 passed in 8 binaries |
+| Formatting | for each changed Rust file, under a memory cap: `rustfmt --edition 2021 --check` | all 9 clean |
+| Census and coverage (D4) | not run | No engine source changed |
+
 ## 27 November 2026: dirty paths in the harness evidence
 
 The reference harness records the paths that were uncommitted when it

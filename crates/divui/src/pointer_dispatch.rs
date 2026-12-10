@@ -128,6 +128,14 @@ impl Document {
         }
         let step = self.record_pointer_input(&input)?;
         let step = self.count_clicks(&input, step)?;
+        // A press of a mouse or pen, or a touch's release, is a user
+        // activation (HTML's activation-triggering input events).
+        let touch = input.pointer_type == PointerType::Touch;
+        if (input.kind == PointerInputKind::Down && !touch)
+            || (input.kind == PointerInputKind::Up && touch)
+        {
+            self.inner.dialog_events.note_user_activation();
+        }
         let kind = match input.kind {
             PointerInputKind::Down => PointerEventKind::Down,
             PointerInputKind::Up => PointerEventKind::Up,

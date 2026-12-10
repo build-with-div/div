@@ -102,6 +102,7 @@ mod media_query_list;
 pub use media_query_list::{MediaQueryList, MediaQueryListEvent};
 
 pub mod click_count;
+mod dialog_element;
 pub mod document;
 pub mod element;
 pub mod events;
@@ -235,6 +236,8 @@ pub use div_platform::{KeyboardInput, PlatformEvent};
 
 pub use div_macros::{component, style, stylesheet, view};
 
+#[cfg(test)]
+mod dialog_oracle_tests;
 #[cfg(test)]
 mod form_association_tests;
 #[cfg(test)]

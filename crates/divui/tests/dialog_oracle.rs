@@ -24,6 +24,10 @@
 //! This test checks the capture and keeps the list of scenarios not
 //! replayed at all: each later PR replays its scenarios and takes them off
 //! the list, which only shrinks.
+//!
+//! `divui`'s own test, `src/dialog_oracle_tests.rs` (RFC 0015 PR 5),
+//! replays [`DIVUI_REPLAYED`] with every step and checks the toggle-family
+//! events of the engine's scenarios.
 
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -52,28 +56,31 @@ const ENGINE_REPLAYED: &[&str] = &[
     "move_ancestor_insert_before",
 ];
 
-/// Escape, the dialog events and script exceptions.
-const API: &str = "RFC 0015 PR 5: the divui dialog API, events, Escape and focus";
+/// Replayed with every step, and their dialog events, by `divui`'s own
+/// test (`src/dialog_oracle_tests.rs`, RFC 0015 PR 5), which also checks
+/// the dialog events of [`ENGINE_REPLAYED`].
+const DIVUI_REPLAYED: &[&str] = &[
+    "escape_closes",
+    "escape_cancel_prevented",
+    "escape_cancel_prevented_activation",
+    "escape_keydown_prevented",
+    "escape_in_field",
+    "escape_non_modal",
+    "return_value",
+    "request_close_prevented",
+    "invalid_state",
+    "beforetoggle_prevented",
+];
 
 /// A press on inert content reaches the modal dialog through its backdrop.
 const BACKDROP: &str = "RFC 0015 PR 4: `::backdrop` takes presses outside the modal dialog";
 
 /// Scenarios not replayed yet, with what each waits for.
 const PENDING: &[(&str, &str)] = &[
-    ("escape_closes", API),
-    ("escape_cancel_prevented", API),
-    ("escape_cancel_prevented_activation", API),
-    ("escape_keydown_prevented", API),
-    ("escape_in_field", API),
-    ("escape_non_modal", API),
     ("click_inert", BACKDROP),
     // The press on the lower dialog reaches the upper one's backdrop, and
     // Escape closes each in turn.
-    ("nested", "RFC 0015 PRs 4 and 5: `::backdrop`, then Escape"),
-    ("return_value", API),
-    ("request_close_prevented", API),
-    ("invalid_state", API),
-    ("beforetoggle_prevented", API),
+    ("nested", BACKDROP),
 ];
 
 /// The `::backdrop` half of each geometry record (its computed style).
@@ -115,9 +122,10 @@ fn every_scenario_is_replayed_or_pending() {
         .collect();
     let mut listed: BTreeSet<&str> = PENDING.iter().map(|(name, _)| *name).collect();
     listed.extend(ENGINE_REPLAYED.iter().copied());
+    listed.extend(DIVUI_REPLAYED.iter().copied());
     assert_eq!(
         listed.len(),
-        PENDING.len() + ENGINE_REPLAYED.len(),
+        PENDING.len() + ENGINE_REPLAYED.len() + DIVUI_REPLAYED.len(),
         "a scenario is listed twice"
     );
     let unknown: Vec<_> = listed.difference(&captured).collect();
