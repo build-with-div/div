@@ -205,7 +205,7 @@ def inner(args: argparse.Namespace) -> int:
     to_chrome_r, from_chrome_w = (high_fd(to_chrome_r), high_fd(from_chrome_w))
 
     command = [args.chrome, *CHROME_FLAGS, f"--user-data-dir={profile / 'data'}", Path(args.page).as_uri()]
-    record["command"] = command
+    record["chrome_args"] = [*CHROME_FLAGS, "--user-data-dir=<fresh temporary profile>", "<page.html as a file URL>"]
     # Chrome reads the protocol on fd 3 and writes it on fd 4.
     redirect = f'exec "$@" 3<&{to_chrome_r} 4>&{from_chrome_w} {to_chrome_r}<&- {from_chrome_w}>&-'
     with open(run_dir / "chrome.stdout", "wb") as out, open(run_dir / "chrome.stderr", "wb") as err:
@@ -281,7 +281,7 @@ def run(args: argparse.Namespace) -> int:
     (out / "page.html").write_text(page_html(), encoding="utf-8")
     report = {
         "schema": REPORT_SCHEMA,
-        "chrome": {"path": str(chrome), "sha256": sha256_file(chrome), "version": CHROME_VERSION},
+        "chrome": {"sha256": sha256_file(chrome), "version": CHROME_VERSION},
         "hashes": {
             name: sha256_file(path)
             for name, path in {
