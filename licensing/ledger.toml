@@ -35,6 +35,11 @@ name = "Acorn"
 url = "https://github.com/acornjs/acorn/blob/{revision}/acorn/{path}"
 revisions = ["8.14.0"]
 
+[upstream.softbuffer]
+name = "softbuffer (Rust crate)"
+url = "https://docs.rs/softbuffer/{revision}/softbuffer/{path}"
+revisions = ["0.4.8"]
+
 [scan]
 # Tracked files the citation scan skips, with the reason. Licence texts and
 # the generated notice files are skipped by name (tools/licensing/citations.py).
@@ -2063,7 +2068,10 @@ licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-1
 ported_to = [
     "crates/div-style/src/math.rs",
 ]
-referenced_by = []
+referenced_by = [
+    "crates/div-geometry/src/length/calc.rs",
+    "crates/div-layout/src/length_resolver.rs",
+]
 
 [[source]]
 id = "L0136"
@@ -2931,6 +2939,20 @@ ported_to = [
     "crates/divui/tests/dialog_wpt.rs",
 ]
 referenced_by = []
+
+[[source]]
+id = "L0203"
+upstream = "softbuffer"
+path = "struct.Buffer.html"
+revision = "0.4.8"
+spdx = "MIT OR Apache-2.0"
+notice = ""
+licence_evidence = "The crate's declared licence, `MIT OR Apache-2.0`, in the Cargo.toml of softbuffer 0.4.8 as locked in Cargo.lock (checksum aac18da81ebbf05109ab275b157c22a653bb3c12cf884450179942f81bcbf6c3); tools/licensing/check_dependency_licences.py checks the same field."
+note = "0RGB pixel layout of the presented buffer (documented interface; #176)"
+ported_to = []
+referenced_by = [
+    "crates/div-platform/src/damage.rs",
+]
 
 # Crates whose THIRD_PARTY.md carries hand-written framing around the
 # generated tables. Other crates get the default framing.
