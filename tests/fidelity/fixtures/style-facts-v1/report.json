@@ -1,4 +1,9 @@
 {
+ "candidates": {
+  "SOURCES_sha256": "1d2452c46cad8dbd96e8d3b22cb6a5c2128acbcf069f3eef9e9e8ec13028fb9e",
+  "from": "spec_pack",
+  "path": "/mnt/e/open-ui/out/spec-ref"
+ },
  "chrome": {
   "sha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
   "version": "147.0.7727.50"
@@ -10,21 +15,27 @@
   "--no-default-browser-check",
   "--disable-background-networking",
   "--disable-component-update",
-  "--disable-sync"
+  "--disable-sync",
+  "--window-size=800,600"
  ],
  "complete": true,
  "hashes": {
-  "candidates.json": "b40bcbd257f8cdf10a399df339e6a906ee7780fd20d2e092c1383563df7f0f7c",
-  "capture.py": "fb2e2b78c6b0d08187356c3bb99179aeb402ad6ef9234027bbb38d60fbe19287",
-  "page.html": "be837df186161c067f147b3d378dfb0e9b8bcc711f22c84d83e9dd6ecbe32258",
-  "probe.js": "b6abc6c136cead634d1c096c5ac9325bff45777a4c93e4e92f0bfe525865e02d",
-  "spec_candidates.py": "f266ddd76feadd97d525e1ed2198a7af60a1fd9de6275625d01f921240191cdc",
-  "spec_pack_SOURCES": "1d2452c46cad8dbd96e8d3b22cb6a5c2128acbcf069f3eef9e9e8ec13028fb9e"
+  "candidates.json": "1dc4af489f2a6f6274bf1fa3010f70acd3802ae52cd55c4d1f98176076f8711a",
+  "capture.py": "fe4be454b4caf439a0beb75fcf4591e543d011b9a24bb078764f3544bd3be12f",
+  "page.html": "9d2135bbb6d1e9a115c3f9ad999289685e85e80d1b70d72378f2e8594a2aa506",
+  "probe.js": "91df442a8b210816ebb802d50ddbb9cd2819763d68896e95235786a900b7d0c2",
+  "spec_candidates.py": "0699323a63e68b16eb35211eb51e6424e6dfc54dd61dbe7e7a3af032637f01a6"
  },
  "identical": true,
  "namespace": "unshare --user --map-current-user --net --",
  "runs": [
   {
+   "browser_version": {
+    "jsVersion": "14.7.173.16",
+    "product": "Chrome/147.0.7727.50",
+    "protocolVersion": "1.3",
+    "revision": "@5a40bc538bcbf1b9f4010f026d38a8afa2821905"
+   },
    "chrome_args": [
     "--headless",
     "--remote-debugging-pipe",
@@ -33,12 +44,36 @@
     "--disable-background-networking",
     "--disable-component-update",
     "--disable-sync",
+    "--window-size=800,600",
     "--user-data-dir=<fresh temporary profile>",
     "<page.html as a file URL>"
    ],
    "chrome_exit": 0,
-   "ended": "2026-12-09T17:32:27-08:00",
+   "ended": "2026-12-09T17:44:04-08:00",
    "exit": 0,
+   "fonts": {
+    "available": true,
+    "fc_list_sha256": "a21e2c0c2c8f1d3f439dfef9124a148e5ee3c94a25c68856c6d51d991ba735bc",
+    "fontconfig": "fontconfig version 2.17.1",
+    "fonts": 90,
+    "generic": {
+     "monospace": {
+      "family": "DejaVu Sans Mono",
+      "file": "DejaVuSansMono.ttf",
+      "style": "Book"
+     },
+     "sans-serif": {
+      "family": "DejaVu Sans",
+      "file": "DejaVuSans.ttf",
+      "style": "Book"
+     },
+     "serif": {
+      "family": "DejaVu Serif",
+      "file": "DejaVuSerif.ttf",
+      "style": "Book"
+     }
+    }
+   },
    "message_types": {
     "event:Target.attachedToTarget": 1,
     "response": 6
@@ -53,11 +88,17 @@
    },
    "page_targets": 1,
    "problems": [],
-   "results_sha256": "138a1a9d3a42b158b9bffda03e9b946c84c067691f355efc82bc6b86951183a6",
+   "results_sha256": "334986643ed374dea0d46b6d7ce64c9db54235bf07ac3dc815a79419e86dc7bc",
    "run": 1,
-   "started": "2026-12-09T17:32:26-08:00"
+   "started": "2026-12-09T17:44:04-08:00"
   },
   {
+   "browser_version": {
+    "jsVersion": "14.7.173.16",
+    "product": "Chrome/147.0.7727.50",
+    "protocolVersion": "1.3",
+    "revision": "@5a40bc538bcbf1b9f4010f026d38a8afa2821905"
+   },
    "chrome_args": [
     "--headless",
     "--remote-debugging-pipe",
@@ -66,15 +107,39 @@
     "--disable-background-networking",
     "--disable-component-update",
     "--disable-sync",
+    "--window-size=800,600",
     "--user-data-dir=<fresh temporary profile>",
     "<page.html as a file URL>"
    ],
    "chrome_exit": 0,
-   "ended": "2026-12-09T17:32:28-08:00",
+   "ended": "2026-12-09T17:44:06-08:00",
    "exit": 0,
+   "fonts": {
+    "available": true,
+    "fc_list_sha256": "a21e2c0c2c8f1d3f439dfef9124a148e5ee3c94a25c68856c6d51d991ba735bc",
+    "fontconfig": "fontconfig version 2.17.1",
+    "fonts": 90,
+    "generic": {
+     "monospace": {
+      "family": "DejaVu Sans Mono",
+      "file": "DejaVuSansMono.ttf",
+      "style": "Book"
+     },
+     "sans-serif": {
+      "family": "DejaVu Sans",
+      "file": "DejaVuSans.ttf",
+      "style": "Book"
+     },
+     "serif": {
+      "family": "DejaVu Serif",
+      "file": "DejaVuSerif.ttf",
+      "style": "Book"
+     }
+    }
+   },
    "message_types": {
     "event:Target.attachedToTarget": 1,
-    "response": 5
+    "response": 7
    },
    "namespace": {
     "devices": [
@@ -86,9 +151,9 @@
    },
    "page_targets": 1,
    "problems": [],
-   "results_sha256": "138a1a9d3a42b158b9bffda03e9b946c84c067691f355efc82bc6b86951183a6",
+   "results_sha256": "334986643ed374dea0d46b6d7ce64c9db54235bf07ac3dc815a79419e86dc7bc",
    "run": 2,
-   "started": "2026-12-09T17:32:27-08:00"
+   "started": "2026-12-09T17:44:05-08:00"
   }
  ],
  "schema": "div-style-facts-v1-report"
