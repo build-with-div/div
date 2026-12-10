@@ -147,8 +147,10 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(capture.UNREACHABLE, ("ENETUNREACH", "EHOSTUNREACH"))
         self.assertNotIn("timeout", capture.UNREACHABLE)
 
-    def test_display_path_hides_the_home_directory(self) -> None:
-        self.assertEqual(capture.display_path(Path.home() / "a" / "b"), "~/a/b")
+    def test_paths_are_recorded_only_inside_the_repository(self) -> None:
+        self.assertEqual(capture.repo_path(HERE / "probe.js"), "tools/oracle/style_facts/probe.js")
+        with tempfile.TemporaryDirectory() as outside:
+            self.assertIsNone(capture.repo_path(Path(outside)))
 
     def test_canonical_json(self) -> None:
         self.assertEqual(capture.canonical({"b": 1, "a": "é"}), '{\n "a": "é",\n "b": 1\n}\n'.encode("utf-8"))
@@ -208,6 +210,34 @@ class FixtureTests(unittest.TestCase):
         for name, entry in properties.items():
             if entry["kind"] != "shorthand":
                 self.assertIn(entry["inherited"], (True, False, "undetermined"), name)
+
+    def test_kinds_follow_what_initial_sets(self) -> None:
+        properties = self.facts["facts"]["properties"]
+        self.assertEqual(properties["all"]["kind"], "shorthand")
+        self.assertEqual(properties["all"]["sets"], ["all"])
+        for name, entry in properties.items():
+            sets, kind = entry["sets"], entry["kind"]
+            if name == "all":
+                continue
+            expected = (
+                "unknown" if not sets
+                else "shorthand" if len(sets) > 1
+                else "longhand" if sets == [name]
+                else "sets_one_other"
+            )
+            self.assertEqual(kind, expected, name)
+
+    def test_no_local_paths_are_recorded(self) -> None:
+        origin = self.report["candidates"]
+        self.assertTrue(set(origin) <= {"from", "SOURCES_sha256", "repo_path"}, origin)
+        for name in ("report.json", "chromium-linux.json", "candidates.json"):
+            text = (self.FIXTURE / name).read_text(encoding="utf-8")
+            for marker in ("/home/", "/mnt/", "C:\\", "/Users/"):
+                self.assertNotIn(marker, text, name)
+
+    def test_licence_bases_are_statements(self) -> None:
+        for source in self.facts["sources"]:
+            self.assertTrue(source["licence_basis"].startswith("stated "), source["url"])
 
 
 if __name__ == "__main__":

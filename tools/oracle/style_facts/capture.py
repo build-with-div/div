@@ -329,14 +329,15 @@ def inner(args: argparse.Namespace) -> int:
     return status
 
 
-def display_path(path: Path) -> str:
-    """The path as given, with the home directory written as ~ so no user name is recorded."""
-    resolved = path.resolve()
-    home = Path.home().resolve()
+REPO = HERE.parents[2]
+
+
+def repo_path(path: Path) -> str | None:
+    """The path relative to the repository, or None for a path outside it, which isn't recorded."""
     try:
-        return "~/" + resolved.relative_to(home).as_posix()
+        return path.resolve().relative_to(REPO.resolve()).as_posix()
     except ValueError:
-        return resolved.as_posix()
+        return None
 
 
 def load_candidates(args: argparse.Namespace) -> tuple[bytes, dict]:
@@ -346,14 +347,16 @@ def load_candidates(args: argparse.Namespace) -> tuple[bytes, dict]:
         data = path.read_bytes()
         if json.loads(data).get("schema") != spec_candidates.SCHEMA:
             raise ValueError("not a style-facts candidates file")
-        return data, {"from": "candidates.json", "path": display_path(path)}
-    pack = Path(args.spec_pack)
-    data = canonical(spec_candidates.build(pack))
-    return data, {
-        "from": "spec_pack",
-        "path": display_path(pack),
-        "SOURCES_sha256": sha256_file(pack / "SOURCES"),
-    }
+        origin = {"from": "candidates.json"}
+    else:
+        pack = Path(args.spec_pack)
+        path = pack
+        data = canonical(spec_candidates.build(pack))
+        origin = {"from": "spec_pack", "SOURCES_sha256": sha256_file(pack / "SOURCES")}
+    relative = repo_path(path)
+    if relative is not None:
+        origin["repo_path"] = relative
+    return data, origin
 
 
 def run(args: argparse.Namespace) -> int:

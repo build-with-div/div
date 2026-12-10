@@ -52,14 +52,18 @@ function styleFactsProbe(input) {
     entry.initial_computed = computed(initial, prop);
     entry.initial_specified = initial.style.getPropertyValue(prop);
     // What `prop: initial` sets: the property itself for a longhand, its
-    // longhands for a shorthand, the target for an alias, nothing if unknown.
+    // longhands for a shorthand, one other name for an alias or a shorthand
+    // with one longhand (the two can't be told apart here), nothing if unknown.
+    // `all` is a shorthand that element.style lists as itself, so it's named.
     entry.sets = Array.from(initial.style).sort();
     if (entry.sets.length === 0) {
       entry.kind = "unknown";
-    } else if (entry.sets.length > 1) {
+    } else if (prop === "all" || entry.sets.length > 1) {
       entry.kind = "shorthand";
+    } else if (entry.sets[0] === prop) {
+      entry.kind = "longhand";
     } else {
-      entry.kind = entry.sets[0] === prop ? "longhand" : "alias";
+      entry.kind = "sets_one_other";
     }
 
     const words = Array.from(new Set([...candidates, ...cssWide, ...controls])).sort();

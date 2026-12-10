@@ -44,7 +44,7 @@ the controls are tried for them, so most of them stay undetermined.
 | Field | Meaning |
 | --- | --- |
 | `enumerated` | Listed by `getComputedStyle` |
-| `sets`, `kind` | The properties that `prop: initial` sets on `element.style`. `kind` is `longhand` (only `prop`), `shorthand` (more than one), `alias` (one other name) or `unknown` (none) |
+| `sets`, `kind` | The properties that `prop: initial` sets on `element.style`. `kind` is `longhand` (only `prop`), `shorthand` (more than one), `sets_one_other` (one other name: an alias, or a shorthand with one longhand, which this can't tell apart) or `unknown` (none). `all` is a shorthand that `element.style` lists as itself, so it's classed as `shorthand` by name |
 | `supports_initial` | `CSS.supports(prop, "initial")` |
 | `plain_computed` | Computed value on an unstyled element under the fixed parent |
 | `initial_computed`, `initial_specified` | Computed and serialised specified value of `prop: initial` |
@@ -101,7 +101,7 @@ It then writes:
 
 - `style-facts-v1.json`: the facts, limits, sources, browser version, font configuration and input hashes;
 - `report.json`: the hashes of Chrome, the scripts, the page, the candidates and both results, and where the candidates came
-  from.
+  from: a spec pack (with its `SOURCES` sha256) or a `candidates.json`, with the path only when it is inside the repository.
 
 The tests check that a committed capture's report matches the committed scripts, page, candidates, sources and limits.
 
