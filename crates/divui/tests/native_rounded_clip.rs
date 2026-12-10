@@ -1,14 +1,17 @@
 //! Content and backgrounds under rounded clips against pinned Chromium 147.
 //!
-//! `tests/fidelity/fixtures/rounded-clip-v1/pages.txt` describes six
+//! `tests/fidelity/fixtures/rounded-clip-v1/pages.txt` describes nine
 //! pages: a circular overflow clip around a green block that overflows it,
 //! the same clip around a green `<img>` (css_backgrounds/border-radius-clip-001,
 //! `#bg` and `#img-contain`), a rounded overflow clip inside a solid
 //! border, a background color clipped to a rounded padding box
 //! (background-clip-padding-box-with-border-radius), a solid gradient
 //! clipped to a rounded content box (background-rounded-image-clip-001)
-//! and a local background of a rounded scroll container under a
-//! translucent border (background-attachment-local-hidden).
+//! a local background of a rounded scroll container under a
+//! translucent border (background-attachment-local-hidden), and a rounded
+//! `overflow: clip` box with a solid border split across two columns, in
+//! horizontal, vertical-rl and vertical-lr multicol containers
+//! (css_break/rounded-clipped-border).
 //! The fixture holds Chromium's frames at device scales 1, 1.25, 1.5
 //! and 2, captured through the census oracle (headless Chromium at real zoom
 //! above scale 1, RFC 0010); regenerate them with
@@ -76,11 +79,33 @@ fn radius_axes(name: &str) -> Option<[StyleProperty; 2]> {
 // - `local-hidden` at 1.25x: the box's 10px border and its offset of 10px
 //   fall on half device pixels (12.5). Owner: layout in device pixels
 //   (engine, RFC 0011).
+// - `fragment-corners`, `-vrl` and `-vlr` at every scale: where the
+//   yellow content meets the sliced (block-end) edge next to the inner
+//   curve, Div's coverage differs by a few levels, e.g. (252, 228, 2)
+//   against (252, 224, 3) at 1x; at 2x the horizontal page also has two
+//   such pixels on the second fragment's inner curve. The same pixels
+//   appear in css_break/rounded-clipped-border at 1x. Not yet attributed;
+//   owner: fidelity (rounded-clip residue, item D).
+// - `fragment-corners-vrl` and `-vlr` above 1x: the rest is a line along
+//   the diagonal of each corner whose two rounded corners share an edge.
+//   Owner: fidelity (border side seam, div-paint).
 const GAPS: &[(&str, &str, usize)] = &[
     ("rrect", "1.25", 23),
     ("padding-clip", "1.25", 457),
     ("gradient-clip", "1.25", 36),
     ("local-hidden", "1.25", 1161),
+    ("fragment-corners", "1", 2),
+    ("fragment-corners", "1.25", 2),
+    ("fragment-corners", "1.5", 3),
+    ("fragment-corners", "2", 6),
+    ("fragment-corners-vrl", "1", 2),
+    ("fragment-corners-vrl", "1.25", 18),
+    ("fragment-corners-vrl", "1.5", 28),
+    ("fragment-corners-vrl", "2", 36),
+    ("fragment-corners-vlr", "1", 2),
+    ("fragment-corners-vlr", "1.25", 18),
+    ("fragment-corners-vlr", "1.5", 28),
+    ("fragment-corners-vlr", "2", 36),
 ];
 
 // (depth, tag, declarations) of each box, page by page in spec order.
