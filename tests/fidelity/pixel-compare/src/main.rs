@@ -20,9 +20,10 @@ use div_geometry::{Length, RasterBackend, RasterConfiguration, ViewportMetrics};
 use div_style::*;
 use std::sync::OnceLock;
 
-// Generated WPT fixtures are kept byte-for-byte by the porter, not rustfmt.
-#[rustfmt::skip]
 mod damage_coverage;
+// Generated WPT fixtures are kept byte-for-byte by the porter, not rustfmt.
+// Keep `#[rustfmt::skip]` directly on `mod wpt`, or `cargo fmt` reaches the WPT tree.
+#[rustfmt::skip]
 mod wpt;
 
 mod pending_native_mutation_v1;
