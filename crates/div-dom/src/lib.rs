@@ -8,7 +8,10 @@
 //! No parsing, no DOM API, no event handling — just a tree of styled nodes
 //! that the layout algorithm traverses.
 
+mod attributes;
 mod tree;
+
+pub use attributes::Attributes;
 
 pub use tree::{
     ContainerQueryProperty, ContainerQueryRule, Document, ElementTag, EncodedImageResource,

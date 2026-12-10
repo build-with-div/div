@@ -107,9 +107,9 @@ element identity) merges, because the samples' icons are written in `view!`.
 
 | # | Item | State |
 | --- | --- | --- |
-| editor 26 | `innerWidth` and `innerHeight` on `Document` | Not started |
-| editor 27 | `offsetWidth`, `offsetHeight` and `offsetParent` | In review |
-| editor 23 | `attributes` and `attribute_names` in insertion order | Not started |
+| editor 26 | `innerWidth` and `innerHeight` on `Document` | editor 26 vs editor change 26 (e73b548) identity unconfirmed; held |
+| editor 27 | `offsetWidth`, `offsetHeight` and `offsetParent` | Merged (#181) |
+| editor 23 | `attributes` and `attribute_names` in insertion order | In review |
 | editor 25 | `createElement` for any tag, `nodeName` and `tagName` (waits on the engine's `HTMLUnknownElement`; designed with F1) | Not started |
 | editor 24 | Node type, `childNodes`, `insertBefore` over all node types, identity | Not started |
 | editor 22 | Inline `style` and `cssText` (waits on the engine's R0b; with decision 2's runtime custom-property writes) | Not started |
@@ -117,6 +117,54 @@ element identity) merges, because the samples' icons are written in `view!`.
 | F1 | RFC 0009: `Element::create_ns`, and `view!` with SVG's namespace and spellings (waits on the engine's E1) | Not started |
 
 ## Log
+
+### 10 December 2026: attributes in insertion order (sample-editor gap 23)
+
+`Element` gains `attribute_names` and `attributes`, as the DOM's
+`getAttributeNames()` and `Element.attributes`. They list an element's
+attributes in the DOM Standard's attribute-list order (section 4.9): a new
+name is appended, a changed value keeps its place, and an attribute removed
+and set again comes last. The order comes from the standard and from pinned
+Chromium 147's observed behavior; the implementation is original. Engine
+agreed the storage design first.
+
+Changes:
+
+- `crates/div-dom/src/attributes.rs` (new): `Attributes`, a list of
+  `(name, value)` in that order, replaces the `BTreeMap` in
+  `NodeData.attributes` with the same lookup methods. Names are still
+  lowercased where they were before.
+- `crates/div-engine/src/lib.rs`: `Engine::attributes`, which needs no
+  layout and leaves out the engine's own marker attributes;
+  `crates/div-engine/src/rule_cascade.rs`: the list of those five markers,
+  `ENGINE_MARKER_ATTRIBUTES`, next to `write_engine_attribute`, which
+  asserts that every `data-divui-` marker it writes is listed.
+- `crates/divui/src/element.rs`: the two methods.
+- `tools/qualification/capture_attribute_order_oracle.py` (new) and
+  `tests/fidelity/fixtures/attribute-order-v1/chromium-linux.json`: seven
+  scenarios of `setAttribute`, `removeAttribute` and parsed markup on a
+  `div` (append, replace, remove and re-add, ASCII case, `id`, `class` and
+  `style`, empty values, source order), recording both lists after every
+  step, from headless Chrome-for-Testing 147.0.7727.50 on Linux with no
+  network. The frozen kit ran once; the fixture is its output.
+- `crates/divui/tests/attribute_order_oracle.rs` (new): replays every step
+  in Div and compares every record; a second test covers the marker filter,
+  an author's own `data-divui-` attribute, a detached element and `view!`'s
+  source order.
+
+Verification (WSL, offline): `attribute_order_oracle` 2 passed, with every
+one of the 34 records equal to Chromium's; `div-dom` lib 19 passed;
+`div-engine` lib and the seven tests that read attributes, 148 passed in 8
+binaries; `divui`, `div-components` and `div-macros` lib and tests, 478
+passed in 73 binaries; `divui` doctests 11 passed; workspace check with
+all targets clean. `generate_renderer_contract.py --check` and the v0.2,
+style, FFI and notices checks report no drift.
+
+Remaining differences from Chromium (owner: engine), outside the oracle:
+the engine's `data-divui-` markers are still visible to `get_attribute`
+and to selectors, and a control's `value` and the `open` and `selected`
+the engine mirrors are listed as attributes. Moving the markers out of the
+attribute map also touches div-paint, which reads them.
 
 ### 10 December 2026: offset metrics (sample-editor gap 27)
 

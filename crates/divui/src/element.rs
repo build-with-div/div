@@ -702,6 +702,32 @@ impl Element {
             .map_err(Into::into)
     }
 
+    /// The names of this element's attributes, in order, as the DOM's
+    /// `getAttributeNames()`. The order is the DOM Standard's attribute list:
+    /// setting an attribute that exists keeps its place, a new attribute
+    /// comes last, and an attribute removed and set again comes last. Names
+    /// are lowercase, since [`Self::set_attribute`] lowercases ASCII letters
+    /// as HTML elements do. The query runs no layout.
+    ///
+    /// Div's own marker attributes are not listed. A form control's `value`,
+    /// and the `open` and `selected` Div mirrors, are listed as attributes.
+    pub fn attribute_names(&self) -> Result<Vec<String>, Error> {
+        Ok(self
+            .attributes()?
+            .into_iter()
+            .map(|(name, _)| name)
+            .collect())
+    }
+
+    /// This element's attributes as `(name, value)` pairs, in the order of
+    /// [`Self::attribute_names`], as the DOM's `Element.attributes` lists
+    /// them. The query runs no layout.
+    pub fn attributes(&self) -> Result<Vec<(String, String)>, Error> {
+        self.document
+            .with_engine(|engine| engine.attributes(self.handle))?
+            .map_err(Into::into)
+    }
+
     pub fn set_id(&self, id: &str) -> Result<(), Error> {
         self.set_attribute("id", id)
     }
