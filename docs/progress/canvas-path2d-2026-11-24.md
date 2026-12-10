@@ -1,7 +1,7 @@
 # `Path2D` in `div-canvas`, 24 November 2026
 
 RFC 0008 §7 step 4 (C3): `Path2D` objects, without the string constructor.
-This is local work. It is not pushed while the notice decision is pending.
+Notice rows are in `THIRD_PARTY.md`; the ledger entry is pending.
 
 ## What changed
 
@@ -27,17 +27,28 @@ This is local work. It is not pushed while the notice decision is pending.
   (`src/trace/path2d.rs`). `tools/canvas/capture_canvas_traces.py` replays
   them in Chromium.
 
-New public items in `div-canvas`: `Path2D`, `DomMatrix2DInit`,
-`CanvasError::Type`, and five context methods: `fill_path2d`,
-`stroke_path2d`, `clip_path2d`, `is_point_in_path2d` and
-`is_point_in_stroke_path2d`.
+New public items in `div-canvas`, in full:
+
+- `Path2D`, which derives `Clone` and `Default`, with `Path2D::new()`,
+  `Path2D::from_path(&Path2D)`, `Path2D::path(&mut self) -> &mut CanvasPath`
+  and `Path2D::add_path(&mut self, &Path2D, &DomMatrix2DInit) -> Result<(),
+  CanvasError>`.
+- `DomMatrix2DInit`, which derives `Debug`, `Clone`, `Copy`, `Default` and
+  `PartialEq`, with twelve public `Option<f64>` fields: `a` to `f`, `m11`,
+  `m12`, `m21`, `m22`, `m41` and `m42`. Its fixup,
+  `validate_and_fixup`, is crate-private.
+- `CanvasError::Type`. `CanvasError` stays exhaustive, so a `match` on it
+  outside the crate needs the new arm.
+- Five context methods: `fill_path2d`, `stroke_path2d`, `clip_path2d`,
+  `is_point_in_path_path2d` and `is_point_in_stroke_path2d`. Each is the web
+  method's name with `_path2d` added.
 
 ## Not covered
 
-`new Path2D(string)` needs SVG path-data parsing. Div's parser is
-`div_svg::PathData`, and `div-canvas` does not depend on `div-svg`. Adding
-that dependency is a new crate edge, which waits for the owner's decision.
-No trace uses the string form.
+`new Path2D(string)` needs SVG path-data parsing. It is left to a separate,
+later PR, which will use `div_svg`'s path-data parsing and arc conversion.
+That PR adds the `div-canvas` to `div-svg` dependency and its own Chromium
+traces. No trace here uses the string form.
 
 ## Sources
 
@@ -54,15 +65,15 @@ new file was fetched.
 - `platform/geometry/path_builder.cc` (Chromium BSD): `AddPath`.
 - `modules/canvas/canvas2d/canvas_2d_recorder_context.cc` (Chromium BSD):
   the `Path2D` overloads.
-- `DOMMatrixReadOnly::fromMatrix2D` was not read, and no copy of the
-  Geometry Interfaces specification is in `out\` or was fetched (spec
-  fetches wait for the owner). The `DOMMatrix2DInit` fixup rests on the
+- `DOMMatrixReadOnly::fromMatrix2D` was not read. No copy of the Geometry
+  Interfaces specification was fetched, and a search of `out\` (four levels
+  deep, for a few file names) found none. The `DOMMatrix2DInit` fixup rests on the
   black-box `path2d-add-path` trace: absent members, aliases that agree, a
   `NaN` pair, a `0` and `-0` pair, aliases that disagree (`TypeError`) and
   non-finite entries.
 
-The notice rows for `path_2d.{h,cc}` and the new context file are in a
-separate local commit, held until the owner decides on new notice work.
+The notice rows for `path_2d.{h,cc}` and the new context file are in
+`crates/div-canvas/THIRD_PARTY.md`; the ledger entry is pending.
 
 ## Verification
 
@@ -75,22 +86,27 @@ canvases and 25 observations are byte-identical to Linux.
 
 | Platform | Canvases exact | Observations exact |
 | --- | --- | --- |
-| Linux, local (Intel) | 181 of 182 | 406 of 406 |
-| Windows, local (Intel) | 182 of 182 | 406 of 406 |
+| Linux, local (Intel), 9 December 2026 | 181 of 182 | 406 of 406 |
+| Windows | from the `windows-msvc` CI job | from the same job |
 
 On Linux, the canvas left is the existing known gap
 `text-transform-composite.c`, which is listed for Linux only. The
-corpus on `main` at 59d4b202 plus these traces is 51 traces, 182 canvases and
+corpus on `main` at 758eafe plus these traces is 51 traces, 182 canvases and
 406 observations.
 
 ```bash
-cargo test -p div-canvas
+cargo --config 'target.x86_64-unknown-linux-gnu.rustflags=[]' test --locked -p div-canvas
 ```
 
-The Windows run (25 November 2026, at `bd8605a`) used the VS 18 Build Tools
-(MSVC 14.52.37025, Windows SDK 10.0.26100.0, not CI's 14.44), clang 23.1.3
-and rustc 1.94.1, with Skia built from source with `main`'s windows-msvc
-`SKIA_GN_ARGS` from `ci.yml`, ending in `/clang:-ffp-contract=off`. The
-flag is in the build's `args.gn` and `obj/hsw.ninja`. The Linux figures were
-measured before #142 (Linux Skia at `-O2`) and are measured again after a
-rebase onto it.
+The Linux run used the Skia flags of `ci.yml`'s `rust-parity` job at this
+commit, including `-O2` (#142) and the four raster defines added in #152, and
+confirmed them in the build's `args.gn`. It used rustc 1.94.1 and clang
+21.1.8, where CI uses clang 18. Skia was built from the rust-skia checkout
+already on disk (`SKIA_SOURCE_DIR`, rust-skia's offline build) with Cargo
+offline and no network access.
+
+Earlier local results predate #142 and #152 on both platforms and are
+superseded: Linux at 181 of 182 canvases and 406 of 406 observations, and a
+Windows run on 25 November at `bd8605a` (MSVC 14.52, not CI's 14.44) at 182
+of 182 and 406 of 406. Windows has not been run locally with the current
+flags.
