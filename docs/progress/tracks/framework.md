@@ -31,7 +31,7 @@ one PR each, smallest first.
 | --- | --- | --- |
 | 7 | `Element::contains` | Merged (#25) |
 | 2 | Key names on keyboard events, and `repeat` | Merged (#27) |
-| 3 | `view!` fills omitted optional props | In review |
+| 3 | `view!` fills omitted optional props | Merged (#171) |
 | 1 | `provide_context` / `use_context` | Not started |
 
 ## Dogfood gaps (sample-git)
@@ -108,7 +108,7 @@ element identity) merges, because the samples' icons are written in `view!`.
 | # | Item | State |
 | --- | --- | --- |
 | editor 26 | `innerWidth` and `innerHeight` on `Document` | Not started |
-| editor 27 | `offsetWidth`, `offsetHeight` and `offsetParent` | Not started |
+| editor 27 | `offsetWidth`, `offsetHeight` and `offsetParent` | In review |
 | editor 23 | `attributes` and `attribute_names` in insertion order | Not started |
 | editor 25 | `createElement` for any tag, `nodeName` and `tagName` (waits on the engine's `HTMLUnknownElement`; designed with F1) | Not started |
 | editor 24 | Node type, `childNodes`, `insertBefore` over all node types, identity | Not started |
@@ -117,6 +117,56 @@ element identity) merges, because the samples' icons are written in `view!`.
 | F1 | RFC 0009: `Element::create_ns`, and `view!` with SVG's namespace and spellings (waits on the engine's E1) | Not started |
 
 ## Log
+
+### 10 December 2026: offset metrics (sample-editor gap 27)
+
+`Element` gains `offset_parent`, `offset_left`, `offset_top`,
+`offset_width` and `offset_height` (CSSOM View), backed by a new engine
+query, `Engine::offset_metrics`. Every value is untransformed and unscrolled
+layout geometry, rounded half up. The rules come from the CSSOM View
+definitions and from pinned Chromium 147's observed values; the
+implementation is original.
+
+Changes:
+
+- `crates/div-engine/src/offset_metrics.rs` (new): the offset parent is the
+  nearest positioned ancestor, or one with a transform or layout or paint
+  containment; for a static element also a `td`, `th` or `table`; otherwise
+  the root. A fixed element's is the nearest ancestor that contains fixed
+  descendants, or none. Ancestors with `display: contents` are skipped.
+  Offsets start at the parent's padding edge, at the border edge of an
+  inline parent, and at the root's border edge. The width and height bound
+  every fragment of the element (both columns of a split box, every line of
+  an inline); the left and top come from the first fragment.
+- `crates/divui/src/element.rs`: the five methods.
+- `tools/qualification/capture_offset_metrics_oracle.py` (new) and
+  `tests/fidelity/fixtures/offset-metrics-v1/chromium-linux.json`: four
+  scenarios (offset parent walk, rounding, inline boxes, columns), 130
+  records per capture, from headless Chrome-for-Testing 147.0.7727.50 on
+  Linux at 1x with no network.
+- `crates/divui/tests/offset_metrics_oracle.rs` (new): builds the same
+  markup in Div and compares every record.
+
+Verification (WSL, offline):
+`cargo test -p divui --test offset_metrics_oracle`: 2 passed. 115 records
+equal Chromium's; 15 are named gaps that must still differ, each owned by
+the engine, not by this query:
+
+- `style-contain-literal`: a style attribute's `contain: layout` is dropped
+  (div-style rejects the `layout` keyword), so the element is no offset
+  parent.
+- `style-subpixel-border-width`: a 0.5px border is 0px in Div; Chromium
+  makes a border between 0 and 1px 1px wide.
+- `layout-zero-font-inline-height`: an inline box with `font-size: 0` and
+  `line-height: 0` is 1px tall in Div, 0px in Chromium.
+- `layout-break-before-inline-start`: Div leaves a padded inline box's start
+  edge at the end of a full line and its content on the next; Chromium
+  moves the whole box.
+- `layout-table-cell-middle`: a `th`'s content sits 1px higher than
+  Chromium's middle alignment.
+
+The capture also found that a style attribute's `border: 5px solid`, with
+no colour, is dropped; the oracle's borders name a colour.
 
 ### 9 December 2026: `view!` fills omitted optional props (RFC 0003 request 3)
 

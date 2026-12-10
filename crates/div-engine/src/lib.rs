@@ -15,6 +15,7 @@ mod hit_geometry;
 mod interaction;
 mod keyboard_scroll;
 mod match_media;
+mod offset_metrics;
 mod resize_observation;
 mod rule_cascade;
 mod scroll_button;
@@ -32,6 +33,7 @@ pub use scroll_button::{
 pub use focus_navigation::PressFocus;
 pub use keyboard_scroll::ScrollGranularity;
 pub use match_media::MediaQueryListId;
+pub use offset_metrics::OffsetMetrics;
 pub use resize_observation::{LogicalBoxSize, ResizeObservation};
 pub use rule_cascade::{StyleSheetError, StyleSheetId};
 

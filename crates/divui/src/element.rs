@@ -898,6 +898,52 @@ impl Element {
             .with_engine_mut(|engine| engine.scroll_height(self.handle))
     }
 
+    /// The element that `offset_left` and `offset_top` are measured from
+    /// (CSSOM View `offsetParent`): the nearest positioned ancestor, or one
+    /// with a transform or layout or paint containment; for a static element
+    /// also a `td`, `th` or `table`; otherwise the root. A fixed-position
+    /// element has one only when an ancestor contains fixed descendants. The
+    /// root, a detached element and an element without a layout box have
+    /// none. Reading flushes pending layout.
+    pub fn offset_parent(&self) -> Result<Option<Element>, Error> {
+        let parent = self
+            .document
+            .with_engine_mut(|engine| engine.offset_metrics(self.handle))?
+            .parent;
+        Ok(parent.map(|handle| Element::from_handle(self.document.clone(), handle)))
+    }
+
+    /// Integer distance from the offset parent's padding edge (its border
+    /// edge for an inline parent or the root) to the left border edge of this
+    /// element's first box, before transforms and scrolling (CSSOM View
+    /// `offsetLeft`).
+    pub fn offset_left(&self) -> Result<i32, Error> {
+        Ok(self.offset_metrics()?.left)
+    }
+
+    /// Integer distance to the top border edge of this element's first box,
+    /// measured as `offset_left` is (CSSOM View `offsetTop`).
+    pub fn offset_top(&self) -> Result<i32, Error> {
+        Ok(self.offset_metrics()?.top)
+    }
+
+    /// Integer width of the box bounding every layout fragment of the element,
+    /// before transforms (CSSOM View `offsetWidth`). Zero without a layout box.
+    pub fn offset_width(&self) -> Result<i32, Error> {
+        Ok(self.offset_metrics()?.width)
+    }
+
+    /// Integer height of the box bounding every layout fragment of the element,
+    /// before transforms (CSSOM View `offsetHeight`). Zero without a layout box.
+    pub fn offset_height(&self) -> Result<i32, Error> {
+        Ok(self.offset_metrics()?.height)
+    }
+
+    fn offset_metrics(&self) -> Result<div_engine::OffsetMetrics, Error> {
+        self.document
+            .with_engine_mut(|engine| engine.offset_metrics(self.handle))
+    }
+
     pub fn scroll_top(&self) -> Result<f64, Error> {
         Ok(self
             .document
