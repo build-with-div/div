@@ -333,6 +333,14 @@ notice = "crates/other/OFL.txt"
 where = "`crates/other/fonts/`"
 use = "Bundled, unmodified."
 crates = ["crates/other"]
+
+[[fact]]
+id = "F0001"
+kind = "interface"
+subject = "Example service interface"
+facts = ["bus name org.example.Service", "method Get"]
+basis = "Names and values of a public interface."
+used_by = ["crates/other/src/lib.rs"]
 """
 
 
@@ -371,6 +379,8 @@ class LedgerAndNoticeTests(unittest.TestCase):
         self.assertTrue(ledger.source("L0001").matches("x/a.cc"))
         self.assertFalse(ledger.source("L0001").matches("y/a.cc"))
         self.assertTrue(ledger.source("L0003").matches("old/c.h"))
+        self.assertEqual([fact.id for fact in ledger.facts], ["F0001"])
+        self.assertEqual(ledger.facts[0].used_by, ["crates/other/src/lib.rs"])
 
     def test_validation_errors(self):
         cases = [
@@ -381,6 +391,14 @@ class LedgerAndNoticeTests(unittest.TestCase):
             ('ported_to = ["crates/demo/src/b.rs"]', 'ported_to = ["crates/demo/src/missing.rs"]', "does not exist"),
             ('licence_evidence = "test"\nported_to = ["crates/demo/src/a.rs"]',
              'licence_evidence = ""\nported_to = ["crates/demo/src/a.rs"]', "licence_evidence is required"),
+            ('id = "F0001"', 'id = "L0004"', "id must look like F0001"),
+            ('kind = "interface"', 'kind = "port"', "kind must be interface or configuration or observed"),
+            ('facts = ["bus name org.example.Service", "method Get"]', 'facts = []', "at least one fact"),
+            ('basis = "Names and values of a public interface."', 'basis = ""', "basis is required"),
+            ('used_by = ["crates/other/src/lib.rs"]', 'used_by = []', "lists no Div file"),
+            ('used_by = ["crates/other/src/lib.rs"]', 'used_by = ["crates/other/src/gone.rs"]', "does not exist"),
+            ('used_by = ["crates/other/src/lib.rs"]', 'used_by = ["crates/other/src/lib.rs", "crates/demo"]',
+             "sorted and unique"),
         ]
         for old, new, message in cases:
             with self.subTest(message=message):
@@ -405,6 +423,7 @@ class LedgerAndNoticeTests(unittest.TestCase):
         notice = (self.root / "NOTICE").read_text()
         self.assertIn("L0002  third_party/x/b.h @ 147.0.7727.50", notice)
         self.assertIn("M0001  Example Sans 1.0: OFL-1.1", notice)
+        self.assertNotIn("F0001", notice)  # facts carry no notice
 
     def test_check_fails_on_hand_edits_and_stale_files(self):
         self.generate()
@@ -730,12 +749,14 @@ class PrSourcesTests(unittest.TestCase):
         self.assertEqual(check(self.TEMPLATE.replace("\n", "\r\n") + "Specification: CSS Box 4.\r\n", set()), [])
         self.assertIn("L0172", check(self.TEMPLATE + "Ported: L0042.\n", {"L0172", "L0042"})[0])
         self.assertEqual(check(self.TEMPLATE + "Ported: L0172, M0021.\n\n## Notes\n", {"L0172", "M0021"}), [])
+        self.assertIn("F0002", check(self.TEMPLATE + "Facts: F0001.\n", {"F0002"})[0])
+        self.assertEqual(check(self.TEMPLATE + "Facts: F0002.\n", {"F0002"}), [])
         self.assertIn("crates/a/src/b.rs", check(self.TEMPLATE + "Original work.\n", set(), {"crates/a/src/b.rs"})[0])
         self.assertEqual(check(self.TEMPLATE + "Baseline: crates/a/src/b.rs (class R), approved in #1.\n",
                                set(), {"crates/a/src/b.rs"}), [])
 
     def test_ledger_ids(self):
-        self.assertEqual(check_pr_sources.ledger_ids(LEDGER), {"L0001", "L0002", "L0003", "M0001"})
+        self.assertEqual(check_pr_sources.ledger_ids(LEDGER), {"L0001", "L0002", "L0003", "M0001", "F0001"})
 
 
 if __name__ == "__main__":

@@ -54,7 +54,7 @@ def ledger_ids(text: str | None) -> set[str]:
     if not text:
         return set()
     data = tomllib.loads(text)
-    return {row["id"] for kind in ("source", "material") for row in data.get(kind, []) if "id" in row}
+    return {row["id"] for kind in ("source", "material", "fact") for row in data.get(kind, []) if "id" in row}
 
 
 def _show(root: Path, base: str, path: str) -> str | None:
@@ -86,7 +86,7 @@ def check(body: str, added: set[str], baseline_added: set[str] = frozenset()) ->
     if not section:
         return ["the '## Sources' section is empty; say what the change used (LICENSING.md)"]
     errors = []
-    named = set(re.findall(r"\b[LM]\d{4}\b", section))
+    named = set(re.findall(r"\b[LMF]\d{4}\b", section))
     missing = sorted(added - named)
     if missing:
         errors.append(f"the '## Sources' section does not name the ledger entries this change adds: "
