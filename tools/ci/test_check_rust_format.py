@@ -18,6 +18,7 @@ import sys
 import tempfile
 import textwrap
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -65,7 +66,10 @@ if MODE in ("abort-check", "kill-check"):
     sys.stdout.buffer.write(data)
     sys.stdout.flush()
     os.kill(os.getpid(), signal.SIGABRT if MODE == "abort-check" else signal.SIGKILL)
-sys.stdout.buffer.write(data.replace(b"FAKE_UNFORMATTED", b"formatted"))
+data = data.replace(b"FAKE_UNFORMATTED", b"formatted")
+if MODE != "ignore-probe":
+    data = data.replace(b"fn  rust_format_probe ( ) {{ }}", b"fn rust_format_probe() {{}}")
+sys.stdout.buffer.write(data)
 """
 
 CLEAN_LIB = "mod inner;\n\npub fn add(a: u32, b: u32) -> u32 {\n    a + b\n}\n"
@@ -85,6 +89,7 @@ class Repo:
         )
         self.write("src/lib.rs", CLEAN_LIB)
         self.write("src/inner.rs", CLEAN_INNER)
+        self.write(crf.ROOT_CONFIG, "# rustfmt's defaults\n")
         self.write(crf.NOT_VISITED_LIST, "# path reason\n")
         self.write(crf.BASELINE, "# path sha256 group ruling\n")
         self.write(crf.LISTING_LIMIT_LIST, "# root ruling reason\n")
@@ -371,14 +376,91 @@ class RealRustfmt(Base):
         self.repo.write(crf.BASELINE, first + second)
         code, output = self.run_check(None, "--replacement-list", str(replacement), "--base-ref", empty_base)
         self.assertEqual(code, 0, output)
-        self.assertIn("has no baseline: 2 initial entries", output)
+        self.assertIn(f"has no {crf.BASELINE}: 2 initial entries", output)
         self.repo.write(crf.BASELINE, first)
         self.repo.write("src/other.rs", CLEAN_INNER.replace("one", "two"))
         one_entry = self.repo.commit("baseline with one entry")
         self.repo.write("src/other.rs", UNFORMATTED.replace("one", "two"))
         self.repo.write(crf.BASELINE, first + f"src/other.rs {self.repo.sha('src/other.rs')} replacement R-2\n")
         code, output = self.run_check(None, "--replacement-list", str(replacement), "--base-ref", one_entry)
-        self.assertFails(output, "FAIL src/other.rs: new baseline entry")
+        self.assertFails(output, f"FAIL src/other.rs: new line in {crf.BASELINE}: it may only shrink")
+
+    def test_baseline_lines_kept_from_the_base_are_frozen(self) -> None:
+        self.repo.write("src/inner.rs", UNFORMATTED)
+        lists = self.temp / "list.txt"
+        lists.write_text("src/inner.rs\n", encoding="utf-8")
+        groups = ("--replacement-list", str(lists), "--frozen-list", str(lists))
+        self.repo.write(crf.BASELINE, f"src/inner.rs {self.repo.sha('src/inner.rs')} replacement R-1\n")
+        base = self.repo.commit("baseline")
+        code, output = self.run_check(None, *groups, "--base-ref", base)
+        self.assertEqual(code, 0, output)
+        # An edited, still unformatted file with its digest rewritten on the same line.
+        self.repo.write("src/inner.rs", UNFORMATTED.replace("1", "2"))
+        self.repo.write(crf.BASELINE, f"src/inner.rs {self.repo.sha('src/inner.rs')} replacement R-1\n")
+        code, output = self.run_check(None, *groups)
+        self.assertEqual(code, 0, output)
+        code, output = self.run_check(None, *groups, "--base-ref", base)
+        self.assertFails(output, f"FAIL src/inner.rs: baseline digest or group differs from {base[:12]}'s")
+        # The same file moved to the other group.
+        self.repo.write("src/inner.rs", UNFORMATTED)
+        self.repo.write(crf.BASELINE, f"src/inner.rs {self.repo.sha('src/inner.rs')} frozen-R7 R-1\n")
+        code, output = self.run_check(None, *groups, "--base-ref", base)
+        self.assertFails(output, "baseline digest or group differs")
+
+    def test_new_list_lines_against_the_base(self) -> None:
+        self.repo.write("src/lib.rs", CLEAN_LIB + '\ninclude!("generated.rs");\n')
+        self.repo.write("src/generated.rs", "pub fn g() {}\n")
+        self.repo.write(crf.STDIN_LIST, "src/generated.rs 2021 orch-test-5 include! from lib.rs\n")
+        base = self.repo.commit("lists")
+        code, output = self.run_check(None, "--base-ref", base)
+        self.assertEqual(code, 0, output)
+        self.assertIn("0 failures, 0 new list lines since the base", output)
+        # A new exemption is shown for review.
+        self.repo.write("src/unreached.rs", UNFORMATTED)
+        self.repo.write(crf.NOT_VISITED_LIST, "src/unreached.rs not compiled, ruling T-1\n")
+        code, output = self.run_check(None, "--base-ref", base)
+        self.assertEqual(code, 0, output)
+        self.assertIn(f"note: new line in {crf.NOT_VISITED_LIST} since {base[:12]}: src/unreached.rs", output)
+        self.assertIn("1 new list lines since the base", output)
+        # The listing-limit list may only shrink.
+        self.repo.write(crf.LISTING_LIMIT_LIST, "src/lib.rs orch-test-1 rustfmt aborts on a module\n")
+        code, output = self.run_check(None, "--base-ref", base)
+        self.assertFails(output, f"FAIL src/lib.rs: new line in {crf.LISTING_LIMIT_LIST}: it may only shrink")
+
+    def test_configurations_outside_the_checkout_do_not_apply(self) -> None:
+        # rustfmt reads these when the checkout has no configuration of its own.
+        narrow = "max_width = 40\n"
+        (self.temp / "rustfmt.toml").write_text(narrow, encoding="utf-8")
+        home = self.temp / "home"
+        (home / ".config" / "rustfmt").mkdir(parents=True)
+        (home / ".config" / "rustfmt" / "rustfmt.toml").write_text(narrow, encoding="utf-8")
+        (home / ".rustfmt.toml").write_text(narrow, encoding="utf-8")
+        self.repo.write("src/inner.rs", "pub fn one() -> u32 {\n    first_value() + second_value()\n}\n")
+        with mock.patch.dict(os.environ, {"HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config")}):
+            code, output = self.run_check()
+            self.assertEqual(code, 0, output)
+            # Without its own configuration the check refuses to run.
+            (self.repo.root / crf.ROOT_CONFIG).unlink()
+            subprocess.run(["git", "rm", "-q", "--cached", crf.ROOT_CONFIG], cwd=self.repo.root, check=True)
+            code, output = self.run_check()
+        self.assertEqual(code, 1)
+        self.assertIn(f"rust-format: FAIL: the repository root needs a tracked {crf.ROOT_CONFIG}", output)
+
+    def test_root_configuration_rules(self) -> None:
+        for path, text, needle in (
+            (crf.ROOT_CONFIG, "wrap_comments = true\n", "wrap_comments and normalize_comments must stay off"),
+            (crf.ROOT_CONFIG, "normalize_comments = true\n", "wrap_comments and normalize_comments must stay off"),
+            (".rustfmt.toml", "# second\n", "FAIL .rustfmt.toml: a second root configuration"),
+        ):
+            with self.subTest(text=text):
+                self.repo.write(path, text)
+                code, output = self.run_check()
+                self.assertEqual(code, 1)
+                self.assertFails(output, needle)
+                self.repo.write(crf.ROOT_CONFIG, "# rustfmt's defaults\n")
+                if path != crf.ROOT_CONFIG:
+                    (self.repo.root / path).unlink()
+                    subprocess.run(["git", "rm", "-q", "--cached", path], cwd=self.repo.root, check=True)
 
     def test_not_visited_list(self) -> None:
         (self.repo.root / crf.NOT_VISITED_LIST).unlink()
@@ -429,6 +511,23 @@ class RealRustfmt(Base):
         self.assertFails(output, "FAIL src/generated.rs (edition 2021): not formatted")
         self.repo.write("src/generated.rs", "pub fn g() {}\n")
         self.repo.write(crf.STDIN_LIST, "src/generated.rs 2024 orch-test-5 checked with its listed edition\n")
+        code, output = self.run_check()
+        self.assertEqual(code, 0, output)
+
+    def test_stdin_file_that_opts_out_of_formatting_fails(self) -> None:
+        self.repo.write("src/lib.rs", CLEAN_LIB + '\ninclude!("generated.rs");\n')
+        self.repo.write(crf.STDIN_LIST, "src/generated.rs 2021 orch-test-5 include! from lib.rs\n")
+        for skip in ("#![rustfmt::skip]\n", "#![cfg_attr(rustfmt, rustfmt::skip)]\n"):
+            with self.subTest(skip=skip):
+                self.repo.write("src/generated.rs", skip + UNFORMATTED)
+                code, output = self.run_check()
+                self.assertEqual(code, 1)
+                self.assertFails(
+                    output,
+                    "FAIL src/generated.rs (edition 2021): rustfmt did not format a probe item: the file opts out of formatting",
+                )
+        # An item-level skip is allowed, as in a visited file.
+        self.repo.write("src/generated.rs", "#[rustfmt::skip]\npub fn g()->u32{1}\n")
         code, output = self.run_check()
         self.assertEqual(code, 0, output)
 
@@ -550,6 +649,17 @@ class RealRustfmt(Base):
         self.assertEqual(code, 0, output)
         self.assertIn("1 listed as not visited (1 directories, 2 files), 0 failures", output)
 
+    def test_skipped_module_declared_in_the_parent_module_file(self) -> None:
+        self.repo.write("src/lib.rs", CLEAN_LIB + "\nmod outer;\n")
+        self.repo.write("src/outer.rs", "#[rustfmt::skip]\nmod gen;\n")
+        self.repo.write("src/outer/gen/mod.rs", UNFORMATTED)
+        self.repo.write(crf.NOT_VISITED_LIST, "src/outer/gen/ #[rustfmt::skip] mod gen; in outer.rs, ruling orch-test-9\n")
+        code, output = self.run_check()
+        self.assertEqual(code, 0, output)
+        self.repo.write("src/outer.rs", "mod gen;\n")
+        code, output = self.run_check()
+        self.assertFails(output, "but no .rs file in src/outer/ declares `mod gen;` directly under #[rustfmt::skip]")
+
     def test_skipped_module_directory_line_needs_the_skip_on_that_mod(self) -> None:
         self.repo.write(crf.NOT_VISITED_LIST, "src/gen/ #[rustfmt::skip] mod gen; generated, ruling orch-test-9\n")
         for declaration, needle in (
@@ -625,6 +735,18 @@ class FakeRustfmt(Base):
         self.repo.write(crf.LISTING_LIMIT_LIST, "# root ruling reason\n")
         code, output = self.run_check(fake)
         self.assertFails(output, "listing: killed by signal SIGABRT")
+
+    def test_listing_limit_file_that_opts_out_of_formatting_fails(self) -> None:
+        self.repo.write(crf.LISTING_LIMIT_LIST, "src/lib.rs orch-test-2 rustfmt aborts on a module\n")
+        fake = self.fake_bin("ignore-probe")
+        (fake / "rustfmt").write_text(
+            (fake / "rustfmt").read_text(encoding="utf-8").replace(
+                'if MODE == "abort-listing":', 'if MODE in ("abort-listing", "ignore-probe"):'),
+            encoding="utf-8",
+        )
+        code, output = self.run_check(fake)
+        self.assertEqual(code, 1)
+        self.assertFails(output, "FAIL src/inner.rs (edition 2021): rustfmt did not format a probe item")
 
     def test_omitted_module_is_skipped(self) -> None:
         code, output = self.run_check(self.fake_bin("omit-module"))

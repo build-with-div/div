@@ -109,8 +109,11 @@ jobs:
       # `cargo fmt --all --check` can pass when rustfmt crashes, and it does
       # not reach every tracked file. This check formats every tracked .rs
       # file (or accounts for it in tools/ci/rust-format-*.txt), one rustfmt
-      # process at a time under a 4 GiB cap. --base-ref keeps the baseline
-      # from growing, so the base commit is fetched first.
+      # process at a time under a 4 GiB cap. --base-ref compares the lists
+      # with the base commit's (the baseline and listing-limit lists may only
+      # shrink), so the base commit is fetched first. A pull request's base can
+      # lag main; the merge queue's run compares with the current base and is
+      # the binding one.
       - name: Check Rust formatting
         timeout-minutes: 20
         env:

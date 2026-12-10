@@ -1,0 +1,4 @@
+# rustfmt's defaults. This file stops rustfmt from reading a configuration
+# above the checkout or in the home directory, and tools/ci/check_rust_format.py
+# passes it with --config-path. Keep wrap_comments and normalize_comments off:
+# they rewrite comment text.

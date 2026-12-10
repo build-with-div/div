@@ -13,9 +13,12 @@
    line of committed source can add one. The copies are separate files:
    nothing rustfmt does there can reach the repository.
 3. It formats each visited file once per edition from stdin, with the
-   repository's root rustfmt configuration, and requires rustfmt's output to
-   equal the file byte for byte, with exit status 0 and nothing on stderr. A
-   nested rustfmt configuration with a visited file under it fails the check.
+   repository's root rustfmt.toml passed by --config-path (it must be tracked,
+   so no configuration above the checkout or in the home directory applies),
+   and requires rustfmt's output to equal the file byte for byte, with exit
+   status 0 and nothing on stderr. A nested rustfmt configuration with a
+   visited file under it fails the check, and so does a root configuration
+   that turns on wrap_comments or normalize_comments.
 4. Every tracked .rs file must be visited, or listed in the not-visited list
    with a reason and a ruling. A directory line there (`a/b/x/`) covers the
    files of a module rustfmt is told to skip: it holds only while a .rs file
@@ -25,9 +28,14 @@
    file) may instead be on the stdin list, with its edition, a ruling and a
    reason: it is checked from stdin like a visited file. When a root visits
    it, its line must go.
-   A vendored upstream crate is kept byte-identical and is not formatted: a
-   `vendor/<crate>/` line on the vendored list, with a ruling and a reason,
-   excludes that directory and nothing else.
+   A file checked from stdin has no listing to show that rustfmt formats it,
+   so it is checked again with a badly formatted probe item appended: rustfmt
+   must reformat the probe, which an inner `#![rustfmt::skip]` (in any form)
+   would stop.
+   A vendored upstream crate keeps its upstream formatting and is not
+   formatted: a `vendor/<crate>/` line on the vendored list, with a ruling and
+   a reason, excludes that directory and nothing else. Nothing here checks
+   what the vendored files hold.
 5. A root on the listing-limit list (with a reason and a ruling) is one whose
    listing rustfmt cannot complete. Its listing must still fail; instead of
    it, every tracked .rs file under its package directory that no other root
@@ -36,6 +44,10 @@
    go, so the list only shrinks.
 6. Files listed in the baseline (frozen or awaiting replacement) must still be
    badly formatted and unchanged. The baseline may only shrink.
+7. With --base-ref, the lists are compared with the base commit's: a new
+   baseline or listing-limit line fails, a baseline line whose digest or group
+   differs from the base's fails, and a new line on the not-visited, stdin or
+   vendored list is printed as a note for review.
 
 It never prints or saves file contents, diffs or rustfmt's own output: only
 paths, editions, causes and counts.
@@ -71,6 +83,11 @@ MEMORY_LIMIT = 4 * 1024 * 1024 * 1024
 CPU_SECONDS = 60
 WALL_SECONDS = 90
 PATTERN_CHARACTERS = set("*?[]{}!")
+ROOT_CONFIG = "rustfmt.toml"
+COMMENT_OPTIONS = re.compile(r"^\s*(wrap_comments|normalize_comments)\s*=\s*true\b", re.M)
+# Appended to a file checked from stdin: rustfmt must reformat it.
+PROBE = b"\n\nfn  rust_format_probe ( ) { }\n"
+PROBE_FORMATTED = b"fn rust_format_probe() {}"
 
 
 class CheckError(Exception):
@@ -287,7 +304,8 @@ def list_visited(
     prefix = str(copy) + "/"
     marker = "Formatting " + prefix
     run = run_tool(
-        [str(rustfmt), "-v", "--emit", "stdout", "--edition", root.edition, prefix + root.path],
+        [str(rustfmt), "-v", "--emit", "stdout", "--edition", root.edition,
+         "--config-path", prefix + ROOT_CONFIG, prefix + root.path],
         cwd=copy,
         limits=limits,
         env=env,
@@ -313,28 +331,45 @@ def list_visited(
     return visited
 
 
-def check_file(
-    rustfmt: Path, path: str, edition: str, repo: Path, limits: Limits, env: dict[str, str]
-) -> tuple[str, str | None]:
-    """Return ("clean" | "unformatted" | "error", cause)."""
-    file = repo / path
-    data = file.read_bytes()
+def format_stdin(
+    rustfmt: Path, data: bytes, edition: str, repo: Path, limits: Limits, env: dict[str, str]
+) -> tuple[bytes | None, str | None]:
+    """rustfmt's output for data, or None and the cause of the failure."""
     run = run_tool(
-        [str(rustfmt), "--emit", "stdout", "--edition", edition],
+        [str(rustfmt), "--emit", "stdout", "--edition", edition, "--config-path", str(repo / ROOT_CONFIG)],
         cwd=repo,
         limits=limits,
         stdin=data,
         env=env,
     )
     if run.cause:
-        return "error", run.cause
+        return None, run.cause
     if run.returncode != 0:
-        return "error", f"rustfmt exited {run.returncode} (stderr {run.stderr_bytes} bytes, not shown)"
+        return None, f"rustfmt exited {run.returncode} (stderr {run.stderr_bytes} bytes, not shown)"
     if run.stderr_bytes:
-        return "error", f"rustfmt wrote {run.stderr_bytes} bytes to stderr (not shown)"
+        return None, f"rustfmt wrote {run.stderr_bytes} bytes to stderr (not shown)"
     if not run.stdout and data:
-        return "error", "rustfmt returned no output"
-    return ("clean", None) if run.stdout == data else ("unformatted", None)
+        return None, "rustfmt returned no output"
+    return run.stdout, None
+
+
+def check_file(
+    rustfmt: Path, path: str, edition: str, repo: Path, limits: Limits, env: dict[str, str],
+    probe: bool = False,
+) -> tuple[str, str | None]:
+    """Return ("clean" | "unformatted" | "error", cause). With probe, the file
+    must also let rustfmt reformat an item appended to it."""
+    data = (repo / path).read_bytes()
+    output, cause = format_stdin(rustfmt, data, edition, repo, limits, env)
+    if output is None:
+        return "error", cause
+    if probe:
+        probed, cause = format_stdin(rustfmt, data + PROBE, edition, repo, limits, env)
+        if probed is None:
+            return "error", f"probe: {cause}"
+        if PROBE_FORMATTED not in probed:
+            return "error", "rustfmt did not format a probe item: the file opts out of formatting"
+    return ("clean", None) if output == data else ("unformatted", None)
 
 
 def git_files(repo: Path, *pathspec: str) -> set[str]:
@@ -386,13 +421,15 @@ def read_path_list(file: Path | None) -> set[str] | None:
 
 def skip_declarations(repo: Path, directory: str, tracked_rs: set[str]) -> tuple[int, int]:
     """Declarations of the module whose files are under directory, in the .rs
-    files of its parent directory: (with #[rustfmt::skip] on the line
-    directly above, without)."""
+    files of its parent directory and in the parent module's own file
+    (`a/b.rs` for `a/b/x/`): (with #[rustfmt::skip] on the line directly
+    above, without)."""
     module = PurePosixPath(directory.rstrip("/"))
     declaration = re.compile(r"\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+" + re.escape(module.name) + r"\s*;")
+    parent_file = module.parent.as_posix() + ".rs"
     skipped = unskipped = 0
     for path in sorted(tracked_rs):
-        if PurePosixPath(path).parent != module.parent:
+        if PurePosixPath(path).parent != module.parent and path != parent_file:
             continue
         previous = ""
         for line in (repo / path).read_text(encoding="utf-8", errors="replace").splitlines():
@@ -406,9 +443,10 @@ def skip_declarations(repo: Path, directory: str, tracked_rs: set[str]) -> tuple
     return skipped, unskipped
 
 
-def baseline_at(repo: Path, base: str) -> str | None:
+def list_at(repo: Path, base: str, name: str) -> str | None:
+    """The list's text at the base commit, or None if it has none."""
     result = subprocess.run(
-        ["git", "show", f"{base}:{BASELINE}"], cwd=repo, capture_output=True
+        ["git", "show", f"{base}:{name}"], cwd=repo, capture_output=True
     )
     if result.returncode != 0:
         exists = subprocess.run(
@@ -428,6 +466,14 @@ def check(args: argparse.Namespace) -> int:
     rustfmt, cargo = check_tools(Path(args.toolchain_bin), env, args.expected_rustfmt, args.expected_cargo)
     tracked = git_files(repo)
     tracked_rs = git_files(repo, "*.rs")
+    # The root configuration, passed explicitly, so that nothing above the
+    # checkout or in the home directory applies.
+    if ROOT_CONFIG not in tracked:
+        raise CheckError(f"the repository root needs a tracked {ROOT_CONFIG}")
+    if "." + ROOT_CONFIG in tracked:
+        report.fail("." + ROOT_CONFIG, None, f"a second root configuration: keep {ROOT_CONFIG} only")
+    if COMMENT_OPTIONS.search((repo / ROOT_CONFIG).read_text(encoding="utf-8")):
+        report.fail(ROOT_CONFIG, None, "wrap_comments and normalize_comments must stay off: they rewrite comments")
 
     # Vendored upstream crates: whole `vendor/<crate>/` directories only.
     vendored: list[str] = []
@@ -559,18 +605,18 @@ def check(args: argparse.Namespace) -> int:
     for path in sorted(covered_paths - tracked):
         report.fail(path, None, "visited but not a tracked file")
 
-    # Each visited file, once per edition, through stdin.
+    # Each visited file, once per edition, through stdin. A file no listing
+    # showed also gets the probe.
     results: dict[tuple[str, str], str] = {}
     for path, edition in sorted(planned):
         if path not in tracked:
             continue
-        outcome, cause = check_file(rustfmt, path, edition, repo, limits, env)
+        outcome, cause = check_file(
+            rustfmt, path, edition, repo, limits, env, probe=path not in visited_paths
+        )
         results[(path, edition)] = outcome
         if outcome == "error":
             report.fail(path, edition, cause or "error")
-    unchecked = [key for key in planned if key[0] in tracked and key not in results]
-    for path, edition in unchecked:
-        report.fail(path, edition, "planned check has no result")
 
     # Nothing skipped.
     for path in sorted(not_visited):
@@ -621,14 +667,32 @@ def check(args: argparse.Namespace) -> int:
         if outcome == "unformatted" and path not in baseline:
             report.fail(path, edition, "not formatted")
 
+    new_lines = 0
     if args.base_ref:
-        old_text = baseline_at(repo, args.base_ref)
-        if old_text is None:
-            report.notes.append(f"base {args.base_ref[:12]} has no baseline: {len(baseline)} initial entries")
-        else:
-            old = read_list(old_text, 4, f"{BASELINE}@base", Report())
-            for path in sorted(set(baseline) - set(old)):
-                report.fail(path, None, "new baseline entry: the baseline may only shrink")
+        base = args.base_ref[:12]
+        current = {
+            BASELINE: (baseline, 4),
+            LISTING_LIMIT_LIST: (listing_limit, 3),
+            NOT_VISITED_LIST: (not_visited, 2),
+            STDIN_LIST: (stdin_listed, 4),
+            VENDORED_LIST: ({directory: [] for directory in vendored}, 3),
+        }
+        for name, (entries, fields) in current.items():
+            old_text = list_at(repo, args.base_ref, name)
+            if old_text is None:
+                report.notes.append(f"base {base} has no {name}: {len(entries)} initial entries")
+                continue
+            old = read_list(old_text, fields, f"{name}@base", Report())
+            for path in sorted(set(entries) - set(old)):
+                if name in (BASELINE, LISTING_LIMIT_LIST):
+                    report.fail(path, None, f"new line in {name}: it may only shrink")
+                else:
+                    new_lines += 1
+                    report.notes.append(f"new line in {name} since {base}: {path}")
+            if name == BASELINE:
+                for path in sorted(set(entries) & set(old)):
+                    if entries[path][:2] != old[path][:2]:
+                        report.fail(path, None, f"baseline digest or group differs from {base}'s: it may only shrink")
 
     for line in report.failures:
         print(line)
@@ -644,6 +708,7 @@ def check(args: argparse.Namespace) -> int:
         f"{len(not_visited)} listed as not visited "
         f"({len(skipped_dirs)} directories, {sum(1 for path in tracked_rs if in_skipped_dir(path))} files), "
         f"{len(report.failures)} failures"
+        + (f", {new_lines} new list lines since the base (see notes)" if args.base_ref else "")
     )
     return 0 if not report.failures else 1
 
