@@ -103,6 +103,17 @@ Use the template's section. Examples:
 ## Files being reimplemented
 
 Some files' provenance is being re-established by independent
-reimplementation. Until that is done they stay as they are; their comments
-are changed only by a pull request that replaces the whole file or by a
-ledger change.
+reimplementation. They are listed in `licensing/provenance-baseline.toml`,
+each in one of two classes:
+
+- **R, replace only:** the file may be deleted, replaced as a whole (the
+  old citations gone and every new one in the ledger), or extended by
+  additions only (no line removed or changed and no new upstream
+  citation).
+- **P, pending:** ordinary edits are allowed, but the file's violations may
+  not grow.
+
+The list may only shrink. An addition needs the approval recorded in the
+pull request that makes it, and the *Sources* section must name the file.
+`licensing/provenance-baseline.txt` lists the same files and classes in a
+plain form for other tools.

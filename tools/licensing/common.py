@@ -258,6 +258,45 @@ def copyleft_marker(text: str) -> str | None:
     return None
 
 
+# A licence grant, as opposed to a mention: the wording a file uses to put
+# itself under a licence. Div's own documentation and tools may name copyleft
+# licences; only a grant (or an SPDX line) marks a tracked file as copyleft.
+_FAMILY = (r"(?:GNU|Mozilla|Eclipse|Common\s+Development|Server\s+Side|European\s+Union|"
+           r"(?:L|A)?GPL|MPL|EPL|CDDL|SSPL|EUPL)")
+_GRANT_RES = (
+    re.compile(r"under\s+the\s+terms\s+of\s+(?:the\s+)?(?:version\s+\S+\s+of\s+)?(?:the\s+)?" + _FAMILY, re.I),
+    re.compile(r"free\s+software;\s+you\s+can\s+redistribute\s+it", re.I),
+    re.compile(r"(?:licensed|distributed|released|available|dual-licensed)\s+under\s+(?:either\s+)?(?:the\s+)?"
+               + _FAMILY, re.I),
+    re.compile(r"Source\s+Code\s+Form\s+is\s+subject\s+to\s+the\s+terms", re.I),
+)
+
+
+def copyleft_grant(text: str) -> str | None:
+    """A copyleft family that `text` (a header) places itself under, by a
+    grant phrase or an SPDX line, else None. Unlike copyleft_marker, merely
+    naming a licence is not a grant."""
+    for regex in _GRANT_RES:
+        match = regex.search(text)
+        if match:
+            window = text[match.start():match.end() + 300]
+            return copyleft_marker(window) or _abbreviation(window) or "copyleft grant"
+    for match in _SPDX_LINE.finditer(text):
+        try:
+            ids = spdx_ids(parse_spdx(match.group(1)))
+        except SpdxError:
+            return "unparsable SPDX line"
+        for identifier in sorted(ids):
+            if is_copyleft_id(identifier):
+                return identifier
+    return None
+
+
+def _abbreviation(text: str) -> str | None:
+    match = _COPYLEFT_ABBREVIATION.search(text)
+    return match.group(1) if match else None
+
+
 def classify_header(text: str, default: str | None = None, plain: bool = False) -> Classification:
     """Classify a file by its leading comment only.
 

@@ -1,4 +1,5 @@
-"""Tests of the licence guard's shared library, fetch tool and notice generator.
+"""Tests of the licence guard: shared library, fetch tool, notice generator,
+provenance check, dependency licence check and pull request Sources check.
 
 Every header here is made up. Copyleft phrases are assembled at run time so
 that no file in the repository carries one. Nothing touches the network.
@@ -12,12 +13,16 @@ import io
 import os
 import shutil
 import stat
+import subprocess
 import tempfile
 import textwrap
 import unittest
 from pathlib import Path
 
-from tools.licensing import common, fetch_upstream, generate_notices
+from tools.licensing import (
+    check_dependency_licences, check_pr_sources, check_provenance, citations, common, fetch_upstream,
+    generate_notices,
+)
 
 GNU = "GNU "
 LESSER = GNU + "Lesser General " + "Public License"
@@ -420,6 +425,256 @@ class RepositoryTests(unittest.TestCase):
     def test_guard_sources_carry_no_copyleft_phrase(self):
         for path in Path(common.ROOT, "tools", "licensing").glob("*.py"):
             self.assertIsNone(common.copyleft_marker(path.read_text(encoding="utf-8")), path.name)
+
+
+
+def git(root: Path, *args: str) -> None:
+    subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c",
+                    "commit.gpgsign=false", "-c", "core.autocrlf=false", *args],
+                   cwd=root, check=True, capture_output=True)
+
+
+def write(root: Path, files: dict[str, str]) -> None:
+    for path, text in files.items():
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text(text, encoding="utf-8", newline="\n")
+
+
+def run(main, *args, root):
+    with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as err:
+        code = main(list(args), root=root)
+    return code, out.getvalue() + err.getvalue()
+
+
+class CitationTests(unittest.TestCase):
+    def scan(self, text, own=("divui.h",)):
+        return citations.scan_text("crates/demo/src/x.rs", text, set(own), {"include/divui.h"})
+
+    def test_port_and_reference_citations(self):
+        found = self.scan("// Ported from Blink's third_party/blink/renderer/core/foo_bar.cc\n"
+                          "fn a() {}\n\n\n\n\n\n// See foo_baz.h in Chromium.\n")
+        self.assertEqual([(f.line, f.name, f.wording) for f in found],
+                         [(1, "third_party/blink/renderer/core/foo_bar.cc", "port"), (8, "foo_baz.h", "reference")])
+
+    def test_own_system_and_identifier_names_are_skipped(self):
+        self.assertEqual(self.scan("#include <stdio.h>\n#include \"divui.h\"\n// openui.h -> divui.h\n"
+                                   "// Chromium: self.h and sdk/include/a.h\n"), [])
+
+    def test_claims_without_a_file(self):
+        self.assertEqual(self.scan("// Fires nothing, as in Chromium.\n// Ported tests from Chromium.\n"), [])
+        found = self.scan("// As in Blink's `Document::UpdateActiveState`, the pressed\n")
+        self.assertEqual([(f.name, f.wording) for f in found], [(None, "port")])
+        # A neighbouring upstream word on the line before does not count.
+        self.assertEqual(self.scan("// legacy WebKit property\n// derived from the display value\n"), [])
+
+    def test_app_style_sheets_are_not_upstream(self):
+        self.assertEqual(self.scan('// stylesheet!(pub cards, "src/cards.css")\n'), [])
+
+
+PROVENANCE_FILES = {
+    "crates/demo/src/a.rs": "// Ported from Chromium's third_party/x/a.cc.\nfn a() {}\n",
+    "crates/demo/src/lib.rs": "//! This crate is ported from Blink's demo code.\n",
+    "crates/other/src/lib.rs": "// See x/old/c.h in Chromium.\n",
+}
+
+
+class ProvenanceTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        write(self.root, {
+            "licensing/ledger.toml": LEDGER,
+            "licensing/notices/tree.txt": "Copyright The Tree Authors\nTree licence.\n",
+            "licensing/notices/own.txt": "Copyright Example\nOwn licence.\n",
+            "crates/demo/Cargo.toml": "[package]\n", "crates/demo/src/b.rs": "",
+            "crates/other/Cargo.toml": "[package]\n", "crates/other/OFL.txt": "",
+            "crates/plain/Cargo.toml": "[package]\n",
+            **PROVENANCE_FILES,
+        })
+        git(self.root, "init", "-q")
+        self.commit()
+
+    def commit(self):
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-q", "--allow-empty", "-m", "state")
+        return subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.root, capture_output=True,
+                              text=True, check=True).stdout.strip()
+
+    def check(self, *args):
+        return run(check_provenance.main, *args, root=self.root)
+
+    def test_recorded_citations_pass(self):
+        code, output = self.check()
+        self.assertEqual(code, 0, output)
+
+    def test_unrecorded_citations_fail_without_printing_content(self):
+        write(self.root, {"crates/plain/src/lib.rs": f"// Ported from Blink's third_party/x/zz.cc {SECRET}\n",
+                          "crates/plain/src/b.rs": "// Ported from Blink's third_party/x/b.h\n",
+                          "crates/demo/src/c.rs": "// See third_party/x/c.h in Chromium.\n",
+                          "crates/plain/src/d.rs": "// Mirrors Blink's painter.\n"})
+        self.commit()
+        code, output = self.check()
+        self.assertEqual(code, 1)
+        self.assertNotIn(SECRET, output)
+        self.assertIn("crates/plain/src/lib.rs:1: third_party/x/zz.cc: no allowlisted ledger source", output)
+        self.assertIn("crates/plain/src/b.rs:1: third_party/x/b.h: port-style wording; add the file to ported_to of L0002",
+                      output)
+        self.assertIn("crates/demo/src/c.rs:1: third_party/x/c.h: citation not recorded; add the file to L0003", output)
+        self.assertIn("crates/plain/src/d.rs:1: <port claim without a file>: port-style wording in a file", output)
+
+    def test_baseline_must_match_and_may_only_shrink(self):
+        write(self.root, {"crates/plain/src/lib.rs": "// Ported from Blink's third_party/x/zz.cc\n"})
+        self.commit()
+        code, output = self.check("--write-baseline", "crates/plain/src/lib.rs")
+        self.assertEqual(code, 0, output)
+        base = self.commit()
+        self.assertEqual(self.check("--base", base)[0], 0)
+        # A second citation in a baseline file is a new violation.
+        write(self.root, {"crates/plain/src/lib.rs": "// Ported from Blink's third_party/x/zz.cc\n"
+                                                     "// Ported from Blink's third_party/x/yy.cc\n"})
+        code, output = self.check()
+        self.assertIn("yy.cc: no allowlisted ledger source", output)
+        # Removing the citation without shrinking the baseline fails.
+        write(self.root, {"crates/plain/src/lib.rs": "fn replacement() {}\n"})
+        code, output = self.check()
+        self.assertIn("shrink licensing/provenance-baseline.toml", output)
+        # Growing the baseline relative to the base fails.
+        baseline = self.root / check_provenance.BASELINE
+        write(self.root, {"crates/plain/src/lib.rs": "// Ported from Blink's third_party/x/zz.cc\n"
+                                                     "// Ported from Blink's third_party/x/yy.cc\n"})
+        baseline.write_text(baseline.read_text().replace(
+            '"third_party/x/zz.cc" = 1', '"third_party/x/zz.cc" = 1\n"third_party/x/yy.cc" = 1'))
+        self.commit()
+        code, output = self.check("--base", base)
+        self.assertIn("grew in licensing/provenance-baseline.toml", output)
+
+    def test_baseline_files_change_only_by_replacement(self):
+        lines = "".join(f"let value_number_{i} = compute_something({i});\n" for i in range(30))
+        write(self.root, {"crates/plain/src/lib.rs": "// Ported from Blink's third_party/x/zz.cc\n" + lines})
+        self.commit()
+        self.check("--write-baseline", "crates/plain/src/lib.rs")
+        base = self.commit()
+        write(self.root, {"crates/plain/src/lib.rs": "// Ported from Blink's third_party/x/zz.cc\n" + lines
+                          + "let added_line_here = compute_something(99);\n"})
+        self.commit()
+        code, output = self.check("--base", base)
+        self.assertIn("may change only by deletion or a whole-file replacement", output)
+        # A whole-file replacement that drops the citation, with the baseline shrunk.
+        write(self.root, {"crates/plain/src/lib.rs": "fn written_from_the_specification() -> u32 { 7 }\n"})
+        (self.root / check_provenance.BASELINE).write_text(check_provenance.render_baseline({}))
+        self.commit()
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 0, output)
+        # Deleting a baseline file is allowed too.
+        (self.root / "crates/plain/src/lib.rs").unlink()
+        self.commit()
+        self.assertEqual(self.check("--base", base)[0], 0)
+
+    def test_copyleft_grants_fail_and_mentions_do_not(self):
+        write(self.root, {"tools/describe.py": f'"""Classifies headers that name the {GENERAL}."""\n'})
+        self.commit()
+        self.assertEqual(self.check()[0], 0)
+        write(self.root, {"tools/grant.c": COPYLEFT_HEADER + "int f;\n",
+                          "tools/spdx.py": "# " + SPDX + "GPL-2.0-only\n"})
+        self.commit()
+        code, output = self.check()
+        self.assertIn("tools/grant.c:1: copyleft header (LGPL)", output)
+        self.assertIn("tools/spdx.py:1: copyleft header (GPL-2.0-only)", output)
+
+    def test_kept_share(self):
+        old = b"".join(b"line with enough letters number %d\n" % i for i in range(10))
+        self.assertEqual(check_provenance.kept_share(old, old), 1.0)
+        self.assertEqual(check_provenance.kept_share(old, b"something else entirely here\n"), 0.0)
+
+
+class DependencyLicenceTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        lock = {"lockfileVersion": 3, "packages": {
+            "": {"name": "site"},
+            "node_modules/ok": {"version": "1.0.0", "license": "MIT"},
+            "node_modules/dual": {"version": "2.0.0", "license": "(MIT OR " + "GPL" + "-3.0)"},
+            "node_modules/bad": {"version": "3.0.0", "license": "LGPL" + "-3.0-or-later"},
+            "node_modules/none": {"version": "4.0.0"},
+        }}
+        import json
+        write(self.root, {
+            "site/package-lock.json": json.dumps(lock),
+            "vendor/x/Cargo.lock": "",
+            ".github/workflows/ci.yml": "jobs:\n  a:\n    steps:\n      - run: |\n"
+                                        "          python -m pip install Pillow==12.2.0 \\\n"
+                                        "            tool>=1.0\n"
+                                        "          npm ci --no-audit\n"
+                                        "          cargo install cargo-fuzz --locked\n",
+        })
+        git(self.root, "init", "-q")
+        git(self.root, "add", "-A")
+        for name, value in (("CARGO_MANIFESTS", ()), ("CARGO_SUBSET_LOCKS", ()),
+                            ("NPM_LOCKS", ("site/package-lock.json",))):
+            original = getattr(check_dependency_licences, name)
+            setattr(check_dependency_licences, name, value)
+            self.addCleanup(setattr, check_dependency_licences, name, original)
+
+    def data(self, extra=""):
+        write(self.root, {"licensing/dependencies.toml": "schema = 1\n" + extra})
+        return check_dependency_licences.check(self.root)
+
+    def test_findings(self):
+        errors, counts, used = self.data()
+        text = "\n".join(errors)
+        self.assertEqual(counts["npm"], 4)
+        self.assertNotIn("npm ok ", text)
+        self.assertNotIn("npm dual ", text)
+        self.assertIn("npm bad 3.0.0 (site/package-lock.json)", text)
+        self.assertIn("npm none 4.0.0 (site/package-lock.json): no licence declared", text)
+        self.assertIn("ci.yml:5: pip Pillow 12.2.0 is not a reviewed [[tool]]", text)
+        self.assertIn("ci.yml:5: pip install of tool has no pinned version", text)
+        self.assertIn("cargo install of cargo-fuzz has no pinned version", text)
+        self.assertIn("vendor/x/Cargo.lock: a lockfile this check neither reads", text)
+        self.assertEqual(used, [])
+
+    def test_exceptions_are_exact(self):
+        bad = "LGPL" + "-3.0-or-later"
+        errors, _, used = self.data(
+            f'[[exception]]\necosystem = "npm"\nname = "bad"\nversion = "3.0.0"\nlicence = "{bad}"\n'
+            'kind = "build-tool"\nreason = "test"\n'
+            '[[exception]]\necosystem = "npm"\nname = "none"\nversion = "4.0.1"\nlicence = "NONE"\n'
+            'kind = "data"\nreason = "test"\n'
+            '[[tool]]\necosystem = "pip"\nname = "Pillow"\nversion = "12.2.0"\nspdx = "MIT"\nevidence = "test"\n'
+            '[[ignored_lockfile]]\npath = "vendor/x/Cargo.lock"\nreason = "test"\n')
+        self.assertEqual(used, ["npm bad 3.0.0 (build-tool)"])
+        text = "\n".join(errors)
+        self.assertNotIn("npm bad", text)
+        self.assertNotIn("Pillow", text)
+        self.assertNotIn("vendor/x", text)
+        self.assertIn("npm none 4.0.0", text)
+        self.assertIn("exception npm none 4.0.1 matches no dependency", text)
+
+    def test_pinned_parsing(self):
+        self.assertEqual(check_dependency_licences.pinned("npm", ["--prefix", "$P", "--no-save", "acorn@8.14.0"]),
+                         [("acorn", "8.14.0")])
+        self.assertEqual(check_dependency_licences.pinned("cargo", ["cargo-audit", "--version", "=0.22.2",
+                                                                    "--root", "x"]),
+                         [("cargo-audit", "0.22.2")])
+        self.assertEqual(check_dependency_licences.pinned("cargo", ["cargo-fuzz", "--version", "0.12"]),
+                         [("cargo-fuzz", None)])
+
+
+class PrSourcesTests(unittest.TestCase):
+    TEMPLATE = "## Summary\n\nx\n\n## Sources\n\n<!--\nRequired.\n- Ported: L0042\n-->\n"
+
+    def test_section_rules(self):
+        check = check_pr_sources.check
+        self.assertIn("no '## Sources' section", check("## Summary\nx\n", set())[0])
+        self.assertIn("is empty", check(self.TEMPLATE, set())[0])
+        self.assertEqual(check(self.TEMPLATE + "Original work.\n", set()), [])
+        self.assertEqual(check(self.TEMPLATE.replace("\n", "\r\n") + "Specification: CSS Box 4.\r\n", set()), [])
+        self.assertIn("L0172", check(self.TEMPLATE + "Ported: L0042.\n", {"L0172", "L0042"})[0])
+        self.assertEqual(check(self.TEMPLATE + "Ported: L0172, M0021.\n\n## Notes\n", {"L0172", "M0021"}), [])
+
+    def test_ledger_ids(self):
+        self.assertEqual(check_pr_sources.ledger_ids(LEDGER), {"L0001", "L0002", "L0003", "M0001"})
 
 
 if __name__ == "__main__":

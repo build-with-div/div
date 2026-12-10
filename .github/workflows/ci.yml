@@ -46,6 +46,9 @@ jobs:
           python3 tools/release/check_dependency_security.py \
             --output "$RUNNER_TEMP/dependency-security/ci"
 
+      - name: Enforce dependency licences (LICENSING.md)
+        run: python3 tools/licensing/check_dependency_licences.py
+
       - name: Preserve dependency security diagnostics
         if: always()
         uses: actions/upload-artifact@v7
@@ -525,6 +528,23 @@ jobs:
             tools.wpt_script.test_ledger \
             tools.wpt_script.test_codegen \
             tools.licensing.test_licensing
+
+      - name: Check licensing provenance and pull request sources
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          # The ratchet compares with the base commit: the baseline may only
+          # shrink and files in it change only by whole-file replacement.
+          if [ -n "$BASE_SHA" ] && [ "$BASE_SHA" != 0000000000000000000000000000000000000000 ]; then
+            git fetch --no-tags --depth=1 origin "$BASE_SHA"
+            python3 tools/licensing/check_provenance.py --base "$BASE_SHA"
+          else
+            python3 tools/licensing/check_provenance.py
+          fi
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            python3 tools/licensing/check_pr_sources.py --base "$BASE_SHA"
+          fi
 
       - name: Verify immutable closure ledgers
         run: |

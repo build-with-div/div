@@ -37,6 +37,9 @@ exclude = [
     # Header-only licence classification of Chromium paths by
     # tools/svg/licence_audit.py; it lists paths, it does not use them.
     "tools/svg/licence-audit-147.0.7727.50.tsv",
+    # The licensing tools' own tests and usage examples: synthetic citations.
+    "tools/licensing/fetch_upstream.py",
+    "tools/licensing/test_licensing.py",
 ]
 
 [[notice]]
