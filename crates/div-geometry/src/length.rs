@@ -53,6 +53,7 @@ pub struct Length {
     /// E.g., `calc(50% - 10px)` → value=50.0, calc_offset=-10.0.
     /// Zero for all non-calc types.
     calc_offset: f32,
+    non_negative: bool,
 }
 
 impl Length {
@@ -65,6 +66,7 @@ impl Length {
             value: 0.0,
             length_type: LengthType::Fixed,
             calc_offset: 0.0,
+            non_negative: false,
         }
     }
 
@@ -75,6 +77,7 @@ impl Length {
             value: 0.0,
             length_type: LengthType::Auto,
             calc_offset: 0.0,
+            non_negative: false,
         }
     }
 
@@ -85,6 +88,7 @@ impl Length {
             value: 0.0,
             length_type: LengthType::None,
             calc_offset: 0.0,
+            non_negative: false,
         }
     }
 
@@ -95,6 +99,7 @@ impl Length {
             value,
             length_type: LengthType::Fixed,
             calc_offset: 0.0,
+            non_negative: false,
         }
     }
 
@@ -105,6 +110,7 @@ impl Length {
             value,
             length_type: LengthType::Percent,
             calc_offset: 0.0,
+            non_negative: false,
         }
     }
 
@@ -115,6 +121,7 @@ impl Length {
             value: 0.0,
             length_type: LengthType::MinContent,
             calc_offset: 0.0,
+            non_negative: false,
         }
     }
 
@@ -125,6 +132,7 @@ impl Length {
             value: 0.0,
             length_type: LengthType::MaxContent,
             calc_offset: 0.0,
+            non_negative: false,
         }
     }
 
@@ -135,6 +143,7 @@ impl Length {
             value: 0.0,
             length_type: LengthType::Stretch,
             calc_offset: 0.0,
+            non_negative: false,
         }
     }
 
@@ -145,6 +154,7 @@ impl Length {
             value: 0.0,
             length_type: LengthType::FitContent,
             calc_offset: 0.0,
+            non_negative: false,
         }
     }
 
@@ -156,6 +166,7 @@ impl Length {
             value: 0.0,
             length_type: LengthType::FitContent,
             calc_offset: px,
+            non_negative: false,
         }
     }
 
@@ -167,6 +178,7 @@ impl Length {
             value: percent,
             length_type: LengthType::FitContent,
             calc_offset: 0.0,
+            non_negative: false,
         }
     }
 
@@ -177,6 +189,7 @@ impl Length {
             value: 0.0,
             length_type: LengthType::Content,
             calc_offset: 0.0,
+            non_negative: false,
         }
     }
 
@@ -187,6 +200,7 @@ impl Length {
             value,
             length_type: LengthType::Flex,
             calc_offset: 0.0,
+            non_negative: false,
         }
     }
 
@@ -198,6 +212,7 @@ impl Length {
             value: percent,
             length_type: LengthType::Calculated,
             calc_offset: px_offset,
+            non_negative: false,
         }
     }
 
@@ -305,6 +320,7 @@ impl PartialEq for Length {
         self.length_type == other.length_type
             && self.value == other.value
             && self.calc_offset == other.calc_offset
+            && self.non_negative == other.non_negative
     }
 }
 
@@ -317,6 +333,7 @@ impl Default for Length {
     }
 }
 
+mod calc;
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,0 +1,46 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "windows",
+ "declarations": {
+  "position": "fixed",
+  "left": "0px",
+  "top": "0px",
+  "font-size": "16px",
+  "width": "100px",
+  "height": "100px",
+  "padding-top": "16px",
+  "padding-right": "16px",
+  "padding-bottom": "16px",
+  "padding-left": "16px",
+  "border-top-style": "solid",
+  "border-right-style": "solid",
+  "border-bottom-style": "solid",
+  "border-left-style": "solid",
+  "border-top-width": "3px",
+  "border-right-width": "3px",
+  "border-bottom-width": "3px",
+  "border-left-width": "3px",
+  "max-width": "calc(100% - 6px - 2em)",
+  "max-height": "calc(100% - 6px - 2em)"
+ },
+ "columns": [
+  "viewport_width",
+  "viewport_height",
+  "dialog_width",
+  "dialog_height",
+  "box_width",
+  "box_height",
+  "dialog_max_width",
+  "dialog_max_height"
+ ],
+ "cases": [
+[20, 20, 38, 38, 38, 38, "calc(100% - 38px)", "calc(100% - 38px)"],
+[30, 45, 38, 45, 38, 45, "calc(100% - 38px)", "calc(100% - 38px)"],
+[37, 37, 38, 38, 38, 38, "calc(100% - 38px)", "calc(100% - 38px)"],
+[38, 38, 38, 38, 38, 38, "calc(100% - 38px)", "calc(100% - 38px)"],
+[39, 39, 39, 39, 39, 39, "calc(100% - 38px)", "calc(100% - 38px)"],
+[45, 30, 45, 38, 45, 38, "calc(100% - 38px)", "calc(100% - 38px)"],
+[100, 60, 100, 60, 100, 60, "calc(100% - 38px)", "calc(100% - 38px)"],
+[300, 200, 138, 138, 138, 138, "calc(100% - 38px)", "calc(100% - 38px)"]
+ ]
+}

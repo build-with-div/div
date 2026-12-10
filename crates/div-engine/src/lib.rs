@@ -2204,9 +2204,11 @@ impl Engine {
             StyleValue::Transform(value) => {
                 StyleValue::Transform(div_style::map_transform_lengths(value, &resolve))
             }
-            // A `calc()` line height computes to a number or a length once
-            // the font, the root font and the viewport are known.
-            StyleValue::Math(function) if property == StyleProperty::LineHeight => {
+            // A `calc()` line height or size computes once the font, the
+            // root font and the viewport are known.
+            StyleValue::Math(function)
+                if property == StyleProperty::LineHeight || Self::is_sizing_property(property) =>
+            {
                 let metrics = metrics.unwrap_or(div_style::FontRelativeLengthMetrics {
                     ch: font * 0.5,
                     ex: font * 0.5,
@@ -2220,6 +2222,12 @@ impl Engine {
                     ex: metrics.ex,
                     lh: metrics.lh,
                 };
+                if Self::is_sizing_property(property) {
+                    return match function.sizing_length(&resolver) {
+                        Some(length) => StyleValue::Length(LengthValue::Computed(length)),
+                        None => value.clone(),
+                    };
+                }
                 match function.line_height(&resolver) {
                     Some(line_height) => {
                         StyleValue::Typography(div_style::TypographyValue::LineHeight(line_height))
@@ -2229,6 +2237,20 @@ impl Engine {
             }
             _ => value.clone(),
         }
+    }
+
+    /// `width`, `height`, and their minimums and maximums: the properties
+    /// whose `calc()` computes to a non-negative length-percentage.
+    fn is_sizing_property(property: StyleProperty) -> bool {
+        matches!(
+            property,
+            StyleProperty::Width
+                | StyleProperty::Height
+                | StyleProperty::MinWidth
+                | StyleProperty::MinHeight
+                | StyleProperty::MaxWidth
+                | StyleProperty::MaxHeight
+        )
     }
 
     fn native_font_length_metrics(

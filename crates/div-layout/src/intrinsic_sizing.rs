@@ -3574,7 +3574,9 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
         let raw = match length.length_type() {
             LengthType::MinContent => min_content,
             LengthType::MaxContent | LengthType::FitContent | LengthType::Content => max_content,
-            LengthType::Calculated => LayoutUnit::from_f32(length.calc_offset()),
+            LengthType::Calculated => {
+                LayoutUnit::from_f32(crate::length_resolver::calc_value(length, 0.0))
+            }
             LengthType::Fixed => LayoutUnit::from_f32(length.value()),
             _ => return None,
         };
@@ -4026,7 +4028,7 @@ fn apply_min_max_inline(
                 // During intrinsic sizing a cyclic percentage contributes
                 // zero, but the definite term of calc() remains. Treating the
                 // entire expression as auto drops e.g. calc(160px + 0%).
-                LayoutUnit::from_f32(length.calc_offset())
+                LayoutUnit::from_f32(crate::length_resolver::calc_value(length, 0.0))
             } else {
                 resolve_length(length, indefinite, auto_value, none_value)
             }
@@ -4113,7 +4115,7 @@ fn apply_min_max_inline(
             let ar_uses_border_box = !ar.auto_flag && style.box_sizing == BoxSizing::BorderBox;
 
             // Transfer min-height → min-width (only if min-width is auto/0)
-            let min_h_raw = resolve_length(&style.min_height, indefinite, zero, zero);
+            let min_h_raw = crate::length_resolver::resolve_min_size(&style.min_height, indefinite);
             if min_h_raw > zero && min_bb == zero {
                 if ar_uses_border_box {
                     min_bb = LayoutUnit::from_f32(min_h_raw.to_f32() * ar.ratio.0 / ar.ratio.1);
@@ -4162,7 +4164,7 @@ fn apply_min_max_block(style: &ComputedStyle, size: LayoutUnit) -> LayoutUnit {
     // so percentage min/max-height resolves to auto values (CSS Sizing 3 §5.1).
     let indefinite = div_geometry::INDEFINITE_SIZE;
 
-    let min_raw = resolve_length(&style.min_height, indefinite, zero, zero);
+    let min_raw = crate::length_resolver::resolve_min_size(&style.min_height, indefinite);
     let max_raw = resolve_length(
         &style.max_height,
         indefinite,
@@ -4206,7 +4208,7 @@ fn apply_min_max_block(style: &ComputedStyle, size: LayoutUnit) -> LayoutUnit {
             let ar_uses_border_box = !ar.auto_flag && style.box_sizing == BoxSizing::BorderBox;
 
             // Transfer min-width → min-height (only if min-height is auto/0)
-            let min_w_raw = resolve_length(&style.min_width, indefinite, zero, zero);
+            let min_w_raw = crate::length_resolver::resolve_min_size(&style.min_width, indefinite);
             if min_w_raw > zero && min_bb == zero {
                 if ar_uses_border_box {
                     // AR applies to border-box: border_box_h = border_box_w * h/w

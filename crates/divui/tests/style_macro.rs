@@ -25,6 +25,20 @@ fn assert_same(built: &Style, expected: &Style) {
 }
 
 #[test]
+fn calc_sizes_match_the_runtime_parse() {
+    // `2em` is not a Rust token, so this block takes the string form.
+    let built = style!(
+        "width: calc(100% - 6px - 2em); max-height: calc(50% + 1px); min-width: calc(2rem + 1vw)"
+    );
+    let expected = parsed(&[
+        ("width", "calc(100% - 6px - 2em)"),
+        ("max-height", "calc(50% + 1px)"),
+        ("min-width", "calc(2rem + 1vw)"),
+    ]);
+    assert_same(&built, &expected);
+}
+
+#[test]
 fn braced_blocks_match_the_runtime_parse() {
     let built = style! {
         display: flex;

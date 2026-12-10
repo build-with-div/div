@@ -24,6 +24,7 @@
 //! math functions are not, so a value using them is rejected.
 
 use crate::LineHeight;
+use div_geometry::Length;
 use std::collections::HashMap;
 
 /// Blink's `kMaxExpressionDepth`.
@@ -1173,6 +1174,54 @@ impl MathFunction {
         self.category() != MathCategory::Intermediate
     }
 
+    /// `width`, `height` and their minimums and maximums accept a length, a
+    /// percentage or both. Div stores them as pixels plus a percentage.
+    pub(crate) fn is_valid_for_sizing(&self) -> bool {
+        let probe = MathResolver {
+            font_size: 16.0,
+            root_font_size: 16.0,
+            viewport: (100.0, 100.0),
+            ch: 8.0,
+            ex: 8.0,
+            lh: 19.2,
+        };
+        match self.category() {
+            MathCategory::Length | MathCategory::Percent => true,
+            MathCategory::LengthPercent => to_pixels_and_percent(&self.root, &probe).is_some(),
+            MathCategory::Number | MathCategory::Intermediate => false,
+        }
+    }
+
+    /// The computed value of a sizing property, whose range is non-negative.
+    #[doc(hidden)]
+    pub fn sizing_length(&self, resolver: &MathResolver) -> Option<Length> {
+        match self.category() {
+            MathCategory::Length => {
+                let value = compute_double(&self.root, resolver);
+                let value = if value.is_nan() {
+                    0.0
+                } else {
+                    value.clamp(0.0, MAX_SIZING_LENGTH)
+                };
+                Some(Length::px(value as f32))
+            }
+            MathCategory::Percent => {
+                let value = clamp_double(compute_double(&self.root, resolver).max(0.0));
+                Some(Length::percent(clamp_float(value as f32)))
+            }
+            MathCategory::LengthPercent => {
+                let (pixels, percent) = to_pixels_and_percent(&self.root, resolver)?;
+                let (pixels, percent) = if (pixels + percent).is_nan() {
+                    (0.0, 0.0)
+                } else {
+                    (clamp_float(pixels), clamp_float(percent))
+                };
+                Some(Length::calc_percent_px(percent, pixels).with_non_negative_calc())
+            }
+            MathCategory::Number | MathCategory::Intermediate => None,
+        }
+    }
+
     /// Blink's `StyleBuilderConverter::ConvertLineHeight` for a math
     /// function, whose range is non-negative.
     pub fn line_height(&self, resolver: &MathResolver) -> Option<LineHeight> {
@@ -1216,6 +1265,10 @@ impl MathFunction {
         }
     }
 }
+
+/// The largest used size pinned Chromium 147 reports for an infinite
+/// `calc()` length (`calc-sizing-v1`).
+const MAX_SIZING_LENGTH: f64 = 33_554_428.0;
 
 /// `CSSValueClampingUtils::ClampDouble`: NaN is 0 and infinities are the
 /// largest finite doubles.
