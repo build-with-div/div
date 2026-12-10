@@ -125,3 +125,53 @@ fn gap_hidden_foreign_object_computes_none() {
     document.set_style_preset(StylePreset::BROWSER).unwrap();
     assert_eq!(display(&foreign), Display::None);
 }
+
+/// `NONE` gives every element the computed style it had before presets
+/// existed: a document that never sets a preset, one that sets `NONE`, and one
+/// that returns to `NONE` from `BROWSER` compute the same full style for each
+/// element the sheet's rules would reach, and for the body.
+#[test]
+fn none_keeps_the_computed_style_of_a_document_without_presets() {
+    fn build(document: &Document) -> Vec<Element> {
+        let mut elements = vec![document.body()];
+        let hidden = child(document, "p");
+        hidden.set_attribute("hidden", "").unwrap();
+        elements.push(hidden);
+        let until_found = child(document, "p");
+        until_found.set_attribute("hidden", "until-found").unwrap();
+        elements.push(until_found);
+        let input = child(document, "input");
+        input.set_attribute("type", "hidden").unwrap();
+        elements.push(input);
+        let embed = child(document, "embed");
+        embed.set_attribute("hidden", "").unwrap();
+        elements.push(embed);
+        let svg = child(document, "svg");
+        svg.set_attribute("hidden", "").unwrap();
+        elements.push(svg);
+        for tag in ["rp", "param", "p", "div"] {
+            elements.push(child(document, tag));
+        }
+        elements
+    }
+    fn styles(elements: &[Element]) -> Vec<div::ComputedStyle> {
+        elements
+            .iter()
+            .map(|element| element.computed_style().unwrap())
+            .collect()
+    }
+
+    let untouched = document();
+    let before = styles(&build(&untouched));
+
+    let explicit = document();
+    explicit.set_style_preset(StylePreset::NONE).unwrap();
+    assert_eq!(styles(&build(&explicit)), before);
+
+    let returned = document();
+    let elements = build(&returned);
+    returned.set_style_preset(StylePreset::BROWSER).unwrap();
+    assert_ne!(styles(&elements), before);
+    returned.set_style_preset(StylePreset::NONE).unwrap();
+    assert_eq!(styles(&elements), before);
+}
