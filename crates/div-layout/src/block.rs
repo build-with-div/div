@@ -8565,11 +8565,17 @@ pub(crate) fn resolve_block_size(
     //   2. min-height is auto (not explicitly set)
     //   3. element has an aspect-ratio
     //   4. element is NOT a scroll container
+    //
+    // A percentage height against an indefinite containing block is sized
+    // as auto above, but its computed value is not auto, so the block axis
+    // gets no content-based minimum (CSS Sizing 4 §4.3; Chrome behaviour,
+    // measured by aspect-ratio-probe-v1).
     let has_ar = style.aspect_ratio.is_some();
     let apply_automatic_min_size = style.min_height.is_auto()
         && has_ar
         && !style.is_scroll_container()
         && height_from_ar
+        && !percentage_resolved_to_auto
         && doc.node(node_id).tag != ElementTag::Fieldset;
     let min_raw = if style.min_height.is_auto() {
         if apply_automatic_min_size {
