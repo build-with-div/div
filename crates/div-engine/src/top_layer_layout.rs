@@ -24,7 +24,7 @@ use std::panic::{self, AssertUnwindSafe};
 use div_dom::NodeId;
 use div_style::{ComputedStyle, Display, Position};
 
-use crate::{Engine, NativeDocument};
+use crate::{Engine, InvalidationClass, NativeDocument};
 
 /// The top-layer rank that the fragment of `node`, a child of a fragment
 /// of `parent`, stacks at under the root, bottom first. A top-layer box
@@ -79,6 +79,30 @@ struct MovedNode {
 }
 
 impl Engine {
+    /// The top layer changed, so its boxes follow: the document's copy of
+    /// the top layer, which layout and paint read, is updated, and layout
+    /// and paint are marked dirty. A top-layer box's containing block is the
+    /// initial containing block, and the top layer paints after the
+    /// document.
+    ///
+    /// The element's box leaves or joins its old parent's subtree, so the
+    /// old ancestors' intrinsic sizes change as well as their layout. Div
+    /// keeps intrinsic sizes only for the length of one layout pass
+    /// (`div_layout::pass_cache`), so the engine-wide marks cover every box
+    /// on the old parent chain and the root.
+    pub(crate) fn note_top_layer_boxes(&mut self) {
+        let nodes = self
+            .top_layer
+            .elements
+            .iter()
+            .filter_map(|element| self.resolve(*element).ok())
+            .collect();
+        self.document.set_top_layer(nodes);
+        self.mark_dirty(InvalidationClass::Intrinsic);
+        self.mark_dirty(InvalidationClass::Layout);
+        self.mark_dirty(InvalidationClass::Paint);
+    }
+
     /// Run `body` on the layout view of the tree: each rendered top-layer
     /// element moved under the root. The tree is back as authored when this
     /// returns, or before a panic in `body` continues to unwind.

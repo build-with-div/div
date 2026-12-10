@@ -8,8 +8,8 @@ use div_dom::ElementTag;
 use div_engine::{Engine, NodeHandle, ScrollIntoViewOptions};
 use div_geometry::{Length, ViewportMetrics};
 use div_style::{
-    Color, Containment, Display, LengthValue, Overflow, Position, RendererStyleValue,
-    StyleProperty, StyleValue, Transform2D,
+    parse_literal, Border, BorderStyle, Color, Containment, Display, Overflow, Position,
+    RendererStyleValue, StyleProperty, StyleValue, Transform2D,
 };
 
 fn green() -> Color {
@@ -44,23 +44,36 @@ fn block(engine: &mut Engine, parent: NodeHandle, values: &[RendererStyleValue])
     node
 }
 
-/// A 40x40 green modal dialog under `parent`: with the user agent's 1em
-/// padding and 3px borders it is 78px square, centered in the 200x200
-/// viewport at (61, 61).
+/// A 40x40 green modal dialog under `parent`. The test sets all of its
+/// geometry: fixed, centered by zero insets and auto margins, with 10px
+/// padding and a 5px green border, so it is 70px square, at (65, 65) in the
+/// 200x200 viewport.
 fn green_modal(engine: &mut Engine, parent: NodeHandle) -> NodeHandle {
     let dialog = engine
         .create_native_element_named(ElementTag::Div, "dialog")
         .unwrap();
-    // Author declarations, so that the user agent's `dialog` rules still
-    // apply beneath them.
+    for (property, literal) in [
+        (StyleProperty::Width, "40px"),
+        (StyleProperty::Height, "40px"),
+        (StyleProperty::Position, "fixed"),
+        (StyleProperty::Top, "0px"),
+        (StyleProperty::Right, "0px"),
+        (StyleProperty::Bottom, "0px"),
+        (StyleProperty::Left, "0px"),
+        (StyleProperty::Margin, "auto"),
+        (StyleProperty::Padding, "10px"),
+    ] {
+        let value = parse_literal(property, literal).unwrap();
+        engine.set_property(dialog, property, value).unwrap();
+    }
     for (property, value) in [
         (
-            StyleProperty::Width,
-            StyleValue::from(LengthValue::px(40.0)),
-        ),
-        (
-            StyleProperty::Height,
-            StyleValue::from(LengthValue::px(40.0)),
+            StyleProperty::Border,
+            StyleValue::from(Border {
+                width: 5.0,
+                style: BorderStyle::Solid,
+                color: green(),
+            }),
         ),
         (StyleProperty::BackgroundColor, StyleValue::from(green())),
     ] {
@@ -104,7 +117,7 @@ fn assert_centered(engine: &mut Engine, dialog: NodeHandle) {
     let bounds = engine.bounds(dialog).unwrap().unwrap();
     assert_eq!(
         (bounds.x, bounds.y, bounds.width, bounds.height),
-        (61.0, 61.0, 78.0, 78.0)
+        (65.0, 65.0, 70.0, 70.0)
     );
     let hit = engine.hit_test(100.0, 100.0).unwrap();
     assert_eq!(hit, Some(dialog));
@@ -194,9 +207,8 @@ fn a_static_modal_dialog_computes_to_absolute_from_the_initial_containing_block(
         &[RendererStyleValue::Height(Length::px(150.0))],
     );
     let dialog = green_modal(&mut engine, parent);
-    // The user agent's `dialog:modal` rule makes it fixed; the author's
-    // `static` computes to `absolute` in the top layer, which the `inset: 0`
-    // and auto margins of the user agent rules still center in the initial
+    // A `static` position computes to `absolute` in the top layer, which
+    // the dialog's zero insets and auto margins still center in the initial
     // containing block.
     engine
         .set_property(
@@ -279,14 +291,14 @@ fn content_inside_a_modal_dialog_is_hit_through_an_ancestor_clip_and_inert_conte
         ],
     );
     engine.scene().unwrap();
-    // The dialog's content box starts at 61 + 3 + 16 = 80.
+    // The dialog's content box starts at 65 + 5 + 10 = 80.
     assert_eq!(engine.hit_test(100.0, 100.0).unwrap(), Some(content));
     assert_ne!(engine.hit_test(100.0, 10.0).unwrap(), Some(inert));
 }
 
 /// An absolutely positioned child of a modal dialog under `ancestor`: the
 /// dialog is captured by the initial containing block, the child by the
-/// dialog, at 5px inside its padding box (61 + 3 + 5 = 69).
+/// dialog, at 5px inside its padding box (65 + 5 + 5 = 75).
 fn assert_child_contained_by_the_dialog(ancestor: &[RendererStyleValue]) {
     let mut engine = engine();
     let root = engine.root();
@@ -310,7 +322,7 @@ fn assert_child_contained_by_the_dialog(ancestor: &[RendererStyleValue]) {
     );
     engine.scene().unwrap();
     let dialog_bounds = engine.bounds(dialog).unwrap().unwrap();
-    assert_eq!((dialog_bounds.x, dialog_bounds.y), (61.0, 61.0));
+    assert_eq!((dialog_bounds.x, dialog_bounds.y), (65.0, 65.0));
     let child_bounds = engine.bounds(child).unwrap().unwrap();
     assert_eq!(
         (
@@ -319,7 +331,7 @@ fn assert_child_contained_by_the_dialog(ancestor: &[RendererStyleValue]) {
             child_bounds.width,
             child_bounds.height
         ),
-        (69.0, 69.0, 10.0, 10.0)
+        (75.0, 75.0, 10.0, 10.0)
     );
 }
 
@@ -416,7 +428,7 @@ fn scroll_into_view_inside_a_modal_dialog_leaves_an_authored_ancestor_scroller()
 }
 
 /// A 10x10 red fixed-position child of `dialog` at (70, 70) in the
-/// viewport, inside the dialog's box (61..139). Its containing block is the
+/// viewport, inside the dialog's box (65..135). Its containing block is the
 /// viewport, so its box is the root's child, but its stacking context is the
 /// dialog's.
 fn red_fixed_child(engine: &mut Engine, dialog: NodeHandle) -> NodeHandle {

@@ -168,7 +168,8 @@ const TOP_LAYER_MUTATIONS: &[Mutation] = &[
 ];
 
 /// Content under a 40px clipped, scaled and faded container that holds two
-/// closed 160x120 dialogs, which overlap when both are open.
+/// closed 160x120 dialogs, which overlap when both are open. The fixture
+/// sets the dialogs' position, insets, margins, padding and border itself.
 fn top_layer_fixture(viewport: ViewportMetrics) -> Result<(Engine, Vec<NodeHandle>), String> {
     let mut engine = Engine::new(viewport).map_err(|e| e.to_string())?;
     let root = engine.root();
@@ -212,6 +213,31 @@ fn top_layer_fixture(viewport: ViewportMetrics) -> Result<(Engine, Vec<NodeHandl
         let mut dialogs = Vec::new();
         for (margin_top, (red, green, blue)) in [(30.0, (230, 180, 20)), (80.0, (20, 180, 230))] {
             let dialog = engine.create_native_element_named(ElementTag::Div, "dialog")?;
+            // The fixture sets the dialogs' geometry itself: fixed, zero
+            // insets, auto margins and no padding or border; the margins'
+            // top is set below.
+            for (property, literal) in [
+                (StyleProperty::Position, "fixed"),
+                (StyleProperty::Top, "0px"),
+                (StyleProperty::Right, "0px"),
+                (StyleProperty::Bottom, "0px"),
+                (StyleProperty::Left, "0px"),
+                (StyleProperty::Margin, "auto"),
+                (StyleProperty::Padding, "0px"),
+            ] {
+                let value = div_style::parse_literal(property, literal)
+                    .map_err(|_| div_engine::EngineError::InvalidInput("dialog geometry"))?;
+                engine.set_property(dialog, property, value)?;
+            }
+            engine.set_property(
+                dialog,
+                StyleProperty::Border,
+                StyleValue::from(div_style::Border {
+                    width: 0.0,
+                    style: div_style::BorderStyle::None,
+                    color: Color::from_rgba8(0, 0, 0, 255),
+                }),
+            )?;
             for (property, value) in [
                 (
                     StyleProperty::Width,
