@@ -1841,6 +1841,10 @@ fn empty_tree_update() -> accesskit::TreeUpdate {
 }
 
 #[cfg(test)]
+#[path = "present_tests.rs"]
+mod present_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
