@@ -1,12 +1,12 @@
 //! Presenting with damage (RFC 0006 A3).
 //!
 //! An application can say which rects of a [`SoftwareFrame`] can differ
-//! from the frame it returned before. A presenter whose buffer still holds
-//! an earlier frame then copies only the rects that changed since that
-//! frame, instead of the whole frame. Everything here falls back to a full
-//! copy when it cannot prove that a partial copy gives the same buffer: the
-//! first frame, a size change, an application that gives no damage, a
-//! buffer of unknown age, and any frame that was rendered but not presented.
+//! from the frame it returned before. The software presenter still copies
+//! the whole frame into its buffer, but tells the window system that only
+//! those rects changed when the frame on screen is the one it presented
+//! last. Everything here falls back to a full present when it cannot prove
+//! that: the first frame, a size change, an application that gives no
+//! damage, and any frame that was rendered but not presented.
 // Only the native runtime presents.
 #![cfg_attr(
     not(any(
@@ -28,12 +28,12 @@ pub struct DamageRect {
     pub height: u32,
 }
 
-/// How many presented frames' damage a presenter keeps: enough for a
-/// buffer up to this many frames old, as a triple-buffered surface has.
-const KEPT_FRAMES: usize = 3;
+/// How many presented frames' damage a presenter keeps. The presenters ask
+/// only about the frame presented last (age 1), so one is enough.
+const KEPT_FRAMES: usize = 1;
 
 /// The damage of the frames a presenter presented, newest last, so it can
-/// bring a buffer of any recent age up to date.
+/// tell which rects changed since a frame it presented.
 #[derive(Debug, Default)]
 pub(crate) struct DamageHistory {
     /// Each presented frame's damage against the frame presented before
@@ -300,22 +300,8 @@ mod tests {
             history.region(&next, 2),
             Some(vec![rect(4, 4, 1, 1), rect(3, 3, 1, 1)])
         );
-        assert_eq!(
-            history.region(&next, 3),
-            Some(vec![rect(4, 4, 1, 1), rect(2, 2, 1, 1), rect(3, 3, 1, 1)])
-        );
-        // A buffer holding frame 0 needs the damage of frames 1 to 4.
-        assert_eq!(
-            history.region(&next, 4),
-            Some(vec![
-                rect(4, 4, 1, 1),
-                rect(1, 1, 1, 1),
-                rect(2, 2, 1, 1),
-                rect(3, 3, 1, 1)
-            ])
-        );
-        // Only three frames' damage is kept.
-        assert_eq!(history.region(&next, 5), None);
+        // Only one frame's damage is kept.
+        assert_eq!(history.region(&next, 3), None);
     }
 
     #[test]
