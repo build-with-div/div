@@ -80,7 +80,7 @@ impl DomMatrix2DInit {
     /// `TypeError` when a member and its alias are both present and differ
     /// (`SameValueZero`). Checked against Chromium by the `path2d-add-path`
     /// trace.
-    pub fn validate_and_fixup(&self) -> Result<[f64; 6], CanvasError> {
+    pub(crate) fn validate_and_fixup(&self) -> Result<[f64; 6], CanvasError> {
         let pairs = [
             (self.a, self.m11, 1.0),
             (self.b, self.m12, 0.0),

@@ -27,7 +27,7 @@ impl CanvasRenderingContext2D {
     }
 
     /// `isPointInPath(path, x, y, fillRule)`.
-    pub fn is_point_in_path2d(
+    pub fn is_point_in_path_path2d(
         &mut self,
         path: &Path2D,
         x: f64,

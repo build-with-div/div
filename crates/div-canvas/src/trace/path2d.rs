@@ -102,7 +102,7 @@ pub(super) fn context_call(
             ctx.clip_path2d(path, rule(1)?);
             CallResult::Void
         }
-        "isPointInPath" => CallResult::Return(Value::Bool(ctx.is_point_in_path2d(
+        "isPointInPath" => CallResult::Return(Value::Bool(ctx.is_point_in_path_path2d(
             path,
             n(1)?,
             n(2)?,
