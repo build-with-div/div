@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import errno
 import hashlib
 import json
 import os
@@ -227,6 +228,32 @@ def qualification_policy_matches(monochrome_raster_config: str | None) -> bool:
 CACHE_REPLACE_ATTEMPTS = 40
 
 
+def link_without_replacing(temporary: Path, path: Path) -> None:
+    """Publish `temporary` at `path` with os.link, which never replaces a file.
+
+    On Windows-backed filesystems (WSL DrvFs), creating the link can fail with
+    EACCES while another process briefly holds the new temporary file open,
+    for example an on-access scanner. Retry only that error, as many times as
+    a cache entry replacement, logging each retry, then raise it.
+    FileExistsError and every other error reach the caller at once. There is
+    no non-atomic fallback.
+    """
+    for attempt in range(1, CACHE_REPLACE_ATTEMPTS + 1):
+        try:
+            os.link(temporary, path)
+            return
+        except PermissionError as error:
+            if error.errno != errno.EACCES or attempt == CACHE_REPLACE_ATTEMPTS:
+                raise
+            print(
+                f"link to {path} refused with EACCES (attempt {attempt} of "
+                f"{CACHE_REPLACE_ATTEMPTS}); retrying",
+                file=sys.stderr,
+                flush=True,
+            )
+            time.sleep(min(0.05 * attempt, 0.5))
+
+
 def cached_result(cache_dir: Path, identity: dict[str, object]) -> dict[str, object] | None:
     key = canonical_sha256(identity)
     path = cache_dir / key[:2] / f"{key}.json"
@@ -403,7 +430,7 @@ def store_chromium_oracle(
     # Do not replace an oracle another worker may have installed while this
     # capture was running. Re-open it and enforce identical content instead.
     try:
-        os.link(temporary, path)
+        link_without_replacing(temporary, path)
         temporary.unlink()
     except FileExistsError:
         temporary.unlink(missing_ok=True)
@@ -421,6 +448,10 @@ def store_chromium_oracle(
                 f"{canonical_sha256(identity)}"
             )
         return existing
+    except OSError:
+        # A failed publication leaves no temporary file behind.
+        temporary.unlink(missing_ok=True)
+        raise
     return result
 
 
@@ -593,7 +624,7 @@ def store_content_addressed_png(cache_dir: Path, source: Path, digest: str) -> s
         if sha256(temporary) != digest:
             raise ValueError(f"content-addressed PNG source changed: {source}")
         try:
-            os.link(temporary, destination)
+            link_without_replacing(temporary, destination)
         except FileExistsError:
             pass
         if sha256(destination) != digest:

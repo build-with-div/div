@@ -1,4 +1,6 @@
+import errno
 import importlib.util
+import io
 import json
 import os
 import pathlib
@@ -121,6 +123,122 @@ class CachedResultPublicationTests(unittest.TestCase):
             self.assertEqual(sleep.call_count, MATRIX.CACHE_REPLACE_ATTEMPTS - 1)
             self.assertIsNone(MATRIX.cached_result(cache, self.identity))
             self.assertEqual(list(cache.rglob("*.tmp")), [])
+
+
+class OracleLinkRetryTests(unittest.TestCase):
+    identity = {"schema_version": 1, "fixture": "case"}
+
+    def flaky_link(self, failures, error_number=13, suffix=".json"):
+        """os.link that refuses links to `suffix` paths `failures` times."""
+        original = os.link
+        calls = []
+
+        def link(source, target):
+            if str(target).endswith(suffix):
+                calls.append(target)
+                if len(calls) <= failures:
+                    raise PermissionError(error_number, "Permission denied")
+            return original(source, target)
+
+        return link, calls
+
+    def captured(self, root):
+        path = root / "captured.png"
+        Image.new("RGBA", (2, 1), (10, 20, 30, 255)).save(path)
+        return path
+
+    def test_transient_eacces_on_oracle_link_is_retried_and_logged(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            link, calls = self.flaky_link(3)
+            with patch.object(MATRIX.os, "link", link), \
+                    patch.object(MATRIX.time, "sleep") as sleep, \
+                    patch.object(MATRIX.sys, "stderr", new_callable=io.StringIO) as stderr:
+                stored = MATRIX.store_chromium_oracle(
+                    root / "oracle", root / "content", self.identity, self.captured(root)
+                )
+            self.assertEqual(len(calls), 4)
+            self.assertEqual(sleep.call_count, 3)
+            self.assertEqual(stderr.getvalue().count("refused with EACCES"), 3)
+            replay = root / "replay.png"
+            self.assertEqual(
+                MATRIX.cached_chromium_oracle(
+                    root / "oracle", root / "content", self.identity, replay
+                ),
+                stored,
+            )
+            self.assertEqual(list(root.rglob("*.tmp")), [])
+
+    def test_persistent_eacces_raises_the_link_error_and_leaves_no_temporary(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            link, calls = self.flaky_link(MATRIX.CACHE_REPLACE_ATTEMPTS)
+            with patch.object(MATRIX.os, "link", link), \
+                    patch.object(MATRIX.time, "sleep") as sleep, \
+                    patch.object(MATRIX.sys, "stderr", new_callable=io.StringIO):
+                with self.assertRaises(PermissionError) as raised:
+                    MATRIX.store_chromium_oracle(
+                        root / "oracle", root / "content", self.identity, self.captured(root)
+                    )
+            self.assertEqual(raised.exception.errno, errno.EACCES)
+            self.assertEqual(len(calls), MATRIX.CACHE_REPLACE_ATTEMPTS)
+            self.assertEqual(sleep.call_count, MATRIX.CACHE_REPLACE_ATTEMPTS - 1)
+            self.assertEqual(list((root / "oracle").rglob("*.json")), [])
+            self.assertEqual(list(root.rglob("*.tmp")), [])
+
+    def test_other_permission_errors_are_not_retried(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            link, calls = self.flaky_link(1, error_number=errno.EPERM)
+            with patch.object(MATRIX.os, "link", link), \
+                    patch.object(MATRIX.time, "sleep") as sleep:
+                with self.assertRaises(PermissionError) as raised:
+                    MATRIX.store_chromium_oracle(
+                        root / "oracle", root / "content", self.identity, self.captured(root)
+                    )
+            self.assertEqual(raised.exception.errno, errno.EPERM)
+            self.assertEqual(len(calls), 1)
+            sleep.assert_not_called()
+            self.assertEqual(list(root.rglob("*.tmp")), [])
+
+    def test_other_errors_are_not_retried(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = pathlib.Path(directory) / "target"
+            with patch.object(
+                MATRIX.os, "link", side_effect=OSError(errno.ENOSPC, "No space left")
+            ) as link, patch.object(MATRIX.time, "sleep") as sleep:
+                with self.assertRaises(OSError) as raised:
+                    MATRIX.link_without_replacing(pathlib.Path(directory) / "source", target)
+            self.assertEqual(raised.exception.errno, errno.ENOSPC)
+            self.assertEqual(link.call_count, 1)
+            sleep.assert_not_called()
+
+    def test_existing_target_is_reported_at_once_and_never_replaced(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            source, target = root / "source", root / "target"
+            source.write_bytes(b"new")
+            target.write_bytes(b"existing")
+            with patch.object(MATRIX.time, "sleep") as sleep:
+                with self.assertRaises(FileExistsError):
+                    MATRIX.link_without_replacing(source, target)
+            sleep.assert_not_called()
+            self.assertEqual(target.read_bytes(), b"existing")
+
+    def test_transient_eacces_on_png_link_is_retried(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            source = self.captured(root)
+            digest = MATRIX.sha256(source)
+            link, calls = self.flaky_link(2, suffix=".png")
+            with patch.object(MATRIX.os, "link", link), \
+                    patch.object(MATRIX.time, "sleep") as sleep, \
+                    patch.object(MATRIX.sys, "stderr", new_callable=io.StringIO):
+                relative = MATRIX.store_content_addressed_png(root / "cache", source, digest)
+            self.assertEqual(len(calls), 3)
+            self.assertEqual(sleep.call_count, 2)
+            self.assertEqual((root / "cache" / relative).read_bytes(), source.read_bytes())
+            self.assertEqual(list(root.rglob("*.tmp")), [])
 
 
 class RendererBuildIdentityTests(unittest.TestCase):
