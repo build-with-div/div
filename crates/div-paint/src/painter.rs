@@ -21726,9 +21726,6 @@ fn paint_sole_curved_border(
     true
 }
 
-/// Paint borders around the border-box.
-///
-/// Extracted from Blink's `BoxBorderPainter` (box_border_painter.cc).
 /// One device pixel in the local units of `canvas`. A recording canvas is in
 /// CSS px and the device scale applies when the picture is rastered; a
 /// composited scroll backing's canvas is already scaled to device pixels
@@ -21749,6 +21746,9 @@ fn one_device_pixel(canvas: &Canvas, style: &ComputedStyle) -> f32 {
     }
 }
 
+/// Paint borders around the border-box.
+///
+/// Extracted from Blink's `BoxBorderPainter` (box_border_painter.cc).
 fn paint_borders(
     canvas: &Canvas,
     fragment: &Fragment,
