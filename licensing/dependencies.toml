@@ -77,7 +77,7 @@ name = "webpki-root-certs"
 version = "1.0.11"
 licence = "CDLA-Permissive-2.0"
 kind = "data"
-reason = "Mozilla's root certificate list as data, under a permissive data licence."
+reason = "Mozilla's root certificate list as data, under a permissive data licence. Locked for wasm32 only and never built (RFC 0002)."
 status = "approved"
 
 [[exception]]
