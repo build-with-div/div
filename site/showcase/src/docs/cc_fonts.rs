@@ -1,7 +1,8 @@
 use div::prelude::*;
 
-const GEIST_MONO: &[u8] =
-    include_bytes!("../../../../tests/fidelity/components/assets/fonts/geist/GeistMono-Variable.woff2");
+const GEIST_MONO: &[u8] = include_bytes!(
+    "../../../../tests/fidelity/components/assets/fonts/geist/GeistMono-Variable.woff2"
+);
 
 pub fn example() -> ViewNode {
     // Register the bytes under a family name. A variable font declares its

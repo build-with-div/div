@@ -1,9 +1,9 @@
 #![no_main]
 
-use libfuzzer_sys::fuzz_target;
 use div_dom::ElementTag;
 use div_engine::{Engine, NodeHandle, ViewportMetrics};
 use div_style::{Color, StyleProperty};
+use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
     let Ok(mut engine) = Engine::new(ViewportMetrics::from_logical_size(96.0, 64.0, 1.0).unwrap())

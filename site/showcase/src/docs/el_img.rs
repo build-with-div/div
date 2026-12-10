@@ -10,7 +10,9 @@ pub fn example() -> ViewNode {
         .expect("register image");
     let img = view! { <img alt="Green hills under a blue sky" style:border-radius="10px" /> };
     if let ViewNode::Element(element) = &img {
-        element.set_image_resource(image, Some((240.0, 150.0))).unwrap();
+        element
+            .set_image_resource(image, Some((240.0, 150.0)))
+            .unwrap();
     }
     view! {
         <div style:width="240px" style:font-size="13px" style:color="#71717a">

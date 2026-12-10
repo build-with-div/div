@@ -1,7 +1,10 @@
 use div::prelude::*;
 
 pub fn example() -> ViewNode {
-    let todos = create_signal(vec!["Write the docs".to_string(), "Ship alpha.1".to_string()]);
+    let todos = create_signal(vec![
+        "Write the docs".to_string(),
+        "Ship alpha.1".to_string(),
+    ]);
     let draft = create_signal(String::new());
 
     let list = view! { <ul style:margin="12px 0 0" style:padding-left="20px"></ul> };

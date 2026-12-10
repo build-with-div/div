@@ -1,9 +1,9 @@
 #![no_main]
 
-use libfuzzer_sys::fuzz_target;
 use div_style::{
     AnimationOptions, Easing, FillMode, IterationCount, PlaybackDirection, StepPosition,
 };
+use libfuzzer_sys::fuzz_target;
 
 fn number(bytes: &[u8]) -> f64 {
     let mut raw = [0_u8; 8];
