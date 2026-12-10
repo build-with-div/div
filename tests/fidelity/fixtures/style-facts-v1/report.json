@@ -1,0 +1,159 @@
+{
+ "candidates": {
+  "SOURCES_sha256": "94df62c3c2a08671167bee9624198d6f8bd2084b1ef992b0183dd4f34584eca0",
+  "from": "spec_pack"
+ },
+ "chrome": {
+  "sha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
+  "version": "147.0.7727.50"
+ },
+ "chrome_flags": [
+  "--headless",
+  "--remote-debugging-pipe",
+  "--no-first-run",
+  "--no-default-browser-check",
+  "--disable-background-networking",
+  "--disable-component-update",
+  "--disable-sync",
+  "--window-size=800,600"
+ ],
+ "complete": true,
+ "hashes": {
+  "candidates.json": "3c36dc28285339bc30bce7cc4a1061587e86a344710304e3584c1f30285eec37",
+  "capture.py": "07c2ced6ed42c5e32df2afb479b424fcf0102ff7eeadfc3cacfab7c22adb9a9b",
+  "page.html": "cc3cb423a4653a70e180eb7149a62bbd882a15b3f2dec94a2a35afc338b3b795",
+  "probe.js": "930e3e5d82965e26e067571c4a0cdee7d43905c2386caf7c8ede09d049601eb2",
+  "spec_candidates.py": "0699323a63e68b16eb35211eb51e6424e6dfc54dd61dbe7e7a3af032637f01a6"
+ },
+ "identical": true,
+ "namespace": "unshare --user --map-current-user --net --",
+ "runs": [
+  {
+   "browser_version": {
+    "jsVersion": "14.7.173.16",
+    "product": "Chrome/147.0.7727.50",
+    "protocolVersion": "1.3",
+    "revision": "@5a40bc538bcbf1b9f4010f026d38a8afa2821905"
+   },
+   "chrome_args": [
+    "--headless",
+    "--remote-debugging-pipe",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-background-networking",
+    "--disable-component-update",
+    "--disable-sync",
+    "--window-size=800,600",
+    "--user-data-dir=<fresh temporary profile>",
+    "<page.html as a file URL>"
+   ],
+   "chrome_exit": 0,
+   "ended": "2026-12-09T17:48:59-08:00",
+   "exit": 0,
+   "fonts": {
+    "available": true,
+    "fc_list_sha256": "a21e2c0c2c8f1d3f439dfef9124a148e5ee3c94a25c68856c6d51d991ba735bc",
+    "fontconfig": "fontconfig version 2.17.1",
+    "fonts": 90,
+    "generic": {
+     "monospace": {
+      "family": "DejaVu Sans Mono",
+      "file": "DejaVuSansMono.ttf",
+      "style": "Book"
+     },
+     "sans-serif": {
+      "family": "DejaVu Sans",
+      "file": "DejaVuSans.ttf",
+      "style": "Book"
+     },
+     "serif": {
+      "family": "DejaVu Serif",
+      "file": "DejaVuSerif.ttf",
+      "style": "Book"
+     }
+    }
+   },
+   "message_types": {
+    "event:Target.attachedToTarget": 1,
+    "response": 6
+   },
+   "namespace": {
+    "devices": [
+     "lo"
+    ],
+    "devices_up": [],
+    "outside_connect": "ENETUNREACH",
+    "unix_sockets": 0
+   },
+   "page_targets": 1,
+   "problems": [],
+   "results_sha256": "0ee537f1aca8c3ab0a5358ce72b1b151023a0e6207e62a5daa0262eb037b5126",
+   "run": 1,
+   "started": "2026-12-09T17:48:58-08:00"
+  },
+  {
+   "browser_version": {
+    "jsVersion": "14.7.173.16",
+    "product": "Chrome/147.0.7727.50",
+    "protocolVersion": "1.3",
+    "revision": "@5a40bc538bcbf1b9f4010f026d38a8afa2821905"
+   },
+   "chrome_args": [
+    "--headless",
+    "--remote-debugging-pipe",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-background-networking",
+    "--disable-component-update",
+    "--disable-sync",
+    "--window-size=800,600",
+    "--user-data-dir=<fresh temporary profile>",
+    "<page.html as a file URL>"
+   ],
+   "chrome_exit": 0,
+   "ended": "2026-12-09T17:49:01-08:00",
+   "exit": 0,
+   "fonts": {
+    "available": true,
+    "fc_list_sha256": "a21e2c0c2c8f1d3f439dfef9124a148e5ee3c94a25c68856c6d51d991ba735bc",
+    "fontconfig": "fontconfig version 2.17.1",
+    "fonts": 90,
+    "generic": {
+     "monospace": {
+      "family": "DejaVu Sans Mono",
+      "file": "DejaVuSansMono.ttf",
+      "style": "Book"
+     },
+     "sans-serif": {
+      "family": "DejaVu Sans",
+      "file": "DejaVuSans.ttf",
+      "style": "Book"
+     },
+     "serif": {
+      "family": "DejaVu Serif",
+      "file": "DejaVuSerif.ttf",
+      "style": "Book"
+     }
+    }
+   },
+   "message_types": {
+    "event:Target.attachedToTarget": 1,
+    "response": 6
+   },
+   "namespace": {
+    "devices": [
+     "lo"
+    ],
+    "devices_up": [],
+    "outside_connect": "ENETUNREACH",
+    "unix_sockets": 0
+   },
+   "page_targets": 1,
+   "problems": [],
+   "results_sha256": "0ee537f1aca8c3ab0a5358ce72b1b151023a0e6207e62a5daa0262eb037b5126",
+   "run": 2,
+   "started": "2026-12-09T17:49:00-08:00"
+  }
+ ],
+ "schema": "div-style-facts-v1-report"
+}
