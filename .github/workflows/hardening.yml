@@ -121,7 +121,18 @@ jobs:
           DIV_REQUIRE_SESSION_BUS=1 dbus-run-session -- \
             cargo test --locked --package div-platform --features "linux dialog" --test dialog_portal
       - name: Read the appearance settings from a stand-in portal, without a session bus
-        run: cargo test --locked --package div-platform --features linux --lib preferences::linux
+        # Twenty runs, stopping at the first failure: one local incremental
+        # build aborted inside zbus's handshake, unexplained (see #164).
+        env:
+          RUST_BACKTRACE: "1"
+        run: |
+          cargo test --locked --package div-platform --features linux --lib --no-run
+          for run in $(seq 1 20); do
+            if ! cargo test --locked --package div-platform --features linux --lib preferences::linux; then
+              echo "::error::run $run of 20 failed"
+              exit 1
+            fi
+          done
       - name: Smoke-test pure Wayland software presentation
         run: |
           export XDG_RUNTIME_DIR="$RUNNER_TEMP/div-wayland"
