@@ -1,0 +1,6192 @@
+{
+ "controls": [
+  "qqnotakeyword",
+  "-qq-vendor-word",
+  "none-none"
+ ],
+ "css_wide": [
+  "initial",
+  "inherit",
+  "unset",
+  "revert",
+  "revert-layer"
+ ],
+ "properties": {
+  "accent-color": {
+   "keywords": [
+    "auto",
+    "transparent"
+   ],
+   "samples": [
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-ui-4/"
+   ]
+  },
+  "align-content": {
+   "keywords": [
+    "baseline",
+    "center",
+    "end",
+    "first",
+    "flex-end",
+    "flex-start",
+    "last",
+    "normal",
+    "safe",
+    "space-around",
+    "space-between",
+    "space-evenly",
+    "start",
+    "stretch",
+    "unsafe"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-align-3/",
+    "https://www.w3.org/TR/css-flexbox-1/"
+   ]
+  },
+  "align-items": {
+   "keywords": [
+    "baseline",
+    "center",
+    "end",
+    "first",
+    "flex-end",
+    "flex-start",
+    "last",
+    "normal",
+    "safe",
+    "self-end",
+    "self-start",
+    "start",
+    "stretch",
+    "unsafe"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-align-3/",
+    "https://www.w3.org/TR/css-flexbox-1/"
+   ]
+  },
+  "align-self": {
+   "keywords": [
+    "auto",
+    "baseline",
+    "center",
+    "end",
+    "first",
+    "flex-end",
+    "flex-start",
+    "last",
+    "normal",
+    "safe",
+    "self-end",
+    "self-start",
+    "start",
+    "stretch",
+    "unsafe"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-align-3/",
+    "https://www.w3.org/TR/css-flexbox-1/"
+   ]
+  },
+  "alignment-baseline": {
+   "keywords": [
+    "alphabetic",
+    "baseline",
+    "central",
+    "ideographic",
+    "mathematical",
+    "middle",
+    "text-bottom",
+    "text-top"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-inline-3/"
+   ]
+  },
+  "all": {
+   "keywords": [
+    "inherit",
+    "initial",
+    "revert",
+    "revert-layer",
+    "unset"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-cascade-5/"
+   ]
+  },
+  "animation": {
+   "keywords": [
+    "alternate",
+    "alternate-reverse",
+    "backwards",
+    "both",
+    "forwards",
+    "infinite",
+    "none",
+    "normal",
+    "paused",
+    "reverse",
+    "running"
+   ],
+   "samples": [
+    "3",
+    "3s"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-animations-1/"
+   ]
+  },
+  "animation-delay": {
+   "keywords": [],
+   "samples": [
+    "3s"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-animations-1/"
+   ]
+  },
+  "animation-direction": {
+   "keywords": [
+    "alternate",
+    "alternate-reverse",
+    "normal",
+    "reverse"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-animations-1/"
+   ]
+  },
+  "animation-duration": {
+   "keywords": [],
+   "samples": [
+    "3s"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-animations-1/"
+   ]
+  },
+  "animation-fill-mode": {
+   "keywords": [
+    "backwards",
+    "both",
+    "forwards",
+    "none"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-animations-1/"
+   ]
+  },
+  "animation-iteration-count": {
+   "keywords": [
+    "infinite"
+   ],
+   "samples": [
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-animations-1/"
+   ]
+  },
+  "animation-name": {
+   "keywords": [
+    "none"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-animations-1/"
+   ]
+  },
+  "animation-play-state": {
+   "keywords": [
+    "paused",
+    "running"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-animations-1/"
+   ]
+  },
+  "animation-timing-function": {
+   "keywords": [],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-animations-1/"
+   ]
+  },
+  "appearance": {
+   "keywords": [
+    "auto",
+    "base",
+    "base-select",
+    "button",
+    "checkbox",
+    "listbox",
+    "menulist",
+    "menulist-button",
+    "meter",
+    "none",
+    "progress-bar",
+    "radio",
+    "searchfield",
+    "textarea",
+    "textfield"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-ui-4/"
+   ]
+  },
+  "aspect-ratio": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-sizing-4/"
+   ]
+  },
+  "backface-visibility": {
+   "keywords": [
+    "hidden",
+    "visible"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-transforms-2/"
+   ]
+  },
+  "background": {
+   "keywords": [
+    "at",
+    "auto",
+    "border-box",
+    "bottom",
+    "center",
+    "circle",
+    "closest-corner",
+    "closest-side",
+    "contain",
+    "content-box",
+    "cover",
+    "ellipse",
+    "farthest-corner",
+    "farthest-side",
+    "fixed",
+    "left",
+    "local",
+    "no-repeat",
+    "none",
+    "padding-box",
+    "repeat",
+    "repeat-x",
+    "repeat-y",
+    "right",
+    "round",
+    "scroll",
+    "space",
+    "to",
+    "top",
+    "transparent"
+   ],
+   "samples": [
+    "\"qq\"",
+    "37%",
+    "7deg",
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "background-attachment": {
+   "keywords": [
+    "fixed",
+    "local",
+    "scroll"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "background-blend-mode": {
+   "keywords": [
+    "color",
+    "color-burn",
+    "color-dodge",
+    "darken",
+    "difference",
+    "exclusion",
+    "hard-light",
+    "hue",
+    "lighten",
+    "luminosity",
+    "multiply",
+    "normal",
+    "overlay",
+    "saturation",
+    "screen",
+    "soft-light"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/compositing-1/"
+   ]
+  },
+  "background-clip": {
+   "keywords": [
+    "border-box",
+    "content-box",
+    "padding-box"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "background-color": {
+   "keywords": [
+    "transparent"
+   ],
+   "samples": [
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "background-image": {
+   "keywords": [
+    "at",
+    "bottom",
+    "center",
+    "circle",
+    "closest-corner",
+    "closest-side",
+    "ellipse",
+    "farthest-corner",
+    "farthest-side",
+    "left",
+    "none",
+    "right",
+    "to",
+    "top",
+    "transparent"
+   ],
+   "samples": [
+    "\"qq\"",
+    "37%",
+    "7deg",
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "background-origin": {
+   "keywords": [
+    "border-box",
+    "content-box",
+    "padding-box"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "background-position": {
+   "keywords": [
+    "bottom",
+    "center",
+    "left",
+    "right",
+    "top"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "background-repeat": {
+   "keywords": [
+    "no-repeat",
+    "repeat",
+    "repeat-x",
+    "repeat-y",
+    "round",
+    "space"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "background-size": {
+   "keywords": [
+    "auto",
+    "contain",
+    "cover"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "baseline-shift": {
+   "keywords": [
+    "bottom",
+    "center",
+    "sub",
+    "super",
+    "top"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-inline-3/"
+   ]
+  },
+  "baseline-source": {
+   "keywords": [
+    "auto",
+    "first",
+    "last"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-inline-3/"
+   ]
+  },
+  "block-size": {
+   "keywords": [
+    "auto",
+    "contain",
+    "fit-content",
+    "max-content",
+    "min-content",
+    "stretch"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/",
+    "https://www.w3.org/TR/css-sizing-3/"
+   ]
+  },
+  "border": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "groove",
+    "hidden",
+    "inset",
+    "medium",
+    "none",
+    "outset",
+    "ridge",
+    "solid",
+    "thick",
+    "thin",
+    "transparent"
+   ],
+   "samples": [
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-block": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "groove",
+    "hidden",
+    "inset",
+    "medium",
+    "none",
+    "outset",
+    "ridge",
+    "solid",
+    "thick",
+    "thin",
+    "transparent"
+   ],
+   "samples": [
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-block-color": {
+   "keywords": [
+    "transparent"
+   ],
+   "samples": [
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-block-end": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "groove",
+    "hidden",
+    "inset",
+    "medium",
+    "none",
+    "outset",
+    "ridge",
+    "solid",
+    "thick",
+    "thin",
+    "transparent"
+   ],
+   "samples": [
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-block-end-color": {
+   "keywords": [
+    "transparent"
+   ],
+   "samples": [
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-block-end-style": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "groove",
+    "hidden",
+    "inset",
+    "none",
+    "outset",
+    "ridge",
+    "solid"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-block-end-width": {
+   "keywords": [
+    "medium",
+    "thick",
+    "thin"
+   ],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-block-start": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "groove",
+    "hidden",
+    "inset",
+    "medium",
+    "none",
+    "outset",
+    "ridge",
+    "solid",
+    "thick",
+    "thin",
+    "transparent"
+   ],
+   "samples": [
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-block-start-color": {
+   "keywords": [
+    "transparent"
+   ],
+   "samples": [
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-block-start-style": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "groove",
+    "hidden",
+    "inset",
+    "none",
+    "outset",
+    "ridge",
+    "solid"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-block-start-width": {
+   "keywords": [
+    "medium",
+    "thick",
+    "thin"
+   ],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-block-style": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "groove",
+    "hidden",
+    "inset",
+    "none",
+    "outset",
+    "ridge",
+    "solid"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-block-width": {
+   "keywords": [
+    "medium",
+    "thick",
+    "thin"
+   ],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-bottom": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "groove",
+    "hidden",
+    "inset",
+    "medium",
+    "none",
+    "outset",
+    "ridge",
+    "solid",
+    "thick",
+    "thin",
+    "transparent"
+   ],
+   "samples": [
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-bottom-color": {
+   "keywords": [
+    "transparent"
+   ],
+   "samples": [
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-bottom-left-radius": {
+   "keywords": [],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-bottom-right-radius": {
+   "keywords": [],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-bottom-style": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "groove",
+    "hidden",
+    "inset",
+    "none",
+    "outset",
+    "ridge",
+    "solid"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-bottom-width": {
+   "keywords": [
+    "medium",
+    "thick",
+    "thin"
+   ],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-collapse": {
+   "keywords": [
+    "collapse",
+    "inherit",
+    "separate"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/CSS22/tables.html",
+    "https://www.w3.org/TR/css-tables-3/"
+   ]
+  },
+  "border-color": {
+   "keywords": [
+    "transparent"
+   ],
+   "samples": [
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-end-end-radius": {
+   "keywords": [],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-end-start-radius": {
+   "keywords": [],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-image": {
+   "keywords": [
+    "at",
+    "auto",
+    "bottom",
+    "center",
+    "circle",
+    "closest-corner",
+    "closest-side",
+    "ellipse",
+    "farthest-corner",
+    "farthest-side",
+    "fill",
+    "left",
+    "none",
+    "repeat",
+    "right",
+    "round",
+    "space",
+    "stretch",
+    "to",
+    "top",
+    "transparent"
+   ],
+   "samples": [
+    "\"qq\"",
+    "3",
+    "37%",
+    "7deg",
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-image-outset": {
+   "keywords": [],
+   "samples": [
+    "3",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-image-repeat": {
+   "keywords": [
+    "repeat",
+    "round",
+    "space",
+    "stretch"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-image-slice": {
+   "keywords": [
+    "fill"
+   ],
+   "samples": [
+    "3",
+    "37%"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-image-source": {
+   "keywords": [
+    "at",
+    "bottom",
+    "center",
+    "circle",
+    "closest-corner",
+    "closest-side",
+    "ellipse",
+    "farthest-corner",
+    "farthest-side",
+    "left",
+    "none",
+    "right",
+    "to",
+    "top",
+    "transparent"
+   ],
+   "samples": [
+    "\"qq\"",
+    "37%",
+    "7deg",
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-image-width": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "3",
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-inline": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "groove",
+    "hidden",
+    "inset",
+    "medium",
+    "none",
+    "outset",
+    "ridge",
+    "solid",
+    "thick",
+    "thin",
+    "transparent"
+   ],
+   "samples": [
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-inline-color": {
+   "keywords": [
+    "transparent"
+   ],
+   "samples": [
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-inline-end": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "groove",
+    "hidden",
+    "inset",
+    "medium",
+    "none",
+    "outset",
+    "ridge",
+    "solid",
+    "thick",
+    "thin",
+    "transparent"
+   ],
+   "samples": [
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-inline-end-color": {
+   "keywords": [
+    "transparent"
+   ],
+   "samples": [
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-inline-end-style": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "groove",
+    "hidden",
+    "inset",
+    "none",
+    "outset",
+    "ridge",
+    "solid"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-inline-end-width": {
+   "keywords": [
+    "medium",
+    "thick",
+    "thin"
+   ],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-inline-start": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "groove",
+    "hidden",
+    "inset",
+    "medium",
+    "none",
+    "outset",
+    "ridge",
+    "solid",
+    "thick",
+    "thin",
+    "transparent"
+   ],
+   "samples": [
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-inline-start-color": {
+   "keywords": [
+    "transparent"
+   ],
+   "samples": [
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-inline-start-style": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "groove",
+    "hidden",
+    "inset",
+    "none",
+    "outset",
+    "ridge",
+    "solid"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-inline-start-width": {
+   "keywords": [
+    "medium",
+    "thick",
+    "thin"
+   ],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-inline-style": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "groove",
+    "hidden",
+    "inset",
+    "none",
+    "outset",
+    "ridge",
+    "solid"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-inline-width": {
+   "keywords": [
+    "medium",
+    "thick",
+    "thin"
+   ],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-left": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "groove",
+    "hidden",
+    "inset",
+    "medium",
+    "none",
+    "outset",
+    "ridge",
+    "solid",
+    "thick",
+    "thin",
+    "transparent"
+   ],
+   "samples": [
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-left-color": {
+   "keywords": [
+    "transparent"
+   ],
+   "samples": [
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-left-style": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "groove",
+    "hidden",
+    "inset",
+    "none",
+    "outset",
+    "ridge",
+    "solid"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-left-width": {
+   "keywords": [
+    "medium",
+    "thick",
+    "thin"
+   ],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-radius": {
+   "keywords": [],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-right": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "groove",
+    "hidden",
+    "inset",
+    "medium",
+    "none",
+    "outset",
+    "ridge",
+    "solid",
+    "thick",
+    "thin",
+    "transparent"
+   ],
+   "samples": [
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-right-color": {
+   "keywords": [
+    "transparent"
+   ],
+   "samples": [
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-right-style": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "groove",
+    "hidden",
+    "inset",
+    "none",
+    "outset",
+    "ridge",
+    "solid"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-right-width": {
+   "keywords": [
+    "medium",
+    "thick",
+    "thin"
+   ],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-spacing": {
+   "keywords": [
+    "inherit"
+   ],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/CSS22/tables.html",
+    "https://www.w3.org/TR/css-tables-3/"
+   ]
+  },
+  "border-start-end-radius": {
+   "keywords": [],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-start-start-radius": {
+   "keywords": [],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "border-style": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "groove",
+    "hidden",
+    "inset",
+    "none",
+    "outset",
+    "ridge",
+    "solid"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-top": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "groove",
+    "hidden",
+    "inset",
+    "medium",
+    "none",
+    "outset",
+    "ridge",
+    "solid",
+    "thick",
+    "thin",
+    "transparent"
+   ],
+   "samples": [
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-top-color": {
+   "keywords": [
+    "transparent"
+   ],
+   "samples": [
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-top-left-radius": {
+   "keywords": [],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-top-right-radius": {
+   "keywords": [],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-top-style": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "groove",
+    "hidden",
+    "inset",
+    "none",
+    "outset",
+    "ridge",
+    "solid"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-top-width": {
+   "keywords": [
+    "medium",
+    "thick",
+    "thin"
+   ],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "border-width": {
+   "keywords": [
+    "medium",
+    "thick",
+    "thin"
+   ],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "bottom": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-position-3/"
+   ]
+  },
+  "box-shadow": {
+   "keywords": [
+    "inset",
+    "none",
+    "transparent"
+   ],
+   "samples": [
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-backgrounds-3/"
+   ]
+  },
+  "box-sizing": {
+   "keywords": [
+    "border-box",
+    "content-box"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-sizing-3/"
+   ]
+  },
+  "caption-side": {
+   "keywords": [
+    "bottom",
+    "inherit",
+    "inline-end",
+    "inline-start",
+    "top"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/CSS22/tables.html",
+    "https://www.w3.org/TR/css-logical-1/",
+    "https://www.w3.org/TR/css-tables-3/"
+   ]
+  },
+  "caret": {
+   "keywords": [
+    "auto",
+    "bar",
+    "block",
+    "manual",
+    "transparent",
+    "underscore"
+   ],
+   "samples": [
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-ui-4/"
+   ]
+  },
+  "caret-animation": {
+   "keywords": [
+    "auto",
+    "manual"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-ui-4/"
+   ]
+  },
+  "caret-color": {
+   "keywords": [
+    "auto",
+    "transparent"
+   ],
+   "samples": [
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-ui-4/"
+   ]
+  },
+  "caret-shape": {
+   "keywords": [
+    "auto",
+    "bar",
+    "block",
+    "underscore"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-ui-4/"
+   ]
+  },
+  "clear": {
+   "keywords": [
+    "inline-end",
+    "inline-start"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "clip": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-masking-1/"
+   ]
+  },
+  "clip-path": {
+   "keywords": [
+    "fill-box",
+    "none",
+    "stroke-box",
+    "view-box"
+   ],
+   "samples": [
+    "\"qq\""
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-masking-1/"
+   ]
+  },
+  "clip-rule": {
+   "keywords": [
+    "evenodd",
+    "nonzero"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-masking-1/"
+   ]
+  },
+  "color": {
+   "keywords": [
+    "transparent"
+   ],
+   "samples": [
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-color-4/"
+   ]
+  },
+  "color-interpolation-filters": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/filter-effects-1/"
+   ]
+  },
+  "column-count": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-multicol-1/"
+   ]
+  },
+  "column-fill": {
+   "keywords": [
+    "auto",
+    "balance",
+    "balance-all"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-multicol-1/"
+   ]
+  },
+  "column-rule": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "groove",
+    "hidden",
+    "inset",
+    "medium",
+    "none",
+    "outset",
+    "ridge",
+    "solid",
+    "thick",
+    "thin",
+    "transparent"
+   ],
+   "samples": [
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-multicol-1/"
+   ]
+  },
+  "column-rule-color": {
+   "keywords": [
+    "transparent"
+   ],
+   "samples": [
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-multicol-1/"
+   ]
+  },
+  "column-rule-style": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "groove",
+    "hidden",
+    "inset",
+    "none",
+    "outset",
+    "ridge",
+    "solid"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-multicol-1/"
+   ]
+  },
+  "column-rule-width": {
+   "keywords": [
+    "medium",
+    "thick",
+    "thin"
+   ],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-multicol-1/"
+   ]
+  },
+  "column-span": {
+   "keywords": [
+    "all",
+    "none"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-multicol-1/"
+   ]
+  },
+  "column-width": {
+   "keywords": [
+    "auto",
+    "contain",
+    "fit-content",
+    "max-content",
+    "min-content",
+    "stretch"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-multicol-1/",
+    "https://www.w3.org/TR/css-sizing-3/",
+    "https://www.w3.org/TR/css-sizing-4/"
+   ]
+  },
+  "columns": {
+   "keywords": [
+    "auto",
+    "contain",
+    "fit-content",
+    "max-content",
+    "min-content",
+    "stretch"
+   ],
+   "samples": [
+    "3",
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-multicol-1/"
+   ]
+  },
+  "contain": {
+   "keywords": [
+    "content",
+    "layout",
+    "none",
+    "paint",
+    "size",
+    "strict",
+    "style"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-contain-2/"
+   ]
+  },
+  "contain-intrinsic-block-size": {
+   "keywords": [
+    "auto",
+    "none"
+   ],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-sizing-4/"
+   ]
+  },
+  "contain-intrinsic-height": {
+   "keywords": [
+    "auto",
+    "none"
+   ],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-sizing-4/"
+   ]
+  },
+  "contain-intrinsic-inline-size": {
+   "keywords": [
+    "auto",
+    "none"
+   ],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-sizing-4/"
+   ]
+  },
+  "contain-intrinsic-size": {
+   "keywords": [
+    "auto",
+    "none"
+   ],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-sizing-4/"
+   ]
+  },
+  "contain-intrinsic-width": {
+   "keywords": [
+    "auto",
+    "none"
+   ],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-sizing-4/"
+   ]
+  },
+  "content-visibility": {
+   "keywords": [
+    "auto",
+    "hidden",
+    "visible"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-contain-2/"
+   ]
+  },
+  "counter-increment": {
+   "keywords": [
+    "none"
+   ],
+   "samples": [
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-lists-3/"
+   ]
+  },
+  "counter-reset": {
+   "keywords": [
+    "none"
+   ],
+   "samples": [
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-lists-3/"
+   ]
+  },
+  "counter-set": {
+   "keywords": [
+    "none"
+   ],
+   "samples": [
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-lists-3/"
+   ]
+  },
+  "cursor": {
+   "keywords": [
+    "alias",
+    "all-scroll",
+    "auto",
+    "cell",
+    "col-resize",
+    "context-menu",
+    "copy",
+    "crosshair",
+    "default",
+    "e-resize",
+    "ew-resize",
+    "grab",
+    "grabbing",
+    "help",
+    "move",
+    "n-resize",
+    "ne-resize",
+    "nesw-resize",
+    "no-drop",
+    "none",
+    "not-allowed",
+    "ns-resize",
+    "nw-resize",
+    "nwse-resize",
+    "pointer",
+    "progress",
+    "row-resize",
+    "s-resize",
+    "se-resize",
+    "sw-resize",
+    "text",
+    "vertical-text",
+    "w-resize",
+    "wait",
+    "zoom-in",
+    "zoom-out"
+   ],
+   "samples": [
+    "\"qq\"",
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-ui-4/"
+   ]
+  },
+  "direction": {
+   "keywords": [
+    "ltr",
+    "rtl"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-writing-modes-4/"
+   ]
+  },
+  "display": {
+   "keywords": [
+    "block",
+    "contents",
+    "flex",
+    "flow",
+    "flow-root",
+    "grid",
+    "inline",
+    "inline-block",
+    "inline-flex",
+    "inline-grid",
+    "inline-table",
+    "list-item",
+    "none",
+    "ruby",
+    "ruby-base",
+    "ruby-base-container",
+    "ruby-text",
+    "ruby-text-container",
+    "run-in",
+    "table",
+    "table-caption",
+    "table-cell",
+    "table-column",
+    "table-column-group",
+    "table-footer-group",
+    "table-header-group",
+    "table-row",
+    "table-row-group"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-display-3/",
+    "https://www.w3.org/TR/css-flexbox-1/",
+    "https://www.w3.org/TR/css-grid-2/",
+    "https://www.w3.org/TR/css-ruby-1/"
+   ]
+  },
+  "dominant-baseline": {
+   "keywords": [
+    "alphabetic",
+    "auto",
+    "central",
+    "hanging",
+    "ideographic",
+    "mathematical",
+    "middle",
+    "text-bottom",
+    "text-top"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-inline-3/"
+   ]
+  },
+  "empty-cells": {
+   "keywords": [
+    "hide",
+    "inherit",
+    "show"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/CSS22/tables.html",
+    "https://www.w3.org/TR/css-tables-3/"
+   ]
+  },
+  "filter": {
+   "keywords": [
+    "none"
+   ],
+   "samples": [
+    "\"qq\""
+   ],
+   "specs": [
+    "https://www.w3.org/TR/filter-effects-1/"
+   ]
+  },
+  "flex": {
+   "keywords": [
+    "auto",
+    "contain",
+    "content",
+    "fit-content",
+    "max-content",
+    "min-content",
+    "none",
+    "stretch"
+   ],
+   "samples": [
+    "3",
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-flexbox-1/"
+   ]
+  },
+  "flex-basis": {
+   "keywords": [
+    "auto",
+    "contain",
+    "content",
+    "fit-content",
+    "max-content",
+    "min-content",
+    "stretch"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-flexbox-1/"
+   ]
+  },
+  "flex-direction": {
+   "keywords": [
+    "column",
+    "column-reverse",
+    "row",
+    "row-reverse"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-flexbox-1/"
+   ]
+  },
+  "flex-flow": {
+   "keywords": [
+    "column",
+    "column-reverse",
+    "nowrap",
+    "row",
+    "row-reverse",
+    "wrap",
+    "wrap-reverse"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-flexbox-1/"
+   ]
+  },
+  "flex-grow": {
+   "keywords": [],
+   "samples": [
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-flexbox-1/"
+   ]
+  },
+  "flex-shrink": {
+   "keywords": [],
+   "samples": [
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-flexbox-1/"
+   ]
+  },
+  "flex-wrap": {
+   "keywords": [
+    "nowrap",
+    "wrap",
+    "wrap-reverse"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-flexbox-1/"
+   ]
+  },
+  "float": {
+   "keywords": [
+    "inline-end",
+    "inline-start"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "flood-color": {
+   "keywords": [
+    "transparent"
+   ],
+   "samples": [
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/filter-effects-1/"
+   ]
+  },
+  "flood-opacity": {
+   "keywords": [],
+   "samples": [
+    "0.5",
+    "3",
+    "37%"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/filter-effects-1/"
+   ]
+  },
+  "font": {
+   "keywords": [
+    "bold",
+    "bolder",
+    "caption",
+    "condensed",
+    "cursive",
+    "expanded",
+    "extra-condensed",
+    "extra-expanded",
+    "fangsong",
+    "fantasy",
+    "icon",
+    "italic",
+    "kai",
+    "khmer-mul",
+    "left",
+    "lighter",
+    "math",
+    "menu",
+    "message-box",
+    "monospace",
+    "nastaliq",
+    "normal",
+    "oblique",
+    "right",
+    "sans-serif",
+    "semi-condensed",
+    "semi-expanded",
+    "serif",
+    "small-caps",
+    "small-caption",
+    "status-bar",
+    "system-ui",
+    "ui-monospace",
+    "ui-rounded",
+    "ui-sans-serif",
+    "ui-serif",
+    "ultra-condensed",
+    "ultra-expanded"
+   ],
+   "samples": [
+    "\"qq\"",
+    "3",
+    "37%",
+    "7deg",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-family": {
+   "keywords": [
+    "cursive",
+    "fangsong",
+    "fantasy",
+    "kai",
+    "khmer-mul",
+    "math",
+    "monospace",
+    "nastaliq",
+    "sans-serif",
+    "serif",
+    "system-ui",
+    "ui-monospace",
+    "ui-rounded",
+    "ui-sans-serif",
+    "ui-serif"
+   ],
+   "samples": [
+    "\"qq\""
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-feature-settings": {
+   "keywords": [
+    "normal",
+    "off",
+    "on"
+   ],
+   "samples": [
+    "\"qq\"",
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-kerning": {
+   "keywords": [
+    "auto",
+    "none",
+    "normal"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-language-override": {
+   "keywords": [
+    "normal"
+   ],
+   "samples": [
+    "\"qq\""
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-optical-sizing": {
+   "keywords": [
+    "auto",
+    "none"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-palette": {
+   "keywords": [
+    "a98-rgb",
+    "dark",
+    "decreasing",
+    "display-p3",
+    "display-p3-linear",
+    "hsl",
+    "hue",
+    "hwb",
+    "in",
+    "increasing",
+    "lab",
+    "lch",
+    "light",
+    "longer",
+    "normal",
+    "oklab",
+    "oklch",
+    "prophoto-rgb",
+    "rec2020",
+    "shorter",
+    "srgb",
+    "srgb-linear",
+    "xyz",
+    "xyz-d50",
+    "xyz-d65"
+   ],
+   "samples": [
+    "37%"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-size": {
+   "keywords": [
+    "math"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-size-adjust": {
+   "keywords": [
+    "none"
+   ],
+   "samples": [
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-style": {
+   "keywords": [
+    "italic",
+    "left",
+    "normal",
+    "oblique",
+    "right"
+   ],
+   "samples": [
+    "7deg"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-synthesis": {
+   "keywords": [
+    "none",
+    "oblique-only",
+    "position",
+    "small-caps",
+    "style",
+    "weight"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-synthesis-position": {
+   "keywords": [
+    "auto",
+    "none"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-synthesis-small-caps": {
+   "keywords": [
+    "auto",
+    "none"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-synthesis-style": {
+   "keywords": [
+    "auto",
+    "none",
+    "oblique-only"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-synthesis-weight": {
+   "keywords": [
+    "auto",
+    "none"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-variant": {
+   "keywords": [
+    "all-petite-caps",
+    "all-small-caps",
+    "common-ligatures",
+    "contextual",
+    "diagonal-fractions",
+    "discretionary-ligatures",
+    "emoji",
+    "full-width",
+    "historical-forms",
+    "historical-ligatures",
+    "jis04",
+    "jis78",
+    "jis83",
+    "jis90",
+    "lining-nums",
+    "no-common-ligatures",
+    "no-contextual",
+    "no-discretionary-ligatures",
+    "no-historical-ligatures",
+    "none",
+    "normal",
+    "oldstyle-nums",
+    "ordinal",
+    "petite-caps",
+    "proportional-nums",
+    "proportional-width",
+    "ruby",
+    "simplified",
+    "slashed-zero",
+    "small-caps",
+    "stacked-fractions",
+    "sub",
+    "super",
+    "tabular-nums",
+    "text",
+    "titling-caps",
+    "traditional",
+    "unicase",
+    "unicode"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-variant-alternates": {
+   "keywords": [
+    "historical-forms",
+    "normal"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-variant-caps": {
+   "keywords": [
+    "all-petite-caps",
+    "all-small-caps",
+    "normal",
+    "petite-caps",
+    "small-caps",
+    "titling-caps",
+    "unicase"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-variant-east-asian": {
+   "keywords": [
+    "full-width",
+    "jis04",
+    "jis78",
+    "jis83",
+    "jis90",
+    "normal",
+    "proportional-width",
+    "ruby",
+    "simplified",
+    "traditional"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-variant-emoji": {
+   "keywords": [
+    "emoji",
+    "normal",
+    "text",
+    "unicode"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-variant-ligatures": {
+   "keywords": [
+    "common-ligatures",
+    "contextual",
+    "discretionary-ligatures",
+    "historical-ligatures",
+    "no-common-ligatures",
+    "no-contextual",
+    "no-discretionary-ligatures",
+    "no-historical-ligatures",
+    "none",
+    "normal"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-variant-numeric": {
+   "keywords": [
+    "diagonal-fractions",
+    "lining-nums",
+    "normal",
+    "oldstyle-nums",
+    "ordinal",
+    "proportional-nums",
+    "slashed-zero",
+    "stacked-fractions",
+    "tabular-nums"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-variant-position": {
+   "keywords": [
+    "normal",
+    "sub",
+    "super"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-variation-settings": {
+   "keywords": [
+    "normal"
+   ],
+   "samples": [
+    "\"qq\"",
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-weight": {
+   "keywords": [
+    "bold",
+    "bolder",
+    "lighter",
+    "normal"
+   ],
+   "samples": [
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "font-width": {
+   "keywords": [
+    "condensed",
+    "expanded",
+    "extra-condensed",
+    "extra-expanded",
+    "normal",
+    "semi-condensed",
+    "semi-expanded",
+    "ultra-condensed",
+    "ultra-expanded"
+   ],
+   "samples": [
+    "37%"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-fonts-4/"
+   ]
+  },
+  "frame-sizing": {
+   "keywords": [
+    "auto",
+    "content-block-size",
+    "content-height",
+    "content-inline-size",
+    "content-width"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-sizing-4/"
+   ]
+  },
+  "glyph-orientation-vertical": {
+   "keywords": [
+    "auto",
+    "deg"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-writing-modes-4/"
+   ]
+  },
+  "grid": {
+   "keywords": [
+    "auto",
+    "auto-fill",
+    "auto-fit",
+    "auto-flow",
+    "dense",
+    "max-content",
+    "min-content",
+    "none",
+    "subgrid"
+   ],
+   "samples": [
+    "\"qq\"",
+    "3",
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-grid-2/"
+   ]
+  },
+  "grid-area": {
+   "keywords": [
+    "auto",
+    "span"
+   ],
+   "samples": [
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-grid-2/"
+   ]
+  },
+  "grid-auto-columns": {
+   "keywords": [
+    "auto",
+    "max-content",
+    "min-content"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-grid-2/"
+   ]
+  },
+  "grid-auto-flow": {
+   "keywords": [
+    "column",
+    "dense",
+    "row"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-grid-2/"
+   ]
+  },
+  "grid-auto-rows": {
+   "keywords": [
+    "auto",
+    "max-content",
+    "min-content"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-grid-2/"
+   ]
+  },
+  "grid-column": {
+   "keywords": [
+    "auto",
+    "span"
+   ],
+   "samples": [
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-grid-2/"
+   ]
+  },
+  "grid-column-end": {
+   "keywords": [
+    "auto",
+    "span"
+   ],
+   "samples": [
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-grid-2/"
+   ]
+  },
+  "grid-column-start": {
+   "keywords": [
+    "auto",
+    "span"
+   ],
+   "samples": [
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-grid-2/"
+   ]
+  },
+  "grid-row": {
+   "keywords": [
+    "auto",
+    "span"
+   ],
+   "samples": [
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-grid-2/"
+   ]
+  },
+  "grid-row-end": {
+   "keywords": [
+    "auto",
+    "span"
+   ],
+   "samples": [
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-grid-2/"
+   ]
+  },
+  "grid-row-start": {
+   "keywords": [
+    "auto",
+    "span"
+   ],
+   "samples": [
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-grid-2/"
+   ]
+  },
+  "grid-template": {
+   "keywords": [
+    "auto",
+    "auto-fill",
+    "auto-fit",
+    "max-content",
+    "min-content",
+    "none",
+    "subgrid"
+   ],
+   "samples": [
+    "\"qq\"",
+    "3",
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-grid-2/"
+   ]
+  },
+  "grid-template-areas": {
+   "keywords": [
+    "none"
+   ],
+   "samples": [
+    "\"qq\""
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-grid-2/"
+   ]
+  },
+  "grid-template-columns": {
+   "keywords": [
+    "auto",
+    "auto-fill",
+    "auto-fit",
+    "max-content",
+    "min-content",
+    "none",
+    "subgrid"
+   ],
+   "samples": [
+    "3",
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-grid-2/"
+   ]
+  },
+  "grid-template-rows": {
+   "keywords": [
+    "auto",
+    "auto-fill",
+    "auto-fit",
+    "max-content",
+    "min-content",
+    "none",
+    "subgrid"
+   ],
+   "samples": [
+    "3",
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-grid-2/"
+   ]
+  },
+  "hanging-punctuation": {
+   "keywords": [
+    "allow-end",
+    "first",
+    "force-end",
+    "last",
+    "none"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-3/",
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "height": {
+   "keywords": [
+    "auto",
+    "contain",
+    "fit-content",
+    "max-content",
+    "min-content",
+    "stretch"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-sizing-3/",
+    "https://www.w3.org/TR/css-sizing-4/"
+   ]
+  },
+  "hyphenate-character": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "\"qq\""
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "hyphenate-limit-chars": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "hyphenate-limit-last": {
+   "keywords": [
+    "always",
+    "column",
+    "none",
+    "page",
+    "spread"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "hyphenate-limit-lines": {
+   "keywords": [
+    "no-limit"
+   ],
+   "samples": [
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "hyphenate-limit-zone": {
+   "keywords": [],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "hyphens": {
+   "keywords": [
+    "auto",
+    "manual",
+    "none"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-3/",
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "image-orientation": {
+   "keywords": [
+    "flip",
+    "from-image",
+    "none"
+   ],
+   "samples": [
+    "7deg"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-images-3/"
+   ]
+  },
+  "image-rendering": {
+   "keywords": [
+    "auto",
+    "crisp-edges",
+    "high-quality",
+    "pixelated",
+    "smooth"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-images-3/"
+   ]
+  },
+  "initial-letter": {
+   "keywords": [
+    "drop",
+    "normal",
+    "raise"
+   ],
+   "samples": [
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-inline-3/"
+   ]
+  },
+  "initial-letter-align": {
+   "keywords": [
+    "alphabetic",
+    "border-box",
+    "hanging",
+    "ideographic",
+    "leading"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-inline-3/"
+   ]
+  },
+  "initial-letter-wrap": {
+   "keywords": [
+    "all",
+    "first",
+    "grid",
+    "none"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-inline-3/"
+   ]
+  },
+  "inline-size": {
+   "keywords": [
+    "auto",
+    "contain",
+    "fit-content",
+    "max-content",
+    "min-content",
+    "stretch"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/SVG2/text.html",
+    "https://www.w3.org/TR/css-logical-1/",
+    "https://www.w3.org/TR/css-sizing-3/"
+   ]
+  },
+  "inline-sizing": {
+   "keywords": [
+    "normal",
+    "stretch"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-inline-3/"
+   ]
+  },
+  "inset": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/",
+    "https://www.w3.org/TR/css-position-3/"
+   ]
+  },
+  "inset-block": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/",
+    "https://www.w3.org/TR/css-position-3/"
+   ]
+  },
+  "inset-block-end": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/",
+    "https://www.w3.org/TR/css-position-3/"
+   ]
+  },
+  "inset-block-start": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/",
+    "https://www.w3.org/TR/css-position-3/"
+   ]
+  },
+  "inset-inline": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/",
+    "https://www.w3.org/TR/css-position-3/"
+   ]
+  },
+  "inset-inline-end": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/",
+    "https://www.w3.org/TR/css-position-3/"
+   ]
+  },
+  "inset-inline-start": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/",
+    "https://www.w3.org/TR/css-position-3/"
+   ]
+  },
+  "interactivity": {
+   "keywords": [
+    "auto",
+    "inert"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-ui-4/"
+   ]
+  },
+  "interest-delay": {
+   "keywords": [
+    "normal"
+   ],
+   "samples": [
+    "3s"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-ui-4/"
+   ]
+  },
+  "interest-delay-end": {
+   "keywords": [
+    "normal"
+   ],
+   "samples": [
+    "3s"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-ui-4/"
+   ]
+  },
+  "interest-delay-start": {
+   "keywords": [
+    "normal"
+   ],
+   "samples": [
+    "3s"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-ui-4/"
+   ]
+  },
+  "isolation": {
+   "keywords": [
+    "auto",
+    "isolate"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/compositing-1/"
+   ]
+  },
+  "justify-content": {
+   "keywords": [
+    "center",
+    "end",
+    "flex-end",
+    "flex-start",
+    "left",
+    "normal",
+    "right",
+    "safe",
+    "space-around",
+    "space-between",
+    "space-evenly",
+    "start",
+    "stretch",
+    "unsafe"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-align-3/",
+    "https://www.w3.org/TR/css-flexbox-1/"
+   ]
+  },
+  "justify-items": {
+   "keywords": [
+    "baseline",
+    "center",
+    "end",
+    "first",
+    "flex-end",
+    "flex-start",
+    "last",
+    "left",
+    "legacy",
+    "normal",
+    "right",
+    "safe",
+    "self-end",
+    "self-start",
+    "start",
+    "stretch",
+    "unsafe"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-align-3/"
+   ]
+  },
+  "justify-self": {
+   "keywords": [
+    "auto",
+    "baseline",
+    "center",
+    "end",
+    "first",
+    "flex-end",
+    "flex-start",
+    "last",
+    "left",
+    "normal",
+    "right",
+    "safe",
+    "self-end",
+    "self-start",
+    "start",
+    "stretch",
+    "unsafe"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-align-3/"
+   ]
+  },
+  "left": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-position-3/"
+   ]
+  },
+  "letter-spacing": {
+   "keywords": [
+    "normal"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-text-3/",
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "lighting-color": {
+   "keywords": [
+    "transparent"
+   ],
+   "samples": [
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/filter-effects-1/"
+   ]
+  },
+  "line-break": {
+   "keywords": [
+    "anywhere",
+    "auto",
+    "loose",
+    "normal",
+    "strict"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-3/",
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "line-fit-edge": {
+   "keywords": [
+    "alphabetic",
+    "cap",
+    "ex",
+    "ideographic",
+    "ideographic-ink",
+    "leading",
+    "text"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-inline-3/"
+   ]
+  },
+  "line-height": {
+   "keywords": [
+    "normal"
+   ],
+   "samples": [
+    "3",
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-inline-3/"
+   ]
+  },
+  "line-padding": {
+   "keywords": [],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "list-style": {
+   "keywords": [
+    "at",
+    "bottom",
+    "center",
+    "circle",
+    "closest-corner",
+    "closest-side",
+    "ellipse",
+    "farthest-corner",
+    "farthest-side",
+    "inside",
+    "left",
+    "none",
+    "outside",
+    "right",
+    "to",
+    "top",
+    "transparent"
+   ],
+   "samples": [
+    "\"qq\"",
+    "37%",
+    "7deg",
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-lists-3/"
+   ]
+  },
+  "list-style-image": {
+   "keywords": [
+    "at",
+    "bottom",
+    "center",
+    "circle",
+    "closest-corner",
+    "closest-side",
+    "ellipse",
+    "farthest-corner",
+    "farthest-side",
+    "left",
+    "none",
+    "right",
+    "to",
+    "top",
+    "transparent"
+   ],
+   "samples": [
+    "\"qq\"",
+    "37%",
+    "7deg",
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-lists-3/"
+   ]
+  },
+  "list-style-position": {
+   "keywords": [
+    "inside",
+    "outside"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-lists-3/"
+   ]
+  },
+  "list-style-type": {
+   "keywords": [
+    "none"
+   ],
+   "samples": [
+    "\"qq\""
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-lists-3/"
+   ]
+  },
+  "margin": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-box-3/"
+   ]
+  },
+  "margin-block": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "margin-block-end": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "margin-block-start": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "margin-bottom": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-box-3/"
+   ]
+  },
+  "margin-inline": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "margin-inline-end": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "margin-inline-start": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "margin-left": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-box-3/"
+   ]
+  },
+  "margin-right": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-box-3/"
+   ]
+  },
+  "margin-top": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-box-3/"
+   ]
+  },
+  "marker-side": {
+   "keywords": [
+    "match-parent",
+    "match-self"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-lists-3/"
+   ]
+  },
+  "mask": {
+   "keywords": [
+    "add",
+    "alpha",
+    "at",
+    "auto",
+    "bottom",
+    "center",
+    "circle",
+    "closest-corner",
+    "closest-side",
+    "contain",
+    "cover",
+    "ellipse",
+    "exclude",
+    "farthest-corner",
+    "farthest-side",
+    "fill-box",
+    "intersect",
+    "left",
+    "luminance",
+    "match-source",
+    "no-clip",
+    "no-repeat",
+    "none",
+    "repeat",
+    "repeat-x",
+    "repeat-y",
+    "right",
+    "round",
+    "space",
+    "stroke-box",
+    "subtract",
+    "to",
+    "top",
+    "transparent",
+    "view-box"
+   ],
+   "samples": [
+    "\"qq\"",
+    "37%",
+    "7deg",
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-masking-1/"
+   ]
+  },
+  "mask-border": {
+   "keywords": [
+    "alpha",
+    "at",
+    "auto",
+    "bottom",
+    "center",
+    "circle",
+    "closest-corner",
+    "closest-side",
+    "ellipse",
+    "farthest-corner",
+    "farthest-side",
+    "fill",
+    "left",
+    "luminance",
+    "none",
+    "repeat",
+    "right",
+    "round",
+    "space",
+    "stretch",
+    "to",
+    "top",
+    "transparent"
+   ],
+   "samples": [
+    "\"qq\"",
+    "3",
+    "37%",
+    "7deg",
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-masking-1/"
+   ]
+  },
+  "mask-border-mode": {
+   "keywords": [
+    "alpha",
+    "luminance"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-masking-1/"
+   ]
+  },
+  "mask-border-outset": {
+   "keywords": [],
+   "samples": [
+    "3",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-masking-1/"
+   ]
+  },
+  "mask-border-repeat": {
+   "keywords": [
+    "repeat",
+    "round",
+    "space",
+    "stretch"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-masking-1/"
+   ]
+  },
+  "mask-border-slice": {
+   "keywords": [
+    "fill"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-masking-1/"
+   ]
+  },
+  "mask-border-source": {
+   "keywords": [
+    "at",
+    "bottom",
+    "center",
+    "circle",
+    "closest-corner",
+    "closest-side",
+    "ellipse",
+    "farthest-corner",
+    "farthest-side",
+    "left",
+    "none",
+    "right",
+    "to",
+    "top",
+    "transparent"
+   ],
+   "samples": [
+    "\"qq\"",
+    "37%",
+    "7deg",
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-masking-1/"
+   ]
+  },
+  "mask-border-width": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "3",
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-masking-1/"
+   ]
+  },
+  "mask-clip": {
+   "keywords": [
+    "fill-box",
+    "no-clip",
+    "stroke-box",
+    "view-box"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-masking-1/"
+   ]
+  },
+  "mask-composite": {
+   "keywords": [
+    "add",
+    "exclude",
+    "intersect",
+    "subtract"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-masking-1/"
+   ]
+  },
+  "mask-image": {
+   "keywords": [
+    "at",
+    "bottom",
+    "center",
+    "circle",
+    "closest-corner",
+    "closest-side",
+    "ellipse",
+    "farthest-corner",
+    "farthest-side",
+    "left",
+    "none",
+    "right",
+    "to",
+    "top",
+    "transparent"
+   ],
+   "samples": [
+    "\"qq\"",
+    "37%",
+    "7deg",
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-masking-1/"
+   ]
+  },
+  "mask-mode": {
+   "keywords": [
+    "alpha",
+    "luminance",
+    "match-source"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-masking-1/"
+   ]
+  },
+  "mask-origin": {
+   "keywords": [
+    "fill-box",
+    "stroke-box",
+    "view-box"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-masking-1/"
+   ]
+  },
+  "mask-position": {
+   "keywords": [
+    "bottom",
+    "center",
+    "left",
+    "right",
+    "top"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-masking-1/"
+   ]
+  },
+  "mask-repeat": {
+   "keywords": [
+    "no-repeat",
+    "repeat",
+    "repeat-x",
+    "repeat-y",
+    "round",
+    "space"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-masking-1/"
+   ]
+  },
+  "mask-size": {
+   "keywords": [
+    "auto",
+    "contain",
+    "cover"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-masking-1/"
+   ]
+  },
+  "mask-type": {
+   "keywords": [
+    "alpha",
+    "luminance"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-masking-1/"
+   ]
+  },
+  "max-block-size": {
+   "keywords": [
+    "contain",
+    "fit-content",
+    "max-content",
+    "min-content",
+    "none",
+    "stretch"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/",
+    "https://www.w3.org/TR/css-sizing-3/"
+   ]
+  },
+  "max-height": {
+   "keywords": [
+    "contain",
+    "fit-content",
+    "max-content",
+    "min-content",
+    "none",
+    "stretch"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-sizing-3/",
+    "https://www.w3.org/TR/css-sizing-4/"
+   ]
+  },
+  "max-inline-size": {
+   "keywords": [
+    "contain",
+    "fit-content",
+    "max-content",
+    "min-content",
+    "none",
+    "stretch"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/",
+    "https://www.w3.org/TR/css-sizing-3/"
+   ]
+  },
+  "max-size": {
+   "keywords": [
+    "contain",
+    "fit-content",
+    "max-content",
+    "min-content",
+    "none",
+    "stretch"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-sizing-4/"
+   ]
+  },
+  "max-width": {
+   "keywords": [
+    "contain",
+    "fit-content",
+    "max-content",
+    "min-content",
+    "none",
+    "stretch"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-sizing-3/",
+    "https://www.w3.org/TR/css-sizing-4/"
+   ]
+  },
+  "min-block-size": {
+   "keywords": [
+    "auto",
+    "contain",
+    "fit-content",
+    "max-content",
+    "min-content",
+    "stretch"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/",
+    "https://www.w3.org/TR/css-sizing-3/"
+   ]
+  },
+  "min-height": {
+   "keywords": [
+    "auto",
+    "contain",
+    "fit-content",
+    "max-content",
+    "min-content",
+    "stretch"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-sizing-3/",
+    "https://www.w3.org/TR/css-sizing-4/"
+   ]
+  },
+  "min-inline-size": {
+   "keywords": [
+    "auto",
+    "contain",
+    "fit-content",
+    "max-content",
+    "min-content",
+    "stretch"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/",
+    "https://www.w3.org/TR/css-sizing-3/"
+   ]
+  },
+  "min-intrinsic-sizing": {
+   "keywords": [
+    "legacy",
+    "zero-if-extrinsic",
+    "zero-if-scroll"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-sizing-4/"
+   ]
+  },
+  "min-size": {
+   "keywords": [
+    "auto",
+    "contain",
+    "fit-content",
+    "max-content",
+    "min-content",
+    "stretch"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-sizing-4/"
+   ]
+  },
+  "min-width": {
+   "keywords": [
+    "auto",
+    "contain",
+    "fit-content",
+    "max-content",
+    "min-content",
+    "stretch"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-sizing-3/",
+    "https://www.w3.org/TR/css-sizing-4/"
+   ]
+  },
+  "mix-blend-mode": {
+   "keywords": [
+    "color",
+    "color-burn",
+    "color-dodge",
+    "darken",
+    "difference",
+    "exclusion",
+    "hard-light",
+    "hue",
+    "lighten",
+    "luminosity",
+    "multiply",
+    "normal",
+    "overlay",
+    "saturation",
+    "screen",
+    "soft-light"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/compositing-1/"
+   ]
+  },
+  "nav-down": {
+   "keywords": [
+    "auto",
+    "current",
+    "root"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-ui-4/"
+   ]
+  },
+  "nav-left": {
+   "keywords": [
+    "auto",
+    "current",
+    "root"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-ui-4/"
+   ]
+  },
+  "nav-right": {
+   "keywords": [
+    "auto",
+    "current",
+    "root"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-ui-4/"
+   ]
+  },
+  "nav-up": {
+   "keywords": [
+    "auto",
+    "current",
+    "root"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-ui-4/"
+   ]
+  },
+  "object-fit": {
+   "keywords": [
+    "contain",
+    "cover",
+    "fill",
+    "none",
+    "scale-down"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-images-3/"
+   ]
+  },
+  "object-position": {
+   "keywords": [
+    "bottom",
+    "center",
+    "left",
+    "right",
+    "top"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-images-3/"
+   ]
+  },
+  "opacity": {
+   "keywords": [],
+   "samples": [
+    "3",
+    "37%"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-color-4/"
+   ]
+  },
+  "order": {
+   "keywords": [],
+   "samples": [
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-display-3/"
+   ]
+  },
+  "outline": {
+   "keywords": [
+    "auto",
+    "medium",
+    "thick",
+    "thin",
+    "transparent"
+   ],
+   "samples": [
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-ui-4/"
+   ]
+  },
+  "outline-color": {
+   "keywords": [
+    "auto",
+    "transparent"
+   ],
+   "samples": [
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-ui-4/"
+   ]
+  },
+  "outline-offset": {
+   "keywords": [],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-ui-4/"
+   ]
+  },
+  "outline-style": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-ui-4/"
+   ]
+  },
+  "outline-width": {
+   "keywords": [
+    "medium",
+    "thick",
+    "thin"
+   ],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-ui-4/"
+   ]
+  },
+  "overflow": {
+   "keywords": [
+    "auto",
+    "clip",
+    "hidden",
+    "scroll",
+    "visible"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-overflow-3/"
+   ]
+  },
+  "overflow-block": {
+   "keywords": [
+    "auto",
+    "clip",
+    "hidden",
+    "scroll",
+    "visible"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-overflow-3/"
+   ]
+  },
+  "overflow-clip-margin": {
+   "keywords": [
+    "border-box",
+    "content-box",
+    "padding-box"
+   ],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-overflow-3/"
+   ]
+  },
+  "overflow-inline": {
+   "keywords": [
+    "auto",
+    "clip",
+    "hidden",
+    "scroll",
+    "visible"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-overflow-3/"
+   ]
+  },
+  "overflow-wrap": {
+   "keywords": [
+    "anywhere",
+    "break-word",
+    "normal"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-3/",
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "overflow-x": {
+   "keywords": [
+    "auto",
+    "clip",
+    "hidden",
+    "scroll",
+    "visible"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-overflow-3/"
+   ]
+  },
+  "overflow-y": {
+   "keywords": [
+    "auto",
+    "clip",
+    "hidden",
+    "scroll",
+    "visible"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-overflow-3/"
+   ]
+  },
+  "overlay": {
+   "keywords": [
+    "auto",
+    "none"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-position-4/"
+   ]
+  },
+  "padding": {
+   "keywords": [],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-box-3/"
+   ]
+  },
+  "padding-block": {
+   "keywords": [],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "padding-block-end": {
+   "keywords": [],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "padding-block-start": {
+   "keywords": [],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "padding-bottom": {
+   "keywords": [],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-box-3/"
+   ]
+  },
+  "padding-inline": {
+   "keywords": [],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "padding-inline-end": {
+   "keywords": [],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "padding-inline-start": {
+   "keywords": [],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/"
+   ]
+  },
+  "padding-left": {
+   "keywords": [],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-box-3/"
+   ]
+  },
+  "padding-right": {
+   "keywords": [],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-box-3/"
+   ]
+  },
+  "padding-top": {
+   "keywords": [],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-box-3/"
+   ]
+  },
+  "perspective": {
+   "keywords": [
+    "none"
+   ],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-transforms-2/"
+   ]
+  },
+  "perspective-origin": {
+   "keywords": [
+    "bottom",
+    "center",
+    "left",
+    "right",
+    "top"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-transforms-2/"
+   ]
+  },
+  "place-content": {
+   "keywords": [
+    "baseline",
+    "center",
+    "end",
+    "first",
+    "flex-end",
+    "flex-start",
+    "last",
+    "left",
+    "normal",
+    "right",
+    "safe",
+    "space-around",
+    "space-between",
+    "space-evenly",
+    "start",
+    "stretch",
+    "unsafe"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-align-3/"
+   ]
+  },
+  "place-items": {
+   "keywords": [
+    "baseline",
+    "center",
+    "end",
+    "first",
+    "flex-end",
+    "flex-start",
+    "last",
+    "left",
+    "legacy",
+    "normal",
+    "right",
+    "safe",
+    "self-end",
+    "self-start",
+    "start",
+    "stretch",
+    "unsafe"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-align-3/"
+   ]
+  },
+  "place-self": {
+   "keywords": [
+    "auto",
+    "baseline",
+    "center",
+    "end",
+    "first",
+    "flex-end",
+    "flex-start",
+    "last",
+    "left",
+    "normal",
+    "right",
+    "safe",
+    "self-end",
+    "self-start",
+    "start",
+    "stretch",
+    "unsafe"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-align-3/"
+   ]
+  },
+  "pointer-events": {
+   "keywords": [
+    "auto",
+    "none"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-ui-4/"
+   ]
+  },
+  "position": {
+   "keywords": [
+    "absolute",
+    "fixed",
+    "relative",
+    "static",
+    "sticky"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-position-3/"
+   ]
+  },
+  "resize": {
+   "keywords": [
+    "block",
+    "both",
+    "horizontal",
+    "inline",
+    "none",
+    "vertical"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-ui-4/"
+   ]
+  },
+  "right": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-position-3/"
+   ]
+  },
+  "rotate": {
+   "keywords": [
+    "none",
+    "x",
+    "y",
+    "z"
+   ],
+   "samples": [
+    "3",
+    "7deg"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-transforms-2/"
+   ]
+  },
+  "ruby-align": {
+   "keywords": [
+    "center",
+    "space-around",
+    "space-between",
+    "start"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-ruby-1/"
+   ]
+  },
+  "ruby-merge": {
+   "keywords": [
+    "auto",
+    "merge",
+    "separate"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-ruby-1/"
+   ]
+  },
+  "ruby-overhang": {
+   "keywords": [
+    "auto",
+    "none"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-ruby-1/"
+   ]
+  },
+  "ruby-position": {
+   "keywords": [
+    "alternate",
+    "inter-character",
+    "over",
+    "under"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-ruby-1/"
+   ]
+  },
+  "scale": {
+   "keywords": [
+    "none"
+   ],
+   "samples": [
+    "3",
+    "37%"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-transforms-2/"
+   ]
+  },
+  "scroll-behavior": {
+   "keywords": [
+    "auto",
+    "smooth"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-overflow-3/"
+   ]
+  },
+  "scroll-margin": {
+   "keywords": [],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scroll-margin-block": {
+   "keywords": [],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scroll-margin-block-end": {
+   "keywords": [],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scroll-margin-block-start": {
+   "keywords": [],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scroll-margin-bottom": {
+   "keywords": [],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scroll-margin-inline": {
+   "keywords": [],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scroll-margin-inline-end": {
+   "keywords": [],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scroll-margin-inline-start": {
+   "keywords": [],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scroll-margin-left": {
+   "keywords": [],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scroll-margin-right": {
+   "keywords": [],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scroll-margin-top": {
+   "keywords": [],
+   "samples": [
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scroll-padding": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scroll-padding-block": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scroll-padding-block-end": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scroll-padding-block-start": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scroll-padding-bottom": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scroll-padding-inline": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scroll-padding-inline-end": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scroll-padding-inline-start": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scroll-padding-left": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scroll-padding-right": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scroll-padding-top": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scroll-snap-align": {
+   "keywords": [
+    "center",
+    "end",
+    "none",
+    "start"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scroll-snap-stop": {
+   "keywords": [
+    "always",
+    "normal"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scroll-snap-type": {
+   "keywords": [
+    "block",
+    "both",
+    "inline",
+    "mandatory",
+    "none",
+    "proximity",
+    "x",
+    "y"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-scroll-snap-1/"
+   ]
+  },
+  "scrollbar-color": {
+   "keywords": [
+    "auto",
+    "transparent"
+   ],
+   "samples": [
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-scrollbars-1/"
+   ]
+  },
+  "scrollbar-gutter": {
+   "keywords": [
+    "auto",
+    "both-edges",
+    "stable"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-overflow-3/"
+   ]
+  },
+  "scrollbar-width": {
+   "keywords": [
+    "auto",
+    "none",
+    "thin"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-scrollbars-1/"
+   ]
+  },
+  "size": {
+   "keywords": [
+    "auto",
+    "contain",
+    "fit-content",
+    "max-content",
+    "min-content",
+    "stretch"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-sizing-4/"
+   ]
+  },
+  "tab-size": {
+   "keywords": [],
+   "samples": [
+    "3",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-text-3/",
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "table-layout": {
+   "keywords": [
+    "auto",
+    "fixed",
+    "inherit"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/CSS22/tables.html",
+    "https://www.w3.org/TR/css-tables-3/"
+   ]
+  },
+  "text-align": {
+   "keywords": [
+    "center",
+    "end",
+    "justify",
+    "justify-all",
+    "left",
+    "match-parent",
+    "right",
+    "start"
+   ],
+   "samples": [
+    "\"qq\""
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-logical-1/",
+    "https://www.w3.org/TR/css-text-3/",
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "text-align-all": {
+   "keywords": [
+    "center",
+    "end",
+    "justify",
+    "left",
+    "match-parent",
+    "right",
+    "start"
+   ],
+   "samples": [
+    "\"qq\""
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-text-3/",
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "text-align-last": {
+   "keywords": [
+    "auto",
+    "center",
+    "end",
+    "justify",
+    "left",
+    "match-parent",
+    "right",
+    "start"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-3/",
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "text-anchor": {
+   "keywords": [
+    "end",
+    "middle",
+    "start"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/SVG2/text.html"
+   ]
+  },
+  "text-autospace": {
+   "keywords": [
+    "auto",
+    "ideograph-alpha",
+    "ideograph-numeric",
+    "insert",
+    "no-autospace",
+    "normal",
+    "punctuation",
+    "replace"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "text-box": {
+   "keywords": [
+    "alphabetic",
+    "auto",
+    "cap",
+    "ex",
+    "ideographic",
+    "ideographic-ink",
+    "none",
+    "normal",
+    "text",
+    "trim-both",
+    "trim-end",
+    "trim-start"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-inline-3/"
+   ]
+  },
+  "text-box-edge": {
+   "keywords": [
+    "alphabetic",
+    "auto",
+    "cap",
+    "ex",
+    "ideographic",
+    "ideographic-ink",
+    "text"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-inline-3/"
+   ]
+  },
+  "text-box-trim": {
+   "keywords": [
+    "none",
+    "trim-both",
+    "trim-end",
+    "trim-start"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-inline-3/"
+   ]
+  },
+  "text-combine-upright": {
+   "keywords": [
+    "all",
+    "digits",
+    "none"
+   ],
+   "samples": [
+    "3"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-writing-modes-4/"
+   ]
+  },
+  "text-decoration": {
+   "keywords": [
+    "auto",
+    "blink",
+    "dashed",
+    "dotted",
+    "double",
+    "from-font",
+    "grammar-error",
+    "line-through",
+    "none",
+    "overline",
+    "solid",
+    "spelling-error",
+    "transparent",
+    "underline",
+    "wavy"
+   ],
+   "samples": [
+    "37%",
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-text-decor-3/",
+    "https://www.w3.org/TR/css-text-decor-4/"
+   ]
+  },
+  "text-decoration-color": {
+   "keywords": [
+    "transparent"
+   ],
+   "samples": [
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-text-decor-3/",
+    "https://www.w3.org/TR/css-text-decor-4/"
+   ]
+  },
+  "text-decoration-line": {
+   "keywords": [
+    "blink",
+    "grammar-error",
+    "line-through",
+    "none",
+    "overline",
+    "spelling-error",
+    "underline"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-decor-3/",
+    "https://www.w3.org/TR/css-text-decor-4/"
+   ]
+  },
+  "text-decoration-skip": {
+   "keywords": [
+    "auto",
+    "none"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-decor-4/"
+   ]
+  },
+  "text-decoration-skip-box": {
+   "keywords": [
+    "all",
+    "none"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-decor-4/"
+   ]
+  },
+  "text-decoration-skip-ink": {
+   "keywords": [
+    "all",
+    "auto",
+    "none"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-decor-4/"
+   ]
+  },
+  "text-decoration-skip-inset": {
+   "keywords": [
+    "auto",
+    "none"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-decor-4/"
+   ]
+  },
+  "text-decoration-skip-self": {
+   "keywords": [
+    "none",
+    "objects"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-decor-4/"
+   ]
+  },
+  "text-decoration-skip-spaces": {
+   "keywords": [
+    "all",
+    "end",
+    "none",
+    "start"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-decor-4/"
+   ]
+  },
+  "text-decoration-style": {
+   "keywords": [
+    "dashed",
+    "dotted",
+    "double",
+    "solid",
+    "wavy"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-decor-3/",
+    "https://www.w3.org/TR/css-text-decor-4/"
+   ]
+  },
+  "text-decoration-thickness": {
+   "keywords": [
+    "auto",
+    "from-font"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-text-decor-4/"
+   ]
+  },
+  "text-emphasis": {
+   "keywords": [
+    "circle",
+    "dot",
+    "double-circle",
+    "filled",
+    "none",
+    "open",
+    "sesame",
+    "transparent",
+    "triangle"
+   ],
+   "samples": [
+    "\"qq\"",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-text-decor-3/",
+    "https://www.w3.org/TR/css-text-decor-4/"
+   ]
+  },
+  "text-emphasis-color": {
+   "keywords": [
+    "transparent"
+   ],
+   "samples": [
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-text-decor-3/",
+    "https://www.w3.org/TR/css-text-decor-4/"
+   ]
+  },
+  "text-emphasis-position": {
+   "keywords": [
+    "left",
+    "over",
+    "right",
+    "under"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-decor-3/",
+    "https://www.w3.org/TR/css-text-decor-4/"
+   ]
+  },
+  "text-emphasis-skip": {
+   "keywords": [
+    "narrow",
+    "punctuation",
+    "spaces",
+    "symbols"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-decor-4/"
+   ]
+  },
+  "text-emphasis-style": {
+   "keywords": [
+    "circle",
+    "dot",
+    "double-circle",
+    "filled",
+    "none",
+    "open",
+    "sesame",
+    "triangle"
+   ],
+   "samples": [
+    "\"qq\""
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-text-decor-3/",
+    "https://www.w3.org/TR/css-text-decor-4/"
+   ]
+  },
+  "text-group-align": {
+   "keywords": [
+    "center",
+    "end",
+    "left",
+    "none",
+    "right",
+    "start"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "text-indent": {
+   "keywords": [
+    "each-line",
+    "hanging"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-text-3/",
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "text-justify": {
+   "keywords": [
+    "auto",
+    "inter-character",
+    "inter-word",
+    "no-compress",
+    "none",
+    "ruby"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-3/",
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "text-orientation": {
+   "keywords": [
+    "mixed",
+    "sideways",
+    "upright"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-writing-modes-4/"
+   ]
+  },
+  "text-overflow": {
+   "keywords": [
+    "clip",
+    "ellipsis"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-overflow-3/"
+   ]
+  },
+  "text-shadow": {
+   "keywords": [
+    "inset",
+    "none",
+    "transparent"
+   ],
+   "samples": [
+    "7px",
+    "rgb(1, 2, 3)"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-text-decor-3/",
+    "https://www.w3.org/TR/css-text-decor-4/"
+   ]
+  },
+  "text-spacing": {
+   "keywords": [
+    "auto",
+    "ideograph-alpha",
+    "ideograph-numeric",
+    "insert",
+    "no-autospace",
+    "none",
+    "normal",
+    "punctuation",
+    "replace",
+    "space-all",
+    "space-first",
+    "trim-all",
+    "trim-both",
+    "trim-start"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "text-spacing-trim": {
+   "keywords": [
+    "auto",
+    "normal",
+    "space-all",
+    "space-first",
+    "trim-all",
+    "trim-both",
+    "trim-start"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "text-transform": {
+   "keywords": [
+    "capitalize",
+    "full-size-kana",
+    "full-width",
+    "lowercase",
+    "math-auto",
+    "none",
+    "uppercase"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-3/",
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "text-underline-offset": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-text-decor-4/"
+   ]
+  },
+  "text-underline-position": {
+   "keywords": [
+    "auto",
+    "from-font",
+    "left",
+    "right",
+    "under"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-decor-3/",
+    "https://www.w3.org/TR/css-text-decor-4/"
+   ]
+  },
+  "text-wrap": {
+   "keywords": [
+    "auto",
+    "avoid-short-last-line",
+    "balance",
+    "nowrap",
+    "pretty",
+    "stable",
+    "wrap"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "text-wrap-mode": {
+   "keywords": [
+    "nowrap",
+    "wrap"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "text-wrap-style": {
+   "keywords": [
+    "auto",
+    "avoid-short-last-line",
+    "balance",
+    "pretty",
+    "stable"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "top": {
+   "keywords": [
+    "auto"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-position-3/"
+   ]
+  },
+  "transform": {
+   "keywords": [
+    "none"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-transforms-1/"
+   ]
+  },
+  "transform-box": {
+   "keywords": [
+    "border-box",
+    "content-box",
+    "fill-box",
+    "stroke-box",
+    "view-box"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-transforms-1/"
+   ]
+  },
+  "transform-origin": {
+   "keywords": [
+    "bottom",
+    "center",
+    "left",
+    "right",
+    "top"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-transforms-1/"
+   ]
+  },
+  "transform-style": {
+   "keywords": [
+    "flat",
+    "preserve-3d"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-transforms-2/"
+   ]
+  },
+  "transition": {
+   "keywords": [
+    "all",
+    "none"
+   ],
+   "samples": [
+    "3s"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-transitions-1/"
+   ]
+  },
+  "transition-delay": {
+   "keywords": [],
+   "samples": [
+    "3s"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-transitions-1/"
+   ]
+  },
+  "transition-duration": {
+   "keywords": [],
+   "samples": [
+    "3s"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-transitions-1/"
+   ]
+  },
+  "transition-property": {
+   "keywords": [
+    "all",
+    "none"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-transitions-1/"
+   ]
+  },
+  "transition-timing-function": {
+   "keywords": [],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-transitions-1/"
+   ]
+  },
+  "translate": {
+   "keywords": [
+    "none"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-transforms-2/"
+   ]
+  },
+  "unicode-bidi": {
+   "keywords": [
+    "bidi-override",
+    "embed",
+    "isolate",
+    "isolate-override",
+    "normal",
+    "plaintext"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-writing-modes-4/"
+   ]
+  },
+  "user-select": {
+   "keywords": [
+    "all",
+    "auto",
+    "contain",
+    "none",
+    "text"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-ui-4/"
+   ]
+  },
+  "vertical-align": {
+   "keywords": [
+    "alphabetic",
+    "baseline",
+    "bottom",
+    "center",
+    "central",
+    "first",
+    "ideographic",
+    "last",
+    "mathematical",
+    "middle",
+    "sub",
+    "super",
+    "text-bottom",
+    "text-top",
+    "top"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-inline-3/"
+   ]
+  },
+  "visibility": {
+   "keywords": [
+    "collapse",
+    "hidden",
+    "visible"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-display-3/"
+   ]
+  },
+  "white-space": {
+   "keywords": [
+    "break-spaces",
+    "collapse",
+    "discard",
+    "discard-after",
+    "discard-before",
+    "discard-inner",
+    "none",
+    "normal",
+    "nowrap",
+    "pre",
+    "pre-line",
+    "pre-wrap",
+    "preserve",
+    "preserve-breaks",
+    "preserve-spaces",
+    "wrap"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-3/",
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "white-space-collapse": {
+   "keywords": [
+    "break-spaces",
+    "collapse",
+    "discard",
+    "preserve",
+    "preserve-breaks",
+    "preserve-spaces"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "white-space-trim": {
+   "keywords": [
+    "discard-after",
+    "discard-before",
+    "discard-inner",
+    "none"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "width": {
+   "keywords": [
+    "auto",
+    "contain",
+    "fit-content",
+    "max-content",
+    "min-content",
+    "stretch"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-sizing-3/",
+    "https://www.w3.org/TR/css-sizing-4/"
+   ]
+  },
+  "word-break": {
+   "keywords": [
+    "auto-phrase",
+    "break-all",
+    "break-word",
+    "keep-all",
+    "manual",
+    "normal"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-3/",
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "word-space-transform": {
+   "keywords": [
+    "auto-phrase",
+    "ideographic-space",
+    "none",
+    "space"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "word-spacing": {
+   "keywords": [
+    "normal"
+   ],
+   "samples": [
+    "37%",
+    "7px"
+   ],
+   "specs": [
+    "https://www.w3.org/TR/css-text-3/",
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "wrap-after": {
+   "keywords": [
+    "auto",
+    "avoid",
+    "avoid-flex",
+    "avoid-line",
+    "flex",
+    "line"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "wrap-before": {
+   "keywords": [
+    "auto",
+    "avoid",
+    "avoid-flex",
+    "avoid-line",
+    "flex",
+    "line"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "wrap-inside": {
+   "keywords": [
+    "auto",
+    "avoid"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-text-4/"
+   ]
+  },
+  "writing-mode": {
+   "keywords": [
+    "horizontal-tb",
+    "sideways-lr",
+    "sideways-rl",
+    "vertical-lr",
+    "vertical-rl"
+   ],
+   "samples": [],
+   "specs": [
+    "https://www.w3.org/TR/css-writing-modes-4/"
+   ]
+  }
+ },
+ "schema": "div-style-facts-candidates-v1",
+ "sources": [
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Document-License (Consortium/Legal/copyright-documents, stated on the CSS22 cover page)",
+   "sha256": "a57bee3e57104001442a313f695fd2e0aff808d9fb56f6e5655a1a3256b9e05e",
+   "url": "https://www.w3.org/TR/CSS22/tables.html"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License (stated on the SVG2 cover page)",
+   "sha256": "4d30b09ef825d7bd0e479307b8e9acf2c557525c7da96275b94092ede99bad81",
+   "url": "https://www.w3.org/TR/SVG2/text.html"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "0fb91119308e706a5e4df368a91fa3b43cd5fe8cd8f192418b2df0a30ba8a62b",
+   "url": "https://www.w3.org/TR/compositing-1/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "1bec648f3606e2dda5ae1cc95073cad8e942f13c97bb0bbe23c14d26640c7afa",
+   "url": "https://www.w3.org/TR/css-align-3/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "f725ad790abbf87f7f53b00f383b8c206a95decb27cd5c257a9725646abb4d98",
+   "url": "https://www.w3.org/TR/css-animations-1/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "8a291792b2fd351eee443df466626d02b889d890f5d80e315bf80181b408712a",
+   "url": "https://www.w3.org/TR/css-backgrounds-3/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "5330ef95e4b8ae6ee3f87ea24f52b2b23092fb0dd0f9011736e1878db96c702e",
+   "url": "https://www.w3.org/TR/css-box-3/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "1fe27cdb69e4990a801bdad630d4bea755b4d472ff9aa23bf07f743056a3a2a1",
+   "url": "https://www.w3.org/TR/css-cascade-5/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "88108875a4ae288f165ed171be3523b939e5d376e56a4eb0923263aede5e2d31",
+   "url": "https://www.w3.org/TR/css-color-4/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "672eb79c78c53b9c92a460ffcfd8718af3c1e38ecf317566d955ffa1df470b35",
+   "url": "https://www.w3.org/TR/css-conditional-3/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "d26c8b725efe73df0f4ec215f44903d5128b3d61e74654f92f0d37be3631bfb9",
+   "url": "https://www.w3.org/TR/css-contain-2/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "872cdd7c49fdbfba1ff7ea5b6689145c168b17d09542f11af717a55bc16ab9ed",
+   "url": "https://www.w3.org/TR/css-display-3/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "b0e3b097bc6db0688d4712968c290cda280f8f750eb998bc358c28df490ff3f5",
+   "url": "https://www.w3.org/TR/css-flexbox-1/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "de2b9afcc99a2c09be02e55cad04775576b3bee7b24f177d751066d1b88a3199",
+   "url": "https://www.w3.org/TR/css-fonts-4/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "05aa64853c4428146973943b35caf121e44c1076bdf5b8c29f8896dba9b778e2",
+   "url": "https://www.w3.org/TR/css-grid-2/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "74eb4b475aa0845a50ebedb4bbb3ba7bf3966f975817d1c5cf8e3d512f53447e",
+   "url": "https://www.w3.org/TR/css-images-3/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "a73a73a45bf591c5964c5d49212de94066a2e4aeda245c7eb1f984c5fd3bb152",
+   "url": "https://www.w3.org/TR/css-inline-3/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "f898eb5b58818862a598d23d225da2ca3a58396b7bb32c9515c2cc8e31470ccf",
+   "url": "https://www.w3.org/TR/css-lists-3/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "4c0f9fbefd2c66a86f220d5daa1514facca3ad7dbae68a4c1a82b569de370edc",
+   "url": "https://www.w3.org/TR/css-logical-1/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "79ff953b47472ae5bc1eace14c0c470d7bd75d128e933806c97c50b640194671",
+   "url": "https://www.w3.org/TR/css-masking-1/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "0768f4526ac5b4be220169db13f1db9fb617c81c8112062a9df4883078220d09",
+   "url": "https://www.w3.org/TR/css-multicol-1/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "1b59ae503fd88cdaeb07ae2a1c6b5ff344baead236ce4e1b55425f880eed85fb",
+   "url": "https://www.w3.org/TR/css-overflow-3/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "3c8a8120af2c32d9259eb2feb80506cadffb29c716dbf571b9c1154ab06079a6",
+   "url": "https://www.w3.org/TR/css-position-3/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License (https://www.w3.org/copyright/software-license/)",
+   "sha256": "7ac90cc3d25e38d054d28f5899774eb3eb7ce50b8a930fee6530681cab043412",
+   "url": "https://www.w3.org/TR/css-position-4/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "a88a39e6600c022698c414e9bb2a66b138801fda2d974fbd684d1f1c43e6ab50",
+   "url": "https://www.w3.org/TR/css-ruby-1/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "9e5f5353d73d6df89aedafb11258fb44b8e00cd2b37332a658f417093a3b1e64",
+   "url": "https://www.w3.org/TR/css-scroll-snap-1/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "bc4dd22757fd674e717b025d9826a95bd5674ed3ae4d0e5bb137e2ef1f6533af",
+   "url": "https://www.w3.org/TR/css-scrollbars-1/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "ca0f1db3d5ad0c9799bf9dc04b9c30b4d9adf8d4d6f222787e4759ed81a6bbad",
+   "url": "https://www.w3.org/TR/css-sizing-3/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "faaa865895590c6c523bd5faf127ba940886d5113cef822f8d08eb0aac2ea468",
+   "url": "https://www.w3.org/TR/css-sizing-4/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "67dba822e3940a9f95fe29b93d6b71f6b365b37d7a1db6a5c3c4763d38e0697f",
+   "url": "https://www.w3.org/TR/css-tables-3/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "17c26f1b41455947f106dac81736944b12da328ee4892c7c5b601f5b65ced55a",
+   "url": "https://www.w3.org/TR/css-text-3/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "106c5cd086ab23b0edea5aa3ff6876b61cc623154f728aa269b74f0527dba19d",
+   "url": "https://www.w3.org/TR/css-text-4/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "feebf9327271a19fdffe0d6e70fb8d01e3f3c1fca78abd3b7f223646ac3b6b95",
+   "url": "https://www.w3.org/TR/css-text-decor-3/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "be6b9a7763ec76ae648f527cca1866ddf107f8f1dc3a607d5aeb24911252c421",
+   "url": "https://www.w3.org/TR/css-text-decor-4/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "4672e86844bfbe7af670c6702e873a36aee5a925d7fa30f374b79e88a1e18351",
+   "url": "https://www.w3.org/TR/css-transforms-1/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "f1ada25106706968fc7b12ecb83bebc437de6ef309ee9dce1d990bd5fe8eead8",
+   "url": "https://www.w3.org/TR/css-transforms-2/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "969d35d13ee4e4248421ebf991156a1af6b577d17a1be2565ffeaa94a012ec80",
+   "url": "https://www.w3.org/TR/css-transitions-1/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "42d9c51404fbef8121215b0a098ce436f89f0b57798fb499e342b4dfc7740f8f",
+   "url": "https://www.w3.org/TR/css-ui-4/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "7b6b68c34d00d7f6945e66e4e2efa913266299f597d5825393cae85dac1cc78c",
+   "url": "https://www.w3.org/TR/css-values-4/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "30a59de49343d984c8570e2c1a5fa5bda511dda4f2e83841c862caa99d155fcd",
+   "url": "https://www.w3.org/TR/css-writing-modes-4/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "b73408da406802d4aa405c8ab1c0591732ff1403bae74f7267d53dc74b0dfb3d",
+   "url": "https://www.w3.org/TR/filter-effects-1/"
+  },
+  {
+   "date": "2026-12-09",
+   "licence": "W3C-Software-and-Document-License",
+   "sha256": "5d3b3f7e1fcc562dcec1a01ad2c5651e9f0bac294b255a75352e9df202604e6d",
+   "url": "https://www.w3.org/TR/selectors-4/"
+  }
+ ],
+ "type_samples": {
+  "alpha-value": [
+   "0.5"
+  ],
+  "angle": [
+   "7deg"
+  ],
+  "color": [
+   "rgb(1, 2, 3)"
+  ],
+  "integer": [
+   "3"
+  ],
+  "length": [
+   "7px"
+  ],
+  "length-percentage": [
+   "7px",
+   "37%"
+  ],
+  "number": [
+   "3"
+  ],
+  "percentage": [
+   "37%"
+  ],
+  "string": [
+   "\"qq\""
+  ],
+  "time": [
+   "3s"
+  ]
+ }
+}

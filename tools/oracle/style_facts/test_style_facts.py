@@ -126,5 +126,22 @@ class CaptureTests(unittest.TestCase):
         json.loads(capture.canonical({"x": [1, 2]}))
 
 
+class FixtureTests(unittest.TestCase):
+    """The committed capture matches its own report."""
+
+    FIXTURE = HERE.parents[2] / "tests" / "fidelity" / "fixtures" / "style-facts-v1"
+
+    def test_fixture_matches_report(self) -> None:
+        report = json.loads((self.FIXTURE / "report.json").read_text(encoding="utf-8"))
+        facts = json.loads((self.FIXTURE / "chromium-linux.json").read_text(encoding="utf-8"))
+        self.assertTrue(report["complete"] and report["identical"])
+        digest = hashlib.sha256(capture.canonical(facts["facts"])).hexdigest()
+        self.assertEqual({run["results_sha256"] for run in report["runs"]}, {digest})
+        candidates = (self.FIXTURE / "candidates.json").read_bytes()
+        self.assertEqual(hashlib.sha256(candidates).hexdigest(), report["hashes"]["candidates.json"])
+        self.assertEqual(facts["inputs"]["candidates.json"], report["hashes"]["candidates.json"])
+        self.assertEqual(facts["chrome"]["sha256"], report["chrome"]["sha256"])
+
+
 if __name__ == "__main__":
     unittest.main()

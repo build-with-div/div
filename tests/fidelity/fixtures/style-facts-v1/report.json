@@ -1,0 +1,95 @@
+{
+ "chrome": {
+  "sha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
+  "version": "147.0.7727.50"
+ },
+ "chrome_flags": [
+  "--headless",
+  "--remote-debugging-pipe",
+  "--no-first-run",
+  "--no-default-browser-check",
+  "--disable-background-networking",
+  "--disable-component-update",
+  "--disable-sync"
+ ],
+ "complete": true,
+ "hashes": {
+  "candidates.json": "b40bcbd257f8cdf10a399df339e6a906ee7780fd20d2e092c1383563df7f0f7c",
+  "capture.py": "fb2e2b78c6b0d08187356c3bb99179aeb402ad6ef9234027bbb38d60fbe19287",
+  "page.html": "be837df186161c067f147b3d378dfb0e9b8bcc711f22c84d83e9dd6ecbe32258",
+  "probe.js": "b6abc6c136cead634d1c096c5ac9325bff45777a4c93e4e92f0bfe525865e02d",
+  "spec_candidates.py": "f266ddd76feadd97d525e1ed2198a7af60a1fd9de6275625d01f921240191cdc",
+  "spec_pack_SOURCES": "1d2452c46cad8dbd96e8d3b22cb6a5c2128acbcf069f3eef9e9e8ec13028fb9e"
+ },
+ "identical": true,
+ "namespace": "unshare --user --map-current-user --net --",
+ "runs": [
+  {
+   "chrome_args": [
+    "--headless",
+    "--remote-debugging-pipe",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-background-networking",
+    "--disable-component-update",
+    "--disable-sync",
+    "--user-data-dir=<fresh temporary profile>",
+    "<page.html as a file URL>"
+   ],
+   "chrome_exit": 0,
+   "ended": "2026-12-09T17:32:27-08:00",
+   "exit": 0,
+   "message_types": {
+    "event:Target.attachedToTarget": 1,
+    "response": 6
+   },
+   "namespace": {
+    "devices": [
+     "lo"
+    ],
+    "devices_up": [],
+    "outside_connect": "ENETUNREACH",
+    "unix_sockets": 0
+   },
+   "page_targets": 1,
+   "problems": [],
+   "results_sha256": "138a1a9d3a42b158b9bffda03e9b946c84c067691f355efc82bc6b86951183a6",
+   "run": 1,
+   "started": "2026-12-09T17:32:26-08:00"
+  },
+  {
+   "chrome_args": [
+    "--headless",
+    "--remote-debugging-pipe",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-background-networking",
+    "--disable-component-update",
+    "--disable-sync",
+    "--user-data-dir=<fresh temporary profile>",
+    "<page.html as a file URL>"
+   ],
+   "chrome_exit": 0,
+   "ended": "2026-12-09T17:32:28-08:00",
+   "exit": 0,
+   "message_types": {
+    "event:Target.attachedToTarget": 1,
+    "response": 5
+   },
+   "namespace": {
+    "devices": [
+     "lo"
+    ],
+    "devices_up": [],
+    "outside_connect": "ENETUNREACH",
+    "unix_sockets": 0
+   },
+   "page_targets": 1,
+   "problems": [],
+   "results_sha256": "138a1a9d3a42b158b9bffda03e9b946c84c067691f355efc82bc6b86951183a6",
+   "run": 2,
+   "started": "2026-12-09T17:32:27-08:00"
+  }
+ ],
+ "schema": "div-style-facts-v1-report"
+}
