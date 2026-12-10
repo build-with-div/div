@@ -144,13 +144,28 @@ pub fn stylesheet(input: TokenStream) -> TokenStream {
 ///
 /// ## Optional props
 ///
+/// `#[prop(optional)]` may be left out in `view!` and is then the type's
+/// `Default`; `#[prop(default = expr)]` is then `expr`. A given prop is its
+/// plain value. In the props struct both are `Option<T>`.
+///
 /// ```ignore
 /// #[component]
-/// fn Card(title: String, #[prop(optional)] subtitle: String) -> impl IntoView {
-///     // subtitle is Option<String>, unwrapped with Default
+/// fn Card(
+///     title: String,
+///     #[prop(optional)] subtitle: String,
+///     #[prop(default = 1)] level: u8,
+/// ) -> impl IntoView {
 ///     // ...
 /// }
+///
+/// view! { <Card title="Plans" /> }            // subtitle "", level 1
+/// view! { <Card title="Plans" level=2 /> }    // subtitle "", level 2
 /// ```
+///
+/// `view!` calls a builder the macro generates
+/// (`CardProps::__builder().title(..).__build()`). Leaving out a required
+/// prop is a compile error naming the component and the prop, and so is
+/// giving a prop twice.
 #[proc_macro_attribute]
 pub fn component(attr: TokenStream, input: TokenStream) -> TokenStream {
     component::component_macro(attr.into(), input.into()).into()

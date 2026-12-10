@@ -31,7 +31,7 @@ one PR each, smallest first.
 | --- | --- | --- |
 | 7 | `Element::contains` | Merged (#25) |
 | 2 | Key names on keyboard events, and `repeat` | Merged (#27) |
-| 3 | `view!` fills omitted optional props | Not started |
+| 3 | `view!` fills omitted optional props | In review |
 | 1 | `provide_context` / `use_context` | Not started |
 
 ## Dogfood gaps (sample-git)
@@ -118,6 +118,65 @@ element identity) merges, because the samples' icons are written in `view!`.
 
 ## Log
 
+### 9 December 2026: `view!` fills omitted optional props (RFC 0003 request 3)
+
+`#[component]` generates a props builder, and `view!` calls it instead of
+building the props struct as a literal of the attributes given.
+
+Changes:
+
+- `crates/div-macros/src/component.rs`: `#[prop(optional)]` (left out, the
+  type's `Default`), the new `#[prop(default = expr)]` (left out, `expr`) and
+  `#[prop(children)]`; `optional` with `default`, and unknown options, are
+  errors. The props struct is unchanged: required props are their type,
+  optional and defaulted ones `Option<T>`. The hidden builder has one type
+  parameter per required prop (`div::__props::Unset`, then `Set<T>`), and
+  each required prop gets a hidden trait with `#[diagnostic::on_unimplemented]`,
+  so a missing one reads "the component `<Badge>` needs the prop `label`".
+- `crates/div-macros/src/view.rs`: a component tag becomes
+  `Tag(TagProps::__builder().a(..).children(..).__build())`. A given prop is
+  its plain value. A prop given twice, or children given both in the body and
+  as `children=`, is an error from `view!`.
+- `crates/divui/src/props.rs`: `Unset` and `Set<T>`, mounted as the hidden
+  `div::__props`, with one positive and four `compile_fail` doctests.
+- Struct literals still compile; `examples/rust/dashboard` and
+  `site/showcase` keep theirs.
+
+Tests: `crates/divui/tests/component_props.rs` (9: left-out optional and
+defaulted props, plain given values, any order, dynamic string values,
+required and optional children from the body or the prop, forwarded `on:`
+listeners, a struct literal); the `props.rs` doctests (E0277 missing prop,
+E0308 `Some(..)` for a plain prop, E0599 unknown prop, the duplicate error);
+div-macros unit tests for the builder, the diagnostic text, raw identifiers
+and the option errors.
+
+Remaining gaps:
+
+- Component functions still warn `non_snake_case`, as before this change.
+- `view!` with a keyword-named prop (`r#loop=`) is not tested; RFC 0003
+  has the primitives name it `looping`.
+
+Verification, at `main` `758eafe1` plus this change, offline in WSL
+(`unshare --net`, Rust 1.94.1, CI's Linux Skia flags, Skia built from the
+local source checkout):
+
+- `cargo check --locked --workspace --all-targets`: passed.
+- `cargo test --locked -p divui -p div-components -p div-macros --lib
+  --tests`: 68 binaries, 459 passed, 0 failed (div-macros 59, with the new
+  builder and duplicate-prop tests; `component_props` 9).
+- `cargo test --locked -p divui --doc __props`: 5 passed (1 compile, 4
+  `compile_fail`). Each `compile_fail` case was also compiled on its own to
+  confirm the message: E0277 "the component `<Badge>` needs the prop
+  `label`", E0308 expected `u32` found `Option<{integer}>`, E0599 no method
+  `size` on the builder, and "the prop `label` is given twice on `<Badge>`".
+- rustfmt 1.94.1 `--edition 2021` on each changed `.rs` file: no change.
+  `generate_v02_contract.py`, `generate_ffi.py` and `generate_properties.py`
+  `--check`: drift 0.
+- Not built: `site/showcase`, a separate workspace whose lockfile needs
+  crates not in the offline cache (`rustls-pki-types` 1.16.0, `quick-xml`
+  0.38.4); CI does not build it either. It has no `#[prop(..)]`, so every
+  prop it passes is required and given, which the builder accepts as before.
+
 ### 9 December 2026: the system's preferences on Linux, from the XDG desktop portal
 
 Closes the 27 November gap "Linux reports the default preferences".
@@ -196,6 +255,7 @@ under `unshare --net` with Rust 1.94.1:
   div-platform --all-targets`, with `windows` and headless: passed.
 - `python3 tools/release/generate_v02_contract.py --check`: drift 0.
 - rustfmt 1.94.1, `--edition 2021`, on each changed `.rs` file: no change.
+
 
 ### 27 November 2026: `matchMedia` change events and the system's preferences (item 1.2)
 
