@@ -646,6 +646,7 @@ pub(crate) fn record_draw(canvas: &Canvas, make_draw: impl FnOnce() -> OwnedDraw
 
 pub(crate) fn mark_incomplete(canvas: &Canvas, reason: PaintCaptureIncompleteReason) {
     crate::damage::mark_incomplete(canvas);
+    crate::recording_reuse::note_escape(canvas);
     matching(canvas, |capture| {
         if !capture.program.reasons.contains(&reason) {
             capture.program.reasons.push(reason);
@@ -749,33 +750,72 @@ impl<'a> PaintProgramScope<'a> {
 
 impl Drop for PaintProgramScope<'_> {
     fn drop(&mut self) {
-        CAPTURES.with(|state| {
+        let capture = CAPTURES.with(|state| {
             let mut state = state.borrow_mut();
             let index = state
                 .iter()
                 .rposition(|c| c.canvas == self.canvas as *const Canvas as usize)
                 .expect("owned paint-program capture");
-            state.remove(index);
+            state.remove(index)
         });
+        crate::recording_reuse::finish_capture(self.canvas, capture.program);
     }
 }
 
 pub(crate) struct PaintOwnerScope<'a> {
     canvas: &'a Canvas,
+    /// Whether this scope is a fragment's paint.
+    fragment: bool,
+    /// Whether this scope opened a fragment-phase interval on a capture.
+    reuse_interval: bool,
 }
 impl<'a> PaintOwnerScope<'a> {
     pub(crate) fn new(canvas: &'a Canvas, fragment: &Fragment) -> Self {
-        Self::with_phase(canvas, fragment, PaintOwnerPhase::Fragment)
+        Self::with_phase(canvas, fragment, PaintOwnerPhase::Fragment, None)
+    }
+    /// The painter's fragment entry: `offset` and `doc` decide whether the
+    /// fragment's recording could be reused (`recording_reuse`).
+    pub(crate) fn fragment(
+        canvas: &'a Canvas,
+        fragment: &Fragment,
+        offset: div_geometry::PhysicalOffset,
+        doc: &div_dom::Document,
+    ) -> Self {
+        Self::with_phase(
+            canvas,
+            fragment,
+            PaintOwnerPhase::Fragment,
+            Some((offset, doc)),
+        )
     }
     pub(crate) fn contents(canvas: &'a Canvas, fragment: &Fragment) -> Self {
-        Self::with_phase(canvas, fragment, PaintOwnerPhase::Contents)
+        Self::with_phase(canvas, fragment, PaintOwnerPhase::Contents, None)
     }
-    fn with_phase(canvas: &'a Canvas, fragment: &Fragment, phase: PaintOwnerPhase) -> Self {
+    fn with_phase(
+        canvas: &'a Canvas,
+        fragment: &Fragment,
+        phase: PaintOwnerPhase,
+        entry: Option<(div_geometry::PhysicalOffset, &div_dom::Document)>,
+    ) -> Self {
         let owner = PaintProgramOwner {
             node_id: fragment.node_id,
             owns_element_box: fragment.owns_authored_projection_box(),
         };
         let role = layout_scope_role(fragment);
+        let mut reuse_interval = false;
+        if phase == PaintOwnerPhase::Fragment {
+            crate::painter::enter_fragment_walk();
+            if let Some(start) = operation_count(canvas) {
+                crate::recording_reuse::enter_fragment(
+                    canvas,
+                    owner,
+                    start,
+                    entry.map(|(offset, _)| offset),
+                    entry.map(|(_, doc)| doc),
+                );
+                reuse_interval = true;
+            }
+        }
         crate::damage::enter_owner(canvas, owner.node_id, owner.owns_element_box, phase);
         matching(canvas, |capture| {
             capture.owners.push(owner);
@@ -784,7 +824,11 @@ impl<'a> PaintOwnerScope<'a> {
                 .operations
                 .push(ProgramOperation::EnterOwner(owner, phase, role));
         });
-        Self { canvas }
+        Self {
+            canvas,
+            fragment: phase == PaintOwnerPhase::Fragment,
+            reuse_interval,
+        }
     }
 }
 impl Drop for PaintOwnerScope<'_> {
@@ -794,7 +838,24 @@ impl Drop for PaintOwnerScope<'_> {
             capture.owners.pop();
             capture.program.operations.push(ProgramOperation::ExitOwner);
         });
+        if self.reuse_interval {
+            if let Some(end) = operation_count(self.canvas) {
+                crate::recording_reuse::exit_fragment(self.canvas, end);
+            }
+        }
+        if self.fragment {
+            crate::painter::exit_fragment_walk();
+        }
     }
+}
+
+/// The number of operations captured so far on `canvas`, if it is captured.
+fn operation_count(canvas: &Canvas) -> Option<usize> {
+    let mut count = None;
+    matching(canvas, |capture| {
+        count = Some(capture.program.operations.len())
+    });
+    count
 }
 
 pub(crate) fn save_layer(

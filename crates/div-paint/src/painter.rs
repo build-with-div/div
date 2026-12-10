@@ -182,6 +182,109 @@ struct OutlineCoverageKey {
     color: [u8; 4],
 }
 
+/// How many pieces of walk state [`walk_state`] digests.
+pub(crate) const WALK_STATES: usize = 9;
+
+/// Names for [`walk_state`]'s pieces, in order.
+#[allow(dead_code)]
+pub(crate) const WALK_STATE_NAMES: [&str; WALK_STATES] = [
+    "hoisted fragments",
+    "prepainted decorations, table borders and column rules",
+    "fragmentation state",
+    "viewport size and raster replay",
+    "content background log, effect and space",
+    "viewport content layer",
+    "promoted transform and CSS paint matrix",
+    "deferred outlines",
+    "painted fragmented outlines",
+];
+
+fn hash_set(set: &HashSet<usize>, h: &mut impl std::hash::Hasher) {
+    use std::hash::Hash;
+    // Order-independent: the count, and the sum and xor of element hashes.
+    let (mut sum, mut xor) = (0u64, 0u64);
+    for element in set {
+        let mut e = std::collections::hash_map::DefaultHasher::new();
+        element.hash(&mut e);
+        let value = std::hash::Hasher::finish(&e);
+        sum = sum.wrapping_add(value);
+        xor ^= value;
+    }
+    (set.len(), sum, xor).hash(h);
+}
+
+/// A digest of each piece of the painter's thread-local walk state, which
+/// one fragment's paint can read or leave for another. A fragment's
+/// recording can be reused only if these are the same at its entry, and it
+/// left them as it found them (`recording_reuse`).
+pub(crate) fn walk_state() -> [u64; WALK_STATES] {
+    use std::collections::hash_map::DefaultHasher;
+    use std::hash::{Hash, Hasher};
+    let mut out = [0u64; WALK_STATES];
+    let mut h = DefaultHasher::new();
+    HOIST_SKIP.with(|set| hash_set(&set.borrow(), &mut h));
+    out[0] = h.finish();
+    let mut h = DefaultHasher::new();
+    PREPAINTED_BOX_DECORATIONS.with(|set| hash_set(&set.borrow(), &mut h));
+    PREPAINTED_COLLAPSED_TABLE_BORDERS.with(|set| hash_set(&set.borrow(), &mut h));
+    PREPAINTED_COLUMN_RULES.with(|set| hash_set(&set.borrow(), &mut h));
+    out[1] = h.finish();
+    let mut h = DefaultHasher::new();
+    FRAGMENTED_OOF_HOIST_ACTIVE.with(|value| value.borrow().hash(&mut h));
+    FRAGMENTED_INLINE_SKIP_AFTER.with(|value| value.borrow().hash(&mut h));
+    out[2] = h.finish();
+    let mut h = DefaultHasher::new();
+    VIEWPORT_SIZE.with(|size| {
+        let (width, height) = *size.borrow();
+        (width.to_bits(), height.to_bits()).hash(&mut h);
+    });
+    RASTER_TILED_REPLAY.with(|value| value.borrow().hash(&mut h));
+    DEFER_VIEWPORT_SCROLLBARS.with(|value| value.get().hash(&mut h));
+    out[3] = h.finish();
+    let mut h = DefaultHasher::new();
+    // The log's entries are a fragment's recorded output, not state it
+    // reads: only whether a log is open belongs here.
+    CONTENT_BACKGROUND_ANNOTATIONS.with(|annotations| annotations.borrow().is_some().hash(&mut h));
+    CONTENT_BACKGROUND_DEVICE_SPACE.with(|value| value.get().hash(&mut h));
+    CONTENT_BACKGROUND_EFFECT.with(|value| {
+        let (opacity, open) = value.get();
+        (opacity.to_bits(), open).hash(&mut h);
+    });
+    out[4] = h.finish();
+    let mut h = DefaultHasher::new();
+    VIEWPORT_CONTENT_LAYER.with(|layer| layer.borrow().is_some().hash(&mut h));
+    out[5] = h.finish();
+    let mut h = DefaultHasher::new();
+    RASTERIZING_PROMOTED_TRANSFORM.with(|value| value.borrow().hash(&mut h));
+    CSS_PAINT_MATRIX.with(|matrix| {
+        let matrix = matrix.get();
+        matrix.matrix.0.map(f64::to_bits).hash(&mut h);
+        matrix
+            .axis_2d
+            .map(|axis| {
+                (
+                    axis.scale.map(f32::to_bits),
+                    axis.translation.map(f32::to_bits),
+                )
+            })
+            .hash(&mut h);
+    });
+    out[6] = h.finish();
+    let mut h = DefaultHasher::new();
+    DEFERRED_OPAQUE_OUTLINE_COVERS.with(|covers| {
+        for cover in covers.borrow().iter() {
+            (cover.outer, cover.color).hash(&mut h);
+        }
+    });
+    DEFERRED_OUTLINE_REPLAYS.with(|set| hash_set(&set.borrow(), &mut h));
+    EXTERNALLY_DEFERRED_OUTLINES.with(|set| hash_set(&set.borrow(), &mut h));
+    out[7] = h.finish();
+    let mut h = DefaultHasher::new();
+    PAINTED_FRAGMENTED_OUTLINES.with(|set| hash_set(&set.borrow(), &mut h));
+    out[8] = h.finish();
+    out
+}
+
 pub(crate) fn set_paint_viewport_size(width: f32, height: f32) {
     VIEWPORT_SIZE.with(|size| *size.borrow_mut() = (width, height));
 }
@@ -221,20 +324,71 @@ impl BackgroundEffectScope {
     }
 }
 
+/// One content background annotation: its color, its area and the rect it
+/// covers opaquely, if any.
+pub(crate) type BackgroundAnnotation = (Color, f32, Option<Rect>);
+
+thread_local! {
+    /// Fragments being painted, at any depth, on any canvas.
+    static FRAGMENT_WALK_DEPTH: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    /// Changes whenever a background log is opened or closed.
+    static ANNOTATION_LOG_GENERATION: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// A fragment's paint starts (`paint_program::PaintOwnerScope`).
+pub(crate) fn enter_fragment_walk() {
+    FRAGMENT_WALK_DEPTH.with(|depth| depth.set(depth.get() + 1));
+}
+
+/// A fragment's paint ends.
+pub(crate) fn exit_fragment_walk() {
+    FRAGMENT_WALK_DEPTH.with(|depth| depth.set(depth.get() - 1));
+}
+
+/// The open background log's generation and length, for recording reuse.
+pub(crate) fn annotation_log_mark() -> (u64, Option<usize>) {
+    (
+        ANNOTATION_LOG_GENERATION.with(|generation| generation.get()),
+        CONTENT_BACKGROUND_ANNOTATIONS
+            .with(|annotations| annotations.borrow().as_ref().map(Vec::len)),
+    )
+}
+
+/// The entries appended to the open background log from `start` on. Only
+/// recording reuse calls this, to keep them with a fragment's recording;
+/// painting never reads the log while a fragment inside it is painted.
+pub(crate) fn annotations_from(start: usize) -> Vec<BackgroundAnnotation> {
+    CONTENT_BACKGROUND_ANNOTATIONS.with(|annotations| {
+        annotations
+            .borrow()
+            .as_ref()
+            .map(|log| log.get(start..).unwrap_or_default().to_vec())
+            .unwrap_or_default()
+    })
+}
+
+/// Opens a content background log for one recording. While a fragment
+/// inside the recording is painted, painting only appends to the log
+/// (`annotate_content_background`); [`Self::annotations`] reads it once
+/// those fragments are done. Recording reuse depends on this: it keeps the
+/// entries a fragment appended as part of the fragment's recording.
 struct BackgroundRecordingScope {
-    previous_annotations: Option<Vec<(Color, f32, Option<Rect>)>>,
+    previous_annotations: Option<Vec<BackgroundAnnotation>>,
     previous_effect: (f32, bool),
     previous_device_space: bool,
+    walk_depth: usize,
 }
 
 impl BackgroundRecordingScope {
     fn new() -> Self {
+        ANNOTATION_LOG_GENERATION.with(|generation| generation.set(generation.get() + 1));
         Self {
             previous_annotations: CONTENT_BACKGROUND_ANNOTATIONS
                 .with(|annotations| annotations.replace(Some(Vec::new()))),
             previous_effect: CONTENT_BACKGROUND_EFFECT.with(|effect| effect.replace((1.0, true))),
             previous_device_space: CONTENT_BACKGROUND_DEVICE_SPACE
                 .with(|space| space.replace(false)),
+            walk_depth: FRAGMENT_WALK_DEPTH.with(|depth| depth.get()),
         }
     }
 
@@ -244,7 +398,13 @@ impl BackgroundRecordingScope {
         scope
     }
 
-    fn annotations(&self) -> Vec<(Color, f32, Option<Rect>)> {
+    fn annotations(&self) -> Vec<BackgroundAnnotation> {
+        assert_eq!(
+            FRAGMENT_WALK_DEPTH.with(|depth| depth.get()),
+            self.walk_depth,
+            "the content background log is read while a fragment inside its \
+             recording is painted; recording reuse requires it to be append-only then"
+        );
         CONTENT_BACKGROUND_ANNOTATIONS
             .with(|annotations| annotations.borrow().as_ref().cloned().unwrap_or_default())
     }
@@ -252,6 +412,7 @@ impl BackgroundRecordingScope {
 
 impl Drop for BackgroundRecordingScope {
     fn drop(&mut self) {
+        ANNOTATION_LOG_GENERATION.with(|generation| generation.set(generation.get() + 1));
         CONTENT_BACKGROUND_ANNOTATIONS
             .with(|annotations| annotations.replace(self.previous_annotations.take()));
         CONTENT_BACKGROUND_EFFECT.with(|effect| effect.set(self.previous_effect));
@@ -940,8 +1101,12 @@ fn paint_fragment_tracked(
     doc: &Document,
     offset: PhysicalOffset,
 ) {
-    let _program_owner =
-        crate::paint_program::PaintOwnerScope::new(canvas.raw_tracking_target(), fragment);
+    let _program_owner = crate::paint_program::PaintOwnerScope::fragment(
+        canvas.raw_tracking_target(),
+        fragment,
+        offset,
+        doc,
+    );
     let _opacity_scope = canvas.opacity_scope();
     if fragment.is_hidden_for_paint
         || fragment
@@ -26277,6 +26442,22 @@ fn shade_3d_light(
 mod tests {
     #[allow(unused_imports)]
     use super::*;
+
+    #[test]
+    fn the_background_log_is_read_when_its_fragments_are_done() {
+        let scope = BackgroundRecordingScope::new();
+        enter_fragment_walk();
+        exit_fragment_walk();
+        assert!(scope.annotations().is_empty());
+    }
+
+    #[test]
+    #[should_panic(expected = "append-only")]
+    fn reading_the_background_log_while_a_fragment_inside_it_paints_panics() {
+        let scope = BackgroundRecordingScope::new();
+        enter_fragment_walk();
+        let _ = scope.annotations();
+    }
     use div_dom::NodeId;
     use div_geometry::PhysicalSize;
     use div_style::{

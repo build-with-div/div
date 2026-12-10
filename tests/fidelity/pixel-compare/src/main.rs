@@ -569,13 +569,22 @@ fn main() {
             render_test(test_id, output, viewport);
         }
         Some("damage-coverage") => {
-            // pixel_compare damage-coverage [--filter PREFIX] [profile options]
+            // pixel_compare damage-coverage [--filter PREFIX] [--reuse off|dry-run]
+            //     [profile options]
             let (filter, rest) = match args.get(2).map(String::as_str) {
                 Some("--filter") => (args.get(3).cloned(), &args[4..]),
                 _ => (None, &args[2..]),
             };
+            let (reuse, rest) = match rest.first().map(String::as_str) {
+                Some("--reuse") => match rest.get(1).map(String::as_str) {
+                    Some("off") => (div_paint::RecordingReuseMode::Off, &rest[2..]),
+                    Some("dry-run") => (div_paint::RecordingReuseMode::DryRun, &rest[2..]),
+                    other => panic!("--reuse takes off or dry-run, not {other:?}"),
+                },
+                _ => (div_paint::RecordingReuseMode::DryRun, rest),
+            };
             let viewport = install_viewport(rest);
-            if !damage_coverage::run(&registry(), viewport, filter.as_deref()) {
+            if !damage_coverage::run(&registry(), viewport, filter.as_deref(), reuse) {
                 std::process::exit(1);
             }
         }

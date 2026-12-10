@@ -8,7 +8,7 @@ use div_style::{
 use std::collections::{HashMap, HashSet};
 
 pub(crate) struct CascadeUpdate {
-    node: NodeId,
+    pub(crate) node: NodeId,
     pub(crate) index: u32,
     pub(crate) old_style: ComputedStyle,
     pub(crate) base: ComputedStyle,
@@ -236,7 +236,7 @@ impl Engine {
                     != div_style::value_from_computed(&update.style, property)
                 {
                     self.dirty.hit_test = true;
-                    self.mark_dirty(property.metadata().invalidation);
+                    self.mark_dirty_node(property.metadata().invalidation, update.node);
                 }
             }
             let has_effect_owner = self

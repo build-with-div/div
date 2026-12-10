@@ -109,9 +109,10 @@ only damaged rects:
 
 **A4. Recording reuse.** Per-node paint invalidation marks only the
 chunks a change can affect. `InvalidationClass` already classifies every
-property, and layout diffs fragments. Unaffected chunks reuse their
-recording, as `UseCachedItemIfPossible` does. This removes the full
-re-record that dominates the motion sample's update stage at N = 1,000.
+property; layout does not diff fragments (see the amendment below).
+Unaffected chunks reuse their recording, as `UseCachedItemIfPossible`
+does. This removes the full re-record that dominates the motion sample's
+update stage at N = 1,000.
 
 **Canvas slots** come with A2. Paint records a slot chunk at each
 canvas's content box, with a content version kept outside the document
@@ -224,3 +225,12 @@ between them:
 
 Until C1 lands, a translucent GPU canvas over Div content keeps its
 current limitation. The canvas RFC records it.
+
+## Amendment, 10 December 2026: layout does not diff fragments
+
+A4 above said that "layout diffs fragments". Reading `main` at `1b33c87`
+showed that this is wrong: each layout builds a new fragment tree, and
+fragments carry no identity or generation to compare. A4's first step
+therefore reuses recordings only in frames where layout did not run;
+reuse across a layout needs a fragment comparison of its own, which is
+not part of this RFC.

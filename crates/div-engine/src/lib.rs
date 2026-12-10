@@ -70,7 +70,7 @@ pub use div_geometry::{
     TextRasterConfiguration, ViewportAuthority, ViewportMetrics, ViewportMetricsError,
 };
 use div_layout::Fragment;
-use div_paint::{record_fragment, record_fragment_with_program};
+use div_paint::record_fragment_with_program;
 use div_style::{
     apply_to_computed, AuthoredStyleContribution, AuthoredStyleDeclarations, CanonicalStyleField,
     Color, ComputedStyle, Display, ImageResourceId, InvalidationClass, PseudoStyleTarget,
@@ -369,6 +369,45 @@ impl DirtyState {
     }
 }
 
+/// Which nodes changed since the last recording, for recording reuse
+/// (RFC 0006 A4). A change that is not attributed to nodes, or that
+/// changes the tree's structure, allows no reuse.
+#[derive(Debug, Default)]
+struct PaintChanges {
+    unattributed: bool,
+    structural: bool,
+    nodes: Vec<NodeId>,
+}
+
+impl PaintChanges {
+    fn note(&mut self, class: InvalidationClass, node: Option<NodeId>) {
+        match class {
+            InvalidationClass::Accessibility => return,
+            InvalidationClass::Subtree => self.structural = true,
+            _ => {}
+        }
+        match node {
+            Some(node) => {
+                if !self.nodes.contains(&node) {
+                    self.nodes.push(node);
+                }
+            }
+            None => self.unattributed = true,
+        }
+    }
+
+    fn take(&mut self) -> div_paint::RecordingChanges {
+        let changes = std::mem::take(self);
+        if changes.structural {
+            div_paint::RecordingChanges::Unknown(div_paint::FullRecordReason::Structure)
+        } else if changes.unattributed {
+            div_paint::RecordingChanges::Unknown(div_paint::FullRecordReason::Unattributed)
+        } else {
+            div_paint::RecordingChanges::Nodes(changes.nodes)
+        }
+    }
+}
+
 /// Owns all mutable state for one UI document. `Engine` is deliberately
 /// `!Send` and `!Sync`; immutable `SceneSnapshot`s may cross threads.
 pub struct Engine {
@@ -386,6 +425,8 @@ pub struct Engine {
     latest_scene: Option<SceneSnapshot>,
     scene_registry: compositor_scene::SceneIdentityRegistry,
     layered_paint_capture_enabled: bool,
+    paint_changes: PaintChanges,
+    recording_reuse: div_paint::RecordingReuse,
     hit_test: Vec<HitEntry>,
     fragment_rects: HashMap<NodeId, Vec<SceneRect>>,
     fragment_box_worlds: HashMap<NodeId, WorldTransform>,
@@ -510,6 +551,8 @@ impl Engine {
             latest_scene: None,
             scene_registry: compositor_scene::SceneIdentityRegistry::default(),
             layered_paint_capture_enabled: false,
+            paint_changes: PaintChanges::default(),
+            recording_reuse: div_paint::RecordingReuse::default(),
             hit_test: Vec::new(),
             fragment_rects: HashMap::new(),
             fragment_box_worlds: HashMap::new(),
@@ -692,6 +735,7 @@ impl Engine {
             self.dirty.paint = true;
             self.dirty.compositing = true;
             self.dirty.hit_test = true;
+            self.paint_changes.unattributed = true;
             self.dirty_generations.intrinsic += 1;
             self.dirty_generations.layout += 1;
             self.dirty_generations.paint += 1;
@@ -699,6 +743,7 @@ impl Engine {
         } else if physical_changed && !logical_changed {
             self.dirty.paint = true;
             self.dirty.compositing = true;
+            self.paint_changes.unattributed = true;
             self.dirty_generations.paint += 1;
             self.dirty_generations.compositing += 1;
         }
@@ -715,6 +760,7 @@ impl Engine {
         self.document.set_platform_accent_color(color);
         self.dirty.paint = true;
         self.dirty.compositing = true;
+        self.paint_changes.unattributed = true;
         self.dirty_generations.paint += 1;
         self.dirty_generations.compositing += 1;
     }
@@ -1662,7 +1708,7 @@ impl Engine {
             return Ok(());
         }
         self.dirty.hit_test = true;
-        self.mark_dirty(property.metadata().invalidation);
+        self.mark_dirty_node(property.metadata().invalidation, node);
         Ok(())
     }
 
@@ -1692,7 +1738,7 @@ impl Engine {
             div_style::value_from_computed(&self.document.node(node).style, property) == *old
         }) {
             self.dirty.hit_test = true;
-            self.mark_dirty(property.metadata().invalidation);
+            self.mark_dirty_node(property.metadata().invalidation, node);
         }
         Ok(true)
     }
@@ -1778,7 +1824,7 @@ impl Engine {
             }
         }
         self.dirty.hit_test = true;
-        self.mark_dirty(property.metadata().invalidation);
+        self.mark_dirty_node(property.metadata().invalidation, node);
         Ok(())
     }
 
@@ -2660,11 +2706,14 @@ impl Engine {
             .and_then(|root| root.find_scroll_box(node))
             .is_some_and(|box_| contains_sticky(box_, &self.document));
         self.dirty.hit_test = true;
-        self.mark_dirty(if sticky {
-            InvalidationClass::Layout
-        } else {
-            InvalidationClass::Composite
-        });
+        self.mark_dirty_node(
+            if sticky {
+                InvalidationClass::Layout
+            } else {
+                InvalidationClass::Composite
+            },
+            node,
+        );
     }
 
     pub fn scroll_by(&mut self, handle: NodeHandle, dx: f64, dy: f64) -> Result<(), EngineError> {
@@ -2851,6 +2900,7 @@ impl Engine {
                 self.write_engine_attribute(node, "data-divui-focused", None);
             }
             self.dirty.paint = true;
+            self.paint_changes.unattributed = true;
             self.mark_dirty(InvalidationClass::Accessibility);
         }
         Ok(())
@@ -3066,12 +3116,26 @@ impl Engine {
             .as_ref()
             .expect("visual dirtiness always establishes a fragment")
             .clone();
+        let mut changes = self.paint_changes.take();
+        if matches!(&changes, div_paint::RecordingChanges::Nodes(nodes) if nodes.is_empty()) {
+            // Something asked for a frame without naming what changed.
+            changes =
+                div_paint::RecordingChanges::Unknown(div_paint::FullRecordReason::Unattributed);
+        }
         let recording = if self.layered_paint_capture_enabled {
+            self.recording_reuse.forget();
             record_fragment_with_program(&self.document, &fragment, self.viewport)
                 .map(|capture| (capture.canonical.clone(), Some(capture)))
         } else {
-            record_fragment(&self.document, &fragment, self.viewport)
-                .map(|recording| (recording, None))
+            div_paint::record_fragment_with_reuse(
+                &self.document,
+                &fragment,
+                self.viewport,
+                &mut self.recording_reuse,
+                self.stats.layouts,
+                changes,
+            )
+            .map(|recording| (recording, None))
         };
         self.restore_closed_details_content(hidden_details_content);
         let (recording, capture) = recording.map_err(EngineError::Render)?;
@@ -3118,6 +3182,29 @@ impl Engine {
 
     pub fn layered_paint_capture_enabled(&self) -> bool {
         self.layered_paint_capture_enabled
+    }
+
+    /// Selects how recordings use the previous frame's recording (RFC 0006
+    /// A4). [`RecordingReuseMode::DryRun`](div_paint::RecordingReuseMode)
+    /// records every frame fresh and checks which fragment recordings could
+    /// have been reused. Not stable API: it exists for the reuse gate and may
+    /// change in any release.
+    #[doc(hidden)]
+    pub fn set_recording_reuse_mode(&mut self, mode: div_paint::RecordingReuseMode) {
+        self.recording_reuse.set_mode(mode);
+    }
+
+    /// What recording reuse decided and found since the last
+    /// [`Engine::take_recording_reuse_report`]. Not stable API.
+    #[doc(hidden)]
+    pub fn recording_reuse_report(&self) -> &div_paint::RecordingReuseReport {
+        self.recording_reuse.report()
+    }
+
+    /// Returns and resets the recording reuse report. Not stable API.
+    #[doc(hidden)]
+    pub fn take_recording_reuse_report(&mut self) -> div_paint::RecordingReuseReport {
+        self.recording_reuse.take_report()
     }
 
     pub fn scene(&mut self) -> Result<SceneSnapshot, EngineError> {
@@ -3278,7 +3365,20 @@ impl Engine {
         }
         walk(self, node, out, &mut std::collections::HashSet::new());
     }
+    /// Marks a change that is not attributed to a node: the next recording
+    /// reuses nothing.
     fn mark_dirty(&mut self, class: InvalidationClass) {
+        self.paint_changes.note(class, None);
+        self.mark_dirty_flags(class);
+    }
+
+    /// Marks a change of `node` only (its subtree may follow from it).
+    fn mark_dirty_node(&mut self, class: InvalidationClass, node: NodeId) {
+        self.paint_changes.note(class, Some(node));
+        self.mark_dirty_flags(class);
+    }
+
+    fn mark_dirty_flags(&mut self, class: InvalidationClass) {
         self.scroll_buttons.dirty = true;
         match class {
             InvalidationClass::Composite => {
