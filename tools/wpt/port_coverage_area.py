@@ -129,52 +129,27 @@ def area_config(module: str) -> dict | None:
     return config
 
 
-DIALOG_RS = ROOT / "crates/div-engine/src/dialog.rs"
-# Properties a dialog's children inherit, as far as a UA rule could set them.
-INHERITED_PREFIXES = (
-    "color", "font", "line-height", "letter-spacing", "word-spacing", "white-space",
-    "text-", "direction", "visibility", "cursor", "list-style", "writing-mode",
-)
-
-
 def dialog_user_agent_guard(source: str | None = None) -> None:
     """Fail when the engine's dialog UA sheet leaves what the porter models.
 
     The porter creates dialogs as the engine's named element and lets the
-    engine's ``DIALOG_USER_AGENT_RULES`` style them, except for the
-    inherited declarations it passes to children itself
-    (``port_wpt._DIALOG_UA_INHERITED``). A rule for another element, or a
-    changed inherited declaration, would make ported fixtures differ from
-    the engine without a visible cause. ``source`` stands in for
-    ``dialog.rs`` in tests.
+    engine's ``DIALOG_USER_AGENT_RULES`` style them. It passes their
+    inherited declarations to children itself, reading them from the same
+    rules (``port_wpt._DIALOG_UA_INHERITED``). A rule for another element
+    would make ported fixtures differ from the engine without a visible
+    cause. ``source`` stands in for ``dialog.rs`` in tests.
     """
     if source is None:
-        source = DIALOG_RS.read_text(encoding="utf-8")
-    match = re.search(
-        r"DIALOG_USER_AGENT_RULES: &\[\(&str, &str\)\] = &\[(.*?)\n\];", source, re.S
-    )
-    if match is None:
-        raise SystemExit(f"{DIALOG_RS}: DIALOG_USER_AGENT_RULES not found")
-    block = match.group(1)
-    selectors = re.findall(r'(?<!concat!)\(\s*"([^"]+)"', block)
+        source = port_wpt.DIALOG_RS.read_text(encoding="utf-8")
+    try:
+        selectors, _inherited = port_wpt.parse_dialog_user_agent_rules(source)
+    except ValueError as error:
+        raise SystemExit(str(error)) from None
     others = [selector for selector in selectors if not re.match(r"dialog(?![-\w])", selector)]
-    if not selectors or others:
+    if others:
         raise SystemExit(
             "DIALOG_USER_AGENT_RULES styles elements other than dialog, which the "
-            "porter does not model: " + ", ".join(others or ["(no rules)"])
-        )
-    # Each rule's concat! pieces end at a declaration boundary.
-    declarations = ";".join(re.findall(r'"([^"]*)"', block))
-    inherited = {}
-    for declaration in declarations.split(";"):
-        name, _, value = declaration.partition(":")
-        name = name.strip()
-        if name.startswith(INHERITED_PREFIXES):
-            inherited[name] = value.strip()
-    if inherited != port_wpt._DIALOG_UA_INHERITED:
-        raise SystemExit(
-            f"DIALOG_USER_AGENT_RULES' inherited declarations {inherited} differ from "
-            f"port_wpt._DIALOG_UA_INHERITED {port_wpt._DIALOG_UA_INHERITED}"
+            "porter does not model: " + ", ".join(others)
         )
 
 

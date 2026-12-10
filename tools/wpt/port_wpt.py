@@ -160,6 +160,8 @@ def set_dialog_elements_enabled(enabled: bool) -> None:
     final open, closed or modal state.
     """
     global DIALOG_ELEMENTS_ENABLED
+    if enabled and _DIALOG_UA_ERROR is not None:
+        raise SystemExit(f'cannot port dialogs: {_DIALOG_UA_ERROR}')
     DIALOG_ELEMENTS_ENABLED = bool(enabled)
 
 
@@ -178,11 +180,54 @@ DIALOG_ELEMENTS_ENABLED = False
 # While the porter cascades, a top-layer dialog carries this attribute and
 # author `:modal` selectors are rewritten to it. It never reaches the output.
 _MODAL_MARKER = 'data-openui-modal'
-# The inherited declarations of the engine's dialog user-agent rules
-# (`DIALOG_USER_AGENT_RULES` in div-engine's dialog.rs). The porter passes
-# inherited values to children itself, so it needs these; the engine applies
-# the dialog's own copy, and they are never emitted as author declarations.
-_DIALOG_UA_INHERITED = {'color': 'black'}
+DIALOG_RS = PROJECT_ROOT / 'crates' / 'div-engine' / 'src' / 'dialog.rs'
+# Properties a dialog's children inherit, as far as a UA rule could set them.
+_INHERITED_PREFIXES = (
+    'color', 'font', 'line-height', 'letter-spacing', 'word-spacing', 'white-space',
+    'text-', 'direction', 'visibility', 'cursor', 'list-style', 'writing-mode',
+)
+
+
+def parse_dialog_user_agent_rules(source: str) -> tuple[list, dict]:
+    """The selectors and inherited declarations of ``DIALOG_USER_AGENT_RULES``.
+
+    ``source`` is div-engine's ``dialog.rs``. Raises ``ValueError`` when the
+    block is missing or has no rules, so a changed layout fails loudly.
+    """
+    match = re.search(
+        r'DIALOG_USER_AGENT_RULES: &\[\(&str, &str\)\] = &\[(.*?)\n\];', source, re.S
+    )
+    if match is None:
+        raise ValueError(f'{DIALOG_RS}: DIALOG_USER_AGENT_RULES not found')
+    block = match.group(1)
+    selectors = re.findall(r'(?<!concat!)\(\s*"([^"]+)"', block)
+    if not selectors:
+        raise ValueError(f'{DIALOG_RS}: DIALOG_USER_AGENT_RULES has no rules')
+    # Each rule's concat! pieces end at a declaration boundary.
+    declarations = ';'.join(re.findall(r'"([^"]*)"', block))
+    inherited = {}
+    for declaration in declarations.split(';'):
+        name, _, value = declaration.partition(':')
+        name = name.strip()
+        if name.startswith(_INHERITED_PREFIXES):
+            inherited[name] = value.strip()
+    return selectors, inherited
+
+
+def _derive_dialog_ua_inherited() -> tuple[dict, str | None]:
+    try:
+        return parse_dialog_user_agent_rules(DIALOG_RS.read_text(encoding='utf-8'))[1], None
+    except (OSError, ValueError) as error:
+        return {}, str(error)
+
+
+# The inherited declarations of the engine's dialog user-agent rules, read at
+# run time from `DIALOG_USER_AGENT_RULES` in div-engine's dialog.rs. The
+# porter passes inherited values to children itself, so it needs these; the
+# engine applies the dialog's own copy, and they are never emitted as author
+# declarations. A failure is kept until an area enables dialogs, so modules
+# that never port a dialog still import.
+_DIALOG_UA_INHERITED, _DIALOG_UA_ERROR = _derive_dialog_ua_inherited()
 _OUTLINE_STYLES = {
     'none', 'hidden', 'dotted', 'dashed', 'solid', 'double', 'groove',
     'ridge', 'inset', 'outset', 'auto',

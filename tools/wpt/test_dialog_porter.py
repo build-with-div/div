@@ -354,19 +354,31 @@ class AreaConfigTests(unittest.TestCase):
         )
         return f"pub(crate) const DIALOG_USER_AGENT_RULES: &[(&str, &str)] = &[\n{body}];\n"
 
+    # Invented declarations: these tests check the parser, not the engine's rules.
+
+    def test_the_inherited_declarations_are_read_from_the_rules(self):
+        source = self.sheet(
+            ("dialog", ["outline-offset: 7px; letter-spacing: 3px; ", "color: purple"]),
+            ("dialog:modal", ["word-spacing: 2px"]),
+        )
+        selectors, inherited = PORT_WPT.parse_dialog_user_agent_rules(source)
+        self.assertEqual(selectors, ["dialog", "dialog:modal"])
+        self.assertEqual(
+            inherited, {"letter-spacing": "3px", "color": "purple", "word-spacing": "2px"}
+        )
+
+    def test_the_porter_takes_its_inherited_values_from_the_engine_sheet(self):
+        expected = PORT_WPT.parse_dialog_user_agent_rules(
+            PORT_WPT.DIALOG_RS.read_text(encoding="utf-8")
+        )[1]
+        self.assertEqual(PORT_WPT._DIALOG_UA_INHERITED, expected)
+        self.assertIsNone(PORT_WPT._DIALOG_UA_ERROR)
+
     def test_the_dialog_user_agent_guard_fails_on_drift(self):
-        base = ("dialog", ["position: absolute; padding: 1em; ", "background-color: white; color: black"])
-        hidden = ("dialog:not([open])", ["display: none"])
-        COVERAGE.dialog_user_agent_guard(self.sheet(base, hidden))
+        own = ("dialog", ["outline-offset: 7px; ", "color: purple"])
+        COVERAGE.dialog_user_agent_guard(self.sheet(own, ("dialog:modal", ["opacity: 0.5"])))
         drifted = {
-            "another element": self.sheet(base, hidden, ("div", ["display: block"])),
-            "a changed inherited value": self.sheet(
-                ("dialog", ["position: absolute; ", "color: red"]), hidden
-            ),
-            "a new inherited declaration": self.sheet(
-                base, ("dialog:modal", ["font-size: 20px"])
-            ),
-            "no inherited declaration": self.sheet(("dialog", ["padding: 1em"]), hidden),
+            "another element": self.sheet(own, ("div", ["opacity: 0.5"])),
             "no rules": "pub(crate) const DIALOG_USER_AGENT_RULES: &[(&str, &str)] = &[\n];\n",
             "no block": "fn main() {}\n",
         }
