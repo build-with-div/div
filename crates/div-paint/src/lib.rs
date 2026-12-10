@@ -18,6 +18,7 @@ mod paint_program;
 mod paint_record;
 mod painter;
 mod partial_raster;
+mod recording_reuse;
 mod render;
 mod source_layer_program;
 mod surface_program;
@@ -38,10 +39,16 @@ pub use painter::{
 };
 #[doc(hidden)]
 pub use partial_raster::{RasterUpdate, RetainedRaster};
+#[doc(hidden)]
+pub use recording_reuse::{
+    FullRecordReason, NotComparable, RecordingChanges, RecordingReuse, RecordingReuseMode,
+    RecordingReuseReport, ReuseMismatch, ReuseRefusal,
+};
 pub use render::{
     raster_surface_properties, rasterize_picture, record_document, record_fragment,
-    record_fragment_with_program, render_to_png, render_to_surface, LayeredPaintCapture,
-    RecordedPaintCapture, RecordedPicture, SourceLayerPaintCapture, SourceRecordingUnavailable,
+    record_fragment_with_program, record_fragment_with_reuse, render_to_png, render_to_surface,
+    LayeredPaintCapture, RecordedPaintCapture, RecordedPicture, SourceLayerPaintCapture,
+    SourceRecordingUnavailable,
 };
 pub use source_layer_program::*;
 pub use surface_program::*;

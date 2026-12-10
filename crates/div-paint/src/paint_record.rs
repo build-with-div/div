@@ -130,6 +130,36 @@ pub(crate) fn layer_uses_lcd_surface(canvas: &SkiaCanvas) -> bool {
     lcd_text_layer(canvas).is_some_and(|layer| layer.lcd_surface)
 }
 
+/// The opacity and LCD text state of a canvas that decides how a fragment
+/// records (`recording_reuse` compares it at a fragment's entry).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct ReuseOpacityState {
+    /// A single-draw opacity group is waiting for its draw.
+    pub(crate) pending_fold: bool,
+    /// The canvas has an opacity scope.
+    pub(crate) in_scope: bool,
+    pub(crate) lcd_surface: bool,
+    pub(crate) preserve_lcd_text: bool,
+}
+
+pub(crate) fn reuse_opacity_state(canvas: &SkiaCanvas) -> ReuseOpacityState {
+    let id = canvas_id(canvas);
+    let (in_scope, pending_fold) = OPACITY_SCOPES.with(|scopes| {
+        scopes
+            .borrow()
+            .iter()
+            .find(|scope| scope.canvas == id)
+            .map_or((false, false), |scope| (true, scope.pending.is_some()))
+    });
+    let layer = lcd_text_layer(canvas);
+    ReuseOpacityState {
+        pending_fold,
+        in_scope,
+        lcd_surface: layer.is_some_and(|layer| layer.lcd_surface),
+        preserve_lcd_text: layer.is_some_and(|layer| layer.preserve_lcd_text),
+    }
+}
+
 fn opacity_preserves_lcd_text(canvas: &SkiaCanvas) -> bool {
     lcd_text_layer(canvas).is_some_and(|layer| layer.preserve_lcd_text)
 }

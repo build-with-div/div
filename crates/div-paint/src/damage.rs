@@ -981,6 +981,22 @@ pub(crate) fn observe_restore_to(canvas: &Canvas, count: usize) {
     });
 }
 
+/// The clip, layer and matrix state at the current save depth of an
+/// observed canvas (`recording_reuse` compares it at a fragment's entry).
+pub(crate) fn level_state(canvas: &Canvas) -> Option<u64> {
+    let mut state = None;
+    with_observer(canvas, |observer| {
+        let top = observer.top();
+        let mut h = DefaultHasher::new();
+        top.state.hash(&mut h);
+        top.spread.map(|rect| hash_rect(&rect, &mut h));
+        top.layer.is_some().hash(&mut h);
+        observer.levels.len().hash(&mut h);
+        state = Some(h.finish());
+    });
+    state
+}
+
 pub(crate) fn enter_owner(
     canvas: &Canvas,
     node: NodeId,
