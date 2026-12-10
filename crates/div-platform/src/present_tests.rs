@@ -7,6 +7,13 @@
 //! process, so all cases run in one test, on the test's own thread
 //! (`with_any_thread`). This is `cfg(test)` code calling private functions:
 //! evidence about the present code, not about a shipped build.
+//!
+//! The cases are `software`, `opengl`, `auto-runtime` (Auto starts on OpenGL
+//! and falls back after a present error) and `auto-creation` (Auto falls back
+//! because OpenGL is unavailable). A case that cannot run here is reported as
+//! MISSING with the reason. `DIV_T2_EXPECT` lists, comma-separated, the cases
+//! a run must cover; MISSING on any of them fails the test. `auto` there means
+//! either Auto case, for a desktop where it is not known which one happens.
 
 use super::*;
 use crate::{ActionRequest, BackendPreference, PlatformApplication, PlatformEvent, WindowOptions};
@@ -106,8 +113,12 @@ struct Cases {
     proxy: EventLoopProxy<UserEvent>,
     report: Vec<String>,
     failures: Vec<String>,
+    covered: Vec<&'static str>,
     done: bool,
 }
+
+/// Every case this test knows.
+const CASES: [&str; 4] = ["software", "opengl", "auto-runtime", "auto-creation"];
 
 impl Cases {
     fn open(
@@ -117,7 +128,7 @@ impl Cases {
         backend: BackendPreference,
         frames: &Rc<RefCell<VecDeque<SoftwareFrame>>>,
         backends: &Rc<RefCell<Vec<BackendPreference>>>,
-    ) -> Result<WindowState, PlatformError> {
+    ) -> Result<(WindowState, BackendStatus), PlatformError> {
         let options = WindowOptions {
             title: "Div present test (RFC 0006 A3 T2)".into(),
             width: 320.0,
@@ -139,7 +150,16 @@ impl Cases {
             Box::new(script),
         )?;
         backends.borrow_mut().push(status.active);
-        Ok(state)
+        Ok((state, status))
+    }
+
+    fn missing(&mut self, case: &str, reason: String) {
+        self.report.push(format!("MISSING {case}: {reason}"));
+    }
+
+    fn covered(&mut self, case: &'static str) {
+        self.report.push(format!("covered {case}"));
+        self.covered.push(case);
     }
 
     fn check(&mut self, name: String, ok: bool) {
@@ -159,13 +179,14 @@ impl Cases {
     ) -> Result<(), PlatformError> {
         let frames = Rc::default();
         let backends = Rc::default();
-        let mut state = self.open(
+        let (mut state, _) = self.open(
             event_loop,
             display,
             BackendPreference::Software,
             &frames,
             &backends,
         )?;
+        let mut checked = 0;
         let size = state.window.inner_size();
         let (width, height) = (size.width, size.height);
         self.report.push(format!(
@@ -228,9 +249,10 @@ impl Cases {
             if age == 1 {
                 let equal = buffer[..] == expected_0rgb(&next)[..];
                 self.check(format!("{line}: buffer equals the frame"), equal);
+                checked += 1;
             } else {
                 self.report.push(format!(
-                    "MISSING {line}: the buffer is not the presented one, contents not checkable"
+                    "     {line}: the buffer is not the presented one, contents not checked"
                 ));
             }
             drop(buffer);
@@ -240,6 +262,11 @@ impl Cases {
                 format!("software frame {n}: partial={partial} as expected"),
                 partial == expect_partial,
             );
+        }
+        if checked == 0 {
+            self.missing("software", "no presented buffer could be read back".into());
+        } else {
+            self.covered("software");
         }
         Ok(())
     }
@@ -260,10 +287,9 @@ impl Cases {
             &frames,
             &backends,
         ) {
-            Ok(state) => state,
+            Ok((state, _)) => state,
             Err(error) => {
-                self.report
-                    .push(format!("MISSING opengl: no context ({error})"));
+                self.missing("opengl", format!("no OpenGL context ({error})"));
                 return Ok(());
             }
         };
@@ -341,11 +367,14 @@ impl Cases {
                 .swap_buffers(&presenter.context)
                 .map_err(|error| PlatformError::Presentation(error.to_string()))?;
         }
+        self.covered("opengl");
         Ok(())
     }
 
-    /// `Auto`: an OpenGL error falls back to software, and the first software
-    /// frame after it is a full copy and a full present.
+    /// `Auto`, whichever way this desktop allows: after a present error on
+    /// OpenGL (`auto-runtime`), or with OpenGL unavailable at creation
+    /// (`auto-creation`). Either way the first software frame is a full copy
+    /// and a full present.
     fn auto_fallback(
         &mut self,
         event_loop: &ActiveEventLoop,
@@ -353,40 +382,53 @@ impl Cases {
     ) -> Result<(), PlatformError> {
         let frames: Rc<RefCell<VecDeque<SoftwareFrame>>> = Rc::default();
         let backends: Rc<RefCell<Vec<BackendPreference>>> = Rc::default();
-        let mut state = self.open(
+        let (mut state, status) = self.open(
             event_loop,
             display,
             BackendPreference::Auto,
             &frames,
             &backends,
         )?;
-        if !matches!(state.presenter, Some(Presenter::OpenGl(_))) {
-            self.report
-                .push("MISSING auto fallback: Auto did not start on OpenGL".into());
-            return Ok(());
-        }
         let size = state.window.inner_size();
         let (width, height) = (size.width, size.height);
-        // A frame of the wrong size makes OpenGL's present fail after render.
-        frames
-            .borrow_mut()
-            .push_back(test_frame(width + 1, height, 20, None));
-        state.redraw(display, Instant::now())?;
-        let fell_back = matches!(state.presenter, Some(Presenter::Software { .. }))
-            && backends.borrow().last() == Some(&BackendPreference::Software);
-        self.check(
-            "auto: an OpenGL present error falls back to software".into(),
-            fell_back,
-        );
-        if !fell_back {
-            return Ok(());
-        }
+        let case = if matches!(state.presenter, Some(Presenter::OpenGl(_))) {
+            self.missing(
+                "auto-creation",
+                "OpenGL is available here, so Auto starts on it".into(),
+            );
+            // A frame of the wrong size makes OpenGL's present fail after render.
+            frames
+                .borrow_mut()
+                .push_back(test_frame(width + 1, height, 20, None));
+            state.redraw(display, Instant::now())?;
+            let fell_back = matches!(state.presenter, Some(Presenter::Software { .. }))
+                && backends.borrow().last() == Some(&BackendPreference::Software);
+            self.check(
+                "auto-runtime: an OpenGL present error falls back to software".into(),
+                fell_back,
+            );
+            if !fell_back {
+                return Ok(());
+            }
+            "auto-runtime"
+        } else {
+            let reason = status.fallback_reason.clone().unwrap_or_default();
+            self.missing(
+                "auto-runtime",
+                format!("Auto started on software: {reason}"),
+            );
+            self.check(
+                "auto-creation: Auto reports why it fell back".into(),
+                status.fallback_reason.is_some(),
+            );
+            "auto-creation"
+        };
         let next = test_frame(width, height, 21, Some(some_damage(width, height)));
         let Some(Presenter::Software { history, .. }) = state.presenter.as_mut() else {
             unreachable!()
         };
         self.check(
-            "auto: the first software frame after the fallback is presented in full".into(),
+            format!("{case}: the first software frame is presented in full"),
             history.region(&next, 1).is_none(),
         );
         frames.borrow_mut().push_back(next.clone());
@@ -397,18 +439,21 @@ impl Cases {
         let buffer = surface
             .buffer_mut()
             .map_err(|error| PlatformError::Presentation(error.to_string()))?;
-        if buffer.age() == 1 {
+        let age = buffer.age();
+        if age == 1 {
             let equal = buffer[..] == expected_0rgb(&next)[..];
+            drop(buffer);
             self.check(
-                "auto: the first software buffer equals the frame".into(),
+                format!("{case}: the first software buffer equals the frame"),
                 equal,
             );
         } else {
+            drop(buffer);
             self.report.push(format!(
-                "MISSING auto: buffer age {}, contents not checkable",
-                buffer.age()
+                "     {case}: buffer age {age}, contents not checked"
             ));
         }
+        self.covered(case);
         Ok(())
     }
 }
@@ -469,19 +514,45 @@ fn present_functions_on_real_surfaces() {
     let mut builder = EventLoop::<UserEvent>::with_user_event();
     #[cfg(target_os = "windows")]
     winit::platform::windows::EventLoopBuilderExtWindows::with_any_thread(&mut builder, true);
+    // X11's and Wayland's `with_any_thread` set the same field in winit
+    // 0.30.13 (`platform_specific.any_thread`, checked once for both in
+    // `platform_impl/linux/mod.rs`), so this call covers either display.
     #[cfg(target_os = "linux")]
     winit::platform::x11::EventLoopBuilderExtX11::with_any_thread(&mut builder, true);
+    let expected: Vec<String> = std::env::var("DIV_T2_EXPECT")
+        .unwrap_or_default()
+        .split(',')
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .map(str::to_owned)
+        .collect();
+    for name in &expected {
+        assert!(
+            name == "auto" || CASES.contains(&name.as_str()),
+            "unknown case {name}"
+        );
+    }
     let event_loop = builder.build().expect("an event loop on this desktop");
     let mut cases = Cases {
         proxy: event_loop.create_proxy(),
         report: Vec::new(),
         failures: Vec::new(),
+        covered: Vec::new(),
         done: false,
     };
     event_loop.run_app(&mut cases).expect("the event loop ran");
     for line in &cases.report {
         eprintln!("{line}");
     }
+    eprintln!("expected: {expected:?}; covered: {:?}", cases.covered);
     assert!(cases.done, "the cases never ran");
     assert!(cases.failures.is_empty(), "failed: {:?}", cases.failures);
+    let uncovered: Vec<_> = expected
+        .iter()
+        .filter(|name| match name.as_str() {
+            "auto" => !cases.covered.iter().any(|case| case.starts_with("auto-")),
+            name => !cases.covered.contains(&name),
+        })
+        .collect();
+    assert!(uncovered.is_empty(), "expected but MISSING: {uncovered:?}");
 }
