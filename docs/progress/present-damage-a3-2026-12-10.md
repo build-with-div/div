@@ -109,7 +109,15 @@ windows). It drives `WindowState::redraw` and the private present functions
 on a real event loop:
 
 - `software`: whatever the buffer held, it holds the whole frame after the
-  present. This counts only when a presented buffer is read back at age 1.
+  present. After each present the next buffer is read back at its age, and
+  must equal the frame presented that many presents ago (softbuffer's `age`
+  contract): age 1 with one buffer, as on Win32 and X11, and 2 with
+  Wayland's pool. Where any buffer comes back at age 1, every frame must be
+  read back. Otherwise every buffer whose age is within the presents so far
+  is checked, and at least one must be. The case counts only then. The first
+  CI run read back only at age 1 and so reported `software` missing on
+  Wayland (ages 0, 2, 2, 2, 2); its full and partial choices were as
+  expected.
 - `opengl`: after the draw and before the swap, the back buffer equals the
   whole frame.
 - `auto-runtime`: `Auto` falls back to software after a present error on

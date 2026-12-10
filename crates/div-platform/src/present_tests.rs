@@ -172,6 +172,11 @@ impl Cases {
 
     /// Software: whatever the buffer held, after `present_software` it holds
     /// the whole frame; the present is partial only at age 1 with damage.
+    /// After each present the next buffer is read back at its age: by
+    /// softbuffer's contract it holds the frame presented that many presents
+    /// ago (1 with one buffer, as on Win32 and X11; more with a pool, as on
+    /// Wayland). Where any buffer comes back at age 1, every frame must be
+    /// read back.
     fn software(
         &mut self,
         event_loop: &ActiveEventLoop,
@@ -187,6 +192,8 @@ impl Cases {
             &backends,
         )?;
         let mut checked = 0;
+        let mut presented: Vec<SoftwareFrame> = Vec::new();
+        let mut ages = Vec::new();
         let size = state.window.inner_size();
         let (width, height) = (size.width, size.height);
         self.report.push(format!(
@@ -235,6 +242,7 @@ impl Cases {
             };
             frames.borrow_mut().push_back(next.clone());
             state.redraw(display, Instant::now())?;
+            presented.push(next.clone());
             let Some(Presenter::Software { surface, .. }) = state.presenter.as_mut() else {
                 return Err(PlatformError::Presentation("presenter changed".into()));
             };
@@ -242,18 +250,30 @@ impl Cases {
                 .buffer_mut()
                 .map_err(|error| PlatformError::Presentation(error.to_string()))?;
             let age = buffer.age();
+            ages.push(age);
             let line = format!(
                 "software frame {n}: age {age_before} before, {age} after, {} present",
                 if partial { "partial" } else { "full" }
             );
-            if age == 1 {
-                let equal = buffer[..] == expected_0rgb(&next)[..];
-                self.check(format!("{line}: buffer equals the frame"), equal);
+            let ago = usize::from(age);
+            if (1..=presented.len()).contains(&ago) {
+                // The frame presented `age` presents ago.
+                let shown = &presented[presented.len() - ago];
+                let equal = buffer[..] == expected_0rgb(shown)[..];
+                self.check(
+                    format!("{line}: buffer equals the frame presented {age} presents ago"),
+                    equal,
+                );
                 checked += 1;
-            } else {
+            } else if age == 0 {
                 self.report.push(format!(
-                    "     {line}: the buffer is not the presented one, contents not checked"
+                    "     {line}: the buffer's contents are unknown (age 0), not checked"
                 ));
+            } else {
+                self.check(
+                    format!("{line}: age within the {} presents", presented.len()),
+                    false,
+                );
             }
             drop(buffer);
             let expect_partial =
@@ -261,6 +281,16 @@ impl Cases {
             self.check(
                 format!("software frame {n}: partial={partial} as expected"),
                 partial == expect_partial,
+            );
+        }
+        let frames_run = ages.len();
+        self.report.push(format!(
+            "software: {checked} of {frames_run} buffers read back after a present, ages {ages:?}"
+        ));
+        if ages.contains(&1) {
+            self.check(
+                format!("software: every frame read back ({checked} of {frames_run})"),
+                checked == frames_run,
             );
         }
         if checked == 0 {
