@@ -504,10 +504,12 @@ jobs:
             tools.ci.test_check_skia_flags \
             tools.ci.test_msvc_toolset \
             tools.wpt_script.test_ledger \
-            tools.wpt_script.test_codegen
+            tools.wpt_script.test_codegen \
+            tools.licensing.test_licensing
 
       - name: Verify immutable closure ledgers
         run: |
+          python3 tools/licensing/generate_notices.py --check
           python3 tools/ci/check_platform_scoped_tests.py
           python3 tools/ci/check_skia_flags.py
           python3 tools/accountability/restore_frozen_openui_archive.py --check
