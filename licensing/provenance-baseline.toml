@@ -655,12 +655,29 @@ approval = "Orchestrator ruling 2026-12-09 (round 2): pending a Skia fetch sourc
 "SkRasterPipeline_opts.h" = 1
 
 [[file]]
+path = "tests/wpt-script/src/runtime/input.rs"
+class = "P"
+owner = "framework"
+approval = "Orchestrator ruling 2026-12-09 (round 4): .js/.mjs citations; re-derive test_driver.Actions from the WebDriver Actions spec, WPT testdriver files and black-box Chrome 147, without testdriver-vendor.js"
+[file.violations]
+"testdriver-actions.js" = 1
+
+[[file]]
 path = "tools/accountability/generate_sp12_5_csv.py"
 class = "P"
 owner = "setup"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
 "<port claim without a file>" = 1
+
+[[file]]
+path = "tools/qualification/generate_renderer_contract.py"
+class = "P"
+owner = "engine"
+approval = "Orchestrator ruling 2026-12-09 (round 4): .js/.mjs citations; Acorn 8.14.0 row follows in the ledger PR"
+[file.violations]
+"chromium/src/third_party/node/node_modules/acorn/dist/acorn.mjs" = 1
+"third_party/node/node_modules/acorn/dist/acorn.mjs" = 1
 
 [[file]]
 path = "tools/qualification/native_collapsed_tables/lower_guards.py"
@@ -697,6 +714,14 @@ approval = "Orchestrator ruling 2026-12-09 (round 2): pending a Skia fetch sourc
 "skcms.cc" = 1
 
 [[file]]
+path = "tools/qualification/test_renderer_matrix.py"
+class = "P"
+owner = "engine"
+approval = "Orchestrator ruling 2026-12-09 (round 4): .js/.mjs citations; Acorn 8.14.0 row follows in the ledger PR"
+[file.violations]
+"chromium/src/third_party/node/node_modules/acorn/dist/acorn.mjs" = 1
+
+[[file]]
 path = "tools/skia_prebuilt.py"
 class = "P"
 owner = "setup"
@@ -721,9 +746,36 @@ approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner na
 "<port claim without a file>" = 1
 
 [[file]]
+path = "tools/wpt/native_mutation_codegen.py"
+class = "P"
+owner = "engine"
+approval = "Orchestrator ruling 2026-12-09 (round 4): .js/.mjs citations; Acorn 8.14.0 row follows in the ledger PR"
+[file.violations]
+"chromium/src/third_party/node/node_modules/acorn/dist/acorn.mjs" = 1
+
+[[file]]
 path = "tools/wpt/port_wpt.py"
 class = "P"
 owner = "components"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
 "<port claim without a file>" = 1
+
+[[file]]
+path = "tools/wpt_script/capture_chromium_subtests.py"
+class = "P"
+owner = "framework"
+approval = "Orchestrator ruling 2026-12-09 (round 4): .js/.mjs citations; testdriver-vendor.js reference pending; WPT testdriver rows follow in the ledger PR"
+[file.violations]
+"third_party/blink/web_tests/resources/testdriver-vendor.js" = 1
+"third_party/wpt_tools/wpt/resources/testdriver-actions.js" = 1
+"third_party/wpt_tools/wpt/resources/testdriver.js" = 1
+
+[[file]]
+path = "tools/wpt_script/intrinsics.json"
+class = "P"
+owner = "framework"
+approval = "Orchestrator ruling 2026-12-09 (round 4): .js/.mjs citations; WPT testdriver rows follow in the ledger PR"
+[file.violations]
+"third_party/wpt_tools/wpt/resources/testdriver-actions.js" = 1
+"third_party/wpt_tools/wpt/resources/testdriver.js" = 1

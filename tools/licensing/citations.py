@@ -24,7 +24,7 @@ TEXT_SUFFIXES = frozenset({
 # Upstream source extensions. `.c` and `.css` also name Div's own files and
 # system headers, so they count only with an upstream directory or word.
 _STRONG_EXT = r"cc|cpp|cxx|hh|hpp|mm|json5|idl|pdl|gni?|h"
-_WEAK_EXT = r"c|css"
+_WEAK_EXT = r"c|css|js|mjs"
 _CITATION = re.compile(
     r"(?<![\w/.\-])((?:[A-Za-z0-9_.\-]+/)*[A-Za-z0-9_\-]+(?:\.[A-Za-z0-9_\-]+)*\.(" + _STRONG_EXT + "|" + _WEAK_EXT
     + r"))(?![\w\-]|\.\w)"

@@ -95,11 +95,17 @@ P docs/v02/generated/style-properties.md
 P include/divui.h
 P include/divui_style_properties.h
 P tests/fidelity/fixtures/canvas-traces-v1/README.md
+P tests/wpt-script/src/runtime/input.rs
 P tools/accountability/generate_sp12_5_csv.py
+P tools/qualification/generate_renderer_contract.py
 R tools/qualification/native_collapsed_tables/lower_guards.py
 R tools/qualification/native_collapsed_tables/pinned-source-receipt.json
 P tools/qualification/reproducers/oklch_chromium_emulation.py
+P tools/qualification/test_renderer_matrix.py
 P tools/skia_prebuilt.py
 P tools/svg/paint_corpus.py
 P tools/svg/text_corpus.py
+P tools/wpt/native_mutation_codegen.py
 P tools/wpt/port_wpt.py
+P tools/wpt_script/capture_chromium_subtests.py
+P tools/wpt_script/intrinsics.json

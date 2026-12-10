@@ -472,6 +472,11 @@ class CitationTests(unittest.TestCase):
         # A neighbouring upstream word on the line before does not count.
         self.assertEqual(self.scan("// legacy WebKit property\n// derived from the display value\n"), [])
 
+    def test_script_citations_need_an_upstream_word(self):
+        found = self.scan("// Follows Chromium's resources/testdriver-vendor.js.\n")
+        self.assertEqual([(f.name, f.wording) for f in found], [("resources/testdriver-vendor.js", "port")])
+        self.assertEqual(self.scan('// Loads "app/main.js" and "build.mjs".\n'), [])
+
     def test_app_style_sheets_are_not_upstream(self):
         self.assertEqual(self.scan('// stylesheet!(pub cards, "src/cards.css")\n'), [])
 
