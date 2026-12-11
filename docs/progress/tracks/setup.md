@@ -21,6 +21,12 @@ Follow-up: nothing checks that a `vendor/<crate>/` tree still matches its
 upstream release. The vendored list only excludes those directories from
 formatting.
 
+Follow-up, approved for its own pull request after S5b: two review nits
+from #187. The check should read the base commit's not-visited list with
+its three fields (path, ruling, reason), as it reads the current one, and
+should refuse any line in the root `rustfmt.toml` that is not a comment.
+The third nit, listing-limit parity, stays as it is.
+
 ## Chromium's four Skia raster defines 26 November 2026
 
 Every Skia flag list now carries the four raster defines that Chromium
