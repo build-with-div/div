@@ -145,7 +145,14 @@ fn page(oracle: &Value) -> Page {
         viewport[1].as_i64().unwrap() as i32,
     )
     .unwrap();
+    // The capture script's page style sheet for `html` and `body`.
+    let html = document.document_element();
     let body = document.body();
+    for element in [&html, &body] {
+        element
+            .set_attribute("style", "margin: 0; padding: 0; width: 100%; height: 100%")
+            .unwrap();
+    }
     let boxes = &oracle["boxes"];
     let outer = place(&document, &body, "div", rect(&boxes["outer"]));
     let (x, y, width, height) = rect(&boxes["inner"]);
@@ -177,7 +184,8 @@ fn page(oracle: &Value) -> Page {
     let field = place(&document, &body, "input", rect(&oracle["field"]));
     document.update_all().unwrap();
     let elements = vec![
-        ("root", body),
+        ("html", html),
+        ("body", body),
         ("outer", outer),
         ("inner", inner),
         ("sibling", sibling),
@@ -198,6 +206,17 @@ fn page(oracle: &Value) -> Page {
                 })
                 .unwrap();
         }
+    }
+    // The capture script also listens on the document.
+    for event_type in EVENTS {
+        let log = log.clone();
+        document
+            .on(event_type, move |event| {
+                if event.phase() == Some(EventPhase::Target) {
+                    log.borrow_mut().push(entry(event, "document"));
+                }
+            })
+            .unwrap();
     }
     Page {
         document,
@@ -383,7 +402,7 @@ fn normalize(events: &[Value]) -> Vec<Value> {
 fn focused(page: &Page) -> &'static str {
     page.elements
         .iter()
-        .skip(1)
+        .skip(2)
         .find(|(_, element)| element.has_focus().unwrap())
         .map_or("body", |(name, _)| *name)
 }
@@ -403,7 +422,8 @@ fn pointer_events_match_chromium() {
         for (index, step) in scenario["steps"].as_array().unwrap().iter().enumerate() {
             page.log.borrow_mut().clear();
             send(&page, name, step["input"].as_array().unwrap());
-            let actual = page.log.borrow().clone();
+            // Both logs name the document, `html` and `body` as the root.
+            let actual = normalize(&page.log.borrow());
             let expected = normalize(step["events"].as_array().unwrap());
             let gap = GAPS
                 .iter()

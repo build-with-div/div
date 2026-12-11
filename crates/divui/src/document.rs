@@ -3345,7 +3345,9 @@ mod tests {
     #[test]
     fn rust_event_targets_clear_listener_state_on_foreign_callback_error() {
         let document = Document::new(100, 100).unwrap();
-        let root = document.body();
+        // The handler runs first at the top of the event path, the document
+        // (the engine's viewport node), and its error ends the dispatch there.
+        let root = document.viewport_target().unwrap();
         let button = mounted(&document, "button");
         root.set_attribute("data-name", "root").unwrap();
         button.set_attribute("data-name", "button").unwrap();
