@@ -46,6 +46,54 @@ Behavior is compared with Radix running in Chromium by the traces in
 | input | focus by Tab, focus by a click, disabled | 3 of 3 | [`traces-v1.json`](../../../tests/fidelity/components/evidence/traces-v1.json) | `5c227193`, 26 November 2026 |
 | checkbox | keyboard (Space, Enter), pointer, disabled | 3 of 3 | [`traces-v1.json`](../../../tests/fidelity/components/evidence/traces-v1.json) | `5c227193`, 26 November 2026 |
 
+## 10 December 2026: the dialog primitive (C2, RFC 0003)
+
+`div-components` has a dialog primitive, `primitives::DialogState`: the
+behaviour behind shadcn's `Dialog`, on Div's native modal `<dialog>`. It is
+own code from the WAI-ARIA APG's "Dialog (Modal)" pattern and the HTML
+Standard's dialog element (4.11.4); no Radix source was read.
+
+### Change
+
+| Change | Owner | Source |
+| --- | --- | --- |
+| `DialogOptions` (`open`, `default_open`, `on_open_change`) and `DialogState` with `is_open`, `set_open` and the parts `trigger`, `content`, `title`, `description` and `close_button` | components | `crates/div-components/src/primitives/dialog.rs`, original |
+| The content is a `<dialog>` shown with `showModal()` while the state is open. A close the state did not ask for (`close()`, a form with `method="dialog"`) is reported, and the dialog opens again if a controlled caller keeps it open | components | `dialog.rs` |
+| Escape is taken on `keydown`, before it becomes a close request, because the platform's `cancel` cannot be cancelled without a history-action activation; a script's `requestClose()` goes through `cancel` | components | `dialog.rs` |
+| A press on the backdrop (the dialog as target, outside its box) closes the dialog | components | `dialog.rs` |
+| RFC 0003 and RFC 0015 amendments | components | `docs/alpha/rfcs/` |
+
+### Remaining failures
+
+- **Black-box trace against Radix's `Dialog` in pinned Chromium: pending.**
+  Radix's Dialog has to be bundled into the harness's
+  `reference/pages/interactive.js`, which needs an `npm ci` of the pinned
+  lockfile. That download waits on the user's decision.
+- **The backdrop press is synthetic.** Div has no `::backdrop` yet
+  (RFC 0015 PR 4), so a real press outside the dialog reaches no element.
+  The unit test dispatches the press to the dialog. Owner: RFC 0015 PR 4.
+- **An open `<dialog>` is 19px short** when a block child is followed by
+  inline content: `<p>` and then a `<button>` give a 57px box, not 76px.
+  A `<div>` with the same content sizes correctly. Owner: engine. The
+  tests use shadcn's structure (header, fields and footer as blocks),
+  which this does not affect.
+- Not done yet: a non-modal dialog, scroll locking, `closedby` (H5) and
+  the open dialog's pixel fixtures, which wait for RFC 0015 PRs 3b and 4.
+
+### Verification
+
+In WSL, offline (`SKIA_SOURCE_DIR`, no network), at this branch's head on
+`main` `f3238ad`:
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Dialog primitive | `cargo test --locked -p div-components --lib primitives::dialog` | 11 passed |
+| The crate | `cargo test --locked -p div-components` | 18, 2 and 2 passed (unit, `assets_manifest`, `theme_evidence`) |
+| Formatting | `rustfmt --edition 2021 --check` per changed Rust file, under a memory cap | both clean |
+| Licensing | `generate_notices.py --check`; `check_provenance.py --base origin/main`; `check_pr_sources.py`; `python -m unittest tools.licensing.test_licensing` | 11 files match; 0 errors; ok; OK |
+| Renderer contract | `generate_renderer_contract.py --check` | no drift |
+| Census and coverage (D4) | not run | no engine or renderer source changed |
+
 ## 10 December 2026: the dialog WPT translations (H4, RFC 0015 PR 5)
 
 `crates/divui/tests/dialog_wpt.rs` translates the 16 WPT files RFC 0015's

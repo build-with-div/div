@@ -382,3 +382,42 @@ The PR 5 row's oracle part is met (section above). For its WPT part, Div
 and Chromium both pass 21 subtests without the driver, and 18 more with
 it. The other 12 are named above: 5 recorded failures and 7 not
 translated.
+
+## Amendment, 10 December 2026: the dialog primitive (C2)
+
+`div-components` now has a dialog primitive, `primitives::DialogState`, built
+on the `divui` API from PR 5. Its content part is a native `<dialog>` that
+the primitive opens with `showModal()` and closes with `close()`, so the
+top layer, inertness, the focusing steps and focus restore described above
+are what shadcn's dialog gets. It is written from the WAI-ARIA APG's
+"Dialog (Modal)" pattern and the dialog element section (4.11.4) of the
+HTML Standard. No Radix source was read; how its behaviour compares with
+Radix's `Dialog` is to be measured black-box (RFC 0003).
+
+The primitive does not use the platform's `cancel` for Escape. The cancel
+event fired for a close request can only be cancelled while the window
+has a history-action activation (HTML's "Close requests and close
+watchers"), so a controlled dialog opened without a press would close on
+Escape before its caller could keep it open. The primitive cancels
+Escape's `keydown`, which then never becomes a close request, and asks its
+state to close. A script's `requestClose()` still fires `cancel`, and the
+primitive turns it into the same request.
+
+Two of its parts wait on this RFC:
+
+- **The overlay** that shadcn draws behind the dialog is `::backdrop`
+  (PR 4). Until it lands, nothing is drawn there, and a real press outside
+  the dialog reaches no element. The primitive's backdrop test dispatches
+  the press to the dialog at a point outside its box, as Chromium
+  delivers it.
+- **The pixel fixtures** of shadcn's open dialog need the top-layer paint
+  pass (PR 3b) and `::backdrop` (PR 4).
+
+One new named gap was found while testing, owned by the engine: an open
+`<dialog>` (opened with `open`, `show()` or `showModal()`) is 19px short
+when a block child is followed by inline content. `<p>Text</p><button>Btn
+</button>` gives a 57px box, where 76px is expected; the bottom padding
+and border are missing. A `<div>` with the same content and the dialog's
+box properties sizes correctly, and so does a dialog whose children are
+all blocks. The inline content then overflows the dialog, and a click on
+it reaches nothing.
