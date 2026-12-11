@@ -10,7 +10,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::hash::Hash;
 
-use crate::context::{current_document, with_document};
+use crate::context::current_document;
 use crate::effect::create_effect;
 use crate::element::{Element, WeakElement};
 use crate::runtime::ScopeId;
@@ -54,7 +54,6 @@ where
         .expect("Show: set transparent layout");
 
     let weak = container.downgrade();
-    let effect_document = doc.clone();
     let scope_cell: Cell<Option<ScopeId>> = Cell::new(None);
     let showing_cell: Cell<Option<bool>> = Cell::new(None);
 
@@ -75,20 +74,18 @@ where
         let Some(container_ref) = weak.upgrade() else {
             return;
         };
-        let scope_id = with_document(&effect_document, || {
-            create_scope(|| {
-                container_ref
-                    .remove_all_children()
-                    .expect("Show: clear prior branch");
+        let scope_id = create_scope(|| {
+            container_ref
+                .remove_all_children()
+                .expect("Show: clear prior branch");
 
-                if show {
-                    let view = children().into_view();
-                    mount_view(&container_ref, view);
-                } else {
-                    let view = fallback().into_view();
-                    mount_view(&container_ref, view);
-                }
-            })
+            if show {
+                let view = children().into_view();
+                mount_view(&container_ref, view);
+            } else {
+                let view = fallback().into_view();
+                mount_view(&container_ref, view);
+            }
         });
 
         scope_cell.set(Some(scope_id));
@@ -134,7 +131,6 @@ where
         .expect("For: set transparent layout");
 
     let weak = container.downgrade();
-    let effect_document = doc.clone();
 
     // Ordered state: (key, scope_id, weak wrapper) for each item currently
     // in the DOM.
@@ -181,18 +177,16 @@ where
                 }
             } else {
                 // Create a new wrapper + content.
-                let wrapper = Element::create(&effect_document, "div")
+                let wrapper = Element::create(&current_document(), "div")
                     .expect("For: failed to create item wrapper");
                 wrapper
                     .set_property(StyleProperty::Display, Display::Contents.into())
                     .expect("For: set item layout");
                 let wrapper_weak = wrapper.downgrade();
 
-                let scope_id = with_document(&effect_document, || {
-                    create_scope(|| {
-                        let view = children(item).into_view();
-                        mount_view(&wrapper, view);
-                    })
+                let scope_id = create_scope(|| {
+                    let view = children(item).into_view();
+                    mount_view(&wrapper, view);
                 });
 
                 container_ref
@@ -232,7 +226,6 @@ where
     let container = Element::create(&doc, "span").expect("DynChild: failed to create container");
 
     let weak = container.downgrade();
-    let effect_document = doc.clone();
     let scope_cell: Cell<Option<ScopeId>> = Cell::new(None);
 
     create_effect(move || {
@@ -244,15 +237,13 @@ where
         let Some(container_ref) = weak.upgrade() else {
             return;
         };
-        let scope_id = with_document(&effect_document, || {
-            create_scope(|| {
-                container_ref
-                    .remove_all_children()
-                    .expect("DynChild: clear prior content");
+        let scope_id = create_scope(|| {
+            container_ref
+                .remove_all_children()
+                .expect("DynChild: clear prior content");
 
-                let view = f().into_view();
-                mount_view(&container_ref, view);
-            })
+            let view = f().into_view();
+            mount_view(&container_ref, view);
         });
 
         scope_cell.set(Some(scope_id));
