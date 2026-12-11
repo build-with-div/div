@@ -28,6 +28,9 @@
 //!
 //! How the pages map onto `divui`:
 //!
+//! - Pages use `StylePreset::BROWSER`, the browser's default style that WPT
+//!   assumes, with the body's 8px margin set on the body until the preset
+//!   gives it.
 //! - Each subtest builds its page from the upstream markup. Subtests that
 //!   share one upstream page and depend on each other's state run on one
 //!   page, in the upstream order.
@@ -49,7 +52,7 @@
 use div::typed_style::Display;
 use div::{
     Document, Element, EngineError, Error, Key, KeyEventType, Modifiers, MouseButton,
-    MouseEventType,
+    MouseEventType, StylePreset,
 };
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -102,9 +105,11 @@ const DIV_D10_ON_TOP: &str = "Div ≠ Chromium: top-layer order after `removeAtt
 const CHROMIUM_INERT_SHOW_FOCUS: &str = "`show()` on an `inert` dialog moves focus to `body`, \
      where the test expects focus to stay on `#outer-input`";
 
-const EMPTY_BUTTON: &str = "`blessTopLayer` clicks an empty `<button>`; Div gives it no box (no \
-     user-agent padding or border), so the click lands on nothing and the page gets no user \
-     activation";
+const DIALOG_SHORT_BOX: &str = "`blessTopLayer` clicks an empty `<button>` added to the dialog \
+     after its `<p>`. Div gives an open `<dialog>` whose block child is followed by inline \
+     content a box too short to hold that content (the dialog is 89px tall here; the button \
+     starts 9px below it), so the click lands outside the dialog, on inert content, and the \
+     page gets no user activation. Owner: engine (the open dialog's block size)";
 
 /// The test `test` reached the point its [`Row::Fails`] row records.
 fn recorded_failure(test: &str) {
@@ -245,24 +250,20 @@ const LEDGER: &[(&str, &str, Row, Chromium)] = &[
         "Test cancel event is fired when the dialog is closed by user close requests",
         Row::Fails(
             "escape_fires_cancel_then_close",
-            EMPTY_BUTTON,
+            DIALOG_SHORT_BOX,
         ),
         Chromium::DriverDependent,
     ),
     (
         "dialog-cancel-preventDefault.html",
         "Test cancel event with preventDefault on cancel event for dialog element",
-        Row::Fails("cancel_prevent_default_keeps_dialog_open", EMPTY_BUTTON),
+        Row::Fails("cancel_prevent_default_keeps_dialog_open", DIALOG_SHORT_BOX),
         Chromium::DriverDependent,
     ),
     (
         "dialog-canceling.html",
         "Modal dialogs should close when the escape key is pressed.",
-        Row::Fails(
-            "escape_closes_the_topmost_modal_dialog",
-            "`test_driver.bless()` clicks an empty `<button>`; Div gives it no box (no \
-             user-agent padding or border), so the click lands on nothing",
-        ),
+        Row::Translated("escape_closes_the_topmost_modal_dialog"),
         Chromium::DriverDependent,
     ),
     (
@@ -531,8 +532,11 @@ struct Page {
 impl Page {
     fn new() -> Self {
         let document = Document::new(VIEWPORT.0, VIEWPORT.1).unwrap();
+        // WPT assumes a browser's default style.
+        document.set_style_preset(StylePreset::BROWSER).unwrap();
         let body = document.body();
-        // The user agent's `body` margin.
+        // The user agent's `body` margin, which the browser preset does not
+        // give the body yet.
         body.set_attribute("style", "margin: 8px").unwrap();
         Page {
             document,

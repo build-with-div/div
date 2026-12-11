@@ -46,6 +46,62 @@ Behavior is compared with Radix running in Chromium by the traces in
 | input | focus by Tab, focus by a click, disabled | 3 of 3 | [`traces-v1.json`](../../../tests/fidelity/components/evidence/traces-v1.json) | `5c227193`, 26 November 2026 |
 | checkbox | keyboard (Space, Enter), pointer, disabled | 3 of 3 | [`traces-v1.json`](../../../tests/fidelity/components/evidence/traces-v1.json) | `5c227193`, 26 November 2026 |
 
+## 10 December 2026: the user-agent sheet's button box (H4)
+
+Under `StylePreset::BROWSER`, a `<button>` now has the box pinned Chrome 147
+gives it, so an empty button is 16 by 6 pixels instead of having no box. It
+is the form-controls part of `crates/divui/src/user_agent/html.css`, after
+fidelity's S5b part, reviewed by fidelity.
+
+### Change
+
+| Change | Owner | Source |
+| --- | --- | --- |
+| `button { display: inline-block; box-sizing: border-box; text-align: center }` | components (sheet part, fidelity reviews) | HTML Standard 15.3.10 (L0178) |
+| `button`'s padding (1px 6px) and 2px outset border | components | measured from pinned Chrome 147: `tests/fidelity/fixtures/ua-form-controls-v1/chromium-linux.json`, SHA-256 `dc957055…` |
+| `tools/qualification/capture_ua_form_controls_oracle.py` and the fixture: 6 `button` cases, captured once by a frozen, loopback-only kit with this script (`a81fa9c7…`) and #194's `capture_ua_sheet_oracle.py` (`11dcbc24…`), whose `LinuxChrome` launches Chrome for both fixtures | components | original |
+| `crates/divui/tests/ua_form_controls_oracle.rs`: the 27 box longhands in every case, and an empty button's 16×6 box | components | original |
+| The dialog WPT translations run under `StylePreset::BROWSER`; `escape_closes_the_topmost_modal_dialog` (`dialog-canceling.html`) now passes | components | `crates/divui/tests/dialog_wpt.rs` |
+
+### Remaining failures
+
+- **A button's native appearance:** `appearance: auto`, the button face
+  background (`rgb(239, 239, 239)`), the control font (Arial 13.3333px),
+  the cursor and the focus ring. These wait for the styled-control rule
+  (RFC 0004, prerequisite 3), and `input`'s buttons and the other controls
+  come with it. The oracle test lists them in `NOT_COMPARED`.
+- **The section's `initial` resets for `button`** (`letter-spacing`,
+  `word-spacing`, `line-height`, `text-transform`, `text-indent`,
+  `text-shadow`): the sheet parser has no CSS-wide keywords yet, so a
+  button inherits these from its parent, where Chrome resets them. The
+  oracle cannot see this (its `x-ref` inherits the same values). Owner:
+  engine, CSS-wide keywords in the style parser.
+- **`align-content: center`**, which 15.3.10 gives `button`: pinned Chrome
+  147 computes `normal`, so the sheet follows Chrome and leaves the rule
+  out; the oracle test checks Div stays at `normal`. Not a Div gap; a
+  difference between the Standard and Chrome 147.
+- **`dialog-cancel-events` and `dialog-cancel-preventDefault`:** the empty
+  button `blessTopLayer` adds now has its box, but it is added inside the
+  modal dialog after a `<p>`. An open `<dialog>` whose block child is
+  followed by inline content is too short to hold that content, so the
+  button is outside the dialog and the click lands on inert content.
+  Owner: engine, the open dialog's block size (the gap named with the
+  dialog primitive).
+
+### Verification
+
+In WSL, offline (`SKIA_SOURCE_DIR`, no network), on `main` `b38534c`:
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Chromium oracle | `wsl -e bash /mnt/f/div-out/components/ua-button-kit/scripts/run.sh`, run once (kit `SHA256SUMS` `7fdc9568…`) | 6 cases; `chromium-linux.json` `dc957055…` |
+| The part | `cargo test --locked -p divui --test ua_form_controls_oracle` | 2 passed |
+| S5b's part | `cargo test --locked -p divui --test ua_text_sections_oracle` | 2 passed |
+| Dialog WPT translations | `cargo test --locked -p divui --features "divui/async divui/http divui/testing" --test dialog_wpt` | 32 passed |
+| `divui` | `cargo test --locked --no-fail-fast -p divui --features "divui/async divui/http divui/testing"`; `http.rs` rerun with loopback up | 72 test binaries pass; `http.rs` (7) needs loopback and passes with it |
+| Formatting | `rustfmt --edition 2021 --check` per changed Rust file, under a memory cap | clean |
+| Census and coverage (D4) | not run | the change cannot reach them: `cargo tree -i divui -p pixel-compare` matches no package, only `divui`'s tests select `StylePreset::BROWSER`, and the porter does not read `html.css` |
+
 ## 10 December 2026: the dialog primitive (C2, RFC 0003)
 
 `div-components` has a dialog primitive, `primitives::DialogState`: the
