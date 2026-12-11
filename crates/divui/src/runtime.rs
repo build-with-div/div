@@ -6,6 +6,10 @@
 
 use std::any::Any;
 use std::cell::RefCell;
+use std::rc::Weak;
+
+use crate::document::DocumentInner;
+use crate::Document;
 
 /// A generational index into the signal arena. `Copy` for ergonomic use.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -32,6 +36,11 @@ pub(crate) struct EffectSlot {
     pub(crate) dependencies: Vec<SignalId>,
     pub(crate) scope: Option<ScopeId>,
     pub(crate) active: bool,
+    /// The document that was current when the effect was created. Every run
+    /// makes it current again, so `current_document()` works in a re-run. It
+    /// is weak: an effect never keeps its document alive, and once the
+    /// document is gone the effect stops.
+    pub(crate) document: Option<Weak<DocumentInner>>,
 }
 
 /// A handle to a reactive scope.
@@ -322,25 +331,23 @@ pub(crate) fn flush_pending() {
 }
 
 /// Run a single effect outside any `&mut Runtime` borrow.
+///
+/// An effect created while a document was current runs with that document
+/// current again. If that document has been dropped, the effect is stopped
+/// instead: it is marked inactive, keeps no dependencies, and its closure is
+/// dropped.
 pub(crate) fn run_effect_standalone(id: EffectId) {
-    // 1. Check active & clear old deps
-    let should_run = RUNTIME.with(|rt| {
+    // 1. Check active, clear old deps and find the effect's document.
+    let document = RUNTIME.with(|rt| {
         let mut rt = rt.borrow_mut();
-        let active = rt
-            .effects
-            .get(id.0 as usize)
-            .and_then(|s| s.as_ref())
-            .map(|s| s.active)
-            .unwrap_or(false);
-        if !active {
-            return false;
+        let Some(Some(effect)) = rt.effects.get(id.0 as usize) else {
+            return None;
+        };
+        if !effect.active {
+            return None;
         }
-
-        // Clear old dependencies
-        let old_deps: Vec<SignalId> = rt.effects[id.0 as usize]
-            .as_ref()
-            .map(|e| e.dependencies.clone())
-            .unwrap_or_default();
+        let old_deps = effect.dependencies.clone();
+        let document = effect.document.clone();
 
         for sig_id in &old_deps {
             if let Some(Some(slot)) = rt.signals.get_mut(sig_id.index as usize) {
@@ -352,12 +359,22 @@ pub(crate) fn run_effect_standalone(id: EffectId) {
         if let Some(Some(eff)) = rt.effects.get_mut(id.0 as usize) {
             eff.dependencies.clear();
         }
-        true
+        Some(document)
     });
 
-    if !should_run {
+    let Some(document) = document else {
         return;
-    }
+    };
+    let document = match document {
+        None => None,
+        Some(weak) => match weak.upgrade() {
+            Some(inner) => Some(Document { inner }),
+            None => {
+                stop_effect(id);
+                return;
+            }
+        },
+    };
 
     // 2. Set current_effect, save previous
     let prev_effect = RUNTIME.with(|rt| {
@@ -376,8 +393,10 @@ pub(crate) fn run_effect_standalone(id: EffectId) {
 
     // SAFETY: Single-threaded (thread-local), function object lives in the
     // arena and is not freed during execution, RefCell borrow is released.
-    unsafe {
-        (*f_ptr)();
+    let run = || unsafe { (*f_ptr)() };
+    match &document {
+        Some(document) => crate::context::with_document(document, run),
+        None => run(),
     }
 
     // 4. Restore previous effect
@@ -385,6 +404,19 @@ pub(crate) fn run_effect_standalone(id: EffectId) {
         let mut rt = rt.borrow_mut();
         rt.current_effect = prev_effect;
     });
+}
+
+/// Stop an effect whose document is gone. Its closure is dropped after the
+/// runtime borrow ends, since dropping it may release signals or scopes.
+fn stop_effect(id: EffectId) {
+    let closure = RUNTIME.with(|rt| {
+        let mut rt = rt.borrow_mut();
+        let effect = rt.effects.get_mut(id.0 as usize)?.as_mut()?;
+        effect.active = false;
+        effect.document = None;
+        Some(std::mem::replace(&mut effect.f, Box::new(|| {})))
+    });
+    drop(closure);
 }
 
 /// Reset the entire runtime (useful for test isolation).

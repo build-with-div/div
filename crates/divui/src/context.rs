@@ -1,7 +1,9 @@
 //! Thread-local render context used by `view!` and reactive effects.
 
+use crate::document::DocumentInner;
 use crate::Document;
 use std::cell::RefCell;
+use std::rc::{Rc, Weak};
 
 thread_local! {
     static RENDER_DOC: RefCell<Option<Document>> = const { RefCell::new(None) };
@@ -35,5 +37,16 @@ pub fn current_document() -> Document {
             .borrow()
             .clone()
             .expect("current_document() called outside with_document()")
+    })
+}
+
+/// A weak reference to the current document, if there is one. Effects keep
+/// this, so an effect never keeps its document alive.
+pub(crate) fn current_document_weak() -> Option<Weak<DocumentInner>> {
+    RENDER_DOC.with(|current| {
+        current
+            .borrow()
+            .as_ref()
+            .map(|document| Rc::downgrade(&document.inner))
     })
 }

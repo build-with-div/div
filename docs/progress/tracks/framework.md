@@ -48,7 +48,7 @@ each, small fixes first, in the order 1, 2, 6, 5, RFC 0003 requests 3 and
 | 2 | `{expr}` children that are views (`For`, `Show`) | Merged (#30) |
 | 3 | App services: `contextmenu` and popup menus, window activation, app data directory, reveal in file manager | Not started |
 | 4 | Headless pointer events and pointer capture for drags | Merged (#68, #72) |
-| 5 | `current_document()` in effect re-runs (sample-git 25) | Not started |
+| 5 | `current_document()` in effect re-runs (sample-git 25) | In review |
 | 6 | zbus fails to build with a fresh lockfile (sample-git 24) | Merged (#31) |
 | 7 | Public SVG drawing, for icons | Folded into RFC 0009 (inline SVG); the framework part is F1 below |
 
@@ -117,6 +117,41 @@ element identity) merges, because the samples' icons are written in `view!`.
 | F1 | RFC 0009: `Element::create_ns`, and `view!` with SVG's namespace and spellings (waits on the engine's E1) | Not started |
 
 ## Log
+
+### 11 December 2026: effects restore their document on re-run (sample-git gap 5)
+
+`current_document()`, and so `view!`, panicked in an effect's re-run: a
+signal change re-runs the effect outside the `with_document` that created
+it (sample-git 25). Now an effect created while a document is current keeps
+a weak reference to that document, and every run makes it current again.
+The reference is weak, so an effect never keeps its document alive: once
+the document is dropped, the effect stops (inactive, no dependencies) and
+its closure is dropped. An effect created with no current document runs as
+before.
+
+Changes:
+
+- `crates/divui/src/runtime.rs`: `EffectSlot.document`, the restore around
+  each run, and `stop_effect`, which drops the closure after the runtime
+  borrow ends.
+- `crates/divui/src/effect.rs` and `context.rs`: the weak capture at
+  creation, and `create_effect`'s documentation.
+- `crates/divui/src/renderer.rs`: `Show`, `For` and `DynChild` no longer
+  keep a strong copy of their document for their effects; the runtime gives
+  it to them. They had worked around this gap, and the copies kept their
+  documents alive.
+- `crates/divui/tests/effect_document.rs` (new): a re-run sees its own
+  document outside any document and while another window's is current
+  (which is current again afterwards); an effect without a document runs as
+  before; dropping a document while the effect's signal is live leaves the
+  document dropped, skips the re-run without a panic and releases the
+  closure.
+
+Verification (WSL, offline): `effect_document` 3 passed; `divui`,
+`div-components` and `div-macros` lib and tests 525 passed in 76 binaries
+(on main a189b6d);
+`divui` doctests 11 passed; workspace check with all targets clean; rustfmt
+per file on the five changed files.
 
 ### 11 December 2026: RFC 0004 amendment, `BROWSER` as the default preset (proposed)
 

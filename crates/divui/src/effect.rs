@@ -7,6 +7,13 @@ use crate::runtime::{flush_pending, run_effect_standalone, EffectId, RUNTIME};
 /// The function executes **immediately once** upon creation, and then
 /// re-executes every time a dependency is updated.
 ///
+/// If a document is current when the effect is created (inside a view, a
+/// component or [`with_document`](crate::with_document)), every re-run makes
+/// that document current again, so [`current_document`](crate::current_document)
+/// and `view!` work inside it. The effect holds the document weakly: it does
+/// not keep the document alive, and once the document is dropped the effect
+/// stops and its closure is dropped.
+///
 /// # Example
 /// ```ignore
 /// let count = create_signal(0);
@@ -21,6 +28,7 @@ pub fn create_effect(f: impl Fn() + 'static) {
 
 /// Internal: allocate an effect slot and run it once, returning its id.
 pub(crate) fn create_effect_raw(f: impl Fn() + 'static) -> EffectId {
+    let document = crate::context::current_document_weak();
     let id = RUNTIME.with(|rt| {
         let mut rt = rt.borrow_mut();
         let scope = rt.current_scope;
@@ -30,6 +38,7 @@ pub(crate) fn create_effect_raw(f: impl Fn() + 'static) -> EffectId {
                 dependencies: Vec::new(),
                 scope,
                 active: true,
+                document,
             });
             EffectId(index)
         } else {
@@ -39,6 +48,7 @@ pub(crate) fn create_effect_raw(f: impl Fn() + 'static) -> EffectId {
                 dependencies: Vec::new(),
                 scope,
                 active: true,
+                document,
             }));
             EffectId(index)
         };
