@@ -2666,6 +2666,34 @@ ported_to = [
 referenced_by = []
 
 [[source]]
+id = "L0179"
+upstream = "chromium"
+path = "ui/gfx/geometry/rect_f.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-10: BSD-3-Clause (LICENSE file)"
+copyright = "2012 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/text.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0180"
+upstream = "chromium"
+path = "ui/gfx/geometry/size_f.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-10: BSD-3-Clause (LICENSE file)"
+copyright = "2012 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/text.rs",
+]
+referenced_by = []
+
+[[source]]
 id = "L0181"
 upstream = "acorn"
 path = "dist/acorn.mjs"

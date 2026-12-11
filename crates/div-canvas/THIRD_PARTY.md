@@ -34,6 +34,8 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0142 | `third_party/blink/renderer/platform/graphics/canvas_resource_provider.cc` (`GetSkSurfaceProps`) | 147.0.7727.50 | 2017 The Chromium Authors | `src/context.rs` |
 | L0150 | `third_party/blink/renderer/platform/runtime_enabled_features.json5` (one entry) | 147.0.7727.50 | The Chromium Authors | `src/path.rs` |
 | L0171 | `ui/gfx/geometry/clamp_float_geometry.h` | 147.0.7727.50 | 2022 The Chromium Authors | `src/style.rs` |
+| L0179 | `ui/gfx/geometry/rect_f.cc` | 147.0.7727.50 | 2012 The Chromium Authors | `src/text.rs` |
+| L0180 | `ui/gfx/geometry/size_f.h` | 147.0.7727.50 | 2012 The Chromium Authors | `src/text.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors
