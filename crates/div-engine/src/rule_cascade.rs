@@ -1154,20 +1154,20 @@ impl Engine {
             return Ok(());
         }
         let updates = self.prepare_native_cascade_roots(&roots)?;
-        let mut classes = Vec::new();
+        let mut changed = Vec::new();
         for update in &updates {
             for class in self.style_change_classes(&update.old_style, &update.style) {
-                if !classes.contains(&class) {
-                    classes.push(class);
+                if !changed.contains(&(class, update.node)) {
+                    changed.push((class, update.node));
                 }
             }
         }
         self.publish_prepared_native_cascade(updates);
-        if !classes.is_empty() {
+        if !changed.is_empty() {
             self.dirty.hit_test = true;
         }
-        for class in classes {
-            self.mark_dirty(class);
+        for (class, node) in changed {
+            self.mark_dirty_node(class, node);
         }
         Ok(())
     }
