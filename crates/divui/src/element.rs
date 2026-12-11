@@ -110,9 +110,8 @@ impl Element {
     }
 
     /// Return this element's local name, as DOM `Element.localName` does:
-    /// `h1`, `blockquote`, or any other name it was created with. It is
-    /// `None` only for the document's root, [`Document::body`], which is the
-    /// viewport rather than an HTML element.
+    /// `h1`, `blockquote`, `html`, `body`, or any other name it was created
+    /// with.
     pub fn local_name(&self) -> Result<Option<String>, Error> {
         self.document
             .with_engine(|engine| {
@@ -251,10 +250,13 @@ impl Element {
         Ok(form.map(|handle| Self::from_handle(self.document.clone(), handle)))
     }
 
+    /// The parent element (DOM `parentElement`). The document element has
+    /// none: its parent is the viewport, which is not an element.
     pub fn parent(&self) -> Result<Option<Element>, Error> {
-        let parent = self
-            .document
-            .with_engine(|engine| engine.parent(self.handle))??;
+        let parent = self.document.with_engine(|engine| {
+            let parent = engine.parent(self.handle)?;
+            Ok::<_, div_engine::EngineError>(parent.filter(|&parent| parent != engine.root()))
+        })??;
         Ok(parent.map(|handle| Self::from_handle(self.document.clone(), handle)))
     }
 
@@ -1416,9 +1418,10 @@ fn tag_definition(name: &str) -> Result<(ElementTag, Option<Display>), Error> {
         // rather than become inert look-alikes.
         "area" | "base" | "datalist" | "head" | "link" | "meta" | "script" | "style"
         | "template" | "title" | "noscript" => return Err(Error::UnknownTag(name.to_owned())),
-        // The document's own root and body. Layout and paint treat every
-        // `Html` and `Body` node as the document's, so content cannot create
-        // another one.
+        // Every document is made with its `html` and `body` elements
+        // ([`Document::document_element`], [`Document::body`]). Layout and
+        // paint treat every `Html` and `Body` node as the document's, so
+        // content cannot create another one.
         "html" | "body" => return Err(Error::UnknownTag(name.to_owned())),
         _ if is_valid_element_name(name) => (T::Span, None),
         _ => return Err(Error::UnknownTag(name.to_owned())),

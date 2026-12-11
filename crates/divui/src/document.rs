@@ -97,6 +97,11 @@ fn owned_listener_event_key(value: &str) -> Result<String, Error> {
 
 pub(crate) struct DocumentInner {
     pub engine: Rc<RefCell<Engine>>,
+    /// The document's `html` element, the viewport's only child.
+    document_element: NodeHandle,
+    /// The document's `body` element, the `html` element's only child when
+    /// the document is created.
+    body: NodeHandle,
     pub listeners: RefCell<HashMap<ListenerKey, Vec<RegisteredListener>>>,
     pub resource_provider: RefCell<Option<Box<ResourceProvider>>>,
     pub clipboard: RefCell<String>,
@@ -224,13 +229,20 @@ impl Document {
         font_collection: std::sync::Arc<FontCollection>,
         options: EngineOptions,
     ) -> Result<Self, Error> {
+        let mut engine =
+            Engine::new_with_font_collection_and_options(viewport, font_collection, options)?;
+        // The HTML Standard's document: an `html` element under the
+        // viewport, holding a `body` element.
+        let root = engine.root();
+        let document_element = engine.create_native_element(ElementTag::Html)?;
+        let body = engine.create_native_element(ElementTag::Body)?;
+        engine.append_child(root, document_element)?;
+        engine.append_child(document_element, body)?;
         Ok(Self {
             inner: Rc::new(DocumentInner {
-                engine: Rc::new(RefCell::new(Engine::new_with_font_collection_and_options(
-                    viewport,
-                    font_collection,
-                    options,
-                )?)),
+                engine: Rc::new(RefCell::new(engine)),
+                document_element,
+                body,
                 listeners: RefCell::new(HashMap::new()),
                 resource_provider: RefCell::new(None),
                 clipboard: RefCell::new(String::new()),
@@ -269,9 +281,15 @@ impl Document {
     #[cfg(feature = "ffi-integration")]
     #[doc(hidden)]
     pub fn from_shared_engine(engine: Rc<RefCell<Engine>>) -> Self {
+        // A document over a shared engine (the C API's) keeps the viewport
+        // as its root: its `body()` and `document_element()` are the
+        // viewport, as before S6c.
+        let root = engine.borrow().root();
         Self {
             inner: Rc::new(DocumentInner {
                 engine,
+                document_element: root,
+                body: root,
                 listeners: RefCell::new(HashMap::new()),
                 resource_provider: RefCell::new(None),
                 clipboard: RefCell::new(String::new()),
@@ -599,6 +617,7 @@ impl Document {
         parent: NodeHandle,
         child: NodeHandle,
     ) -> Result<(), Error> {
+        self.validate_document_root_move(child)?;
         self.with_engine(|engine| engine.validate_append_or_move_child(parent, child))??;
         self.blur_subtree_before_move(child)?;
         self.with_engine_mut(|engine| engine.append_or_move_child(parent, child))?;
@@ -611,13 +630,26 @@ impl Document {
         child: NodeHandle,
         before: NodeHandle,
     ) -> Result<(), Error> {
+        self.validate_document_root_move(child)?;
         self.with_engine(|engine| engine.validate_insert_before(parent, child, before))??;
         self.blur_subtree_before_move(child)?;
         self.with_engine_mut(|engine| engine.insert_before(parent, child, before))?;
         self.settle_focus_eligibility()
     }
 
+    /// The `html` and `body` elements stay where the document put them for
+    /// its whole life, so [`Document::document_element`] and
+    /// [`Document::body`] always return attached elements: they cannot be
+    /// moved, detached or removed.
+    fn validate_document_root_move(&self, handle: NodeHandle) -> Result<(), Error> {
+        if handle == self.inner.document_element || handle == self.inner.body {
+            return Err(div_engine::EngineError::RootRemoval.into());
+        }
+        Ok(())
+    }
+
     pub(crate) fn detach_node(&self, target: NodeHandle) -> Result<(), Error> {
+        self.validate_document_root_move(target)?;
         self.with_engine(|engine| engine.validate_detach(target))??;
         self.blur_subtree_before_move(target)?;
         self.with_engine_mut(|engine| engine.detach(target))?;
@@ -685,8 +717,15 @@ impl Document {
     }
 
     pub fn body(&self) -> Element {
-        let handle = self.inner.engine.borrow().root();
-        Element::from_handle(self.clone(), handle)
+        Element::from_handle(self.clone(), self.inner.body)
+    }
+
+    /// Return the document's `html` element (DOM `document.documentElement`),
+    /// the viewport's only child. It is also the document's scrolling
+    /// element (CSSOM View `document.scrollingElement`): its scroll offsets
+    /// and scroll methods are the viewport's.
+    pub fn document_element(&self) -> Element {
+        Element::from_handle(self.clone(), self.inner.document_element)
     }
 
     /// Create a detached text node that can be attached through an element.
@@ -2334,6 +2373,7 @@ impl Document {
     }
 
     pub(crate) fn remove_node(&self, handle: NodeHandle) -> Result<(), Error> {
+        self.validate_document_root_move(handle)?;
         let handles = self.subtree_handles(handle)?;
         let mut map = self
             .inner
