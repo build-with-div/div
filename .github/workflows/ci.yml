@@ -156,9 +156,10 @@ jobs:
 
       # site/showcase renders the website's screenshots. It is its own Cargo
       # workspace, so no other step compiles it, and a divui or
-      # div-components API change once broke it unnoticed. Checking it in
-      # this job's target directory reuses the Skia build above: the two
-      # lockfiles pin the same Skia crates and features.
+      # div-components API change once broke it unnoticed. The showcase's
+      # own lockfile resolves skia-bindings' build dependencies with other
+      # features, so this step builds Skia again (about 6 minutes); the
+      # shared target directory still reuses whatever matches.
       - name: Check the site showcase against divui
         run: >-
           cargo --config 'target.x86_64-unknown-linux-gnu.rustflags=[]'
