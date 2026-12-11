@@ -103,8 +103,26 @@ jobs:
           rustup toolchain install 1.94.1 --profile minimal --component rustfmt
           rustup default 1.94.1
 
+      - name: Test the Rust format check
+        run: python3 -m unittest tools.ci.test_check_rust_format
+
+      # `cargo fmt --all --check` can pass when rustfmt crashes, and it does
+      # not reach every tracked file. This check formats every tracked .rs
+      # file (or accounts for it in tools/ci/rust-format-*.txt), one rustfmt
+      # process at a time under a 4 GiB cap. --base-ref compares the lists
+      # with the base commit's (the baseline and listing-limit lists may only
+      # shrink), so the base commit is fetched first. A pull request's base can
+      # lag main; the merge queue's run compares with the current base and is
+      # the binding one.
       - name: Check Rust formatting
-        run: cargo fmt --all --check
+        timeout-minutes: 20
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          rustfmt_path=$(rustup which --toolchain 1.94.1 rustfmt)
+          python3 tools/ci/check_rust_format.py \
+            --toolchain-bin "$(dirname "$rustfmt_path")" --base-ref "$BASE_SHA"
 
       - name: Build and verify the C ABI
         run: |

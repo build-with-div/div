@@ -1,0 +1,9 @@
+# ruling summary
+# Rulings for the lists in tools/ci/rust-format-*.txt; every list line cites
+# one. check_rust_format.py --base-ref also reads this list from the base
+# commit, so a new ruling lands in its own pull request before a line cites it.
+orch-2026-12-10-fmt-A vendored upstream crates under vendor/<crate>/ are not formatted
+orch-2026-12-10-fmt-B the standalone tools/canvas/rcpps_fingerprint.rs is checked from stdin
+orch-2026-12-10-fmt-C generated files brought in by include! are not visited; their generators check them
+orch-2026-12-10-fmt-D showcase docs pages declared by the examples! macro are checked from stdin
+orch-2026-12-10-fmt-E pixel-compare's src/wpt/ is not visited while #[rustfmt::skip] stays directly on mod wpt;
