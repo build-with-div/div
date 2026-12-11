@@ -82,8 +82,11 @@ extern crate self as div;
 // ─── Reactive runtime modules ───────────────────────────────
 
 pub mod effect;
+mod reactive_context;
 pub mod runtime;
 pub mod scope;
+#[cfg(test)]
+mod scope_cost;
 pub mod signal;
 
 // ─── DOM wrapper modules ────────────────────────────────────
@@ -151,6 +154,7 @@ pub mod prelude;
 // ─── Re-exports: reactive primitives ────────────────────────
 
 pub use effect::{batch, create_effect};
+pub use reactive_context::{expect_context, provide_context, use_context};
 #[cfg(feature = "async")]
 pub use resource::{create_resource, Resource};
 pub use runtime::{EffectId, ScopeId, SignalId};
@@ -205,7 +209,7 @@ pub use div_text::{
 pub use context::{current_document, with_document};
 pub use renderer::{DynChild, For, Show};
 #[doc(hidden)]
-pub use view_node::__forward_listener;
+pub use view_node::{__component, __forward_listener};
 #[doc(hidden)]
 #[path = "props.rs"]
 pub mod __props;
