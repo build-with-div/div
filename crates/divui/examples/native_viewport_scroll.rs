@@ -41,7 +41,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         f64::from(viewport_height),
         scale,
     )?)?;
-    let root = document.body();
+    // The document element is the scrolling element: its overflow, writing
+    // mode and direction are the viewport's, and its scroll offsets too.
+    let root = document.document_element();
     root.set_background_color(Color::WHITE)?;
     root.set_overflow_x(overflow)?;
     root.set_overflow_y(overflow)?;
@@ -55,7 +57,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     child.set_width(LengthValue::px(width))?;
     child.set_height(LengthValue::px(height))?;
     child.set_background_color(Color::GREEN)?;
-    root.append_child(&child)?;
+    document.body().append_child(&child)?;
     let _initial = document.render_to_png_buffer()?;
     let calls = Rc::new(Cell::new(0));
     let callback_calls = calls.clone();

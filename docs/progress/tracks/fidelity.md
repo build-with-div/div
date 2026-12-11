@@ -19,7 +19,60 @@ Each named gap is pinned by a test that fails if its count changes.
 | `ua-relative-font-keywords`: Div's value parser does not read `font-weight: bolder` or `font-size: larger`/`smaller`, so the sheet leaves out `b`, `strong`, `big`, `small` and the font size of `sub` and `sup` | engine (style parser) | `ua_text_sections_oracle.rs` | 6 computed values | 10 December 2026 |
 | `ua-sheet-parser-forms`: Div's sheets have no `margin-block`/`margin-inline` or `background`, `border-style`, `border-width` shorthands and no `:heading`, so the part is written with physical longhands and `h1` to `h6`; exact in horizontal writing modes only | engine (style parser) | `html.css` comments | 0 values in the oracle (horizontal pages only) | 10 December 2026 |
 | `ua-hr-presentational-hints`: `hr`'s `color` and `noshade` attributes map to border colors and a background in Chromium; Div has no such hints | engine (attribute-to-style mapping) | `ua_text_sections_oracle.rs` | 5 computed values | 10 December 2026 |
-| `ua-body-margin`: the sheet's `body { margin: 8px }` matches no element until S6c builds the document's root through the engine | fidelity (S6c) | `gap_body_margin_waits_for_s6c` | 4 margins | 10 December 2026 |
+| `c-api-document-root`: documents made through the C API (`div-ffi`, `Document::from_shared_engine`) keep the viewport as their root, so they get neither the `html` and `body` elements nor the browser preset's body margin; this lane's next item after S6c, with a C-API RFC note and `divui_document_element` | fidelity (C API) | `from_shared_engine` in `crates/divui/src/document.rs` | every C document | 11 December 2026 |
+| `empty-space-target`: a press or wheel on the viewport below `html`'s box hits the viewport, so its events target the document, where Chromium targets `html` (CSSOM View's `elementsFromPoint` ends with the root element); needs an oracle case with a content-height `body`, since pointer-events-v1's `html` and `body` fill the viewport | fidelity | `gap_empty_space_presses_target_the_document` | `html` hears 0 presses | 11 December 2026 |
+| `root-offsets-unmeasured`: offsets of `body`'s descendants when `html` has a margin, border or padding, or when `body` or `html` is positioned, are not measured (the S6c oracle uses the default `html` and `body`); the engine treats a positioned `body` as a padding-edge origin and returns a positioned `html` as an offset parent, where CSSOM View stops at `body` | fidelity (oracle case), then engine (`offset_metrics.rs`) | none yet: unmeasured | unknown | 11 December 2026 |
+| `html-offset-size`: the engine gives the document element the viewport's offset size, where Chromium gives `html`'s own border box (as tall as its content) | engine (`offset_metrics.rs`) | `document_root_oracle.rs` | 5 values (one per case) | 11 December 2026 |
+
+## 11 December 2026: the document's `html` and `body` (S6c)
+
+Every `divui` document is now made with an `html` element under the
+viewport, holding a `body` element (RFC 0022). `Document::body()` returns
+that `body`, which is a block as tall as its content; the new
+`Document::document_element()` returns `html`, the scrolling element. So the
+browser preset's `html, body` and `body { margin: 8px }` rules now apply, and
+gap `ua-body-margin` is closed: `gap_body_margin_waits_for_s6c` is now
+`the_body_has_its_8px_margin`, and the S5b oracle's `html` and `body` cases
+are compared like the others.
+
+- **Oracle:** `tests/fidelity/fixtures/document-root-v1/chromium-linux.json`
+  (sha256 `6af677f8…`), from `tools/qualification/capture_document_root_oracle.py`
+  run once in a loopback-only kit with the pinned Linux Chromium 147: five
+  standards-mode pages at 640x360 (an empty body, a 100px and a 1000px block,
+  a `p` around a 20px block, and `body` with `margin: 0`), recording `html`'s
+  and `body`'s bounding rectangles, client, scroll and offset sizes, and
+  margins.
+- **Result:** `crates/divui/tests/document_root_oracle.rs` matches every
+  value except one engine gap, `html-offset-size` (5 values). The 15px
+  viewport scrollbar of the 1000px case matches too.
+- **Key events:** with nothing focused, and after `blur()`, a keydown
+  targets `body` (Chromium in `keyboard-scroll-v1`'s `root` and
+  `focus-navigation-v1`'s `blurred` scenarios) and bubbles to `html` and the
+  document (DOM Standard, the event path).
+- **Callers:** the tests that read the page's scroll position or the
+  window's size through `body()` now use the document element, and the
+  tests built against a page style sheet apply that sheet to `html` and
+  `body`. The resize observer's `root-block-size` gap closes: the observed
+  `html` has Chromium's block sizes, and the test now checks them. The
+  pointer oracle now compares the document, `html` and `body` as three
+  targets, as Chromium records them, instead of merging them.
+- **Guards:** `html` and `body` cannot be moved, detached or removed;
+  `html`, and the viewport a document listener's event names, refuse
+  `set_text` and `remove_all_children`, which would remove `body` or
+  `html` (`remove_all_children` then removes nothing), and refuse
+  `clone_subtree`, which would make a second `html` or `body`. Appending to or
+  styling the viewport is not refused yet (a follow-up).
+- **Gap `empty-space-target`:** events on the viewport below `html`'s box
+  target the document, not `html` (see the table).
+- **Verification:** on Windows with the shared prebuilt Skia, `cargo test
+  -p divui --tests --examples --features divui/ffi-integration` (454 tests)
+  and `cargo test -p div-ffi` pass.
+- **C API:** documents made through `div-ffi` keep the viewport as their
+  root for now (gap `c-api-document-root`), this lane's next item.
+- **Census and coverage:** no census or coverage pair was run; the change
+  cannot reach either. Every change is in `crates/divui` (with the fixture,
+  the capture script and docs), and `cargo tree -p pixel-compare -i divui`
+  finds no path; the WPT porter does not use `divui`.
 
 ## 10 December 2026: the user-agent sheet's text and sections (S5b)
 

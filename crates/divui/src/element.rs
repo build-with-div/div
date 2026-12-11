@@ -110,9 +110,9 @@ impl Element {
     }
 
     /// Return this element's local name, as DOM `Element.localName` does:
-    /// `h1`, `blockquote`, or any other name it was created with. It is
-    /// `None` only for the document's root, [`Document::body`], which is the
-    /// viewport rather than an HTML element.
+    /// `h1`, `blockquote`, `html`, `body`, or any other name it was created
+    /// with. The viewport, which stands for the document as a document
+    /// listener's current target, has none.
     pub fn local_name(&self) -> Result<Option<String>, Error> {
         self.document
             .with_engine(|engine| {
@@ -167,7 +167,12 @@ impl Element {
     /// The returned tree can be attached with [`Self::append_child`] or
     /// [`Self::insert_before`]. Event listeners and running animations stay on
     /// the original elements.
+    /// Copy this element and its descendants into a new detached subtree.
+    /// The document's `html` and `body`, and the viewport, refuse with
+    /// [`div_engine::EngineError::InvalidInput`]: a copy would be a second
+    /// `html` or `body`.
     pub fn clone_subtree(&self) -> Result<Element, Error> {
+        self.document.validate_clone(self.handle)?;
         let handle = self
             .document
             .with_engine_mut(|engine| engine.clone_subtree(self.handle))?;
@@ -251,11 +256,15 @@ impl Element {
         Ok(form.map(|handle| Self::from_handle(self.document.clone(), handle)))
     }
 
+    /// The parent element (DOM `parentElement`). The document element has
+    /// none: its parent is the viewport, which is not an element.
     pub fn parent(&self) -> Result<Option<Element>, Error> {
         let parent = self
             .document
             .with_engine(|engine| engine.parent(self.handle))??;
-        Ok(parent.map(|handle| Self::from_handle(self.document.clone(), handle)))
+        Ok(parent
+            .filter(|&parent| !self.document.is_hidden_viewport(parent))
+            .map(|handle| Self::from_handle(self.document.clone(), handle)))
     }
 
     pub fn append_text_node(&self, text: &str) -> Result<(), Error> {
@@ -590,9 +599,9 @@ impl Element {
         duration_ms: f64,
         easing: div_style::Easing,
     ) -> Result<ScrollAnimationId, Error> {
-        self.document.with_engine_mut(|engine| {
-            engine.smooth_scroll_to(self.handle, x, y, duration_ms, easing)
-        })
+        let node = self.document.scroll_node(self.handle)?;
+        self.document
+            .with_engine_mut(|engine| engine.smooth_scroll_to(node, x, y, duration_ms, easing))
     }
 
     pub fn settle_scroll_snap(
@@ -602,14 +611,9 @@ impl Element {
         duration_ms: f64,
         easing: div_style::Easing,
     ) -> Result<Option<ScrollAnimationId>, Error> {
+        let node = self.document.scroll_node(self.handle)?;
         self.document.with_engine_mut(|engine| {
-            engine.settle_scroll_snap(
-                self.handle,
-                snap_points_x,
-                snap_points_y,
-                duration_ms,
-                easing,
-            )
+            engine.settle_scroll_snap(node, snap_points_x, snap_points_y, duration_ms, easing)
         })
     }
 
@@ -777,7 +781,12 @@ impl Element {
         Ok(true)
     }
 
+    /// Replace this element's children with one text node. The document
+    /// element, and the viewport a document listener's event names, refuse
+    /// with [`div_engine::EngineError::RootRemoval`], because replacing their
+    /// children would remove `body` or `html`.
     pub fn set_text(&self, text: &str) -> Result<(), Error> {
+        self.document.validate_text_replacement(self.handle)?;
         self.document
             .with_engine_mut(|engine| engine.set_text_content(self.handle, text))
     }
@@ -878,19 +887,21 @@ impl Element {
     }
 
     pub fn scroll_left(&self) -> Result<f64, Error> {
+        let node = self.document.scroll_node(self.handle)?;
         Ok(self
             .document
             .with_engine_mut(|engine| {
                 engine.update()?;
-                engine.scroll_offset(self.handle)
+                engine.scroll_offset(node)
             })?
             .0)
     }
 
     /// Owned client and content dimensions after resolving pending layout.
     pub fn scroll_metrics(&self) -> Result<Option<crate::ScrollMetrics>, Error> {
+        let node = self.document.scroll_node(self.handle)?;
         self.document
-            .with_engine_mut(|engine| engine.scroll_metrics(self.handle))
+            .with_engine_mut(|engine| engine.scroll_metrics(node))
     }
 
     /// Integer width of the layout padding box, excluding classic scrollbar
@@ -936,6 +947,9 @@ impl Element {
             .document
             .with_engine_mut(|engine| engine.offset_metrics(self.handle))?
             .parent;
+        // The engine names the viewport where CSSOM View names the body
+        // element; the body itself has no offset parent.
+        let parent = self.document.offset_parent_element(self.handle, parent)?;
         Ok(parent.map(|handle| Element::from_handle(self.document.clone(), handle)))
     }
 
@@ -966,29 +980,39 @@ impl Element {
     }
 
     fn offset_metrics(&self) -> Result<div_engine::OffsetMetrics, Error> {
-        self.document
-            .with_engine_mut(|engine| engine.offset_metrics(self.handle))
+        let mut metrics = self
+            .document
+            .with_engine_mut(|engine| engine.offset_metrics(self.handle))?;
+        // CSSOM View: the body element's `offsetLeft` and `offsetTop` are 0.
+        if self.document.is_body(self.handle) {
+            metrics.left = 0;
+            metrics.top = 0;
+        }
+        Ok(metrics)
     }
 
     pub fn scroll_top(&self) -> Result<f64, Error> {
+        let node = self.document.scroll_node(self.handle)?;
         Ok(self
             .document
             .with_engine_mut(|engine| {
                 engine.update()?;
-                engine.scroll_offset(self.handle)
+                engine.scroll_offset(node)
             })?
             .1)
     }
 
     pub fn scroll_to(&self, x: f64, y: f64) -> Result<(), Error> {
+        let node = self.document.scroll_node(self.handle)?;
         self.document
-            .with_engine_mut(|engine| engine.scroll_to(self.handle, x, y))?;
+            .with_engine_mut(|engine| engine.scroll_to(node, x, y))?;
         self.document.dispatch_animation_events()
     }
 
     pub fn scroll_by(&self, dx: f64, dy: f64) -> Result<(), Error> {
+        let node = self.document.scroll_node(self.handle)?;
         self.document
-            .with_engine_mut(|engine| engine.scroll_by(self.handle, dx, dy))?;
+            .with_engine_mut(|engine| engine.scroll_by(node, dx, dy))?;
         self.document.dispatch_animation_events()
     }
 
@@ -1303,10 +1327,16 @@ impl Element {
         self.document.remove_listeners(self.handle, event_type)
     }
 
+    /// Remove every child of this element. Nothing is removed when one of
+    /// them is the document's `html` or `body`, which refuse with
+    /// [`div_engine::EngineError::RootRemoval`].
     pub fn remove_all_children(&self) -> Result<(), Error> {
         let children = self
             .document
             .with_engine(|engine| engine.children(self.handle))??;
+        for &child in &children {
+            self.document.validate_document_root_move(child)?;
+        }
         for child in children {
             self.document.remove_node(child)?;
         }
@@ -1416,9 +1446,10 @@ fn tag_definition(name: &str) -> Result<(ElementTag, Option<Display>), Error> {
         // rather than become inert look-alikes.
         "area" | "base" | "datalist" | "head" | "link" | "meta" | "script" | "style"
         | "template" | "title" | "noscript" => return Err(Error::UnknownTag(name.to_owned())),
-        // The document's own root and body. Layout and paint treat every
-        // `Html` and `Body` node as the document's, so content cannot create
-        // another one.
+        // Every document is made with its `html` and `body` elements
+        // ([`Document::document_element`], [`Document::body`]). Layout and
+        // paint treat every `Html` and `Body` node as the document's, so
+        // content cannot create another one.
         "html" | "body" => return Err(Error::UnknownTag(name.to_owned())),
         _ if is_valid_element_name(name) => (T::Span, None),
         _ => return Err(Error::UnknownTag(name.to_owned())),
@@ -2122,5 +2153,31 @@ mod native_node_query_guards {
         let first = Document::from_shared_engine(engine.clone());
         let second = Document::from_shared_engine(engine);
         assert!(first.body().is_same_node(&second.body()).unwrap());
+    }
+
+    /// A document over a shared engine (the C API's) has no `html` of its
+    /// own: its root is still a top-level element's parent, and its root
+    /// still takes text, as before RFC 0022.
+    #[cfg(feature = "ffi-integration")]
+    #[test]
+    fn a_shared_engine_document_keeps_its_root_as_parent() {
+        let engine = Rc::new(RefCell::new(
+            div_engine::Engine::new(
+                crate::ViewportMetrics::from_logical_size(64.0, 64.0, 1.0).unwrap(),
+            )
+            .unwrap(),
+        ));
+        let document = Document::from_shared_engine(engine);
+        let root = document.body();
+        let child = Element::create(&document, "div").unwrap();
+        root.append_child(&child).unwrap();
+        assert!(child
+            .parent()
+            .unwrap()
+            .unwrap()
+            .is_same_node(&root)
+            .unwrap());
+        root.set_text("text").unwrap();
+        assert_eq!(root.text_content().unwrap(), "text");
     }
 }

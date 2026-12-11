@@ -2,8 +2,8 @@
 
 use crate::element::{class_tokens, validate_class_token, Element};
 use crate::events::{
-    Event, EventCallback, EventPhase, InputType, KeyEventType, Listener, Modifiers, MouseButton,
-    MouseEventType, WheelDeltaMode,
+    Event, EventCallback, EventPhase, InputType, KeyEventType, Listener, ListenerHandle,
+    ListenerOptions, Modifiers, MouseButton, MouseEventType, WheelDeltaMode,
 };
 use crate::pointer::{PointerInput, PointerInputKind};
 use crate::style::{Bitmap, Error};
@@ -97,6 +97,11 @@ fn owned_listener_event_key(value: &str) -> Result<String, Error> {
 
 pub(crate) struct DocumentInner {
     pub engine: Rc<RefCell<Engine>>,
+    /// The document's `html` element, the viewport's only child.
+    document_element: NodeHandle,
+    /// The document's `body` element, the `html` element's only child when
+    /// the document is created.
+    body: NodeHandle,
     pub listeners: RefCell<HashMap<ListenerKey, Vec<RegisteredListener>>>,
     pub resource_provider: RefCell<Option<Box<ResourceProvider>>>,
     pub clipboard: RefCell<String>,
@@ -224,13 +229,20 @@ impl Document {
         font_collection: std::sync::Arc<FontCollection>,
         options: EngineOptions,
     ) -> Result<Self, Error> {
+        let mut engine =
+            Engine::new_with_font_collection_and_options(viewport, font_collection, options)?;
+        // The HTML Standard's document: an `html` element under the
+        // viewport, holding a `body` element.
+        let root = engine.root();
+        let document_element = engine.create_native_element(ElementTag::Html)?;
+        let body = engine.create_native_element(ElementTag::Body)?;
+        engine.append_child(root, document_element)?;
+        engine.append_child(document_element, body)?;
         Ok(Self {
             inner: Rc::new(DocumentInner {
-                engine: Rc::new(RefCell::new(Engine::new_with_font_collection_and_options(
-                    viewport,
-                    font_collection,
-                    options,
-                )?)),
+                engine: Rc::new(RefCell::new(engine)),
+                document_element,
+                body,
                 listeners: RefCell::new(HashMap::new()),
                 resource_provider: RefCell::new(None),
                 clipboard: RefCell::new(String::new()),
@@ -269,9 +281,15 @@ impl Document {
     #[cfg(feature = "ffi-integration")]
     #[doc(hidden)]
     pub fn from_shared_engine(engine: Rc<RefCell<Engine>>) -> Self {
+        // A document over a shared engine (the C API's) keeps the viewport
+        // as its root: its `body()` and `document_element()` are the
+        // viewport, as before S6c.
+        let root = engine.borrow().root();
         Self {
             inner: Rc::new(DocumentInner {
                 engine,
+                document_element: root,
+                body: root,
                 listeners: RefCell::new(HashMap::new()),
                 resource_provider: RefCell::new(None),
                 clipboard: RefCell::new(String::new()),
@@ -599,6 +617,7 @@ impl Document {
         parent: NodeHandle,
         child: NodeHandle,
     ) -> Result<(), Error> {
+        self.validate_document_root_move(child)?;
         self.with_engine(|engine| engine.validate_append_or_move_child(parent, child))??;
         self.blur_subtree_before_move(child)?;
         self.with_engine_mut(|engine| engine.append_or_move_child(parent, child))?;
@@ -611,13 +630,124 @@ impl Document {
         child: NodeHandle,
         before: NodeHandle,
     ) -> Result<(), Error> {
+        self.validate_document_root_move(child)?;
         self.with_engine(|engine| engine.validate_insert_before(parent, child, before))??;
         self.blur_subtree_before_move(child)?;
         self.with_engine_mut(|engine| engine.insert_before(parent, child, before))?;
         self.settle_focus_eligibility()
     }
 
+    /// The `html` and `body` elements stay where the document put them for
+    /// its whole life, so [`Document::document_element`] and
+    /// [`Document::body`] always return attached elements: they cannot be
+    /// moved, detached or removed.
+    pub(crate) fn validate_document_root_move(&self, handle: NodeHandle) -> Result<(), Error> {
+        if handle == self.inner.document_element || handle == self.inner.body {
+            return Err(div_engine::EngineError::RootRemoval.into());
+        }
+        Ok(())
+    }
+
+    /// Whether `handle` is the viewport of a document with its own `html`,
+    /// which `Element::parent` does not return: `html` has no parent element.
+    /// A document over a shared engine keeps its root as every top-level
+    /// element's parent.
+    pub(crate) fn is_hidden_viewport(&self, handle: NodeHandle) -> bool {
+        self.with_engine(|engine| engine.root())
+            .is_ok_and(|root| handle == root && self.inner.document_element != root)
+    }
+
+    /// Replacing an element's children with text removes them, so the
+    /// document element (whose child is `body`) and the viewport (whose
+    /// child is `html`, and which an event's target can name) refuse it. A
+    /// document over a shared engine has no `html` or `body` of its own; its
+    /// root keeps taking text.
+    pub(crate) fn validate_text_replacement(&self, handle: NodeHandle) -> Result<(), Error> {
+        let root = self.with_engine(|engine| engine.root())?;
+        if self.inner.document_element != root
+            && (handle == self.inner.document_element || handle == root)
+        {
+            return Err(div_engine::EngineError::RootRemoval.into());
+        }
+        Ok(())
+    }
+
+    /// The node whose scroll position `handle`'s scroll methods read and
+    /// write. For the document element, which is the scrolling element
+    /// (CSSOM View `document.scrollingElement`), that is the viewport.
+    pub(crate) fn scroll_node(&self, handle: NodeHandle) -> Result<NodeHandle, Error> {
+        if handle == self.inner.document_element {
+            return self.with_engine(|engine| engine.root());
+        }
+        Ok(handle)
+    }
+
+    /// Whether `handle` is this document's `body` element.
+    pub(crate) fn is_body(&self, handle: NodeHandle) -> bool {
+        handle == self.inner.body
+    }
+
+    /// CSSOM View's `offsetParent` for `handle`, given the engine's answer,
+    /// which is the viewport where the standard's is the body element.
+    pub(crate) fn offset_parent_element(
+        &self,
+        handle: NodeHandle,
+        parent: Option<NodeHandle>,
+    ) -> Result<Option<NodeHandle>, Error> {
+        let root = self.with_engine(|engine| engine.root())?;
+        if parent != Some(root) {
+            return Ok(parent);
+        }
+        if handle == self.inner.body || handle == self.inner.document_element {
+            return Ok(None);
+        }
+        if self.inner.body == root {
+            return Ok(Some(root));
+        }
+        // CSSOM View's ancestor walk returns `body` only when it meets it: an
+        // element under `html` but outside `body` has no offset parent.
+        let inside_body = self.with_engine(|engine| {
+            let mut node = engine.parent(handle)?;
+            while let Some(ancestor) = node {
+                if ancestor == self.inner.body {
+                    return Ok(true);
+                }
+                node = engine.parent(ancestor)?;
+            }
+            Ok::<_, div_engine::EngineError>(false)
+        })??;
+        Ok(inside_body.then_some(self.inner.body))
+    }
+
+    /// `html`, `body` and the viewport refuse to be cloned: a copy would be a
+    /// second `html` or `body`, which layout and paint would take for the
+    /// document's own, and which `Element::create` refuses to make for the
+    /// same reason. A document over a shared engine has no `html` or `body`
+    /// of its own; its root can still be cloned.
+    pub(crate) fn validate_clone(&self, handle: NodeHandle) -> Result<(), Error> {
+        let root = self.with_engine(|engine| engine.root())?;
+        if self.inner.document_element != root
+            && (handle == self.inner.document_element
+                || handle == self.inner.body
+                || handle == root)
+        {
+            return Err(div_engine::EngineError::InvalidInput(
+                "the document's html and body cannot be cloned",
+            )
+            .into());
+        }
+        Ok(())
+    }
+
+    /// The element key events target when nothing has focus: the body
+    /// (HTML Standard, "focused area of the document").
+    fn unfocused_key_target(&self) -> Result<NodeHandle, Error> {
+        let body = self.inner.body;
+        self.with_engine(|engine| engine.focused().unwrap_or(body))
+    }
+
     pub(crate) fn detach_node(&self, target: NodeHandle) -> Result<(), Error> {
+        self.validate_document_root_move(target)?;
         self.with_engine(|engine| engine.validate_detach(target))??;
         self.blur_subtree_before_move(target)?;
         self.with_engine_mut(|engine| engine.detach(target))?;
@@ -684,9 +814,68 @@ impl Document {
             .is_same_node(&Element::from_handle(other.clone(), second))
     }
 
+    /// The document's `body` element, inside [`Self::document_element`]. It
+    /// is as tall as its content, not the viewport. The page's scroll
+    /// offsets and sizes are [`Self::document_element`]'s, and the viewport's
+    /// `scroll` event, and keys and pointers that bubble past `html`, reach
+    /// [`Self::on`], not `body`'s listeners.
     pub fn body(&self) -> Element {
-        let handle = self.inner.engine.borrow().root();
-        Element::from_handle(self.clone(), handle)
+        Element::from_handle(self.clone(), self.inner.body)
+    }
+
+    /// Listen for `event_type` on the document itself, in the target and
+    /// bubble phases, as `document.addEventListener` without options. The
+    /// viewport stands for the document and the window: events that bubble
+    /// from `html` reach it, and the document's own events (such as the
+    /// viewport's `scroll`) are dispatched to it. The event's current target
+    /// is then the viewport, an [`Element`] with no local name that stands
+    /// for the document: read it, but do not append to it or style it. In a
+    /// document over a shared engine (the C API's), whose root is also its
+    /// `body()`, these listeners and `body()`'s are on the same node.
+    pub fn on<F>(&self, event_type: &str, callback: F) -> Result<ListenerHandle, Error>
+    where
+        F: Fn(&Event) + 'static,
+    {
+        self.viewport_target()?.on(event_type, callback)
+    }
+
+    /// Listen for `event_type` on the document in the capture and target
+    /// phases, as `document.addEventListener` with `capture: true`.
+    pub fn on_capture<F>(&self, event_type: &str, callback: F) -> Result<ListenerHandle, Error>
+    where
+        F: Fn(&Event) + 'static,
+    {
+        self.viewport_target()?.on_capture(event_type, callback)
+    }
+
+    /// Listen for `event_type` on the document with explicit options, as
+    /// `document.addEventListener` with an options object.
+    pub fn on_with<F>(
+        &self,
+        event_type: &str,
+        options: ListenerOptions,
+        callback: F,
+    ) -> Result<ListenerHandle, Error>
+    where
+        F: Fn(&Event) + 'static,
+    {
+        self.viewport_target()?
+            .on_with(event_type, options, callback)
+    }
+
+    /// The viewport as a listener target. It is not returned to callers as
+    /// an element, except as an event's current target.
+    fn viewport_target(&self) -> Result<Element, Error> {
+        let root = self.with_engine(|engine| engine.root())?;
+        Ok(Element::from_handle(self.clone(), root))
+    }
+
+    /// Return the document's `html` element (DOM `document.documentElement`),
+    /// the viewport's only child. It is also the document's scrolling
+    /// element (CSSOM View `document.scrollingElement`): its scroll offsets
+    /// and scroll methods are the viewport's.
+    pub fn document_element(&self) -> Element {
+        Element::from_handle(self.clone(), self.inner.document_element)
     }
 
     /// Create a detached text node that can be attached through an element.
@@ -1395,8 +1584,7 @@ impl Document {
         else {
             return Ok(());
         };
-        let target =
-            self.with_engine(|engine| engine.focused().unwrap_or_else(|| engine.root()))?;
+        let target = self.unfocused_key_target()?;
         let mut event = Event::keyboard("keypress", char_code, key_text, modifiers);
         event.repeat = repeat;
         self.dispatch_to(target, &event)?;
@@ -1472,8 +1660,7 @@ impl Document {
             }
             return Ok(KeyDefault::Unhandled);
         }
-        let target =
-            self.with_engine(|engine| engine.focused().unwrap_or_else(|| engine.root()))?;
+        let target = self.unfocused_key_target()?;
         // `key_text` is the DOM key name (`Key::dom_text`), which the Tab
         // and Enter checks below also read, so `key == "Escape"` covers a
         // caller that sends the name with key code 0.
@@ -2118,9 +2305,12 @@ impl Document {
     }
 
     /// Chromium 147's `EventTarget::IsTopLevelNode`: the window, the
-    /// document, its element or its body. Documents made through this crate
-    /// are native, and their root stands for all four.
+    /// document, its element or its body. The viewport stands for the window
+    /// and the document.
     fn is_top_level_listener_target(&self, handle: NodeHandle) -> Result<bool, Error> {
+        if handle == self.inner.document_element || handle == self.inner.body {
+            return Ok(true);
+        }
         self.with_engine(|engine| handle == engine.root())
     }
 
@@ -2334,6 +2524,7 @@ impl Document {
     }
 
     pub(crate) fn remove_node(&self, handle: NodeHandle) -> Result<(), Error> {
+        self.validate_document_root_move(handle)?;
         let handles = self.subtree_handles(handle)?;
         let mut map = self
             .inner
@@ -3222,7 +3413,9 @@ mod tests {
     #[test]
     fn rust_event_targets_clear_listener_state_on_foreign_callback_error() {
         let document = Document::new(100, 100).unwrap();
-        let root = document.body();
+        // The handler runs first at the top of the event path, the document
+        // (the engine's viewport node), and its error ends the dispatch there.
+        let root = document.viewport_target().unwrap();
         let button = mounted(&document, "button");
         root.set_attribute("data-name", "root").unwrap();
         button.set_attribute("data-name", "button").unwrap();

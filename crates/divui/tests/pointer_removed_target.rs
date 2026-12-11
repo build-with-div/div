@@ -130,12 +130,7 @@ fn run(scenario: &Scenario, touch: bool) -> (Vec<String>, &'static str) {
     let parent = focusable_box(&document, &grand);
     let child = focusable_box(&document, &parent);
     document.update_all().unwrap();
-    let boxes = [
-        ("#document", root),
-        ("grand", grand),
-        ("parent", parent),
-        ("child", child),
-    ];
+    let boxes = [("grand", grand), ("parent", parent), ("child", child)];
     let log: Rc<RefCell<Vec<String>>> = Rc::default();
     let recording = Rc::new(Cell::new(false));
     for (name, element) in &boxes {
@@ -149,6 +144,17 @@ fn run(scenario: &Scenario, touch: bool) -> (Vec<String>, &'static str) {
                 })
                 .unwrap();
         }
+    }
+    // The oracle's `#document` is the document's own listener.
+    for event_type in EVENTS {
+        let (log, recording) = (log.clone(), recording.clone());
+        document
+            .on(event_type, move |event| {
+                if recording.get() && event.phase() == Some(EventPhase::Target) {
+                    log.borrow_mut().push(format!("{event_type}:#document"));
+                }
+            })
+            .unwrap();
     }
     let doomed = boxes
         .iter()
@@ -183,11 +189,8 @@ fn run(scenario: &Scenario, touch: bool) -> (Vec<String>, &'static str) {
     recording.set(true);
     send(PointerInputKind::Down);
     send(PointerInputKind::Up);
-    let gone = |name: &str| {
-        name == "#document"
-            || name == scenario.remove
-            || (scenario.remove == "parent" && name == "child")
-    };
+    let gone =
+        |name: &str| name == scenario.remove || (scenario.remove == "parent" && name == "child");
     let focus = boxes
         .iter()
         .filter(|(name, _)| !gone(name))

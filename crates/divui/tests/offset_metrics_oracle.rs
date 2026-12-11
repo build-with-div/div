@@ -4,10 +4,10 @@
 //! `tests/fidelity/fixtures/offset-metrics-v1/chromium-linux.json` comes from
 //! `tools/qualification/capture_offset_metrics_oracle.py`, which loads each
 //! scenario's markup in headless Chrome and records every element with an id.
-//! This test builds the same markup in Div, with the root standing for the
-//! browser's `<body>` (which has no margin, padding or border and fills the
-//! viewport, so both are the initial containing block), and compares every
-//! record. A record listed in `GAPS` must still
+//! This test builds the same markup in Div, with the oracle page's style
+//! sheet on the document's `html` and `body` (the body has no margin,
+//! padding or border, is 300px tall and is a block formatting context), and
+//! compares every record. A record listed in `GAPS` must still
 //! differ from Chromium; every other record must equal it.
 use div::prelude::*;
 use serde_json::{json, Value};
@@ -62,8 +62,23 @@ const GAPS: &[(&str, &[&str])] = &[
 ];
 
 fn document() -> Document {
-    Document::with_viewport_metrics(ViewportMetrics::from_logical_size(400.0, 300.0, 1.0).unwrap())
-        .unwrap()
+    let document = Document::with_viewport_metrics(
+        ViewportMetrics::from_logical_size(400.0, 300.0, 1.0).unwrap(),
+    )
+    .unwrap();
+    // The capture script's `PAGE` style sheet.
+    document
+        .document_element()
+        .set_attribute("style", "margin: 0; padding: 0")
+        .unwrap();
+    document
+        .body()
+        .set_attribute(
+            "style",
+            "margin: 0; padding: 0; height: 300px; display: flow-root",
+        )
+        .unwrap();
+    document
 }
 
 /// Builds the oracle's markup, which has only elements with double-quoted
@@ -201,7 +216,13 @@ fn offset_metrics_match_chromium_except_named_gaps() {
 
 #[test]
 fn offset_metrics_ignore_transforms_and_follow_style_changes() {
+    // The oracle page's style, but with an `auto` body height: the parent's
+    // overflow cannot then give the viewport a vertical scrollbar.
     let document = document();
+    document
+        .body()
+        .set_attribute("style", "margin: 0; padding: 0; display: flow-root")
+        .unwrap();
     let ids = build(
         &document,
         "<div id=\"parent\" style=\"position:relative;left:3px;padding:5px;\
@@ -232,5 +253,8 @@ fn offset_metrics_ignore_transforms_and_follow_style_changes() {
     assert_eq!(record(child), json!(["body", 9, 7, 10, 4]));
     parent.detach().unwrap();
     assert_eq!(record(child), json!([null, 0, 0, 0, 0]));
-    assert_eq!(record(&document.body()), json!([null, 0, 0, 400, 300]));
+    // The empty body: no offset parent, as wide as the viewport and 0px
+    // tall (the S6c oracle's `empty` case, `document-root-v1`, with the
+    // body's margins removed).
+    assert_eq!(record(&document.body()), json!([null, 0, 0, 400, 0]));
 }
