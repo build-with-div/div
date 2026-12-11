@@ -701,7 +701,42 @@ impl Document {
         if handle == self.inner.body || handle == self.inner.document_element {
             return Ok(None);
         }
-        Ok(Some(self.inner.body))
+        if self.inner.body == root {
+            return Ok(Some(root));
+        }
+        // CSSOM View's ancestor walk returns `body` only when it meets it: an
+        // element under `html` but outside `body` has no offset parent.
+        let inside_body = self.with_engine(|engine| {
+            let mut node = engine.parent(handle)?;
+            while let Some(ancestor) = node {
+                if ancestor == self.inner.body {
+                    return Ok(true);
+                }
+                node = engine.parent(ancestor)?;
+            }
+            Ok::<_, div_engine::EngineError>(false)
+        })??;
+        Ok(inside_body.then_some(self.inner.body))
+    }
+
+    /// `html`, `body` and the viewport refuse to be cloned: a copy would be a
+    /// second `html` or `body`, which layout and paint would take for the
+    /// document's own, and which `Element::create` refuses to make for the
+    /// same reason. A document over a shared engine has no `html` or `body`
+    /// of its own; its root can still be cloned.
+    pub(crate) fn validate_clone(&self, handle: NodeHandle) -> Result<(), Error> {
+        let root = self.with_engine(|engine| engine.root())?;
+        if self.inner.document_element != root
+            && (handle == self.inner.document_element
+                || handle == self.inner.body
+                || handle == root)
+        {
+            return Err(div_engine::EngineError::InvalidInput(
+                "the document's html and body cannot be cloned",
+            )
+            .into());
+        }
+        Ok(())
     }
 
     /// The element key events target when nothing has focus: the body
@@ -794,7 +829,9 @@ impl Document {
     /// from `html` reach it, and the document's own events (such as the
     /// viewport's `scroll`) are dispatched to it. The event's current target
     /// is then the viewport, an [`Element`] with no local name that stands
-    /// for the document: read it, but do not append to it or style it.
+    /// for the document: read it, but do not append to it or style it. In a
+    /// document over a shared engine (the C API's), whose root is also its
+    /// `body()`, these listeners and `body()`'s are on the same node.
     pub fn on<F>(&self, event_type: &str, callback: F) -> Result<ListenerHandle, Error>
     where
         F: Fn(&Event) + 'static,

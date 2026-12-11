@@ -214,6 +214,11 @@ fn the_document_is_made_with_html_and_body() {
     assert!(body.remove().is_err());
     assert!(html.detach().is_err());
     assert!(html.remove_child(&body).is_err());
+    // A copy of either would be a second `html` or `body`; other elements
+    // clone as before.
+    assert!(html.clone_subtree().is_err());
+    assert!(body.clone_subtree().is_err());
+    assert!(div.clone_subtree().unwrap().parent().unwrap().is_none());
     // Replacing or removing the document element's children would remove
     // `body`; `remove_all_children` then removes none of them. `body`'s own
     // children can be replaced and removed.
@@ -270,10 +275,33 @@ fn gap_empty_space_presses_target_the_document() {
     assert_eq!(viewport.local_name().unwrap(), None);
     assert!(viewport.set_text("text").is_err());
     assert!(viewport.remove_all_children().is_err());
+    assert!(viewport.clone_subtree().is_err());
     assert!(html.parent().unwrap().is_none());
     assert!(html.is_connected().unwrap());
     html_listener.remove().unwrap();
     document_listener.remove().unwrap();
+}
+
+/// CSSOM View's `offsetParent` walks an element's ancestors and stops at
+/// `body`: an element in `body` has `body` as its offset parent, one under
+/// `html` but outside `body` has none, and `body` and `html` have none.
+#[test]
+fn offset_parents_stop_at_body() {
+    let document = Document::new(640, 360).unwrap();
+    let html = document.document_element();
+    let body = document.body();
+    let inside = Element::create(&document, "div").unwrap();
+    body.append_child(&inside).unwrap();
+    let nested = Element::create(&document, "span").unwrap();
+    inside.append_child(&nested).unwrap();
+    let outside = Element::create(&document, "div").unwrap();
+    html.append_child(&outside).unwrap();
+    let parent = |element: &Element| element.offset_parent().unwrap();
+    assert!(parent(&inside).unwrap().is_same_node(&body).unwrap());
+    assert!(parent(&nested).unwrap().is_same_node(&body).unwrap());
+    assert!(parent(&outside).is_none());
+    assert!(parent(&body).is_none());
+    assert!(parent(&html).is_none());
 }
 
 /// The document element is the scrolling element (CSSOM View

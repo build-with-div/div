@@ -34,6 +34,10 @@ an `html` element under the viewport, holding a `body` element.
   fails with the engine's `RootRemoval` error, as do `html.set_text` and
   `html.remove_all_children` (which would remove `body`; the second removes
   nothing then). `html.parent()` is `None`, as DOM's `parentElement` is.
+  `clone_subtree` refuses `html`, `body` and the viewport, because a copy
+  would be a second `html` or `body`, which layout and paint would take for
+  the document's own. DOM's `cloneNode` allows it; this is the same
+  deliberate difference as `Element::create` refusing the two names.
 - The new `Document::on`, `Document::on_capture` and `Document::on_with`
   listen on the document itself (DOM `document.addEventListener`). The
   viewport stands for the document and the window: events bubble from
@@ -49,8 +53,10 @@ an `html` element under the viewport, holding a `body` element.
   bubble to `html` and the document. Wheel and touch listeners on the
   document, `html` or `body` default to passive, as Chromium's
   `IsTopLevelNode` makes them.
-- `offset_parent` returns `body` where the engine names the viewport, and
-  `body` has none; `body`'s `offset_left` and `offset_top` are 0 (CSSOM
+- `offset_parent` returns `body` where the engine names the viewport and
+  the element is inside `body` (CSSOM View's ancestor walk stops at
+  `body`); an element under `html` but outside `body`, `html` and `body`
+  have none; `body`'s `offset_left` and `offset_top` are 0 (CSSOM
   View).
 - A document made over a shared engine (`Document::from_shared_engine`,
   the C API's) keeps the viewport as its root for now: there `body()` and

@@ -59,12 +59,13 @@ are compared like the others.
 - **Guards:** `html` and `body` cannot be moved, detached or removed;
   `html`, and the viewport a document listener's event names, refuse
   `set_text` and `remove_all_children`, which would remove `body` or
-  `html` (`remove_all_children` then removes nothing). Appending to or
+  `html` (`remove_all_children` then removes nothing), and refuse
+  `clone_subtree`, which would make a second `html` or `body`. Appending to or
   styling the viewport is not refused yet (a follow-up).
 - **Gap `empty-space-target`:** events on the viewport below `html`'s box
   target the document, not `html` (see the table).
 - **Verification:** on Windows with the shared prebuilt Skia, `cargo test
-  -p divui --tests --examples --features divui/ffi-integration` (453 tests)
+  -p divui --tests --examples --features divui/ffi-integration` (454 tests)
   and `cargo test -p div-ffi` pass.
 - **C API:** documents made through `div-ffi` keep the viewport as their
   root for now (gap `c-api-document-root`), this lane's next item.
