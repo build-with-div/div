@@ -109,7 +109,7 @@ element identity) merges, because the samples' icons are written in `view!`.
 | --- | --- | --- |
 | editor 26 | `innerWidth` and `innerHeight` on `Document` | editor 26 vs editor change 26 (e73b548) identity unconfirmed; held |
 | editor 27 | `offsetWidth`, `offsetHeight` and `offsetParent` | Merged (#181) |
-| editor 23 | `attributes` and `attribute_names` in insertion order | In review |
+| editor 23 | `attributes` and `attribute_names` in insertion order | Merged (#189) |
 | editor 25 | `createElement` for any tag, `nodeName` and `tagName` (waits on the engine's `HTMLUnknownElement`; designed with F1) | Not started |
 | editor 24 | Node type, `childNodes`, `insertBefore` over all node types, identity | Not started |
 | editor 22 | Inline `style` and `cssText` (waits on the engine's R0b; with decision 2's runtime custom-property writes) | Not started |
@@ -117,6 +117,19 @@ element identity) merges, because the samples' icons are written in `view!`.
 | F1 | RFC 0009: `Element::create_ns`, and `view!` with SVG's namespace and spellings (waits on the engine's E1) | Not started |
 
 ## Log
+
+### 11 December 2026: RFC 0004 amendment, `BROWSER` as the default preset (proposed)
+
+At the orchestrator's request, `docs/alpha/rfcs/0004-style-presets.md`
+gains a proposed amendment: new documents and windows would start with
+`StylePreset::BROWSER`, with `StylePreset::NONE` as an explicit opt-out. It
+sets out the trade-offs for app authors and page ports, the migration
+(first-party opt-outs first, then one flip PR), the effect on tests and
+snapshots (census and coverage cannot change; `divui` tests, examples, the C
+ABI and the components harness can), and the evidence needed before the
+flip: the samples' and components' opt-in results, S5b, how `html`'s and
+`body`'s rules apply to `divui`'s single root, and the cost. The decision is
+deferred to that evidence. Docs only; engine reviews as the RFC's owner.
 
 ### 10 December 2026: attributes in insertion order (sample-editor gap 23)
 
