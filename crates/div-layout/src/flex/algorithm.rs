@@ -2800,7 +2800,11 @@ fn resolve_content_based_size(
                 };
                 let cross_max_is_definite = !cross_max.is_none()
                     && (!cross_percentage.is_indefinite() || cross_max.is_fixed());
-                if derived_main > main_size || cross_max_is_definite {
+                // The laid-out cross size can come from the item's
+                // content-based automatic minimum (CSS Sizing 4 §4.3), which
+                // is not a definite size and does not transfer through the
+                // ratio into the flex base size. Only a definite maximum does.
+                if cross_max_is_definite {
                     return (derived_main - main_axis_border_padding).clamp_negative_to_zero();
                 }
             }
@@ -3248,10 +3252,17 @@ fn resolve_main_axis_min_max(
                         }
                     }
                 }
+                // A percentage height against an indefinite container is
+                // sized as auto, so a converted maximum clamps the content
+                // size suggestion as it does for an auto height (CSS Flexbox
+                // §4.5; Chrome behaviour, measured by aspect-ratio-probe-v1).
+                let height_sized_as_auto = child_style.height.is_auto()
+                    || ((child_style.height.is_percent() || child_style.height.is_calculated())
+                        && pct_block.is_indefinite());
                 if let Some(ref ar) = effective_aspect_ratio {
                     if ar.ratio.0 != 0.0
                         && ar.ratio.1 != 0.0
-                        && child_style.height.is_auto()
+                        && height_sized_as_auto
                         && !child_style.max_height.is_auto()
                         && !child_style.max_height.is_none()
                         && (child_style.max_height.is_fixed() || !pct_block.is_indefinite())

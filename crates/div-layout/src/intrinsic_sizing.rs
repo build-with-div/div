@@ -2557,8 +2557,14 @@ pub(crate) fn compute_child_intrinsic_contribution_with_layout(
     // the intrinsic block size is the transferred size from the resolved inline
     // size. apply_size_override_block only handles Fixed width; when width is
     // auto/intrinsic, derive block sizes from the already-resolved inline sizes.
+    // A percentage height has no basis in an intrinsic contribution, so it
+    // counts as its initial value, auto (CSS Sizing 3 §5.2.1). A calculated
+    // length is stored only when it holds a percentage.
+    let height_is_auto_for_contribution = child_style.height.is_auto()
+        || child_style.height.is_percent()
+        || child_style.height.is_calculated();
     let (min_block_size, max_block_size) =
-        if child_style.height.is_auto() && !child_style.width.is_fixed() {
+        if height_is_auto_for_contribution && !child_style.width.is_fixed() {
             if let Some(ref ar) = child_style.aspect_ratio {
                 if ar.ratio.0 != 0.0 && ar.ratio.1 != 0.0 {
                     let b = resolve_border(child_style);

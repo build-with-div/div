@@ -1,0 +1,51 @@
+{
+ "contents": {
+  "box": [["width:17px;height:13px"]],
+  "tall": [["width:17px;height:100px"]],
+  "wrap": [["display:flex;flex-wrap:wrap"], ["width:17px;height:13px;flex-shrink:0", "width:17px;height:13px;flex-shrink:0"]]
+ },
+ "parents": {
+  "row": "display:flex;width:300px",
+  "row-h100": "display:flex;width:300px;height:100px",
+  "column": "display:flex;flex-direction:column;width:300px",
+  "block": "width:300px",
+  "shrink": "display:inline-block"
+ },
+ "cases": [
+  ["C01", "row", "", "box"],
+  ["C02", "row", "height:50%", "box"],
+  ["C03", "row", "height:0px", "box"],
+  ["C04", "row", "height:0%", "box"],
+  ["C05", "row", "height:100%", "box"],
+  ["C06", "row", "min-width:0px", "box"],
+  ["C07", "row", "height:50%;min-width:0px", "box"],
+  ["C08", "row", "", "wrap"],
+  ["C09", "row", "height:50%", "wrap"],
+  ["C10", "row", "height:50%;min-width:0px", "wrap"],
+  ["C11", "row", "", "tall"],
+  ["C12", "row", "height:50%", "tall"],
+  ["C13", "row", "height:50%;aspect-ratio:1/1", "box"],
+  ["C14", "row-h100", "height:50%", "box"],
+  ["C15", "row", "height:50%;min-height:20px", "box"],
+  ["C16", "row", "height:50%;max-height:5px", "box"],
+  ["C17", "row", "height:50%;flex-grow:0;flex-shrink:0", "box"],
+  ["C18", "row", "height:50%;flex-grow:1;flex-basis:0px", "box"],
+  ["C19", "row", "height:50%;width:100px", "box"],
+  ["C20", "shrink", "", "box"],
+  ["C21", "shrink", "height:50%", "box"],
+  ["C22", "block", "height:50%", "tall"],
+  ["C23", "row", "height:50%;overflow:hidden", "box"],
+  ["C24", "row", "overflow:hidden", "box"],
+  ["C25", "row", "height:calc(0% + 40px)", "box"],
+  ["C26", "row", "align-self:flex-start", "box"],
+  ["C27", "row", "height:50%;align-self:flex-start", "box"],
+  ["C28", "column", "", "box"],
+  ["C29", "shrink", "", "tall"],
+  ["C30", "shrink", "height:50%", "tall"]
+ ],
+ "controls": {
+  "C02": [17, 8.5, 300, 8.5],
+  "C03": [17, 0, 300, 0],
+  "C25": [17, 8.5, 300, 8.5]
+ }
+}
