@@ -10,6 +10,7 @@ pub use crate::app::{
     WindowOptions,
 };
 pub use crate::app_spec::AppSpec;
+pub use crate::children::Children;
 pub use crate::context::{current_document, with_document};
 pub use crate::document::Document;
 pub use crate::element::{Element, WeakElement};

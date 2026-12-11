@@ -47,10 +47,45 @@ enum Fill {
 /// One component parameter.
 struct Prop<'a> {
     ident: &'a Ident,
-    ty: &'a Type,
+    /// The parameter's type, with `Children` given the props' lifetime.
+    ty: Type,
     fill: Fill,
     /// `#[prop(children)]`: required, and documented as the children.
     children: bool,
+    /// The setter takes `impl Into<T>`: `#[prop(into)]`, or the `children`
+    /// prop, which `view!` passes as `div::Children`.
+    into: bool,
+}
+
+/// The lifetime a props struct takes when a prop is `Children`, which
+/// borrows the caller of `view!`.
+const CHILDREN_LIFETIME: &str = "'__children";
+
+/// `ty` with the props' lifetime given to `Children` (written `Children` or
+/// `Children<'_>`), and whether it was.
+fn with_children_lifetime(ty: &Type) -> (Type, bool) {
+    let Type::Path(path) = ty else {
+        return (ty.clone(), false);
+    };
+    let Some(last) = path.path.segments.last() else {
+        return (ty.clone(), false);
+    };
+    let elided = match &last.arguments {
+        syn::PathArguments::None => true,
+        syn::PathArguments::AngleBracketed(args) => {
+            args.args.len() == 1
+                && matches!(args.args.first(), Some(syn::GenericArgument::Lifetime(l)) if l.ident == "_")
+        }
+        syn::PathArguments::Parenthesized(_) => false,
+    };
+    if path.qself.is_some() || last.ident != "Children" || !elided {
+        return (ty.clone(), false);
+    }
+    let mut path = path.clone();
+    let lifetime = syn::Lifetime::new(CHILDREN_LIFETIME, proc_macro2::Span::call_site());
+    path.path.segments.last_mut().unwrap().arguments =
+        syn::PathArguments::AngleBracketed(syn::parse_quote!(<#lifetime>));
+    (Type::Path(path), true)
 }
 
 /// Perform the component transformation.
@@ -66,6 +101,7 @@ fn transform_component(func: ItemFn) -> syn::Result<TokenStream> {
     let builder_name = format_ident!("__{}PropsBuilder", fn_name);
 
     let mut props = Vec::new();
+    let mut borrows_children = false;
     for param in &func.sig.inputs {
         let typed = match param {
             syn::FnArg::Typed(t) => t,
@@ -86,13 +122,29 @@ fn transform_component(func: ItemFn) -> syn::Result<TokenStream> {
                 ));
             }
         };
-        let (fill, children) = prop_options(&typed.attrs)?;
+        let (fill, children, into) = prop_options(&typed.attrs)?;
+        let (ty, borrows) = with_children_lifetime(&typed.ty);
+        borrows_children |= borrows;
         props.push(Prop {
             ident,
-            ty: &typed.ty,
+            ty,
             fill,
             children,
+            into: into || ident == "children",
         });
+    }
+    let lifetime = borrows_children
+        .then(|| syn::Lifetime::new(CHILDREN_LIFETIME, proc_macro2::Span::call_site()));
+    let props_type = match &lifetime {
+        Some(lifetime) => quote! { #props_name<#lifetime> },
+        None => quote! { #props_name },
+    };
+    let mut fn_generics = generics.clone();
+    if let Some(lifetime) = &lifetime {
+        fn_generics.params.insert(
+            0,
+            syn::GenericParam::Lifetime(syn::LifetimeParam::new(lifetime.clone())),
+        );
     }
 
     let mut struct_fields = Vec::new();
@@ -138,20 +190,27 @@ fn transform_component(func: ItemFn) -> syn::Result<TokenStream> {
         }
     }
 
-    let builder = builder_items(vis, fn_name, &props_name, &builder_name, &props);
+    let builder = builder_items(
+        vis,
+        fn_name,
+        &props_name,
+        &builder_name,
+        &props,
+        lifetime.as_ref(),
+    );
     let span = fn_name.span();
 
     Ok(quote_spanned! {span=>
         /// Auto-generated props struct for the [`#fn_name`] component.
         #[allow(non_camel_case_types)]
-        #vis struct #props_name {
+        #vis struct #props_type {
             #(#struct_fields),*
         }
 
         #builder
 
         #(#fn_attrs)*
-        #vis fn #fn_name #generics (props: #props_name) #return_type {
+        #vis fn #fn_name #fn_generics (props: #props_type) #return_type {
             #(#destructure_stmts)*
             #(#stmts)*
         }
@@ -166,7 +225,14 @@ fn builder_items(
     props_name: &Ident,
     builder_name: &Ident,
     props: &[Prop<'_>],
+    lifetime: Option<&syn::Lifetime>,
 ) -> TokenStream {
+    // The props' lifetime, first among the builder's generic arguments.
+    let lifetime_arg = lifetime.map(|lifetime| quote! { #lifetime, });
+    let props_type = match lifetime {
+        Some(lifetime) => quote! { #props_name<#lifetime> },
+        None => quote! { #props_name },
+    };
     let unset = quote! { ::div::__props::Unset };
     let set = quote! { ::div::__props::Set };
 
@@ -187,9 +253,16 @@ fn builder_items(
     };
     let trait_of = |prop: &Prop<'_>| format_ident!("__{}Needs_{}", props_name, prop.ident.unraw());
 
+    // A required `Children` prop is a type parameter of the builder, so the
+    // builder marks the lifetime it borrows for.
+    let marker_field = lifetime.map(|lifetime| {
+        quote! { __lifetime: ::std::marker::PhantomData<&#lifetime ()>, }
+    });
+    let marker_start = lifetime.map(|_| quote! { __lifetime: ::std::marker::PhantomData, });
+    let marker_moved = lifetime.map(|_| quote! { __lifetime: self.__lifetime, });
     let fields = props.iter().enumerate().map(|(index, prop)| {
         let ident = prop.ident;
-        let ty = prop.ty;
+        let ty = &prop.ty;
         match param_of(index) {
             Some(param) => quote! { #ident: #param },
             None => quote! { #ident: ::std::option::Option<#ty> },
@@ -207,7 +280,13 @@ fn builder_items(
     // field is carried over.
     let setters = props.iter().enumerate().map(|(index, prop)| {
         let ident = prop.ident;
-        let ty = prop.ty;
+        let ty = &prop.ty;
+        // `into` props take anything that converts to the prop's type.
+        let (value_type, value) = if prop.into {
+            (quote! { impl ::std::convert::Into<#ty> }, quote! { ::std::convert::Into::into(value) })
+        } else {
+            (quote! { #ty }, quote! { value })
+        };
         match param_of(index) {
             Some(own) => {
                 let after = params.iter().map(|param| {
@@ -220,21 +299,21 @@ fn builder_items(
                 let moved = props.iter().map(|other| {
                     let field = other.ident;
                     if field == ident {
-                        quote! { #field: #set(value) }
+                        quote! { #field: #set(#value) }
                     } else {
                         quote! { #field: self.#field }
                     }
                 });
                 quote! {
                     #[allow(clippy::type_complexity)]
-                    pub fn #ident(self, value: #ty) -> #builder_name<#(#after),*> {
-                        #builder_name { #(#moved),* }
+                    pub fn #ident(self, value: #value_type) -> #builder_name<#lifetime_arg #(#after),*> {
+                        #builder_name { #marker_moved #(#moved),* }
                     }
                 }
             }
             None => quote! {
-                pub fn #ident(mut self, value: #ty) -> Self {
-                    self.#ident = ::std::option::Option::Some(value);
+                pub fn #ident(mut self, value: #value_type) -> Self {
+                    self.#ident = ::std::option::Option::Some(#value);
                     self
                 }
             },
@@ -263,7 +342,7 @@ fn builder_items(
     });
     let bounds = required.iter().zip(&params).map(|((_, prop), param)| {
         let name = trait_of(prop);
-        let ty = prop.ty;
+        let ty = &prop.ty;
         quote! { #param: #name<#ty> }
     });
     let finish = props.iter().map(|prop| {
@@ -277,16 +356,17 @@ fn builder_items(
         }
     });
     let unset_params = params.iter().map(|_| &unset);
-    let generics = if params.is_empty() {
+    let generics = if params.is_empty() && lifetime.is_none() {
         quote! {}
     } else {
-        quote! { <#(#params),*> }
+        quote! { <#lifetime_arg #(#params),*> }
     };
-    let start_type = if params.is_empty() {
+    let start_type = if params.is_empty() && lifetime.is_none() {
         quote! { #builder_name }
     } else {
-        quote! { #builder_name<#(#unset_params),*> }
+        quote! { #builder_name<#lifetime_arg #(#unset_params),*> }
     };
+    let props_impl_generics = lifetime.map(|lifetime| quote! { <#lifetime> });
 
     quote! {
         #(#traits)*
@@ -295,14 +375,15 @@ fn builder_items(
         #[doc(hidden)]
         #[allow(non_camel_case_types)]
         #vis struct #builder_name #generics {
+            #marker_field
             #(#fields),*
         }
 
-        impl #props_name {
+        impl #props_impl_generics #props_type {
             /// A builder with no props given; `view!` calls it.
             #[doc(hidden)]
             #vis fn __builder() -> #start_type {
-                #builder_name { #(#start),* }
+                #builder_name { #marker_start #(#start),* }
             }
         }
 
@@ -311,7 +392,7 @@ fn builder_items(
             #(#setters)*
 
             /// The props, once every required prop is given.
-            pub fn __build(self) -> #props_name
+            pub fn __build(self) -> #props_type
             where
                 #(#bounds),*
             {
@@ -322,10 +403,12 @@ fn builder_items(
 }
 
 /// Parse the `#[prop(..)]` attributes of one parameter: how it is filled
-/// when omitted, and whether it is the children.
-fn prop_options(attrs: &[syn::Attribute]) -> syn::Result<(Fill, bool)> {
+/// when omitted, whether it is the children, and whether its setter takes
+/// `impl Into<T>`.
+fn prop_options(attrs: &[syn::Attribute]) -> syn::Result<(Fill, bool, bool)> {
     let mut fill = Fill::Required;
     let mut children = false;
+    let mut into = false;
     for attr in attrs.iter().filter(|attr| attr.path().is_ident("prop")) {
         attr.parse_nested_meta(|meta| {
             let fills_already = !matches!(fill, Fill::Required);
@@ -345,14 +428,18 @@ fn prop_options(attrs: &[syn::Attribute]) -> syn::Result<(Fill, bool)> {
             } else if meta.path.is_ident("children") {
                 children = true;
                 Ok(())
+            } else if meta.path.is_ident("into") {
+                into = true;
+                Ok(())
             } else {
                 Err(meta.error(
-                    "unknown prop option; expected `optional`, `default = expr` or `children`",
+                    "unknown prop option; expected `optional`, `default = expr`, `into` or \
+                     `children`",
                 ))
             }
         })?;
     }
-    Ok((fill, children))
+    Ok((fill, children, into))
 }
 
 // ─── Tests ──────────────────────────────────────────────────────────
@@ -427,6 +514,61 @@ mod tests {
         assert!(output_str.contains("pub fn subtitle (mut self , value : String) -> Self"));
         assert!(output_str.contains(
             "where __P0 : __CardPropsNeeds_title < String > , __P1 : __CardPropsNeeds_count < u32 >"
+        ));
+    }
+
+    #[test]
+    fn into_props_and_children_take_values_that_convert() {
+        let output_str = expand(quote! {
+            fn Card(
+                #[prop(into)] title: String,
+                #[prop(optional, into)] note: Option<String>,
+                count: u32,
+                children: Vec<ViewNode>,
+            ) -> ViewNode {
+                ViewNode::Empty
+            }
+        });
+        assert!(output_str
+            .contains("pub fn title (self , value : impl :: std :: convert :: Into < String >)"));
+        assert!(output_str.contains(
+            "pub fn note (mut self , value : impl :: std :: convert :: Into < Option < String > >)"
+        ));
+        assert!(output_str.contains(
+            "pub fn children (self , value : impl :: std :: convert :: Into < Vec < ViewNode > >)"
+        ));
+        // Other props take exactly their type.
+        assert!(output_str.contains("pub fn count (self , value : u32)"));
+        // No `Children` prop, so no lifetime.
+        assert!(output_str.contains("struct CardProps {"));
+    }
+
+    #[test]
+    fn a_children_prop_gives_the_props_its_lifetime() {
+        let output_str = expand(quote! {
+            pub fn Tabs(state: u32, children: Children) -> ViewNode {
+                ViewNode::Empty
+            }
+        });
+        assert!(
+            output_str.contains("pub struct TabsProps < '__children >"),
+            "{output_str}"
+        );
+        assert!(
+            output_str.contains("pub children : Children < '__children >"),
+            "{output_str}"
+        );
+        assert!(
+            output_str.contains("pub fn Tabs < '__children > (props : TabsProps < '__children >)"),
+            "{output_str}"
+        );
+        assert!(
+            output_str
+                .contains("__lifetime : :: std :: marker :: PhantomData < & '__children () >"),
+            "{output_str}"
+        );
+        assert!(output_str.contains(
+            "pub fn children (self , value : impl :: std :: convert :: Into < Children < '__children > >)"
         ));
     }
 

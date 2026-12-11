@@ -121,6 +121,7 @@ pub mod text_node;
 #[doc(hidden)]
 #[path = "view_child.rs"]
 pub mod __view_child;
+mod children;
 pub mod context;
 pub mod renderer;
 pub mod view_node;
@@ -206,6 +207,7 @@ pub use div_text::{
 
 // ─── Re-exports: view system ────────────────────────────────
 
+pub use children::Children;
 pub use context::{current_document, with_document};
 pub use renderer::{DynChild, For, Show};
 #[doc(hidden)]
