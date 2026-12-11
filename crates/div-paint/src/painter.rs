@@ -15,6 +15,11 @@
 //! 5. Text decorations (line-through — in front of text)
 //!
 //! Each operation maps to exact Skia calls with exact SkPaint configuration.
+//!
+//! The `<canvas>` element's paint follows Blink's `html_canvas_element.cc`
+//! and `layout_html_canvas.cc` (Apple BSD) and `html_canvas_painter.cc`
+//! (Chromium BSD), and viz's `software_renderer.cc` (Chromium BSD) for the
+//! composited draw.
 
 use div_dom::{
     Document, ElementTag, FormControlRole, NodeId, PseudoElementKind, ReplacedResourceKind,

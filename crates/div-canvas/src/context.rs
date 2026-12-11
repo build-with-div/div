@@ -7,6 +7,11 @@
 //! the same Skia calls in the same order, so the pixels are those of the
 //! playback. Where the playback is not a plain Skia call (`DrawArcOp`), it is
 //! ported from `cc/paint/paint_op.cc` (Chromium BSD).
+//!
+//! The `<canvas>` element's part of the context (snapshot, reset, alpha
+//! `false` and the resource provider's lifetime) also follows
+//! `core/html/canvas/html_canvas_element.cc` (Apple BSD) and
+//! `modules/canvas/canvas2d/canvas_rendering_context_2d.cc` (Apple BSD).
 
 use div_style::Color;
 use skia_safe::{

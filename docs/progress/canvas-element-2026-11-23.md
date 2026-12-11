@@ -21,24 +21,27 @@ The public `divui` types and the element gate in RFC 0008 §7 item 5 are owed by
 
 ## Sources
 
-Each file's licence header was checked alone before its body was read. No file
-was quarantined. `layout_replaced.h`, `computed_style.h` and `layout_object.h`
-were not read, so replaced sizing and `HasBoxDecorations` come from Div's code,
-the specification and the oracle.
+Replaced sizing and `HasBoxDecorations` come from Div's code, the
+specification and the oracle; the ledger lists no source for them.
 
-| Chromium file | Licence | Ported to |
-| --- | --- | --- |
-| `core/html/canvas/html_canvas_element.{h,cc}` | Apple BSD | `div-engine`, `div-paint`, `div-canvas` |
-| `core/html/canvas/canvas_rendering_context_host.cc` | Chromium BSD | `div-engine` |
-| `core/layout/layout_html_canvas.cc` | Apple BSD | `div-paint` |
-| `core/paint/html_canvas_painter.cc` | Chromium BSD | `div-paint` |
-| `components/viz/service/display/software_renderer.cc` | Chromium BSD | `div-paint` |
-| `modules/canvas/canvas2d/canvas_rendering_context_2d.cc` | Apple BSD | `div-canvas` |
-| `modules/canvas/canvas2d/canvas_2d_recorder_context.{h,cc}` | Chromium BSD | `div-canvas` |
-| `platform/graphics/canvas_resource_provider.cc` | Chromium BSD | `div-canvas` |
+| Chromium file | Licence | Ledger | Ported to |
+| --- | --- | --- | --- |
+| `core/html/canvas/html_canvas_element.h` | BSD-2-Clause (Apple) | L0204 | `div-engine` |
+| `core/html/canvas/html_canvas_element.cc` | BSD-2-Clause (Apple) | L0205 | `div-engine`, `div-paint`, `div-canvas` |
+| `core/html/canvas/canvas_rendering_context_host.cc` | BSD-3-Clause | L0206 | `div-engine` |
+| `core/layout/layout_html_canvas.cc` | BSD-2-Clause (Apple) | L0207 | `div-paint` |
+| `core/paint/html_canvas_painter.cc` | BSD-3-Clause | L0208 | `div-paint` |
+| `components/viz/service/display/software_renderer.cc` | BSD-3-Clause | L0209 | `div-paint` |
+| `modules/canvas/canvas2d/canvas_rendering_context_2d.cc` | BSD-2-Clause (Apple) | L0210 | `div-canvas` |
+| `modules/canvas/canvas2d/canvas_2d_recorder_context.{h,cc}` | BSD-3-Clause | L0105, L0104 | `div-canvas` |
+| `modules/canvas/canvas2d/base_rendering_context_2d.cc` | BSD-3-Clause | L0103 | `div-canvas` (readback) |
+| `platform/graphics/canvas_resource_provider.cc` | BSD-3-Clause | L0142 | `div-canvas` |
 
-`div-canvas`'s notices are in its `THIRD_PARTY.md`. The notices for
-`div-engine` and `div-paint` wait for the owner's decision on their form.
+L0204 to L0210 were classified with `tools/licensing/fetch_upstream.py
+--classify-only` on 11 December 2026. The four BSD-2-Clause files each have
+their own notice in `licensing/notices/`, saved by `fetch_upstream.py
+--notice-to`. `NOTICE` and the `THIRD_PARTY.md` files of `div-canvas`,
+`div-engine` and `div-paint` are generated from the ledger.
 
 ## Verification
 

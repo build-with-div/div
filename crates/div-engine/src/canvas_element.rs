@@ -1,6 +1,10 @@
 //! The `<canvas>` element's engine half (RFC 0008 §2), from Blink's
 //! `HTMLCanvasElement` (Apple BSD) and `CanvasRenderingContextHost` (Chromium
 //! BSD): the canvas table, bitmap size, reset and slot lifetime.
+//!
+//! Upstream files (Chromium 147.0.7727.50):
+//! `core/html/canvas/html_canvas_element.h`, `html_canvas_element.cc` and
+//! `canvas_rendering_context_host.cc`.
 
 use div_canvas::CanvasRenderingContext2D;
 use div_dom::{CanvasSlotId, NodeId, ReplacedContent, ReplacedResourceKind};
