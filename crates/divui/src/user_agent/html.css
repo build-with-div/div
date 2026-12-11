@@ -3,7 +3,7 @@
  *
  * Source: the HTML Standard, section 15 "Rendering",
  * https://html.spec.whatwg.org/multipage/rendering.html (Living Standard,
- * last updated 20 November 2026). The rules below are adapted from its style
+ * last updated 9 December 2026). The rules below are adapted from its style
  * sheet blocks. Chromium 147's computed style is the oracle that checks them.
  * Where Chromium's computed style differs, the rule follows it, and a comment
  * beside the rule or a test names the difference.
@@ -77,3 +77,100 @@ input[type=hidden i] { display: none !important; }
 /* 15.3.2 The page. */
 
 html, body { display: block; }
+
+/* The page's margin. The section gives the body element an 8px margin on
+ * each side as the default of its marginheight, topmargin, marginwidth and
+ * leftmargin attributes, which Div does not map. Until the document's root is
+ * built through the engine (S6c), no element of a Div document matches
+ * `body`. */
+
+body { margin: 8px; }
+
+/* Part 1: text and sections.
+ *
+ * Div's sheets have no logical margin properties yet, so the section's
+ * `margin-block` and `margin-inline` are written as the physical margins they
+ * are in horizontal writing modes. Its `background`, `border-style` and
+ * `border-width` shorthands are written as the longhands they set; Div spells
+ * a border width as a whole number of pixels. */
+
+/* 15.3.3 Flow content. The section's rules for `dialog` and `[popover]` are
+ * the engine's (RFC 0015), `slot` waits for shadow trees, and `form` and
+ * `legend` come with the forms part. */
+
+address, blockquote, center, div, figure, figcaption, footer,
+header, hr, listing, main, p, plaintext, pre, search, xmp {
+  display: block;
+}
+
+blockquote, figure, listing, p, plaintext, pre, xmp {
+  margin-top: 1em; margin-bottom: 1em;
+}
+
+blockquote, figure { margin-left: 40px; margin-right: 40px; }
+
+address { font-style: italic; }
+listing, plaintext, pre, xmp {
+  font-family: monospace; white-space: pre;
+}
+
+pre[wrap] { white-space: pre-wrap; }
+
+/* 15.3.4 Phrasing content. Div's value parser does not yet read
+ * `font-weight: bolder` or `font-size: larger` and `smaller`, so the
+ * section's rules for `b`, `strong`, `big` and `small`, and the font size of
+ * `sub` and `sup`, wait for it. Links, `:focus-visible`, quotes, `ruby`, `br`
+ * and `wbr` come in later parts. */
+
+cite, dfn, em, i, var { font-style: italic; }
+code, kbd, samp, tt { font-family: monospace; }
+
+sub { vertical-align: sub; }
+sup { vertical-align: super; }
+sub, sup { line-height: normal; }
+
+mark { background-color: yellow; color: black; }
+
+abbr[title], acronym[title] { text-decoration: dotted underline; }
+ins, u { text-decoration: underline; }
+del, s, strike { text-decoration: line-through; }
+
+nobr { white-space: nowrap; }
+
+/* 15.3.6 Sections and headings. The section selects headings with
+ * `:heading` and `:heading(n)`, which Div's selectors do not have; for HTML
+ * elements they are `h1` to `h6`. */
+
+article, aside, h1, h2, h3, h4, h5, h6, hgroup, nav, section {
+  display: block;
+}
+
+h1, h2, h3, h4, h5, h6 { font-weight: bold; }
+
+h1 { margin-top: 0.67em; margin-bottom: 0.67em; font-size: 2.00em; }
+h2 { margin-top: 0.83em; margin-bottom: 0.83em; font-size: 1.50em; }
+h3 { margin-top: 1.00em; margin-bottom: 1.00em; font-size: 1.17em; }
+h4 { margin-top: 1.33em; margin-bottom: 1.33em; font-size: 1.00em; }
+h5 { margin-top: 1.67em; margin-bottom: 1.67em; font-size: 0.83em; }
+h6 { margin-top: 2.33em; margin-bottom: 2.33em; font-size: 0.67em; }
+
+/* 15.3.11 The hr element. */
+
+hr {
+  color: gray;
+  border-top-style: inset; border-right-style: inset;
+  border-bottom-style: inset; border-left-style: inset;
+  border-top-width: 1; border-right-width: 1;
+  border-bottom-width: 1; border-left-width: 1;
+  margin-top: 0.5em; margin-bottom: 0.5em;
+  margin-left: auto; margin-right: auto;
+  overflow: hidden;
+}
+
+hr[align=left i] { margin-left: 0; margin-right: auto; }
+hr[align=right i] { margin-left: auto; margin-right: 0; }
+hr[align=center i] { margin-left: auto; margin-right: auto; }
+hr[color], hr[noshade] {
+  border-top-style: solid; border-right-style: solid;
+  border-bottom-style: solid; border-left-style: solid;
+}

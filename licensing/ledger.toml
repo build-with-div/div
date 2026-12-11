@@ -28,7 +28,7 @@ revisions = ["09d377d9438dc95267369f74a073acd81bdde38f"]
 [upstream.whatwg-html]
 name = "HTML Standard (WHATWG Living Standard)"
 url = "https://html.spec.whatwg.org/multipage/{path}"
-revisions = ["2026-11-20"]
+revisions = ["2026-12-09"]
 
 [upstream.acorn]
 name = "Acorn"
@@ -2654,10 +2654,10 @@ referenced_by = [
 id = "L0178"
 upstream = "whatwg-html"
 path = "rendering.html"
-revision = "2026-11-20"
+revision = "2026-12-09"
 spdx = "BSD-3-Clause"
 notice = "whatwg-html"
-licence_evidence = "The HTML Standard's licence statement (text under CC BY 4.0; portions incorporated into source code under the BSD 3-Clause License), with the BSD 3-Clause text taken from the header of crates/divui/src/user_agent/html.css as merged in #129 (7bfefa2), which cites https://html.spec.whatwg.org/multipage/rendering.html; not re-fetched here. Orchestrator ruling 2026-12-10."
+licence_evidence = "The HTML Standard's licence statement (text under CC BY 4.0; portions incorporated into source code under the BSD 3-Clause License), on https://html.spec.whatwg.org/multipage/acknowledgements.html as last updated 10 December 2026 (sha256 a70089f28216a74af17b0259478ec708f4c3e656c75cc162a0f6abb69ddc9bcf), with the BSD 3-Clause text in the header of crates/divui/src/user_agent/html.css. The rules come from rendering.html as last updated 9 December 2026 (sha256 078ef5c0fda6d09c891a325c535a514dc0d107c269f441663eace4a1bbb8a198); the licence page is the 10 December revision. Orchestrator ruling 2026-12-10."
 copyright = "WHATWG (Apple, Google, Mozilla, Microsoft)"
 note = "section 15, Rendering"
 ported_to = [
