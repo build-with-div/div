@@ -2,8 +2,8 @@
 
 use crate::element::{class_tokens, validate_class_token, Element};
 use crate::events::{
-    Event, EventCallback, EventPhase, InputType, KeyEventType, Listener, Modifiers, MouseButton,
-    MouseEventType, WheelDeltaMode,
+    Event, EventCallback, EventPhase, InputType, KeyEventType, Listener, ListenerHandle,
+    ListenerOptions, Modifiers, MouseButton, MouseEventType, WheelDeltaMode,
 };
 use crate::pointer::{PointerInput, PointerInputKind};
 use crate::style::{Bitmap, Error};
@@ -648,6 +648,45 @@ impl Document {
         Ok(())
     }
 
+    /// The node whose scroll position `handle`'s scroll methods read and
+    /// write. For the document element, which is the scrolling element
+    /// (CSSOM View `document.scrollingElement`), that is the viewport.
+    pub(crate) fn scroll_node(&self, handle: NodeHandle) -> Result<NodeHandle, Error> {
+        if handle == self.inner.document_element {
+            return self.with_engine(|engine| engine.root());
+        }
+        Ok(handle)
+    }
+
+    /// Whether `handle` is this document's `body` element.
+    pub(crate) fn is_body(&self, handle: NodeHandle) -> bool {
+        handle == self.inner.body
+    }
+
+    /// CSSOM View's `offsetParent` for `handle`, given the engine's answer,
+    /// which is the viewport where the standard's is the body element.
+    pub(crate) fn offset_parent_element(
+        &self,
+        handle: NodeHandle,
+        parent: Option<NodeHandle>,
+    ) -> Result<Option<NodeHandle>, Error> {
+        let root = self.with_engine(|engine| engine.root())?;
+        if parent != Some(root) {
+            return Ok(parent);
+        }
+        if handle == self.inner.body || handle == self.inner.document_element {
+            return Ok(None);
+        }
+        Ok(Some(self.inner.body))
+    }
+
+    /// The element key events target when nothing has focus: the body
+    /// (HTML Standard, "focused area of the document").
+    fn unfocused_key_target(&self) -> Result<NodeHandle, Error> {
+        let body = self.inner.body;
+        self.with_engine(|engine| engine.focused().unwrap_or(body))
+    }
+
     pub(crate) fn detach_node(&self, target: NodeHandle) -> Result<(), Error> {
         self.validate_document_root_move(target)?;
         self.with_engine(|engine| engine.validate_detach(target))??;
@@ -718,6 +757,49 @@ impl Document {
 
     pub fn body(&self) -> Element {
         Element::from_handle(self.clone(), self.inner.body)
+    }
+
+    /// Listen for `event_type` on the document itself, in the target and
+    /// bubble phases, as `document.addEventListener` without options. The
+    /// viewport stands for the document and the window: events that bubble
+    /// from `html` reach it, and the document's own events (such as the
+    /// viewport's `scroll`) are dispatched to it.
+    pub fn on<F>(&self, event_type: &str, callback: F) -> Result<ListenerHandle, Error>
+    where
+        F: Fn(&Event) + 'static,
+    {
+        self.viewport_target()?.on(event_type, callback)
+    }
+
+    /// Listen for `event_type` on the document in the capture and target
+    /// phases, as `document.addEventListener` with `capture: true`.
+    pub fn on_capture<F>(&self, event_type: &str, callback: F) -> Result<ListenerHandle, Error>
+    where
+        F: Fn(&Event) + 'static,
+    {
+        self.viewport_target()?.on_capture(event_type, callback)
+    }
+
+    /// Listen for `event_type` on the document with explicit options, as
+    /// `document.addEventListener` with an options object.
+    pub fn on_with<F>(
+        &self,
+        event_type: &str,
+        options: ListenerOptions,
+        callback: F,
+    ) -> Result<ListenerHandle, Error>
+    where
+        F: Fn(&Event) + 'static,
+    {
+        self.viewport_target()?
+            .on_with(event_type, options, callback)
+    }
+
+    /// The viewport as a listener target. It is not returned to callers as
+    /// an element, except as an event's current target.
+    fn viewport_target(&self) -> Result<Element, Error> {
+        let root = self.with_engine(|engine| engine.root())?;
+        Ok(Element::from_handle(self.clone(), root))
     }
 
     /// Return the document's `html` element (DOM `document.documentElement`),
@@ -1434,8 +1516,7 @@ impl Document {
         else {
             return Ok(());
         };
-        let target =
-            self.with_engine(|engine| engine.focused().unwrap_or_else(|| engine.root()))?;
+        let target = self.unfocused_key_target()?;
         let mut event = Event::keyboard("keypress", char_code, key_text, modifiers);
         event.repeat = repeat;
         self.dispatch_to(target, &event)?;
@@ -1511,8 +1592,7 @@ impl Document {
             }
             return Ok(KeyDefault::Unhandled);
         }
-        let target =
-            self.with_engine(|engine| engine.focused().unwrap_or_else(|| engine.root()))?;
+        let target = self.unfocused_key_target()?;
         // `key_text` is the DOM key name (`Key::dom_text`), which the Tab
         // and Enter checks below also read, so `key == "Escape"` covers a
         // caller that sends the name with key code 0.
@@ -2157,9 +2237,12 @@ impl Document {
     }
 
     /// Chromium 147's `EventTarget::IsTopLevelNode`: the window, the
-    /// document, its element or its body. Documents made through this crate
-    /// are native, and their root stands for all four.
+    /// document, its element or its body. The viewport stands for the window
+    /// and the document.
     fn is_top_level_listener_target(&self, handle: NodeHandle) -> Result<bool, Error> {
+        if handle == self.inner.document_element || handle == self.inner.body {
+            return Ok(true);
+        }
         self.with_engine(|engine| handle == engine.root())
     }
 

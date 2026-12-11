@@ -592,9 +592,9 @@ impl Element {
         duration_ms: f64,
         easing: div_style::Easing,
     ) -> Result<ScrollAnimationId, Error> {
-        self.document.with_engine_mut(|engine| {
-            engine.smooth_scroll_to(self.handle, x, y, duration_ms, easing)
-        })
+        let node = self.document.scroll_node(self.handle)?;
+        self.document
+            .with_engine_mut(|engine| engine.smooth_scroll_to(node, x, y, duration_ms, easing))
     }
 
     pub fn settle_scroll_snap(
@@ -604,14 +604,9 @@ impl Element {
         duration_ms: f64,
         easing: div_style::Easing,
     ) -> Result<Option<ScrollAnimationId>, Error> {
+        let node = self.document.scroll_node(self.handle)?;
         self.document.with_engine_mut(|engine| {
-            engine.settle_scroll_snap(
-                self.handle,
-                snap_points_x,
-                snap_points_y,
-                duration_ms,
-                easing,
-            )
+            engine.settle_scroll_snap(node, snap_points_x, snap_points_y, duration_ms, easing)
         })
     }
 
@@ -880,19 +875,21 @@ impl Element {
     }
 
     pub fn scroll_left(&self) -> Result<f64, Error> {
+        let node = self.document.scroll_node(self.handle)?;
         Ok(self
             .document
             .with_engine_mut(|engine| {
                 engine.update()?;
-                engine.scroll_offset(self.handle)
+                engine.scroll_offset(node)
             })?
             .0)
     }
 
     /// Owned client and content dimensions after resolving pending layout.
     pub fn scroll_metrics(&self) -> Result<Option<crate::ScrollMetrics>, Error> {
+        let node = self.document.scroll_node(self.handle)?;
         self.document
-            .with_engine_mut(|engine| engine.scroll_metrics(self.handle))
+            .with_engine_mut(|engine| engine.scroll_metrics(node))
     }
 
     /// Integer width of the layout padding box, excluding classic scrollbar
@@ -938,6 +935,9 @@ impl Element {
             .document
             .with_engine_mut(|engine| engine.offset_metrics(self.handle))?
             .parent;
+        // The engine names the viewport where CSSOM View names the body
+        // element; the body itself has no offset parent.
+        let parent = self.document.offset_parent_element(self.handle, parent)?;
         Ok(parent.map(|handle| Element::from_handle(self.document.clone(), handle)))
     }
 
@@ -968,29 +968,39 @@ impl Element {
     }
 
     fn offset_metrics(&self) -> Result<div_engine::OffsetMetrics, Error> {
-        self.document
-            .with_engine_mut(|engine| engine.offset_metrics(self.handle))
+        let mut metrics = self
+            .document
+            .with_engine_mut(|engine| engine.offset_metrics(self.handle))?;
+        // CSSOM View: the body element's `offsetLeft` and `offsetTop` are 0.
+        if self.document.is_body(self.handle) {
+            metrics.left = 0;
+            metrics.top = 0;
+        }
+        Ok(metrics)
     }
 
     pub fn scroll_top(&self) -> Result<f64, Error> {
+        let node = self.document.scroll_node(self.handle)?;
         Ok(self
             .document
             .with_engine_mut(|engine| {
                 engine.update()?;
-                engine.scroll_offset(self.handle)
+                engine.scroll_offset(node)
             })?
             .1)
     }
 
     pub fn scroll_to(&self, x: f64, y: f64) -> Result<(), Error> {
+        let node = self.document.scroll_node(self.handle)?;
         self.document
-            .with_engine_mut(|engine| engine.scroll_to(self.handle, x, y))?;
+            .with_engine_mut(|engine| engine.scroll_to(node, x, y))?;
         self.document.dispatch_animation_events()
     }
 
     pub fn scroll_by(&self, dx: f64, dy: f64) -> Result<(), Error> {
+        let node = self.document.scroll_node(self.handle)?;
         self.document
-            .with_engine_mut(|engine| engine.scroll_by(self.handle, dx, dy))?;
+            .with_engine_mut(|engine| engine.scroll_by(node, dx, dy))?;
         self.document.dispatch_animation_events()
     }
 
