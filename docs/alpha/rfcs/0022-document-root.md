@@ -31,14 +31,19 @@ an `html` element under the viewport, holding a `body` element.
   `client_height` are the viewport's, as in Chromium.
 - The two elements stay where the document put them: `Element::create`
   still refuses `html` and `body`, and moving, detaching or removing either
-  fails with the engine's `RootRemoval` error. `html.parent()` is `None`,
-  as DOM's `parentElement` is.
+  fails with the engine's `RootRemoval` error, as do `html.set_text` and
+  `html.remove_all_children` (which would remove `body`; the second removes
+  nothing then). `html.parent()` is `None`, as DOM's `parentElement` is.
 - The new `Document::on`, `Document::on_capture` and `Document::on_with`
   listen on the document itself (DOM `document.addEventListener`). The
   viewport stands for the document and the window: events bubble from
   `html` to it, and the document's own events, such as the viewport's
   `scroll`, are dispatched to it. Before S6c, listeners on `body()` heard
-  these; they now go on the document.
+  these; they now go on the document, and `body()`'s documentation says so.
+  Such a listener's current target is the viewport, an `Element` with no
+  local name. It refuses `set_text` and `remove_all_children` (which would
+  remove `html`), but appending to it or styling it is not refused yet; a
+  follow-up refuses changes to it as `html` and `body` refuse moves.
 - With nothing focused, and after `blur()`, key events target `body`
   (Chromium 147 in `keyboard-scroll-v1` and `focus-navigation-v1`) and
   bubble to `html` and the document. Wheel and touch listeners on the
@@ -50,7 +55,9 @@ an `html` element under the viewport, holding a `body` element.
 - A document made over a shared engine (`Document::from_shared_engine`,
   the C API's) keeps the viewport as its root for now: there `body()` and
   `document_element()` both return the viewport, and `divui_document_root`
-  is unchanged. Moving the C API is a follow-up with its own note.
+  is unchanged, and so is `Element::parent()`: a top-level element's parent
+  there is still the root. Moving the C API is a follow-up with its own
+  note.
 
 ```rust
 let document = Document::new(640, 360)?;
@@ -79,7 +86,17 @@ geometry of `html` and `body` at a 640x360 viewport;
   recorded in the oracle test, `html-offset-size`: the engine reports the
   `html` element's offset size as the viewport's, where Chromium reports
   `html`'s own box. The resize-observer gap `root-block-size` closes: the
-  observed `html` now has Chromium's block sizes.
+  observed `html` now has Chromium's block sizes. Hit testing is unchanged:
+  a point on the viewport below `html`'s box hits the viewport, so such
+  events target the document where Chromium targets `html` (gap
+  `empty-space-target`, to close in `divui` with a new pointer oracle case).
+- **Not measured yet**: the S6c oracle's pages use the default `html` and
+  `body` (one with `body { margin: 0 }`). Offsets of `body`'s descendants
+  when `html` has a margin, border or padding, or when `body` or `html` is
+  positioned, are not measured (gap `root-offsets-unmeasured`); the engine
+  treats a positioned `body` as a padding-edge origin and returns a
+  positioned `html` as an offset parent, where CSSOM View stops at `body`.
+  An oracle case comes first, then the engine fix with `html-offset-size`.
 - **Census and coverage**: unaffected. `pixel-compare` and the WPT porter
   build on `div-engine` and `div-dom`, not on `divui`.
 

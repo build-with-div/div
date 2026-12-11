@@ -14,11 +14,11 @@
 //! every event's type, target, `button`, `buttons`, client and offset points
 //! and, for pointer events, the pointer's id, type and `isPrimary`.
 //!
-//! Two differences are not Div's: Div's root stands for `document`, `html`
-//! and `body`, so the oracle's events at those three become one event at the
-//! root; and CDP reports a mouse's pressure as 0 where a real mouse reports
-//! 0.5 while pressed, so pressure is left out (the RFC's defaults are pinned
-//! by `pointer_defaults_follow_the_rfc`). The steps in [`GAPS`] differ for a
+//! The document, `html` and `body` are compared as three targets, as the
+//! oracle records them. One difference is not Div's: CDP reports a mouse's
+//! pressure as 0 where a real mouse reports 0.5 while pressed, so pressure
+//! is left out (the RFC's defaults are pinned by
+//! `pointer_defaults_follow_the_rfc`). The steps in [`GAPS`] differ for a
 //! named reason and must keep differing until the gap is closed.
 //!
 //! The two captures differ only where `contextmenu` falls: after the
@@ -370,31 +370,19 @@ fn send(page: &Page, scenario: &str, input: &[Value]) {
     page.document.dispatch_pointer_input(pointer).unwrap();
 }
 
-/// The oracle's entries with `document`, `html` and `body` as Div's root,
-/// one entry where the three received the same event, numbers as floats and
-/// without pressure.
+/// The entries with numbers as floats and without pressure.
 fn normalize(events: &[Value]) -> Vec<Value> {
     let mut normalized: Vec<Value> = Vec::new();
     for event in events {
         let mut event = event.clone();
         let object = event.as_object_mut().unwrap();
         object.remove("pressure");
-        if let Some(target) = object.get_mut("target") {
-            if matches!(target.as_str(), Some("document" | "html" | "body")) {
-                *target = json!("root");
-            }
-        }
         for key in ["client", "offset"] {
             if let Some(point) = object.get_mut(key) {
                 *point = json!([point[0].as_f64().unwrap(), point[1].as_f64().unwrap()]);
             }
         }
-        let duplicate = normalized.last().is_some_and(|last| {
-            last["target"] == "root" && last["type"] == event["type"] && event["target"] == "root"
-        });
-        if !duplicate {
-            normalized.push(event);
-        }
+        normalized.push(event);
     }
     normalized
 }

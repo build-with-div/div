@@ -641,8 +641,32 @@ impl Document {
     /// its whole life, so [`Document::document_element`] and
     /// [`Document::body`] always return attached elements: they cannot be
     /// moved, detached or removed.
-    fn validate_document_root_move(&self, handle: NodeHandle) -> Result<(), Error> {
+    pub(crate) fn validate_document_root_move(&self, handle: NodeHandle) -> Result<(), Error> {
         if handle == self.inner.document_element || handle == self.inner.body {
+            return Err(div_engine::EngineError::RootRemoval.into());
+        }
+        Ok(())
+    }
+
+    /// Whether `handle` is the viewport of a document with its own `html`,
+    /// which `Element::parent` does not return: `html` has no parent element.
+    /// A document over a shared engine keeps its root as every top-level
+    /// element's parent.
+    pub(crate) fn is_hidden_viewport(&self, handle: NodeHandle) -> bool {
+        self.with_engine(|engine| engine.root())
+            .is_ok_and(|root| handle == root && self.inner.document_element != root)
+    }
+
+    /// Replacing an element's children with text removes them, so the
+    /// document element (whose child is `body`) and the viewport (whose
+    /// child is `html`, and which an event's target can name) refuse it. A
+    /// document over a shared engine has no `html` or `body` of its own; its
+    /// root keeps taking text.
+    pub(crate) fn validate_text_replacement(&self, handle: NodeHandle) -> Result<(), Error> {
+        let root = self.with_engine(|engine| engine.root())?;
+        if self.inner.document_element != root
+            && (handle == self.inner.document_element || handle == root)
+        {
             return Err(div_engine::EngineError::RootRemoval.into());
         }
         Ok(())
@@ -755,6 +779,11 @@ impl Document {
             .is_same_node(&Element::from_handle(other.clone(), second))
     }
 
+    /// The document's `body` element, inside [`Self::document_element`]. It
+    /// is as tall as its content, not the viewport. The page's scroll
+    /// offsets and sizes are [`Self::document_element`]'s, and the viewport's
+    /// `scroll` event, and keys and pointers that bubble past `html`, reach
+    /// [`Self::on`], not `body`'s listeners.
     pub fn body(&self) -> Element {
         Element::from_handle(self.clone(), self.inner.body)
     }
@@ -763,7 +792,9 @@ impl Document {
     /// bubble phases, as `document.addEventListener` without options. The
     /// viewport stands for the document and the window: events that bubble
     /// from `html` reach it, and the document's own events (such as the
-    /// viewport's `scroll`) are dispatched to it.
+    /// viewport's `scroll`) are dispatched to it. The event's current target
+    /// is then the viewport, an [`Element`] with no local name that stands
+    /// for the document: read it, but do not append to it or style it.
     pub fn on<F>(&self, event_type: &str, callback: F) -> Result<ListenerHandle, Error>
     where
         F: Fn(&Event) + 'static,

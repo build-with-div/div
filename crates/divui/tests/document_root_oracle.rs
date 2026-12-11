@@ -214,7 +214,66 @@ fn the_document_is_made_with_html_and_body() {
     assert!(body.remove().is_err());
     assert!(html.detach().is_err());
     assert!(html.remove_child(&body).is_err());
+    // Replacing or removing the document element's children would remove
+    // `body`; `remove_all_children` then removes none of them. `body`'s own
+    // children can be replaced and removed.
+    let side = Element::create(&document, "div").unwrap();
+    html.insert_before(&side, &body).unwrap();
+    assert!(html.set_text("text").is_err());
+    assert!(html.remove_all_children().is_err());
+    assert!(side.parent().unwrap().unwrap().is_same_node(&html).unwrap());
+    side.remove().unwrap();
+    body.remove_all_children().unwrap();
+    assert!(body.first_child().unwrap().is_none());
+    body.set_text("text").unwrap();
+    assert_eq!(body.text_content().unwrap(), "text");
     assert!(body.parent().unwrap().unwrap().is_same_node(&html).unwrap());
+}
+
+/// Gap `empty-space-target`: a press on the viewport below `html`'s box hits
+/// the viewport, so its events target the document and `html`'s listeners do
+/// not hear them. CSSOM View's `elementsFromPoint` ends with the root
+/// element, and Chromium targets `html` there; no oracle records the press
+/// yet (pointer-events-v1's `html` and `body` fill the viewport). The
+/// document's node that such an event names cannot have its children
+/// replaced either, which would remove `html`. When the gap closes, `html`
+/// hears the press and this test fails.
+#[test]
+fn gap_empty_space_presses_target_the_document() {
+    let document = Document::new(640, 360).unwrap();
+    let html = document.document_element();
+    let heard = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let html_log = heard.clone();
+    let html_listener = html
+        .on("pointerdown", move |_| html_log.borrow_mut().push("html"))
+        .unwrap();
+    let target = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let document_target = target.clone();
+    let document_log = heard.clone();
+    let document_listener = document
+        .on("pointerdown", move |event| {
+            document_log.borrow_mut().push("document");
+            *document_target.borrow_mut() = event.target();
+        })
+        .unwrap();
+    document
+        .dispatch_pointer_input(PointerInput::mouse(PointerInputKind::Down, 320.0, 200.0))
+        .unwrap();
+    assert_eq!(*heard.borrow(), ["document"]);
+    assert!(!document
+        .hit_test(320.0, 200.0)
+        .unwrap()
+        .unwrap()
+        .is_same_node(&html)
+        .unwrap());
+    let viewport = target.borrow_mut().take().unwrap();
+    assert_eq!(viewport.local_name().unwrap(), None);
+    assert!(viewport.set_text("text").is_err());
+    assert!(viewport.remove_all_children().is_err());
+    assert!(html.parent().unwrap().is_none());
+    assert!(html.is_connected().unwrap());
+    html_listener.remove().unwrap();
+    document_listener.remove().unwrap();
 }
 
 /// The document element is the scrolling element (CSSOM View

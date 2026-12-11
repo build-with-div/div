@@ -111,7 +111,8 @@ impl Element {
 
     /// Return this element's local name, as DOM `Element.localName` does:
     /// `h1`, `blockquote`, `html`, `body`, or any other name it was created
-    /// with.
+    /// with. The viewport, which stands for the document as a document
+    /// listener's current target, has none.
     pub fn local_name(&self) -> Result<Option<String>, Error> {
         self.document
             .with_engine(|engine| {
@@ -253,11 +254,12 @@ impl Element {
     /// The parent element (DOM `parentElement`). The document element has
     /// none: its parent is the viewport, which is not an element.
     pub fn parent(&self) -> Result<Option<Element>, Error> {
-        let parent = self.document.with_engine(|engine| {
-            let parent = engine.parent(self.handle)?;
-            Ok::<_, div_engine::EngineError>(parent.filter(|&parent| parent != engine.root()))
-        })??;
-        Ok(parent.map(|handle| Self::from_handle(self.document.clone(), handle)))
+        let parent = self
+            .document
+            .with_engine(|engine| engine.parent(self.handle))??;
+        Ok(parent
+            .filter(|&parent| !self.document.is_hidden_viewport(parent))
+            .map(|handle| Self::from_handle(self.document.clone(), handle)))
     }
 
     pub fn append_text_node(&self, text: &str) -> Result<(), Error> {
@@ -774,7 +776,12 @@ impl Element {
         Ok(true)
     }
 
+    /// Replace this element's children with one text node. The document
+    /// element, and the viewport a document listener's event names, refuse
+    /// with [`div_engine::EngineError::RootRemoval`], because replacing their
+    /// children would remove `body` or `html`.
     pub fn set_text(&self, text: &str) -> Result<(), Error> {
+        self.document.validate_text_replacement(self.handle)?;
         self.document
             .with_engine_mut(|engine| engine.set_text_content(self.handle, text))
     }
@@ -1315,10 +1322,16 @@ impl Element {
         self.document.remove_listeners(self.handle, event_type)
     }
 
+    /// Remove every child of this element. Nothing is removed when one of
+    /// them is the document's `html` or `body`, which refuse with
+    /// [`div_engine::EngineError::RootRemoval`].
     pub fn remove_all_children(&self) -> Result<(), Error> {
         let children = self
             .document
             .with_engine(|engine| engine.children(self.handle))??;
+        for &child in &children {
+            self.document.validate_document_root_move(child)?;
+        }
         for child in children {
             self.document.remove_node(child)?;
         }
@@ -2135,5 +2148,31 @@ mod native_node_query_guards {
         let first = Document::from_shared_engine(engine.clone());
         let second = Document::from_shared_engine(engine);
         assert!(first.body().is_same_node(&second.body()).unwrap());
+    }
+
+    /// A document over a shared engine (the C API's) has no `html` of its
+    /// own: its root is still a top-level element's parent, and its root
+    /// still takes text, as before RFC 0022.
+    #[cfg(feature = "ffi-integration")]
+    #[test]
+    fn a_shared_engine_document_keeps_its_root_as_parent() {
+        let engine = Rc::new(RefCell::new(
+            div_engine::Engine::new(
+                crate::ViewportMetrics::from_logical_size(64.0, 64.0, 1.0).unwrap(),
+            )
+            .unwrap(),
+        ));
+        let document = Document::from_shared_engine(engine);
+        let root = document.body();
+        let child = Element::create(&document, "div").unwrap();
+        root.append_child(&child).unwrap();
+        assert!(child
+            .parent()
+            .unwrap()
+            .unwrap()
+            .is_same_node(&root)
+            .unwrap());
+        root.set_text("text").unwrap();
+        assert_eq!(root.text_content().unwrap(), "text");
     }
 }
