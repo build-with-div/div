@@ -1,5 +1,26 @@
 # Setup track progress
 
+## Rust format check 10 December 2026
+
+`tools/ci/check_rust_format.py` replaces `cargo fmt --all --check` in
+`rust-parity`, which passed while rustfmt crashed and never reached files
+outside cargo's target roots. The nine such files that had drifted were
+formatted first, in #182. Every list line in `tools/ci/rust-format-*.txt`
+cites a ruling from `tools/ci/rust-format-rulings.txt`, read from the base
+commit as well, so a pull request cannot grant itself one.
+
+Verification at `134ed0e` on main `138e43f`:
+
+- `python3 -m unittest tools.ci.test_check_rust_format`: 52 tests pass
+  (rustfmt 1.94.1, WSL).
+- The check on a clean clone, offline and without network, with
+  `--base-ref 138e43f` and a 4 GiB cap per rustfmt process: 388 roots, 767
+  checks of 767 planned, 0 failures, nothing on stderr.
+
+Follow-up: nothing checks that a `vendor/<crate>/` tree still matches its
+upstream release. The vendored list only excludes those directories from
+formatting.
+
 ## Chromium's four Skia raster defines 26 November 2026
 
 Every Skia flag list now carries the four raster defines that Chromium
