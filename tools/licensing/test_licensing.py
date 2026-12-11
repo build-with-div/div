@@ -18,6 +18,7 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tools.licensing import (
     check_dependency_licences, check_pr_sources, check_provenance, citations, common, fetch_upstream,
@@ -757,6 +758,63 @@ class PrSourcesTests(unittest.TestCase):
 
     def test_ledger_ids(self):
         self.assertEqual(check_pr_sources.ledger_ids(LEDGER), {"L0001", "L0002", "L0003", "M0001", "F0001"})
+
+    def test_body_file_is_read_as_text(self):
+        # A description is untrusted: shell syntax in it is text, never run or expanded.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            git(root, "init", "-q")
+            write(root, {"licensing/ledger.toml": ""})
+            git(root, "add", "-A")
+            git(root, "commit", "-q", "-m", "base")
+            marker = (root / "marker").as_posix()
+            body = self.TEMPLATE + f"Original work. $(touch {marker}) `touch {marker}` ${{GH_TOKEN}} $PR_NUMBER\n"
+            (root / "body.md").write_text(body, encoding="utf-8", newline="\n")
+            seen = []
+            real = check_pr_sources.check
+            with mock.patch.object(check_pr_sources, "check", lambda text, *rest: seen.append(text) or real(text, *rest)):
+                code, output = run(check_pr_sources.main, "--base", "HEAD", "--body-file", str(root / "body.md"),
+                                   root=root)
+            self.assertEqual((code, seen), (0, [body]), output)
+            self.assertFalse(Path(marker).exists())
+
+    def test_ci_reads_the_live_description_into_a_file(self):
+        workflow = (common.ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertNotIn("github.event.pull_request.body", workflow)
+        job = workflow.split("\n  python-accountability:\n", 1)[1].split("\n    steps:\n", 1)[0]
+        self.assertIn("      pull-requests: read\n", job + "\n")
+        fetch = [line.strip() for line in workflow.splitlines()
+                 if line.strip().startswith('gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER"')]
+        self.assertEqual(fetch, ['gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq \'.body // ""\' '
+                                 '> "$RUNNER_TEMP/pr-body.md"'])
+        self.assertIn('check_pr_sources.py --base "$BASE_SHA" --body-file "$RUNNER_TEMP/pr-body.md"', workflow)
+        bash = shutil.which("bash")
+        if os.name != "posix" or bash is None:
+            self.skipTest("the workflow step runs in a POSIX shell")
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "bin").mkdir()
+            marker = tmp / "marker"
+            body = f"## Sources\n\nOriginal work. $(touch {marker}) `touch {marker}` $GH_TOKEN ${{PR_NUMBER}}\n"
+            (tmp / "body").write_text(body, encoding="utf-8", newline="\n")
+            gh = tmp / "bin" / "gh"
+            gh.write_text('#!/bin/sh\nprintf \'%s\\n\' "$*" > "$FAKE_ARGS"\ncat "$FAKE_BODY"\n'
+                          'exit "${FAKE_STATUS:-0}"\n', encoding="utf-8", newline="\n")
+            gh.chmod(0o755)
+            env = {**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ.get('PATH', '')}",
+                   "GITHUB_REPOSITORY": "owner/repo", "PR_NUMBER": "7", "RUNNER_TEMP": str(tmp),
+                   "GH_TOKEN": "token", "FAKE_ARGS": str(tmp / "args"), "FAKE_BODY": str(tmp / "body")}
+            # GitHub runs a step's script with `bash -e`.
+            result = subprocess.run([bash, "-e", "-c", fetch[0]], cwd=tmp, env=env, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual((tmp / "pr-body.md").read_text(encoding="utf-8"), body)
+            self.assertEqual((tmp / "args").read_text(encoding="utf-8"),
+                             'api repos/owner/repo/pulls/7 --jq .body // ""\n')
+            self.assertFalse(marker.exists())
+            failed = subprocess.run([bash, "-e", "-c", fetch[0] + "\necho after"], cwd=tmp,
+                                    env={**env, "FAKE_STATUS": "1"}, capture_output=True)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertNotIn(b"after", failed.stdout)
 
 
 if __name__ == "__main__":

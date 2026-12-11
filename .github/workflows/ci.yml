@@ -433,6 +433,10 @@ jobs:
     name: python-accountability
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # The pull request sources check reads the description through the API.
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v6
 
@@ -552,7 +556,8 @@ jobs:
 
       - name: Check licensing provenance and pull request sources
         env:
-          PR_BODY: ${{ github.event.pull_request.body }}
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         run: |
           # The ratchet compares with the base commit: the baseline may only
@@ -564,7 +569,12 @@ jobs:
             python3 tools/licensing/check_provenance.py
           fi
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            python3 tools/licensing/check_pr_sources.py --base "$BASE_SHA"
+            # The description is read as it is now, not from the event, so
+            # re-running the job checks an edited description. It is
+            # untrusted text: it goes from the API into a file, and the shell
+            # never expands it. A failed read fails the step.
+            gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.body // ""' > "$RUNNER_TEMP/pr-body.md"
+            python3 tools/licensing/check_pr_sources.py --base "$BASE_SHA" --body-file "$RUNNER_TEMP/pr-body.md"
           fi
 
       - name: Verify immutable closure ledgers
