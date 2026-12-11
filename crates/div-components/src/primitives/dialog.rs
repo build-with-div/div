@@ -154,8 +154,16 @@ impl DialogState {
             state.sync(open);
         });
 
-        // Escape: the APG's close key. Cancelling the keydown keeps the
-        // platform from making it a close request (HTML's "close requests").
+        // Escape: the APG's close key, handled here rather than through the
+        // platform's `cancel`. In HTML's "Close requests and close watchers",
+        // the `cancel` a close request fires is cancelable only while the
+        // window has a history-action activation (a press, or a key other
+        // than Escape, not yet used by a cancelled `cancel`). Without one,
+        // `cancel` cannot be cancelled and the dialog closes, so a
+        // controlled dialog opened without a press could not stay open
+        // until its caller closes it. A keydown that is cancelled never
+        // becomes a close request, so cancelling it leaves the decision to
+        // the state.
         let state = self.clone();
         listen(&content, "keydown", move |event| {
             if Key::of(event) == Some(Key::Escape) && !event.default_prevented() {
