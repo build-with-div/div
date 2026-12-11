@@ -407,6 +407,22 @@ class Material:
 
 
 @dataclass
+class Fact:
+    """Facts Div relies on: the names and values of a public interface
+    (`interface`), a program's recorded configuration (`configuration`), or
+    results captured by running a program (`observed`). A fact entry has no
+    notice and is not reproduced in the generated notices."""
+
+    id: str
+    kind: str
+    subject: str
+    facts: list[str]
+    basis: str
+    used_by: list[str]
+    note: str = ""
+
+
+@dataclass
 class CrateNotes:
     path: str
     title: str = ""
@@ -422,6 +438,7 @@ class Ledger:
     materials: list[Material]
     scan_exclude: list[str]
     crates: dict[str, CrateNotes] = field(default_factory=dict)
+    facts: list[Fact] = field(default_factory=list)
 
     def source(self, identifier: str) -> Source:
         for source in self.sources:
@@ -432,6 +449,8 @@ class Ledger:
 
 SOURCE_ID = re.compile(r"^L\d{4}$")
 MATERIAL_ID = re.compile(r"^M\d{4}$")
+FACT_ID = re.compile(r"^F\d{4}$")
+FACT_KINDS = ("interface", "configuration", "observed")
 
 
 def load_ledger(path: Path = LEDGER, root: Path = ROOT) -> Ledger:
@@ -451,7 +470,8 @@ def load_ledger(path: Path = LEDGER, root: Path = ROOT) -> Ledger:
     sources = [Source(**row) for row in data.get("source", [])]
     materials = [Material(**row) for row in data.get("material", [])]
     crates = {row["path"]: CrateNotes(**row) for row in data.get("crate", [])}
-    ledger = Ledger(upstreams, notices, sources, materials, data.get("scan", {}).get("exclude", []), crates)
+    facts = [Fact(**row) for row in data.get("fact", [])]
+    ledger = Ledger(upstreams, notices, sources, materials, data.get("scan", {}).get("exclude", []), crates, facts)
     errors = validate_ledger(ledger, root)
     if errors:
         raise LedgerError("\n".join(errors))
@@ -540,6 +560,32 @@ def validate_ledger(ledger: Ledger, root: Path = ROOT) -> list[str]:
     for crate in ledger.crates:
         if not (root / crate / "Cargo.toml").is_file():
             errors.append(f"crate {crate}: not a crate")
+    previous = ""
+    for fact in ledger.facts:
+        where = f"fact {fact.id}"
+        if not FACT_ID.match(fact.id):
+            errors.append(f"{where}: id must look like F0001")
+        if fact.id in seen:
+            errors.append(f"{where}: duplicate id")
+        if fact.id <= previous:
+            errors.append(f"{where}: ids must be in increasing order")
+        previous = fact.id
+        seen.add(fact.id)
+        if fact.kind not in FACT_KINDS:
+            errors.append(f"{where}: kind must be {' or '.join(FACT_KINDS)}")
+        if not fact.subject:
+            errors.append(f"{where}: subject is required")
+        if not fact.facts or not all(isinstance(item, str) and item for item in fact.facts):
+            errors.append(f"{where}: facts must list at least one fact")
+        if not fact.basis:
+            errors.append(f"{where}: basis is required")
+        if not fact.used_by:
+            errors.append(f"{where}: lists no Div file")
+        if fact.used_by != sorted(set(fact.used_by)):
+            errors.append(f"{where}: used_by must be sorted and unique")
+        for path in fact.used_by:
+            if not (root / path).exists():
+                errors.append(f"{where}: {path} does not exist")
     return errors
 
 

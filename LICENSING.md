@@ -68,7 +68,9 @@ file Div ports or cites:
   `referenced_by`, the files that only cite it.
 
 `[[material]]` entries record bundled third-party material: npm builds,
-fonts and data. The root [`NOTICE`](NOTICE) and each crate's
+fonts and data. `[[fact]]` entries (`F0001`...) record facts Div relies on and
+their basis: the names and values of a public interface, a program's recorded
+configuration, or results captured by running it. Facts have no notice. The root [`NOTICE`](NOTICE) and each crate's
 `THIRD_PARTY.md` are generated from the ledger; never edit them by hand.
 
 ```bash
