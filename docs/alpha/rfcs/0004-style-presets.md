@@ -247,11 +247,29 @@ for them the flip should remove differences, not add them.
 - **S5b merged**, with RFC 0004's user-agent suite green for its elements.
   The flip carries at least part 1, so that "browser defaults" means the
   text and section defaults authors expect, not only part 0.
-- **The root.** In Chrome, `html` is the root and `body` sits inside it
-  with an 8px margin. A `divui` page has one root element, `body()`. Before
-  the flip, S5b must settle how `html`'s and `body`'s rules apply to that
-  root, so that a page's content starts at Chromium's offset. The opt-in
-  results show it.
+- **S6c merged: the document root through the engine.** In Chrome, `html`
+  is the root and `body` sits inside it with an 8px margin. A `divui`
+  document has neither: `Document::body()` returns the engine's viewport
+  node (`Engine::root()`), which is the size of the viewport at 0,0, so no
+  `html` or `body` rule can put content at Chromium's offset. The engine
+  already supports root-aware documents, viewport → `html` → `body`
+  (div-dom's `document_element()` and `body_element()`; census pages are
+  built this way). S6c makes every `divui` document root-aware: it creates
+  real `html` and `body` elements under the viewport, and
+  `Document::body()` returns that `body`. S5b's `body { margin: 8px }` then
+  applies as in Chrome.
+
+  S6c is the fidelity lane's next item after S5b, written fresh from the
+  specifications. It changes `divui`'s `Document` API, so the framework
+  track reviews its API, and engine reviews its use of the engine.
+
+  Its migration cost is counted with it. `body()` is no longer
+  viewport-sized: its height becomes its content's height, and anything that
+  relied on `body()` being the viewport moves (full-height layouts, hit
+  testing on empty space, scrolling and resize observation of `body()`).
+  `body()`'s identity is public API, so S6c records that change in its own
+  RFC note before it merges. The opt-in results are measured with S6c in
+  place.
 - **First-party opt-outs.** Every first-party caller that needs `NONE` sets
   it explicitly (migration step 1). CI is green with those changes and with
   a trial flip.
@@ -262,8 +280,9 @@ for them the flip should remove differences, not add them.
 
 | Track | Change |
 | --- | --- |
-| framework | the default, `StylePreset` docs, `AppSpec`/`WindowSpec::style_preset` first, explicit `NONE` in `divui` tests and examples where needed, the changelog |
-| fidelity / engine | S5b and the root question; the user-agent suite |
+| framework | reviews S6c's `Document` API; the default, `StylePreset` docs, `AppSpec`/`WindowSpec::style_preset` first, explicit `NONE` in `divui` tests and examples where needed, the changelog |
+| fidelity | S5b; S6c, root-aware `divui` documents through the engine's existing support; the user-agent suite |
+| engine | reviews S6c's use of the engine; no engine change is needed for the root |
 | components | opt-in results; `HeadlessApp` in the render harness states its preset |
 | samples | opt-in results |
 | docs / website | "Choosing a starting style" leads with the default and shows the opt-out |

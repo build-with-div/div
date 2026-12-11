@@ -127,8 +127,10 @@ sets out the trade-offs for app authors and page ports, the migration
 (first-party opt-outs first, then one flip PR), the effect on tests and
 snapshots (census and coverage cannot change; `divui` tests, examples, the C
 ABI and the components harness can), and the evidence needed before the
-flip: the samples' and components' opt-in results, S5b, how `html`'s and
-`body`'s rules apply to `divui`'s single root, and the cost. The decision is
+flip: the samples' and components' opt-in results, S5b, S6c (root-aware
+`divui` documents through the engine's existing `html` and `body` support;
+the fidelity lane builds it and the framework track reviews its `Document`
+API), and the cost. The decision is
 deferred to that evidence. Docs only; engine reviews as the RFC's owner.
 
 ### 10 December 2026: attributes in insertion order (sample-editor gap 23)
