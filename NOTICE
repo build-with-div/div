@@ -1053,7 +1053,7 @@ HTML Standard (WHATWG Living Standard)
 ==============================================================================
 
 ------------------------------------------------------------------------------
-  L0178  rendering.html @ 2026-11-20
+  L0178  rendering.html @ 2026-12-09
          ported to crates/divui/src/user_agent/html.css
 
 Copyright (c) WHATWG (Apple, Google, Mozilla, Microsoft)

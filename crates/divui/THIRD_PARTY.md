@@ -10,7 +10,7 @@ its entry in `licensing/ledger.toml`.
 
 ### `rendering.html` (L0178)
 
-Revision 2026-11-20. Ported to `src/user_agent/html.css`.
+Revision 2026-12-09. Ported to `src/user_agent/html.css`.
 
 The WHATWG licenses the HTML Standard's text under CC BY 4.0 and the portions of it incorporated into source code under the BSD 3-Clause License, whose notice follows.
 

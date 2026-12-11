@@ -15,6 +15,90 @@ Each named gap is pinned by a test that fails if its count changes.
 | `gradient-dither-fractional-scale`: Chromium's dithered gradient blends to 129 on a rounded clip's curve where Div blends to 128 | fidelity (gradient raster) | `native_rounded_clip.rs`, page `gradient-clip` | 36 pixels at 1.25x | 17 November 2026 |
 | `rounded-fragment-sliced-edge`: where the content of a rounded `overflow: clip` box meets its sliced (block-end) edge next to the inner curve, Div's coverage differs from Chromium's by a few levels, e.g. (252, 228, 2) against (252, 224, 3) at 1x | fidelity (not yet attributed) | `native_rounded_clip.rs`, pages `fragment-corners`, `-vrl` and `-vlr` | 2, 2, 3 and 6 pixels (horizontal) and 2, 2, 3 and 4 (vertical) at 1x, 1.25x, 1.5x and 2x | 10 December 2026 |
 | `fractional-scroll-backing-resample`: Div rasters the contents of a scroller at a fractional device position into a backing and resamples it, so edges that Chromium keeps sharp become 25% and 50% blends | fidelity (not yet attributed) | `native_rounded_clip.rs`, page `fragment-corners-scroll` | 1,535 pixels at 1.25x, 1,764 at 1.5x (main: 1,565 and 1,806) | 10 December 2026 |
+| `ua-monospace-13px`: Chromium sizes monospace text at `font-size: medium` 13px (a font default, not a sheet rule), so `code`, `kbd`, `samp`, `tt` and the `pre`-like elements are 13px with 13px margins where Div's are 16px; a follow-up item of this lane's font work | fidelity (font defaults) | `ua_text_sections_oracle.rs` | 20 computed values | 10 December 2026 |
+| `ua-relative-font-keywords`: Div's value parser does not read `font-weight: bolder` or `font-size: larger`/`smaller`, so the sheet leaves out `b`, `strong`, `big`, `small` and the font size of `sub` and `sup` | engine (style parser) | `ua_text_sections_oracle.rs` | 6 computed values | 10 December 2026 |
+| `ua-sheet-parser-forms`: Div's sheets have no `margin-block`/`margin-inline` or `background`, `border-style`, `border-width` shorthands and no `:heading`, so the part is written with physical longhands and `h1` to `h6`; exact in horizontal writing modes only | engine (style parser) | `html.css` comments | 0 values in the oracle (horizontal pages only) | 10 December 2026 |
+| `ua-hr-presentational-hints`: `hr`'s `color` and `noshade` attributes map to border colors and a background in Chromium; Div has no such hints | engine (attribute-to-style mapping) | `ua_text_sections_oracle.rs` | 5 computed values | 10 December 2026 |
+| `ua-body-margin`: the sheet's `body { margin: 8px }` matches no element until S6c builds the document's root through the engine | fidelity (S6c) | `gap_body_margin_waits_for_s6c` | 4 margins | 10 December 2026 |
+
+## 10 December 2026: the user-agent sheet's text and sections (S5b)
+
+Part 1 of the browser preset's sheet (`docs/architecture/
+user-agent-stylesheet.md`), in `crates/divui/src/user_agent/html.css`,
+written from the HTML Standard's rendering section as last updated
+9 December 2026:
+
+- 15.3.2 The page: the body's 8px margin. The section states it as the
+  default of the body's `marginheight`, `topmargin`, `marginwidth` and
+  `leftmargin` attributes. No element of a Div document matches `body` yet
+  (gap `ua-body-margin`, S6c).
+- 15.3.3 Flow content: `display: block` for the flow elements, the 1em block
+  margins of `p`, `blockquote`, `figure` and the `pre`-like elements, the
+  40px inline margins of `blockquote` and `figure`, `address`'s italics,
+  monospace and `white-space: pre`, and `pre[wrap]`.
+- 15.3.4 Phrasing content: italics, monospace, `sub`/`sup` alignment,
+  `mark`'s colors, the text decorations and `nobr`.
+- 15.3.6 Sections and headings, and 15.3.11 The hr element.
+
+Left out, each named in the sheet: `dialog` and `[popover]` (the engine's,
+RFC 0015), `slot`, `form` and `legend` (the forms part), links,
+`:focus-visible`, quotes, ruby, `br` and `wbr`, 15.3.5 Bidirectional text, and
+the rules that need parser forms Div lacks (gap
+`ua-relative-font-keywords`). Lists come in the next part.
+
+All rules S5a wrote from the 20 November page are unchanged on the
+9 December page.
+
+**Oracle.** `tools/qualification/capture_ua_sheet_oracle.py` records pinned
+Linux Chromium 147.0.7727.50's `getComputedStyle` for 69 cases: one element
+per standards-mode page with no author CSS, created with `createElement`,
+each beside an unknown `x-ref` element, inside a `<div hidden>` (computed
+values) and in the body (used values, evidence only). Eight cases put `h1`
+inside `article`, `aside`, `nav` and `section` at depths 1 and 2. It ran once
+from a frozen kit in a loopback-only network namespace. The result,
+`tests/fidelity/fixtures/ua-text-sections-v1/chromium-linux.json` (sha256
+`beb38e14…`), holds 557 values that differ from `x-ref`.
+
+Chromium 147 keeps `h1` at 2em (32px, 21.44px margins) at every nesting
+depth: it has no nested-heading rule.
+
+**Result.** `crates/divui/tests/ua_text_sections_oracle.rs` compares 32
+longhands for each of the 67 cases Div can build. Div matches Chromium on
+all of them except 31 values, which the test pins with their causes:
+20 from `ua-monospace-13px`, 6 from `ua-relative-font-keywords` and 5 from
+`ua-hr-presentational-hints`. The 35 longhands it does not compare
+(logical aliases, `currentcolor` colors, `unicode-bidi`, `center`'s
+`text-align`, and the root's sizes) are listed with their reasons.
+
+**Two findings for the next steps:**
+
+1. The census never reads `html.css`. `tools/wpt/port_wpt.py` has its own
+   `_UA_DEFAULTS`: margins only, for `p`, `ul`, `ol`, `blockquote` and `dd`.
+   After this part lands, the engine's porter-adoption step adopts it and
+   drops the matching `_UA_DEFAULTS`, with the census unchanged or better.
+2. Documents start with `StylePreset::NONE`. Samples and components opt in
+   to `StylePreset::BROWSER` first; framework drafts the RFC 0004 change that
+   makes `BROWSER` the default, decided on the evidence from those opt-ins.
+
+**Verification** (at the branch head, on main `beea5f2`):
+
+- `cargo test -p divui --test style_preset --test ua_text_sections_oracle` on
+  Windows, with the shared prebuilt Skia (archive `c8f597d5`) and MSVC
+  14.52: 6 and 2 passed.
+- The new test file is formatted (rustfmt 1.94.1 on stdin).
+- `generate_notices.py --check` and `check_provenance.py --base origin/main`
+  pass.
+- No census or coverage pair was run; the change cannot reach either.
+  `cargo tree -i divui -p pixel-compare` finds no match (`pixel-compare`
+  does not depend on `divui`), the only callers of `set_style_preset` are
+  `divui`'s own tests, and the WPT porter does not read `html.css`.
+
+**Sources.** The rules come from the HTML Standard's rendering section
+(ledger L0178, revision 2026-12-09). The Standard's licence statement (text
+under CC BY 4.0, portions in source code under the BSD 3-Clause License) is
+on its acknowledgements page, as last updated 10 December 2026. Chromium 147
+is the computed-style oracle only. The test and the capture script are
+original work.
 
 ## 10 December 2026: the diagonal seam of a sliced rounded border
 
