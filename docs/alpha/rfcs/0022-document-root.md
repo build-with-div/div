@@ -1,0 +1,93 @@
+# RFC 0022: the document's `html` and `body` elements
+
+Status: proposed with S6c (fidelity lane). The framework track reviews the
+`divui` API and the engine track reviews its use of the engine. RFC 0004's
+amendment (making `StylePreset::BROWSER` the default) names this change as
+one of its prerequisites and refers to this note for its migration cost.
+
+## Problem
+
+A `divui` document has no `html` or `body` element. `Document::body()`
+returns the engine's root, the viewport itself: a box exactly as large as
+the window, with no margin. So the browser preset's `html, body` and
+`body { margin: 8px }` rules match nothing, and pages and packages ported
+to Div lay out against a body that Chromium never has. The engine already
+supports real `html` and `body` elements under the viewport (census pages
+use them), but `divui` does not build them.
+
+## Proposal
+
+Every `divui` document is made the way the HTML Standard's documents are:
+an `html` element under the viewport, holding a `body` element.
+
+- `Document::body()` returns that `body`. Under `StylePreset::BROWSER` it
+  has the sheet's 8px margin; under `NONE` it has none. Either way it is a
+  block box as tall as its content, not as tall as the viewport.
+- The new `Document::document_element()` returns the `html` element. It is
+  also the document's scrolling element (CSSOM View
+  `document.scrollingElement`): `scroll_to`, `scroll_by`, `scroll_left`,
+  `scroll_top`, `scroll_metrics`, `smooth_scroll_to` and
+  `settle_scroll_snap` on it act on the viewport. Its `client_width` and
+  `client_height` are the viewport's, as in Chromium.
+- The two elements stay where the document put them: `Element::create`
+  still refuses `html` and `body`, and moving, detaching or removing either
+  fails with the engine's `RootRemoval` error. `html.parent()` is `None`,
+  as DOM's `parentElement` is.
+- The new `Document::on`, `Document::on_capture` and `Document::on_with`
+  listen on the document itself (DOM `document.addEventListener`). The
+  viewport stands for the document and the window: events bubble from
+  `html` to it, and the document's own events, such as the viewport's
+  `scroll`, are dispatched to it. Before S6c, listeners on `body()` heard
+  these; they now go on the document.
+- With nothing focused, and after `blur()`, key events target `body`
+  (Chromium 147 in `keyboard-scroll-v1` and `focus-navigation-v1`) and
+  bubble to `html` and the document. Wheel and touch listeners on the
+  document, `html` or `body` default to passive, as Chromium's
+  `IsTopLevelNode` makes them.
+- `offset_parent` returns `body` where the engine names the viewport, and
+  `body` has none; `body`'s `offset_left` and `offset_top` are 0 (CSSOM
+  View).
+- A document made over a shared engine (`Document::from_shared_engine`,
+  the C API's) keeps the viewport as its root for now: there `body()` and
+  `document_element()` both return the viewport, and `divui_document_root`
+  is unchanged. Moving the C API is a follow-up with its own note.
+
+```rust
+let document = Document::new(640, 360)?;
+document.set_style_preset(StylePreset::BROWSER)?;
+document.body().append_child(&content)?;        // as before
+document.document_element().scroll_to(0.0, 300.0)?; // scrolls the page
+```
+
+`tests/fidelity/fixtures/document-root-v1` records pinned Chromium 147's
+geometry of `html` and `body` at a 640x360 viewport;
+`crates/divui/tests/document_root_oracle.rs` compares a Div document to it.
+
+## Affected tracks
+
+- **Framework** (`divui`, owner of the API): `body()` is no longer
+  viewport-sized. That is a public behaviour change: code that sized
+  children with `100%` of the body's height, read the body's geometry as the
+  window's, or scrolled the page through `body()` must use
+  `document_element()` or viewport units instead.
+- **Components** and the **samples**: no change. Nothing under
+  `components/`, `crates/div-components`, `examples/rust` or the samples
+  calls `body()` for geometry; their full-window children use `100vh`.
+- **Engine**: no engine change is needed. The engine's own handling of
+  `html` (its client and scroll sizes, overflow and writing-mode
+  propagation, resize observation) is used as it is. One engine gap is
+  recorded in the oracle test, `html-offset-size`: the engine reports the
+  `html` element's offset size as the viewport's, where Chromium reports
+  `html`'s own box. The resize-observer gap `root-block-size` closes: the
+  observed `html` now has Chromium's block sizes.
+- **Census and coverage**: unaffected. `pixel-compare` and the WPT porter
+  build on `div-engine` and `div-dom`, not on `divui`.
+
+## Migration
+
+One PR (S6c) makes the change and migrates every in-repo caller that relied
+on the old root: `divui`'s tests and examples that scrolled the page or read
+the window's size through `body()` now use `document_element()`, and tests
+whose expectations were the viewport's are re-derived from Chromium where an
+oracle exists. `main` stays green because the change and its migration land
+together. The C API's root moves in a later PR.
