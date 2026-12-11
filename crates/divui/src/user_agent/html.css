@@ -174,3 +174,28 @@ hr[color], hr[noshade] {
   border-top-style: solid; border-right-style: solid;
   border-bottom-style: solid; border-left-style: solid;
 }
+
+/* 15.3.10 Form controls: the `button` element's box. The section gives
+ * `button` `display: inline-block`, `text-align: center` and `box-sizing:
+ * border-box`; it sets no padding or border. The padding (1px 6px) and the
+ * 2px outset border are measured from pinned Chrome 147
+ * (tests/fidelity/fixtures/ua-form-controls-v1/chromium-linux.json, SHA-256
+ * dc95705500f8c738c219e96c3edba33efe0f819d78bd36ab2d5f1ba9f5c16063).
+ *
+ * Only the box comes in this part. A button's native appearance
+ * (`appearance: auto`, its system colours for the background and border, its
+ * font and cursor, and the focus ring) waits for the styled-control rule
+ * (RFC 0004, prerequisite 3); `input`'s buttons and the other controls come
+ * with it. */
+
+button {
+  display: inline-block;
+  box-sizing: border-box;
+  text-align: center;
+  padding-top: 1px; padding-right: 6px;
+  padding-bottom: 1px; padding-left: 6px;
+  border-top-style: outset; border-right-style: outset;
+  border-bottom-style: outset; border-left-style: outset;
+  border-top-width: 2; border-right-width: 2;
+  border-bottom-width: 2; border-left-width: 2;
+}
