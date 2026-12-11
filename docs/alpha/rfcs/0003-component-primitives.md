@@ -334,8 +334,8 @@ The dialog differs from the plan above in three ways:
   inertness and the dialog focusing steps, so the primitive uses
   `showModal()` instead of a focus scope, a dismissable layer and a portal.
   It is written from the WAI-ARIA APG's "Dialog (Modal)" pattern and the
-  HTML Standard's dialog element (4.11.4), not ported from Radix: no Radix
-  source was read, and none is in the ledger. The trace harness is still
+  HTML Standard's dialog element (4.11.4), not ported from Radix; the
+  ledger lists no Radix source for it. The trace harness is still
   meant to compare it with Radix's `Dialog` black-box. That needs Radix's
   Dialog in the harness bundle, which means installing the pinned npm
   packages, and that install waits on the user's approval.

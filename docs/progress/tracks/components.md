@@ -51,7 +51,7 @@ Behavior is compared with Radix running in Chromium by the traces in
 `div-components` has a dialog primitive, `primitives::DialogState`: the
 behaviour behind shadcn's `Dialog`, on Div's native modal `<dialog>`. It is
 own code from the WAI-ARIA APG's "Dialog (Modal)" pattern and the HTML
-Standard's dialog element (4.11.4); no Radix source was read.
+Standard's dialog element (4.11.4); the ledger lists no Radix source.
 
 ### Change
 

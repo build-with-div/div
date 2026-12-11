@@ -1,8 +1,8 @@
 //! Dialog: the modal dialog behind shadcn/ui's `Dialog`, written for Div from
 //! the WAI-ARIA Authoring Practices Guide's "Dialog (Modal)" pattern and the
 //! HTML Standard's `<dialog>` element (section 4.11.4, "The dialog element").
-//! Unlike the other primitives it ports no Radix source: none was read. Its
-//! behavior is to be compared black-box with Radix's Dialog running in pinned
+//! Unlike the other primitives it is not a port; the ledger lists no Radix
+//! source for it. Its behavior is to be compared black-box with Radix's Dialog running in pinned
 //! Chromium by the trace harness; that comparison is pending, because
 //! bundling Radix's Dialog into the harness needs an npm install that has not
 //! been approved yet.

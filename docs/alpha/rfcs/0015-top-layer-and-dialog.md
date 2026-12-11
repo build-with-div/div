@@ -391,8 +391,8 @@ the primitive opens with `showModal()` and closes with `close()`, so the
 top layer, inertness, the focusing steps and focus restore described above
 are what shadcn's dialog gets. It is written from the WAI-ARIA APG's
 "Dialog (Modal)" pattern and the dialog element section (4.11.4) of the
-HTML Standard. No Radix source was read; how its behaviour compares with
-Radix's `Dialog` is to be measured black-box (RFC 0003).
+HTML Standard; the ledger lists no Radix source for it. How its behaviour
+compares with Radix's `Dialog` is to be measured black-box (RFC 0003).
 
 The primitive does not use the platform's `cancel` for Escape. The cancel
 event fired for a close request can only be cancelled while the window
