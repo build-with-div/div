@@ -94,12 +94,16 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      # The X11, XCB, xkbcommon and Wayland headers are for the site
+      # showcase check below: its desktop features find them with pkg-config.
       - name: Install Rust and Skia build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends \
             build-essential clang curl libclang-18-dev libfontconfig1-dev \
-            libfreetype-dev libgl1-mesa-dev ninja-build pkg-config python3
+            libfreetype-dev libgl1-mesa-dev libwayland-dev libx11-dev \
+            libx11-xcb-dev libxcb1-dev libxkbcommon-dev ninja-build \
+            pkg-config python3
           rustup toolchain install 1.94.1 --profile minimal --component rustfmt
           rustup default 1.94.1
 
@@ -149,6 +153,18 @@ jobs:
           --package div-cli
           --package div-wpt-script
           --features "divui/async divui/http divui/testing"
+
+      # site/showcase renders the website's screenshots. It is its own Cargo
+      # workspace, so no other step compiles it, and a divui or
+      # div-components API change once broke it unnoticed. The showcase's
+      # own lockfile resolves skia-bindings' build dependencies with other
+      # features, so this step builds Skia again (about 6 minutes); the
+      # shared target directory still reuses whatever matches.
+      - name: Check the site showcase against divui
+        run: >-
+          cargo --config 'target.x86_64-unknown-linux-gnu.rustflags=[]'
+          check --locked --manifest-path site/showcase/Cargo.toml
+          --target-dir target
 
   windows-msvc:
     name: windows-msvc
