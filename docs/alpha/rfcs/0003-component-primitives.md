@@ -352,3 +352,128 @@ The verification scripts above stand. Until the trace runs, the crate's
 unit tests cover opening with the trigger, focus inside, Tab and Shift+Tab
 wrapping, Escape and the close button returning focus to the trigger, and
 a press on the backdrop.
+
+## Amendment proposed by the components track, 11 December 2026: parts find their root through context
+
+Status: proposed by the components track; reviewed by the framework track,
+which owns this RFC. It changes no code. The code follows once both
+framework PRs it needs are on `main`:
+
+- **PR A:** `provide_context`, `use_context` and `expect_context` (request 1).
+- **PR B:** `Children`, built when the component calls `build()`. Until
+  children are built lazily, a root's parts are built before the root's body
+  runs, so they cannot see what it provides. PR B also adds two things this
+  amendment relies on, both approved by the orchestrator:
+  - `#[prop(into)]`, opt-in per prop: the setter takes `impl Into<T>`;
+  - `From<Vec<ViewNode>> for Children<'_>`, with a children setter that
+    takes `impl Into<Children>`.
+
+This amendment replaces interim 1 (the state handle as a prop) for tabs and
+the dialog. Checkbox and switch have no parts that need it.
+
+**How a part finds its root.** Each component body runs in its own child
+scope, and `use_context` and `expect_context` walk from the current scope
+up to the root scope, so the nearest provider wins. A root calls
+`provide_context` and then `children.build()` in its body, so its parts'
+scopes are children of the root's. A part's eager `Vec<ViewNode>` children
+are built inside that `build()`, so they are in the root's scope too. An
+inner `Tabs` provides in its own scope and builds its own children there,
+so its parts find it, and parts after the inner `Tabs` still find the outer
+one.
+
+**Tabs.** The root keeps its `state` prop: the caller creates the
+`TabsState`, as now, and keeps it to read or set the selection. The root
+calls `provide_context(state.clone())`, then `children.build()`, so its
+`children` prop becomes `Children`. `TabsList`, `TabsTrigger` and
+`TabsContent` keep `state` as `#[prop(optional, into)] state:
+Option<TabsState>`. A part uses the given state, else the context's, so an
+explicit `state` wins over a nearer provider. The explicit `state` stays on
+every part as an override, and as the path that cannot panic. Without it, a
+part reads the context with a message that names the part and its root,
+rather than `expect_context`, whose message names only the type:
+
+```rust
+let state = state.unwrap_or_else(|| {
+    use_context::<TabsState>()
+        .unwrap_or_else(|| panic!("TabsTrigger must be inside a Tabs, or be given state"))
+});
+```
+
+Each part's documentation says it must be inside a `Tabs` unless it is
+given `state`. Markup can then match Radix's except on the root:
+
+```rust
+let tabs = TabsState::new(TabsOptions { default_value: Some("account".into()), ..Default::default() });
+view! {
+    <Tabs state={tabs}>
+        <TabsList>
+            <TabsTrigger value="account">"Account"</TabsTrigger>
+        </TabsList>
+        <TabsContent value="account">...</TabsContent>
+    </Tabs>
+}
+```
+
+`TabsContent` mounts its children once and detaches them while its tab is
+inactive, as now, so `Children` (built once) is enough and no `ChildrenFn`
+is needed.
+
+**Dialog.** `DialogState` and its part methods (`trigger`, `content`,
+`title`, `description`, `close_button`) stay as they are. New headless
+components in `primitives::dialog` wrap them, in the same pattern:
+
+- `Dialog { state, children: Children }` provides the state and returns its
+  children as a fragment; like Radix's root, it renders no element.
+- `DialogTrigger`, `DialogContent`, `DialogTitle`, `DialogDescription` and
+  `DialogClose` take `state` as the tabs parts do: given, else from context,
+  with the same kind of message (for example, "DialogTitle must be inside
+  a Dialog, or be given state").
+
+The `<dialog>` stays mounted while closed, so `Children` (built once) is
+enough here too.
+
+**The title and description order.** `DialogState::content()` sets
+`aria-labelledby` and `aria-describedby` only if the title and description
+already exist when it runs. In today's markup they are built before
+the content, as eager children. With `Children`, `DialogContent`'s body
+runs first. So `DialogContent` calls `children.build()` before
+`state.content()`, then appends the built children to the content. The
+alternative is to make the two attributes follow the title and description
+reactively.
+
+The shadcn-styled dialog (C3) is built on these components when its source
+is vendored.
+
+**Source compatibility.** Existing markup, with `state={..}` on every part,
+keeps compiling and behaving the same, so callers can move part by part.
+`#[prop(into)]` makes `state={tabs.clone()}` a `Some(tabs)` through
+`From<T> for Option<T>`.
+
+| Change | Break? | Migration |
+| --- | --- | --- |
+| `Tabs`'s `children` prop: `Vec<ViewNode>` to `Children` | `view!` callers: unchanged. Explicit `children={vec}`: unchanged, because PR B converts a `Vec<ViewNode>`. Code that names the props type breaks, because it gains a lifetime (`TabsProps<'a>`): a type annotation, a function taking or returning it, a struct literal, or a direct call `Tabs(TabsProps { .. })`. None exist in this repository. | Name `TabsProps<'_>`; in a struct literal, pass `children: vec.into()` or `Children::new(\|\| vec![..])`. |
+| The parts' `state` prop becomes optional | No: `#[prop(into)]` accepts the plain value | None; deleting the attribute is optional. |
+| A part with no `state`, outside its root | A new runtime panic naming the part and its root ("TabsTrigger must be inside a Tabs, or be given state"), where it was a compile error | Put the part inside its root, or give it `state`. |
+| Dialog components | No: additions | None. |
+
+**Verification.** These stay unchanged and must stay green:
+
+- the tabs and dialog tests in `div-components`;
+- the fixtures in `tests/fidelity/components/render`, which keep their
+  `state={..}` markup while it is accepted;
+- the recorded Radix traces (`traces-v1.json`) and the pixel evidence.
+
+New tests:
+
+- markup without part `state` props builds the same DOM (attributes, ids
+  and relations) and the same behaviour as markup with them;
+- nested tabs each find their own root;
+- a part given `state` uses it over a nearer provider;
+- a part outside its root, without `state`, panics with its message (one
+  test per tabs and dialog part);
+- a dialog built with the new components has `aria-labelledby` and
+  `aria-describedby`, as the method-built dialog does, and passes the
+  dialog primitive's existing scenarios.
+
+Context is read only in component bodies; the listeners keep the clones
+they take there, as RFC 0003 already says.
