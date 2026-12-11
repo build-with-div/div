@@ -325,3 +325,30 @@ layer stack are tested in the crate.
 Popover, dropdown menu, select, tooltip, collapsible and a general portal
 (alpha.2, with anchor positioning from A3); typeahead; exit animations;
 Radix's hidden form inputs; and touch-specific behavior.
+
+## Amendment, 10 December 2026: the dialog as built
+
+The dialog differs from the plan above in three ways:
+
+- **Own code on the native `<dialog>`.** RFC 0015 gave Div a top layer,
+  inertness and the dialog focusing steps, so the primitive uses
+  `showModal()` instead of a focus scope, a dismissable layer and a portal.
+  It is written from the WAI-ARIA APG's "Dialog (Modal)" pattern and the
+  HTML Standard's dialog element (4.11.4), not ported from Radix; the
+  ledger lists no Radix source for it. The trace harness is still
+  meant to compare it with Radix's `Dialog` black-box. That needs Radix's
+  Dialog in the harness bundle, which means installing the pinned npm
+  packages, and that install waits on the user's approval.
+- **Parts.** `DialogState::trigger`, `content`, `title`, `description` and
+  `close_button`. There is no separate portal (the top layer is the
+  portal) and no overlay element (`::backdrop`, RFC 0015 PR 4).
+  `role="dialog"` is the `<dialog>` element's implicit role.
+- **Not yet.** A non-modal dialog (`modal: false`), locking the page's
+  scroll while open, and nested-dialog behaviour beyond what the top layer
+  gives. Radix does all three; the black-box trace will show what
+  difference remains.
+
+The verification scripts above stand. Until the trace runs, the crate's
+unit tests cover opening with the trigger, focus inside, Tab and Shift+Tab
+wrapping, Escape and the close button returning focus to the trigger, and
+a press on the backdrop.

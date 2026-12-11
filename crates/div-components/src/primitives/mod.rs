@@ -13,6 +13,7 @@
 pub mod checkbox;
 pub mod collection;
 pub mod controllable;
+pub mod dialog;
 pub mod id;
 pub mod keys;
 pub mod roving_focus;
@@ -21,6 +22,7 @@ pub mod tabs;
 
 pub use checkbox::{CheckboxOptions, CheckboxState, CheckedState};
 pub use controllable::{Controllable, OnChange};
+pub use dialog::{DialogOptions, DialogState};
 pub use keys::{Held, Key};
 pub use roving_focus::{Direction, ItemOptions, RovingFocusGroup, RovingFocusOptions};
 pub use switch::{SwitchOptions, SwitchState};
