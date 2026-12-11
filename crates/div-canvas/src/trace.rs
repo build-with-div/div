@@ -27,6 +27,8 @@
 //! either attribute that yields a gradient observes it by that name, so an
 //! observation also checks the object's identity.
 //!
+//! `Path2D` objects have their own lines; see [`path2d`].
+//!
 //! Numbers that JSON cannot carry are strings: `"NaN"`, `"Infinity"`,
 //! `"-Infinity"` and `"-0"`. Replaying a trace yields its observations (every
 //! read, every return value and every exception, in order) and each canvas's
@@ -38,12 +40,14 @@ use std::collections::BTreeMap;
 
 use std::sync::Arc;
 
+mod path2d;
+
 use div_text::{FontAxisRange, FontCollection, FontFaceDescriptor, FontStyleRange};
 use serde_json::{json, Map, Number, Value};
 
 use crate::{
     CanvasError, CanvasGradient, CanvasRenderingContext2D, CanvasStyleValue, FillRule, ImageData,
-    RoundRectRadius, TextMetrics,
+    Path2D, RoundRectRadius, TextMetrics,
 };
 
 /// One canvas's final state after a replay.
@@ -128,6 +132,7 @@ pub fn replay_with_fonts(
     let mut canvases: BTreeMap<String, CanvasRenderingContext2D> = BTreeMap::new();
     let mut images: BTreeMap<String, ImageData> = BTreeMap::new();
     let mut gradients: BTreeMap<String, CanvasGradient> = BTreeMap::new();
+    let mut paths: BTreeMap<String, Path2D> = BTreeMap::new();
     let mut observations = Vec::new();
     for (index, line) in trace.lines().enumerate() {
         let line_no = index + 1;
@@ -152,6 +157,10 @@ pub fn replay_with_fonts(
                 }
                 Err(e) => observations.push(json!({"imageData": image_name, "throws": e.name()})),
             }
+            continue;
+        }
+        if let Some(path_name) = entry.get("path2d").and_then(Value::as_str) {
+            path2d::path_line(&entry, path_name, &mut paths, &mut observations).map_err(err)?;
             continue;
         }
         if let Some(gradient_name) = entry.get("gradient").and_then(Value::as_str) {
@@ -186,7 +195,11 @@ pub fn replay_with_fonts(
                 .and_then(Value::as_array)
                 .cloned()
                 .unwrap_or_default();
-            match call(ctx, name, &args, &images).map_err(err)? {
+            let result = match path2d::context_call(ctx, name, &args, &paths).map_err(err)? {
+                Some(result) => result,
+                None => call(ctx, name, &args, &images).map_err(err)?,
+            };
+            match result {
                 CallResult::Void => {}
                 CallResult::Return(value) => {
                     observations.push(json!({"canvas": id, "call": name, "return": value}))

@@ -94,6 +94,7 @@ async (lines) => {
     if (a !== null && typeof a === "object") {
       if ("imageData" in a) return images.get(a.imageData);
       if ("gradient" in a) return gradients.get(a.gradient);
+      if ("path2d" in a) return paths.get(a.path2d);
       const p = {};
       for (const k of Object.keys(a)) p[k] = num(a[k]);
       return p;
@@ -116,6 +117,7 @@ async (lines) => {
   const contexts = new Map();
   const images = new Map();
   const gradients = new Map();
+  const paths = new Map();
   const order = [];
   const observations = [];
   // Faces a previous replay added.
@@ -143,6 +145,18 @@ async (lines) => {
         images.set(e.imageData, image);
       } catch (err) {
         observations.push({imageData: e.imageData, throws: err.name});
+      }
+      continue;
+    }
+    if ("path2d" in e) {
+      if ("call" in e) {
+        try {
+          paths.get(e.path2d)[e.call](...(e.args || []).map(arg));
+        } catch (err) {
+          observations.push({path2d: e.path2d, call: e.call, throws: err.name});
+        }
+      } else {
+        paths.set(e.path2d, "from" in e ? new Path2D(paths.get(e.from)) : new Path2D());
       }
       continue;
     }

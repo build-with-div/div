@@ -96,6 +96,12 @@ file = "licensing/notices/chromium-canvas-path-h.txt"
 description = ""
 
 [[notice]]
+id = "chromium-path-2d-h"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-path-2d-h.txt"
+description = ""
+
+[[notice]]
 id = "chromium-canvas-style-h"
 spdx = "BSD-2-Clause"
 file = "licensing/notices/chromium-canvas-style-h.txt"
@@ -1644,6 +1650,7 @@ licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
 copyright = "2025 The Chromium Authors"
 ported_to = [
     "crates/div-canvas/src/context.rs",
+    "crates/div-canvas/src/context/path2d_methods.rs",
 ]
 referenced_by = []
 
@@ -1710,6 +1717,7 @@ notice = "chromium-canvas-path-h"
 licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
 ported_to = [
     "crates/div-canvas/src/path.rs",
+    "crates/div-canvas/src/path2d.rs",
 ]
 referenced_by = []
 
@@ -2717,6 +2725,34 @@ referenced_by = [
     "tools/coverage/html_dialog/mutation-ir.json",
     "tools/wpt/port_coverage_area.py",
 ]
+
+[[source]]
+id = "L0182"
+upstream = "chromium"
+path = "third_party/blink/renderer/modules/canvas/canvas2d/path_2d.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-10: BSD-3-Clause (LICENSE file)"
+copyright = "2021 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/path2d.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0183"
+upstream = "chromium"
+path = "third_party/blink/renderer/modules/canvas/canvas2d/path_2d.h"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-path-2d-h"
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-10: BSD-2-Clause (header)"
+copyright = "2012, 2013 Adobe Systems Incorporated"
+ported_to = [
+    "crates/div-canvas/src/path2d.rs",
+]
+referenced_by = []
 
 [[source]]
 id = "L0184"

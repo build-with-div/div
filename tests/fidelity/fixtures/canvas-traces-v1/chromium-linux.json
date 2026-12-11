@@ -1897,6 +1897,179 @@
     }
    ]
   },
+  "path2d-add-path": {
+   "canvases": {
+    "c": {
+     "height": 100,
+     "sha256": "fa607d4838a705b6efb5ea4c789f0477544d0bd77ebf244a79bf1ae048641e28",
+     "width": 120
+    }
+   },
+   "observations": [
+    {
+     "call": "addPath",
+     "path2d": "a",
+     "throws": "TypeError"
+    }
+   ]
+  },
+  "path2d-draw": {
+   "canvases": {
+    "c": {
+     "height": 90,
+     "sha256": "c74f557e7a24d8b764b24003259704a20e563041168e8fcb6edee041eb7a850d",
+     "width": 120
+    },
+    "d": {
+     "height": 80,
+     "sha256": "1e65e3277dd84fcc3f000ece7d9cc568e0fb84b26490126befccdb61e7a38fde",
+     "width": 100
+    }
+   },
+   "observations": []
+  },
+  "path2d-errors": {
+   "canvases": {
+    "c": {
+     "height": 40,
+     "sha256": "2b59d0e91521803905a6a6391671fb262ce53f7ab163779ba974c669cacedb60",
+     "width": 60
+    }
+   },
+   "observations": [
+    {
+     "call": "arc",
+     "path2d": "e",
+     "throws": "IndexSizeError"
+    },
+    {
+     "call": "arcTo",
+     "path2d": "e",
+     "throws": "IndexSizeError"
+    },
+    {
+     "call": "ellipse",
+     "path2d": "e",
+     "throws": "IndexSizeError"
+    },
+    {
+     "call": "ellipse",
+     "path2d": "e",
+     "throws": "IndexSizeError"
+    },
+    {
+     "call": "roundRect",
+     "path2d": "e",
+     "throws": "RangeError"
+    },
+    {
+     "call": "roundRect",
+     "path2d": "e",
+     "throws": "RangeError"
+    }
+   ]
+  },
+  "path2d-hit-clip": {
+   "canvases": {
+    "c": {
+     "height": 80,
+     "sha256": "99cfbb9a7690cec1641b403367cddc18dc7a179d54d0e30648dd4c874ed11516",
+     "width": 100
+    }
+   },
+   "observations": [
+    {
+     "call": "isPointInPath",
+     "canvas": "c",
+     "return": false
+    },
+    {
+     "call": "isPointInPath",
+     "canvas": "c",
+     "return": false
+    },
+    {
+     "call": "isPointInPath",
+     "canvas": "c",
+     "return": true
+    },
+    {
+     "call": "isPointInPath",
+     "canvas": "c",
+     "return": true
+    },
+    {
+     "call": "isPointInPath",
+     "canvas": "c",
+     "return": false
+    },
+    {
+     "call": "isPointInPath",
+     "canvas": "c",
+     "return": false
+    },
+    {
+     "call": "isPointInPath",
+     "canvas": "c",
+     "return": false
+    },
+    {
+     "call": "isPointInStroke",
+     "canvas": "c",
+     "return": true
+    },
+    {
+     "call": "isPointInStroke",
+     "canvas": "c",
+     "return": false
+    },
+    {
+     "call": "isPointInStroke",
+     "canvas": "c",
+     "return": true
+    },
+    {
+     "call": "isPointInStroke",
+     "canvas": "c",
+     "return": false
+    },
+    {
+     "call": "isPointInStroke",
+     "canvas": "c",
+     "return": false
+    },
+    {
+     "call": "isPointInPath",
+     "canvas": "c",
+     "return": false
+    },
+    {
+     "call": "isPointInPath",
+     "canvas": "c",
+     "return": true
+    },
+    {
+     "call": "isPointInStroke",
+     "canvas": "c",
+     "return": false
+    },
+    {
+     "call": "isPointInPath",
+     "canvas": "c",
+     "return": false
+    },
+    {
+     "call": "isPointInStroke",
+     "canvas": "c",
+     "return": false
+    },
+    {
+     "call": "isPointInPath",
+     "canvas": "c",
+     "return": false
+    }
+   ]
+  },
   "point-in-stroke": {
    "canvases": {
     "c": {

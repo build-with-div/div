@@ -70,6 +70,11 @@ The `text-measure-spaces` trace was added on 22 November 2026 with the same
 builds and flags, and again every earlier trace's entry stayed unchanged on
 both platforms.
 
+The four `Path2D` traces (`path2d-*`) were added on 24 November 2026 with the
+same builds and flags, and again every earlier trace's entry stayed unchanged
+on both platforms. Their 5 canvases and 25 observations are identical on Linux
+and Windows.
+
 ## CPU classes
 
 Pinned Chromium's own pixels differ between Intel and AMD CPUs on three

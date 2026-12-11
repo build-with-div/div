@@ -71,6 +71,7 @@ pub struct CanvasRenderingContext2D {
     origin_clean: bool,
 }
 
+mod path2d_methods;
 mod readback;
 mod text_methods;
 
@@ -644,29 +645,35 @@ impl CanvasRenderingContext2D {
         (rect.0 - d, rect.1 - d, rect.2 + 2.0 * d, rect.3 + 2.0 * d)
     }
 
-    fn draw_path_internal(&mut self, paint_type: PaintType, fill_rule: FillRule) {
-        if self.path.is_empty() {
+    /// `DrawPathInternal` for the default path or a `Path2D`'s.
+    fn draw_path_internal(
+        &mut self,
+        path: &mut CanvasPath,
+        paint_type: PaintType,
+        fill_rule: FillRule,
+    ) {
+        if path.is_empty() {
             return;
         }
-        let mut bounds = self.path.bounding_rect();
+        let mut bounds = path.bounding_rect();
         if bounds.0.is_nan() || bounds.1.is_nan() || bounds.2.is_nan() || bounds.3.is_nan() {
             return;
         }
         if paint_type == PaintType::Stroke {
             bounds = self.inflate_stroke_rect(bounds);
         }
-        if self.path.is_line() {
+        if path.is_line() {
             if paint_type == PaintType::Fill {
                 return;
             }
-            let line = self.path.line_data();
+            let line = path.line_data();
             self.draw(bounds, paint_type, |c, p| {
                 c.draw_line(line.start, line.end, p);
             });
             return;
         }
-        if self.path.is_arc() {
-            let arc = self.path.arc_data();
+        if path.is_arc() {
+            let arc = path.arc_data();
             let oval = Rect::new(
                 arc.x - arc.radius,
                 arc.y - arc.radius,
@@ -697,26 +704,39 @@ impl CanvasRenderingContext2D {
             });
             return;
         }
-        let mut sk_path = self.path.sk_path();
+        let mut sk_path = path.sk_path();
         sk_path.set_fill_type(fill_rule.to_skia());
         self.draw(bounds, paint_type, |c, p| {
             c.draw_path(&sk_path, p);
         });
     }
 
+    /// Draws the default path, which `draw_path_internal` may update (its fast
+    /// forms' cache).
+    fn draw_default_path(&mut self, paint_type: PaintType, fill_rule: FillRule) {
+        let mut path = std::mem::take(&mut self.path);
+        self.draw_path_internal(&mut path, paint_type, fill_rule);
+        self.path = path;
+    }
+
     pub fn fill(&mut self, fill_rule: FillRule) {
-        self.draw_path_internal(PaintType::Fill, fill_rule);
+        self.draw_default_path(PaintType::Fill, fill_rule);
     }
 
     pub fn stroke(&mut self) {
-        self.draw_path_internal(PaintType::Stroke, FillRule::NonZero);
+        self.draw_default_path(PaintType::Stroke, FillRule::NonZero);
     }
 
     pub fn clip(&mut self, fill_rule: FillRule) {
+        let sk_path = self.path.sk_path();
+        self.clip_internal(sk_path, fill_rule);
+    }
+
+    /// `ClipInternal`.
+    fn clip_internal(&mut self, mut sk_path: Path, fill_rule: FillRule) {
         if !self.state().transform_invertible {
             return;
         }
-        let mut sk_path = self.path.sk_path();
         sk_path.set_fill_type(fill_rule.to_skia());
         let is_rect = sk_path.is_rect().is_some();
         {
@@ -818,6 +838,18 @@ impl CanvasRenderingContext2D {
     // ---- Hit testing ---------------------------------------------------
 
     pub fn is_point_in_path(&mut self, x: f64, y: f64, fill_rule: FillRule) -> bool {
+        let path = self.path.sk_path();
+        self.is_point_in_path_internal(path, x, y, fill_rule)
+    }
+
+    /// `IsPointInPathInternal`.
+    fn is_point_in_path_internal(
+        &mut self,
+        mut path: Path,
+        x: f64,
+        y: f64,
+        fill_rule: FillRule,
+    ) -> bool {
         if !self.state().transform_invertible || !x.is_finite() || !y.is_finite() {
             return false;
         }
@@ -829,12 +861,17 @@ impl CanvasRenderingContext2D {
         if !px.is_finite() || !py.is_finite() {
             return false;
         }
-        let mut path = self.path.sk_path();
         path.set_fill_type(fill_rule.to_skia());
         path.contains((px, py))
     }
 
     pub fn is_point_in_stroke(&mut self, x: f64, y: f64) -> bool {
+        let path = self.path.sk_path();
+        self.is_point_in_stroke_internal(path, x, y)
+    }
+
+    /// `IsPointInStrokeInternal`.
+    fn is_point_in_stroke_internal(&mut self, path: Path, x: f64, y: f64) -> bool {
         if !self.state().transform_invertible || !x.is_finite() || !y.is_finite() {
             return false;
         }
@@ -868,7 +905,6 @@ impl CanvasRenderingContext2D {
             ));
         }
         let precision = clamp_to_f32(ctm.x_scale_squared().max(ctm.y_scale_squared()).sqrt());
-        let path = self.path.sk_path();
         let mut dst = PathBuilder::new();
         path_utils::fill_path_with_paint(
             &path,
