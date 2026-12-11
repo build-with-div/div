@@ -289,13 +289,15 @@ fn ctrl_does_not_scroll_and_lines_and_pages_resolve_to_pixels() {
         ViewportMetrics::from_logical_size(200.0, 160.0, 1.0).unwrap(),
     )
     .unwrap();
-    let root = document.body();
+    // The page scrolls through the document element (CSSOM View's
+    // scrolling element); `overflow` on it applies to the viewport.
+    let root = document.document_element();
     root.set_property(StyleProperty::Overflow, Overflow::Scroll.into())
         .unwrap();
     let content = Element::create(&document, "div").unwrap();
     content.set_width(LengthValue::px(4000.0)).unwrap();
     content.set_height(LengthValue::px(4000.0)).unwrap();
-    root.append_child(&content).unwrap();
+    document.body().append_child(&content).unwrap();
     document.update_all().unwrap();
     let modes = Rc::new(RefCell::new(Vec::new()));
     {
