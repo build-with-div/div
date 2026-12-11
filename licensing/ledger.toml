@@ -2682,6 +2682,256 @@ referenced_by = [
     "tools/wpt/port_coverage_area.py",
 ]
 
+[[source]]
+id = "L0184"
+upstream = "wpt"
+path = "html/semantics/interactive-elements/the-dialog-element/dialog-showModal.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "WPT LICENSE.md at Chromium 147.0.7727.50 (09d377d9), 3-Clause BSD; header check recorded in out/chromium-ref/SOURCES-components-wpt-dialog-2026-12-10.txt (components lane, 2026-12-10)"
+ported_to = [
+    "crates/divui/tests/dialog_wpt.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0185"
+upstream = "wpt"
+path = "html/semantics/interactive-elements/the-dialog-element/dialog-close.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "WPT LICENSE.md at Chromium 147.0.7727.50 (09d377d9), 3-Clause BSD; header check recorded in out/chromium-ref/SOURCES-components-wpt-dialog-2026-12-10.txt (components lane, 2026-12-10)"
+ported_to = [
+    "crates/divui/tests/dialog_wpt.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0186"
+upstream = "wpt"
+path = "html/semantics/interactive-elements/the-dialog-element/dialog-close-event.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "WPT LICENSE.md at Chromium 147.0.7727.50 (09d377d9), 3-Clause BSD; header check recorded in out/chromium-ref/SOURCES-components-wpt-dialog-2026-12-10.txt (components lane, 2026-12-10)"
+ported_to = [
+    "crates/divui/tests/dialog_wpt.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0187"
+upstream = "wpt"
+path = "html/semantics/interactive-elements/the-dialog-element/dialog-cancel-events.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "WPT LICENSE.md at Chromium 147.0.7727.50 (09d377d9), 3-Clause BSD; header check recorded in out/chromium-ref/SOURCES-components-wpt-dialog-2026-12-10.txt (components lane, 2026-12-10)"
+ported_to = [
+    "crates/divui/tests/dialog_wpt.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0188"
+upstream = "wpt"
+path = "html/semantics/interactive-elements/the-dialog-element/dialog-cancel-preventDefault.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "WPT LICENSE.md at Chromium 147.0.7727.50 (09d377d9), 3-Clause BSD; header check recorded in out/chromium-ref/SOURCES-components-wpt-dialog-2026-12-10.txt (components lane, 2026-12-10)"
+ported_to = [
+    "crates/divui/tests/dialog_wpt.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0189"
+upstream = "wpt"
+path = "html/semantics/interactive-elements/the-dialog-element/dialog-canceling.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "WPT LICENSE.md at Chromium 147.0.7727.50 (09d377d9), 3-Clause BSD; header check recorded in out/chromium-ref/SOURCES-components-wpt-dialog-2026-12-10.txt (components lane, 2026-12-10)"
+ported_to = [
+    "crates/divui/tests/dialog_wpt.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0190"
+upstream = "wpt"
+path = "html/semantics/interactive-elements/the-dialog-element/dialog-return-value.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "WPT LICENSE.md at Chromium 147.0.7727.50 (09d377d9), 3-Clause BSD; header check recorded in out/chromium-ref/SOURCES-components-wpt-dialog-2026-12-10.txt (components lane, 2026-12-10)"
+ported_to = [
+    "crates/divui/tests/dialog_wpt.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0191"
+upstream = "wpt"
+path = "html/semantics/interactive-elements/the-dialog-element/dialog-focusing-steps-disconnected.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "WPT LICENSE.md at Chromium 147.0.7727.50 (09d377d9), 3-Clause BSD; header check recorded in out/chromium-ref/SOURCES-components-wpt-dialog-2026-12-10.txt (components lane, 2026-12-10)"
+ported_to = [
+    "crates/divui/tests/dialog_wpt.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0192"
+upstream = "wpt"
+path = "html/semantics/interactive-elements/the-dialog-element/dialog-focusing-steps-inert.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "WPT LICENSE.md at Chromium 147.0.7727.50 (09d377d9), 3-Clause BSD; header check recorded in out/chromium-ref/SOURCES-components-wpt-dialog-2026-12-10.txt (components lane, 2026-12-10)"
+ported_to = []
+referenced_by = [
+    "crates/divui/tests/dialog_wpt.rs",
+]
+
+[[source]]
+id = "L0193"
+upstream = "wpt"
+path = "html/semantics/interactive-elements/the-dialog-element/dialog-focusing-steps-prevent-autofocus.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "WPT LICENSE.md at Chromium 147.0.7727.50 (09d377d9), 3-Clause BSD; header check recorded in out/chromium-ref/SOURCES-components-wpt-dialog-2026-12-10.txt (components lane, 2026-12-10)"
+ported_to = [
+    "crates/divui/tests/dialog_wpt.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0194"
+upstream = "wpt"
+path = "html/semantics/interactive-elements/the-dialog-element/focus-after-close.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "WPT LICENSE.md at Chromium 147.0.7727.50 (09d377d9), 3-Clause BSD; header check recorded in out/chromium-ref/SOURCES-components-wpt-dialog-2026-12-10.txt (components lane, 2026-12-10)"
+ported_to = [
+    "crates/divui/tests/dialog_wpt.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0195"
+upstream = "wpt"
+path = "html/semantics/interactive-elements/the-dialog-element/modal-dialog-ancestor-is-inert.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "WPT LICENSE.md at Chromium 147.0.7727.50 (09d377d9), 3-Clause BSD; header check recorded in out/chromium-ref/SOURCES-components-wpt-dialog-2026-12-10.txt (components lane, 2026-12-10)"
+ported_to = [
+    "crates/divui/tests/dialog_wpt.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0196"
+upstream = "wpt"
+path = "html/semantics/interactive-elements/the-dialog-element/remove-dialog-should-unblock-document.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "WPT LICENSE.md at Chromium 147.0.7727.50 (09d377d9), 3-Clause BSD; header check recorded in out/chromium-ref/SOURCES-components-wpt-dialog-2026-12-10.txt (components lane, 2026-12-10)"
+ported_to = [
+    "crates/divui/tests/dialog_wpt.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0197"
+upstream = "wpt"
+path = "html/semantics/interactive-elements/the-dialog-element/closed-dialog-does-not-block-mouse-events.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "WPT LICENSE.md at Chromium 147.0.7727.50 (09d377d9), 3-Clause BSD; header check recorded in out/chromium-ref/SOURCES-components-wpt-dialog-2026-12-10.txt (components lane, 2026-12-10)"
+ported_to = [
+    "crates/divui/tests/dialog_wpt.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0198"
+upstream = "wpt"
+path = "html/semantics/interactive-elements/the-dialog-element/non-modal-dialog-does-not-block-mouse-events.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "WPT LICENSE.md at Chromium 147.0.7727.50 (09d377d9), 3-Clause BSD; header check recorded in out/chromium-ref/SOURCES-components-wpt-dialog-2026-12-10.txt (components lane, 2026-12-10)"
+ported_to = [
+    "crates/divui/tests/dialog_wpt.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0199"
+upstream = "wpt"
+path = "html/semantics/interactive-elements/the-dialog-element/inert-node-is-unfocusable.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "WPT LICENSE.md at Chromium 147.0.7727.50 (09d377d9), 3-Clause BSD; header check recorded in out/chromium-ref/SOURCES-components-wpt-dialog-2026-12-10.txt (components lane, 2026-12-10)"
+ported_to = [
+    "crates/divui/tests/dialog_wpt.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0200"
+upstream = "wpt"
+path = "common/top-layer.js"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "WPT LICENSE.md at Chromium 147.0.7727.50 (09d377d9), 3-Clause BSD; header check recorded in out/chromium-ref/SOURCES-components-wpt-dialog-2026-12-10.txt (components lane, 2026-12-10)"
+note = "blessTopLayer"
+ported_to = [
+    "crates/divui/tests/dialog_wpt.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0201"
+upstream = "wpt"
+path = "close-watcher/resources/helpers.js"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "WPT LICENSE.md at Chromium 147.0.7727.50 (09d377d9), 3-Clause BSD; header check recorded in out/chromium-ref/SOURCES-components-wpt-dialog-2026-12-10.txt (components lane, 2026-12-10)"
+note = "sendEscKey, sendCloseRequest"
+ported_to = [
+    "crates/divui/tests/dialog_wpt.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0202"
+upstream = "wpt"
+path = "html/interaction/focus/the-autofocus-attribute/resources/utils.js"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "WPT LICENSE.md at Chromium 147.0.7727.50 (09d377d9), 3-Clause BSD; header check recorded in out/chromium-ref/SOURCES-components-wpt-dialog-2026-12-10.txt (components lane, 2026-12-10)"
+note = "waitUntilStableAutofocusState"
+ported_to = [
+    "crates/divui/tests/dialog_wpt.rs",
+]
+referenced_by = []
+
 # Crates whose THIRD_PARTY.md carries hand-written framing around the
 # generated tables. Other crates get the default framing.
 [[crate]]

@@ -1048,6 +1048,60 @@ ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
 
 ==============================================================================
+web-platform-tests, as vendored in Chromium
+==============================================================================
+
+------------------------------------------------------------------------------
+  L0184  html/semantics/interactive-elements/the-dialog-element/dialog-showModal.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/divui/tests/dialog_wpt.rs
+  L0185  html/semantics/interactive-elements/the-dialog-element/dialog-close.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/divui/tests/dialog_wpt.rs
+  L0186  html/semantics/interactive-elements/the-dialog-element/dialog-close-event.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/divui/tests/dialog_wpt.rs
+  L0187  html/semantics/interactive-elements/the-dialog-element/dialog-cancel-events.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/divui/tests/dialog_wpt.rs
+  L0188  html/semantics/interactive-elements/the-dialog-element/dialog-cancel-preventDefault.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/divui/tests/dialog_wpt.rs
+  L0189  html/semantics/interactive-elements/the-dialog-element/dialog-canceling.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/divui/tests/dialog_wpt.rs
+  L0190  html/semantics/interactive-elements/the-dialog-element/dialog-return-value.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/divui/tests/dialog_wpt.rs
+  L0191  html/semantics/interactive-elements/the-dialog-element/dialog-focusing-steps-disconnected.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/divui/tests/dialog_wpt.rs
+  L0193  html/semantics/interactive-elements/the-dialog-element/dialog-focusing-steps-prevent-autofocus.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/divui/tests/dialog_wpt.rs
+  L0194  html/semantics/interactive-elements/the-dialog-element/focus-after-close.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/divui/tests/dialog_wpt.rs
+  L0195  html/semantics/interactive-elements/the-dialog-element/modal-dialog-ancestor-is-inert.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/divui/tests/dialog_wpt.rs
+  L0196  html/semantics/interactive-elements/the-dialog-element/remove-dialog-should-unblock-document.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/divui/tests/dialog_wpt.rs
+  L0197  html/semantics/interactive-elements/the-dialog-element/closed-dialog-does-not-block-mouse-events.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/divui/tests/dialog_wpt.rs
+  L0198  html/semantics/interactive-elements/the-dialog-element/non-modal-dialog-does-not-block-mouse-events.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/divui/tests/dialog_wpt.rs
+  L0199  html/semantics/interactive-elements/the-dialog-element/inert-node-is-unfocusable.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/divui/tests/dialog_wpt.rs
+  L0200  common/top-layer.js @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/divui/tests/dialog_wpt.rs
+  L0201  close-watcher/resources/helpers.js @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/divui/tests/dialog_wpt.rs
+  L0202  html/interaction/focus/the-autofocus-attribute/resources/utils.js @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/divui/tests/dialog_wpt.rs
+
+# The 3-Clause BSD License
+
+Copyright © web-platform-tests contributors
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+==============================================================================
 Bundled third-party material
 ==============================================================================
 

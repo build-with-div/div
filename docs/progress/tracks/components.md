@@ -46,6 +46,66 @@ Behavior is compared with Radix running in Chromium by the traces in
 | input | focus by Tab, focus by a click, disabled | 3 of 3 | [`traces-v1.json`](../../../tests/fidelity/components/evidence/traces-v1.json) | `5c227193`, 26 November 2026 |
 | checkbox | keyboard (Space, Enter), pointer, disabled | 3 of 3 | [`traces-v1.json`](../../../tests/fidelity/components/evidence/traces-v1.json) | `5c227193`, 26 November 2026 |
 
+## 10 December 2026: the dialog WPT translations (H4, RFC 0015 PR 5)
+
+`crates/divui/tests/dialog_wpt.rs` translates the 16 WPT files RFC 0015's
+PR 5 row names into Rust tests on `divui`'s public API, with a ledger of
+all 51 upstream subtests. Two comments from framework's review of #170
+are added with it.
+
+### Change
+
+| Change | Owner | Source |
+| --- | --- | --- |
+| The translations and their `LEDGER`: 37 subtests translated and passing, 2 passing with named unchecked assertions, 5 recorded failures, 7 not translated, each with its reason; each row also records Chromium 147's measured result | components (test only) | WPT at `09d377d9`, `html/semantics/interactive-elements/the-dialog-element/` and three helpers, 3-Clause BSD License, read only to translate; ledger rows from the licence guard |
+| A comment in `engine_dialog_call` on when its fallback runs | framework (comment only) | original |
+| A comment in `dispatch_key_event_default` that `key_text` is the DOM key name | framework (comment only) | original |
+
+### Remaining failures
+
+- `dialog-cancel-events`, `dialog-cancel-preventDefault` and
+  `dialog-canceling`: `blessTopLayer` and `test_driver.bless()` click an
+  empty `<button>`, which has no box in Div (no user-agent padding or
+  border). Owner: components, with the user-agent rules for `<button>`.
+- `modal-dialog-ancestor-is-inert`: a click on the inert ancestor reaches
+  no listener; Chromium delivers it to `document`. Owner: engine
+  (`div-engine`, `lib.rs`, the press on inert content).
+- Not translated: the `inert` attribute (engine), shadow DOM, the
+  viewport's scroll position (framework), `Object.defineProperty` and the
+  `html` element (no `divui` surface).
+- Chromium's results are measured. The 16 files ran once in the pinned
+  Chrome 147, headless and loopback-only, with WPT's `testharness.js` and
+  the lane's own test driver and reporter. Result: 26 subtests pass, 23
+  are driver-dependent (they passed using the lane's driver, so they are
+  counted neither way), and 2 fail. The two failures:
+  - `dialog-showModal`, "the most recently opened is rendered on top":
+    Chrome keeps `d11` on top after `d10` is shown again. Div puts `d10`
+    on top, as the test expects. Since Div's target is default Chrome
+    behaviour, this is a recorded failure: "Div ≠ Chromium: top-layer
+    order after `removeAttribute('open')` + `showModal()`". Owner: the
+    rewrite lead, with the top layer (L3b). No behaviour changes here.
+  - `dialog-focusing-steps-inert`'s `show()` subtest: not translated in
+    Div.
+
+  Why Chrome fails these wasn't investigated. One unverified possibility
+  is that Chromium's web tests run with experimental features enabled.
+- No `-expected.txt` exists for the 16 files at `147.0.7727.50`. That was
+  checked with `fetch_upstream.py --classify-only`, which saves nothing.
+  `TestExpectations` stays unread: the tool refuses it.
+
+### Verification
+
+In WSL, offline (`SKIA_SOURCE_DIR`, no network), at this branch's head on
+`main` `1b33c87`:
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Translations | `cargo test --locked -p divui --features "divui/async divui/http divui/testing" --test dialog_wpt` | 32 passed |
+| Chromium, black-box | the lane's kit (`SHA256SUMS` `5255d5c2…`) run once: `wsl -e bash /mnt/f/div-out/components/wpt-dialog-chrome-kit/run.sh` | 16 files harness OK; 49 subtests pass (23 of them driver-dependent), 2 fail |
+| Dialog tests | the same with `--test dialog_element --lib dialog` | 1 and 5 passed |
+| Formatting | `rustfmt --edition 2021 --check` per changed file, under a memory cap | all 3 clean |
+| Census and coverage (D4) | not run | no engine or renderer source changed |
+
 ## 9 December 2026: the `divui` dialog API and events (H4, RFC 0015 PR 5)
 
 Script can now open and close a `<dialog>` through `divui`, and a page sees

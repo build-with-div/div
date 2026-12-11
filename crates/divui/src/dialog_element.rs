@@ -184,7 +184,10 @@ impl Document {
         if refused {
             self.check_open(dialog, mode)?;
             // The engine refused a state divui accepts; report the mode's
-            // first refusal rather than the engine's text.
+            // first refusal rather than the engine's text. This runs only
+            // if the engine refuses a state divui's own checks accept,
+            // which nothing divui models today, so the message may not
+            // describe the dialog's state.
             return Err(Error::InvalidState(match mode {
                 Mode::NonModal => SHOW_WHILE_MODAL,
                 Mode::Modal => SHOW_MODAL_WHILE_OPEN,
