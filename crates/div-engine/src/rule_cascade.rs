@@ -932,11 +932,27 @@ impl Engine {
         }
     }
 
+    /// The marker attributes the engine writes on elements for its own state.
+    /// Chromium has none of them, so [`Engine::attributes`] leaves them out;
+    /// `get_attribute` and selectors still see them. Every `data-divui-`
+    /// name that `write_engine_attribute` writes must be listed here.
+    pub(crate) const ENGINE_MARKER_ATTRIBUTES: [&'static str; 5] = [
+        "data-divui-focused",
+        "data-divui-selection-anchor",
+        "data-divui-selection-focus",
+        "data-divui-composition-start",
+        "data-divui-composition-end",
+    ];
+
     /// Write an attribute the engine keeps itself: a control's `value`, the
     /// `open` and `selected` it mirrors, and its `data-divui-` markers.
     /// `None` removes it. Rules that read the attribute restyle at the next
     /// `update()`.
     pub(crate) fn write_engine_attribute(&mut self, node: NodeId, name: &str, value: Option<&str>) {
+        debug_assert!(
+            !name.starts_with("data-divui-") || Self::ENGINE_MARKER_ATTRIBUTES.contains(&name),
+            "engine marker {name} is missing from ENGINE_MARKER_ATTRIBUTES"
+        );
         let old = match value {
             Some(value) => {
                 let old = self.document.attribute(node, name).map(str::to_owned);

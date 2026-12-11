@@ -4,7 +4,7 @@
 //! how Blink stores nodes — a flat arena with pointer-like indices for
 //! parent, first_child, last_child, next_sibling, prev_sibling.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use div_geometry::RasterConfiguration;
@@ -14,6 +14,8 @@ use div_style::{
     OverflowClipBox, PropertyTypeError, QuotePair, RendererInternalStyleValue, ScrollMarkerGroup,
     Style, StyleProperty, StyleValue,
 };
+
+use crate::attributes::Attributes;
 
 /// Encoded raster or static-SVG bytes owned by a document.
 ///
@@ -296,8 +298,10 @@ pub struct NodeData {
     pub pseudo_kind: Option<PseudoElementKind>,
     pub pseudo_origin: NodeId,
 
-    /// HTML attributes used by generated `attr()` values.
-    pub attributes: BTreeMap<String, String>,
+    /// The element's attributes in the DOM Standard's attribute-list order:
+    /// selectors, `attr()` and the element APIs read them. Names are
+    /// lowercased by [`Document::set_attribute`] and the engine.
+    pub attributes: Attributes,
 
     /// Current scroll position in CSS pixels. Layout uses it for sticky
     /// constraints and paint translates scrollable descendants by it.
@@ -385,7 +389,7 @@ impl NodeData {
             style,
             pseudo_kind: None,
             pseudo_origin: NodeId::NONE,
-            attributes: BTreeMap::new(),
+            attributes: Attributes::new(),
             scroll_left: 0.0,
             scroll_top: 0.0,
             table_col_span: 1,

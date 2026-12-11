@@ -1586,6 +1586,32 @@ impl Engine {
         Ok(self.document.attribute(node, name))
     }
 
+    /// The element's attributes as `(name, value)` pairs, in the DOM
+    /// Standard's attribute-list order: a changed value keeps its place, and
+    /// an attribute removed and set again comes last. Names are lowercase.
+    ///
+    /// Like [`Engine::attribute`], this needs no layout, reads a detached
+    /// node's attributes, gives an empty list for a text node, and fails only
+    /// for a handle that does not resolve.
+    ///
+    /// The engine's own marker attributes (`data-divui-focused`, the
+    /// selection and the composition markers) are left out, since Chromium
+    /// has none. Two differences from Chromium remain: those markers are still
+    /// visible to [`Engine::attribute`] and to selectors, and a control's
+    /// `value` and the `open` and `selected` the engine mirrors are listed as
+    /// attributes.
+    pub fn attributes(&self, handle: NodeHandle) -> Result<Vec<(String, String)>, EngineError> {
+        let node = self.resolve(handle)?;
+        Ok(self
+            .document
+            .node(node)
+            .attributes
+            .iter()
+            .filter(|(name, _)| !Self::ENGINE_MARKER_ATTRIBUTES.contains(name))
+            .map(|(name, value)| (name.to_owned(), value.to_owned()))
+            .collect())
+    }
+
     pub fn remove_attribute(
         &mut self,
         handle: NodeHandle,
