@@ -8,7 +8,14 @@
 //! builds each button under `StylePreset::BROWSER` and checks:
 //!
 //! - every longhand the part sets equals Chromium's value;
+//! - `align-content`, which the HTML Standard's rule sets to `center` but
+//!   Chromium leaves at `normal`, stays at `x-ref`'s value;
 //! - an empty button's border box is Chromium's size.
+//!
+//! The capture script launches Chrome through
+//! `capture_ua_sheet_oracle.py`'s `LinuxChrome`; the fixture was captured by
+//! a frozen kit with both scripts at the hashes the components track file
+//! records.
 //!
 //! The longhands the oracle records and this test does not compare are listed
 //! exactly in `NOT_COMPARED`, with the reason, so a change in either fails
@@ -176,6 +183,17 @@ fn the_form_controls_part_computes_as_chromium() {
             }
         }
         let style = button(&document, case).computed_style().unwrap();
+        assert!(
+            !computed.contains_key("align-content"),
+            "{id}: Chromium now sets `align-content`; the sheet leaves it out"
+        );
+        let reference = Element::create(&document, "x-ref").unwrap();
+        document.body().append_child(&reference).unwrap();
+        assert_eq!(
+            style.align_content,
+            reference.computed_style().unwrap().align_content,
+            "{id}: align-content"
+        );
         for name in MODELLED {
             let expected = computed
                 .get(*name)

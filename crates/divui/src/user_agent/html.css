@@ -182,11 +182,20 @@ hr[color], hr[noshade] {
  * (tests/fidelity/fixtures/ua-form-controls-v1/chromium-linux.json, SHA-256
  * dc95705500f8c738c219e96c3edba33efe0f819d78bd36ab2d5f1ba9f5c16063).
  *
- * Only the box comes in this part. A button's native appearance
- * (`appearance: auto`, its system colours for the background and border, its
- * font and cursor, and the focus ring) waits for the styled-control rule
- * (RFC 0004, prerequisite 3); `input`'s buttons and the other controls come
- * with it. */
+ * Only the box comes in this part. The section's other rules that match
+ * `button` are not here:
+ *
+ * - `align-content: center`: pinned Chrome 147 computes `normal` for a
+ *   button (the fixture above), and this sheet follows Chrome, so the rule is
+ *   left out.
+ * - The resets of `letter-spacing`, `word-spacing`, `line-height`,
+ *   `text-transform`, `text-indent` and `text-shadow` to `initial`: the sheet
+ *   parser has no CSS-wide keywords yet, so a button still inherits these
+ *   from its parent. Owner: engine (CSS-wide keywords in the style parser).
+ * - A button's native appearance (`appearance: auto`, its system colours for
+ *   the background and border, its font and cursor, and the focus ring)
+ *   waits for the styled-control rule (RFC 0004, prerequisite 3); `input`'s
+ *   buttons and the other controls come with it. */
 
 button {
   display: inline-block;
