@@ -139,12 +139,12 @@ fn Panel(children: Vec<ViewNode>) -> ViewNode {
             style:border-right-style="solid"
             style:border-bottom-style="solid"
             style:border-left-style="solid"
-            style:border-top-color={t.border.into()}
-            style:border-right-color={t.border.into()}
-            style:border-bottom-color={t.border.into()}
-            style:border-left-color={t.border.into()}
-            style:background-color={t.card}
-            style:color={t.card_foreground}
+            style:border-top-color={t.border.color().into()}
+            style:border-right-color={t.border.color().into()}
+            style:border-bottom-color={t.border.color().into()}
+            style:border-left-color={t.border.color().into()}
+            style:background-color={t.card.color()}
+            style:color={t.card_foreground.color()}
         ></div>
     };
     if let ViewNode::Element(element) = &panel {
@@ -165,7 +165,7 @@ fn Heading(title: String, description: String, action: Option<ViewNode>) -> View
         <div style:display="flex" style:justify-content="space-between" style:align-items="flex-start" style:gap="12px">
             <div>
                 <div style:font-size="16px" style:line-height="24px" style:font-weight="600">{title}</div>
-                <div style:font-size="14px" style:line-height="20px" style:color={t.muted_foreground}>{description}</div>
+                <div style:font-size="14px" style:line-height="20px" style:color={t.muted_foreground.color()}>{description}</div>
             </div>
             <Slot child={action} />
         </div>
@@ -189,8 +189,8 @@ fn Avatar(initials: String) -> ViewNode {
             style:height="32px"
             style:flex-shrink="0"
             style:border-radius="16px"
-            style:background-color={t.muted}
-            style:color={t.foreground}
+            style:background-color={t.muted.color()}
+            style:color={t.foreground.color()}
             style:display="flex"
             style:align-items="center"
             style:justify-content="center"
@@ -215,8 +215,8 @@ fn app() -> ViewNode {
             style:display="flex"
             style:height="720px"
             style:overflow="hidden"
-            style:background-color={t.background}
-            style:color={t.foreground}
+            style:background-color={t.background.color()}
+            style:color={t.foreground.color()}
         >
             <Sidebar />
             <div style:flex-grow="1" style:flex-basis="0px" style:min-width="0">
@@ -225,11 +225,11 @@ fn app() -> ViewNode {
                     <div style:display="flex" style:align-items="flex-end" style:justify-content="space-between">
                         <div>
                             <div style:font-size="24px" style:line-height="32px" style:font-weight="600">"Overview"</div>
-                            <div style:font-size="14px" style:line-height="20px" style:color={t.muted_foreground}>
+                            <div style:font-size="14px" style:line-height="20px" style:color={t.muted_foreground.color()}>
                                 "Everything shipped across your projects this week."
                             </div>
                         </div>
-                        <div style:display="flex" style:gap="2px" style:padding="3px" style:border-radius="10px" style:background-color={t.muted}>
+                        <div style:display="flex" style:gap="2px" style:padding="3px" style:border-radius="10px" style:background-color={t.muted.color()}>
                             <Segment label={"7 days".to_owned()} active={true} />
                             <Segment label={"30 days".to_owned()} active={false} />
                             <Segment label={"90 days".to_owned()} active={false} />
@@ -265,19 +265,19 @@ fn Sidebar() -> ViewNode {
             style:flex-shrink="0"
             style:padding="12px"
             style:box-sizing="border-box"
-            style:background-color={t.sidebar}
-            style:color={t.sidebar_foreground}
+            style:background-color={t.sidebar.color()}
+            style:color={t.sidebar_foreground.color()}
             style:border-right-width="1"
             style:border-right-style="solid"
-            style:border-right-color={t.sidebar_border.into()}
+            style:border-right-color={t.sidebar_border.color().into()}
         >
             <div style:display="flex" style:align-items="center" style:gap="10px" style:padding="6px 8px 18px 8px">
                 <div
                     style:width="32px"
                     style:height="32px"
                     style:border-radius="8px"
-                    style:background-color={t.sidebar_primary}
-                    style:color={t.sidebar_primary_foreground}
+                    style:background-color={t.sidebar_primary.color()}
+                    style:color={t.sidebar_primary_foreground.color()}
                     style:display="flex"
                     style:align-items="center"
                     style:justify-content="center"
@@ -288,7 +288,7 @@ fn Sidebar() -> ViewNode {
                 </div>
                 <div>
                     <div style:font-size="14px" style:line-height="20px" style:font-weight="600">"Acme Inc."</div>
-                    <div style:font-size="12px" style:line-height="16px" style:color={t.muted_foreground}>"Team plan"</div>
+                    <div style:font-size="12px" style:line-height="16px" style:color={t.muted_foreground.color()}>"Team plan"</div>
                 </div>
             </div>
             <GroupLabel text={"Platform".to_owned()} />
@@ -314,7 +314,7 @@ fn Sidebar() -> ViewNode {
                 <Avatar initials={"JL".to_owned()} />
                 <div style:min-width="0">
                     <div style:font-size="14px" style:line-height="20px" style:font-weight="500">"Jordan Lee"</div>
-                    <div style:font-size="12px" style:line-height="16px" style:color={t.muted_foreground}>"jordan@acme.dev"</div>
+                    <div style:font-size="12px" style:line-height="16px" style:color={t.muted_foreground.color()}>"jordan@acme.dev"</div>
                 </div>
             </div>
         </div>
@@ -331,7 +331,7 @@ fn GroupLabel(text: String) -> ViewNode {
             style:font-size="12px"
             style:line-height="16px"
             style:font-weight="500"
-            style:color={t.muted_foreground}
+            style:color={t.muted_foreground.color()}
         >
             {text}
         </div>
@@ -343,14 +343,14 @@ fn GroupLabel(text: String) -> ViewNode {
 fn NavItem(label: String, count: String, active: bool) -> ViewNode {
     let t = theme();
     let background = if active {
-        t.sidebar_accent
+        t.sidebar_accent.color()
     } else {
         Color::TRANSPARENT
     };
     let color = if active {
-        t.sidebar_accent_foreground
+        t.sidebar_accent_foreground.color()
     } else {
-        t.sidebar_foreground
+        t.sidebar_foreground.color()
     };
     let weight = if active {
         FontWeight::MEDIUM
@@ -372,7 +372,7 @@ fn NavItem(label: String, count: String, active: bool) -> ViewNode {
             style:color={color}
         >
             <span>{label}</span>
-            <span style:font-size="12px" style:color={t.muted_foreground}>{count}</span>
+            <span style:font-size="12px" style:color={t.muted_foreground.color()}>{count}</span>
         </div>
     }
 }
@@ -391,11 +391,11 @@ fn TopBar() -> ViewNode {
             style:padding="0 24px"
             style:border-bottom-width="1"
             style:border-bottom-style="solid"
-            style:border-bottom-color={t.border.into()}
+            style:border-bottom-color={t.border.color().into()}
         >
             <div style:display="flex" style:align-items="center" style:gap="8px" style:font-size="14px">
-                <span style:color={t.muted_foreground}>"Acme Inc."</span>
-                <span style:color={t.muted_foreground}>"/"</span>
+                <span style:color={t.muted_foreground.color()}>"Acme Inc."</span>
+                <span style:color={t.muted_foreground.color()}>"/"</span>
                 <span style:font-weight="500">"Overview"</span>
             </div>
             <div style:display="flex" style:align-items="center" style:gap="8px">
@@ -411,14 +411,14 @@ fn TopBar() -> ViewNode {
 fn Segment(label: String, active: bool) -> ViewNode {
     let t = theme();
     let background = if active {
-        t.background
+        t.background.color()
     } else {
         Color::TRANSPARENT
     };
     let color = if active {
-        t.foreground
+        t.foreground.color()
     } else {
-        t.muted_foreground
+        t.muted_foreground.color()
     };
     view! {
         <div
@@ -444,12 +444,12 @@ fn Stat(label: String, value: String, note: String, bar: f64) -> ViewNode {
     view! {
         <div style:flex-grow="1" style:flex-basis="0px" style:min-width="0">
             <Panel><div style:padding="20px">
-                <div style:font-size="14px" style:line-height="20px" style:color={t.muted_foreground}>{label}</div>
+                <div style:font-size="14px" style:line-height="20px" style:color={t.muted_foreground.color()}>{label}</div>
                 <div style:font-size="28px" style:line-height="36px" style:font-weight="600" style:margin-top="4px">{value}</div>
-                <div style:height="6px" style:border-radius="3px" style:background-color={t.muted} style:margin-top="12px">
-                    <div style:width={fill} style:height="6px" style:border-radius="3px" style:background-color={t.primary}></div>
+                <div style:height="6px" style:border-radius="3px" style:background-color={t.muted.color()} style:margin-top="12px">
+                    <div style:width={fill} style:height="6px" style:border-radius="3px" style:background-color={t.primary.color()}></div>
                 </div>
-                <div style:font-size="12px" style:line-height="16px" style:color={t.muted_foreground} style:margin-top="10px">{note}</div>
+                <div style:font-size="12px" style:line-height="16px" style:color={t.muted_foreground.color()} style:margin-top="10px">{note}</div>
             </div></Panel>
         </div>
     }
@@ -495,16 +495,16 @@ fn DeployRow(project: String, branch: String, status: i32, time: String) -> View
             style:padding="11px 0"
             style:border-top-width="1"
             style:border-top-style="solid"
-            style:border-top-color={t.border.into()}
+            style:border-top-color={t.border.color().into()}
         >
             <div style:flex-grow="1" style:flex-basis="0px" style:min-width="0">
                 <div style:font-size="14px" style:line-height="20px" style:font-weight="500">{project}</div>
-                <div style:font-size="12px" style:line-height="16px" style:font-family="\"Geist Mono\"" style:color={t.muted_foreground}>
+                <div style:font-size="12px" style:line-height="16px" style:font-family="\"Geist Mono\"" style:color={t.muted_foreground.color()}>
                     {branch}
                 </div>
             </div>
             <div style:width="80px" style:display="flex"><Slot child={badge} /></div>
-            <div style:width="56px" style:text-align="right" style:font-size="12px" style:color={t.muted_foreground}>{time}</div>
+            <div style:width="56px" style:text-align="right" style:font-size="12px" style:color={t.muted_foreground.color()}>{time}</div>
         </div>
     }
 }
@@ -538,7 +538,7 @@ fn Member(initials: String, name: String, role: String) -> ViewNode {
             <div style:flex-grow="1" style:flex-basis="0px" style:min-width="0" style:font-size="14px" style:line-height="20px" style:font-weight="500">
                 {name}
             </div>
-            <div style:font-size="12px" style:color={t.muted_foreground}>{role}</div>
+            <div style:font-size="12px" style:color={t.muted_foreground.color()}>{role}</div>
         </div>
     }
 }
@@ -560,8 +560,8 @@ fn centered(child: ViewNode) -> ViewNode {
             style:justify-content="center"
             style:height="100vh"
             style:overflow="hidden"
-            style:background-color={t.background}
-            style:color={t.foreground}
+            style:background-color={t.background.color()}
+            style:color={t.foreground.color()}
         >
             <Slot child={child} />
         </div>
@@ -623,10 +623,10 @@ fn Note(title: String, time: String) -> ViewNode {
     let t = theme();
     view! {
         <div style:display="flex" style:gap="12px" style:align-items="flex-start" style:margin-top="16px">
-            <div style:width="8px" style:height="8px" style:flex-shrink="0" style:border-radius="4px" style:margin-top="6px" style:background-color={t.primary}></div>
+            <div style:width="8px" style:height="8px" style:flex-shrink="0" style:border-radius="4px" style:margin-top="6px" style:background-color={t.primary.color()}></div>
             <div>
                 <div style:font-size="14px" style:line-height="20px" style:font-weight="500">{title}</div>
-                <div style:font-size="13px" style:line-height="20px" style:color={t.muted_foreground}>{time}</div>
+                <div style:font-size="13px" style:line-height="20px" style:color={t.muted_foreground.color()}>{time}</div>
             </div>
         </div>
     }
@@ -653,7 +653,7 @@ fn settings() -> ViewNode {
     centered(view! {
         <div style:width="320px">
             <Label>"Div"</Label>
-            <div style:font-size="14px" style:line-height="20px" style:margin-top="4px" style:color={t.muted_foreground}>
+            <div style:font-size="14px" style:line-height="20px" style:margin-top="4px" style:color={t.muted_foreground.color()}>
                 "A native UI framework for Rust."
             </div>
             <div style:margin="16px 0">
@@ -708,8 +708,8 @@ fn render(
     )?;
     register_fonts(app.document())?;
     let body = app.document().body();
-    body.set_background_color(theme.background)?;
-    body.set_color(theme.foreground)?;
+    body.set_background_color(theme.background.color())?;
+    body.set_color(theme.foreground.color())?;
     let build = scene.build;
     app.mount(move || {
         with_theme(theme, || {
