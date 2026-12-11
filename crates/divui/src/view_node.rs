@@ -66,6 +66,19 @@ impl<T: IntoView> IntoView for Option<T> {
     }
 }
 
+/// Run a component in a reactive scope of its own, nested in the current
+/// scope. `view!` calls every component through this, so the effects,
+/// cleanups and context values the component creates belong to it, and
+/// are disposed with the scope that rendered it. A component rendered with no
+/// current scope gets a root scope, so `provide_context` works in any
+/// component body.
+#[doc(hidden)]
+pub fn __component<V>(component: impl FnOnce() -> V) -> V {
+    let mut view = None;
+    crate::scope::create_scope(|| view = Some(component()));
+    view.expect("the component ran")
+}
+
 /// Attach an `on:` listener written on a component to the view it returned.
 ///
 /// `view!` calls this for `<Component on:event=handler>`. The listener goes

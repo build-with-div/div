@@ -29,9 +29,9 @@ pub fn create_scope(f: impl FnOnce()) -> ScopeId {
 
 /// Dispose a scope and all its effects, child scopes, and cleanups.
 pub fn dispose_scope(id: ScopeId) {
-    RUNTIME.with(|rt| {
-        rt.borrow_mut().dispose_scope_raw(id);
-    });
+    let released = RUNTIME.with(|rt| rt.borrow_mut().dispose_scope_raw(id));
+    // Provided values may hold signals or scopes; drop them outside the borrow.
+    drop(released);
 }
 
 /// Register a cleanup function in the current scope. The function will be

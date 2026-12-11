@@ -674,9 +674,11 @@ fn gen_component_node(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -> Tok
 /// Generate the actual component function call expression.
 ///
 /// Props go through the builder `#[component]` generates:
-/// `Tag(TagProps::__builder().name(value)..__build())`, so an optional prop
+/// `TagProps::__builder().name(value)..__build()`, so an optional prop
 /// may be left out and a given one is its plain value. A prop given twice is
-/// a compile error here, since the builder would keep the last value.
+/// a compile error here, since the builder would keep the last value. The
+/// props are built in the caller's scope, and the component is then called
+/// through `div::__component`, which runs its body in a scope of its own.
 ///
 /// `on:` attributes are forwarded to the element the component returns (see
 /// `div::__forward_listener`). Attributes a component cannot take, `style:`
@@ -753,9 +755,12 @@ fn gen_component_call_expr(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -
         Some(quote! { .children(::std::vec![#(#child_exprs),*]) })
     };
 
-    let call = quote! {
-        #tag(#props_type::__builder() #(#setters)* #children_setter .__build())
-    };
+    // The props are built in the caller's scope; the component body runs in
+    // a scope of its own (`__component`), so what it provides is its own.
+    let call = quote! {{
+        let __props = #props_type::__builder() #(#setters)* #children_setter .__build();
+        ::div::__component(move || #tag(__props))
+    }};
     if listeners.is_empty() {
         return call;
     }
@@ -1212,13 +1217,17 @@ mod tests {
         let body = parse_ok(quote! { <Badge label=name count=3><span>"x"</span></Badge> });
         let output = generate(&body).to_string();
         assert!(
-            output.contains("Badge (BadgeProps :: __builder ()"),
+            output.contains("let __props = BadgeProps :: __builder ()"),
             "{output}"
         );
         assert!(output.contains(". label (name)"), "{output}");
         assert!(output.contains(". count (3)"), "{output}");
         assert!(output.contains(". children (:: std :: vec !"), "{output}");
-        assert!(output.contains(". __build ())"), "{output}");
+        assert!(output.contains(". __build () ;"), "{output}");
+        assert!(
+            output.contains(":: div :: __component (move || Badge (__props))"),
+            "{output}"
+        );
     }
 
     #[test]
