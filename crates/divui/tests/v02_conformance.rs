@@ -2138,7 +2138,8 @@ fn overflowing_viewport(document: &Document) -> Element {
 fn viewport_native_scroll_clamps_extremes_and_resolves_pending_layout() {
     let document = document();
     let content = overflowing_viewport(&document);
-    let root = document.body();
+    // The scrolling element: its offsets and overflow are the viewport's.
+    let root = document.document_element();
     root.scroll_to(f64::MAX, f64::MAX).unwrap();
     // Repeated Chromium queries: both 15px bars leave a 305x225 client.
     assert_eq!(
@@ -2173,7 +2174,8 @@ fn viewport_native_scroll_clamps_extremes_and_resolves_pending_layout() {
 fn viewport_wheel_uses_the_same_limits_and_respects_cancelation() {
     let document = document();
     let content = overflowing_viewport(&document);
-    let root = document.body();
+    // The scrolling element: its offsets and overflow are the viewport's.
+    let root = document.document_element();
     document
         .dispatch_wheel_event(30.0, 30.0, 1000.0, 1000.0, Modifiers::NONE)
         .unwrap();
@@ -2196,7 +2198,7 @@ fn viewport_wheel_uses_the_same_limits_and_respects_cancelation() {
     for overflow in [Overflow::Hidden, Overflow::Clip] {
         let document = Document::new(320, 240).unwrap();
         let _content = overflowing_viewport(&document);
-        let root = document.body();
+        let root = document.document_element();
         root.set_overflow(overflow).unwrap();
         root.scroll_to(1000.0, 1000.0).unwrap();
         assert_eq!(
@@ -2218,7 +2220,8 @@ fn viewport_wheel_uses_the_same_limits_and_respects_cancelation() {
 fn viewport_smooth_scroll_clamps_its_target_and_tracks_content_shrink() {
     let document = document();
     let content = overflowing_viewport(&document);
-    let root = document.body();
+    // The scrolling element: its offsets and overflow are the viewport's.
+    let root = document.document_element();
     root.smooth_scroll_to(1000.0, 1000.0, 100.0, Easing::Linear)
         .unwrap();
     document.advance_time(50.0).unwrap();
@@ -2607,7 +2610,11 @@ fn native_integer_dimensions_round_layout_and_preserve_fractional_scroll_metrics
 #[test]
 fn native_integer_dimensions_distinguish_inline_no_box_and_owned_lifecycle() {
     let document = document();
-    assert_eq!(integer_dimensions(&document.body()), (320, 240, 320, 240));
+    // The scrolling element's client and scroll sizes are the viewport's.
+    assert_eq!(
+        integer_dimensions(&document.document_element()),
+        (320, 240, 320, 240)
+    );
     let inline = child(&document, "span");
     inline.set_text("inline").unwrap();
     inline.set_padding_top(LengthValue::px(4.0)).unwrap();

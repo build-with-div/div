@@ -279,14 +279,7 @@ fn page(oracle: &Value, scale: f64) -> Page {
                 })
                 .unwrap();
         }
-        let (scrolled, name) = (
-            scrolled.clone(),
-            if name == "body" {
-                "root".to_owned()
-            } else {
-                name.clone()
-            },
-        );
+        let (scrolled, name) = (scrolled.clone(), name.clone());
         element
             .on("scroll", move |event| {
                 if event.phase() == Some(EventPhase::Target) {
@@ -295,6 +288,15 @@ fn page(oracle: &Value, scale: f64) -> Page {
             })
             .unwrap();
     }
+    // The viewport's scroll event is the document's, as the oracle's "root".
+    let root_scrolled = scrolled.clone();
+    document
+        .on("scroll", move |event| {
+            if event.phase() == Some(EventPhase::Target) {
+                root_scrolled.borrow_mut().insert("root".to_owned());
+            }
+        })
+        .unwrap();
     Page {
         document,
         elements,
@@ -428,8 +430,10 @@ fn send(page: &Page, input: &[Value]) {
 fn state(page: &Page, oracle_offsets: &Map<String, Value>) -> Value {
     let mut offsets = Map::new();
     for name in oracle_offsets.keys() {
+        // The oracle's root offsets are `scrollX` and `scrollY`: the
+        // scrolling element's, which is the document element.
         let element = if name == "root" {
-            page.document.body()
+            page.document.document_element()
         } else {
             page.element(name)
         };
