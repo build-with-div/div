@@ -569,7 +569,8 @@ fn main() {
             render_test(test_id, output, viewport);
         }
         Some("damage-coverage") => {
-            // pixel_compare damage-coverage [--filter PREFIX] [--reuse off|dry-run]
+            // pixel_compare damage-coverage [--filter PREFIX]
+            //     [--reuse off|dry-run|on|verify]
             //     [profile options]
             let (filter, rest) = match args.get(2).map(String::as_str) {
                 Some("--filter") => (args.get(3).cloned(), &args[4..]),
@@ -579,7 +580,9 @@ fn main() {
                 Some("--reuse") => match rest.get(1).map(String::as_str) {
                     Some("off") => (div_paint::RecordingReuseMode::Off, &rest[2..]),
                     Some("dry-run") => (div_paint::RecordingReuseMode::DryRun, &rest[2..]),
-                    other => panic!("--reuse takes off or dry-run, not {other:?}"),
+                    Some("on") => (div_paint::RecordingReuseMode::On, &rest[2..]),
+                    Some("verify") => (div_paint::RecordingReuseMode::Verify, &rest[2..]),
+                    other => panic!("--reuse takes off, dry-run, on or verify, not {other:?}"),
                 },
                 _ => (div_paint::RecordingReuseMode::DryRun, rest),
             };
