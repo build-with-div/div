@@ -7,7 +7,7 @@
 //! padding are pinned by the custom-properties-v1 oracle.
 
 use div::typed_style::Length;
-use div::{Document, Element, StylePreset, stylesheet};
+use div::{stylesheet, Document, Element, StylePreset};
 
 stylesheet!(joint {
     #outer { width: 200px; --spacing: 4px; --x: 30px }
