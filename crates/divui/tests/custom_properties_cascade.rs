@@ -7,7 +7,7 @@
 //! padding are pinned by the custom-properties-v1 oracle.
 
 use div::typed_style::Length;
-use div::{stylesheet, Document, Element, StylePreset};
+use div::{Document, Element, StylePreset, stylesheet};
 
 stylesheet!(joint {
     #outer { width: 200px; --spacing: 4px; --x: 30px }
@@ -74,7 +74,10 @@ fn revert_without_a_browser_sheet_is_unset() {
     let back = child(&document, &document.body(), "p", "back");
     // No preset: the user agent origin holds no `p` rule, so `revert`
     // leaves the initial value.
-    assert_eq!(*back.computed_style().unwrap().margin_top(), Length::px(0.0));
+    assert_eq!(
+        *back.computed_style().unwrap().margin_top(),
+        Length::px(0.0)
+    );
 }
 
 #[test]
@@ -103,5 +106,8 @@ fn root_custom_properties_are_on_html() {
         Some("7px")
     );
     let inner = child(&document, &document.body(), "div", "child");
-    assert_eq!(*inner.computed_style().unwrap().margin_left(), Length::px(7.0));
+    assert_eq!(
+        *inner.computed_style().unwrap().margin_left(),
+        Length::px(7.0)
+    );
 }
