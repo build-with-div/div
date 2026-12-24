@@ -32,7 +32,7 @@ one PR each, smallest first.
 | 7 | `Element::contains` | Merged (#25) |
 | 2 | Key names on keyboard events, and `repeat` | Merged (#27) |
 | 3 | `view!` fills omitted optional props | Merged (#171) |
-| 1 | `provide_context` / `use_context` | Not started |
+| 1 | `provide_context` / `use_context` | Part A (context, a scope per component) in review; part B (lazy `Children`) next |
 
 ## Dogfood gaps (sample-git)
 
@@ -48,7 +48,7 @@ each, small fixes first, in the order 1, 2, 6, 5, RFC 0003 requests 3 and
 | 2 | `{expr}` children that are views (`For`, `Show`) | Merged (#30) |
 | 3 | App services: `contextmenu` and popup menus, window activation, app data directory, reveal in file manager | Not started |
 | 4 | Headless pointer events and pointer capture for drags | Merged (#68, #72) |
-| 5 | `current_document()` in effect re-runs (sample-git 25) | In review |
+| 5 | `current_document()` in effect re-runs (sample-git 25) | Merged (#196) |
 | 6 | zbus fails to build with a fresh lockfile (sample-git 24) | Merged (#31) |
 | 7 | Public SVG drawing, for icons | Folded into RFC 0009 (inline SVG); the framework part is F1 below |
 
@@ -117,6 +117,67 @@ element identity) merges, because the samples' icons are written in `view!`.
 | F1 | RFC 0009: `Element::create_ns`, and `view!` with SVG's namespace and spellings (waits on the engine's E1) | Not started |
 
 ## Log
+
+### 11 December 2026: context scoped to the reactive owner (RFC 0003 request 1, part A)
+
+`provide_context`, `use_context` and `expect_context`, with RFC 0003's
+signatures, re-exported from `div` and the prelude. A value belongs to the
+scope that was current when it was provided. `use_context` looks in that
+scope, then its parents (the nearest provider wins), and returns `None` with
+no current scope, as in a listener or an async task. Providing a type twice
+in one scope keeps the last value, and the earlier one is dropped then.
+`provide_context` with no current scope panics, since no scope would own the
+value. Values are dropped when their scope is disposed, after the runtime
+borrow ends. Approved by the orchestrator: the split into parts A and B, the
+last-wins rule and the panic outside a scope.
+
+For context to reach the right place:
+
+- `view!` calls each component through a hidden `div::__component`, which
+  runs its body in a child scope of the current one. Props and eager
+  `Vec<ViewNode>` children are still built in the caller's scope.
+- An effect re-run restores the effect's scope as well as its document, so
+  content `Show`, `For` and `DynChild` build later finds the context.
+
+Disposing a scope now unlinks it from its parent. Before, children disposed
+one at a time (Show branches, For items) stayed listed in their parent, and a
+reused index could be disposed with an unrelated parent.
+
+Changes: `crates/divui/src/reactive_context.rs` (new); `runtime.rs` (scope
+contexts, the scope restore, the unlink, values returned from disposal to be
+dropped outside the borrow); `scope.rs`, `view_node.rs` (`__component`),
+`lib.rs` and `prelude.rs`; `crates/div-macros/src/view.rs` (the component
+call); `crates/divui/src/scope_cost.rs` (an ignored cost record);
+`crates/divui/tests/context.rs` (13) and `component_scope.rs` (1), both new.
+
+The ownership change: a component's effects, cleanups and context belong to
+its own scope, a child of the scope that rendered it. Within one disposal its
+cleanups now run before that scope's own.
+
+Verification (WSL, offline; on 20269dd, rerun after rebasing onto main 7031b6f):
+
+- `context` 13 passed.
+- `component_scope` 1 passed, both before this change (20269dd) and after it.
+- `divui`, `div-components` and `div-macros` lib and tests: 541 passed in 79
+  binaries (on main 7031b6f; 539 in 78 on 20269dd).
+- `div-components` and `div-components-render`: 36 passed in 5 binaries.
+- `divui` doctests: 11 passed.
+- Workspace check with all targets: clean.
+- The 14 committed behavior traces (`traces-v1.json`) replayed offline
+  against a debug `div-components-render` built from this tree, using the
+  committed Chromium side: 13 of 14 the same, with every row's status and
+  differences identical to the committed evidence. No browser was started,
+  and no fixture changed.
+- Cost record (`scope_cost`, debug build, 10,000 trivial components, three
+  runs on each tree):
+
+  | | Base 20269dd | This change |
+  | --- | --- | --- |
+  | Live scopes when mounted | 1 | 10,001 |
+  | Mount | 10.8–11.1 s, one run 17.2 s | 10.8–11.0 s |
+  | Remount (disposes them) | 0.83–1.0 s | 0.90–0.93 s |
+
+  A record only, not a gate and not a speed claim.
 
 ### 11 December 2026: effects restore their document on re-run (sample-git gap 5)
 

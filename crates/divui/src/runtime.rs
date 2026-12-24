@@ -4,9 +4,9 @@
 //! the `RefCell<Runtime>` in small, non-overlapping windows so that effect
 //! closures can re-borrow the runtime for signal reads and writes.
 
-use std::any::Any;
+use std::any::{Any, TypeId};
 use std::cell::RefCell;
-use std::rc::Weak;
+use std::rc::{Rc, Weak};
 
 use crate::document::DocumentInner;
 use crate::Document;
@@ -30,7 +30,6 @@ pub(crate) struct SignalSlot {
 pub struct EffectId(pub(crate) u32);
 
 /// Internal storage slot for a single effect.
-#[allow(dead_code)] // `scope` retained for future introspection
 pub(crate) struct EffectSlot {
     pub(crate) f: Box<dyn Fn()>,
     pub(crate) dependencies: Vec<SignalId>,
@@ -55,6 +54,8 @@ pub(crate) struct ScopeSlot {
     pub(crate) parent: Option<ScopeId>,
     pub(crate) cleanups: Vec<Box<dyn FnOnce()>>,
     pub(crate) active: bool,
+    /// Values given to `provide_context` in this scope, one per type.
+    pub(crate) contexts: Vec<(TypeId, Rc<dyn Any>)>,
 }
 
 /// The thread-local reactive runtime.
@@ -188,6 +189,7 @@ impl Runtime {
                 parent,
                 cleanups: Vec::new(),
                 active: true,
+                contexts: Vec::new(),
             });
             ScopeId(index)
         } else {
@@ -198,6 +200,7 @@ impl Runtime {
                 parent,
                 cleanups: Vec::new(),
                 active: true,
+                contexts: Vec::new(),
             }));
             ScopeId(index)
         };
@@ -210,8 +213,28 @@ impl Runtime {
         id
     }
 
+    /// Dispose a scope and unlink it from its parent. The values its scopes
+    /// provided are returned, so the caller drops them after the runtime
+    /// borrow ends.
+    pub(crate) fn dispose_scope_raw(&mut self, id: ScopeId) -> Vec<Rc<dyn Any>> {
+        // A disposed index is reused, so the parent must forget it: otherwise
+        // disposing the parent later would dispose whichever scope reuses it.
+        let parent = self
+            .scopes
+            .get(id.0 as usize)
+            .and_then(|s| s.as_ref())
+            .and_then(|s| s.parent);
+        if let Some(Some(parent)) = parent.and_then(|parent| self.scopes.get_mut(parent.0 as usize))
+        {
+            parent.children.retain(|child| *child != id);
+        }
+        let mut released = Vec::new();
+        self.dispose_scope_tree(id, &mut released);
+        released
+    }
+
     /// Dispose a scope: deactivate effects, run cleanups, recurse into children.
-    pub(crate) fn dispose_scope_raw(&mut self, id: ScopeId) {
+    fn dispose_scope_tree(&mut self, id: ScopeId, released: &mut Vec<Rc<dyn Any>>) {
         let children: Vec<ScopeId> = self
             .scopes
             .get(id.0 as usize)
@@ -220,7 +243,7 @@ impl Runtime {
             .unwrap_or_default();
 
         for child in children {
-            self.dispose_scope_raw(child);
+            self.dispose_scope_tree(child, released);
         }
 
         let effect_ids: Vec<EffectId> = self
@@ -261,8 +284,10 @@ impl Runtime {
         }
 
         if let Some(slot) = self.scopes.get_mut(id.0 as usize) {
-            *slot = None;
-            self.free_scopes.push(id.0);
+            if let Some(scope) = slot.take() {
+                released.extend(scope.contexts.into_iter().map(|(_, value)| value));
+                self.free_scopes.push(id.0);
+            }
         }
     }
 }
@@ -376,11 +401,15 @@ pub(crate) fn run_effect_standalone(id: EffectId) {
         },
     };
 
-    // 2. Set current_effect, save previous
-    let prev_effect = RUNTIME.with(|rt| {
+    // 2. Set current_effect and the effect's own scope, save the previous ones.
+    // A re-run sees the scope that created the effect, so scopes and effects
+    // it creates are owned there and `use_context` finds that scope's values.
+    let (prev_effect, prev_scope) = RUNTIME.with(|rt| {
         let mut rt = rt.borrow_mut();
-        let prev = rt.current_effect;
+        let prev = (rt.current_effect, rt.current_scope);
+        let scope = rt.effects[id.0 as usize].as_ref().and_then(|e| e.scope);
         rt.current_effect = Some(id);
+        rt.current_scope = scope;
         prev
     });
 
@@ -399,10 +428,11 @@ pub(crate) fn run_effect_standalone(id: EffectId) {
         None => run(),
     }
 
-    // 4. Restore previous effect
+    // 4. Restore the previous effect and scope.
     RUNTIME.with(|rt| {
         let mut rt = rt.borrow_mut();
         rt.current_effect = prev_effect;
+        rt.current_scope = prev_scope;
     });
 }
 
