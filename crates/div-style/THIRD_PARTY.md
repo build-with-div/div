@@ -17,6 +17,10 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0021 | `third_party/blink/renderer/core/css/parser/conditional_parser.cc` | 147.0.7727.50 | The Chromium Authors | `src/media_query.rs` |
 | L0022 | `third_party/blink/renderer/core/css/parser/media_query_parser.cc` | 147.0.7727.50 | The Chromium Authors | `src/media_query.rs` |
 | L0135 | `third_party/blink/renderer/platform/geometry/calculation_value.cc` | 147.0.7727.50 | The Chromium Authors | `src/math.rs` |
+| L0216 | `third_party/blink/renderer/core/css/resolver/style_cascade.cc` | 147.0.7727.50 | 2019 The Chromium Authors | `src/custom_property.rs` |
+| L0217 | `third_party/blink/renderer/core/css/resolver/style_cascade.h` | 147.0.7727.50 | 2019 The Chromium Authors | `src/custom_property.rs` |
+| L0218 | `third_party/blink/renderer/core/css/css_variable_data.h` | 147.0.7727.50 | 2015 The Chromium Authors | `src/custom_property.rs` |
+| L0219 | `third_party/blink/renderer/core/style/style_variables.h` | 147.0.7727.50 | 2019 The Chromium Authors | `src/custom_property.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors

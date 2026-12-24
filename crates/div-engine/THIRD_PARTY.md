@@ -16,6 +16,8 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0003 | `cc/input/scroll_snap_data.cc` | 147.0.7727.50 | The Chromium Authors | `src/scroll_button.rs` |
 | L0004 | `cc/input/scroll_utils.cc` | 147.0.7727.50 | The Chromium Authors | `src/scroll_button.rs` |
 | L0024 | `third_party/blink/renderer/core/dom/scroll_button_pseudo_element.cc` | 147.0.7727.50 | The Chromium Authors | `src/scroll_button.rs` |
+| L0216 | `third_party/blink/renderer/core/css/resolver/style_cascade.cc` | 147.0.7727.50 | 2019 The Chromium Authors | `src/authored_source.rs` and `src/custom_properties.rs` |
+| L0217 | `third_party/blink/renderer/core/css/resolver/style_cascade.h` | 147.0.7727.50 | 2019 The Chromium Authors | `src/custom_properties.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors

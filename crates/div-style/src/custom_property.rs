@@ -2,7 +2,7 @@
 //!
 //! A value that contains `var()`, and every custom property's value, is
 //! kept as text and substituted when the element's style is computed, as
-//! Blink's `StyleCascade` does (Chromium 147, `style_cascade.cc`, BSD). The
+//! Chromium 147's cascade does (`style_cascade.cc`, BSD, ledger L0216). The
 //! text is checked here, once: it must be a `<declaration-value>` (CSS
 //! Syntax 3: balanced blocks, no bad strings or URLs, no top-level `;` or
 //! `!`), and every `var()` in it must name a custom property, with an
@@ -117,7 +117,7 @@ impl fmt::Display for CustomPropertyName {
 
 /// The kind of token at one edge of a run of text. Substitution writes
 /// `/**/` between two runs whose edge tokens would otherwise merge into one
-/// token, as Blink's `StyleCascade::TokenSequence::Append` does. Every kind
+/// token, as Chromium 147 does (ledger L0216, L0217). Every kind
 /// that never merges is `Other`.
 #[doc(hidden)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -401,7 +401,7 @@ impl CustomValue {
     }
 }
 
-/// The text a substitution builds, as Blink's `TokenSequence`.
+/// The text a substitution builds (ledger L0216, L0217).
 #[derive(Default)]
 struct Substitution {
     text: String,
@@ -521,7 +521,7 @@ impl CustomDeclaration {
 }
 
 /// An element's computed custom properties. A child shares its parent's
-/// map until it declares one of its own, like Blink's `StyleVariables`.
+/// map until it declares one of its own (ledger L0219).
 /// A guaranteed-invalid property has no entry.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct CustomProperties(Option<Arc<BTreeMap<CustomPropertyName, CustomValue>>>);
@@ -643,7 +643,7 @@ pub fn runtime_style_limit(style: &crate::Style) -> Option<&'static str> {
 
 /// Parse a substituted value with `property`'s grammar, as the `style`
 /// attribute reads values. A result that is exactly a CSS-wide keyword acts
-/// as that keyword, as in Blink.
+/// as that keyword, as in Chromium 147.
 #[doc(hidden)]
 pub fn parse_substituted(
     property: crate::StyleProperty,

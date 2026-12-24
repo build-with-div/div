@@ -1,7 +1,7 @@
 //! Custom properties and `var()` at computed-value time (RFC 0014 step 4).
 //!
-//! This follows Blink's `StyleCascade` (Chromium 147, `style_cascade.cc`,
-//! BSD):
+//! This matches Chromium 147's cascade (`style_cascade.cc`, BSD, ledger
+//! L0216):
 //! - every unregistered custom property inherits, and the element's winning
 //!   declarations apply on top;
 //! - a reference is resolved on demand, and a lock stack finds cycles:
@@ -11,11 +11,10 @@
 //!   that keyword (`initial` is guaranteed-invalid, the others inherit);
 //! - a standard declaration with `var()` is substituted against the
 //!   element's computed custom properties and parsed with the property's
-//!   grammar. A failure at either step makes it `unset`
-//!   (`ResolveVariableReference` returns `CSSUnsetValue`).
+//!   grammar. A failure at either step makes it `unset`.
 //!
 //! Substitution writes `/**/` between tokens that would otherwise merge, as
-//! Blink's `TokenSequence::Append` does (see `div_style::UnparsedValue`).
+//! Chromium 147 does (see `div_style::UnparsedValue`).
 
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
