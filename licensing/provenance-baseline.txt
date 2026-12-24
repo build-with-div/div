@@ -16,9 +16,6 @@ R crates/div-engine/src/table_spans.rs
 P crates/div-engine/tests/native_scrollbar_arrow_chromium_oracles/README.md
 P crates/div-ffi/src/generated.rs
 R crates/div-geometry/src/length.rs
-P crates/div-geometry/src/min_max_sizes.rs
-P crates/div-geometry/src/physical_offset.rs
-P crates/div-geometry/src/physical_size.rs
 P crates/div-layout/src/flex/alignment.rs
 P crates/div-layout/src/fragment.rs
 P crates/div-layout/src/grid.rs
@@ -29,7 +26,6 @@ P crates/div-layout/src/inline/mod.rs
 P crates/div-layout/src/intrinsic_sizing.rs
 P crates/div-layout/src/lib.rs
 R crates/div-layout/src/resolved_table_borders.rs
-P crates/div-layout/src/ruby/layout.rs
 P crates/div-layout/src/ruby/mod.rs
 P crates/div-layout/src/scroll_area.rs
 P crates/div-layout/tests/grid_auto_placement_cursor_tests.rs
@@ -79,11 +75,9 @@ R crates/div-svg/src/text.rs
 P crates/div-text/src/emphasis.rs
 R crates/div-text/src/font/description.rs
 R crates/div-text/src/font/fallback.rs
-P crates/div-text/src/font/features.rs
 R crates/div-text/src/font/font.rs
 R crates/div-text/src/font/metrics.rs
 P crates/div-text/src/font/mod.rs
-P crates/div-text/src/font/platform.rs
 P crates/div-text/src/hyphenation/mod.rs
 P crates/div-text/src/lib.rs
 P crates/div-text/src/shaping/harfbuzz.rs
@@ -97,15 +91,12 @@ P include/divui_style_properties.h
 P tests/fidelity/fixtures/canvas-traces-v1/README.md
 P tests/wpt-script/src/runtime/input.rs
 P tools/accountability/generate_sp12_5_csv.py
-P tools/qualification/generate_renderer_contract.py
 R tools/qualification/native_collapsed_tables/lower_guards.py
 R tools/qualification/native_collapsed_tables/pinned-source-receipt.json
 P tools/qualification/reproducers/oklch_chromium_emulation.py
-P tools/qualification/test_renderer_matrix.py
 P tools/skia_prebuilt.py
 P tools/svg/paint_corpus.py
 P tools/svg/text_corpus.py
-P tools/wpt/native_mutation_codegen.py
 P tools/wpt/port_wpt.py
 P tools/wpt_script/capture_chromium_subtests.py
 P tools/wpt_script/intrinsics.json
