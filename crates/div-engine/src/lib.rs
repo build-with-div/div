@@ -1674,8 +1674,8 @@ impl Engine {
         value: StyleValue,
     ) -> Result<(), EngineError> {
         // Run-time writes of CSS-wide keywords and `var()` are RFC 0014
-        // step 5. Until then they come only from `style!`, `stylesheet!`,
-        // `css!` and the `style` attribute.
+        // step 5. Until then they come only from `style!`, `stylesheet!`
+        // and the `style` attribute.
         if let Some(limit) = div_style::runtime_value_limit(&value) {
             return Err(EngineError::InvalidInput(limit));
         }

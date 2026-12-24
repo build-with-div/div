@@ -373,7 +373,7 @@ impl Element {
     /// Apply `style`'s declarations to this element, in order.
     ///
     /// Custom properties, CSS-wide keywords and `var()` work in
-    /// [`stylesheet!`](crate::stylesheet) and `css!` rules, in the `style`
+    /// [`stylesheet!`](crate::stylesheet) rules, in the `style`
     /// attribute and in [`Element::set_pseudo_style`] (RFC 0014 step 4), and
     /// in `apply_style` from step 5. Until then a `style` that holds any of
     /// them returns `Err(Error::Engine(EngineError::InvalidInput(..)))`
