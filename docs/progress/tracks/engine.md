@@ -593,8 +593,8 @@ on Windows and Linux and by a D4 census and coverage pair.
   dependents (found in engine review, with two regression tests).
   [Record](../targeted-sampling-b-2026-11-27.md).
 - 27 November 2026: S3/S4 PR 3 (RFC 0014 step 4). Custom properties,
-  `var()` with fallbacks and the CSS-wide keywords work in `style!`,
-  `stylesheet!` and `css!` blocks, the `style` attribute and pseudo-element
+  `var()` with fallbacks and the CSS-wide keywords work in `style!` and
+  `stylesheet!` blocks, the `style` attribute and pseudo-element
   styles, and `ComputedStyle::custom_property` reads them as Chromium
   serializes them. Cycles, values invalid at computed-value time,
   `revert-layer`, importance and layers, shorthands and `/**/` between

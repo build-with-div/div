@@ -2,8 +2,8 @@
 
 Tier 0 items S3/S4, RFC 0014 step 4. `--name` declarations,
 `var()` with fallbacks and the CSS-wide keywords (`inherit`, `initial`,
-`unset`, `revert`, `revert-layer`) work in `style!`, `stylesheet!` and
-`css!` blocks, in the `style` attribute and in `Element::set_pseudo_style`.
+`unset`, `revert`, `revert-layer`) work in `style!` and `stylesheet!`
+blocks, in the `style` attribute and in `Element::set_pseudo_style`.
 `ComputedStyle::custom_property(name)` reads a computed custom property as
 Chromium's `getPropertyValue` serializes it. Run-time writes
 (`set_property`, `apply_style`) take them in step 5; until then they
@@ -24,7 +24,7 @@ Chromium 147.
 | `StyleValue::Wide` and `StyleValue::Unparsed`; `Style` keeps a second, ordered list of custom declarations (`with_declaration`, `with_custom_property`, `custom_declarations`) | `div-style` | `property.rs`, `authored_style.rs` |
 | The computed field `custom_properties` and `ComputedStyle::custom_property`. Within the licence-rewrite freeze: one field line and one initializer line in `computed.rs`, one row in `internal-style-fields.csv`, and one `mod` and one `pub use` line in `lib.rs`. The row also generates the public accessor `ComputedStyle::custom_properties()` | `div-style` | `computed.rs`, `lib.rs`, `internal-style-fields.csv`, `generated_properties.rs`, `generated_computed_accessors.rs` |
 | Parsers: declaration blocks and the `style` attribute take `--name`, `var()` and the keywords; a custom declaration in a sheet may hold `{}` blocks. `parse_literal` stays typed, so `view!`'s `style:`, C and the canvas and component parsers still reject them | `div-style` | `declaration_block.rs`, `inline_style.rs`, `stylesheet_parser.rs` |
-| `style!`, `stylesheet!` and `css!` emit declarations in source order through hand-written `ConstructorTokens` | `div-macros` (framework reviews) | `style_macro.rs`, `stylesheet_macro.rs`, `view.rs` |
+| `style!` and `stylesheet!` emit declarations in source order through hand-written `ConstructorTokens` | `div-macros` (framework reviews) | `style_macro.rs`, `stylesheet_macro.rs`, `view.rs` |
 | Computed-value time: custom properties inherit; references resolve on demand with a lock stack for cycles; substitution writes `/**/` where tokens would merge; a value invalid at computed-value time becomes `unset`; `revert` and `revert-layer` roll back to earlier origins and layers | `div-engine` | `crates/div-engine/src/custom_properties.rs` (new), `rule_cascade.rs`, `authored_source.rs`, `lib.rs`, `control_geometry.rs` |
 | Run-time writes before step 5: `Engine::set_property` returns `InvalidInput` for a keyword or `var()`; `Element::apply_style` checks the whole `Style` first and returns `InvalidInput` naming the kind of its first custom property, keyword or `var()`, applying nothing | `div-engine`, `divui` | `lib.rs`, `crates/divui/src/element.rs`, `scroll_button.rs` |
 | The `style` attribute's gaps 31 (`var()`) and 32 (CSS-wide keywords) are closed | test | `crates/div-engine/tests/style_attribute.rs` |
@@ -153,7 +153,7 @@ Doc-hidden, not public API:
   struct literals of them no longer compile.
 - `BlockDeclaration`'s `property` and `value` fields become `target`, with
   `Option` accessors.
-- `style!`, `stylesheet!` and `css!` keep declarations in source order, and
+- `style!` and `stylesheet!` keep declarations in source order, and
   `Style`'s `PartialEq` compares that order.
 - `set_property` and `apply_style` can now return `InvalidInput` for a
   keyword, `var()` or (for `apply_style`) a custom property.
