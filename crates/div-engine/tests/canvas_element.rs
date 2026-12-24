@@ -2,6 +2,7 @@
 //! clone and slot lifetime (RFC 0008 §2). The expected values are the `state`
 //! key of `tests/fidelity/fixtures/canvas-element-v1/chromium-<platform>.json`.
 
+use div_canvas::CanvasStyleValue;
 use div_dom::{CanvasSlotId, ElementTag, ReplacedContent, ReplacedResourceKind};
 use div_engine::{Engine, EngineError, NodeHandle, RendererNodeState, ViewportMetrics};
 use serde_json::Value;
@@ -58,7 +59,7 @@ fn assert_observed(engine: &mut Engine, canvas: NodeHandle, expected: &Value, ca
     assert_eq!(kept, expected["kept"].as_bool().unwrap(), "{case}");
     assert_eq!(
         context.fill_style(),
-        expected["fillStyle"].as_str().unwrap(),
+        CanvasStyleValue::Color(expected["fillStyle"].as_str().unwrap().to_owned()),
         "{case}"
     );
     assert_eq!(
@@ -205,7 +206,10 @@ fn a_context_past_the_size_limit_is_lost_and_restored() {
     engine.set_attribute(canvas, "width", "8").unwrap();
     let context = engine.canvas_context_2d(canvas, true).unwrap().unwrap();
     assert_eq!((context.width(), context.height()), (8, 4));
-    assert_eq!(context.fill_style(), "#000000");
+    assert_eq!(
+        context.fill_style(),
+        CanvasStyleValue::Color("#000000".to_owned())
+    );
     assert_eq!(first_pixel_alpha(&mut engine, canvas), 0);
 }
 
