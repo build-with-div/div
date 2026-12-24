@@ -1,0 +1,12 @@
+# The `ninja` that tools/ci/skia_ninja.py puts first on PATH. Its `install`
+# compiles src/main.rs with rustc alone; as a package, in a workspace of its
+# own, the file is also in reach of cargo and of check_rust_format.py.
+[workspace]
+
+[package]
+name = "div-skia-ninja"
+description = "Starts tools/ci/skia_ninja.py in place of ninja"
+version = "0.0.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
