@@ -129,13 +129,17 @@ static void viewport(double scale) {
                                  scale, DIVUI_VIEWPORT_LOGICAL, 0}};
   DivUiDocument* document = NULL;
   DivUiElement* root = NULL;
+  DivUiElement* page = NULL;
   DivUiElement* content = NULL;
   assert(divui_document_create(&config, &document) == DIVUI_OK);
   assert(divui_document_root(document, &root) == DIVUI_OK);
+  /* The document element is the scrolling element: the page's overflow,
+   * scroll position and client and scroll sizes are its. */
+  assert(divui_document_element(document, &page) == DIVUI_OK);
   assert(divui_element_create(document, DIVUI_ELEMENT_DIV, &content) == DIVUI_OK);
   assert(divui_element_append_child(root, content) == DIVUI_OK);
-  property(root, DIVUI_STYLE_PROPERTY_OVERFLOW_X, "auto");
-  property(root, DIVUI_STYLE_PROPERTY_OVERFLOW_Y, "auto");
+  property(page, DIVUI_STYLE_PROPERTY_OVERFLOW_X, "auto");
+  property(page, DIVUI_STYLE_PROPERTY_OVERFLOW_Y, "auto");
   property(content, DIVUI_STYLE_PROPERTY_POSITION, "absolute");
   property(content, DIVUI_STYLE_PROPERTY_LEFT, "27px");
   property(content, DIVUI_STYLE_PROPERTY_TOP, "22px");
@@ -148,18 +152,18 @@ static void viewport(double scale) {
    * pixels. crates/divui/tests/scroll_metrics_oracle.rs compares every value
    * with tests/fidelity/fixtures/scroll-metrics-v1 and names each difference.
    * No explicit document update is needed for the query. */
-  DivUiScrollMetricsV1 original = metrics(root);
+  DivUiScrollMetricsV1 original = metrics(page);
   assert(original.client_width == 305.0 && original.client_height == 225.0);
   assert(original.scroll_width == 327.0 && original.scroll_height == 246.0);
-  assert(divui_element_scroll_to(root, 1000.0, 1000.0) == DIVUI_OK);
+  assert(divui_element_scroll_to(page, 1000.0, 1000.0) == DIVUI_OK);
   double x = -1.0;
   double y = -1.0;
-  assert(divui_element_get_scroll_offset(root, &x, &y) == DIVUI_OK && x == 22.0 && y == 21.0);
+  assert(divui_element_get_scroll_offset(page, &x, &y) == DIVUI_OK && x == 22.0 && y == 21.0);
 
   property(content, DIVUI_STYLE_PROPERTY_WIDTH, "80px");
   property(content, DIVUI_STYLE_PROPERTY_HEIGHT, "40px");
-  assert(divui_element_get_scroll_offset(root, &x, &y) == DIVUI_OK && x == 0.0 && y == 0.0);
-  DivUiScrollMetricsV1 small = metrics(root);
+  assert(divui_element_get_scroll_offset(page, &x, &y) == DIVUI_OK && x == 0.0 && y == 0.0);
+  DivUiScrollMetricsV1 small = metrics(page);
   assert(small.client_width == 320.0 && small.client_height == 240.0);
   assert(small.scroll_width == 320.0 && small.scroll_height == 240.0);
   assert(original.client_width == 305.0 && original.scroll_width == 327.0);
@@ -167,40 +171,40 @@ static void viewport(double scale) {
   /* Direct typed values change one axis without changing the other. */
   DivUiStyleValue horizontal = overflow_value(DIVUI_OVERFLOW_SCROLL);
   DivUiStyleValue vertical = overflow_value(DIVUI_OVERFLOW_HIDDEN);
-  assert(divui_element_set_property(root, DIVUI_STYLE_PROPERTY_OVERFLOW_X, &horizontal) ==
+  assert(divui_element_set_property(page, DIVUI_STYLE_PROPERTY_OVERFLOW_X, &horizontal) ==
          DIVUI_OK);
-  assert(divui_element_set_property(root, DIVUI_STYLE_PROPERTY_OVERFLOW_Y, &vertical) == DIVUI_OK);
-  DivUiScrollMetricsV1 asymmetric = metrics(root);
+  assert(divui_element_set_property(page, DIVUI_STYLE_PROPERTY_OVERFLOW_Y, &vertical) == DIVUI_OK);
+  DivUiScrollMetricsV1 asymmetric = metrics(page);
   assert(asymmetric.client_width == 320.0 && asymmetric.client_height == 225.0);
   assert(asymmetric.scroll_width == 320.0 && asymmetric.scroll_height == 225.0);
   DivUiStyleValue invalid = overflow_value(99);
-  assert(divui_element_set_property(root, DIVUI_STYLE_PROPERTY_OVERFLOW_X, &invalid) ==
+  assert(divui_element_set_property(page, DIVUI_STYLE_PROPERTY_OVERFLOW_X, &invalid) ==
          DIVUI_ERROR_INVALID_ARGUMENT);
-  asymmetric = metrics(root);
+  asymmetric = metrics(page);
   assert(asymmetric.client_width == 320.0 && asymmetric.client_height == 225.0);
 
-  property(root, DIVUI_STYLE_PROPERTY_OVERFLOW_Y, "scroll");
-  DivUiScrollMetricsV1 forced = metrics(root);
+  property(page, DIVUI_STYLE_PROPERTY_OVERFLOW_Y, "scroll");
+  DivUiScrollMetricsV1 forced = metrics(page);
   assert(forced.client_width == 305.0 && forced.client_height == 225.0);
   assert(forced.scroll_width == 305.0 && forced.scroll_height == 225.0);
 
-  property(root, DIVUI_STYLE_PROPERTY_OVERFLOW_X, "hidden");
-  property(root, DIVUI_STYLE_PROPERTY_OVERFLOW_Y, "hidden");
+  property(page, DIVUI_STYLE_PROPERTY_OVERFLOW_X, "hidden");
+  property(page, DIVUI_STYLE_PROPERTY_OVERFLOW_Y, "hidden");
   property(content, DIVUI_STYLE_PROPERTY_WIDTH, "300px");
   property(content, DIVUI_STYLE_PROPERTY_HEIGHT, "224px");
-  DivUiScrollMetricsV1 hidden = metrics(root);
+  DivUiScrollMetricsV1 hidden = metrics(page);
   assert(hidden.client_width == 320.0 && hidden.client_height == 240.0);
   assert(hidden.scroll_width == 327.0 && hidden.scroll_height == 246.0);
-  assert(divui_element_scroll_to(root, 1000.0, 1000.0) == DIVUI_OK);
-  assert(divui_element_get_scroll_offset(root, &x, &y) == DIVUI_OK && x == 7.0 && y == 6.0);
+  assert(divui_element_scroll_to(page, 1000.0, 1000.0) == DIVUI_OK);
+  assert(divui_element_get_scroll_offset(page, &x, &y) == DIVUI_OK && x == 7.0 && y == 6.0);
 
   config.viewport.logical_width = 360.0;
   config.viewport.logical_height = 260.0;
   config.viewport.physical_width = (uint32_t)(360.0 * scale);
   config.viewport.physical_height = (uint32_t)(260.0 * scale);
   assert(divui_document_set_viewport(document, &config) == DIVUI_OK);
-  assert(divui_element_get_scroll_offset(root, &x, &y) == DIVUI_OK && x == 0.0 && y == 0.0);
-  DivUiScrollMetricsV1 resized = metrics(root);
+  assert(divui_element_get_scroll_offset(page, &x, &y) == DIVUI_OK && x == 0.0 && y == 0.0);
+  DivUiScrollMetricsV1 resized = metrics(page);
   assert(resized.client_width == 360.0 && resized.client_height == 260.0);
   assert(resized.scroll_width == 360.0 && resized.scroll_height == 260.0);
 
@@ -215,6 +219,7 @@ static void viewport(double scale) {
   assert(divui_element_get_scroll_metrics_v1(content, &resized, &found) == DIVUI_OK && found == 0);
 
   assert(divui_element_destroy(content) == DIVUI_OK);
+  assert(divui_element_destroy(page) == DIVUI_OK);
   assert(divui_element_destroy(root) == DIVUI_OK);
   assert(divui_document_destroy(document) == DIVUI_OK);
   assert(original.client_width == 305.0 && original.scroll_height == 246.0);
@@ -257,12 +262,16 @@ static void integer_api(double scale) {
   DivUiDocument* other_document = NULL;
   DivUiElement* root = NULL;
   DivUiElement* other_root = NULL;
+  DivUiElement* page = NULL;
+  DivUiElement* other_page = NULL;
   DivUiElement* scroller = NULL;
   DivUiElement* content = NULL;
   DivUiElement* inline_element = NULL;
   assert(divui_document_create(&config, &document) == DIVUI_OK);
   assert(divui_document_root(document, &root) == DIVUI_OK);
-  integer_dimensions(root, 320, 240, 320, 240);
+  /* The document element's client and scroll sizes are the viewport's. */
+  assert(divui_document_element(document, &page) == DIVUI_OK);
+  integer_dimensions(page, 320, 240, 320, 240);
   assert(divui_element_create(document, DIVUI_ELEMENT_DIV, &scroller) == DIVUI_OK);
   assert(divui_element_create(document, DIVUI_ELEMENT_DIV, &content) == DIVUI_OK);
   assert(divui_element_append_child(root, scroller) == DIVUI_OK);
@@ -314,10 +323,11 @@ static void integer_api(double scale) {
   config.viewport.physical_height = (uint32_t)(48.0 * scale);
   assert(divui_document_create(&config, &other_document) == DIVUI_OK);
   assert(divui_document_root(other_document, &other_root) == DIVUI_OK);
-  integer_dimensions(other_root, 96, 48, 96, 48);
+  assert(divui_document_element(other_document, &other_page) == DIVUI_OK);
+  integer_dimensions(other_page, 96, 48, 96, 48);
   assert(divui_element_append_child(other_root, inline_element) == DIVUI_ERROR_WRONG_DOCUMENT);
   integer_dimensions(inline_element, 0, 0, 0, 0);
-  integer_dimensions(other_root, 96, 48, 96, 48);
+  integer_dimensions(other_page, 96, 48, 96, 48);
   assert(divui_element_append_child(root, inline_element) == DIVUI_OK);
   integer_dimensions(inline_element, 41, 21, 41, 21);
   property(inline_element, DIVUI_STYLE_PROPERTY_DISPLAY, "contents");
@@ -336,8 +346,10 @@ static void integer_api(double scale) {
   assert(divui_element_destroy(inline_element) == DIVUI_OK);
   assert(divui_element_destroy(content) == DIVUI_OK);
   assert(divui_element_destroy(scroller) == DIVUI_OK);
+  assert(divui_element_destroy(page) == DIVUI_OK);
   assert(divui_element_destroy(root) == DIVUI_OK);
   assert(divui_document_destroy(document) == DIVUI_OK);
+  assert(divui_element_destroy(other_page) == DIVUI_OK);
   assert(divui_element_destroy(other_root) == DIVUI_OK);
   assert(divui_document_destroy(other_document) == DIVUI_OK);
   printf("native C integer dimensions: scale=%g passed\n", scale);

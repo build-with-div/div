@@ -340,19 +340,17 @@ static void replaced_consumer(double scale) {
 }
 
 static void body_consumer(double scale) {
-  DivUiElement *root = NULL, *html = NULL, *body = NULL, *content = NULL;
-  DivUiDocument* document = document_for_scale(scale, &root);
-  assert(divui_element_create(document, DIVUI_ELEMENT_HTML, &html) == DIVUI_OK);
-  assert(divui_element_create(document, DIVUI_ELEMENT_BODY, &body) == DIVUI_OK);
+  DivUiElement *body = NULL, *html = NULL, *content = NULL;
+  /* The document's own html and body: divui_document_root writes body. */
+  DivUiDocument* document = document_for_scale(scale, &body);
+  assert(divui_document_element(document, &html) == DIVUI_OK);
   assert(divui_element_create(document, DIVUI_ELEMENT_DIV, &content) == DIVUI_OK);
-  assert(divui_element_append_child(root, html) == DIVUI_OK);
-  assert(divui_element_append_child(html, body) == DIVUI_OK);
   assert(divui_element_append_child(body, content) == DIVUI_OK);
   authored_size(body);
   property(content, DIVUI_STYLE_PROPERTY_WIDTH, "150px");
   property(content, DIVUI_STYLE_PROPERTY_HEIGHT, "120px");
   property(body, DIVUI_STYLE_PROPERTY_OVERFLOW, "scroll");
-  dimensions(root, 305, 225, 305, 225);
+  /* The document element's client and scroll sizes are the viewport's. */
   dimensions(html, 305, 225, 305, 225);
   dimensions(body, 100, 80, 150, 120);
   assert(divui_element_scroll_to(body, 1000.0, 1000.0) == DIVUI_OK);
@@ -368,7 +366,6 @@ static void body_consumer(double scale) {
   assert(divui_element_destroy(content) == DIVUI_OK);
   assert(divui_element_destroy(body) == DIVUI_OK);
   assert(divui_element_destroy(html) == DIVUI_OK);
-  assert(divui_element_destroy(root) == DIVUI_OK);
   assert(divui_document_destroy(document) == DIVUI_OK);
   printf("native C body scroll dimensions: scale=%g passed\n", scale);
 }

@@ -167,7 +167,7 @@ impl Element {
     /// The returned tree can be attached with [`Self::append_child`] or
     /// [`Self::insert_before`]. Event listeners and running animations stay on
     /// the original elements.
-    /// Copy this element and its descendants into a new detached subtree.
+    ///
     /// The document's `html` and `body`, and the viewport, refuse with
     /// [`div_engine::EngineError::InvalidInput`]: a copy would be a second
     /// `html` or `body`.
@@ -2150,34 +2150,45 @@ mod native_node_query_guards {
             )
             .unwrap(),
         ));
-        let first = Document::from_shared_engine(engine.clone());
-        let second = Document::from_shared_engine(engine);
+        let first = Document::from_shared_engine(engine.clone()).unwrap();
+        let second = Document::from_shared_engine(engine).unwrap();
         assert!(first.body().is_same_node(&second.body()).unwrap());
+        assert!(first
+            .document_element()
+            .is_same_node(&second.document_element())
+            .unwrap());
     }
 
-    /// A document over a shared engine (the C API's) has no `html` of its
-    /// own: its root is still a top-level element's parent, and its root
-    /// still takes text, as before RFC 0022.
+    /// A document over a shared engine (the C API's) has the same `html` and
+    /// `body` as a native one, with the same guards (RFC 0022, "The C API").
     #[cfg(feature = "ffi-integration")]
     #[test]
-    fn a_shared_engine_document_keeps_its_root_as_parent() {
+    fn a_shared_engine_document_has_html_and_body() {
         let engine = Rc::new(RefCell::new(
             div_engine::Engine::new(
                 crate::ViewportMetrics::from_logical_size(64.0, 64.0, 1.0).unwrap(),
             )
             .unwrap(),
         ));
-        let document = Document::from_shared_engine(engine);
-        let root = document.body();
+        let document = Document::from_shared_engine(engine).unwrap();
+        let html = document.document_element();
+        let body = document.body();
+        assert_eq!(html.local_name().unwrap(), Some("html".to_owned()));
+        assert_eq!(body.local_name().unwrap(), Some("body".to_owned()));
+        assert!(html.parent().unwrap().is_none());
+        assert!(body.parent().unwrap().unwrap().is_same_node(&html).unwrap());
         let child = Element::create(&document, "div").unwrap();
-        root.append_child(&child).unwrap();
+        body.append_child(&child).unwrap();
         assert!(child
             .parent()
             .unwrap()
             .unwrap()
-            .is_same_node(&root)
+            .is_same_node(&body)
             .unwrap());
-        root.set_text("text").unwrap();
-        assert_eq!(root.text_content().unwrap(), "text");
+        assert!(html.set_text("text").is_err());
+        assert!(body.remove().is_err());
+        assert!(body.clone_subtree().is_err());
+        body.set_text("text").unwrap();
+        assert_eq!(body.text_content().unwrap(), "text");
     }
 }

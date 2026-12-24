@@ -83,6 +83,32 @@ fn changes_focusability(name: &str) -> bool {
     name.eq_ignore_ascii_case("disabled") || name.eq_ignore_ascii_case("tabindex")
 }
 
+/// The HTML Standard's document under the engine's viewport: an `html`
+/// element holding a `body` element. An engine that already holds them, made
+/// for another document over the same engine, keeps them.
+fn document_root(engine: &mut Engine) -> Result<(NodeHandle, NodeHandle), Error> {
+    let root = engine.root();
+    let html = engine
+        .children(root)?
+        .into_iter()
+        .find(|&child| matches!(engine.element_tag(child), Ok(ElementTag::Html)));
+    if let Some(html) = html {
+        let body = engine
+            .children(html)?
+            .into_iter()
+            .find(|&child| matches!(engine.element_tag(child), Ok(ElementTag::Body)))
+            .ok_or(div_engine::EngineError::InvalidInput(
+                "the engine's html element has no body",
+            ))?;
+        return Ok((html, body));
+    }
+    let html = engine.create_native_element(ElementTag::Html)?;
+    let body = engine.create_native_element(ElementTag::Body)?;
+    engine.append_child(root, html)?;
+    engine.append_child(html, body)?;
+    Ok((html, body))
+}
+
 fn listener_allocation_error() -> Error {
     Error::Io(std::io::Error::from(std::io::ErrorKind::OutOfMemory))
 }
@@ -231,13 +257,7 @@ impl Document {
     ) -> Result<Self, Error> {
         let mut engine =
             Engine::new_with_font_collection_and_options(viewport, font_collection, options)?;
-        // The HTML Standard's document: an `html` element under the
-        // viewport, holding a `body` element.
-        let root = engine.root();
-        let document_element = engine.create_native_element(ElementTag::Html)?;
-        let body = engine.create_native_element(ElementTag::Body)?;
-        engine.append_child(root, document_element)?;
-        engine.append_child(document_element, body)?;
+        let (document_element, body) = document_root(&mut engine)?;
         Ok(Self {
             inner: Rc::new(DocumentInner {
                 engine: Rc::new(RefCell::new(engine)),
@@ -280,16 +300,21 @@ impl Document {
     /// every borrow before dispatching input or invoking application callbacks.
     #[cfg(feature = "ffi-integration")]
     #[doc(hidden)]
-    pub fn from_shared_engine(engine: Rc<RefCell<Engine>>) -> Self {
-        // A document over a shared engine (the C API's) keeps the viewport
-        // as its root: its `body()` and `document_element()` are the
-        // viewport, as before S6c.
-        let root = engine.borrow().root();
-        Self {
+    ///
+    /// The document gets the engine's `html` and `body`, made here unless
+    /// another document over the same engine made them.
+    pub fn from_shared_engine(engine: Rc<RefCell<Engine>>) -> Result<Self, Error> {
+        let (document_element, body) = {
+            let mut engine = engine
+                .try_borrow_mut()
+                .map_err(|_| Error::ReentrantMutation)?;
+            document_root(&mut engine)?
+        };
+        Ok(Self {
             inner: Rc::new(DocumentInner {
                 engine,
-                document_element: root,
-                body: root,
+                document_element,
+                body,
                 listeners: RefCell::new(HashMap::new()),
                 resource_provider: RefCell::new(None),
                 clipboard: RefCell::new(String::new()),
@@ -313,7 +338,7 @@ impl Document {
                 user_agent_sheet: Cell::new(None),
                 foreign_event_handler: RefCell::new(None),
             }),
-        }
+        })
     }
 
     /// Install a native facade's listener bridge. The handler runs without
@@ -381,6 +406,64 @@ impl Document {
         target: NodeHandle,
     ) -> Result<(), Error> {
         self.change_focus(Some(target), FocusOrigin::Accessibility)
+    }
+
+    /// The engine handles of the document's `html` and `body`, in that
+    /// order, for a native facade's handle table.
+    #[cfg(feature = "ffi-integration")]
+    #[doc(hidden)]
+    pub fn document_root_for_native_facade(&self) -> (NodeHandle, NodeHandle) {
+        (self.inner.document_element, self.inner.body)
+    }
+
+    /// Refuse, as [`Element::set_text`] does, replacing `target`'s children
+    /// with text where that would remove `body` or `html`.
+    #[cfg(feature = "ffi-integration")]
+    #[doc(hidden)]
+    pub fn validate_text_replacement_for_native_facade(
+        &self,
+        target: NodeHandle,
+    ) -> Result<(), Error> {
+        self.validate_text_replacement(target)
+    }
+
+    /// Refuse, as [`Element::remove`] does, removing the document's `html`
+    /// or `body`.
+    #[cfg(feature = "ffi-integration")]
+    #[doc(hidden)]
+    pub fn validate_removal_for_native_facade(&self, target: NodeHandle) -> Result<(), Error> {
+        self.validate_document_root_move(target)
+    }
+
+    /// Refuse, as [`Element::remove_all_children`] does, removing `target`'s
+    /// children when one of them is the document's `html` or `body`.
+    #[cfg(feature = "ffi-integration")]
+    #[doc(hidden)]
+    pub fn validate_children_removal_for_native_facade(
+        &self,
+        target: NodeHandle,
+    ) -> Result<(), Error> {
+        let children = self.with_engine(|engine| engine.children(target))??;
+        for child in children {
+            self.validate_document_root_move(child)?;
+        }
+        Ok(())
+    }
+
+    /// Refuse, as [`Element::clone_subtree`] does, copying the document's
+    /// `html`, `body` or viewport.
+    #[cfg(feature = "ffi-integration")]
+    #[doc(hidden)]
+    pub fn validate_clone_for_native_facade(&self, target: NodeHandle) -> Result<(), Error> {
+        self.validate_clone(target)
+    }
+
+    /// The node a native facade's scroll call on `handle` acts on, as for
+    /// [`Element`]'s scroll methods: the viewport for the document element.
+    #[cfg(feature = "ffi-integration")]
+    #[doc(hidden)]
+    pub fn scroll_node_for_native_facade(&self, handle: NodeHandle) -> Result<NodeHandle, Error> {
+        self.scroll_node(handle)
     }
 
     #[cfg(feature = "ffi-integration")]
@@ -648,25 +731,19 @@ impl Document {
         Ok(())
     }
 
-    /// Whether `handle` is the viewport of a document with its own `html`,
-    /// which `Element::parent` does not return: `html` has no parent element.
-    /// A document over a shared engine keeps its root as every top-level
-    /// element's parent.
+    /// Whether `handle` is the viewport, which `Element::parent` does not
+    /// return: `html` has no parent element.
     pub(crate) fn is_hidden_viewport(&self, handle: NodeHandle) -> bool {
         self.with_engine(|engine| engine.root())
-            .is_ok_and(|root| handle == root && self.inner.document_element != root)
+            .is_ok_and(|root| handle == root)
     }
 
     /// Replacing an element's children with text removes them, so the
     /// document element (whose child is `body`) and the viewport (whose
-    /// child is `html`, and which an event's target can name) refuse it. A
-    /// document over a shared engine has no `html` or `body` of its own; its
-    /// root keeps taking text.
+    /// child is `html`, and which an event's target can name) refuse it.
     pub(crate) fn validate_text_replacement(&self, handle: NodeHandle) -> Result<(), Error> {
         let root = self.with_engine(|engine| engine.root())?;
-        if self.inner.document_element != root
-            && (handle == self.inner.document_element || handle == root)
-        {
+        if handle == self.inner.document_element || handle == root {
             return Err(div_engine::EngineError::RootRemoval.into());
         }
         Ok(())
@@ -701,9 +778,6 @@ impl Document {
         if handle == self.inner.body || handle == self.inner.document_element {
             return Ok(None);
         }
-        if self.inner.body == root {
-            return Ok(Some(root));
-        }
         // CSSOM View's ancestor walk returns `body` only when it meets it: an
         // element under `html` but outside `body` has no offset parent.
         let inside_body = self.with_engine(|engine| {
@@ -722,15 +796,10 @@ impl Document {
     /// `html`, `body` and the viewport refuse to be cloned: a copy would be a
     /// second `html` or `body`, which layout and paint would take for the
     /// document's own, and which `Element::create` refuses to make for the
-    /// same reason. A document over a shared engine has no `html` or `body`
-    /// of its own; its root can still be cloned.
+    /// same reason.
     pub(crate) fn validate_clone(&self, handle: NodeHandle) -> Result<(), Error> {
         let root = self.with_engine(|engine| engine.root())?;
-        if self.inner.document_element != root
-            && (handle == self.inner.document_element
-                || handle == self.inner.body
-                || handle == root)
-        {
+        if handle == self.inner.document_element || handle == self.inner.body || handle == root {
             return Err(div_engine::EngineError::InvalidInput(
                 "the document's html and body cannot be cloned",
             )
@@ -829,9 +898,7 @@ impl Document {
     /// from `html` reach it, and the document's own events (such as the
     /// viewport's `scroll`) are dispatched to it. The event's current target
     /// is then the viewport, an [`Element`] with no local name that stands
-    /// for the document: read it, but do not append to it or style it. In a
-    /// document over a shared engine (the C API's), whose root is also its
-    /// `body()`, these listeners and `body()`'s are on the same node.
+    /// for the document: read it, but do not append to it or style it.
     pub fn on<F>(&self, event_type: &str, callback: F) -> Result<ListenerHandle, Error>
     where
         F: Fn(&Event) + 'static,

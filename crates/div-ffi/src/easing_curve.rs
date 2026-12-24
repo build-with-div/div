@@ -289,8 +289,8 @@ pub extern "C" fn divui_element_smooth_scroll_to_v1(
             ));
         }
         let easing = curve(easing)?;
-        let id =
-            borrow_engine_mut(&state)?.smooth_scroll_to(element.node, x, y, duration_ms, easing)?;
+        let node = crate::scroll_node(&state, element.node)?;
+        let id = borrow_engine_mut(&state)?.smooth_scroll_to(node, x, y, duration_ms, easing)?;
         // SAFETY: checked writable aligned ID; no Engine borrow is retained.
         unsafe { ptr::write(output, id.0) };
         Ok(())

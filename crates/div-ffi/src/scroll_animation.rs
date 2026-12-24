@@ -91,8 +91,9 @@ pub extern "C" fn divui_element_settle_scroll_snap_with_easing_v1(
         let points_x = owned_points(points_x, points_x_count)?;
         let points_y = owned_points(points_y, points_y_count)?;
         let easing = easing_curve::curve(easing)?;
+        let node = crate::scroll_node(&state, element.node)?;
         let animation = borrow_engine_mut(&state)?.settle_scroll_snap(
-            element.node,
+            node,
             &points_x,
             &points_y,
             duration_ms,
