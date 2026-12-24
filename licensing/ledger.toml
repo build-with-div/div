@@ -185,6 +185,12 @@ file = "licensing/notices/chromium-harfbuzz-shaper-h.txt"
 description = ""
 
 [[notice]]
+id = "chromium-html-dialog-element-cc"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-html-dialog-element-cc.txt"
+description = ""
+
+[[notice]]
 id = "chromium-image-data-h"
 spdx = "BSD-3-Clause"
 file = "licensing/notices/chromium-image-data-h.txt"
@@ -645,10 +651,12 @@ id = "L0030"
 upstream = "chromium"
 path = "third_party/blink/renderer/core/html/html_dialog_element.cc"
 revision = "147.0.7727.50"
-spdx = "BSD-3-Clause"
-notice = "chromium-147"
-licence_evidence = "out/chromium-ref/SOURCES.txt:273"
-ported_to = []
+spdx = "BSD-2-Clause"
+notice = "chromium-html-dialog-element-cc"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only and --notice-to, 2026-12-24: BSD-2-Clause (header)"
+ported_to = [
+    "crates/div-engine/src/dialog_messages.rs",
+]
 referenced_by = [
     "crates/div-engine/src/dialog.rs",
 ]
@@ -1884,6 +1892,9 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "tools/svg/licence-audit-147.0.7727.50.tsv:637"
+cited_as = [
+    "third_party/blink/renderer/platform/fonts/font_features.cc",
+]
 ported_to = [
     "crates/div-text/src/font/features.rs",
 ]
@@ -2444,10 +2455,13 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:100; licence header check of 2026-11-23"
-ported_to = []
-referenced_by = [
+cited_as = [
+    "third_party/blink/renderer/platform/text/case_map.cc",
+]
+ported_to = [
     "crates/div-text/src/transform.rs",
 ]
+referenced_by = []
 
 [[source]]
 id = "L0162"
@@ -2723,11 +2737,15 @@ spdx = "MIT"
 notice = ""
 licence_evidence = "MIT, as recorded for the pinned acorn 8.14.0 tool in licensing/dependencies.toml"
 cited_as = [
+    "chromium/src/third_party/node/node_modules/acorn/dist/acorn.mjs",
     "third_party/node/node_modules/acorn/dist/acorn.mjs",
 ]
 ported_to = []
 referenced_by = [
     "tools/coverage/html_dialog/mutation-ir.json",
+    "tools/qualification/generate_renderer_contract.py",
+    "tools/qualification/test_renderer_matrix.py",
+    "tools/wpt/native_mutation_codegen.py",
     "tools/wpt/port_coverage_area.py",
 ]
 
@@ -3021,6 +3039,88 @@ note = "0RGB pixel layout of the presented buffer (documented interface; #176)"
 ported_to = []
 referenced_by = [
     "crates/div-platform/src/damage.rs",
+]
+
+[[source]]
+id = "L0215"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/min_max_sizes.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24 (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+cited_as = [
+    "third_party/blink/renderer/core/layout/geometry/min_max_sizes.h",
+]
+note = "Cited under its path before it moved; the file is at this path at 147."
+ported_to = [
+    "crates/div-geometry/src/min_max_sizes.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0216"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/geometry/physical_offset.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24 (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+cited_as = [
+    "third_party/blink/renderer/core/layout/geometry/physical_offset.h",
+]
+note = "Cited under its path before it moved; the file is at this path at 147."
+ported_to = [
+    "crates/div-geometry/src/physical_offset.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0217"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/geometry/physical_size.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24 (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+cited_as = [
+    "third_party/blink/renderer/core/layout/geometry/physical_size.h",
+]
+note = "Cited under its path before it moved; the file is at this path at 147."
+ported_to = [
+    "crates/div-geometry/src/physical_size.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0218"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/inline/ruby_utils.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24 (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+cited_as = [
+    "third_party/blink/renderer/core/layout/ng/inline/ng_ruby_utils.cc",
+]
+note = "Cited under its path before it moved; the file is at this path at 147."
+ported_to = []
+referenced_by = [
+    "crates/div-layout/src/ruby/layout.rs",
+    "crates/div-layout/src/ruby/mod.rs",
+]
+
+[[source]]
+id = "L0219"
+upstream = "chromium"
+path = "ui/gfx/font_render_params_linux.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24 (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+ported_to = []
+referenced_by = [
+    "crates/div-text/src/font/platform.rs",
 ]
 
 # Crates whose THIRD_PARTY.md carries hand-written framing around the

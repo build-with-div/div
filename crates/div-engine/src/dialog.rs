@@ -26,14 +26,8 @@ use div_style::selector::{
 use div_style::stylesheet::{CascadeOrigin, StyleRule, StyleSheet};
 use div_style::{parse_style_attribute, Declaration, Length, LengthValue, Style, StyleProperty};
 
+use crate::dialog_messages::{SHOW_MODAL_DISCONNECTED, SHOW_MODAL_ON_NON_MODAL, SHOW_ON_MODAL};
 use crate::{Engine, EngineError, FocusOrigin, InvalidationClass, NodeHandle};
-
-/// Blink's `InvalidStateError` messages.
-const SHOW_ON_MODAL: &str =
-    "The dialog is already open as a modal dialog, and therefore cannot be opened as a non-modal dialog.";
-const SHOW_MODAL_ON_NON_MODAL: &str =
-    "The dialog is already open as a non-modal dialog, and therefore cannot be opened as a modal dialog.";
-const SHOW_MODAL_DISCONNECTED: &str = "The element is not in a Document.";
 
 /// The `dialog` element rules of the HTML Standard's rendering section, as
 /// far as Div can state them: selectors and declaration blocks, in order.

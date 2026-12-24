@@ -8,6 +8,7 @@ mod client_geometry;
 mod compositor_scene;
 mod control_geometry;
 mod dialog;
+mod dialog_messages;
 mod element_dimensions;
 mod focus_navigation;
 mod forms;
