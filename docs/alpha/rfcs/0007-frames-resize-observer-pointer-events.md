@@ -162,18 +162,25 @@ impl ResizeObserver {
   as multicolumn continuations), and Div stitches them the same way.
 - An observer that is dropped stops observing, as a garbage-collected
   observer does. Callbacks run with the document current and untracked.
-- Observing a native document's root (`Document::body`) reports the
-  browser's `<html>`. The root is both the viewport and the root element,
-  and the viewport's scrollbars are outside its box, so with a scrollbar its
-  border box is the viewport's client area. (Added after the 0.11 PR's
-  engine review.) The oracle, pinned Chromium 147 on Windows at a 200 × 100
+- Observing the document element (`Document::document_element`) reports
+  the browser's `<html>`: the viewport's scrollbars are outside its box, so
+  with a scrollbar its inline border box is the viewport's client width.
+  (Added after the 0.11 PR's engine review, when the observed element was
+  the native root, `Document::body`, both the viewport and the root
+  element; #200 gave documents real `<html>` and `<body>` elements.) The oracle, pinned Chromium 147 on Windows at a 200 × 100
   viewport, is `tests/fidelity/fixtures/resize-observer-root-v1`, and the
   test `the_native_root_matches_chromium_for_the_root_element` checks Div
   against it. At 1x the inline sizes match exactly: 185 and 173 with a
-  scrollbar. Two gaps remain:
-  - `root-block-size`: the root's block size is the viewport's, less a
-    horizontal scrollbar, where `<html>`'s `auto` height is its content's
-    (border box 100, 85 and 100 against 32, 32 and 512).
+  scrollbar. Two gaps were named:
+  - `root-block-size` (closed by #200): the root's block size was the
+    viewport's, less a horizontal scrollbar, where `<html>`'s `auto` height
+    is its content's (border box 100, 85 and 100 against 32, 32 and 512).
+    Since #200 a `divui` document has real `<html>` and `<body>` elements,
+    the test observes `Document::document_element`, and every 1x size,
+    block sizes included, matches the oracle exactly. Only a document made
+    by `Document::from_shared_engine` (the C API's) still has the viewport
+    as its root; that is gap `c-api-document-root`, and the C API has no
+    `ResizeObserver`.
   - `device-scale-edges`: at 1.25x Chromium lays out at device scale, so a
     1px border takes 0.8px and the scrollbar 15.2px (inline content box
     188.39 and 173.19 against Div's 188 and 173). Div lays out in CSS
