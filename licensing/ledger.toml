@@ -3032,6 +3032,7 @@ spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24: BSD-3-Clause (LICENSE file)"
 copyright = "2019 The Chromium Authors"
+note = "The revert/revert-layer rollback in crates/div-engine/src/rule_cascade.rs also draws on this file. That file is not listed, so that its other, unrelated port claims stay in the provenance baseline."
 ported_to = [
     "crates/div-engine/src/authored_source.rs",
     "crates/div-engine/src/custom_properties.rs",
