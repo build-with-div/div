@@ -220,7 +220,7 @@ impl Engine {
         if entry.context.is_some() || entry.context_lost {
             let reset = context_can_hold(width, height)
                 && match entry.context.as_mut() {
-                    Some(context) => context.reset(width as i32, height as i32),
+                    Some(context) => context.set_bitmap_dimensions(width as i32, height as i32),
                     None => {
                         entry.context = CanvasRenderingContext2D::with_fonts_and_alpha(
                             width as i32,

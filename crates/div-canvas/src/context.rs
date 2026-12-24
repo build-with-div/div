@@ -243,7 +243,7 @@ impl CanvasRenderingContext2D {
     /// reset the rendering context to its default state and give it a blank
     /// `width`×`height` output bitmap. Returns `false`, changing nothing, for
     /// a size Skia rejects.
-    pub fn reset(&mut self, width: i32, height: i32) -> bool {
+    pub fn set_bitmap_dimensions(&mut self, width: i32, height: i32) -> bool {
         let Some(surface) = raster_surface(&self.raster, width, height, self.alpha) else {
             return false;
         };
