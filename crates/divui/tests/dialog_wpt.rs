@@ -29,8 +29,7 @@
 //! How the pages map onto `divui`:
 //!
 //! - Pages use `StylePreset::BROWSER`, the browser's default style that WPT
-//!   assumes, with the body's 8px margin set on the body until the preset
-//!   gives it.
+//!   assumes, including the body's 8px margin.
 //! - Each subtest builds its page from the upstream markup. Subtests that
 //!   share one upstream page and depend on each other's state run on one
 //!   page, in the upstream order.
@@ -535,9 +534,6 @@ impl Page {
         // WPT assumes a browser's default style.
         document.set_style_preset(StylePreset::BROWSER).unwrap();
         let body = document.body();
-        // The user agent's `body` margin, which the browser preset does not
-        // give the body yet.
-        body.set_attribute("style", "margin: 8px").unwrap();
         Page {
             document,
             body,
@@ -1462,11 +1458,10 @@ fn removing_the_restored_element_blurs_it() {
 #[test]
 fn ancestors_of_a_modal_dialog_are_inert() {
     let page = Page::new();
-    // `document` and `body` are told apart here: the root stands for the
-    // document, and the page's `body` is an element under it.
-    page.body.set_attribute("style", "margin: 0").unwrap();
+    // The upstream page's `body` is an element inside the document's `body`,
+    // which has the user agent's 8px margin, so the element has none; the
+    // upstream document's listener is on the document's `body`.
     let body = page.add(&page.body, "div", "body");
-    body.set_attribute("style", "margin: 8px").unwrap();
     let div = page.add(&body, "div", "ancestor");
     div.set_attribute(
         "style",
