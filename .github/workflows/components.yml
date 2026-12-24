@@ -15,6 +15,8 @@ on:
       - "docs/renderer/generated/qualification-contract-v2.json"
       - "tools/accountability/run_all_pixel_comparisons.py"
       - ".github/workflows/components.yml"
+      - ".github/actions/skia-ninja/**"
+      - "tools/ci/skia_ninja**"
   pull_request:
     paths:
       - "crates/**"
@@ -23,6 +25,8 @@ on:
       - "docs/renderer/generated/qualification-contract-v2.json"
       - "tools/accountability/run_all_pixel_comparisons.py"
       - ".github/workflows/components.yml"
+      - ".github/actions/skia-ninja/**"
+      - "tools/ci/skia_ninja**"
 
 permissions:
   contents: read
@@ -109,8 +113,20 @@ jobs:
           # target directory with Skia built from the old flags.
           key: components-v1-${{ runner.os }}-1.94.1-${{ hashFiles('Cargo.lock', '**/Cargo.toml', '.github/workflows/components.yml') }}
 
+      # Without that cache, Skia's libraries come from the job rust-parity,
+      # which compiles them with the same flags (docs/CI.md, "Compiled Skia").
+      - uses: ./.github/actions/skia-ninja
+        with:
+          flags: dev
+
       - name: Check Rust formatting
         run: cargo fmt --all --check
 
       - name: Test the components crates
         run: cargo test --locked --no-fail-fast --package div-components --package div-components-render
+
+      - name: Report and keep the compiled Skia libraries
+        if: always()
+        uses: ./.github/actions/skia-ninja/save
+        with:
+          flags: dev

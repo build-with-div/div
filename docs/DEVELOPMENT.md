@@ -252,7 +252,9 @@ workspace's own feature set, which `cargo test -p div-paint` and
 The script is Windows-only. On Linux rust-skia also passes Cargo's
 `OPT_LEVEL` to the Skia compiler as `-O<level>` and leaves it out of the key,
 so one archive could reach both dev and release builds with different code.
-Linux and WSL keep compiling Skia from source.
+Linux and WSL keep compiling Skia from source. CI's Linux jobs reuse Skia
+through another tool, which reads the optimisation level from the build files
+(see [Compiled Skia](CI.md#compiled-skia)).
 
 The archive saves the Skia compile only (about 3 minutes on 24 cores, and
 about 140 MB per feature set). Most of a target directory is Rust: the
