@@ -3314,3 +3314,21 @@ used_by = [
     "tools/wpt_script/capture_chromium_subtests.py",
     "tools/wpt_script/ledger.py",
 ]
+
+[[fact]]
+id = "F0004"
+kind = "observed"
+subject = "Computed style of the pinned Chrome 147 for the user-agent sheet"
+facts = [
+    "computed-style values reported by Chrome 147.0.7727.50 through getComputedStyle for the elements of each captured part of the user-agent sheet",
+    "a button's padding (1px 6px) and its 2px outset border, which crates/divui/src/user_agent/html.css takes from these captures",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_ua_sheet_oracle.py and tools/qualification/capture_ua_form_controls_oracle.py)."
+used_by = [
+    "crates/divui/src/user_agent/html.css",
+    "tests/fidelity/fixtures/ua-form-controls-v1",
+    "tests/fidelity/fixtures/ua-text-sections-v1",
+    "tools/qualification/capture_ua_form_controls_oracle.py",
+    "tools/qualification/capture_ua_sheet_oracle.py",
+]
+note = "Lists the captures whose measured values are written into shipped code. Test-only oracle fixtures, such as the document-root geometry, are covered by the existing fixture treatment and are not listed."
