@@ -59,11 +59,8 @@ an `html` element under the viewport, holding a `body` element.
   have none; `body`'s `offset_left` and `offset_top` are 0 (CSSOM
   View).
 - A document made over a shared engine (`Document::from_shared_engine`,
-  the C API's) keeps the viewport as its root for now: there `body()` and
-  `document_element()` both return the viewport, and `divui_document_root`
-  is unchanged, and so is `Element::parent()`: a top-level element's parent
-  there is still the root. Moving the C API is a follow-up with its own
-  note.
+  the C API's) has the same `html` and `body`, with the same guards (see
+  "The C API" below).
 
 ```rust
 let document = Document::new(640, 360)?;
@@ -113,4 +110,67 @@ on the old root: `divui`'s tests and examples that scrolled the page or read
 the window's size through `body()` now use `document_element()`, and tests
 whose expectations were the viewport's are re-derived from Chromium where an
 oracle exists. `main` stays green because the change and its migration land
-together. The C API's root moves in a later PR.
+together. The C API's root moved in a second PR (below).
+
+## The C API
+
+Amendment, 24 December 2026, closing gap `c-api-document-root`.
+
+**Problem.** After S6c, documents made through the C API (`div-ffi`) kept
+the viewport as their root, so C programs got neither `html` and `body` nor
+the browser preset's body margin, and behaved unlike Rust documents.
+
+**Proposal.**
+- `Document::from_shared_engine` builds `html` and `body` as a native
+  document does, through one shared function; a second document over the
+  same engine finds and keeps them. It now returns a `Result`. The
+  shared-engine exceptions in the guards, `Element::parent` and
+  `offset_parent` are gone.
+- `divui_document_root` keeps its symbol and signature and now writes
+  `body`, where content goes, as Rust's `Document::body()`. This changes
+  what a frozen v0.2 function returns, as S6c changed `body()`: calls on
+  that element now act on `body`, not the viewport. Overflow and the other
+  styles that applied to the viewport, scroll metrics, integer client and
+  scroll dimensions, and the scroll methods all read or change `body`, and
+  content appended to it sits in an auto-height `body` instead of a
+  viewport-sized root, so a child with a percentage height resolves against
+  `body`. A target or current target compared with its handle is `body`
+  where a key event with nothing focused lands, as in Rust.
+- New `divui_document_element` writes `html`, the scrolling element, as
+  Rust's `Document::document_element()`: the page's overflow, scroll
+  position and client and scroll sizes are read and set there. It adds a
+  symbol and no structure, so the ABI version is unchanged.
+- The C API keeps one `html` and one `body` as the Rust API does. Before,
+  several C functions called the engine directly, which was harmless while
+  a C document had no `html` or `body`. Now `divui_element_remove`,
+  `divui_element_set_text`, `divui_element_remove_all_children` and
+  `divui_element_clone_subtree_v1` apply `divui`'s guards and refuse with
+  `DIVUI_ERROR_INVALID_STATE` where the Rust methods refuse, and
+  `divui_element_create` refuses `DIVUI_ELEMENT_HTML` and
+  `DIVUI_ELEMENT_BODY` with `DIVUI_ERROR_INVALID_ARGUMENT`, as
+  `Element::create` refuses the two names. The enum values stay in the
+  frozen header.
+- Scroll calls on `html` act on the viewport, as `divui`'s scroll methods
+  do: `divui_element_get_scroll_metrics_v1`, `divui_element_scroll_to`,
+  `divui_element_get_scroll_offset`, `divui_element_smooth_scroll_to_v1`
+  and `divui_element_settle_scroll_snap_with_easing_v1`.
+- `divui_element_parent_v1` returns NULL for `html`, as `Element::parent`
+  does: the viewport above it stands for the document and is not handed
+  out.
+- The style preset is unchanged: C documents keep `StylePreset::NONE`, so
+  `body` has no margin unless the program sets one.
+- The C API gets no document-level listener in this change. A listener on
+  the root used to hear three things that a listener on `body` does not:
+  the viewport's `scroll` event, events that bubble past `html`, and
+  pointer events on the viewport below `html`'s box, which target the
+  document (gap `empty-space-target`). That is the new gap
+  `c-api-document-listeners`, owned by the C API. No C program in the
+  repository relies on any of the three. Keys still target `body` when
+  nothing has focus.
+
+**Affected tracks.** Framework (the C API) and fidelity; engine unchanged.
+
+**Migration.** The same PR moves every C example and `div-ffi` test that
+styled or scrolled the root, or read the window's size through it, to
+`divui_document_element`, with each assertion unchanged; callers that only
+append to the root need no change.

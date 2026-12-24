@@ -46,6 +46,17 @@ fn fixture(width: u32, height: u32, scale: f64) -> (*mut DivUiDocument, *mut Div
     (document, root)
 }
 
+/// The document element, the scrolling element whose client and scroll
+/// sizes are the viewport's.
+fn page(document: *mut DivUiDocument) -> *mut DivUiElement {
+    let mut element = ptr::null_mut();
+    assert_eq!(
+        divui_document_element(document, &mut element),
+        DivUiStatus::Ok
+    );
+    element
+}
+
 fn child(document: *mut DivUiDocument, parent: *mut DivUiElement, tag: i32) -> *mut DivUiElement {
     let mut element = ptr::null_mut();
     assert_eq!(
@@ -360,8 +371,9 @@ fn scalar_dimensions_keep_fractional_metrics_and_native_mutations_in_the_same_do
 fn scalar_dimensions_reflect_no_box_lifecycle_and_independent_document_ownership() {
     let (document, root) = fixture(320, 240, 1.0);
     let (other_document, other_root) = fixture(96, 48, 1.0);
-    assert_eq!(dimensions(root), [320, 240, 320, 240]);
-    assert_eq!(dimensions(other_root), [96, 48, 96, 48]);
+    let (page, other_page) = (page(document), page(other_document));
+    assert_eq!(dimensions(page), [320, 240, 320, 240]);
+    assert_eq!(dimensions(other_page), [96, 48, 96, 48]);
     let inline = child(document, root, 1);
     assert_eq!(
         divui_element_set_text(inline, text("native inline")),
@@ -380,7 +392,7 @@ fn scalar_dimensions_reflect_no_box_lifecycle_and_independent_document_ownership
         DivUiStatus::WrongDocument
     );
     assert_eq!(dimensions(inline), [0; 4]);
-    assert_eq!(dimensions(other_root), [96, 48, 96, 48]);
+    assert_eq!(dimensions(other_page), [96, 48, 96, 48]);
     assert_eq!(divui_element_append_child(root, inline), DivUiStatus::Ok);
     assert_eq!(dimensions(inline), [41, 21, 41, 21]);
     property(inline, StyleProperty::Display, "contents");
@@ -388,8 +400,10 @@ fn scalar_dimensions_reflect_no_box_lifecycle_and_independent_document_ownership
     property(inline, StyleProperty::Display, "none");
     assert_eq!(dimensions(inline), [0; 4]);
     assert_eq!(divui_element_destroy(inline), DivUiStatus::Ok);
+    assert_eq!(divui_element_destroy(page), DivUiStatus::Ok);
     assert_eq!(divui_element_destroy(root), DivUiStatus::Ok);
     assert_eq!(divui_document_destroy(document), DivUiStatus::Ok);
+    assert_eq!(divui_element_destroy(other_page), DivUiStatus::Ok);
     assert_eq!(divui_element_destroy(other_root), DivUiStatus::Ok);
     assert_eq!(divui_document_destroy(other_document), DivUiStatus::Ok);
 }
