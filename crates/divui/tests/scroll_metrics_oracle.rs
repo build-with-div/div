@@ -131,9 +131,10 @@ fn rect(element: &Element) -> Value {
 
 fn viewport(scale: f64) -> Value {
     let document = document(scale);
-    let root = document.body();
+    // The oracle's root is `<html>`, the scrolling element.
+    let root = document.document_element();
     let content = Element::create(&document, "div").unwrap();
-    root.append_child(&content).unwrap();
+    document.body().append_child(&content).unwrap();
     content.set_position(Position::Absolute).unwrap();
     content.set_left(Length::px(27.0)).unwrap();
     content.set_top(Length::px(22.0)).unwrap();
@@ -200,6 +201,7 @@ fn nested(scale: f64) -> Value {
 fn integer_api(scale: f64) -> Value {
     let document = document(scale);
     let root = document.body();
+    let html = document.document_element();
     let scroller = Element::create(&document, "div").unwrap();
     let content = Element::create(&document, "div").unwrap();
     root.append_child(&scroller).unwrap();
@@ -214,7 +216,7 @@ fn integer_api(scale: f64) -> Value {
     inline.set_display(Display::InlineBlock).unwrap();
     sized(&inline, 40.5, 20.5);
     let mut steps = serde_json::Map::new();
-    steps.insert("root".into(), dims(&root));
+    steps.insert("root".into(), dims(&html));
     steps.insert("scroll".into(), dims(&scroller));
     scroller
         .set_transform(TransformList(vec![TransformOperation::Scale(2.0, 3.0)]))

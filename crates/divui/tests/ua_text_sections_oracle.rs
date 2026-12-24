@@ -227,7 +227,7 @@ const NOT_COMPARED: &[(&str, &str)] = &[
     ("-webkit-text-decorations-in-effect", "derived from text-decoration-line, which is compared"),
     ("-webkit-text-fill-color", "currentcolor, resolved to color, which is compared"),
     ("-webkit-text-stroke-color", "currentcolor, resolved to color, which is compared"),
-    ("block-size", "html and body only, which Div does not build"),
+    ("block-size", "html and body only: a used size, which document_root_oracle.rs compares at a 640x360 viewport"),
     ("border-block-end-color", "logical name of a compared physical longhand"),
     ("border-block-end-style", "logical name of a compared physical longhand"),
     ("border-block-end-width", "logical name of a compared physical longhand"),
@@ -242,8 +242,8 @@ const NOT_COMPARED: &[(&str, &str)] = &[
     ("border-inline-start-width", "logical name of a compared physical longhand"),
     ("caret-color", "currentcolor, resolved to color, which is compared"),
     ("column-rule-color", "currentcolor, resolved to color, which is compared"),
-    ("height", "html and body only, which Div does not build"),
-    ("inline-size", "html and body only, which Div does not build"),
+    ("height", "html and body only: a used size, which document_root_oracle.rs compares at a 640x360 viewport"),
+    ("inline-size", "html and body only: a used size, which document_root_oracle.rs compares at a 640x360 viewport"),
     ("margin-block-end", "logical name of a compared physical longhand"),
     ("margin-block-start", "logical name of a compared physical longhand"),
     ("margin-inline-end", "logical name of a compared physical longhand"),
@@ -251,20 +251,19 @@ const NOT_COMPARED: &[(&str, &str)] = &[
     ("outline-color", "currentcolor, resolved to color, which is compared"),
     ("overflow-block", "logical name of a compared physical longhand"),
     ("overflow-inline", "logical name of a compared physical longhand"),
-    ("perspective-origin", "html and body only, which Div does not build"),
+    ("perspective-origin", "html and body only: half the used size, which document_root_oracle.rs compares"),
     ("text-align", "center's -webkit-center: the section states center's alignment in prose, not as a rule of this part"),
     ("text-decoration", "shorthand of the compared text-decoration longhands"),
     ("text-emphasis-color", "currentcolor, resolved to color, which is compared"),
-    ("transform-origin", "html and body only, which Div does not build"),
+    ("transform-origin", "html and body only: half the used size, which document_root_oracle.rs compares"),
     ("unicode-bidi", "15.3.5 Bidirectional text, which this part leaves out"),
-    ("view-transition-name", "html only, which Div does not build"),
-    ("width", "html and body only, which Div does not build"),
+    ("view-transition-name", "html only: the root's view transition name, which Div does not model"),
+    ("width", "html and body only: a used size, which document_root_oracle.rs compares at a 640x360 viewport"),
 ];
 
-/// Cases Div cannot build: its document's root and body are the engine's own,
-/// until S6c builds them through the engine. The body's 8px margin waits for
-/// it.
-const NOT_BUILT: &[&str] = &["html", "body"];
+/// Cases that are the document's own elements: each is compared in a
+/// document of its own, with an `x-ref` in the body beside the content.
+const DOCUMENT_ELEMENTS: &[&str] = &["html", "body"];
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fidelity/fixtures/ua-text-sections-v1")
@@ -471,19 +470,27 @@ fn the_text_and_sections_part_computes_as_chromium() {
                 not_compared.insert(name.clone());
             }
         }
-        if NOT_BUILT.contains(&id.as_str()) {
-            continue;
-        }
-        let tag = case["tag"].as_str().unwrap();
-        let attributes: BTreeMap<String, String> =
-            serde_json::from_value(case["attributes"].clone()).unwrap();
-        let names: Vec<String> = match case.get("ancestors") {
-            Some(names) => serde_json::from_value(names.clone()).unwrap(),
-            None => Vec::new(),
+        let (target, reference) = if DOCUMENT_ELEMENTS.contains(&id.as_str()) {
+            let own = self::document();
+            let target = match id.as_str() {
+                "html" => own.document_element(),
+                _ => own.body(),
+            };
+            let reference = element(&own, &own.body(), "x-ref", &BTreeMap::new());
+            (target, reference)
+        } else {
+            let tag = case["tag"].as_str().unwrap();
+            let attributes: BTreeMap<String, String> =
+                serde_json::from_value(case["attributes"].clone()).unwrap();
+            let names: Vec<String> = match case.get("ancestors") {
+                Some(names) => serde_json::from_value(names.clone()).unwrap(),
+                None => Vec::new(),
+            };
+            let parent = ancestors(&document, &names);
+            let target = element(&document, &parent, tag, &attributes);
+            let reference = element(&document, &parent, "x-ref", &BTreeMap::new());
+            (target, reference)
         };
-        let parent = ancestors(&document, &names);
-        let target = element(&document, &parent, tag, &attributes);
-        let reference = element(&document, &parent, "x-ref", &BTreeMap::new());
         let style = target.computed_style().unwrap();
         let reference = reference.computed_style().unwrap();
         for name in MODELLED {
@@ -529,27 +536,24 @@ fn the_text_and_sections_part_computes_as_chromium() {
         not_compared, expected_not_compared,
         "longhands this test does not compare"
     );
-    assert_eq!(compared, (cases.len() - NOT_BUILT.len()) * MODELLED.len());
+    assert_eq!(compared, cases.len() * MODELLED.len());
 }
 
-/// Gap, owned by this lane's S6c: Chromium 147 gives the body an 8px margin
-/// (the oracle's `body` case), and the sheet has the rule, but no element of
-/// a Div document matches `body` yet. `Document::body` is the engine's root,
-/// and content cannot create `html` or `body`. S6c builds the root through
-/// the engine and removes this pin.
+/// The body's 8px margin (the oracle's `body` case): the document's own
+/// `body` matches the sheet's `body` rule, and content cannot make another.
 #[test]
-fn gap_body_margin_waits_for_s6c() {
+fn the_body_has_its_8px_margin() {
     let oracle = oracle();
-    assert_eq!(oracle["cases"]["body"]["computed"]["margin-top"], "8px");
     let document = document();
     let body = document.body().computed_style().unwrap();
-    for margin in [
-        body.margin_top,
-        body.margin_right,
-        body.margin_bottom,
-        body.margin_left,
+    for (name, margin) in [
+        ("margin-top", body.margin_top),
+        ("margin-right", body.margin_right),
+        ("margin-bottom", body.margin_bottom),
+        ("margin-left", body.margin_left),
     ] {
-        assert_eq!(length(margin), "0px");
+        assert_eq!(oracle["cases"]["body"]["computed"][name], "8px");
+        assert_eq!(length(margin), "8px", "{name}");
     }
     assert!(Element::create(&document, "body").is_err());
 }

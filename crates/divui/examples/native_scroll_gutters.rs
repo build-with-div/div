@@ -421,11 +421,10 @@ fn class_policy_consumer(output: &Path, scale: f64) -> Result<()> {
     assert_eq!((image.scroll_left()?, image.scroll_top()?), (0.0, 0.0));
     image.remove()?;
 
-    let html = Element::create(&document, "html")?;
-    let body = Element::create(&document, "body")?;
+    // The document's own `html` and `body`; `root` is that `body`, now empty.
+    let html = document.document_element();
+    let body = root.clone();
     let content = Element::create(&document, "div")?;
-    root.append_child(&html)?;
-    html.append_child(&body)?;
     body.append_child(&content)?;
     body.set_width(LengthValue::px(100.0))?;
     body.set_height(LengthValue::px(80.0))?;
@@ -442,8 +441,8 @@ fn class_policy_consumer(output: &Path, scale: f64) -> Result<()> {
         [100, 80, 150, 120],
         0,
     )?);
-    assert_eq!(dimensions(&root)?, [305, 225, 305, 225]);
-    assert_eq!(dimensions(&html)?, dimensions(&root)?);
+    // The document element's client and scroll sizes are the viewport's.
+    assert_eq!(dimensions(&html)?, [305, 225, 305, 225]);
     body.scroll_to(1000.0, 1000.0)?;
     assert_eq!((body.scroll_left()?, body.scroll_top()?), (0.0, 0.0));
     html.set_overflow(Overflow::Hidden)?;

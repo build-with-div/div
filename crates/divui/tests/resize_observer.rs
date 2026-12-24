@@ -380,25 +380,27 @@ fn test_app_collects_reported_errors() {
 const ROOT_ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/resize-observer-root-v1/chromium-windows.json");
 
-/// Observes the native root styled as the oracle's `<html>` and returns the
-/// first entry.
+/// Observes the document element styled as the oracle's `<html>` and
+/// returns the first entry.
 fn native_root_entry(overflow: &str, child_height: f64, scale: f64) -> ResizeObserverEntry {
     let document = Document::new(200, 100).unwrap();
     document
         .set_viewport(ViewportMetrics::from_logical_size(200.0, 100.0, scale).unwrap())
         .unwrap();
-    let body = document.body();
+    let html = document.document_element();
     style(
-        &body,
+        &html,
         &[
+            (StyleProperty::Margin, "0"),
             (StyleProperty::Border, "1px solid black"),
             (StyleProperty::Padding, "5px"),
             (StyleProperty::Overflow, overflow),
         ],
     );
+    style(&document.body(), &[(StyleProperty::Margin, "0")]);
     block(
         &document,
-        &body,
+        &document.body(),
         "child",
         "40px",
         &format!("{child_height}px"),
@@ -410,28 +412,28 @@ fn native_root_entry(overflow: &str, child_height: f64, scale: f64) -> ResizeObs
             entries.borrow_mut().extend_from_slice(delivered);
         })
     };
-    observer.observe(&body, ResizeObserverBox::ContentBox);
+    observer.observe(&html, ResizeObserverBox::ContentBox);
     document.begin_frame(1.0).unwrap();
     let entry = entries.borrow()[0].clone();
     entry
 }
 
-/// Div's sizes for the native root, per oracle case: the border box, content
-/// box and device-pixel content box, each inline then block.
+/// Div's sizes for the document element, per oracle case: the border box,
+/// content box and device-pixel content box, each inline then block.
 const NATIVE_ROOT_SIZES: [(&str, f64, [f64; 6]); 6] = [
-    ("visible", 1.0, [200.0, 100.0, 188.0, 88.0, 188.0, 88.0]),
-    ("scroll", 1.0, [185.0, 85.0, 173.0, 73.0, 173.0, 73.0]),
+    ("visible", 1.0, [200.0, 32.0, 188.0, 20.0, 188.0, 20.0]),
+    ("scroll", 1.0, [185.0, 32.0, 173.0, 20.0, 173.0, 20.0]),
     (
         "auto-overflowing",
         1.0,
-        [185.0, 100.0, 173.0, 88.0, 173.0, 88.0],
+        [185.0, 512.0, 173.0, 500.0, 173.0, 500.0],
     ),
-    ("visible", 1.25, [200.0, 100.0, 188.0, 88.0, 235.0, 110.0]),
-    ("scroll", 1.25, [185.0, 85.0, 173.0, 73.0, 216.0, 91.0]),
+    ("visible", 1.25, [200.0, 32.0, 188.0, 20.0, 235.0, 25.0]),
+    ("scroll", 1.25, [185.0, 32.0, 173.0, 20.0, 216.0, 25.0]),
     (
         "auto-overflowing",
         1.25,
-        [185.0, 100.0, 173.0, 88.0, 216.0, 110.0],
+        [185.0, 512.0, 173.0, 500.0, 216.0, 625.0],
     ),
 ];
 
@@ -444,17 +446,15 @@ const CHROMIUM_INLINE_AT_1_25: [(&str, [f64; 3]); 3] = [
     ("auto-overflowing", [184.796875, 173.1875, 217.0]),
 ];
 
-/// Observing a native document's root reports the browser's `<html>`: the
-/// viewport's scrollbars are outside its box. The oracle is pinned Chromium
-/// 147 on Windows (`tools/qualification/capture_resize_observer_root_oracle.py`).
+/// Observing the document element reports the browser's `<html>`: the
+/// viewport's scrollbars are outside its box, and its height is its
+/// content's. The oracle is pinned Chromium 147 on Windows
+/// (`tools/qualification/capture_resize_observer_root_oracle.py`).
 ///
-/// At 1x the inline sizes and the content rect's origin match Chromium
-/// exactly. Two named gaps remain:
+/// At 1x every size and the content rect match Chromium exactly. At 1.25x
+/// the block sizes of the content box and device-pixel content box match;
+/// one named gap remains:
 ///
-/// - `root-block-size`: Div's native root is the viewport, so its block size
-///   is the viewport's, less a horizontal scrollbar. Chromium's `<html>` has
-///   an `auto` height: its border box is 32 (`visible`, `scroll`) and 512
-///   (`auto-overflowing`) where Div's is 100, 85 and 100.
 /// - `device-scale-edges`: at 1.25x Chromium lays out at device scale, so
 ///   the 1px border takes one device pixel (0.8px) and the scrollbar 19
 ///   device pixels (15.2px). Div lays out in CSS pixels at every scale. This
@@ -507,21 +507,40 @@ fn the_native_root_matches_chromium_for_the_root_element() {
             .map(|value| value.as_f64().unwrap())
             .collect();
         assert_eq!(chromium_rect[..2], [5.0, 5.0]);
+        let chromium_block = [
+            size("border_box")[1],
+            size("content_box")[1],
+            size("device_pixel_content_box")[1],
+        ];
         if scale == 1.0 {
             assert_eq!(
                 chromium_inline,
                 [expected[0], expected[2], expected[4]],
                 "{name}: inline sizes match Chromium"
             );
-            assert_eq!(chromium_rect[2], expected[2]);
+            assert_eq!(
+                chromium_block,
+                [expected[1], expected[3], expected[5]],
+                "{name}: block sizes match Chromium"
+            );
+            assert_eq!(chromium_rect[2..], [expected[2], expected[3]]);
         } else {
+            assert_eq!(
+                chromium_block[1..],
+                [expected[3], expected[5]],
+                "{name}: content block sizes match Chromium"
+            );
+            assert_ne!(
+                chromium_block[0], expected[1],
+                "{name}: gap device-scale-edges"
+            );
             let &(_, gap) = CHROMIUM_INLINE_AT_1_25
                 .iter()
                 .find(|(case, _)| *case == name)
                 .unwrap();
             assert_eq!(chromium_inline, gap, "{name}: gap device-scale-edges");
         }
-        // Gap root-block-size: `<html>`'s content box is its content's height.
+        // `<html>`'s content box is its content's height.
         assert_eq!(size("content_box")[1], child_height, "{name} at {scale}x");
     }
 }
