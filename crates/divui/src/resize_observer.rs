@@ -171,10 +171,7 @@ impl ResizeObserver {
     ///
     /// The document element ([`Document::document_element`]) is observed as
     /// the browser's `<html>`: the viewport's scrollbars are outside its box,
-    /// and its block size is its content's (RFC 0007, section 3). In a
-    /// document over a shared engine (the C API's), the viewport is itself
-    /// the document element and `body()`, and its box is the viewport's
-    /// client area, block size included (gap `c-api-document-root`).
+    /// and its block size is its content's (RFC 0007, section 3).
     pub fn observe(&self, target: &Element, observed_box: ResizeObserverBox) {
         let mut observations = self.inner.observations.borrow_mut();
         if let Some(index) = observations

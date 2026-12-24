@@ -177,10 +177,9 @@ impl ResizeObserver {
     is its content's (border box 100, 85 and 100 against 32, 32 and 512).
     Since #200 a `divui` document has real `<html>` and `<body>` elements,
     the test observes `Document::document_element`, and every 1x size,
-    block sizes included, matches the oracle exactly. Only a document made
-    by `Document::from_shared_engine` (the C API's) still has the viewport
-    as its root; that is gap `c-api-document-root`, and the C API has no
-    `ResizeObserver`.
+    block sizes included, matches the oracle exactly. Documents made
+    through the C API have the same root (RFC 0022, "The C API"), but the
+    C API has no `ResizeObserver`.
   - `device-scale-edges`: at 1.25x Chromium lays out at device scale, so a
     1px border takes 0.8px and the scrollbar 15.2px (inline content box
     188.39 and 173.19 against Div's 188 and 173). Div lays out in CSS

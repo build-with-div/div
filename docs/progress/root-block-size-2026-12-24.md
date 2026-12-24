@@ -11,10 +11,9 @@ scrollbar, where Chromium's `<html>` is as tall as its content (border box
 the block sizes included, now matches exactly, and the test checks it, so
 the gap is closed. `device-scale-edges` (engine-wide) remains.
 
-Only a document over a shared engine (the C API's) still has the viewport
-as its root, `body()` and `document_element()`, and so the viewport's
-block size. That is gap `c-api-document-root` (fidelity track); the C API
-has no `ResizeObserver`.
+Documents made through the C API get the same `<html>` and `<body>` in the
+same pull request (`docs/progress/c-api-document-root-2026-12-24.md`); the
+C API has no `ResizeObserver`.
 
 Changes, records only: RFC 0007 section 3 and the rustdoc of
 `ResizeObserver::observe` (`crates/divui/src/resize_observer.rs`), which
