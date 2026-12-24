@@ -1,0 +1,10 @@
+{"canvas":"c","width":70,"height":50}
+{"canvas":"c","call":"createLinearGradient","args":[10,0,60,0],"store":"g"}
+{"gradient":"g","addColorStop":[0,"rgba(255, 0, 0, 1)"]}
+{"gradient":"g","addColorStop":[1,"rgba(0, 0, 255, 0.2)"]}
+{"canvas":"c","set":"fillStyle","value":{"gradient":"g"}}
+{"canvas":"c","set":"shadowColor","value":"rgba(0, 0, 0, 0.8)"}
+{"canvas":"c","set":"shadowBlur","value":2.5}
+{"canvas":"c","set":"shadowOffsetX","value":4}
+{"canvas":"c","set":"shadowOffsetY","value":5}
+{"canvas":"c","call":"fillRect","args":[10,10,50,25]}

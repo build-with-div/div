@@ -25,6 +25,7 @@ mod image_data;
 mod math;
 mod path;
 mod path2d;
+mod shadow;
 mod shape_cache;
 mod state;
 mod style;

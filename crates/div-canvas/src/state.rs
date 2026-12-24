@@ -6,6 +6,7 @@ use div_style::Color;
 use skia_safe::{dash_path_effect, BlendMode, Paint, PaintCap, PaintJoin, PaintStyle};
 
 use crate::affine::AffineTransform;
+use crate::shadow::Shadow;
 use crate::style::CanvasStyle;
 use crate::text::TextState;
 
@@ -153,6 +154,7 @@ pub(crate) struct CanvasState {
     pub has_clip: bool,
     pub has_complex_clip: bool,
     pub text: TextState,
+    pub shadow: Shadow,
 }
 
 impl Default for CanvasState {
@@ -173,6 +175,7 @@ impl Default for CanvasState {
             has_clip: false,
             has_complex_clip: false,
             text: TextState::default(),
+            shadow: Shadow::default(),
         }
     }
 }

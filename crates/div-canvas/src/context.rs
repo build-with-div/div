@@ -28,6 +28,7 @@ use div_text::{FontCollection, TextShaper};
 use crate::affine::AffineTransform;
 use crate::math::{clamp_non_finite_to_zero, clamp_to_f32, float_nearly_equal, PI_FLOAT};
 use crate::path::{CanvasPath, RoundRectRadius};
+use crate::shadow::{Shadow, ShadowPass};
 use crate::shape_cache::ShapeCaches;
 use crate::state::{composite_name, parse_composite, CanvasState, LineCap, LineJoin, PaintType};
 use crate::style::{CanvasGradient, CanvasStyle, CanvasStyleValue};
@@ -101,6 +102,7 @@ pub struct CanvasRenderingContext2D {
 
 mod path2d_methods;
 mod readback;
+mod shadow_methods;
 mod text_methods;
 
 type Bounds = (f32, f32, f32, f32);
@@ -745,9 +747,13 @@ impl CanvasRenderingContext2D {
         };
         let state = self.state().clone();
         let composite = state.composite;
-        if is_full_canvas_composite_mode(composite) {
+        let shadow = state.shadow;
+        let draws_shadow = shadow.should_draw();
+        if requires_composited_draw(composite, draws_shadow) {
             // CompositedDraw: a layer with the composite mode, drawn into in
-            // source-over.
+            // source-over. With a shadow, the shadow has a layer of its own
+            // first, so each is composited with the mode in turn, as the
+            // drawing model requires.
             let mut foreground = state.paint(paint_type);
             foreground.set_blend_mode(BlendMode::SrcOver);
             let mut composite_paint = Paint::default();
@@ -756,6 +762,12 @@ impl CanvasRenderingContext2D {
             let canvas = self.canvas();
             let ctm = canvas.local_to_device();
             canvas.set_matrix(&M44::new_identity());
+            if draws_shadow {
+                canvas.save_layer(&SaveLayerRec::default().paint(&composite_paint));
+                canvas.set_matrix(&ctm);
+                shadow.draw(canvas, &foreground, ShadowPass::ShadowOnly, &draw);
+                canvas.restore();
+            }
             canvas.save_layer(&SaveLayerRec::default().paint(&composite_paint));
             canvas.set_matrix(&ctm);
             draw(canvas, &foreground);
@@ -775,12 +787,21 @@ impl CanvasRenderingContext2D {
             draw(canvas, &paint);
             self.reset_alpha_if_needed(composite, Some(bounds));
         } else {
-            if compute_dirty_rect(&state.transform, bounds, clip_bounds).is_none() {
+            if compute_dirty_rect(&state.transform, bounds, clip_bounds, &shadow).is_none() {
                 return;
             }
             let paint = state.paint(paint_type);
             self.mark_drawn();
-            draw(self.canvas(), &paint);
+            if draws_shadow {
+                shadow.draw(
+                    self.canvas(),
+                    &paint,
+                    ShadowPass::ShadowAndForeground,
+                    &draw,
+                );
+            } else {
+                draw(self.canvas(), &paint);
+            }
             self.reset_alpha_if_needed(composite, Some(bounds));
         }
     }
@@ -978,7 +999,7 @@ impl CanvasRenderingContext2D {
         // when the dirty rect misses the clip.
         let transform = self.state().transform;
         if !rect_contains_transformed_rect(&transform, rect, clip_bounds)
-            && compute_dirty_rect(&transform, rect, clip_bounds).is_none()
+            && compute_dirty_rect(&transform, rect, clip_bounds, &self.state().shadow).is_none()
         {
             return;
         }
@@ -1120,6 +1141,23 @@ fn blend_mode_doesnt_preserve_opaque_destination_alpha(mode: BlendMode) -> bool 
     )
 }
 
+/// Whether a draw goes through a layer: always for the modes that change
+/// pixels outside the shape, and with a shadow for every mode but `copy`,
+/// `source-over`, `source-atop` and `destination-out`. In those three, drawing
+/// the shape over its shadow and compositing the pair once gives the same
+/// pixels as compositing each in turn.
+fn requires_composited_draw(mode: BlendMode, draws_shadow: bool) -> bool {
+    if mode == BlendMode::Src {
+        return false;
+    }
+    is_full_canvas_composite_mode(mode)
+        || (draws_shadow
+            && !matches!(
+                mode,
+                BlendMode::SrcOver | BlendMode::SrcATop | BlendMode::DstOut
+            ))
+}
+
 fn is_full_canvas_composite_mode(mode: BlendMode) -> bool {
     matches!(
         mode,
@@ -1164,8 +1202,15 @@ fn round_out(l: f32, t: f32, r: f32, b: f32) -> IRect {
 
 /// `ComputeDirtyRect` without a shadow: the transformed bounds, rounded out,
 /// intersected with the device clip bounds.
-fn compute_dirty_rect(transform: &AffineTransform, local: Bounds, clip: IRect) -> Option<IRect> {
-    let (x, y, w, h) = transform.map_rect(local);
+/// With a shadow whose colour is not transparent, the bounds also take in the
+/// shadow's offset rectangle grown by its blur.
+fn compute_dirty_rect(
+    transform: &AffineTransform,
+    local: Bounds,
+    clip: IRect,
+    shadow: &Shadow,
+) -> Option<IRect> {
+    let (x, y, w, h) = shadow.inflate_dirty_rect(transform.map_rect(local));
     let dirty = round_out(x, y, x + w, y + h);
     IRect::intersect(&dirty, &clip)
 }

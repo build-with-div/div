@@ -1,0 +1,83 @@
+{"canvas":"offset","width":50,"height":40}
+{"canvas":"offset","set":"shadowColor","value":"rgba(0, 0, 0, 0.8)"}
+{"canvas":"offset","set":"shadowBlur","value":0}
+{"canvas":"offset","set":"shadowOffsetX","value":6}
+{"canvas":"offset","set":"shadowOffsetY","value":4}
+{"canvas":"offset","set":"fillStyle","value":"rgba(200, 40, 40, 0.9)"}
+{"canvas":"offset","call":"fillRect","args":[12,10,20,14]}
+{"canvas":"blur","width":50,"height":40}
+{"canvas":"blur","set":"shadowColor","value":"rgba(0, 0, 0, 0.8)"}
+{"canvas":"blur","set":"shadowBlur","value":5}
+{"canvas":"blur","set":"shadowOffsetX","value":0}
+{"canvas":"blur","set":"shadowOffsetY","value":0}
+{"canvas":"blur","set":"fillStyle","value":"rgba(200, 40, 40, 0.9)"}
+{"canvas":"blur","call":"fillRect","args":[12,10,20,14]}
+{"canvas":"both","width":50,"height":40}
+{"canvas":"both","set":"shadowColor","value":"rgba(0, 0, 160, 0.7)"}
+{"canvas":"both","set":"shadowBlur","value":4}
+{"canvas":"both","set":"shadowOffsetX","value":5}
+{"canvas":"both","set":"shadowOffsetY","value":6}
+{"canvas":"both","set":"fillStyle","value":"rgba(200, 40, 40, 0.9)"}
+{"canvas":"both","call":"fillRect","args":[12,10,20,14]}
+{"canvas":"fractional","width":50,"height":40}
+{"canvas":"fractional","set":"shadowColor","value":"rgba(127.5,10.5,255,1)"}
+{"canvas":"fractional","set":"shadowBlur","value":2.3}
+{"canvas":"fractional","set":"shadowOffsetX","value":3.7}
+{"canvas":"fractional","set":"shadowOffsetY","value":-1.4}
+{"canvas":"fractional","set":"fillStyle","value":"rgba(200, 40, 40, 0.9)"}
+{"canvas":"fractional","call":"fillRect","args":[12,10,20,14]}
+{"canvas":"negative","width":50,"height":40}
+{"canvas":"negative","set":"shadowColor","value":"#08f"}
+{"canvas":"negative","set":"shadowBlur","value":1}
+{"canvas":"negative","set":"shadowOffsetX","value":-6}
+{"canvas":"negative","set":"shadowOffsetY","value":-5}
+{"canvas":"negative","set":"fillStyle","value":"rgba(200, 40, 40, 0.9)"}
+{"canvas":"negative","call":"fillRect","args":[12,10,20,14]}
+{"canvas":"large-blur","width":50,"height":40}
+{"canvas":"large-blur","set":"shadowColor","value":"black"}
+{"canvas":"large-blur","set":"shadowBlur","value":11.87}
+{"canvas":"large-blur","set":"shadowOffsetX","value":0}
+{"canvas":"large-blur","set":"shadowOffsetY","value":0}
+{"canvas":"large-blur","set":"fillStyle","value":"rgba(200, 40, 40, 0.9)"}
+{"canvas":"large-blur","call":"fillRect","args":[12,10,20,14]}
+{"canvas":"transparent","width":50,"height":40}
+{"canvas":"transparent","set":"shadowColor","value":"rgba(0, 0, 0, 0)"}
+{"canvas":"transparent","set":"shadowBlur","value":6}
+{"canvas":"transparent","set":"shadowOffsetX","value":5}
+{"canvas":"transparent","set":"shadowOffsetY","value":5}
+{"canvas":"transparent","set":"fillStyle","value":"rgba(200, 40, 40, 0.9)"}
+{"canvas":"transparent","call":"fillRect","args":[12,10,20,14]}
+{"canvas":"none","width":50,"height":40}
+{"canvas":"none","set":"shadowColor","value":"red"}
+{"canvas":"none","set":"shadowBlur","value":0}
+{"canvas":"none","set":"shadowOffsetX","value":0}
+{"canvas":"none","set":"shadowOffsetY","value":0}
+{"canvas":"none","set":"fillStyle","value":"rgba(200, 40, 40, 0.9)"}
+{"canvas":"none","call":"fillRect","args":[12,10,20,14]}
+{"canvas":"zero-alpha-hex","width":50,"height":40}
+{"canvas":"zero-alpha-hex","set":"shadowColor","value":"#ff000000"}
+{"canvas":"zero-alpha-hex","set":"shadowBlur","value":3}
+{"canvas":"zero-alpha-hex","set":"shadowOffsetX","value":3}
+{"canvas":"zero-alpha-hex","set":"shadowOffsetY","value":3}
+{"canvas":"zero-alpha-hex","set":"fillStyle","value":"rgba(200, 40, 40, 0.9)"}
+{"canvas":"zero-alpha-hex","call":"fillRect","args":[12,10,20,14]}
+{"canvas":"huge-blur","width":50,"height":40}
+{"canvas":"huge-blur","set":"shadowColor","value":"rgba(0, 0, 0, 0.9)"}
+{"canvas":"huge-blur","set":"shadowBlur","value":60}
+{"canvas":"huge-blur","set":"shadowOffsetX","value":0}
+{"canvas":"huge-blur","set":"shadowOffsetY","value":0}
+{"canvas":"huge-blur","set":"fillStyle","value":"rgba(200, 40, 40, 0.9)"}
+{"canvas":"huge-blur","call":"fillRect","args":[12,10,20,14]}
+{"canvas":"outside","width":50,"height":40}
+{"canvas":"outside","set":"shadowColor","value":"black"}
+{"canvas":"outside","set":"shadowBlur","value":2}
+{"canvas":"outside","set":"shadowOffsetX","value":0}
+{"canvas":"outside","set":"shadowOffsetY","value":50}
+{"canvas":"outside","call":"fillRect","args":[10,-45,30,20]}
+{"canvas":"empty","width":50,"height":40}
+{"canvas":"empty","set":"shadowColor","value":"black"}
+{"canvas":"empty","set":"shadowBlur","value":4}
+{"canvas":"empty","set":"shadowOffsetX","value":3}
+{"canvas":"empty","set":"shadowOffsetY","value":3}
+{"canvas":"empty","call":"fillRect","args":[20,10,0,15]}
+{"canvas":"empty","call":"fillRect","args":[30,20,-8,-6]}

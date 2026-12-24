@@ -347,13 +347,14 @@ impl CanvasRenderingContext2D {
             canvas.scale((scale, 1.0));
             location.0 /= scale;
         }
+        // The blob is built once, under the current transform, and a shadow
+        // draws the same blob at its offset.
+        let device = self.canvas().local_to_device_as_3x3();
+        let blob = result.to_text_blob_under(None, TextRasterPolicy::Skia, 1.0, Some(&device));
         // Drawn even when there is no glyph, so `copy` still clears.
         self.draw(bounds, paint_type, |canvas, paint| {
-            let device = canvas.local_to_device_as_3x3();
-            if let Some(blob) =
-                result.to_text_blob_under(None, TextRasterPolicy::Skia, 1.0, Some(&device))
-            {
-                canvas.draw_text_blob(&blob, location, paint);
+            if let Some(blob) = &blob {
+                canvas.draw_text_blob(blob, location, paint);
             }
         });
         if use_max_width {
