@@ -167,7 +167,7 @@ impl Element {
     /// The returned tree can be attached with [`Self::append_child`] or
     /// [`Self::insert_before`]. Event listeners and running animations stay on
     /// the original elements.
-    /// Copy this element and its descendants into a new detached subtree.
+    ///
     /// The document's `html` and `body`, and the viewport, refuse with
     /// [`div_engine::EngineError::InvalidInput`]: a copy would be a second
     /// `html` or `body`.
