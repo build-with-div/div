@@ -219,3 +219,15 @@ A renderer snapshot freezes no custom property, for two reasons.
   `custom_properties::substitute(declarations, &parent.custom_properties)`,
   computed from the parent's current values, so the inherited copy is never
   read.
+
+## Rebase of 24 December 2026
+
+- **Base:** `main` with #200 to #204. The branch also contains the commits of #207 and #208 until they merge, because all three extend the
+  licence ledger.
+- **New tests** (`crates/divui/tests/custom_properties_cascade.rs`): `calc()` over `var()` in sizes, `revert` back to the browser preset's sheet
+  and its dialog rules, and custom properties on `:root` through the document's `<html>` element.
+- **Ledger:** rows L0216 to L0219 name the four Chromium files this work draws on.
+- **Suites on the joined branch, Windows:** `div-style`, `div-macros`, `div-dom`, `div-layout`, `div-canvas`, `div-paint`, `div-engine` and `divui`:
+  8631 passed, 0 failed, 24 ignored.
+- **Not measured again:** the census and coverage pair is still the one of 27 November. The next shared pair measures this branch together with
+  the other changes since then.
