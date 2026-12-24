@@ -14,7 +14,7 @@ mod tree;
 pub use attributes::Attributes;
 
 pub use tree::{
-    ContainerQueryProperty, ContainerQueryRule, Document, ElementTag, EncodedImageResource,
-    FormControlRole, LocalName, NodeData, NodeId, PseudoElementKind, ReplacedContent,
-    ReplacedResourceKind, ScrollButtonDirection,
+    CanvasFrame, CanvasSlotId, ContainerQueryProperty, ContainerQueryRule, Document, ElementTag,
+    EncodedImageResource, FormControlRole, LocalName, NodeData, NodeId, PseudoElementKind,
+    ReplacedContent, ReplacedResourceKind, ScrollButtonDirection,
 };

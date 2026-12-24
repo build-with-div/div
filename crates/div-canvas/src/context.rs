@@ -7,12 +7,17 @@
 //! the same Skia calls in the same order, so the pixels are those of the
 //! playback. Where the playback is not a plain Skia call (`DrawArcOp`), it is
 //! ported from `cc/paint/paint_op.cc` (Chromium BSD).
+//!
+//! The `<canvas>` element's part of the context (snapshot, reset, alpha
+//! `false` and the resource provider's lifetime) also follows
+//! `core/html/canvas/html_canvas_element.cc` (Apple BSD) and
+//! `modules/canvas/canvas2d/canvas_rendering_context_2d.cc` (Apple BSD).
 
 use div_style::Color;
 use skia_safe::{
     canvas::SaveLayerRec, path_utils, AlphaType, BlendMode, Canvas, ClipOp, ColorType, IRect,
-    ImageInfo, Matrix, Paint, PaintStyle, Path, PathBuilder, PathFillType, PixelGeometry, Rect,
-    Surface, SurfaceProps, SurfacePropsFlags, M44,
+    Image, ImageInfo, Matrix, Paint, PaintStyle, Path, PathBuilder, PathFillType, PixelGeometry,
+    Rect, Surface, SurfaceProps, SurfacePropsFlags, M44,
 };
 
 use std::sync::Arc;
@@ -53,11 +58,34 @@ impl FillRule {
     }
 }
 
+/// An immutable image of a canvas's bitmap at one moment (RFC 0008 §5). The
+/// surface's snapshot is copy-on-write, so later draws do not change it.
+#[derive(Clone)]
+pub struct CanvasSnapshot {
+    image: Image,
+}
+
+impl CanvasSnapshot {
+    /// The bitmap. Its alpha type is opaque for an `alpha: false` canvas.
+    pub fn image(&self) -> &Image {
+        &self.image
+    }
+}
+
 /// A `CanvasRenderingContext2D` over its own raster backing store.
 pub struct CanvasRenderingContext2D {
     surface: Surface,
     width: i32,
     height: i32,
+    /// Changes whenever the bitmap may have changed.
+    content_version: u64,
+    /// `CanvasContextCreationAttributes.alpha`.
+    alpha: bool,
+    /// Blink's resource provider exists: it is created by the first draw,
+    /// clear or `putImageData`, kept across a same-size reset and dropped by a
+    /// size change. Without it there is no snapshot, and `getImageData` reads
+    /// zeros even on an `alpha: false` canvas.
+    has_backing: bool,
     states: Vec<CanvasState>,
     path: CanvasPath,
     /// The fonts text resolves against (a document's `FontFaceSet` and the
@@ -101,6 +129,47 @@ fn platform_raster_configuration() -> RasterConfiguration {
     }
 }
 
+/// The raster backing store. A canvas with a zero dimension has no pixels,
+/// but its context still works, so it draws into one hidden pixel that no
+/// read or snapshot reaches.
+fn raster_surface(
+    raster: &RasterConfiguration,
+    width: i32,
+    height: i32,
+    alpha: bool,
+) -> Option<Surface> {
+    if width < 0 || height < 0 {
+        return None;
+    }
+    // `CanvasResourceProvider::GetSkSurfaceProps` for a canvas with alpha:
+    // `LegacyDisplayGlobals::ComputeSurfaceProps(false)`, unknown pixel
+    // geometry (no LCD text) with the display's text contrast and gamma.
+    // KNOWN GAP: Blink allows LCD text on an `alpha: false` canvas. Div keeps
+    // these props there, so text on such a canvas is unmeasured.
+    let props = SurfaceProps::new_with_text_properties(
+        SurfacePropsFlags::default(),
+        PixelGeometry::Unknown,
+        raster.contrast(),
+        raster.gamma(),
+    );
+    // The software `CanvasResourceProviderSharedImage` uses the context's
+    // alpha type.
+    let alpha_type = if alpha {
+        AlphaType::Premul
+    } else {
+        AlphaType::Opaque
+    };
+    let info = ImageInfo::new_n32((width.max(1), height.max(1)), alpha_type, None);
+    let mut surface = skia_safe::surfaces::raster(&info, None, Some(&props))?;
+    if !alpha {
+        // `ClearAtCreation`.
+        surface.canvas().clear(OPAQUE_BLACK);
+    }
+    Some(surface)
+}
+
+const OPAQUE_BLACK: skia_safe::Color4f = skia_safe::Color4f::new(0.0, 0.0, 0.0, 1.0);
+
 impl CanvasRenderingContext2D {
     /// A transparent `width`×`height` canvas (N32, premultiplied, as Blink's
     /// software canvas resource). Returns `None` for a size Skia rejects.
@@ -111,24 +180,28 @@ impl CanvasRenderingContext2D {
     /// [`Self::new`] with text resolved against `fonts`, which several
     /// canvases may share as a document's canvases share its fonts.
     pub fn with_fonts(width: i32, height: i32, fonts: Arc<FontCollection>) -> Option<Self> {
+        Self::with_fonts_and_alpha(width, height, fonts, true)
+    }
+
+    /// [`Self::with_fonts`] with the `alpha` creation attribute. With `false`
+    /// the bitmap is opaque and starts black.
+    pub fn with_fonts_and_alpha(
+        width: i32,
+        height: i32,
+        fonts: Arc<FontCollection>,
+        alpha: bool,
+    ) -> Option<Self> {
         // SkGraphics::Init before this Skia user exists (see div-text).
         div_text::initialize_skia();
         let raster = platform_raster_configuration();
-        // `CanvasResourceProvider::GetSkSurfaceProps` for a canvas with alpha:
-        // `LegacyDisplayGlobals::ComputeSurfaceProps(false)`, unknown pixel
-        // geometry (no LCD text) with the display's text contrast and gamma.
-        let props = SurfaceProps::new_with_text_properties(
-            SurfacePropsFlags::default(),
-            PixelGeometry::Unknown,
-            raster.contrast(),
-            raster.gamma(),
-        );
-        let info = ImageInfo::new_n32_premul((width, height), None);
-        let surface = skia_safe::surfaces::raster(&info, None, Some(&props))?;
+        let surface = raster_surface(&raster, width, height, alpha)?;
         Some(Self {
             surface,
             width,
             height,
+            content_version: 0,
+            alpha,
+            has_backing: false,
             states: vec![CanvasState::default()],
             path: CanvasPath::new(),
             fonts,
@@ -150,6 +223,74 @@ impl CanvasRenderingContext2D {
 
     pub fn height(&self) -> i32 {
         self.height
+    }
+
+    /// An immutable image of the bitmap as it is now, or `None` before
+    /// anything has created Blink's resource provider
+    /// (`PaintRenderingResultsToSnapshot`).
+    pub fn snapshot(&mut self) -> Option<CanvasSnapshot> {
+        self.has_backing.then(|| CanvasSnapshot {
+            image: self.surface.image_snapshot(),
+        })
+    }
+
+    /// A value that changes whenever the bitmap may have changed.
+    pub fn content_version(&self) -> u64 {
+        self.content_version
+    }
+
+    /// The 2D context's part of the HTML Standard's "set bitmap dimensions":
+    /// reset the rendering context to its default state and give it a blank
+    /// `width`×`height` output bitmap. Returns `false`, changing nothing, for
+    /// a size Skia rejects.
+    pub fn set_bitmap_dimensions(&mut self, width: i32, height: i32) -> bool {
+        let Some(surface) = raster_surface(&self.raster, width, height, self.alpha) else {
+            return false;
+        };
+        if (width, height) != (self.width, self.height) {
+            // `SizeChanged` drops the resource provider.
+            self.has_backing = false;
+        }
+        self.surface = surface;
+        self.width = width;
+        self.height = height;
+        self.states = vec![CanvasState::default()];
+        self.path = CanvasPath::new();
+        self.origin_clean = true;
+        self.mark_drawn();
+        true
+    }
+
+    fn mark_drawn(&mut self) {
+        self.content_version = self.content_version.wrapping_add(1);
+    }
+
+    /// `GetOrCreateResourceProvider`, which fails for an empty canvas.
+    fn ensure_backing(&mut self) {
+        if !self.has_backing && self.width > 0 && self.height > 0 {
+            self.has_backing = true;
+            self.mark_drawn();
+        }
+    }
+
+    /// `ResetAlphaIfNeeded`.
+    fn reset_alpha_if_needed(&mut self, mode: BlendMode, bounds: Option<Bounds>) {
+        if self.alpha || !blend_mode_doesnt_preserve_opaque_destination_alpha(mode) {
+            return;
+        }
+        let canvas = self.canvas();
+        let Some(mut alpha_bounds) = canvas.local_clip_bounds() else {
+            return;
+        };
+        if let Some((x, y, width, height)) = bounds {
+            // `SkRect::intersect` leaves the rect unchanged when they miss.
+            alpha_bounds.intersect(Rect::from_xywh(x, y, width, height));
+        }
+        let mut paint = Paint::default();
+        paint.set_blend_mode(BlendMode::DstOver);
+        paint.set_color(skia_safe::Color::BLACK);
+        paint.set_style(PaintStyle::Fill);
+        canvas.draw_rect(alpha_bounds, &paint);
     }
 
     fn state(&self) -> &CanvasState {
@@ -597,6 +738,8 @@ impl CanvasRenderingContext2D {
         if !self.state().transform_invertible {
             return;
         }
+        // `GetOrCreatePaintCanvas`.
+        self.ensure_backing();
         let Some(clip_bounds) = self.canvas().device_clip_bounds() else {
             return;
         };
@@ -609,6 +752,7 @@ impl CanvasRenderingContext2D {
             foreground.set_blend_mode(BlendMode::SrcOver);
             let mut composite_paint = Paint::default();
             composite_paint.set_blend_mode(composite);
+            self.mark_drawn();
             let canvas = self.canvas();
             let ctm = canvas.local_to_device();
             canvas.set_matrix(&M44::new_identity());
@@ -617,17 +761,27 @@ impl CanvasRenderingContext2D {
             draw(canvas, &foreground);
             canvas.restore();
             canvas.set_matrix(&ctm);
+            self.reset_alpha_if_needed(composite, None);
         } else if composite == BlendMode::Src {
             let paint = state.paint(paint_type);
+            self.mark_drawn();
+            let clear = if self.alpha {
+                skia_safe::Color4f::new(0.0, 0.0, 0.0, 0.0)
+            } else {
+                OPAQUE_BLACK
+            };
             let canvas = self.canvas();
-            canvas.clear(skia_safe::Color4f::new(0.0, 0.0, 0.0, 0.0));
+            canvas.clear(clear);
             draw(canvas, &paint);
+            self.reset_alpha_if_needed(composite, Some(bounds));
         } else {
             if compute_dirty_rect(&state.transform, bounds, clip_bounds).is_none() {
                 return;
             }
             let paint = state.paint(paint_type);
+            self.mark_drawn();
             draw(self.canvas(), &paint);
+            self.reset_alpha_if_needed(composite, Some(bounds));
         }
     }
 
@@ -804,6 +958,8 @@ impl CanvasRenderingContext2D {
         if !validate_rect(x, y, width, height) {
             return;
         }
+        // `GetOrCreatePaintCanvas`, before the transform check.
+        self.ensure_backing();
         if !self.state().transform_invertible {
             return;
         }
@@ -826,12 +982,17 @@ impl CanvasRenderingContext2D {
         {
             return;
         }
-        // GetClearFlags with alpha: kClear, fill, cc::PaintFlags defaults
-        // (no antialiasing).
+        // GetClearFlags: kClear with alpha, else opaque black in source-over;
+        // fill, cc::PaintFlags defaults (no antialiasing).
         let mut paint = Paint::default();
         paint.set_style(PaintStyle::Fill);
-        paint.set_blend_mode(BlendMode::Clear);
+        if self.alpha {
+            paint.set_blend_mode(BlendMode::Clear);
+        } else {
+            paint.set_color(skia_safe::Color::BLACK);
+        }
         let sk = Rect::from_xywh(rect.0, rect.1, rect.2, rect.3);
+        self.mark_drawn();
         self.canvas().draw_rect(sk, &paint);
     }
 
@@ -922,6 +1083,9 @@ impl CanvasRenderingContext2D {
     /// The whole bitmap as unpremultiplied RGBA8888, as `getImageData(0, 0,
     /// width, height)` returns it.
     pub fn image_data(&mut self) -> Vec<u8> {
+        if self.width == 0 || self.height == 0 {
+            return Vec::new();
+        }
         let info = ImageInfo::new(
             (self.width, self.height),
             ColorType::RGBA8888,
@@ -930,12 +1094,30 @@ impl CanvasRenderingContext2D {
         );
         let row_bytes = self.width as usize * 4;
         let mut pixels = vec![0u8; row_bytes * self.height as usize];
-        let ok = self
-            .surface
-            .read_pixels(&info, &mut pixels, row_bytes, (0, 0));
-        assert!(ok, "reading back a raster canvas cannot fail");
+        if self.has_backing {
+            let ok = self
+                .surface
+                .read_pixels(&info, &mut pixels, row_bytes, (0, 0));
+            assert!(ok, "reading back a raster canvas cannot fail");
+        }
         pixels
     }
+}
+
+/// `BlendModeDoesntPreserveOpaqueDestinationAlpha`.
+fn blend_mode_doesnt_preserve_opaque_destination_alpha(mode: BlendMode) -> bool {
+    matches!(
+        mode,
+        BlendMode::Src
+            | BlendMode::SrcIn
+            | BlendMode::DstIn
+            | BlendMode::SrcOut
+            | BlendMode::DstOut
+            | BlendMode::SrcATop
+            | BlendMode::DstATop
+            | BlendMode::Xor
+            | BlendMode::Modulate
+    )
 }
 
 fn is_full_canvas_composite_mode(mode: BlendMode) -> bool {

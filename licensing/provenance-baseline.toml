@@ -107,30 +107,6 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 "third_party/blink/renderer/platform/geometry/length.h" = 1
 
 [[file]]
-path = "crates/div-geometry/src/min_max_sizes.rs"
-class = "P"
-owner = "engine"
-approval = "Orchestrator ruling 2026-12-09 (round 2): ledger row against the 147 path follows in the ledger PR"
-[file.violations]
-"core/layout/geometry/min_max_sizes.h" = 1
-
-[[file]]
-path = "crates/div-geometry/src/physical_offset.rs"
-class = "P"
-owner = "engine"
-approval = "Orchestrator ruling 2026-12-09 (round 2): ledger row against the 147 path follows in the ledger PR"
-[file.violations]
-"third_party/blink/renderer/core/layout/geometry/physical_offset.h" = 1
-
-[[file]]
-path = "crates/div-geometry/src/physical_size.rs"
-class = "P"
-owner = "engine"
-approval = "Orchestrator ruling 2026-12-09 (round 2): ledger row against the 147 path follows in the ledger PR"
-[file.violations]
-"third_party/blink/renderer/core/layout/geometry/physical_size.h" = 1
-
-[[file]]
 path = "crates/div-layout/src/flex/alignment.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
@@ -201,23 +177,13 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 "computed_style.h" = 1
 
 [[file]]
-path = "crates/div-layout/src/ruby/layout.rs"
-class = "P"
-owner = "engine"
-approval = "Orchestrator ruling 2026-12-09 (round 2): ledger row against the 147 path follows in the ledger PR"
-[file.violations]
-"ng_ruby_utils.cc" = 2
-
-[[file]]
 path = "crates/div-layout/src/ruby/mod.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
-"<port claim without a file>" = 1
 "core/layout/layout_ruby_base.cc" = 1
 "core/layout/layout_ruby_run.cc" = 1
 "core/layout/layout_ruby_text.cc" = 1
-"core/layout/ng/inline/ng_ruby_utils.cc" = 1
 
 [[file]]
 path = "crates/div-layout/src/scroll_area.rs"
@@ -542,14 +508,6 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 "platform/fonts/font_fallback_list.h" = 2
 
 [[file]]
-path = "crates/div-text/src/font/features.rs"
-class = "P"
-owner = "fidelity"
-approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
-[file.violations]
-"platform/fonts/font_features.cc" = 1
-
-[[file]]
 path = "crates/div-text/src/font/font.rs"
 class = "R"
 approval = "Initial baseline from the licence programme, 2026-12-09"
@@ -568,13 +526,6 @@ path = "crates/div-text/src/font/mod.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
-
-[[file]]
-path = "crates/div-text/src/font/platform.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-"ui/gfx/font_render_params_linux.cc" = 1
 
 [[file]]
 path = "crates/div-text/src/hyphenation/mod.rs"
@@ -617,9 +568,7 @@ path = "crates/div-text/src/transform.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
-"blink/renderer/platform/text/case_map.cc" = 1
 "text_transform.cc" = 1
-"third_party/blink/renderer/platform/text/case_map.cc" = 2
 "third_party/blink/renderer/platform/text/text_transform.h" = 1
 
 [[file]]
@@ -671,15 +620,6 @@ approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner na
 "<port claim without a file>" = 1
 
 [[file]]
-path = "tools/qualification/generate_renderer_contract.py"
-class = "P"
-owner = "engine"
-approval = "Orchestrator ruling 2026-12-09 (round 4): .js/.mjs citations; Acorn 8.14.0 row follows in the ledger PR"
-[file.violations]
-"chromium/src/third_party/node/node_modules/acorn/dist/acorn.mjs" = 1
-"third_party/node/node_modules/acorn/dist/acorn.mjs" = 1
-
-[[file]]
 path = "tools/qualification/native_collapsed_tables/lower_guards.py"
 class = "R"
 approval = "Initial baseline from the licence programme, 2026-12-09"
@@ -714,14 +654,6 @@ approval = "Orchestrator ruling 2026-12-09 (round 2): pending a Skia fetch sourc
 "skcms.cc" = 1
 
 [[file]]
-path = "tools/qualification/test_renderer_matrix.py"
-class = "P"
-owner = "engine"
-approval = "Orchestrator ruling 2026-12-09 (round 4): .js/.mjs citations; Acorn 8.14.0 row follows in the ledger PR"
-[file.violations]
-"chromium/src/third_party/node/node_modules/acorn/dist/acorn.mjs" = 1
-
-[[file]]
 path = "tools/skia_prebuilt.py"
 class = "P"
 owner = "setup"
@@ -744,14 +676,6 @@ owner = "svg"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
 "<port claim without a file>" = 1
-
-[[file]]
-path = "tools/wpt/native_mutation_codegen.py"
-class = "P"
-owner = "engine"
-approval = "Orchestrator ruling 2026-12-09 (round 4): .js/.mjs citations; Acorn 8.14.0 row follows in the ledger PR"
-[file.violations]
-"chromium/src/third_party/node/node_modules/acorn/dist/acorn.mjs" = 1
 
 [[file]]
 path = "tools/wpt/port_wpt.py"

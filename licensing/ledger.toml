@@ -107,6 +107,30 @@ file = "licensing/notices/chromium-path-2d-h.txt"
 description = ""
 
 [[notice]]
+id = "chromium-html-canvas-element-h"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-html-canvas-element-h.txt"
+description = ""
+
+[[notice]]
+id = "chromium-html-canvas-element-cc"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-html-canvas-element-cc.txt"
+description = ""
+
+[[notice]]
+id = "chromium-layout-html-canvas-cc"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-layout-html-canvas-cc.txt"
+description = ""
+
+[[notice]]
+id = "chromium-canvas-rendering-context-2d-cc"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-canvas-rendering-context-2d-cc.txt"
+description = ""
+
+[[notice]]
 id = "chromium-canvas-style-h"
 spdx = "BSD-2-Clause"
 file = "licensing/notices/chromium-canvas-style-h.txt"
@@ -1884,6 +1908,9 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "tools/svg/licence-audit-147.0.7727.50.tsv:637"
+cited_as = [
+    "third_party/blink/renderer/platform/fonts/font_features.cc",
+]
 ported_to = [
     "crates/div-text/src/font/features.rs",
 ]
@@ -2444,10 +2471,13 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:100; licence header check of 2026-11-23"
-ported_to = []
-referenced_by = [
+cited_as = [
+    "third_party/blink/renderer/platform/text/case_map.cc",
+]
+ported_to = [
     "crates/div-text/src/transform.rs",
 ]
+referenced_by = []
 
 [[source]]
 id = "L0162"
@@ -2723,11 +2753,15 @@ spdx = "MIT"
 notice = ""
 licence_evidence = "MIT, as recorded for the pinned acorn 8.14.0 tool in licensing/dependencies.toml"
 cited_as = [
+    "chromium/src/third_party/node/node_modules/acorn/dist/acorn.mjs",
     "third_party/node/node_modules/acorn/dist/acorn.mjs",
 ]
 ported_to = []
 referenced_by = [
     "tools/coverage/html_dialog/mutation-ir.json",
+    "tools/qualification/generate_renderer_contract.py",
+    "tools/qualification/test_renderer_matrix.py",
+    "tools/wpt/native_mutation_codegen.py",
     "tools/wpt/port_coverage_area.py",
 ]
 
@@ -3024,6 +3058,188 @@ referenced_by = [
 ]
 
 [[source]]
+id = "L0204"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/html/canvas/html_canvas_element.h"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-html-canvas-element-h"
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-11: BSD-2-Clause (header)"
+copyright = "2004, 2006, 2009, 2010 Apple Inc.; 2007 Alp Toker; 2010 Torch Mobile (Beijing) Co. Ltd."
+ported_to = [
+    "crates/div-engine/src/canvas_element.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0205"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/html/canvas/html_canvas_element.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-html-canvas-element-cc"
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-11: BSD-2-Clause (header)"
+copyright = "2004, 2006, 2007 Apple Inc.; 2007 Alp Toker; 2010 Torch Mobile (Beijing) Co. Ltd."
+ported_to = [
+    "crates/div-canvas/src/context.rs",
+    "crates/div-engine/src/canvas_element.rs",
+    "crates/div-paint/src/painter.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0206"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/html/canvas/canvas_rendering_context_host.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-11: BSD-3-Clause (LICENSE file)"
+copyright = "The Chromium Authors"
+ported_to = [
+    "crates/div-engine/src/canvas_element.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0207"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/layout_html_canvas.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-layout-html-canvas-cc"
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-11: BSD-2-Clause (header)"
+copyright = "2004, 2006, 2007 Apple Inc."
+ported_to = [
+    "crates/div-paint/src/painter.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0208"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/paint/html_canvas_painter.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-11: BSD-3-Clause (LICENSE file)"
+copyright = "The Chromium Authors"
+ported_to = [
+    "crates/div-paint/src/painter.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0209"
+upstream = "chromium"
+path = "components/viz/service/display/software_renderer.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-11: BSD-3-Clause (LICENSE file)"
+copyright = "The Chromium Authors"
+ported_to = [
+    "crates/div-paint/src/painter.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0210"
+upstream = "chromium"
+path = "third_party/blink/renderer/modules/canvas/canvas2d/canvas_rendering_context_2d.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-canvas-rendering-context-2d-cc"
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-11: BSD-2-Clause (header)"
+copyright = "2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012 Apple Inc.; 2008, 2010 Nokia Corporation and/or its subsidiary(-ies); 2007 Alp Toker; 2008 Eric Seidel; 2008 Dirk Schulze; 2010 Torch Mobile (Beijing) Co. Ltd.; 2012, 2013 Intel Corporation; 2013 Adobe Systems Incorporated"
+ported_to = [
+    "crates/div-canvas/src/context.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0211"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/min_max_sizes.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24 (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+cited_as = [
+    "third_party/blink/renderer/core/layout/geometry/min_max_sizes.h",
+]
+note = "Cited under its path before it moved; the file is at this path at 147."
+ported_to = [
+    "crates/div-geometry/src/min_max_sizes.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0212"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/geometry/physical_offset.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24 (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+cited_as = [
+    "third_party/blink/renderer/core/layout/geometry/physical_offset.h",
+]
+note = "Cited under its path before it moved; the file is at this path at 147."
+ported_to = [
+    "crates/div-geometry/src/physical_offset.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0213"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/geometry/physical_size.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24 (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+cited_as = [
+    "third_party/blink/renderer/core/layout/geometry/physical_size.h",
+]
+note = "Cited under its path before it moved; the file is at this path at 147."
+ported_to = [
+    "crates/div-geometry/src/physical_size.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0214"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/inline/ruby_utils.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24 (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+cited_as = [
+    "third_party/blink/renderer/core/layout/ng/inline/ng_ruby_utils.cc",
+]
+note = "Cited under its path before it moved; the file is at this path at 147."
+ported_to = []
+referenced_by = [
+    "crates/div-layout/src/ruby/layout.rs",
+    "crates/div-layout/src/ruby/mod.rs",
+]
+
+[[source]]
+id = "L0215"
+upstream = "chromium"
+path = "ui/gfx/font_render_params_linux.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24 (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+ported_to = []
+referenced_by = [
+    "crates/div-text/src/font/platform.rs",
+]
+
+[[source]]
 id = "L0216"
 upstream = "chromium"
 path = "third_party/blink/renderer/core/css/resolver/style_cascade.cc"
@@ -3085,6 +3301,11 @@ referenced_by = []
 
 # Crates whose THIRD_PARTY.md carries hand-written framing around the
 # generated tables. Other crates get the default framing.
+[[crate]]
+path = "crates/div-components"
+title = "Third-party material in `components/`"
+outro = "The fonts are under the SIL Open Font License 1.1: they may be bundled and\nredistributed with their license, but not sold by themselves, and a modified\nfont (subsetting counts) may not keep the Reserved Font Name. They are\ntherefore bundled unmodified, byte for byte as published; `build.mjs --check`\nand `tests/fidelity/components/assets/manifest.json` hold their SHA-256 digests, and\n`.gitattributes` keeps git from converting the CRLF line endings of the\nlicense and SVG files."
+
 [[crate]]
 path = "crates/div-components"
 title = "Third-party material in `components/`"
