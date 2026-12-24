@@ -9,12 +9,18 @@ on:
   # pull requests ahead of it, under the same check names.
   merge_group:
     types: [checks_requested]
+  # Weekly on main, or by hand: the same checks, and every stored Skia is
+  # compared with a fresh compile (docs/CI.md, "Compiled Skia").
+  schedule:
+    - cron: "41 3 * * 0"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # The event keeps a push to main from cancelling the weekly run.
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
@@ -107,6 +113,13 @@ jobs:
           rustup toolchain install 1.94.1 --profile minimal --component rustfmt
           rustup default 1.94.1
 
+      # Each cargo command below resolves its own features and so runs
+      # Skia's build script again. They need one Skia compile between them,
+      # or none if an earlier run stored it (docs/CI.md, "Compiled Skia").
+      - uses: ./.github/actions/skia-ninja
+        with:
+          flags: dev
+
       - name: Test the Rust format check
         run: python3 -m unittest tools.ci.test_check_rust_format
 
@@ -121,7 +134,7 @@ jobs:
       - name: Check Rust formatting
         timeout-minutes: 20
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
         run: |
           git fetch --no-tags --depth=1 origin "$BASE_SHA"
           rustfmt_path=$(rustup which --toolchain 1.94.1 rustfmt)
@@ -156,15 +169,19 @@ jobs:
 
       # site/showcase renders the website's screenshots. It is its own Cargo
       # workspace, so no other step compiles it, and a divui or
-      # div-components API change once broke it unnoticed. The showcase's
-      # own lockfile resolves skia-bindings' build dependencies with other
-      # features, so this step builds Skia again (about 6 minutes); the
-      # shared target directory still reuses whatever matches.
+      # div-components API change once broke it unnoticed. The shared target
+      # directory reuses whatever matches the steps above.
       - name: Check the site showcase against divui
         run: >-
           cargo --config 'target.x86_64-unknown-linux-gnu.rustflags=[]'
           check --locked --manifest-path site/showcase/Cargo.toml
           --target-dir target
+
+      - name: Report and keep the compiled Skia libraries
+        if: always()
+        uses: ./.github/actions/skia-ninja/save
+        with:
+          flags: dev
 
   windows-msvc:
     name: windows-msvc
@@ -299,6 +316,7 @@ jobs:
             tools.style.test_generate_properties \
             tools.test_skia_prebuilt \
             tools.ci.test_msvc_toolset \
+            tools.ci.test_skia_ninja \
             tools.release.test_v02_packaging \
             tools.release.test_windows_sdk \
             tools.release.test_dependency_security
@@ -566,6 +584,7 @@ jobs:
             tools.ci.test_check_platform_scoped_tests \
             tools.ci.test_check_skia_flags \
             tools.ci.test_msvc_toolset \
+            tools.ci.test_skia_ninja \
             tools.wpt_script.test_ledger \
             tools.wpt_script.test_codegen \
             tools.licensing.test_licensing
@@ -682,11 +701,24 @@ jobs:
           rustup toolchain install 1.94.1 --profile minimal
           rustup default 1.94.1
 
+      # The apps' own settings still name `ninja`, GN still reads their Skia
+      # flags, and the bindings compile in every build. Only Skia's libraries
+      # are shared by the builds that ask for the same ones (docs/CI.md).
+      - uses: ./.github/actions/skia-ninja
+        with:
+          flags: app
+
       - name: Create, build, render and test the minimal and default templates
         run: >-
           python tools/framework/check_cli_template.py
           --work "$RUNNER_TEMP/cli-template"
           --report "$RUNNER_TEMP/cli-template.json"
+
+      - name: Report and keep the compiled Skia libraries
+        if: always()
+        uses: ./.github/actions/skia-ninja/save
+        with:
+          flags: app
 
       - name: Preserve the template report
         if: always()

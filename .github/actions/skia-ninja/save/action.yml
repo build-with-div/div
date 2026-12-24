@@ -1,0 +1,23 @@
+name: Report and keep compiled Skia libraries
+description: >-
+  Prints what each Skia build of the job did and why, and saves the libraries
+  if the job compiled some that no archive had. Run it with `if: always()`.
+inputs:
+  flags:
+    description: The name given to ./.github/actions/skia-ninja.
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: report
+      shell: bash
+      run: >-
+        ${{ runner.os == 'Windows' && 'python' || 'python3' }}
+        tools/ci/skia_ninja.py report --root out/skia-ninja
+
+    # Nothing can read a cache of a merge queue run once its branch is gone.
+    - if: steps.report.outputs.stored == 'true' && github.event_name != 'merge_group'
+      uses: actions/cache/save@v5
+      with:
+        path: out/skia-ninja/store
+        key: skia-ninja-v1-${{ runner.os }}-${{ inputs.flags }}-${{ github.run_id }}-${{ github.run_attempt }}
