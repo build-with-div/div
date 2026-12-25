@@ -53,6 +53,7 @@ impl Document {
                     return Ok(false);
                 }
                 let rows = self.with_engine(|engine| engine.select_rows(target))??;
+                let home = is(36, "Home");
                 let count = if up || left {
                     -1
                 } else if down || right {
@@ -61,7 +62,7 @@ impl Document {
                     -SELECT_PAGE
                 } else if is(34, "PageDown") {
                     SELECT_PAGE
-                } else if is(36, "Home") {
+                } else if home {
                     -(rows.len() as isize)
                 } else if is(35, "End") {
                     rows.len() as isize
@@ -69,7 +70,26 @@ impl Document {
                     return Ok(false);
                 };
                 let at = self.with_engine(|engine| engine.selected_indices(target))??;
-                if let Some(to) = moved(&rows, at.first().copied(), count) {
+                let to = match at.first().copied() {
+                    Some(at) => moved(&rows, Some(at), count),
+                    None if home => moved(&rows, None, 1),
+                    None if count < 0 => None,
+                    None => {
+                        // Forward navigation starts before option zero. Count
+                        // disabled options toward the jump but don't pick one.
+                        let mut to = None;
+                        for row in rows.iter().filter(|row| !row.disabled) {
+                            if let Some(index) = row.index {
+                                to = Some(index);
+                                if index >= count as usize - 1 {
+                                    break;
+                                }
+                            }
+                        }
+                        to
+                    }
+                };
+                if let Some(to) = to {
                     self.choose_as_user(target, &[to])?;
                 }
                 Ok(true)
