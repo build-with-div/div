@@ -1,16 +1,19 @@
 //! Box edges at fractional device positions against pinned Chromium 147.
 //!
-//! `tests/fidelity/fixtures/fractional-edges-v1/pages.txt` describes five
-//! pages: a single box, two abutting boxes, a block split across two
-//! columns, a table caption split across two columns and an absolutely
-//! positioned box whose child overflows into the next column. Each has an
-//! edge at CSS x 45 and a top edge at CSS y 21. The
+//! `tests/fidelity/fixtures/fractional-edges-v1/pages.txt` describes the
+//! pages. Five are boxes: a single box, two abutting boxes, a block split
+//! across two columns, a table caption split across two columns and an
+//! absolutely positioned box whose child overflows into the next column. Each
+//! has an edge at CSS x 45 and a top edge at CSS y 21. Two are progress bars
+//! whose indicator a transform moves by a fraction of a pixel, and the rest
+//! are scrollers' native scroll bars: in light and dark `color-scheme`s, thin,
+//! with nothing to scroll, and with a long thumb. The
 //! fixture holds Chromium's frames at device scales 1, 1.25, 1.5 and 2,
 //! captured through the census oracle (headless Chromium at real zoom above
 //! scale 1, RFC 0010); regenerate them with
 //! `tools/qualification/capture_fractional_edges_oracle.py`.
 //!
-//! In those frames Chromium lays out in device pixels, so every box edge
+//! In the boxes' frames Chromium lays out in device pixels, so every box edge
 //! lands on a whole device pixel: no edge is anti-aliased and abutting boxes
 //! leave no seam. This test builds the same pages through the
 //! public API with the default raster configuration (the census's

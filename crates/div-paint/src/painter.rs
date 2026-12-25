@@ -14497,6 +14497,18 @@ fn native_scrollbar_grays(doc: &Document, style: &ComputedStyle) -> (Color, Colo
     )
 }
 
+/// A scroll bar's thickness in units of the usual 15 CSS pixels, before
+/// layout rounds it to whole device pixels. The arrow buttons and the thumb
+/// take their sizes from it (pinned Chromium at real zoom, measured in
+/// `tests/fidelity/fixtures/fractional-edges-v1`).
+fn native_scrollbar_proportion(doc: &Document, style: &ComputedStyle) -> f32 {
+    let thickness = match style.scrollbar_width {
+        div_style::ScrollbarWidth::Thin => 10.0,
+        _ => 15.0,
+    };
+    doc.zoomed(thickness) / 15.0
+}
+
 /// The Fluent track color, or the author's `scrollbar-color` track.
 fn native_scrollbar_track_paint(doc: &Document, style: &ComputedStyle) -> Paint {
     let mut track = Paint::default();
@@ -14583,6 +14595,7 @@ fn paint_native_scrollbars(
     let client_width = scrollport.client_rect.width().to_f32();
     let client_height = scrollport.client_rect.height().to_f32();
     let node = doc.node(fragment.node_id);
+    let proportion = native_scrollbar_proportion(doc, style);
     let (track_gray, thumb_gray) = native_scrollbar_grays(doc, style);
     let mut track = Paint::default();
     set_paint_css_color(&mut track, &track_gray);
@@ -14625,7 +14638,9 @@ fn paint_native_scrollbars(
                 horizontal,
                 vertical_on_left,
             );
-            paint_fluent_scrollbar_picture(canvas, outer, horizontal, corner, &track, &thumb);
+            paint_fluent_scrollbar_picture(
+                canvas, outer, horizontal, corner, proportion, &track, &thumb,
+            );
         }
         canvas.restore();
         return;
@@ -14639,12 +14654,14 @@ fn paint_native_scrollbars(
         if !visible {
             continue;
         }
-        let length = if horizontal {
-            client_width
+        let outer =
+            native_scrollbar_paint_frame(scrollport, frame_border, horizontal, vertical_on_left);
+        let (client_length, length) = if horizontal {
+            (client_width, outer.width())
         } else {
-            client_height
+            (client_height, outer.height())
         };
-        let proportion = thickness / 15.0;
+        // The bar is whole device pixels long, also when the box is not.
         let button = (18.0 * proportion).round().min((length / 2.0).floor());
         let track_length = (length - 2.0 * button).max(0.0);
         let total = if horizontal {
@@ -14652,23 +14669,18 @@ fn paint_native_scrollbars(
         } else {
             scrollport.content_rect.height().to_f32()
         };
-        let maximum = (total - length).max(0.0);
+        let maximum = (total - client_length).max(0.0);
         if maximum == 0.0 {
             // Chromium chooses the scrollbar layer independently per axis.
             // A forced bar with no range remains an ordinary picture even
             // when the other axis uses a PaintedScrollbarLayer. Its adjacent
             // corner shares that picture's raster and composition transform.
-            let outer = native_scrollbar_paint_frame(
-                scrollport,
-                frame_border,
-                horizontal,
-                vertical_on_left,
-            );
             paint_fluent_scrollbar_picture(
                 canvas,
                 outer,
                 horizontal,
                 scrollport.horizontal_scrollbar && scrollport.vertical_scrollbar,
+                proportion,
                 &track,
                 &thumb,
             );
@@ -14688,7 +14700,7 @@ fn paint_native_scrollbars(
             }
         };
         let thumb_length = ((length / total.max(1.0) * track_length).round())
-            .max((17.0 * proportion).round())
+            .max((17.0 * proportion).floor())
             .min(track_length);
         let raw_position = if maximum > 0.0 {
             scroll.max(0.0) * (track_length - thumb_length) / maximum
@@ -14702,8 +14714,6 @@ fn paint_native_scrollbars(
         };
         let raw_thickness = (9.0 * proportion).round();
         let thumb_thickness = raw_thickness - (thickness - raw_thickness) % 2.0;
-        let outer =
-            native_scrollbar_paint_frame(scrollport, frame_border, horizontal, vertical_on_left);
         paint_fluent_scrollbar_track(
             canvas,
             outer,
@@ -14788,6 +14798,7 @@ fn paint_fluent_scrollbar_picture(
     outer: Rect,
     horizontal: bool,
     corner: bool,
+    proportion: f32,
     track: &Paint,
     thumb: &Paint,
 ) {
@@ -14813,9 +14824,7 @@ fn paint_fluent_scrollbar_picture(
     let mut fill = track.clone();
     fill.set_anti_alias(false);
     canvas.draw_rect(Rect::from_xywh(0.0, 0.0, width, height), &fill);
-    let button = (18.0 * thickness / 15.0)
-        .round()
-        .min((length / 2.0).floor());
+    let button = (18.0 * proportion).round().min((length / 2.0).floor());
     for forward in [false, true] {
         let start = if forward { length - button } else { 0.0 };
         let rect = if horizontal {

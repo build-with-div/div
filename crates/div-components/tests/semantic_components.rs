@@ -92,11 +92,53 @@ fn keycaps_stay_in_order_and_do_not_add_tab_stops() {
     }
 }
 
+/// shadcn's `kbd.tsx`: `font-sans`, over preflight's monospace `kbd`. Without
+/// the preset's `--font-sans` a keycap takes the text's own face.
+#[test]
+fn keycaps_use_the_sans_serif_face() {
+    use div_components::*;
+    let build = || view! { <div style:font-family="Inter"><Kbd>"K"</Kbd></div> };
+    let family = |document: &Document| {
+        let key = child(&child(&document.body(), 0), 0);
+        format!("{:?}", key.computed_style().unwrap().font_family)
+    };
+    let with_preset = family(&page(build));
+    assert!(with_preset.contains("Geist"), "{with_preset}");
+    assert!(!with_preset.contains("Mono"), "{with_preset}");
+    let bare = Document::new(320, 240).unwrap();
+    with_document(&bare, || mount_view(&bare.body(), build()));
+    bare.update_all().unwrap();
+    let without = family(&bare);
+    assert!(without.contains("Inter"), "{without}");
+}
+
+/// shadcn's `pagination.tsx` and `breadcrumb.tsx`: the 16px dots icon in the
+/// middle of a 36px box.
+#[test]
+fn an_ellipsis_is_the_centred_dots_icon() {
+    use div_components::*;
+    let doc = page(|| view! { <div><PaginationEllipsis /><BreadcrumbEllipsis /></div> });
+    for index in 0..2 {
+        let ellipsis = child(&child(&doc.body(), 0), index);
+        let icon = child(&ellipsis, 0);
+        assert_eq!(
+            attr(&icon, "class").as_deref(),
+            Some("lucide lucide-more-horizontal")
+        );
+        let outer = ellipsis.bounding_rect().unwrap().unwrap();
+        let inner = icon.bounding_rect().unwrap().unwrap();
+        assert_eq!((outer.width, outer.height), (36.0, 36.0));
+        assert_eq!((inner.width, inner.height), (16.0, 16.0));
+        assert_eq!((inner.x - outer.x, inner.y - outer.y), (10.0, 10.0));
+        assert_eq!(ellipsis.text_content().unwrap(), "");
+    }
+}
+
 #[test]
 fn spinner_exposes_a_non_focusable_status() {
     // WAI-ARIA status role: advisory live region, not focusable.
     let doc = page(spinner_gallery::section);
-    let status = child(&child(&doc.body(), 0), 0);
+    let status = child(&child(&child(&doc.body(), 0), 0), 0);
     assert_eq!(attr(&status, "role").as_deref(), Some("status"));
     assert_eq!(attr(&status, "aria-label").as_deref(), Some("Loading"));
     assert_eq!(attr(&status, "aria-hidden"), None);
@@ -125,7 +167,7 @@ fn aspect_ratio_keeps_the_preferred_height() {
 fn spinner_animates_only_without_a_reduced_motion_preference() {
     // Media Queries Level 5: prefers-reduced-motion distinguishes `reduce` from `no-preference`.
     let doc = page(spinner_gallery::section);
-    let svg = child(&child(&doc.body(), 0), 0);
+    let svg = child(&child(&child(&doc.body(), 0), 0), 0);
     doc.begin_frame(0.0).unwrap();
     let initial = svg.computed_style().unwrap().transform;
     doc.begin_frame(125.0).unwrap();
