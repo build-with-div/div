@@ -7,4 +7,4 @@
 - **Named gaps:** remote pictures are not loaded.
 - **Clean-up:** a task box click is not an undo step; the scroll sync guesses how the text area wraps.
 - **Needs census:** no. The engine change only marks a document for layout when an attribute of an `ol` or `li` changes.
-- **Sources:** Original work.
+- **Sources:** Original work. The style sheets (`markdown.css`, `app.css`) were given their own colours and spacing on 25 December, replacing values that matched a public Markdown style.
