@@ -22,6 +22,10 @@ pub(crate) fn min_content_width(
 ) -> Option<LayoutUnit> {
     let node = doc.node(node);
     let style = &node.style;
+    // The width of a box with vertical lines is its block size.
+    if !style.writing_mode.is_horizontal() {
+        return None;
+    }
     let Some(role) = node.form_control else {
         // A percentage maximum compresses only what isn't a form control.
         let follows = has_percentage(&style.width) || has_percentage(&style.max_width);
