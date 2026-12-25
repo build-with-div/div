@@ -1,0 +1,11 @@
+# Canvas export, ImageBitmap and OffscreenCanvas, 25 December 2026
+
+- `toDataURL`/`toBlob`/`HtmlCanvasElement::encode`: `image/jpeg` (ASCII case-insensitive) through Skia's JPEG encoder; quality rounds `q * 100`, missing/NaN/out of 0..1 gives 0.92, 4:4:4 at quality 100, translucent pixels composited onto black. Any other type is a PNG. All 51 JPEG files match Chromium byte for byte.
+- `ImageBitmap::create`/`create_cropped`/`create_image_bitmap` (async): canvas, `<img>`, `CanvasImage`, `ImageBitmap`, `OffscreenCanvas`, `ImageData`, encoded bytes; crop, resize (quality), flipY, premultiplyAlpha, colorSpaceConversion; `close()`. 102 of 109 captured cases match exactly.
+- `OffscreenCanvas`: `new`, width/height setters (reset), `get_context_2d`, `transfer_to_image_bitmap`, `encode`/`convert_to_blob` (default JPEG quality 1, as captured), image source. Drawing members moved to `Context2d`, which both context types dereference to.
+- Evidence: `tools/canvas/capture_canvas_export.py` (extended: input hashes, `--output`, Blob sources, toBlob bytes) and `tests/fidelity/fixtures/canvas-export-v1/chromium-linux.json`; two `unshare --net` runs byte-identical (sha256 f67c679b...).
+- Verify: `div.py cargo <task> test -p divui --features async,testing --test canvas_export_bitmaps --test canvas_api`.
+- Named gaps: WebP encodes as PNG (21 toDataURL cases, 1 convertToBlob; Skia's WebP encoder is not built). `alpha: false` canvas with translucent `putImageData` pixels: Chromium's toDataURL keeps alpha (870 translucent PNG pixels, 16 JPEG files differ); Div gives Chromium's toBlob file. ImageData resized "medium"/"high": 6 cases, 47 to 1927 bytes differ. Crop outside the source plus resize: 76 bytes differ.
+- Not captured, so unverified: EXIF orientation with `imageOrientation` "none", `colorSpaceConversion: "none"`, `premultiplyAlpha` with a resize. Workers and `transferControlToOffscreen` do not exist in Div. Export does not check origin-clean (Chromium throws SecurityError; Div's canvas never loses it yet).
+- Clean-up: the 0.92 and 1.0 defaults are observed Chromium values and may need F ledger rows; `DomException::UNKNOWN` added for `transferToImageBitmap` on an empty canvas.
+- Sources: Original work.

@@ -505,9 +505,8 @@ fn to_blob_calls_back_in_a_later_task() {
         .take()
         .expect("called back")
         .expect("pixels");
-    // JPEG is a named gap; the Blob says what its bytes are.
-    assert_eq!(blob.mime_type(), "image/png");
-    assert_eq!(&blob.bytes()[1..4], b"PNG");
+    assert_eq!(blob.mime_type(), "image/jpeg");
+    assert_eq!(&blob.bytes()[..3], b"\xff\xd8\xff");
 }
 
 fn context_of(canvas: &HtmlCanvasElement) -> CanvasRenderingContext2d {
