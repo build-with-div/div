@@ -5,7 +5,7 @@
 
 use crate::{
     AnimationColor, BoxShadow, CompositedStyleValue, InterpolationKind, LengthValue,
-    RendererStyleValue as R, StyleProperty as P, StyleValue, TextShadow, TextShadowList,
+    RendererStyleValue as R, StyleColor, StyleProperty as P, StyleValue, SvgPaintValue, TextShadow, TextShadowList,
     TypographyValue, Visibility,
 };
 use div_geometry::Length;
