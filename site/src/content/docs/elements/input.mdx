@@ -145,11 +145,6 @@ design. On Windows and X11 they are small windows that can reach past the
 app's window; on Wayland they stay inside it. Date and time fields show the
 order and names of US English.
 
-On a display with a scale other than 100%, date, time and file inputs are
-drawn narrower than in Chrome, so their text can run into the button. The
-picture above, drawn at 200%, shows it. Give them a `width` until that is
-fixed.
-
 From code, `step_up`, `step_down`, `value_as_number` and
 `set_value_as_number` work as in the DOM. A date's `control_value()` is
 `2026-12-25`, a color's `#266efb`.
@@ -186,7 +181,6 @@ or `aria-labelledby`; a placeholder is the last resort.
 | Always starts with the browser's size and look | Only with the browser preset |
 | The `value` attribute keeps the first value while the user types | It has the live value; a reset still goes back to the first |
 | `pattern`, suggestions from a `list`, `autocomplete` | None |
-| Date, time and file inputs have the same size at every display scale | Too narrow at scales other than 100% |
 | Date fields follow the user's language | US English only |
 | Chrome's own color picker and calendar | Div's own design |
 | `type="image"` shows a picture | Not drawn |

@@ -372,10 +372,11 @@ fn a_video_takes_its_size_from_styles_only() {
     assert_eq!(size(&make(&app, "video", &[style])), Some((160.0, 96.0)));
 }
 
-// elements/input.mdx, which names this difference from Chrome. When it is
-// fixed, every type belongs in the first list and the page loses its note.
+// elements/input.mdx: controls keep their size on a scaled display.
+// `native_control_scales.rs` compares every control with Chrome at each scale,
+// exactly.
 #[test]
-fn some_controls_shrink_on_a_scaled_display() {
+fn controls_keep_their_size_on_a_scaled_display() {
     let width = |kind: &str, scale: f64| {
         let metrics = ViewportMetrics::from_logical_size(600.0, 100.0, scale).unwrap();
         let document = Document::with_viewport_metrics(metrics).unwrap();
@@ -385,10 +386,10 @@ fn some_controls_shrink_on_a_scaled_display() {
         document.body().append_child(&input).unwrap();
         size(&input).unwrap().0
     };
-    for kind in ["checkbox", "radio", "range", "color"] {
-        assert_eq!(width(kind, 2.0), width(kind, 1.0), "{kind}");
-    }
-    for kind in ["date", "time", "file"] {
-        assert!(width(kind, 2.0) < width(kind, 1.0) * 0.8, "{kind}");
+    for kind in [
+        "checkbox", "radio", "range", "color", "date", "time", "file",
+    ] {
+        // Up to one device pixel at 2 of rounding, as in Chrome.
+        assert!((width(kind, 2.0) - width(kind, 1.0)).abs() <= 0.5, "{kind}");
     }
 }
