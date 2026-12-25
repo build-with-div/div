@@ -6,7 +6,7 @@ use crate::page_text::{ItemKind, PageText};
 use crate::{Engine, EngineError, InvalidationClass};
 use div_dom::{NodeId, SelectedText};
 use div_style::selector::PseudoElement;
-use div_style::{Color, ComputedStyle, StyleProperty};
+use div_style::{AuthoredStyleDeclarations, Color, ComputedStyle, StyleProperty};
 use std::collections::HashMap;
 
 /// The highlight, and the colour of the text in it unless it keeps its own.
@@ -128,10 +128,15 @@ impl Engine {
                 continue;
             };
             let handle = self.handle_for_slot(*index);
-            let rules = self.pseudo_rule_declarations(handle, PseudoElement::Selection)?;
-            if rules.is_empty() {
+            let Some(declarations) = self.pseudo_element_declarations(
+                handle,
+                PseudoElement::Selection,
+                AuthoredStyleDeclarations::default(),
+                None,
+            )?
+            else {
                 continue;
-            }
+            };
             let origin = self.document.node(node).computed_style().clone();
             let mut style = ComputedStyle::for_pseudo(&origin);
             style.inherit_properties_from(&origin);
@@ -142,22 +147,17 @@ impl Engine {
                     style.color = color;
                 }
             });
-            for declarations in &rules {
-                style = self.resolve_native_declarations(
-                    style,
-                    declarations,
-                    &origin,
-                    root_font,
-                    viewport,
-                    false,
-                )?;
-                let own = |property| {
-                    let mut own = declarations.contributions().iter();
-                    own.any(|own| own.property() == property)
-                };
-                if color.is_some() || own(StyleProperty::Color) {
-                    color = Some(style.color);
-                }
+            style = self.resolve_native_declarations(
+                style,
+                &declarations,
+                &origin,
+                root_font,
+                viewport,
+                false,
+            )?;
+            let mut own = declarations.contributions().iter();
+            if color.is_some() || own.any(|own| own.property() == StyleProperty::Color) {
+                color = Some(style.color);
             }
             found = Some((style.background_color, color));
         }
