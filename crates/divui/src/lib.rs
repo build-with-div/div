@@ -172,6 +172,7 @@ mod dialog_element;
 mod dom_exception;
 mod popover_element;
 mod drag_drop;
+mod access_key;
 pub use drag_drop::{DataTransfer, DroppedFile};
 pub use dom_exception::DomException;
 pub mod document;

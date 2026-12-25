@@ -2011,6 +2011,11 @@ impl Document {
                 KeyDefault::Unhandled
             });
         }
+        // An access key runs after its keydown, even a cancelled one, as
+        // pinned Windows Chromium 147 runs it (access_key.rs).
+        if event_type == KeyEventType::Down && self.run_access_key(key, modifiers)? {
+            return Ok(KeyDefault::Handled);
+        }
         if event.default_prevented() {
             return Ok(KeyDefault::Cancelled);
         }
@@ -2702,6 +2707,24 @@ impl Document {
         if !self.control_target_is_live(target)? {
             return Ok(());
         }
+        // A summary's activation opens or closes its details, which is not
+        // a control: it gets a queued `toggle`, as in Chromium, not `input`
+        // and `change`.
+        let details_open = self.with_engine(|engine| {
+            (engine.element_tag(target) == Ok(ElementTag::Details))
+                .then(|| matches!(engine.attribute(target, "open"), Ok(Some(_))))
+        })?;
+        if let Some(open) = details_open {
+            let (old_state, new_state) = if open {
+                ("closed", "open")
+            } else {
+                ("open", "closed")
+            };
+            return self
+                .inner
+                .dialog_events
+                .push_popover_toggle(target, old_state, new_state, None);
+        }
         self.dispatch_to(target, &Event::keyboard("input", 0, None, Modifiers::NONE))?;
         if self.control_target_is_live(target)? {
             self.dispatch_to(target, &Event::keyboard("change", 0, None, Modifiers::NONE))?;
@@ -2709,7 +2732,7 @@ impl Document {
         Ok(())
     }
 
-    fn dispatch_keyboard_click(
+    pub(crate) fn dispatch_keyboard_click(
         &self,
         target: NodeHandle,
         modifiers: Modifiers,
@@ -2984,7 +3007,11 @@ impl Document {
         Ok(())
     }
 
-    fn change_focus(&self, next: Option<NodeHandle>, origin: FocusOrigin) -> Result<(), Error> {
+    pub(crate) fn change_focus(
+        &self,
+        next: Option<NodeHandle>,
+        origin: FocusOrigin,
+    ) -> Result<(), Error> {
         let modal_generation = self.inner.modal_generation.get();
         if let Some(next) = next {
             if !self.with_engine(|engine| engine.can_focus(next))?? {

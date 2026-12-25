@@ -469,6 +469,13 @@ pub enum PlatformEvent {
     Focused(bool),
     DroppedFile(PathBuf),
     HoveredFile(PathBuf),
+    /// Files dragged in from outside are over the window at this point, in
+    /// logical pixels. Sent before `HoveredFile` and `DroppedFile`, and while
+    /// files hover where the system reports where they are.
+    FileDragMoved {
+        x: f32,
+        y: f32,
+    },
     HoveredFileCancelled,
     Presented {
         frame_number: u64,
