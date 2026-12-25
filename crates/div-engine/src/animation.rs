@@ -1838,6 +1838,10 @@ impl Engine {
             let Ok(node) = self.resolve(*target) else {
                 continue;
             };
+            if self.backdrop_origin(node).is_some() {
+                self.mark_backdrops_dirty();
+                continue;
+            }
             if node == document_root {
                 self.recompute_authored_styles()?;
                 #[cfg(debug_assertions)]
@@ -1876,6 +1880,9 @@ impl Engine {
     /// The node a cascade inherits from: a scroll button's origin, otherwise
     /// the parent, as `prepare_native_cascade_roots` resolves it.
     pub(crate) fn style_parent(&self, node: NodeId) -> NodeId {
+        if let Some(origin) = self.backdrop_origin(node) {
+            return origin;
+        }
         self.node_slots
             .get(&node)
             .and_then(|index| {

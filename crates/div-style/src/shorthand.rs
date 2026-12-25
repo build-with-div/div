@@ -272,6 +272,10 @@ pub(crate) fn unprefixed(name: &str) -> &str {
     let Some(plain) = name.strip_prefix("-webkit-") else {
         return match name {
             "word-wrap" => "overflow-wrap",
+            // CSS Box Alignment 3, section 8.4.
+            "grid-gap" => "gap",
+            "grid-row-gap" => "row-gap",
+            "grid-column-gap" => "column-gap",
             _ => name,
         };
     };

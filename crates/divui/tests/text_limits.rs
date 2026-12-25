@@ -363,10 +363,8 @@ fn ellipsis_does_not_hide_a_line_start_atomic_inline() {
     assert_layout(&oracle(), "dots-atomic-first");
 }
 
-fn wrap_line_starts(case: &serde_json::Value, mode: &str) -> Vec<usize> {
-    let capture = oracle();
-    let document = ahem_document(&capture);
-    let div = Element::create(&document, "div").unwrap();
+fn wrap_line_starts(document: &Document, case: &serde_json::Value, mode: &str) -> Vec<usize> {
+    let div = Element::create(document, "div").unwrap();
     div.set_attribute(
         "style",
         &format!(
@@ -388,7 +386,7 @@ fn wrap_line_starts(case: &serde_json::Value, mode: &str) -> Vec<usize> {
             div.append_child(&span).unwrap();
             words.push(span);
         } else {
-            div.append_child(&Element::create(&document, "br").unwrap())
+            div.append_child(&Element::create(document, "br").unwrap())
                 .unwrap();
         }
     }
@@ -402,28 +400,61 @@ fn wrap_line_starts(case: &serde_json::Value, mode: &str) -> Vec<usize> {
             top = Some(y);
         }
     }
+    div.remove().unwrap();
     starts
 }
 
 #[test]
 fn wrap_balance_and_pretty_use_the_captured_line_breaks() {
     let capture = oracle();
-    for index in [0, 3, 4, 5, 14, 20, 23, 38] {
-        let case = &capture["wraps"][index];
+    let document = ahem_document(&capture);
+    document
+        .register_font_face(
+            std::sync::Arc::<[u8]>::from(
+                include_bytes!("../../div-text/fonts/DejaVuSans.ttf").as_slice(),
+            ),
+            div::FontFaceDescriptor::new("DejaVu Sans"),
+        )
+        .unwrap();
+    // Known gaps in the inline breaker, all outside the original eight
+    // paragraphs. Keep checking the other modes of these paragraphs.
+    let known_gap = |index, mode| match index {
+        12 | 19 => Some("ordinary wrapping fits one more word on an exact-width line"),
+        52 if mode == "pretty" => Some("pretty moves a different word into the tail"),
+        56 | 63 if mode == "balance" => Some("different breaks in proportional text"),
+        95 | 98 | 99 if mode == "balance" => Some("balance stops at a forced break"),
+        _ => None,
+    };
+    let mut failures = Vec::new();
+    for (index, case) in capture["wraps"].as_array().unwrap().iter().enumerate() {
         for (mode, recorded) in [
             ("wrap", "auto"),
             ("balance", "balance"),
             ("pretty", "pretty"),
+            ("stable", "stable"),
         ] {
             let expected: Vec<usize> =
                 serde_json::from_value(case["lines"][recorded].clone()).unwrap();
-            assert_eq!(
-                wrap_line_starts(case, mode),
-                expected,
-                "paragraph {index}: {mode}"
-            );
+            let actual = wrap_line_starts(&document, case, mode);
+            match (actual == expected, known_gap(index, mode)) {
+                (false, None) => failures.push(format!(
+                    "paragraph {index}: {mode}: Div {actual:?}, Chrome {expected:?}"
+                )),
+                (true, Some(gap)) => failures.push(format!(
+                    "paragraph {index}: {mode}: no longer differs ({gap})"
+                )),
+                _ => {}
+            }
         }
     }
+    assert!(
+        failures.is_empty(),
+        "{}",
+        failures.join(
+            "
+"
+        )
+    );
 }
 
 #[test]

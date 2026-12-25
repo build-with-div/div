@@ -27,7 +27,6 @@ class = "P"
 owner = "components"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording; Radix needs a fetch source (user decision)"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "crates/div-engine/src/dialog.rs"
@@ -71,17 +70,6 @@ owner = "engine"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
 "<port claim without a file>" = 1
-
-[[file]]
-path = "crates/div-engine/src/table_spans.rs"
-class = "R"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-"element.cc" = 1
-"html_parser_idioms.cc" = 1
-"html_table_cell_element.cc" = 1
-"html_table_col_element.cc" = 1
-"table_constants.h" = 1
 
 [[file]]
 path = "crates/div-engine/tests/native_scrollbar_arrow_chromium_oracles/README.md"
@@ -134,13 +122,6 @@ owner = "fidelity"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
 "first_letter_utils.cc" = 1
-
-[[file]]
-path = "crates/div-layout/src/inline/first_line.rs"
-class = "R"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-"style_adjuster.cc" = 1
 
 [[file]]
 path = "crates/div-layout/src/inline/line_width.rs"
@@ -624,6 +605,26 @@ path = "tools/qualification/native_collapsed_tables/lower_guards.py"
 class = "R"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
+
+[[file]]
+path = "tools/qualification/native_collapsed_tables/pinned-source-receipt.json"
+class = "R"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"third_party/blink/renderer/core/dom/element.cc" = 2
+"third_party/blink/renderer/core/dom/element.h" = 2
+"third_party/blink/renderer/core/html/html_table_cell_element.cc" = 2
+"third_party/blink/renderer/core/html/html_table_cell_element.h" = 2
+"third_party/blink/renderer/core/html/html_table_cell_element.idl" = 2
+"third_party/blink/renderer/core/html/html_table_col_element.cc" = 2
+"third_party/blink/renderer/core/html/html_table_col_element.h" = 2
+"third_party/blink/renderer/core/html/html_table_col_element.idl" = 2
+"third_party/blink/renderer/core/html/parser/html_parser_idioms.cc" = 2
+"third_party/blink/renderer/core/html/parser/html_parser_idioms.h" = 2
+"third_party/blink/renderer/core/html/resources/html.css" = 2
+"third_party/blink/renderer/core/html/table_constants.h" = 2
+"third_party/blink/renderer/platform/wtf/text/string_to_number.cc" = 2
+"third_party/blink/renderer/platform/wtf/text/string_to_number.h" = 2
 
 [[file]]
 path = "tools/qualification/reproducers/oklch_chromium_emulation.py"

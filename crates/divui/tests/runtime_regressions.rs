@@ -1,10 +1,7 @@
 //! Faults a review of the reactive runtime and its document calls found.
 
 use div::prelude::*;
-use div::{
-    create_effect, create_signal, AttributeNamespace, Document, Image, Namespace, Node,
-    RenderOptions,
-};
+use div::{create_signal, AttributeNamespace, Document, Image, Namespace, Node, RenderOptions};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -121,7 +118,7 @@ fn what_an_error_handler_makes_outlives_the_effect_that_failed() {
 #[test]
 fn an_attribute_set_without_a_namespace_is_the_one_an_image_follows() {
     let none = AttributeNamespace::None;
-    let mut app = app();
+    let app = app();
     let document = app.document().clone();
     let image = Element::create(&document, "img").unwrap();
     document.body().append_child(&image).unwrap();

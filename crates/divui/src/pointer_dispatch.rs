@@ -236,9 +236,14 @@ impl Document {
                 };
                 if let Some(source) = drag_source {
                     // A press on a draggable element focuses but selects no
-                    // text: moving it drags (drag_drop.rs).
+                    // text: moving it drags (drag_drop.rs). A control in it
+                    // that uses the press itself keeps it.
+                    let point = (step.x, step.y);
                     self.press_focus(self.surviving_target(&path)?, step.x, step.y)?;
-                    self.arm_drag(source, (step.x, step.y), step.buttons);
+                    let pressed = self.surviving_target(&path)?;
+                    if !self.press_native_control(pressed, point, step.modifiers)? {
+                        self.arm_drag(source, point, step.buttons);
+                    }
                 } else if input.kind == PointerInputKind::Down && !mouse.default_prevented() {
                     self.press_focus(self.surviving_target(&path)?, step.x, step.y)?;
                     self.press_page_text(

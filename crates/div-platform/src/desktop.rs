@@ -1281,7 +1281,8 @@ impl WindowState {
 struct Runtime<C: WindowController> {
     windows: Vec<WindowState>,
     controller: C,
-    clipboard: Rc<NativeClipboard>,
+    /// Only owned here: controllers hold weak handles to it.
+    _clipboard: Rc<NativeClipboard>,
     display: OwnedDisplayHandle,
     proxy: EventLoopProxy<UserEvent>,
     started: Instant,
@@ -1721,7 +1722,7 @@ pub fn run_windows<C: WindowController>(mut controller: C) -> Result<(), Platfor
     let mut runtime = Runtime {
         windows: Vec::new(),
         controller,
-        clipboard,
+        _clipboard: clipboard,
         display,
         proxy,
         started: Instant::now(),

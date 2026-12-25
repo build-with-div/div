@@ -206,3 +206,52 @@ fn the_text_of_a_field_can_be_read_by_word() {
     range.write_text(&mut word).unwrap();
     assert_eq!(word.trim_end(), "big");
 }
+
+/// The time to build the tree grows with the page, not with its square. Other
+/// work on the machine changes the numbers, so this runs only when asked for.
+#[test]
+#[ignore = "a measurement"]
+fn a_page_four_times_as_long_takes_about_four_times_as_long() {
+    let time =
+        |rows: usize| {
+            let cells = |row: usize| {
+                let text = format!("Cell {row}");
+                json!([
+                    "tr",
+                    {},
+                    ["td", {}, text],
+                    ["td", {}, text],
+                    ["td", {}, text]
+                ])
+            };
+            let mut table = vec![
+                json!("table"),
+                json!({}),
+                json!(["tr", {}, ["th", {}, "Name"]]),
+            ];
+            table.extend((0..rows).map(cells));
+            let mut list = vec![json!("ul"), json!({"role": "listbox"})];
+            list.extend((0..rows).map(
+                |row| json!(["li", {"role": "option"}, ["button", {}, format!("Item {row}")]]),
+            ));
+            let document = page(json!([table, list]));
+            document.update_all().unwrap();
+            (0..3)
+                .map(|round| {
+                    // Any change makes the next update read the page again.
+                    document
+                        .body()
+                        .set_attribute("title", &round.to_string())
+                        .unwrap();
+                    document.update_all().unwrap();
+                    let start = std::time::Instant::now();
+                    document.accessibility_update().unwrap();
+                    start.elapsed()
+                })
+                .min()
+                .unwrap()
+        };
+    let (short, long) = (time(100), time(400));
+    println!("100 rows: {short:?}, 400 rows: {long:?}");
+    assert!(long < short * 8, "100 rows: {short:?}, 400 rows: {long:?}");
+}

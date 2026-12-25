@@ -456,7 +456,9 @@ impl Semantics<'_> {
         if let Some(value) = value.filter(|value| !repeats(value)) {
             result.set_value(value);
         }
-        engine.set_accessibility_scroll(node, element, &mut result);
+        if self.may_scroll(node) {
+            engine.set_accessibility_scroll(node, element, &mut result);
+        }
         Ok((result, source))
     }
 

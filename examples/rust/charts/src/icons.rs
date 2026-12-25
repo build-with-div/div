@@ -16,4 +16,3 @@ pub fn icon(size: f64, paths: &'static [&'static str]) -> ViewNode {
 
 pub const ARROW_LEFT: &[&str] = &["m12 19-7-7 7-7", "M19 12H5"];
 pub const ARROW_RIGHT: &[&str] = &["M5 12h14", "m12 5 7 7-7 7"];
-pub const CHECK: &[&str] = &["M20 6 9 17l-5-5"];

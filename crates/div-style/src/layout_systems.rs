@@ -132,6 +132,12 @@ pub enum GridTrackList {
     None,
     Tracks(Vec<GridTrackComponent>),
     Subgrid(Vec<Vec<String>>),
+    /// A subgrid whose line names hold a `repeat(auto-fill)`.
+    RepeatedSubgrid {
+        before: Vec<Vec<String>>,
+        repeated: Vec<Vec<String>>,
+        after: Vec<Vec<String>>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

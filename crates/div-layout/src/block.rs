@@ -23,11 +23,12 @@ use div_geometry::{
 };
 use div_style::{
     BoxDecorationBreak, BoxSizing, BreakInside, BreakValue, Clear, ColumnSpan, ComputedStyle,
-    ContentPosition, Direction, Display, Float, FontFamily, ItemPosition, LineHeight,
-    ListStylePosition, ListStyleType, MarginTrim, Overflow, Position, PositionArea, TextAlign,
-    TextEmphasisMark, VerticalAlign, WebkitBoxOrient, WhiteSpace,
+    ContentPosition, Direction, Display, Float, FontFamily, ItemPosition, ListStylePosition,
+    ListStyleType, MarginTrim, Overflow, Position, PositionArea, TextAlign, TextEmphasisMark,
+    VerticalAlign, WebkitBoxOrient, WhiteSpace,
 };
 
+use crate::block_axis::distance_from_block_start;
 use crate::constraint_space::ConstraintSpace;
 use crate::exclusions::float_utils::{position_float, UnpositionedFloat};
 use crate::exclusions::{ClearType, ExclusionArea, ExclusionSpace, ExclusionType};
@@ -200,6 +201,11 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
     } else {
         space.is_fixed_inline_size || space.stretch_inline_size
     };
+    let (stretch_width, stretch_height) = if horizontal_writing {
+        (space.stretch_inline_size, space.stretch_block_size)
+    } else {
+        (space.stretch_block_size, space.stretch_inline_size)
+    };
     let authored_width = definite_replaced_dimension(&style.width, percentage_width);
     let authored_height = definite_replaced_dimension(&style.height, percentage_height);
 
@@ -328,7 +334,7 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
         Some(intrinsic_keyword_content_width)
     } else {
         if style.width.is_auto()
-            && (space.stretch_inline_size
+            && (stretch_width
                 || (fixed_width
                     && authored_height.is_none()
                     && node.form_control != Some(div_dom::FormControlRole::Range)))
@@ -360,8 +366,7 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
     } else if style.height.is_content_or_intrinsic() {
         Some(intrinsic_keyword_content_height)
     } else {
-        if style.height.is_auto()
-            && (space.stretch_block_size || (fixed_height && authored_width.is_none()))
+        if style.height.is_auto() && (stretch_height || (fixed_height && authored_width.is_none()))
         {
             Some((available_height - block_edges).clamp_negative_to_zero())
         } else {
@@ -390,10 +395,7 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
             height,
         ),
         (None, None) => match (has_natural_width, has_natural_height, intrinsic_ratio) {
-            (true, _, Some((rw, rh)))
-                if ratio_uses_border_box
-                    && (inline_edges > LayoutUnit::zero() || block_edges > LayoutUnit::zero()) =>
-            {
+            (true, _, Some((rw, rh))) if has_authored_ratio => {
                 (natural_width, height_from_width(natural_width, rw, rh))
             }
             (true, true, _) => (natural_width, natural_height),
@@ -443,8 +445,18 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
     // through the preferred ratio (100px wide square canvas => 100px
     // min-content height); without a ratio, retain the resource's natural
     // dimension.
+    // The keywords of the limits stand for sizes that the authored height has
+    // no part in.
+    let limit_keyword_content_height =
+        if style.width.is_auto() && authored_height.is_some() && has_natural_width {
+            intrinsic_ratio.map_or(natural_height, |(ratio_width, ratio_height)| {
+                height_from_width(natural_width, ratio_width, ratio_height)
+            })
+        } else {
+            intrinsic_keyword_content_height
+        };
     let intrinsic_keyword_width = intrinsic_keyword_content_width + inline_edges;
-    let intrinsic_keyword_height = intrinsic_keyword_content_height + block_edges;
+    let intrinsic_keyword_height = limit_keyword_content_height + block_edges;
     let control_intrinsic =
         (node.form_control == Some(div_dom::FormControlRole::Range)).then(|| {
             crate::intrinsic_sizing::compute_replaced_intrinsic_sizes_for_node_with_layout(
@@ -503,7 +515,7 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
     )
     .unwrap_or_else(|| {
         if node.form_control == Some(div_dom::FormControlRole::Range)
-            && space.stretch_inline_size
+            && stretch_width
             && style.width.is_auto()
             && (style.max_width.is_percent()
                 || style.max_width.length_type() == LengthType::Calculated)
@@ -547,8 +559,30 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
     // CSS 2.1 §10.3.2/§10.6.2: min/max constraints on an auto-sized
     // replaced box preserve its used aspect ratio whenever the constraints
     // are compatible. Two independently authored dimensions instead clamp
-    // independently, because the preferred ratio is not controlling them.
-    if intrinsic_ratio.is_some() && !(specified_width.is_some() && specified_height.is_some()) {
+    // independently, because the preferred ratio is not controlling them. One
+    // authored dimension is clamped first, and the other one follows from it.
+    // An intrinsic keyword, and the width with which a box without natural
+    // dimensions fills its line, are automatic in this sense.
+    let is_item = !node.parent.is_none() && {
+        let parent = &doc.node(node.parent).style.display;
+        parent.is_flex() || parent.is_grid()
+    };
+    let fills_line = style.width.is_auto()
+        && !(stretch_width || is_item || has_natural_width || has_natural_height);
+    let given_width =
+        specified_width.is_some() && !style.width.is_content_or_intrinsic() && !fills_line;
+    let given_height = specified_height.is_some() && !style.height.is_content_or_intrinsic();
+    if let Some((ratio_width, ratio_height)) =
+        intrinsic_ratio.filter(|_| given_width != given_height)
+    {
+        if given_width {
+            content_width = content_width.clamp(min_width, max_width);
+            content_height = height_from_width(content_width, ratio_width, ratio_height);
+        } else {
+            content_height = content_height.clamp(min_height, max_height);
+            content_width = width_from_height(content_height, ratio_width, ratio_height);
+        }
+    } else if intrinsic_ratio.is_some() && !given_width {
         let width = content_width.to_f32();
         let height = content_height.to_f32();
         let mut downscale = 1.0_f32;
@@ -1710,6 +1744,10 @@ pub(crate) fn block_layout_contents(
         // block algorithm perturbs line-box struts and baselines.
         if physical_style.display == Display::TableCell {
             style.display = Display::Block;
+            // The heights that `min-height` and `max-height` name don't
+            // apply to a cell; its row decides (`table-columns-v1`, `cell-*`).
+            style.min_height = Length::auto();
+            style.max_height = Length::none();
             // CSS table-cell `height` contributes a minimum to the cell; it
             // does not clamp overflowing or fragmented cell contents to a
             // fixed block size. Preserve an authored max-height while moving
@@ -2242,12 +2280,7 @@ pub(crate) fn block_layout_contents(
             let origin = doc.node(node_id).pseudo_origin;
             if !origin.is_none() {
                 let origin_fragment = block_layout_with_layout(doc, origin, space);
-                let column_count = origin_fragment
-                    .children
-                    .iter()
-                    .filter(|fragment| fragment.kind == FragmentKind::ColumnBox)
-                    .count()
-                    .max(1);
+                let column_count = crate::fieldset::column_boxes(&origin_fragment).max(1);
                 if column_count > 1 {
                     *markers = markers
                         .iter()
@@ -5622,11 +5655,11 @@ pub(crate) fn block_layout_contents(
                 continue;
             }
             if let Some(child_first) = child.first_baseline {
+                let start = distance_from_block_start(writing_mode, fragment.size, child);
                 if fragment.first_baseline.is_none() {
-                    fragment.first_baseline = Some(child.offset.top + child_first);
+                    fragment.first_baseline = Some(start + child_first);
                 }
-                fragment.last_baseline =
-                    Some(child.offset.top + child.last_baseline.unwrap_or(child_first));
+                fragment.last_baseline = Some(start + child.last_baseline.unwrap_or(child_first));
             }
         }
     }
@@ -6748,7 +6781,7 @@ fn layout_block_child(
         )
     });
 
-    let mut child_margin = resolve_margins_in_parent_axes(
+    let child_margin = resolve_margins_in_parent_axes(
         child_style,
         child_available_inline,
         space.writing_direction,
@@ -8749,34 +8782,29 @@ pub(crate) fn resolve_block_size(
             } else {
                 let w_to_h = ratio.1 / ratio.0;
 
-                let transferred_min = if !style.min_width.is_auto()
-                    && !style.min_width.is_content_or_intrinsic()
-                {
-                    let min_w_raw = resolve_length(
-                        &style.min_width,
-                        space.percentage_resolution_inline_size,
-                        LayoutUnit::zero(),
-                        LayoutUnit::zero(),
-                    );
-                    if min_w_raw > LayoutUnit::zero() {
-                        let content_min_w = if style.box_sizing == BoxSizing::BorderBox {
-                            (min_w_raw - border_padding_inline).clamp_negative_to_zero()
+                let transferred_min =
+                    if !style.min_width.is_auto() && !style.min_width.is_content_or_intrinsic() {
+                        let min_w_raw = resolve_length(
+                            &style.min_width,
+                            space.percentage_resolution_inline_size,
+                            LayoutUnit::zero(),
+                            LayoutUnit::zero(),
+                        );
+                        if min_w_raw > LayoutUnit::zero() {
+                            let transferred = crate::aspect_ratio_limits::transferred_limit(
+                                style,
+                                min_w_raw,
+                                border_padding_inline,
+                                border_padding_block,
+                                true,
+                            );
+                            min.max_of(transferred)
                         } else {
-                            min_w_raw
-                        };
-                        let transferred_h = LayoutUnit::from_f32(content_min_w.to_f32() * w_to_h);
-                        let transferred = if style.box_sizing == BoxSizing::BorderBox {
-                            transferred_h + border_padding_block
-                        } else {
-                            transferred_h + border_padding_block
-                        };
-                        min.max_of(transferred)
+                            min
+                        }
                     } else {
                         min
-                    }
-                } else {
-                    min
-                };
+                    };
 
                 let transferred_max = if max == LayoutUnit::max() {
                     let max_w_raw = resolve_length(
@@ -8786,17 +8814,13 @@ pub(crate) fn resolve_block_size(
                         LayoutUnit::max(),
                     );
                     if max_w_raw != LayoutUnit::max() {
-                        let content_max_w = if style.box_sizing == BoxSizing::BorderBox {
-                            (max_w_raw - border_padding_inline).clamp_negative_to_zero()
-                        } else {
-                            max_w_raw
-                        };
-                        let transferred_h = LayoutUnit::from_f32(content_max_w.to_f32() * w_to_h);
-                        let transferred = if style.box_sizing == BoxSizing::BorderBox {
-                            transferred_h + border_padding_block
-                        } else {
-                            transferred_h + border_padding_block
-                        };
+                        let transferred = crate::aspect_ratio_limits::transferred_limit(
+                            style,
+                            max_w_raw,
+                            border_padding_inline,
+                            border_padding_block,
+                            true,
+                        );
                         max.min_of(transferred)
                     } else {
                         max
@@ -21429,6 +21453,22 @@ fn layout_multicol(
     let style = if style.height.is_content_or_intrinsic() {
         let mut copy = style.clone();
         copy.update_derived(|computed| computed.height = div_geometry::Length::auto());
+        automatic = copy;
+        &automatic
+    } else if style.height.is_auto()
+        && space.is_fixed_block_size
+        && !space.is_initial_block_size_indefinite
+        && !space.available_block_size.is_indefinite()
+    {
+        // The container's own algorithm has decided the size, as for the
+        // contents of a fieldset: the columns are as high as that.
+        let mut copy = style.clone();
+        copy.update_derived(|computed| {
+            computed.height = div_geometry::Length::px(space.available_block_size.to_f32());
+            computed.box_sizing = BoxSizing::BorderBox;
+            computed.min_height = div_geometry::Length::auto();
+            computed.max_height = div_geometry::Length::none();
+        });
         automatic = copy;
         &automatic
     } else {
@@ -36487,12 +36527,16 @@ fn layout_multicol(
     }
     container.oof_candidates = deferred_oof_to_parent;
     container.children = result_children.into();
-    container.first_baseline = container.children.iter().find_map(|child| {
-        fragment_tree_first_baseline(child).map(|baseline| child.offset.top + baseline)
+    let start =
+        |child: &Fragment| distance_from_block_start(style.writing_mode, container.size, child);
+    let first_baseline = container.children.iter().find_map(|child| {
+        fragment_tree_first_baseline(child).map(|baseline| start(child) + baseline)
     });
-    container.last_baseline = container.children.iter().rev().find_map(|child| {
-        fragment_tree_last_baseline(child).map(|baseline| child.offset.top + baseline)
+    let last_baseline = container.children.iter().rev().find_map(|child| {
+        fragment_tree_last_baseline(child).map(|baseline| start(child) + baseline)
     });
+    container.first_baseline = first_baseline;
+    container.last_baseline = last_baseline;
     container
 }
 

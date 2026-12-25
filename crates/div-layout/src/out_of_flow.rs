@@ -15,7 +15,7 @@ use div_geometry::{
 };
 use div_style::{BoxSizing, ComputedStyle, Direction, WritingMode};
 
-use crate::block::{block_layout_with_layout, resolve_border, resolve_padding};
+use crate::block::{block_layout_with_layout, resolve_border, resolve_margins, resolve_padding};
 use crate::constraint_space::ConstraintSpace;
 use crate::fragment::Fragment;
 use crate::intrinsic_sizing::compute_intrinsic_block_sizes_with_layout;
@@ -348,6 +348,9 @@ struct FirstWidth {
 /// Lay out a single out-of-flow child: twice when an auto scrollbar takes
 /// space inside a box whose width comes from its content.
 fn layout_out_of_flow_child(doc: &dyn LayoutDocument, candidate: &OutOfFlowCandidate) -> Fragment {
+    let containing_block = OutOfFlowAxisMapping::for_candidate(doc, candidate).containing_block;
+    let candidate =
+        &*crate::abspos_alignment::sized_for_alignment(doc, candidate, containing_block);
     let (fragment, width) =
         layout_out_of_flow_child_with_gutter(doc, candidate, LayoutUnit::zero(), None)
             .expect("a first layout always has a result");
@@ -594,11 +597,75 @@ fn layout_out_of_flow_child_with_gutter(
                 + border_padding_h,
         )
     } else {
+        // Percentages in the padding are zero in the intrinsic sizes.
+        let percentages =
+            padding.inline_sum() - resolve_padding(style, LayoutUnit::zero()).inline_sum();
         (
-            intrinsic.min_content_inline_size,
-            intrinsic.max_content_inline_size,
+            intrinsic.min_content_inline_size + percentages,
+            intrinsic.max_content_inline_size + percentages,
         )
     };
+    let vertical_fit = (!axes.child.is_horizontal()
+        && doc.node(candidate.node_id).replaced.is_none()
+        && effective_aspect_ratio.is_none()
+        && (style.height.is_fit_content()
+            || style.height.is_auto() && (style.top.is_auto() || style.bottom.is_auto())))
+    .then(|| {
+        let zero = LayoutUnit::zero();
+        let between_insets = if style.top.is_auto() && style.bottom.is_auto() {
+            StaticPositionInterval::new(
+                static_top,
+                cb_height,
+                candidate.static_position_vertical_edge,
+                axes.static_vertical_start_is_top(),
+            )
+            .size()
+        } else {
+            cb_height
+                - resolve_length(&style.top, cb_height, zero, zero)
+                - resolve_length(&style.bottom, cb_height, zero, zero)
+        };
+        let margins = resolve_margins(style, cb_width).inline_sum();
+        let definite_width = if style.width.is_auto() {
+            (!style.left.is_auto() && !style.right.is_auto()).then(|| {
+                let insets = resolve_length(&style.left, cb_width, zero, zero)
+                    + resolve_length(&style.right, cb_width, zero, zero);
+                (cb_width - insets - margins).clamp_negative_to_zero()
+            })
+        } else {
+            let width = resolve_length(
+                &style.width,
+                cb_width,
+                div_geometry::INDEFINITE_SIZE,
+                div_geometry::INDEFINITE_SIZE,
+            );
+            (!width.is_indefinite()).then(|| {
+                if style.box_sizing == div_style::BoxSizing::BorderBox {
+                    width
+                } else {
+                    width + border_padding_h
+                }
+            })
+        };
+        crate::vertical_out_of_flow::vertical_fit_content_size(
+            doc,
+            candidate.node_id,
+            between_insets - resolve_margins(style, cb_width).block_sum(),
+            definite_width,
+            candidate.containing_block_size,
+        )
+    });
+    let lines_width = vertical_fit.map(|size| size.width).or_else(|| {
+        crate::vertical_out_of_flow::width_from_lines(
+            doc,
+            candidate.node_id,
+            candidate.containing_block_size,
+        )
+    });
+    let (intrinsic_width_min, intrinsic_width_max) = lines_width
+        .map_or((intrinsic_width_min, intrinsic_width_max), |width| {
+            (width, width)
+        });
     let (intrinsic_width_min, intrinsic_width_max) =
         (intrinsic_width_min + gutter, intrinsic_width_max + gutter);
     let shrink_to_fit_max = (intrinsic_width_max - border_padding_h).clamp_negative_to_zero();
@@ -764,15 +831,15 @@ fn layout_out_of_flow_child_with_gutter(
     // an indefinite block size. Measured at another width, wrapped lines
     // would not count.
     let content_block_size = |intrinsic_size: LayoutUnit| {
+        if let Some(size) = vertical_fit {
+            return size.height;
+        }
         if !axes.child.is_horizontal() || doc.node(candidate.node_id).replaced.is_some() {
             return intrinsic_size;
         }
         let space = axes.child_constraint_space(
             PhysicalSize::new(used_width, div_geometry::INDEFINITE_SIZE),
-            PhysicalSize::new(
-                (used_width - border_padding_h).clamp_negative_to_zero(),
-                div_geometry::INDEFINITE_SIZE,
-            ),
+            PhysicalSize::new(cb_width, div_geometry::INDEFINITE_SIZE),
             true,
             false,
         );
@@ -1066,7 +1133,8 @@ fn layout_out_of_flow_child_with_gutter(
     // Create constraint space and lay out the child.
     // Pass border-box resolved_width/resolved_height as available sizes —
     // block_layout_with_layout subtracts its own border+padding to get the content area.
-    // percentage_resolution stays content-box per CSS 2.1 §10.
+    // Percentages in the box's own padding resolve against the width of its
+    // containing block.
     // When the height is determined by constraints (top+bottom specified, height auto),
     // signal it as fixed so descendants can resolve percentage heights against it.
     // Similarly, when height is explicitly specified, it's a fixed block size.
@@ -1076,9 +1144,22 @@ fn layout_out_of_flow_child_with_gutter(
     // content height as a floor). Don't fix the block size so block_layout_with_layout
     // returns the actual content extent. block.rs already handles AR-based
     // percentage resolution for auto-height elements with AR (lines 220-257).
+    let percentage_width = if axes.child.is_horizontal() {
+        cb_width
+    } else {
+        content_width
+    };
     let ar_content_floor = height_from_ar && style.min_height.is_auto();
     let fixed_block = height_is_definite && !ar_content_floor;
-    let available_block = if fixed_block || height_from_ar {
+    // The fit-content height of a box with vertical lines is its used inline
+    // size, which percentages inside resolve against.
+    let vertical_fit = vertical_fit.filter(|_| !fixed_block && style.height.is_auto());
+    let child_percentage_block_size = vertical_fit.map_or(child_percentage_block_size, |size| {
+        (size.height - border_padding_v).clamp_negative_to_zero()
+    });
+    let available_block = if let Some(size) = vertical_fit {
+        size.height
+    } else if fixed_block || height_from_ar {
         resolved_height
     } else if !axes.child.is_horizontal() && style.height.is_auto() {
         // A vertical child's physical auto height is its logical inline size.
@@ -1091,9 +1172,19 @@ fn layout_out_of_flow_child_with_gutter(
     };
     let mut child_space = axes.child_constraint_space(
         PhysicalSize::new(resolved_width, available_block),
-        PhysicalSize::new(content_width, child_percentage_block_size),
+        PhysicalSize::new(
+            percentage_width,
+            // Chromium 147 resolves the padding of a box with vertical lines
+            // against the containing block's width for its own size, and
+            // against the height inside of it (`content-sized-items-v1`).
+            if axes.child.is_horizontal() {
+                child_percentage_block_size
+            } else {
+                cb_height
+            },
+        ),
         true, // Physical width is pre-determined by the constraint equation.
-        fixed_block,
+        fixed_block || vertical_fit.is_some(),
     );
     child_space.is_initial_block_size_indefinite = content_sized_height;
 
@@ -1194,7 +1285,7 @@ fn layout_out_of_flow_child_with_gutter(
             };
             let mut relayout_space = axes.child_constraint_space(
                 PhysicalSize::new(resolved_width, final_height),
-                PhysicalSize::new(content_width, percentage_basis),
+                PhysicalSize::new(percentage_width, percentage_basis),
                 true,
                 true,
             );
@@ -1307,9 +1398,21 @@ fn layout_out_of_flow_child_with_gutter(
     // padding edge. Fragment offsets are in the parent's border-box coordinates.
     // Add the containing block's border to convert from padding-edge to border-box.
     let cb_border = &candidate.containing_block_border;
+    let alignment = crate::abspos_alignment::inset_alignment_shift(
+        doc,
+        candidate,
+        OutOfFlowAxisMapping::for_candidate(doc, candidate).containing_block,
+        child_fragment.size,
+        &BoxStrut::new(
+            resolved_margin_top,
+            resolved_margin_right,
+            resolved_margin_bottom,
+            resolved_margin_left,
+        ),
+    );
     child_fragment.offset = PhysicalOffset::new(
-        final_left + cb_border.left + candidate.containing_block_offset.left,
-        final_top + cb_border.top + candidate.containing_block_offset.top,
+        final_left + cb_border.left + candidate.containing_block_offset.left + alignment.left,
+        final_top + cb_border.top + candidate.containing_block_offset.top + alignment.top,
     );
     child_fragment.positioned_fragmentation = Some(crate::fragment::PositionedFragmentationData {
         static_position: candidate.static_position,
@@ -1872,14 +1975,13 @@ fn apply_min_max_inline(
                 let transferred_min_bb = if !style.min_height.is_auto() {
                     let min_h_raw = resolve_length(&style.min_height, cb_height, zero, zero);
                     if min_h_raw > zero {
-                        let content_min_h = if style.box_sizing == BoxSizing::BorderBox {
-                            (min_h_raw - border_padding_v).clamp_negative_to_zero()
-                        } else {
-                            min_h_raw
-                        };
-                        let transferred_w = LayoutUnit::from_f32(content_min_h.to_f32() * h_to_w);
-                        // transferred_w is content-box; always add border+padding
-                        let transferred_bb = transferred_w + border_padding_h;
+                        let transferred_bb = crate::aspect_ratio_limits::transferred_limit(
+                            style,
+                            min_h_raw,
+                            border_padding_v,
+                            border_padding_h,
+                            false,
+                        );
                         min_bb.max_of(transferred_bb)
                     } else {
                         min_bb
@@ -1896,14 +1998,13 @@ fn apply_min_max_inline(
                         LayoutUnit::max(),
                     );
                     if max_h_raw != LayoutUnit::max() {
-                        let content_max_h = if style.box_sizing == BoxSizing::BorderBox {
-                            (max_h_raw - border_padding_v).clamp_negative_to_zero()
-                        } else {
-                            max_h_raw
-                        };
-                        let transferred_w = LayoutUnit::from_f32(content_max_h.to_f32() * h_to_w);
-                        // transferred_w is content-box; always add border+padding
-                        let transferred_bb = transferred_w + border_padding_h;
+                        let transferred_bb = crate::aspect_ratio_limits::transferred_limit(
+                            style,
+                            max_h_raw,
+                            border_padding_v,
+                            border_padding_h,
+                            false,
+                        );
                         max_bb.min_of(transferred_bb)
                     } else {
                         max_bb
@@ -1912,7 +2013,11 @@ fn apply_min_max_inline(
                     max_bb
                 };
 
-                (transferred_min_bb, transferred_max_bb)
+                // A transferred minimum doesn't exceed the box's own maximum.
+                (
+                    transferred_min_bb.min_of(max_bb).max_of(min_bb),
+                    transferred_max_bb,
+                )
             }
         } else {
             (min_bb, max_bb)
@@ -2007,14 +2112,13 @@ fn apply_min_max_block(
                 let transferred_min_bb = if !style.min_width.is_auto() {
                     let min_w_raw = resolve_length(&style.min_width, cb_width, zero, zero);
                     if min_w_raw > zero {
-                        let content_min_w = if style.box_sizing == BoxSizing::BorderBox {
-                            (min_w_raw - border_padding_h).clamp_negative_to_zero()
-                        } else {
-                            min_w_raw
-                        };
-                        let transferred_h = LayoutUnit::from_f32(content_min_w.to_f32() * w_to_h);
-                        // transferred_h is content-box; always add border+padding
-                        let transferred_bb = transferred_h + border_padding_v;
+                        let transferred_bb = crate::aspect_ratio_limits::transferred_limit(
+                            style,
+                            min_w_raw,
+                            border_padding_h,
+                            border_padding_v,
+                            true,
+                        );
                         min_bb.max_of(transferred_bb)
                     } else {
                         min_bb
@@ -2031,14 +2135,13 @@ fn apply_min_max_block(
                         LayoutUnit::max(),
                     );
                     if max_w_raw != LayoutUnit::max() {
-                        let content_max_w = if style.box_sizing == BoxSizing::BorderBox {
-                            (max_w_raw - border_padding_h).clamp_negative_to_zero()
-                        } else {
-                            max_w_raw
-                        };
-                        let transferred_h = LayoutUnit::from_f32(content_max_w.to_f32() * w_to_h);
-                        // transferred_h is content-box; always add border+padding
-                        let transferred_bb = transferred_h + border_padding_v;
+                        let transferred_bb = crate::aspect_ratio_limits::transferred_limit(
+                            style,
+                            max_w_raw,
+                            border_padding_h,
+                            border_padding_v,
+                            true,
+                        );
                         max_bb.min_of(transferred_bb)
                     } else {
                         max_bb
@@ -2047,7 +2150,11 @@ fn apply_min_max_block(
                     max_bb
                 };
 
-                (transferred_min_bb, transferred_max_bb)
+                // A transferred minimum doesn't exceed the box's own maximum.
+                (
+                    transferred_min_bb.min_of(max_bb).max_of(min_bb),
+                    transferred_max_bb,
+                )
             }
         } else {
             (min_bb, max_bb)

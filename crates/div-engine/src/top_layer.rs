@@ -7,16 +7,19 @@
 //! default backdrop dims the page with `rgba(0, 0, 0, 0.1)`.
 
 use crate::hit_geometry::WorldTransform;
-use crate::rule_cascade::fold;
+use crate::rule_cascade::{fold, Cascaded};
 use crate::{Engine, EngineError, HitEntry, NodeHandle};
-use div_dom::{NodeId, TopLayerBox};
+use div_dom::{NodeId, PseudoElementKind, TopLayerBox};
 use div_style::selector::{Compound, PseudoClass, PseudoElement, Selector, SimpleSelector};
 use div_style::stylesheet::{CascadeOrigin, StyleRule, StyleSheet};
 use div_style::{
-    parse_style_attribute, AuthoredStyleDeclarations, ComputedStyle, Declaration,
-    InvalidationClass, Style,
+    parse_style_attribute, AuthoredStyleDeclarations, CanonicalStyleFields, ComputedStyle,
+    Declaration, Display, InvalidationClass, Style,
 };
-use std::collections::HashMap;
+use std::{
+    borrow::Cow,
+    collections::{HashMap, HashSet},
+};
 
 /// Every `::backdrop` in the user agent rules: a fixed box over the
 /// viewport.
@@ -30,6 +33,11 @@ const DIALOG_BACKDROP_DECLARATIONS: &str = "background-color: rgba(0, 0, 0, 0.1)
 #[derive(Debug, Default)]
 pub(crate) struct Backdrops {
     authored: HashMap<NodeHandle, Style>,
+    // Only backdrops with motion declarations need an effect target. It is
+    // an arena node, but not a child in the DOM or layout tree.
+    motion: HashMap<NodeHandle, NodeHandle>,
+    retired: Vec<NodeHandle>,
+    pub(crate) entering: HashSet<NodeHandle>,
 }
 
 /// `dialog:modal`'s declarations in the top layer's user agent rules.
@@ -115,7 +123,7 @@ impl Engine {
     }
 
     /// A backdrop's box also takes presses.
-    fn mark_backdrops_dirty(&mut self) {
+    pub(crate) fn mark_backdrops_dirty(&mut self) {
         self.dirty.hit_test = true;
         self.mark_dirty(InvalidationClass::Paint);
     }
@@ -128,8 +136,10 @@ impl Engine {
             let Some(&index) = self.node_slots.get(&entry.node) else {
                 continue;
             };
-            let backdrop = self.compute_backdrop(self.handle_for_slot(index), entry.node)?;
-            if backdrop != entry.backdrop {
+            let handle = self.handle_for_slot(index);
+            if self.backdrops.motion.contains_key(&handle)
+                || self.backdrop_base(handle, entry.node)? != entry.backdrop
+            {
                 self.mark_backdrops_dirty();
                 return Ok(());
             }
@@ -153,8 +163,46 @@ impl Engine {
             .map(|entry| entry.backdrop.clone()))
     }
 
-    /// Give layout and paint the current top layer and its backdrops.
+    pub(crate) fn has_backdrop_motion(&self) -> bool {
+        !self.backdrops.motion.is_empty()
+    }
+
+    /// The style parent of a backdrop effect target, independent of DOM parentage.
+    pub(crate) fn backdrop_origin(&self, node: NodeId) -> Option<NodeId> {
+        let data = self.document.node(node);
+        (data.pseudo_kind == Some(PseudoElementKind::Backdrop)).then_some(data.pseudo_origin)
+    }
+
+    /// Cancel effects as soon as a backdrop leaves, including a close and
+    /// reopen between rendering updates. Free the target at the next update,
+    /// after any ongoing subtree removal has finished.
+    pub(crate) fn cancel_departed_backdrops(&mut self) {
+        let departed: Vec<_> = self
+            .backdrops
+            .motion
+            .keys()
+            .copied()
+            .filter(|handle| {
+                !self.top_layer().contains(handle)
+                    && !self.is_popover_showing(*handle).unwrap_or(false)
+            })
+            .collect();
+        for origin in departed {
+            let target = self
+                .backdrops
+                .motion
+                .remove(&origin)
+                .expect("live backdrop");
+            self.forget_css_effects(&[target]);
+            self.backdrops.retired.push(target);
+        }
+    }
+
+    /// Give layout and paint the current top layer and its sampled backdrops.
     pub(crate) fn sync_top_layer_to_document(&mut self) -> Result<(), EngineError> {
+        for target in std::mem::take(&mut self.backdrops.retired) {
+            self.remove(target)?;
+        }
         let stale: Vec<_> = self
             .backdrops
             .authored
@@ -169,28 +217,92 @@ impl Engine {
         let mut boxes = Vec::with_capacity(elements.len());
         for handle in elements {
             let node = self.resolve(handle)?;
-            let backdrop = self.compute_backdrop(handle, node)?;
+            let backdrop = self.sample_backdrop_style(handle, node)?;
             boxes.push(TopLayerBox::new(node, backdrop, self.document.zoom()));
         }
+        self.backdrops.entering.clear();
         self.document.set_top_layer(boxes);
         Ok(())
     }
 
-    /// `::backdrop` inherits from its element (CSS Position 4): the user
-    /// agent's declarations, then the style sheets' `::backdrop` rules, then
-    /// what [`Engine::set_backdrop_style`] set, like a `style` attribute:
-    /// over normal rules and under important ones.
-    fn compute_backdrop(
+    fn sample_backdrop_style(
+        &mut self,
+        handle: NodeHandle,
+        node: NodeId,
+    ) -> Result<ComputedStyle, EngineError> {
+        let parent = self.document.node(node).computed_style().clone();
+        let cascaded = self.backdrop_declarations(handle)?;
+        let base = self.resolve_backdrop_base(&parent, &cascaded.declarations)?;
+        let (target, previous) = if let Some(target) = self.backdrops.motion.get(&handle) {
+            (*target, None)
+        } else if !base.animation_name.is_initial()
+            || !base.transition_duration.is_initial()
+            || !base.transition_delay.is_initial()
+        {
+            let previous = if self.backdrops.entering.contains(&handle) {
+                None
+            } else {
+                self.document
+                    .top_layer()
+                    .iter()
+                    .find(|entry| entry.node == node)
+                    .map(|entry| entry.backdrop.clone())
+            };
+            let pseudo = self
+                .document
+                .insert_pseudo_element(node, PseudoElementKind::Backdrop);
+            let target = self.register_native_node(pseudo);
+            self.backdrops.motion.insert(handle, target);
+            (target, previous)
+        } else {
+            return Ok(base);
+        };
+        let pseudo = self.resolve(target)?;
+        let slot = &mut self.slots[target.index as usize];
+        let changed = slot.animation_base_style.as_ref() != Some(&base);
+        // The shared CSS effect code reads this as the after-change style.
+        slot.animation_base_style = Some(base.clone());
+        let was_rendered = previous
+            .as_ref()
+            .is_some_and(|style| style.display != Display::None);
+        let before =
+            previous.unwrap_or_else(|| self.document.node(pseudo).computed_style().clone());
+        let compose = |engine: &Self| {
+            engine.compose_css_effects(
+                target.index,
+                pseudo,
+                &base,
+                &parent,
+                engine.root_font_size(),
+                engine.css_viewport(),
+                &cascaded,
+            )
+        };
+        self.document.install_computed_style(pseudo, compose(self)?);
+        if self.settle_backdrop_css(target, pseudo, changed, was_rendered, &before)? {
+            self.document.install_computed_style(pseudo, compose(self)?);
+        }
+        Ok(self.document.node(pseudo).computed_style().clone())
+    }
+
+    fn backdrop_base(
         &self,
         handle: NodeHandle,
         node: NodeId,
     ) -> Result<ComputedStyle, EngineError> {
-        let origin = self.document.node(node).computed_style().clone();
-        let root_font = self.root_font_size();
-        let viewport = (
-            self.viewport.logical_width() as f32,
-            self.viewport.logical_height() as f32,
-        );
+        let cascaded = self.backdrop_declarations(handle)?;
+        self.resolve_backdrop_base(
+            self.document.node(node).computed_style(),
+            &cascaded.declarations,
+        )
+    }
+
+    /// In CSS Position 4, `::backdrop` inherits from its origin. The author
+    /// declarations here rank like a style attribute on that pseudo-element.
+    pub(crate) fn backdrop_declarations(
+        &self,
+        handle: NodeHandle,
+    ) -> Result<Cascaded<'static>, EngineError> {
         // One cascade: a custom property's winner is known before any
         // `var()` is replaced (CSS Variables 1).
         let none = AuthoredStyleDeclarations::default();
@@ -205,36 +317,48 @@ impl Engine {
         }
         let authored = self.backdrops.authored.get(&handle);
         let declared = authored.map(Self::canonical_declarations).transpose()?;
-        let ruled = self.pseudo_element_declarations(
+        let ruled = self.cascade_pseudo_element(
             handle,
             PseudoElement::Backdrop,
             base.clone(),
             declared.as_ref(),
         )?;
-        let mut declarations = match ruled {
+        let (mut declarations, mut important) = match ruled {
             Some(ruled) => ruled,
             None => {
                 let mut out = base.clone();
                 if let Some(declared) = &declared {
                     fold(declared, &mut out, &base, &none)?;
                 }
-                out
+                (out, CanonicalStyleFields::EMPTY)
             }
         };
         // A popover's backdrop is never hit: the user agent's
         // `pointer-events: none !important` wins over author rules.
         if self.is_popover_showing(handle)? && !is_modal {
-            let important = user_agent(crate::popover::POPOVER_BACKDROP_DECLARATIONS)?;
-            fold(&important, &mut declarations, &none, &none)?;
+            let ua = user_agent(crate::popover::POPOVER_BACKDROP_DECLARATIONS)?;
+            important = important.union(fold(&ua, &mut declarations, &none, &none)?);
         }
-        let mut backdrop = ComputedStyle::for_pseudo(&origin);
-        backdrop.inherit_properties_from(&origin);
+        Ok(Cascaded {
+            declarations: Cow::Owned(declarations),
+            important,
+            author_frame: false,
+        })
+    }
+
+    pub(crate) fn resolve_backdrop_base(
+        &self,
+        origin: &ComputedStyle,
+        declarations: &AuthoredStyleDeclarations,
+    ) -> Result<ComputedStyle, EngineError> {
+        let mut backdrop = ComputedStyle::for_pseudo(origin);
+        backdrop.inherit_properties_from(origin);
         self.resolve_native_declarations(
             backdrop,
-            &declarations,
-            &origin,
-            root_font,
-            viewport,
+            declarations,
+            origin,
+            self.root_font_size(),
+            self.css_viewport(),
             false,
         )
     }
@@ -290,6 +414,7 @@ impl Engine {
                     clips: Default::default(),
                     takes_hits: true,
                     outer_svg: false,
+                    key: Default::default(),
                 });
             }
             page.extend(layer);

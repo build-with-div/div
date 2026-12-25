@@ -94,8 +94,8 @@ pub fn TooltipContent(
     state.set_placement(side.unwrap_or_default(), side_offset.unwrap_or(0.0));
     let theme = current_theme();
     let content = state.content();
-    // `rounded-md`: the radius less 2px.
-    let radius = format!("{}px", theme.radius - 2.0);
+    // `rounded-md`: calc(var(--radius) * 0.8) in the pinned theme.
+    let radius = format!("{}px", theme.radius * 0.8);
     styled(
         &content,
         "tooltip-content",
@@ -119,6 +119,9 @@ pub fn TooltipContent(
             StyleValue::Length(LengthValue::Computed(Length::fit_content())),
         )
         .expect("set width: fit-content");
+    // `animate-in fade-in-0 zoom-in-95`, the side's `slide-in-from-*-2`,
+    // and `data-[state=closed]:animate-out fade-out-0 zoom-out-95`.
+    crate::motion::animate(&content, crate::motion::Motion::Tooltip);
     for child in children {
         mount_view(&content, child);
     }
@@ -250,6 +253,13 @@ mod tests {
             self.document.begin_frame(self.time_ms).unwrap();
         }
 
+        /// Runs frames for about 500ms, past the open and close animations.
+        fn settle(&mut self) {
+            for _ in 0..31 {
+                self.frame();
+            }
+        }
+
         fn mouse(&self, kind: MouseEventType, (x, y): (f32, f32)) {
             self.run(|| {
                 self.document
@@ -287,7 +297,7 @@ mod tests {
 
     #[test]
     fn hovering_the_trigger_opens_and_leaving_closes() {
-        let page = Page::new(Side::Top, 0.0, TooltipOptions::default());
+        let mut page = Page::new(Side::Top, 0.0, TooltipOptions::default());
         assert!(page.content().is_none());
         assert_eq!(page.trigger_attr("data-state").as_deref(), Some("closed"));
         assert_eq!(page.trigger_attr("aria-describedby"), None);
@@ -324,6 +334,12 @@ mod tests {
 
         page.mouse(MouseEventType::Move, (5.0, 5.0));
         assert!(!page.state.is_open());
+        assert_eq!(
+            content.get_attribute("data-state").unwrap().as_deref(),
+            Some("closed"),
+            "the content stays for its exit animation"
+        );
+        page.settle();
         assert!(page.content().is_none());
         assert_eq!(page.trigger_attr("aria-describedby"), None);
         assert_eq!(page.trigger_attr("data-state").as_deref(), Some("closed"));
@@ -346,7 +362,7 @@ mod tests {
 
     #[test]
     fn keyboard_focus_opens_at_once_and_blur_closes() {
-        let page = Page::new(Side::Top, 0.0, TooltipOptions::default());
+        let mut page = Page::new(Side::Top, 0.0, TooltipOptions::default());
         page.run(|| page.trigger.focus().unwrap());
         assert!(page.state.is_open());
         assert_eq!(
@@ -359,6 +375,7 @@ mod tests {
         );
         page.run(|| page.trigger.blur().unwrap());
         assert!(!page.state.is_open());
+        page.settle();
         assert!(page.content().is_none());
     }
 
@@ -383,11 +400,12 @@ mod tests {
 
     #[test]
     fn escape_closes() {
-        let page = Page::new(Side::Top, 0.0, TooltipOptions::default());
+        let mut page = Page::new(Side::Top, 0.0, TooltipOptions::default());
         page.hover_trigger();
         assert!(page.state.is_open());
         page.key(InputKey::Escape);
         assert!(!page.state.is_open());
+        page.settle();
         assert!(page.content().is_none());
 
         page.run(|| page.trigger.focus().unwrap());
@@ -423,8 +441,9 @@ mod tests {
             (Side::Bottom, 4.0),
             (Side::Left, 8.0),
         ] {
-            let page = Page::new(side, offset, TooltipOptions::default());
+            let mut page = Page::new(side, offset, TooltipOptions::default());
             page.hover_trigger();
+            page.settle();
             let content = page.content().expect("open");
             assert_eq!(
                 content.get_attribute("data-side").unwrap().as_deref(),
@@ -657,8 +676,9 @@ mod tests {
 
     #[test]
     fn the_content_flips_when_it_fits_only_across() {
-        let page = Page::at("4px 300px", Side::Top, 0.0, TooltipOptions::default());
+        let mut page = Page::at("4px 300px", Side::Top, 0.0, TooltipOptions::default());
         page.hover_trigger();
+        page.settle();
         let content = page.content().expect("open");
         assert_eq!(
             content.get_attribute("data-side").unwrap().as_deref(),
@@ -679,8 +699,9 @@ mod tests {
 
     #[test]
     fn the_content_shifts_into_the_viewport() {
-        let page = Page::at("200px 0 0 720px", Side::Top, 0.0, TooltipOptions::default());
+        let mut page = Page::at("200px 0 0 720px", Side::Top, 0.0, TooltipOptions::default());
         page.hover_trigger();
+        page.settle();
         let content = page.content().expect("open");
         let (anchor, own) = (Edges::of(&page.trigger), Edges::of(&content));
         assert!(

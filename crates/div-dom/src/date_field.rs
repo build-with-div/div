@@ -254,7 +254,7 @@ impl DateField {
                 DatePart::text(":"),
                 DatePart::of(Minute, "--"),
             ]);
-            let fine = |unit| !step.is_multiple_of(unit) || !base.is_multiple_of(unit);
+            let fine = |unit| step % unit != 0 || base % unit != 0;
             let milliseconds = millisecond != 0 || fine(1000);
             if milliseconds || second != 0 || fine(60_000) {
                 parts.extend([DatePart::text(":"), DatePart::of(Second, "--")]);
@@ -605,13 +605,13 @@ impl DateField {
 /// How far one step moves a unit of `size` milliseconds, of which `count`
 /// make the next unit. `None` where `step` never changes the unit.
 fn part_step(step: u64, size: u64, count: u64) -> Option<u32> {
-    if step == 0 || !step.is_multiple_of(size) {
+    if step == 0 || step % size != 0 {
         return Some(1);
     }
     let units = step / size;
-    if units.is_multiple_of(count) {
+    if units % count == 0 {
         None
-    } else if count.is_multiple_of(units) {
+    } else if count % units == 0 {
         Some(units as u32)
     } else {
         Some(1)

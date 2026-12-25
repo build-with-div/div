@@ -34,7 +34,8 @@ use std::path::PathBuf;
 use div_style::constructor_tokens::ConstructorTokens;
 use div_style::declaration_block::{BlockDeclaration, BlockTarget};
 use div_style::stylesheet_parser::{
-    class_names, parse_stylesheet, parse_stylesheet_as_browser, SheetItem, SheetKeyframes, SheetRule,
+    class_names, parse_stylesheet, parse_stylesheet_as_browser, SheetItem, SheetKeyframes,
+    SheetRule,
 };
 use proc_macro2::{Delimiter, Ident, Span, TokenStream, TokenTree};
 use quote::quote;

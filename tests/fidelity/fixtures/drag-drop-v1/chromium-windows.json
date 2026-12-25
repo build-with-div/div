@@ -1298,5 +1298,123 @@
     ]
    ]
   }
+ },
+ "controls_page": "<!DOCTYPE html>\n<html><head><style>\nbody { margin: 0; font: 16px/20px sans-serif; }\n.box { position: absolute; width: 160px; height: 60px; margin: 0; }\n</style></head>\n<body>\n<div id=\"src\" draggable=\"true\"\n  style=\"position: absolute; left: 20px; top: 20px; width: 260px; height: 200px\">\n<select id=\"list\" size=\"4\" style=\"position: absolute; left: 0; top: 0; width: 100px; height: 80px\">\n<option>a</option><option>b</option><option>c</option><option>d</option></select>\n<input id=\"num\" type=\"number\" value=\"5\"\n  style=\"position: absolute; left: 0; top: 100px; width: 100px; height: 30px; box-sizing: border-box\">\n<select id=\"drop\" style=\"position: absolute; left: 120px; top: 0; width: 100px; height: 30px\">\n<option>a</option><option>b</option></select>\n</div>\n<script>\nwindow.log = [];\nwindow.mode = {};\nconst name = el => el ? (el.id || el.nodeName) : null;\nconst dt = e => e.dataTransfer ? {\n  types: [...e.dataTransfer.types],\n  dropEffect: e.dataTransfer.dropEffect,\n  effectAllowed: e.dataTransfer.effectAllowed,\n  text: e.dataTransfer.getData('text/plain'),\n  files: [...e.dataTransfer.files].map(f => [f.name, f.size, f.type]),\n} : null;\nfor (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'pointercancel',\n                    'pointerover', 'pointerout', 'pointerleave', 'mouseover', 'mouseout']) {\n  window.addEventListener(type, e => log.push([type, name(e.target), e.clientX, e.clientY, e.buttons]), true);\n}\nfor (const type of ['pointermove', 'mousemove']) {\n  window.addEventListener(type, e => log.push([type, name(e.target), e.clientX, e.clientY, e.buttons]), true);\n}\nfor (const type of ['dragstart', 'drag', 'dragenter', 'dragover', 'dragleave', 'drop', 'dragend']) {\n  window.addEventListener(type, e => {\n    if (type === 'dragstart') {\n      if (mode.cancelStart) { e.preventDefault(); }\n      else {\n        e.dataTransfer.setData('text/plain', 'hello');\n        if (mode.effectAllowed) e.dataTransfer.effectAllowed = mode.effectAllowed;\n      }\n    }\n    if ((type === 'dragover' || type === 'dragenter') && mode.accept && name(e.target) === mode.accept) {\n      e.preventDefault();\n      if (mode.dropEffect) e.dataTransfer.dropEffect = mode.dropEffect;\n    }\n    if (type === 'drop') e.preventDefault();\n    log.push([type, name(e.target), e.clientX, e.clientY, e.buttons, dt(e)]);\n  }, true);\n}\nwindow.settle = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));\n</script>\n</body></html>\n",
+ "controls": {
+  "beside_controls": {
+   "press": [
+    270,
+    210
+   ],
+   "step": [
+    -5,
+    0
+   ],
+   "pressed": {
+    "list": -1,
+    "num": "5",
+    "open": false,
+    "focus": ""
+   },
+   "moved": {
+    "list": -1,
+    "num": "5",
+    "open": false,
+    "focus": ""
+   },
+   "dragstart": true
+  },
+  "list_box": {
+   "press": [
+    50,
+    30
+   ],
+   "step": [
+    5,
+    12
+   ],
+   "pressed": {
+    "list": 0,
+    "num": "5",
+    "open": false,
+    "focus": "list"
+   },
+   "moved": {
+    "list": 3,
+    "num": "5",
+    "open": false,
+    "focus": "list"
+   },
+   "dragstart": false
+  },
+  "spin_button": {
+   "press": [
+    112,
+    128
+   ],
+   "step": [
+    -5,
+    0
+   ],
+   "pressed": {
+    "list": -1,
+    "num": "6",
+    "open": false,
+    "focus": "num"
+   },
+   "moved": {
+    "list": -1,
+    "num": "6",
+    "open": false,
+    "focus": "num"
+   },
+   "dragstart": false
+  },
+  "number_text": {
+   "press": [
+    40,
+    135
+   ],
+   "step": [
+    5,
+    0
+   ],
+   "pressed": {
+    "list": -1,
+    "num": "5",
+    "open": false,
+    "focus": "num"
+   },
+   "moved": {
+    "list": -1,
+    "num": "5",
+    "open": false,
+    "focus": "num"
+   },
+   "dragstart": true
+  },
+  "drop_down": {
+   "press": [
+    180,
+    35
+   ],
+   "step": [
+    5,
+    0
+   ],
+   "pressed": {
+    "list": -1,
+    "num": "5",
+    "open": true,
+    "focus": "drop"
+   },
+   "moved": {
+    "list": -1,
+    "num": "5",
+    "open": true,
+    "focus": "drop"
+   },
+   "dragstart": false
+  }
  }
 }

@@ -22,9 +22,8 @@ impl TextNode {
     ///
     /// Fails if the range does not lie on character boundaries.
     pub fn range_client_rects(&self, range: Range<usize>) -> Result<Vec<Rect>, Error> {
-        self.document.with_engine_mut(|engine| {
-            engine.text_range_rects(self.handle, range.start, range.end)
-        })
+        self.document
+            .with_engine_mut(|engine| engine.text_range_rects(self.handle, range.start, range.end))
     }
 }
 

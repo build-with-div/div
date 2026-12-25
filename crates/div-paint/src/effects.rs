@@ -363,14 +363,16 @@ fn used(length: impl std::borrow::Borrow<div_geometry::Length>, basis: f32) -> f
     }
 }
 
-/// Whether a gradient has a stop that isn't opaque, which is when it shows
-/// that colours are multiplied by their alpha before they are mixed (CSS
-/// Images 4, section 3.4.2).
-pub(crate) fn has_translucent_stop(
+/// Whether the stops of a gradient differ in their alpha, which is when it
+/// shows that colours are multiplied by it before they are mixed (CSS Images
+/// 4, section 3.4.2).
+pub(crate) fn has_mixed_alpha(
     stops: &[div_style::GradientStop],
     current: &div_style::Color,
 ) -> bool {
-    stops.iter().any(|stop| stop.color.resolve(current).a < 1.0)
+    let mut alphas = stops.iter().map(|stop| stop.color.resolve(current).a);
+    let first = alphas.next();
+    alphas.any(|alpha| Some(alpha) != first)
 }
 
 /// The box `area` names, with its corners.

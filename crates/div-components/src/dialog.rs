@@ -571,9 +571,10 @@ mod tests {
         assert_eq!(content.computed_style().unwrap().opacity, 1.0);
 
         press(&document, "Escape");
-        document.update_all().unwrap();
-        document.advance_time_by(100.0).unwrap();
-        document.update_all().unwrap();
+        // Frames, as the app runs them: an animation starts on the next.
+        let start = document.get_time().unwrap();
+        document.begin_frame(start + 16.0).unwrap();
+        document.begin_frame(start + 116.0).unwrap();
         assert!(content.backdrop_style().unwrap().is_some(), "still shown");
         assert_eq!(
             content.get_attribute("data-state").unwrap().as_deref(),
@@ -581,16 +582,13 @@ mod tests {
         );
         let opacity = content.computed_style().unwrap().opacity;
         assert!(opacity > 0.0 && opacity < 1.0, "fading: {opacity}");
-        document.advance_time_by(150.0).unwrap();
-        document.update_all().unwrap();
+        document.begin_frame(start + 248.0).unwrap();
         assert!(content.backdrop_style().unwrap().is_none(), "closed");
         assert!(trigger.is_same_node(&focused(&document)).unwrap());
     }
 
-    /// shadcn's overlay fades in over 150 ms: here the `::backdrop`, which
-    /// takes the animation's name but does not run it yet.
+    /// shadcn's overlay fades in over 150 ms on the dialog's `::backdrop`.
     #[test]
-    #[ignore = "engine gap: CSS animations do not run on ::backdrop (the computed animation-name is set, the opacity stays 1)"]
     fn the_overlay_fades_in() {
         let document = page(800, example);
         let Parts { trigger, content } = parts(&document);

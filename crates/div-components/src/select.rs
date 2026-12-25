@@ -49,7 +49,7 @@ use crate::css::{
 use crate::current_theme;
 use crate::icons::{icon_element, item_indicator, Icon};
 use crate::primitives::select::SelectState;
-use crate::states::{ring, theme_name, translucent, StateRules, When};
+use crate::states::{ring, theme_name, translucent, StateRules, Target, When};
 
 /// The height of a [`SelectTrigger`].
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -143,9 +143,13 @@ pub fn SelectTrigger(
     if !id.is_empty() {
         trigger.set_id(&id).expect("set the id");
     }
-    if !width.is_empty() {
-        set(&trigger, &[("width", &width)]);
-    }
+    // `w-fit`, unless the page sets a width.
+    let width = if width.is_empty() {
+        "fit-content"
+    } else {
+        width.as_str()
+    };
+    set(&trigger, &[("width", width)]);
     set_border(&trigger, "1");
     if state.is_disabled() {
         set(&trigger, &[("cursor", "not-allowed"), ("opacity", "0.5")]);
@@ -183,6 +187,10 @@ pub fn SelectTrigger(
             rule.shadow(vec![ring(invalid_ring), shadow.clone()])
         })
         .rule(&[When::Attribute("data-placeholder", "")], |rule| {
+            rule.set("color", theme.muted_foreground)
+        })
+        // `[&_svg:not([class*='text-'])]:text-muted-foreground`.
+        .rule_on(Target::Descendant("svg"), &[], |rule| {
             rule.set("color", theme.muted_foreground)
         })
         .apply(
@@ -266,6 +274,9 @@ pub fn SelectContent(
     set_border_color(&content, theme.border);
     set_color(&content, "background-color", theme.popover);
     set_color(&content, "color", theme.popover_foreground);
+    // `data-[state=open]:animate-in fade-in-0 zoom-in-95`, the side's
+    // `slide-in-from-*-2`, and the closing `fade-out-0 zoom-out-95`.
+    crate::motion::animate(&content, crate::motion::Motion::Popup);
     // `shadow-md`.
     set_box_shadow(
         &content,
@@ -275,9 +286,10 @@ pub fn SelectContent(
         ],
     );
     let viewport = Element::create(&current_document(), "div").expect("create the viewport");
+    // Radix's viewport has no `data-slot`.
     styled(
         &viewport,
-        "select-viewport",
+        "",
         &[
             ("position", "relative"),
             ("flex-grow", "1"),
@@ -292,6 +304,7 @@ pub fn SelectContent(
     viewport
         .set_attribute("role", "presentation")
         .expect("set role");
+    let _ = viewport.remove_attribute("data-slot");
     content.append_child(&viewport).expect("hold the viewport");
     // `min-w-[var(--radix-select-trigger-width)]` in the popper position;
     // item-aligned, the list covers the trigger too.
@@ -376,6 +389,11 @@ pub fn SelectItem(
         .rule(&[When::Focus], |rule| {
             rule.set("background-color", theme.accent)
                 .set("color", theme.accent_foreground)
+        })
+        // `[&_svg:not([class*='text-'])]:text-muted-foreground`: the check
+        // too, whose class is only `size-4`.
+        .rule_on(Target::Descendant("svg"), &[], |rule| {
+            rule.set("color", theme.muted_foreground)
         })
         .apply(&item, &format!("div-select-item-{}", theme_name(theme)));
     // `<span className="absolute right-2 flex size-3.5 items-center
@@ -550,6 +568,11 @@ mod tests {
             self.document.update_all().unwrap();
         }
 
+        /// Lets the open and close animations end.
+        fn settle(&self) {
+            crate::test_support::end_motion(&self.document);
+        }
+
         fn click_at(&self, element: &Element) {
             let rect = element.bounding_rect().unwrap().expect("a box");
             let (x, y) = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
@@ -602,6 +625,59 @@ mod tests {
     }
 
     #[test]
+    fn the_icons_are_muted_and_the_indicator_has_the_pinned_slot() {
+        let page = select(Theme::LIGHT, SelectOptions::default());
+        let muted = Theme::LIGHT.muted_foreground.color();
+        let chevron = find(&page.trigger, &|element| {
+            element.local_name().unwrap().as_deref() == Some("svg")
+        })
+        .expect("the chevron");
+        assert_eq!(chevron.computed_style().unwrap().color, muted);
+        page.trigger.focus().unwrap();
+        page.press(Key::Enter);
+        let light = page.option("Light");
+        let indicator = find(&light, &|element| {
+            attr(element, "data-slot").as_deref() == Some("select-item-indicator")
+        })
+        .expect("select-item-indicator");
+        let check = indicator.first_child().unwrap().unwrap();
+        assert_eq!(check.computed_style().unwrap().color, muted);
+        let listbox = page.listbox().unwrap();
+        assert!(
+            find(&listbox, &|element| attr(element, "data-slot").as_deref()
+                == Some("select-viewport"))
+            .is_none(),
+            "Radix's viewport has no slot"
+        );
+    }
+
+    #[test]
+    fn a_trigger_without_a_width_fits_its_content() {
+        let document = Document::new(800, 600).unwrap();
+        with_document(&document, || {
+            let state = SelectState::new(SelectOptions::default());
+            let view = with_theme(Theme::LIGHT, || {
+                view! {
+                    <div style="width: 400px">
+                        <Select state={state}>
+                            <SelectTrigger><SelectValue placeholder={"Theme"} /></SelectTrigger>
+                            <SelectContent><SelectItem value={"light"}>"Light"</SelectItem></SelectContent>
+                        </Select>
+                    </div>
+                }
+            });
+            mount_view(&document.body(), view);
+        });
+        document.update_all().unwrap();
+        let trigger = find(&document.body(), &|element| {
+            attr(element, "data-slot").as_deref() == Some("select-trigger")
+        })
+        .unwrap();
+        let width = trigger.bounding_rect().unwrap().unwrap().width;
+        assert!(width < 120.0, "w-fit, not the 400px of its parent: {width}");
+    }
+
+    #[test]
     fn select_keyboard_opens_moves_without_wrapping_and_chooses() {
         let page = select(Theme::LIGHT, SelectOptions::default());
         page.trigger.focus().unwrap();
@@ -620,6 +696,7 @@ mod tests {
         page.press(Key::End);
         page.press(Key::Enter);
         assert!(!page.is_open());
+        page.settle();
         assert!(page.listbox().is_none());
         assert_eq!(page.focused(), "trigger");
         assert_eq!(page.state.value().as_deref(), Some("system"));
@@ -685,6 +762,7 @@ mod tests {
         page.click_at(&page.trigger);
         assert!(page.is_open());
         assert_eq!(page.focused(), "Dark", "the chosen option takes focus");
+        page.settle();
         let listbox = page.listbox().unwrap();
         let anchor = page.trigger.bounding_rect().unwrap().unwrap();
         let rect = listbox.bounding_rect().unwrap().unwrap();
@@ -781,7 +859,7 @@ mod tests {
         let rect = listbox.bounding_rect().unwrap().expect("a box");
         assert!(rect.height < 300.0, "the list is clamped: {rect:?}");
         let viewport = find(&listbox, &|element| {
-            attr(element, "data-slot").as_deref() == Some("select-viewport")
+            attr(element, "role").as_deref() == Some("presentation")
         })
         .expect("the viewport");
         with_document(&document, || viewport.scroll_to(0.0, 200.0).unwrap());
@@ -970,6 +1048,7 @@ mod tests {
             state: with_document(&document, || SelectState::new(SelectOptions::default())),
         };
         page.click_at(&trigger);
+        page.settle();
         let listbox = page.listbox().expect("an open list");
         let content = find(&document.body(), &|element| {
             attr(element, "data-slot").as_deref() == Some("dialog-content")
@@ -1012,6 +1091,7 @@ mod tests {
         );
         page.click_at(&page.trigger);
         assert_eq!(page.focused(), "Dark");
+        page.settle();
         let listbox = page.listbox().unwrap();
         assert_eq!(
             attr(&listbox, "data-side"),
@@ -1038,7 +1118,10 @@ mod tests {
         assert!(list.width >= trigger.width, "it covers the trigger");
         page.click_at(&page.option("System"));
         assert_eq!(page.shown(), "System");
+        // The closing list still covers the trigger until its exit ends.
+        page.settle();
         page.click_at(&page.trigger);
+        page.settle();
         let system = page.option("System").bounding_rect().unwrap().unwrap();
         assert!(
             ((system.y + system.height / 2.0) - (trigger.y + trigger.height / 2.0)).abs() < 0.5,
@@ -1055,6 +1138,7 @@ mod tests {
             "250px 200px",
         );
         page.click_at(&page.trigger);
+        page.settle();
         let trigger = page.trigger.bounding_rect().unwrap().unwrap();
         let light = page.option("Light").bounding_rect().unwrap().unwrap();
         assert!(((light.y + light.height / 2.0) - (trigger.y + trigger.height / 2.0)).abs() < 0.5);
@@ -1074,6 +1158,7 @@ mod tests {
             "10px 200px",
         );
         page.click_at(&page.trigger);
+        page.settle();
         let listbox = page.listbox().unwrap();
         assert_eq!(attr(&listbox, "data-side").as_deref(), Some("bottom"));
         let trigger = page.trigger.bounding_rect().unwrap().unwrap();
