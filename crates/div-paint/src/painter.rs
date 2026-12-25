@@ -7743,12 +7743,14 @@ fn paint_children_with_stacking_order(
                 );
             }
             // Don't hoist across overflow-clip boundaries: elements inside a
-            // clipping container must remain inside it.
+            // clipping container must remain inside it. A stacking context
+            // paints its own descendants, with its transform and effects.
             let child_clips = if child.node_id.is_none() {
                 child.has_overflow_clip
             } else {
                 let cs = &doc.node(child.node_id).style;
                 needs_overflow_clip(child, cs, doc)
+                    || (!is_formatting_helper(child) && is_fragment_stacking_context(child, doc))
             };
             if !child_clips {
                 collect_positioned_z_auto_descendants(
@@ -7765,12 +7767,26 @@ fn paint_children_with_stacking_order(
     if collects {
         // An ancestor that is a stacking context has already taken some.
         let taken = |pointer: usize| HOIST_SKIP.with(|skip| skip.borrow().contains(&pointer));
+        // The part of an item's descendant that reaches over later items can be
+        // a fragment of its own here, which already paints above them.
+        let here: Vec<NodeId> = non_negative_z[..direct]
+            .iter()
+            .map(|(_, _, entry)| stacking_entry_fragment(entry, children).node_id)
+            .collect();
         let mut index = 0;
         non_negative_z.retain(|(_, _, entry)| {
             index += 1;
-            index <= direct || !taken(stacking_entry_fragment(entry, children) as *const _ as usize)
+            let fragment = stacking_entry_fragment(entry, children);
+            let pointer = fragment as *const Fragment as usize;
+            if index <= direct {
+                return true;
+            }
+            let keep = !taken(pointer) && !here.contains(&fragment.node_id);
+            if !keep {
+                hoisted_ptrs.retain(|hoisted| *hoisted != pointer);
+            }
+            keep
         });
-        hoisted_ptrs.retain(|pointer| !taken(*pointer));
     }
 
     if let Some(owner) = table_owner.filter(|owner| owner.owns_element_box()) {
@@ -19222,11 +19238,13 @@ fn paint_border_image(
             border_rect.width(),
         ),
     ];
+    // The area snaps to pixels with its outsets, not before them.
+    let snapped = |edge: f32| LayoutUnit::from_f32(edge).round().to_f32();
     let outer = Rect::from_ltrb(
-        border_rect.left - outsets[3],
-        border_rect.top - outsets[0],
-        border_rect.right + outsets[1],
-        border_rect.bottom + outsets[2],
+        snapped(border_rect.left - outsets[3]),
+        snapped(border_rect.top - outsets[0]),
+        snapped(border_rect.right + outsets[1]),
+        snapped(border_rect.bottom + outsets[2]),
     );
     let (image, source_scale) =
         match border_image_source(doc, style, border_image, outer.width(), outer.height()) {
@@ -21838,7 +21856,22 @@ fn paint_box_decoration_background(
     // ── 4. Borders ───────────────────────────────────────────────────
     if !fragment.collapsed_table_border_participant
         && !fragment.paint_border_after_children
-        && !paint_border_image(canvas, doc, style, border_box_rect, opacity_multiplier)
+        && !paint_border_image(
+            canvas,
+            doc,
+            style,
+            if decoration_block_size.is_some() {
+                border_box_rect
+            } else {
+                Rect::from_xywh(
+                    abs_offset.left.to_f32(),
+                    abs_offset.top.to_f32(),
+                    fragment.size.width.to_f32(),
+                    fragment.size.height.to_f32(),
+                )
+            },
+            opacity_multiplier,
+        )
     {
         let suppress_collapsed_table_corner_pixels = style.display.is_table_wrapper()
             && style.border_collapse == div_style::BorderCollapse::Collapse

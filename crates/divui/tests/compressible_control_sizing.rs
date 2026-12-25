@@ -1,55 +1,93 @@
-//! CSS Sizing 3 §5.2.2: cyclic percentage preferred/maximum widths give
-//! compressible replaced elements a zero content minimum contribution.
+//! What controls with a percentage width contribute to the min-content width
+//! of the box around them (CSS Sizing 3, section 5.2.2), against the frames
+//! that Chromium 147 gave: `tests/fidelity/fixtures/compressible-controls-v1`.
 
 use div::{Document, Element, StylePreset};
+use serde_json::Value;
 
-fn add(doc: &Document, parent: &Element, tag: &str, style: &str) -> Element {
-    let child = Element::create(doc, tag).unwrap();
-    child.set_attribute("style", style).unwrap();
-    parent.append_child(&child).unwrap();
-    child
+const CASES: &str =
+    include_str!("../../../tests/fidelity/fixtures/compressible-controls-v1/cases.json");
+const CHROMIUM: &str =
+    include_str!("../../../tests/fidelity/fixtures/compressible-controls-v1/chromium-linux.json");
+
+/// Cases that are known to differ.
+const GAPS: &[&str] = &[];
+
+/// Build a case; the elements in the order of the document.
+fn build(doc: &Document, parent: &Element, node: &Value, elements: &mut Vec<Element>) {
+    if let Some(text) = node.as_str() {
+        parent.set_text(text).unwrap();
+        return;
+    }
+    let element = Element::create(doc, node[0].as_str().unwrap()).unwrap();
+    for (name, value) in node[1].as_object().unwrap() {
+        element
+            .set_attribute(name, value.as_str().unwrap())
+            .unwrap();
+    }
+    parent.append_child(&element).unwrap();
+    elements.push(element.clone());
+    for child in node[2].as_array().unwrap() {
+        build(doc, &element, child, elements);
+    }
 }
 
-fn item_width(container: &str, tag: &str, kind: Option<&str>, sizing: &str) -> f32 {
-    let doc = Document::new(400, 300).unwrap();
-    doc.set_style_preset(StylePreset::BROWSER).unwrap();
-    let body = doc.body();
-    let wrapper = match container {
-        "grid" => {
-            let grid = add(
-                &doc,
-                &body,
-                "div",
-                "display:grid; width:1px; grid-template-columns:1fr",
-            );
-            add(&doc, &grid, "div", "")
-        }
-        "flex" => {
-            let flex = add(&doc, &body, "div", "display:flex; width:1px");
-            add(&doc, &flex, "div", "flex:1")
-        }
-        "table" => {
-            let table = add(&doc, &body, "table", "width:1px; border-spacing:0");
-            let tbody = add(&doc, &table, "tbody", "");
-            let row = add(&doc, &tbody, "tr", "");
-            add(&doc, &row, "td", "padding:0")
-        }
-        _ => unreachable!(),
+/// The width of the box around the control.
+fn wrapper(name: &str) -> usize {
+    if name.starts_with("table-") {
+        3
+    } else {
+        1
+    }
+}
+
+fn check(container: &str) {
+    let cases: Value = serde_json::from_str(CASES).unwrap();
+    let chromium: Value = serde_json::from_str(CHROMIUM).unwrap();
+    let expected = |name: &str| {
+        chromium["results"][name]["boxes"][wrapper(name)]["rect"][2]
+            .as_f64()
+            .unwrap() as f32
     };
-    let control = add(
-        &doc,
-        &wrapper,
-        tag,
-        &format!("margin:0; border:0; padding:0; {sizing}"),
-    );
-    if let Some(kind) = kind {
-        control.set_attribute("type", kind).unwrap();
+    let actual = |name: &str| {
+        let doc = Document::new(800, 600).unwrap();
+        doc.set_style_preset(StylePreset::BROWSER).unwrap();
+        let mut elements = Vec::new();
+        for node in cases[name]["tree"].as_array().unwrap() {
+            build(&doc, &doc.body(), node, &mut elements);
+        }
+        let bounds = elements[wrapper(name)].bounding_rect().unwrap();
+        bounds.unwrap().width
+    };
+    let mut differ = Vec::new();
+    let mut checked = 0;
+    for name in cases.as_object().unwrap().keys() {
+        let (control, sizing) = name.rsplit_once('-').unwrap();
+        if !name.starts_with(container) || sizing == "auto" {
+            continue;
+        }
+        // The natural widths depend on the fonts of the machine.
+        let natural = format!("{control}-auto");
+        let (ours, wanted) = if expected(name) == expected(&natural) {
+            (actual(name), actual(&natural))
+        } else {
+            (actual(name), expected(name))
+        };
+        checked += 1;
+        if (ours - wanted).abs() > 0.02 {
+            differ.push((name.clone(), ours, wanted));
+        }
     }
-    if tag == "select" {
-        let option = add(&doc, &control, "option", "");
-        option.set_text("long option").unwrap();
-    }
-    wrapper.bounding_rect().unwrap().unwrap().width
+    assert_eq!(checked, 14 * 8);
+    let (known, new): (Vec<_>, Vec<_>) = differ
+        .into_iter()
+        .partition(|(name, ..)| GAPS.contains(&name.as_str()));
+    assert!(new.is_empty(), "(case, width, expected): {new:#?}");
+    let closed: Vec<_> = GAPS
+        .iter()
+        .filter(|gap| gap.starts_with(container) && !known.iter().any(|(name, ..)| name == *gap))
+        .collect();
+    assert!(closed.is_empty(), "no longer differ: {closed:?}");
 }
 
 #[test]
@@ -67,33 +105,12 @@ fn percentage_sized_controls_do_not_hold_open_auto_table_columns() {
     check("table");
 }
 
-fn check(container: &str) {
-    // A definite minimum still wins, even when the preferred size is cyclic.
-    assert_eq!(
-        item_width(container, "input", None, "width:100%; min-width:8px"),
-        8.0
-    );
-    for (tag, kind) in [
-        ("input", None),
-        ("input", Some("number")),
-        ("input", Some("date")),
-        ("input", Some("file")),
-        ("input", Some("color")),
-        ("select", None),
-        ("textarea", None),
-        ("progress", None),
-        ("meter", None),
-    ] {
-        assert!(
-            item_width(container, tag, kind, "") > 1.0,
-            "auto width: {tag} {kind:?}"
-        );
-        for sizing in ["width:100%", "max-width:100%"] {
-            assert_eq!(
-                item_width(container, tag, kind, sizing),
-                1.0,
-                "{tag} {kind:?}; {sizing}"
-            );
-        }
-    }
+#[test]
+fn percentage_sized_controls_do_not_hold_open_floats() {
+    check("float");
+}
+
+#[test]
+fn percentage_sized_controls_keep_their_natural_width_where_there_is_room() {
+    check("wide");
 }

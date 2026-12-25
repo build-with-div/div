@@ -245703,20 +245703,26 @@ fn css_break_grid_grid_item_fragmentation_025(
         n3,
         RendererStyleValue::GridRow(GridPlacement {
             start: GridLine::Line {
-                index: 1,
+                index: 0,
                 name: Some("b".to_string()),
             },
-            end: GridLine::Auto,
+            end: GridLine::Line {
+                index: 0,
+                name: Some("b".to_string()),
+            },
         }),
     );
     doc.set_style(
         n3,
         RendererStyleValue::GridColumn(GridPlacement {
             start: GridLine::Line {
-                index: 1,
+                index: 0,
                 name: Some("b".to_string()),
             },
-            end: GridLine::Auto,
+            end: GridLine::Line {
+                index: 0,
+                name: Some("b".to_string()),
+            },
         }),
     );
     doc.set_style(n3, RendererStyleValue::LineHeight(LineHeight::Number(0.0)));
@@ -245878,20 +245884,26 @@ fn css_break_grid_grid_item_fragmentation_025(
         n7,
         RendererStyleValue::GridRow(GridPlacement {
             start: GridLine::Line {
-                index: 1,
+                index: 0,
                 name: Some("c".to_string()),
             },
-            end: GridLine::Auto,
+            end: GridLine::Line {
+                index: 0,
+                name: Some("c".to_string()),
+            },
         }),
     );
     doc.set_style(
         n7,
         RendererStyleValue::GridColumn(GridPlacement {
             start: GridLine::Line {
-                index: 1,
+                index: 0,
                 name: Some("c".to_string()),
             },
-            end: GridLine::Auto,
+            end: GridLine::Line {
+                index: 0,
+                name: Some("c".to_string()),
+            },
         }),
     );
     doc.set_style(n7, RendererStyleValue::Height(Length::px(40.0)));
@@ -245946,20 +245958,26 @@ fn css_break_grid_grid_item_fragmentation_025(
         n8,
         RendererStyleValue::GridRow(GridPlacement {
             start: GridLine::Line {
-                index: 1,
+                index: 0,
                 name: Some("a".to_string()),
             },
-            end: GridLine::Auto,
+            end: GridLine::Line {
+                index: 0,
+                name: Some("a".to_string()),
+            },
         }),
     );
     doc.set_style(
         n8,
         RendererStyleValue::GridColumn(GridPlacement {
             start: GridLine::Line {
-                index: 1,
+                index: 0,
                 name: Some("a".to_string()),
             },
-            end: GridLine::Auto,
+            end: GridLine::Line {
+                index: 0,
+                name: Some("a".to_string()),
+            },
         }),
     );
     doc.set_style(n8, RendererStyleValue::LineHeight(LineHeight::Number(0.0)));
@@ -246279,20 +246297,26 @@ fn css_break_grid_grid_item_fragmentation_026(
         n3,
         RendererStyleValue::GridRow(GridPlacement {
             start: GridLine::Line {
-                index: 1,
+                index: 0,
                 name: Some("a".to_string()),
             },
-            end: GridLine::Auto,
+            end: GridLine::Line {
+                index: 0,
+                name: Some("a".to_string()),
+            },
         }),
     );
     doc.set_style(
         n3,
         RendererStyleValue::GridColumn(GridPlacement {
             start: GridLine::Line {
-                index: 1,
+                index: 0,
                 name: Some("a".to_string()),
             },
-            end: GridLine::Auto,
+            end: GridLine::Line {
+                index: 0,
+                name: Some("a".to_string()),
+            },
         }),
     );
     doc.set_style(n3, RendererStyleValue::MarginTop(Length::px(100.0)));
@@ -246348,20 +246372,26 @@ fn css_break_grid_grid_item_fragmentation_026(
         n4,
         RendererStyleValue::GridRow(GridPlacement {
             start: GridLine::Line {
-                index: 1,
+                index: 0,
                 name: Some("a".to_string()),
             },
-            end: GridLine::Auto,
+            end: GridLine::Line {
+                index: 0,
+                name: Some("a".to_string()),
+            },
         }),
     );
     doc.set_style(
         n4,
         RendererStyleValue::GridColumn(GridPlacement {
             start: GridLine::Line {
-                index: 1,
+                index: 0,
                 name: Some("a".to_string()),
             },
-            end: GridLine::Auto,
+            end: GridLine::Line {
+                index: 0,
+                name: Some("a".to_string()),
+            },
         }),
     );
     doc.set_style(n4, RendererStyleValue::Height(Length::px(100.0)));
@@ -247151,20 +247181,26 @@ fn css_break_grid_grid_item_fragmentation_029(
         n3,
         RendererStyleValue::GridRow(GridPlacement {
             start: GridLine::Line {
-                index: 1,
+                index: 0,
                 name: Some("a".to_string()),
             },
-            end: GridLine::Auto,
+            end: GridLine::Line {
+                index: 0,
+                name: Some("a".to_string()),
+            },
         }),
     );
     doc.set_style(
         n3,
         RendererStyleValue::GridColumn(GridPlacement {
             start: GridLine::Line {
-                index: 1,
+                index: 0,
                 name: Some("a".to_string()),
             },
-            end: GridLine::Auto,
+            end: GridLine::Line {
+                index: 0,
+                name: Some("a".to_string()),
+            },
         }),
     );
     doc.set_style(n3, RendererStyleValue::Height(Length::px(100.0)));
@@ -247219,20 +247255,26 @@ fn css_break_grid_grid_item_fragmentation_029(
         n4,
         RendererStyleValue::GridRow(GridPlacement {
             start: GridLine::Line {
-                index: 1,
+                index: 0,
                 name: Some("b".to_string()),
             },
-            end: GridLine::Auto,
+            end: GridLine::Line {
+                index: 0,
+                name: Some("b".to_string()),
+            },
         }),
     );
     doc.set_style(
         n4,
         RendererStyleValue::GridColumn(GridPlacement {
             start: GridLine::Line {
-                index: 1,
+                index: 0,
                 name: Some("b".to_string()),
             },
-            end: GridLine::Auto,
+            end: GridLine::Line {
+                index: 0,
+                name: Some("b".to_string()),
+            },
         }),
     );
     doc.set_style(
@@ -247282,20 +247324,26 @@ fn css_break_grid_grid_item_fragmentation_029(
         n5,
         RendererStyleValue::GridRow(GridPlacement {
             start: GridLine::Line {
-                index: 1,
+                index: 0,
                 name: Some("c".to_string()),
             },
-            end: GridLine::Auto,
+            end: GridLine::Line {
+                index: 0,
+                name: Some("c".to_string()),
+            },
         }),
     );
     doc.set_style(
         n5,
         RendererStyleValue::GridColumn(GridPlacement {
             start: GridLine::Line {
-                index: 1,
+                index: 0,
                 name: Some("c".to_string()),
             },
-            end: GridLine::Auto,
+            end: GridLine::Line {
+                index: 0,
+                name: Some("c".to_string()),
+            },
         }),
     );
     doc.set_style(n5, RendererStyleValue::BreakInside(BreakInside::Avoid));
@@ -251203,20 +251251,26 @@ fn css_break_grid_grid_item_fragmentation_040(
         n3,
         RendererStyleValue::GridRow(GridPlacement {
             start: GridLine::Line {
-                index: 1,
+                index: 0,
                 name: Some("b".to_string()),
             },
-            end: GridLine::Auto,
+            end: GridLine::Line {
+                index: 0,
+                name: Some("b".to_string()),
+            },
         }),
     );
     doc.set_style(
         n3,
         RendererStyleValue::GridColumn(GridPlacement {
             start: GridLine::Line {
-                index: 1,
+                index: 0,
                 name: Some("b".to_string()),
             },
-            end: GridLine::Auto,
+            end: GridLine::Line {
+                index: 0,
+                name: Some("b".to_string()),
+            },
         }),
     );
     doc.set_style(n3, RendererStyleValue::LineHeight(LineHeight::Number(0.0)));
@@ -251352,20 +251406,26 @@ fn css_break_grid_grid_item_fragmentation_040(
         n6,
         RendererStyleValue::GridRow(GridPlacement {
             start: GridLine::Line {
-                index: 1,
+                index: 0,
                 name: Some("a".to_string()),
             },
-            end: GridLine::Auto,
+            end: GridLine::Line {
+                index: 0,
+                name: Some("a".to_string()),
+            },
         }),
     );
     doc.set_style(
         n6,
         RendererStyleValue::GridColumn(GridPlacement {
             start: GridLine::Line {
-                index: 1,
+                index: 0,
                 name: Some("a".to_string()),
             },
-            end: GridLine::Auto,
+            end: GridLine::Line {
+                index: 0,
+                name: Some("a".to_string()),
+            },
         }),
     );
     doc.set_style(
@@ -251415,20 +251475,26 @@ fn css_break_grid_grid_item_fragmentation_040(
         n7,
         RendererStyleValue::GridRow(GridPlacement {
             start: GridLine::Line {
-                index: 1,
+                index: 0,
                 name: Some("c".to_string()),
             },
-            end: GridLine::Auto,
+            end: GridLine::Line {
+                index: 0,
+                name: Some("c".to_string()),
+            },
         }),
     );
     doc.set_style(
         n7,
         RendererStyleValue::GridColumn(GridPlacement {
             start: GridLine::Line {
-                index: 1,
+                index: 0,
                 name: Some("c".to_string()),
             },
-            end: GridLine::Auto,
+            end: GridLine::Line {
+                index: 0,
+                name: Some("c".to_string()),
+            },
         }),
     );
     doc.set_style(n7, RendererStyleValue::Height(Length::px(20.0)));

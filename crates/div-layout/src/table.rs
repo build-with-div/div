@@ -1002,18 +1002,17 @@ fn resolved_spacing(
     )
 }
 
-/// The grid's max-content width as its container sees it: flex and grid
-/// containers don't widen a table for its percentages.
+/// The grid's max-content width as its containers see it: inside a flex or
+/// grid container, at any depth, percentages don't widen a table.
 fn preferred_grid_width(
     doc: &dyn LayoutDocument,
     table_id: NodeId,
     tracks: &[Column],
 ) -> LayoutUnit {
-    let in_flex_or_grid = table_id != doc.root() && {
-        let display = doc.node(doc.node(table_id).parent).style.display;
+    if crate::containing_blocks::containing_blocks(doc, table_id).any(|block| {
+        let display = doc.node(block).style.display;
         display.is_flex() || display.is_grid()
-    };
-    if in_flex_or_grid {
+    }) {
         max_width(tracks)
     } else {
         max_width_with_percentages(tracks)

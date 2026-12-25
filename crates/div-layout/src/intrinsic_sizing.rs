@@ -1366,6 +1366,11 @@ fn compute_intrinsic_block_sizes_uncached(
         max_content_block = max_content_block + max_frag.size.height;
     }
 
+    if let Some(width) = crate::compressible::drawn_content_width(doc, node_id) {
+        min_inline = min_inline.max_of(width);
+        max_inline = max_inline.max_of(width);
+    }
+
     if let Some(algo) = multicol_algo {
         let column_count = algo.column_count.max(1);
         let sizes = algo.intrinsic_sizes(
@@ -2145,12 +2150,6 @@ fn compute_flex_intrinsic_sizes(
             // contents before the child's preferred size is applied. A
             // definite preferred main size replaces that axis's content
             // contribution; otherwise the raw content contribution is used.
-            let replaced_with_cyclic_max = doc.node(child_id).replaced.is_some()
-                && !is_column
-                && child_style.width.is_auto()
-                && child_style.min_width.is_auto()
-                && (child_style.max_width.is_percent()
-                    || child_style.max_width.length_type() == LengthType::Calculated);
             let (raw_min, raw_max) = if doc.node(child_id).tag == ElementTag::Text {
                 // Anonymous flex text already has its correct min/max-content
                 // pair in `child_sizes`. Re-entering block intrinsic sizing
@@ -2165,15 +2164,7 @@ fn compute_flex_intrinsic_sizes(
                     )
                 } else {
                     (
-                        if replaced_with_cyclic_max {
-                            // The percentage maximum is cyclic while the flex
-                            // container is intrinsically sized. Preserve the
-                            // zero min-content endpoint computed above instead
-                            // of replacing it with the resource's natural width.
-                            main_min
-                        } else {
-                            raw.min_content_inline_size + main_margin
-                        },
+                        raw.min_content_inline_size + main_margin,
                         raw.max_content_inline_size + main_margin,
                     )
                 }
@@ -2513,13 +2504,14 @@ pub(crate) fn compute_child_intrinsic_contribution_with_layout(
         LengthType::MaxContent => (max_inline, max_inline),
         _ => (min_inline, max_inline),
     };
-    let compressed_min = crate::browser_control::compressed_min_content_width(
-        doc.node(child_id),
-        min_inline,
+    let min_inline = crate::compressible::min_content_width(
+        doc,
+        child_id,
         resolve_border(child_style).inline_sum()
             + resolve_padding(child_style, LayoutUnit::zero()).inline_sum(),
-    );
-    let min_inline = compressed_min.unwrap_or(min_inline);
+    )
+    .filter(|_| doc.node(child_id).form_control.is_some())
+    .unwrap_or(min_inline);
     let min_inline = apply_min_max_inline(child_style, min_inline, intrinsic_for_keywords, false);
     let max_inline = apply_min_max_inline(child_style, max_inline, intrinsic_for_keywords, true);
 
@@ -2684,23 +2676,13 @@ pub(crate) fn compute_child_intrinsic_contribution_with_layout(
     };
 
     let min_inline = if doc.node(child_id).replaced.is_some()
-        && compressed_min.is_none()
-        && doc.node(child_id).form_control != Some(div_dom::FormControlRole::Range)
         && child_style
             .direction
             .writing_direction(child_style.writing_mode)
             .is_horizontal()
-        && child_style.width.is_auto()
-        && child_style.min_width.is_auto()
-        && (child_style.max_width.is_percent()
-            || child_style.max_width.length_type() == LengthType::Calculated)
+        && crate::compressible::min_content_width(doc, child_id, LayoutUnit::zero()).is_some()
     {
-        // A percentage maximum is cyclic in the inline intrinsic axis. The
-        // replaced content therefore contributes only its decorations to the
-        // min-content endpoint, while its natural size remains max-content.
-        let border = resolve_border(child_style);
-        let padding = resolve_padding(child_style, LayoutUnit::zero());
-        border.inline_sum() + padding.inline_sum()
+        compute_replaced_intrinsic_sizes_for_node_with_layout(doc, child_id).min_content_inline_size
     } else if child_style.width.is_auto()
         && child_style.min_width.is_auto()
         && child_style.aspect_ratio.is_some()
@@ -3651,6 +3633,10 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
         let raw = match length.length_type() {
             LengthType::MinContent => min_content,
             LengthType::MaxContent | LengthType::FitContent | LengthType::Content => max_content,
+            // A maximum with a percentage is none, a minimum resolves it to zero.
+            LengthType::Calculated if !is_minimum && crate::compressible::has_percentage(length) => {
+                return None;
+            }
             LengthType::Calculated => {
                 LayoutUnit::from_f32(crate::length_resolver::calc_value(length, 0.0))
             }
@@ -3750,25 +3736,7 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
     sizes.max_content_inline_size = max_pair.0;
     sizes.max_content_block_size = max_pair.1;
 
-    if let Some(compressed) = crate::browser_control::compressed_min_content_width(
-        node,
-        sizes.min_content_inline_size,
-        inline_edges,
-    ) {
-        sizes.min_content_inline_size = compressed.clamp(min_inline, max_inline);
-    }
-
     if node.form_control == Some(div_dom::FormControlRole::Range) {
-        // CSS Sizing 3 §5.2.1: a cyclic percentage preferred size contributes
-        // zero to min-content while the control's natural size remains its
-        // max-content contribution. This distinction is what lets a range
-        // shrink inside a definite wrapper without erasing its auto size.
-        if matches!(
-            node.style.width.length_type(),
-            div_geometry::LengthType::Percent | div_geometry::LengthType::Calculated
-        ) {
-            sizes.min_content_inline_size = border.inline_sum() + padding.inline_sum();
-        }
         if matches!(
             node.style.height.length_type(),
             div_geometry::LengthType::Percent | div_geometry::LengthType::Calculated
@@ -3780,6 +3748,14 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
         {
             sizes.min_content_block_size = border.block_sum() + padding.block_sum();
         }
+    }
+    if let Some(width) = crate::compressible::min_content_width(doc, node_id, inline_edges) {
+        let minimum = if style.min_width.is_content_or_intrinsic() {
+            LayoutUnit::zero()
+        } else {
+            min_inline
+        };
+        sizes.min_content_inline_size = width.min_of(max_inline).max_of(minimum);
     }
     sizes
 }

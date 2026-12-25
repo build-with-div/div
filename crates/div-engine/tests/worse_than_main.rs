@@ -2,8 +2,8 @@
 //! boxes that moved. The expected places come from the recorded Chromium frames
 //! of the WPT pages named in each test.
 
-use div_dom::ElementTag;
-use div_engine::{Engine, NodeHandle, ViewportMetrics};
+use div_dom::{ElementTag, ReplacedContent, ReplacedResourceKind};
+use div_engine::{Engine, NodeHandle, RendererNodeState, ViewportMetrics};
 use div_text::FontCollection;
 
 fn engine() -> Engine {
@@ -376,4 +376,144 @@ fn a_textarea_keeps_lines_that_do_not_wrap() {
     };
     assert_eq!(height("pre"), 40.0);
     assert_eq!(height("pre-wrap"), 80.0);
+}
+
+/// WPT `css-grid/grid-items/grid-automatic-minimum-intrinsic-aspect-ratio-001`
+/// and CSS 2.2, section 10.4: limits scale both sizes of an image only if both
+/// are `auto`. The frame shows the first three images at these sizes.
+#[test]
+fn a_given_size_of_an_image_ignores_the_limits_of_the_other() {
+    let mut engine = engine();
+    let root = engine.root();
+    for display in ["block", "grid"] {
+        let mut image = |css: &str| {
+            let parent = element(
+                &mut engine,
+                root,
+                ElementTag::Div,
+                &format!("display: {display}; width: 200px"),
+            );
+            let image = element(
+                &mut engine,
+                parent,
+                ElementTag::Image,
+                &format!("display: block; {css}"),
+            );
+            engine
+                .set_renderer_node_state(
+                    image,
+                    RendererNodeState::Replaced(Some(ReplacedContent {
+                        resource: ReplacedResourceKind::TransparentCanvas,
+                        intrinsic_width: Some(100.0),
+                        intrinsic_height: Some(50.0),
+                        intrinsic_ratio: Some((100.0, 50.0)),
+                    })),
+                )
+                .unwrap();
+            let (_, _, width, height) = size(&mut engine, image);
+            (width, height, size(&mut engine, parent).3)
+        };
+        assert_eq!(image("height: 25px; max-width: 40px"), (40.0, 25.0, 25.0));
+        assert_eq!(image("height: 25px; max-height: 10px"), (20.0, 10.0, 10.0));
+        assert_eq!(
+            image("height: 25px; min-height: 30px; max-width: 50px"),
+            (50.0, 30.0, 30.0)
+        );
+        assert_eq!(image("width: 50px; max-height: 10px"), (50.0, 10.0, 10.0));
+        assert_eq!(image("max-width: 40px"), (40.0, 20.0, 20.0));
+        assert_eq!(image("max-height: 10px"), (20.0, 10.0, 10.0));
+    }
+}
+
+/// `css-sizing/replaced-aspect-ratio-stretch-fit-001.html`: the minimum height
+/// widens the image past its container, as far as the maximum width allows.
+#[test]
+fn a_stretched_width_follows_the_limits_of_the_height() {
+    let mut engine = engine();
+    let root = engine.root();
+    let parent = element(
+        &mut engine,
+        root,
+        ElementTag::Div,
+        "display: block; width: 50px",
+    );
+    let image = element(
+        &mut engine,
+        parent,
+        ElementTag::Svg,
+        "display: block; width: stretch; max-width: 100px; min-height: 100px",
+    );
+    engine
+        .set_renderer_node_state(
+            image,
+            RendererNodeState::Replaced(Some(ReplacedContent {
+                resource: ReplacedResourceKind::TransparentCanvas,
+                intrinsic_width: None,
+                intrinsic_height: None,
+                intrinsic_ratio: Some((2.0, 1.0)),
+            })),
+        )
+        .unwrap();
+    let (_, _, width, height) = size(&mut engine, image);
+    assert_eq!((width, height), (100.0, 100.0));
+}
+
+/// `css-grid/alignment/grid-align-baseline-multicol-002.html`: a row makes room
+/// for all columns of an item whose lines are vertical. Three columns of 30px
+/// and two gaps of 1em; a box across all columns counts once.
+#[test]
+fn a_row_holds_every_column_of_a_vertical_item() {
+    let mut engine = engine();
+    let root = engine.root();
+    for (spanning, expected) in [("0", 130.0), ("200px", 200.0)] {
+        let grid = element(&mut engine, root, ElementTag::Div, "display: grid");
+        let item = element(
+            &mut engine,
+            grid,
+            ElementTag::Div,
+            "display: block; writing-mode: vertical-rl; column-count: 3; font: 20px/0 Ahem",
+        );
+        element(
+            &mut engine,
+            item,
+            ElementTag::Div,
+            "display: block; width: 10px; height: 30px",
+        );
+        element(
+            &mut engine,
+            item,
+            ElementTag::Div,
+            &format!("display: block; column-span: all; width: 10px; height: {spanning}"),
+        );
+        assert_eq!(size(&mut engine, grid).3, expected, "{spanning}");
+    }
+}
+
+/// `css-grid/grid-items/grid-minimum-size-grid-items-008.html`: the frame shows
+/// the alternative text of a broken image as wide as its longest word.
+#[test]
+fn a_missing_image_in_a_narrow_grid_is_as_wide_as_a_word() {
+    let mut engine = engine();
+    let root = engine.root();
+    let grid = element(
+        &mut engine,
+        root,
+        ElementTag::Div,
+        "display: grid; width: 10px; font: 16px/1 Ahem",
+    );
+    let image = element(
+        &mut engine,
+        grid,
+        ElementTag::Image,
+        "display: inline; height: 100px",
+    );
+    engine
+        .set_attribute(image, "alt", "Image download support must be enabled")
+        .unwrap();
+    engine.set_attribute(image, "src", "gone.png").unwrap();
+    engine
+        .show_missing_image(image, div_engine::MissingImage::Broken)
+        .unwrap();
+    let (_, _, width, height) = size(&mut engine, image);
+    assert_eq!((width, height), (128.0, 100.0));
 }
