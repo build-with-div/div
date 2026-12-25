@@ -882,8 +882,9 @@ pub(crate) fn observe_operation(canvas: &Canvas, operation: &ProgramOperation) {
         top.state.hash(&mut h);
         match operation {
             ProgramOperation::Save => observer.levels.push(Level { layer: None, ..top }),
-            ProgramOperation::SaveLayerAlpha(bounds, alpha) => {
+            ProgramOperation::SaveLayerAlpha(bounds, alpha, preserve_lcd_text) => {
                 20u8.hash(&mut h);
+                preserve_lcd_text.hash(&mut h);
                 bounds.map(|b| hash_rect(&b, &mut h));
                 alpha.to_bits().hash(&mut h);
                 hash_matrix(&canvas.local_to_device_as_3x3(), &mut h);
