@@ -60,6 +60,12 @@ pub struct App {
     pub assets: PathBuf,
     /// `[package.metadata.div] watch`, relative to the package.
     pub watch: Vec<PathBuf>,
+    /// `[package.metadata.div] icon`, relative to the package.
+    pub icon: Option<PathBuf>,
+    /// `[package.metadata.div] id`, the reverse-DNS name in `App::new`.
+    pub id: Option<String>,
+    /// `[package.metadata.div] name`, the name people see.
+    pub title: Option<String>,
 }
 
 impl App {
@@ -168,7 +174,14 @@ fn parse_app(metadata: &Value, manifest: &Path) -> Result<App> {
             .collect::<Result<_>>()?,
         _ => return Err("[package.metadata.div] watch must be an array of paths".into()),
     };
+    let optional = |key: &str| match &divui[key] {
+        Value::Null => Ok(None),
+        value => text(value, &format!("text for [package.metadata.div] {key}")).map(Some),
+    };
     Ok(App {
+        icon: optional("icon")?.map(PathBuf::from),
+        id: optional("id")?,
+        title: optional("name")?,
         name: text(&package["name"], "package name")?,
         version: text(&package["version"], "package version")?,
         manifest_path: manifest.to_path_buf(),
@@ -281,7 +294,8 @@ mod tests {
                 { "name": "tool", "kind": ["bin"] },
                 { "name": "notes", "kind": ["lib"] },
             ],
-            "metadata": { "div": { "assets": "static", "watch": ["shaders"] } },
+            "metadata": { "div": { "assets": "static", "watch": ["shaders"],
+                "icon": "static/icon.png", "id": "dev.example.notes" } },
         }]});
         let app = parse_app(&metadata, &manifest).unwrap();
         assert_eq!(app.bins, ["notes", "tool"]);
@@ -289,6 +303,9 @@ mod tests {
         assert_eq!(app.bin(Some("tool")).unwrap(), "tool");
         assert_eq!(app.assets, PathBuf::from("static"));
         assert_eq!(app.watch, [PathBuf::from("shaders")]);
+        assert_eq!(app.icon, Some(PathBuf::from("static/icon.png")));
+        assert_eq!(app.id.as_deref(), Some("dev.example.notes"));
+        assert_eq!(app.title, None);
     }
 
     #[test]
