@@ -156,6 +156,7 @@ impl Engine {
             };
             let handle = self.handle_for_slot(index);
             let wanted = if on {
+                let (parts, picker) = self.date_control_parts(handle)?;
                 let (label, choices) = self.control_label(handle, node, control.role)?;
                 Some(Box::new(BrowserControl {
                     hovered: hovered.contains(&handle),
@@ -168,6 +169,8 @@ impl Engine {
                         .is_dark(self.color_scheme == ColorScheme::Dark),
                     label,
                     choices,
+                    parts,
+                    picker,
                 }))
             } else {
                 None
@@ -193,7 +196,7 @@ impl Engine {
             let texts = |control: &Option<Box<BrowserControl>>| {
                 control
                     .as_ref()
-                    .map(|control| (control.label.clone(), control.choices.clone()))
+                    .map(|control| (control.label.clone(), control.choices.clone(), control.parts.len()))
             };
             let resized = texts(&data.browser_control) != texts(&wanted);
             data.browser_control = wanted;
@@ -269,10 +272,8 @@ impl Engine {
                 }
                 (Some(label), choices)
             }
-            FormControlRole::DateInput => {
-                let parts = div_layout::date_control::date_parts(self.attribute(handle, "value")?);
-                (Some(parts.map(|part| part.text).concat()), Vec::new())
-            }
+            // Its parts give it its width; there is no text of its own.
+            FormControlRole::DateInput => (Some(String::new()), Vec::new()),
             FormControlRole::FileInput => (Some("No file chosen".to_owned()), Vec::new()),
             _ => (None, Vec::new()),
         })
@@ -321,7 +322,17 @@ impl Engine {
                 }
             }
             FormControlRole::DateInput => {
-                div_layout::date_control::natural_size(&self.document, node, &font, line)
+                let handle = self.handle_for_slot(*self.node_slots.get(&node)?);
+                let field = self.date_field(handle).ok().flatten()?;
+                let picker = self.date_picker(handle)?;
+                div_layout::date_control::natural_size(
+                    &self.document,
+                    node,
+                    &field,
+                    picker,
+                    &font,
+                    line,
+                )
             }
             // A file field is as wide as 34 digits and as high as its button.
             FormControlRole::FileInput => (

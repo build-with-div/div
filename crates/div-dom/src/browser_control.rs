@@ -14,4 +14,25 @@ pub struct BrowserControl {
     pub label: Option<String>,
     /// The texts `label` can become, for a control as wide as the widest.
     pub choices: Vec<String>,
+    /// The parts a date or time field shows.
+    pub parts: Vec<ControlPart>,
+    /// The button at the end of such a field.
+    pub picker: Option<ControlPicker>,
+}
+
+/// A part of a date or time field: a number or a name, or the text between.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ControlPart {
+    pub text: String,
+    /// Whether it can be edited, which gives it a pixel on either side.
+    pub editable: bool,
+    /// Whether the keyboard edits it now.
+    pub current: bool,
+}
+
+/// What a date or time field's button shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ControlPicker {
+    Calendar,
+    Clock,
 }

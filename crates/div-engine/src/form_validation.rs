@@ -334,6 +334,25 @@ impl Engine {
         let Some(value) = to_number(kind, &value) else {
             return Ok(None);
         };
+        let (min, max, base, step) = self.scale_limits(control, kind)?;
+        Ok(Some(Scale {
+            kind,
+            value,
+            min,
+            max,
+            base,
+            step,
+        }))
+    }
+
+    /// What `min`, `max` and `step` say about a control of the type `kind`:
+    /// the limits, where the steps start and how far they go, which `any`
+    /// leaves open.
+    pub(crate) fn scale_limits(
+        &self,
+        control: NodeHandle,
+        kind: &str,
+    ) -> Result<(Option<f64>, Option<f64>, f64, Option<f64>), EngineError> {
         let limit = |name| {
             Ok::<_, EngineError>(
                 self.attribute(control, name)?
@@ -360,14 +379,7 @@ impl Engine {
                 to_number(kind, default)
             })
             .unwrap_or(0.0);
-        Ok(Some(Scale {
-            kind,
-            value,
-            min,
-            max,
-            base,
-            step,
-        }))
+        Ok((min, max, base, step))
     }
 
     /// Chromium's message for what is wrong with an email field.
@@ -600,7 +612,7 @@ fn is_absolute_url(text: &str) -> bool {
 /// A field's value as the number its limits compare: a date in days since
 /// 1970, a month and a week in months and weeks since then, and times in
 /// seconds. `None` when `text` isn't a value of that type.
-fn to_number(kind: &str, text: &str) -> Option<f64> {
+pub(crate) fn to_number(kind: &str, text: &str) -> Option<f64> {
     match kind {
         "number" => text
             .trim_start_matches('-')
@@ -616,6 +628,9 @@ fn to_number(kind: &str, text: &str) -> Option<f64> {
         "week" => {
             let (year, week) = text.split_once("-W")?;
             let (year, week) = (digits(year, 4)?, digits(week, 2)?);
+            if year == 0 {
+                return None;
+            }
             let first = first_week(year);
             let weeks = first_week(year + 1) - first;
             (1..=weeks)
@@ -748,7 +763,7 @@ fn days_since_1970(year: i64, month: i64, day: i64) -> i64 {
 }
 
 /// The year, month and day that is `days` after 1970-01-01.
-fn civil(days: i64) -> (i64, i64, i64) {
+pub(crate) fn civil(days: i64) -> (i64, i64, i64) {
     let mut year = 1970 + (days as f64 / 365.2425).floor() as i64;
     while days_since_1970(year + 1, 1, 1) <= days {
         year += 1;

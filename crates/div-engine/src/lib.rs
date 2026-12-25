@@ -16,6 +16,7 @@ mod control_geometry;
 mod css_animations;
 mod css_images;
 mod custom_properties;
+mod date_fields;
 mod dialog;
 mod element_dimensions;
 mod font_face_sheet;

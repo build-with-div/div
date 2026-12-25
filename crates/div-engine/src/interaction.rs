@@ -224,6 +224,10 @@ pub struct ControlState {
     /// The column that vertical caret moves keep to.
     pub(crate) caret_column: Option<f32>,
     last_committed_value: String,
+    /// The parts of a date or time field that has been edited, and whether a
+    /// program has set a value since.
+    pub(crate) date_edit: Option<crate::date_fields::DateEdit>,
+    pub(crate) date_outdated: bool,
     pending_user_edit: bool,
     /// The authored `value`, which `value` returns to when its form is
     /// reset. The live value shares the `value` attribute with it.
@@ -279,6 +283,8 @@ impl ControlState {
             caret_upstream: false,
             caret_column: None,
             last_committed_value: String::new(),
+            date_edit: None,
+            date_outdated: false,
             pending_user_edit: false,
             user_edited: false,
             custom_validity: String::new(),
@@ -322,6 +328,7 @@ impl ControlState {
     }
 
     fn note_programmatic_value(&mut self) {
+        self.date_outdated = true;
         if !self.pending_user_edit {
             self.last_committed_value = self.value.clone();
         }
@@ -849,6 +856,7 @@ impl Engine {
                 }
             }
             self.focused = Some(handle);
+            self.enter_date_field(handle, false)?;
             self.note_selector_state_change();
             match origin {
                 FocusOrigin::Pointer => {
@@ -1938,6 +1946,7 @@ impl Engine {
 
     pub(crate) fn sync_control_attribute(&mut self, handle: NodeHandle, name: &str, value: &str) {
         let is_input = self.element_tag(handle) == Ok(ElementTag::Input);
+        let browser_defaults = self.browser_defaults();
         let default_value = self
             .sanitized_value(handle, value.to_owned())
             .unwrap_or_default();
@@ -1970,6 +1979,9 @@ impl Engine {
                     "range" => FormControlRole::Range,
                     "color" => FormControlRole::ColorInput,
                     "date" => FormControlRole::DateInput,
+                    "time" | "month" | "week" | "datetime-local" if browser_defaults => {
+                        FormControlRole::DateInput
+                    }
                     "file" => FormControlRole::FileInput,
                     "button" | "submit" | "reset" => FormControlRole::Button,
                     _ => FormControlRole::TextInput,

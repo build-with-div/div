@@ -100,7 +100,15 @@ impl Engine {
             .attribute(handle, "type")?
             .is_some_and(|kind| kind.eq_ignore_ascii_case("hidden"));
         if hidden || !self.is_text_control(handle) {
-            return Ok(value);
+            // The date and time types take only a valid value of their own.
+            let dated = match self.input_type(handle)? {
+                Some(kind @ ("date" | "month" | "week" | "time" | "datetime-local")) => Some(kind),
+                _ => None,
+            };
+            let invalid = dated.is_some_and(|kind| {
+                crate::form_validation::to_number(kind, &value).is_none()
+            });
+            return Ok(if invalid { String::new() } else { value });
         }
         Ok(self.text_kind(handle)?.sanitize(&value))
     }
@@ -385,6 +393,9 @@ impl Engine {
         clicks: u32,
         extend: bool,
     ) -> Result<bool, EngineError> {
+        if self.press_date_field(handle, x)? {
+            return Ok(true);
+        }
         if !self.is_text_control(handle) || self.is_effectively_disabled(handle)? {
             return Ok(false);
         }

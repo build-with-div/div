@@ -4,6 +4,12 @@ use super::ua_compare::{gap, Gap};
 
 pub const GAPS: &[Gap] = &[
     gap(
+        "date-buttons|dark-date-buttons",
+        "time|big|rtl",
+        "pixels",
+        "smoothed pixels of the clock's round lines differ by up to five levels",
+    ),
+    gap(
         "date-fields",
         "wide-after",
         "box",
@@ -32,6 +38,17 @@ pub const GAPS: &[Gap] = &[
         "button|submit|lines|tiny|color|swatch|meter",
         "pixels-by-one-level",
         "smoothed corners round to the neighbouring level",
+    ),
+    // Two captures of the same page differ in this pixel too.
+    gap(
+        "look-focus-*",
+        "button|input|textarea|select",
+        if cfg!(windows) {
+            "pixels"
+        } else {
+            "pixels-by-one-level"
+        },
+        "one smoothed pixel of the outer ring's corner differs by up to seven levels",
     ),
     // On Windows the same picture differs by two levels.
     gap(

@@ -1334,16 +1334,6 @@ fn compute_line_height_metrics(
     used_line_height_metrics(metrics, line_height, font_size)
 }
 
-/// How much more of a line's leading is below its text than above it: the half
-/// above is rounded down to a whole pixel (`used_line_height_metrics`).
-fn odd_leading(strut: &UsedLineHeightMetrics, metrics: &FontMetrics) -> f32 {
-    if strut.line_height <= 1.0 {
-        return 0.0;
-    }
-    let leading = strut.line_height - (metrics.int_ascent() + metrics.int_descent());
-    leading - 2.0 * (leading / 2.0).floor()
-}
-
 /// The baseline that aligns every line box of this inline formatting context.
 ///
 /// Blink: `InlineLayoutAlgorithm` passes the container's
@@ -4260,7 +4250,7 @@ fn create_line_box(
                 let (block_start_margin, block_end_margin) =
                     if space.writing_direction.is_horizontal() {
                         (&style.margin_top, &style.margin_bottom)
-                    } else if space.writing_direction.is_flipped_blocks() {
+                    } else if super::line_sides::over_is_right(block_style.writing_mode) {
                         (&style.margin_right, &style.margin_left)
                     } else {
                         (&style.margin_left, &style.margin_right)
@@ -4328,6 +4318,9 @@ fn create_line_box(
                                     .first_baseline
                                     .or_else(|| control_edge_baseline(doc, result))
                                 }
+                                .map(|baseline| {
+                                    super::line_sides::from_over(baseline, result, style, space.writing_direction)
+                                })
                             })
                             .map(|baseline| baseline.to_f32())
                     });
@@ -4609,7 +4602,7 @@ fn create_line_box(
                 let style = &items_data.styles[inline_item.style_index];
                 let margins = if space.writing_direction.is_horizontal() {
                     (&style.margin_top, &style.margin_bottom)
-                } else if space.writing_direction.is_flipped_blocks() {
+                } else if super::line_sides::over_is_right(block_style.writing_mode) {
                     (&style.margin_right, &style.margin_left)
                 } else {
                     (&style.margin_left, &style.margin_right)
@@ -4651,17 +4644,6 @@ fn create_line_box(
             space.writing_direction.is_horizontal(),
         )
     };
-    // In `vertical-lr` the side above the text is the line's far side, so an
-    // odd pixel of leading, which goes below the text, comes first.
-    let baseline = if block_style.writing_mode == div_style::WritingMode::VerticalLr
-        && line_has_content
-        && block_style.line_height != LineHeight::Normal
-    {
-        baseline + LayoutUnit::from_f32(odd_leading(&strut, block_metrics))
-    } else {
-        baseline
-    };
-
     // Pre-shape hyphen to include its width in alignment calculations.
     let hyphen_shape_data = if line_info.has_forced_hyphen && !line_info.has_ellipsis {
         let last_style = line_info
@@ -5199,7 +5181,7 @@ fn create_line_box(
                 let (block_start_margin, block_end_margin) =
                     if space.writing_direction.is_horizontal() {
                         (&style.margin_top, &style.margin_bottom)
-                    } else if space.writing_direction.is_flipped_blocks() {
+                    } else if super::line_sides::over_is_right(block_style.writing_mode) {
                         (&style.margin_right, &style.margin_left)
                     } else {
                         (&style.margin_left, &style.margin_right)
@@ -5245,6 +5227,9 @@ fn create_line_box(
                                     .first_baseline
                                     .or_else(|| control_edge_baseline(doc, result))
                             }
+                            .map(|baseline| {
+                                super::line_sides::from_over(baseline, result, style, space.writing_direction)
+                            })
                         });
 
                 let atomic_top = match style.vertical_align {
@@ -5253,16 +5238,8 @@ fn create_line_box(
                         margin_top_lu
                     }
                     VerticalAlign::Bottom => {
-                        if space.writing_direction.is_horizontal() {
-                            // Bottom margin edge flush with bottom of a
-                            // horizontal line box.
-                            line_height - item_height - margin_bottom_lu
-                        } else {
-                            // In a vertical line the physical bottom keyword
-                            // addresses the inline-axis end; block-axis
-                            // placement remains at the line's start edge.
-                            margin_top_lu
-                        }
+                        // Bottom margin edge flush with bottom of the line box.
+                        line_height - item_height - margin_bottom_lu
                     }
                     VerticalAlign::Middle => {
                         // Center of margin box at baseline - x_height/2.
@@ -5604,6 +5581,9 @@ fn create_line_box(
     line_fragment.baseline_offset = baseline.to_f32();
     line_fragment.children = children;
     line_fragment.oof_candidates = line_oof_candidates;
+    if !space.writing_direction.is_horizontal() && super::line_sides::is_mirrored(block_style.writing_mode) {
+        super::line_sides::mirror(&mut line_fragment);
+    }
     if normalize_vertical_rtl {
         normalize_vertical_line_inline_axis(&mut line_fragment, space.writing_direction);
     }
@@ -7150,21 +7130,6 @@ mod tests {
         // leading = 24 - 14 = 10, half = 5, rest = 5
         assert_eq!(m.ascent, 15.0);
         assert_eq!(m.descent, 9.0);
-    }
-
-    #[test]
-    fn odd_leading_counts_whole_font_pixels() {
-        // Ahem at 8px on a 13px line, at 10px on 15px and at 15px on 21px, as
-        // in css-sizing/vert-block-size-small-or-larger-than-container-*.
-        for (ascent, descent, line, odd) in [
-            (6.4, 1.6, 13.0, 1.0),
-            (8.0, 2.0, 15.0, 1.0),
-            (12.0, 3.0, 21.0, 0.0),
-        ] {
-            let metrics = test_metrics(ascent, descent, 0.0);
-            let strut = compute_line_height_metrics(&metrics, &LineHeight::Length(line), 16.0);
-            assert_eq!(odd_leading(&strut, &metrics), odd);
-        }
     }
 
     #[test]
