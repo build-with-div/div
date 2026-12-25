@@ -12,6 +12,7 @@
 mod avatar;
 mod table;
 mod textarea;
+mod radio_group;
 
 use div::prelude::*;
 use div_components::primitives::{
@@ -75,6 +76,7 @@ fn panel(theme: Theme, name: &'static str) -> ViewNode {
                 {section("Textarea", textarea::section())}
                 {section("Avatar", avatar::section())}
                 {section("Table", table::section())}
+                {section("Radio Group", radio_group::section())}
             </div>
         }
     })
@@ -376,6 +378,8 @@ mod tests {
             "avatar-image",
             "avatar-group-count",
             "table",
+            "radio-group",
+            "radio-group-item",
         ] {
             assert!(
                 text_slots(&app.document().body()).contains(&slot.to_owned()),

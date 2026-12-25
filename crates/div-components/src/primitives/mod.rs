@@ -17,6 +17,7 @@ pub mod controllable;
 pub mod dialog;
 pub mod id;
 pub mod keys;
+pub mod radio_group;
 pub mod roving_focus;
 pub mod switch;
 pub mod tabs;
@@ -29,6 +30,7 @@ pub use dialog::{
     DialogTrigger, DialogTriggerProps,
 };
 pub use keys::{Held, Key};
+pub use radio_group::{RadioGroupOptions, RadioGroupState};
 pub use roving_focus::{Direction, ItemOptions, RovingFocusGroup, RovingFocusOptions};
 pub use switch::{SwitchOptions, SwitchState};
 pub use tabs::{ActivationMode, TabsOptions, TabsState};
