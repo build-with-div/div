@@ -225,3 +225,56 @@ fn a_detached_canvas_draws_and_reads_back() {
     );
     assert_eq!(context.get_image_data(0, 0, 1, 1).unwrap().data(), &[0; 4]);
 }
+
+#[cfg(feature = "testing")]
+#[test]
+fn a_canvas_from_view_redraws_on_every_frame_until_stopped() {
+    use div::testing::TestApp;
+    use div::FrameLoop;
+
+    let frame_loop: Rc<RefCell<Option<FrameLoop>>> = Rc::default();
+    let frames = Rc::new(RefCell::new(0_u32));
+    let started = frame_loop.clone();
+    let counted = frames.clone();
+    let mut app = TestApp::new(LogicalSize::new(400.0, 200.0)).mount(move || {
+        let canvas = HtmlCanvasElement::create(&current_document()).unwrap();
+        let running = canvas
+            .draw_every_frame(
+                CanvasRenderingContext2dSettings::default(),
+                move |context, _| {
+                    *counted.borrow_mut() += 1;
+                    let color = if *counted.borrow() % 2 == 1 {
+                        "#00ff00"
+                    } else {
+                        "#0000ff"
+                    };
+                    context.set_fill_style(color);
+                    context.fill_rect(0.0, 0.0, 300.0, 150.0);
+                },
+            )
+            .unwrap();
+        *started.borrow_mut() = Some(running);
+        view! { <div id="host">{canvas}</div> }
+    });
+    let canvas =
+        HtmlCanvasElement::from_element(&app.by_id("host").first_child().unwrap().unwrap())
+            .expect("the view's child is the canvas");
+    assert_eq!(canvas.width().unwrap(), 300);
+
+    app.advance_frame(16.0);
+    assert_eq!(*frames.borrow(), 1);
+    let first = pixel(&app.document().render_to_bitmap().unwrap(), 150, 75);
+    assert!(is_green(first));
+
+    app.advance_frame(16.0);
+    assert_eq!(*frames.borrow(), 2);
+    let second = pixel(&app.document().render_to_bitmap().unwrap(), 150, 75);
+    assert!(!is_green(second) && second != [0; 4], "blue: {second:?}");
+
+    let running = frame_loop.borrow_mut().take().unwrap();
+    assert!(running.is_running());
+    running.stop();
+    assert!(!running.is_running());
+    app.advance_frame(16.0);
+    assert_eq!(*frames.borrow(), 2, "a stopped loop draws no more");
+}

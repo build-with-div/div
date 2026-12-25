@@ -287,6 +287,17 @@ impl Engine {
         Ok((entry.width, entry.height))
     }
 
+    /// Whether a canvas was drawn on since its bitmap was last committed, so
+    /// the next frame would show something new.
+    pub fn has_uncommitted_canvas_frames(&self) -> bool {
+        self.canvases.entries.iter().flatten().any(|entry| {
+            entry
+                .context
+                .as_ref()
+                .is_some_and(|context| entry.committed_version != Some(context.content_version()))
+        })
+    }
+
     /// Commits every canvas whose bitmap changed since its last commit, as
     /// [`Engine::commit_canvas_frame`] does for one. A frame shows what was
     /// drawn before it, so [`Engine::scene`] calls this first.

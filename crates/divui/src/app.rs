@@ -628,6 +628,10 @@ impl div_platform::PlatformApplication for App {
         self.document
             .with_engine(visual_generations)
             .is_ok_and(|generations| self.rendered_generations.get() != Some(generations))
+            || self
+                .document
+                .with_engine(|engine| engine.has_uncommitted_canvas_frames())
+                .unwrap_or(false)
     }
 
     fn cursor_icon(&mut self, x: f32, y: f32) -> Result<div_platform::CursorIcon, String> {

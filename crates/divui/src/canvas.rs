@@ -17,7 +17,9 @@
 //! panics if it runs while the document's engine is already borrowed, which
 //! divui never does while application code runs.
 
+use std::cell::{Cell, RefCell};
 use std::fmt;
+use std::rc::{Rc, Weak};
 
 pub use div_canvas::{
     CanvasDirection, CanvasFontKerning, CanvasFontStretch, CanvasFontVariantCaps, CanvasGradient,
@@ -25,7 +27,9 @@ pub use div_canvas::{
     Path2D, RoundRectRadius, TextAlign, TextBaseline, TextMetrics,
 };
 
-use crate::{Document, DomException, Element, Error};
+use crate::document::DocumentInner;
+use crate::element::WeakElement;
+use crate::{AnimationFrameHandle, Document, DomException, Element, Error, IntoView, ViewNode};
 
 /// The largest value `width` and `height` take; a larger one sets the
 /// attribute's default instead (HTML's reflection of `unsigned long`).
@@ -111,6 +115,30 @@ impl HtmlCanvasElement {
         }))
     }
 
+    /// Calls `draw` with the canvas's 2D context at the start of every
+    /// frame, with the frame's time in milliseconds, as a
+    /// `requestAnimationFrame` callback that requests the next one. What it
+    /// draws shows in that frame. The loop runs until
+    /// [`FrameLoop::stop`], or until the canvas or its document is gone; it
+    /// keeps neither alive. In a component, stop it in
+    /// [`on_cleanup`](crate::on_cleanup).
+    pub fn draw_every_frame(
+        &self,
+        settings: CanvasRenderingContext2dSettings,
+        draw: impl FnMut(&CanvasRenderingContext2d, f64) + 'static,
+    ) -> Result<FrameLoop, Error> {
+        self.get_context_2d(settings)?;
+        let state = Rc::new(FrameLoopState {
+            document: Rc::downgrade(&self.element.document.inner),
+            canvas: self.element.downgrade(),
+            pending: Cell::new(None),
+            stopped: Cell::new(false),
+            draw: RefCell::new(Box::new(draw)),
+        });
+        FrameLoopState::schedule(&state);
+        Ok(FrameLoop { state })
+    }
+
     fn bitmap_size(&self) -> Result<(u32, u32), Error> {
         let handle = self.element.handle;
         self.element
@@ -126,6 +154,89 @@ impl HtmlCanvasElement {
             value
         };
         self.element.set_attribute(name, &value.to_string())
+    }
+}
+
+impl IntoView for HtmlCanvasElement {
+    fn into_view(self) -> ViewNode {
+        ViewNode::Element(self.element)
+    }
+}
+
+/// A loop that [`HtmlCanvasElement::draw_every_frame`] started. Dropping
+/// the handle leaves the loop running; [`FrameLoop::stop`] ends it.
+#[derive(Clone)]
+pub struct FrameLoop {
+    state: Rc<FrameLoopState>,
+}
+
+impl fmt::Debug for FrameLoop {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("FrameLoop")
+            .field("stopped", &self.state.stopped.get())
+            .finish()
+    }
+}
+
+impl FrameLoop {
+    /// Ends the loop: no later frame calls its closure.
+    pub fn stop(&self) {
+        self.state.stopped.set(true);
+        if let (Some(handle), Some(document)) = (self.state.pending.take(), self.state.document()) {
+            document.cancel_animation_frame(handle);
+        }
+    }
+
+    /// Whether the loop still runs.
+    pub fn is_running(&self) -> bool {
+        !self.state.stopped.get()
+    }
+}
+
+type DrawFn = Box<dyn FnMut(&CanvasRenderingContext2d, f64)>;
+
+struct FrameLoopState {
+    document: Weak<DocumentInner>,
+    canvas: WeakElement,
+    pending: Cell<Option<AnimationFrameHandle>>,
+    stopped: Cell<bool>,
+    draw: RefCell<DrawFn>,
+}
+
+impl FrameLoopState {
+    fn document(&self) -> Option<Document> {
+        self.document.upgrade().map(|inner| Document { inner })
+    }
+
+    fn schedule(state: &Rc<Self>) {
+        let Some(document) = state.document() else {
+            state.stopped.set(true);
+            return;
+        };
+        // The document holds the callback and the callback holds the state,
+        // which holds the document and the canvas weakly: no cycle.
+        let state_for_frame = state.clone();
+        let handle = document.request_animation_frame(move |time_ms| {
+            let state = state_for_frame;
+            state.pending.set(None);
+            if state.stopped.get() {
+                return;
+            }
+            let Some(canvas) = state
+                .canvas
+                .upgrade()
+                .and_then(|element| HtmlCanvasElement::from_element(&element))
+            else {
+                state.stopped.set(true);
+                return;
+            };
+            let context = CanvasRenderingContext2d { canvas };
+            (state.draw.borrow_mut())(&context, time_ms);
+            if !state.stopped.get() {
+                Self::schedule(&state);
+            }
+        });
+        state.pending.set(Some(handle));
     }
 }
 
