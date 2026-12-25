@@ -5,10 +5,13 @@
 use div_dom::Document;
 use div_layout::Fragment;
 use div_style::{BackgroundLayer, ComputedStyle, MaskComposite};
-use skia_safe::{canvas::SaveLayerFlags, BlendMode, Paint, Rect};
+use skia_safe::{canvas::SaveLayerFlags, BlendMode, ClipOp, Paint, RRect, Rect};
 
 use crate::paint_record::PaintCanvas;
-use crate::painter::paint_background_layers;
+use crate::painter::{
+    background_box_rect, background_clip_radii, paint_background_layers,
+    set_paint_css_color_with_alpha,
+};
 
 type Canvas = dyn PaintCanvas;
 
@@ -18,6 +21,51 @@ fn with_layer(style: &ComputedStyle, layer: &BackgroundLayer) -> ComputedStyle {
         fields.background_layers = vec![layer.clone()];
         fields.background_blend_modes.clear();
     })
+}
+
+/// Paint the colour and the layers of a background whose layers blend: with
+/// each other and the colour, and with nothing behind the element. The
+/// corners are cut from the result.
+pub(crate) fn paint_background(
+    canvas: &Canvas,
+    doc: &Document,
+    fragment: &Fragment,
+    style: &ComputedStyle,
+    border_box: Rect,
+    opacity: f32,
+) {
+    let colored = background_box_rect(style.background_clip, border_box, Some(fragment));
+    canvas.save();
+    if style.has_border_radius() {
+        let area = match style.background_layers.iter().any(|layer| layer.clip != style.background_clip) {
+            true => border_box,
+            false => colored,
+        };
+        let radii = background_clip_radii(style, Some(fragment), border_box, area);
+        canvas.clip_rrect(RRect::new_rect_radii(area, &radii), ClipOp::Intersect, true);
+    }
+    canvas.save_layer_owned(None, None, SaveLayerFlags::empty());
+    let mut fill = Paint::default();
+    set_paint_css_color_with_alpha(&mut fill, &style.background_color, opacity);
+    canvas.draw_rect(colored, &fill);
+    let square = style.derive(|fields| {
+        fields.border_top_left_radius = Default::default();
+        fields.border_top_right_radius = Default::default();
+        fields.border_bottom_right_radius = Default::default();
+        fields.border_bottom_left_radius = Default::default();
+    });
+    paint_blended(
+        canvas,
+        doc,
+        Some(fragment),
+        &square,
+        border_box,
+        opacity,
+        None,
+        false,
+    );
+    canvas.restore();
+    canvas.restore();
 }
 
 /// Paint each layer through its blend mode, the last one first. The caller

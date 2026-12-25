@@ -7993,6 +7993,38 @@ fn paint_children_with_stacking_order(
         negative_z.sort_by_key(|&(z, _, _)| z);
         non_negative_z.sort_by_key(|&(z, _, _)| z);
     }
+    // What is nearer in a 3D scene covers what is farther.
+    let scene = CSS_PAINT_MATRIX.with(|matrix| matrix.get());
+    let depths: Vec<(usize, i64)> = non_negative_z
+        .iter()
+        .enumerate()
+        .filter_map(|(slot, (_, _, entry))| {
+            let (child, around) = match entry {
+                StackingEntry::Direct(index) => (&children[*index], offset),
+                StackingEntry::Descendant(child, around)
+                | StackingEntry::DescendantWithClip(child, around, _)
+                | StackingEntry::FragmentedPositioned(child, around, _)
+                | StackingEntry::FragmentedPositionedWithDecorationWindow(child, around, _, _) => {
+                    (*child, *around)
+                }
+            };
+            let in_scene = !child.node_id.is_none() && shares_3d_space(doc, child.node_id);
+            in_scene.then(|| (slot, crate::paint_order::scene_depth(scene, child, around)))
+        })
+        .collect();
+    if depths.windows(2).any(|pair| pair[0].1 > pair[1].1) {
+        let mut far_first = depths.clone();
+        far_first.sort_by_key(|&(_, depth)| depth);
+        let mut entries: Vec<Option<_>> = non_negative_z.drain(..).map(Some).collect();
+        let mut sorted: Vec<_> = far_first
+            .iter()
+            .map(|&(slot, _)| entries[slot].take())
+            .collect();
+        for (&(slot, _), entry) in depths.iter().zip(&mut sorted) {
+            entries[slot] = entry.take();
+        }
+        non_negative_z.extend(entries.into_iter().flatten());
+    }
 
     // Register hoisted fragments in HOIST_SKIP so Phase 2 skips them.
     if !hoisted_ptrs.is_empty() {
@@ -17993,7 +18025,8 @@ pub(crate) fn paint_background_layers(
         canvas.save();
         let device_matrix = canvas.local_to_device_as_3x3();
         let antialias_transformed_clip = device_matrix.skew_x().abs() > f32::EPSILON
-            || device_matrix.skew_y().abs() > f32::EPSILON;
+            || device_matrix.skew_y().abs() > f32::EPSILON
+            || !CSS_PAINT_MATRIX.with(|matrix| matrix.get()).is_2d();
         let fractional_physical_clip_edge = [clip.left, clip.top, clip.right, clip.bottom]
             .into_iter()
             .any(|edge| {
@@ -21265,11 +21298,16 @@ fn paint_box_decoration_background(
         }
     }
 
-    // Blended layers blend with the colour and each other, and with nothing
-    // behind the element.
     let blends_background = !style.background_layer_blends().is_empty();
     if blends_background {
-        canvas.save_layer_owned(None, None, SaveLayerFlags::empty());
+        crate::layer_blending::paint_background(
+            canvas,
+            doc,
+            fragment,
+            style,
+            border_box_rect,
+            opacity_multiplier,
+        );
     }
 
     // ── 2. Background color ──────────────────────────────────────────
@@ -21290,7 +21328,8 @@ fn paint_box_decoration_background(
         }) || (side_specs.iter().all(|(width, _, _)| *width == 0.0)
             && borderless_background_can_be_occluded(fragment, doc)))
         && opaque_in_flow_child_covers_inner_border_box(fragment, doc);
-    let background_color_is_occluded = opacity_multiplier >= 1.0
+    let background_color_is_occluded = blends_background
+        || opacity_multiplier >= 1.0
         && (opaque_child_occludes_background
             || repeated_background_image_occludes_color(doc, style, effective_background_clip)
             || canvas_layer_occludes_background(
@@ -21724,7 +21763,7 @@ fn paint_box_decoration_background(
     }
 
     // Background images paint above background-color and below inset shadows.
-    if !style.background_layers.is_empty() {
+    if !style.background_layers.is_empty() && !blends_background {
         paint_background_layers(
             canvas,
             doc,
@@ -21735,9 +21774,6 @@ fn paint_box_decoration_background(
             None,
             false,
         );
-    }
-    if blends_background {
-        canvas.restore();
     }
 
     // Compatibility path for historical generated builders. New paint-cohort
