@@ -49,19 +49,24 @@ pub enum ButtonSize {
     Lg,
 }
 
-/// A shadcn/ui button holding `children`.
-///
-/// Every prop is required in `view!`, which does not fill omitted optional
-/// props yet.
+/// A shadcn/ui button holding `children`. In a form it submits; `button_type`
+/// is `"reset"` or `"button"` for one that doesn't.
 #[allow(non_snake_case)]
 #[component]
 pub fn Button(
     variant: ButtonVariant,
     size: ButtonSize,
     disabled: bool,
+    #[prop(default = "submit")] button_type: &'static str,
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let button = Element::create(&current_document(), "button").expect("create a button");
+    // HTML's default type needs no attribute.
+    if button_type != "submit" {
+        button
+            .set_attribute("type", button_type)
+            .expect("set the button's type");
+    }
     style_button(&button, "button", variant, size, disabled);
     for child in children {
         mount_view(&button, child);

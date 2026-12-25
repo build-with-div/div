@@ -714,6 +714,8 @@ impl Engine {
     fn note_popover_change(&mut self) {
         self.note_selector_state_change();
         self.dirty.hit_test = true;
-        self.mark_dirty(InvalidationClass::Accessibility);
+        // The viewport is a top-layer element's containing block, and its
+        // backdrop is painted, even when none of its own styles change.
+        self.mark_dirty(InvalidationClass::Layout);
     }
 }

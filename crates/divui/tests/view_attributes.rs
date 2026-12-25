@@ -7,7 +7,7 @@
 //! flag" and "dirty checkedness flag".
 
 use div::prelude::*;
-use div::typed_style::{Color, Length, LengthValue};
+use div::typed_style::{Color, Length, LengthValue, Visibility};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -398,6 +398,29 @@ fn listener_options_come_after_the_event_name() {
     );
 }
 
+/// DOM, "inner invoke": `preventDefault` does nothing in a passive listener.
+#[test]
+fn a_passive_listener_cannot_prevent_the_event() {
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let (passive, plain) = (log.clone(), log.clone());
+    let (_app, button) = mounted(|| {
+        view! {
+            <button
+                on:click:passive={move |event: &Event| {
+                    event.prevent_default();
+                    passive.borrow_mut().push(event.default_prevented());
+                }}
+                on:click={move |event: &Event| {
+                    event.prevent_default();
+                    plain.borrow_mut().push(event.default_prevented());
+                }}
+            />
+        }
+    });
+    button.click().unwrap();
+    assert_eq!(*log.borrow(), [false, true]);
+}
+
 #[test]
 fn styles_take_typed_values_text_and_options() {
     let width = create_signal(10);
@@ -434,6 +457,32 @@ fn styles_take_typed_values_text_and_options() {
     tint.set(None);
     let style = item.computed_style().unwrap();
     assert_eq!(*style.background_color(), Color::TRANSPARENT);
+}
+
+/// An inset, and a property whose value is a list, take text that follows a
+/// signal as every other property does.
+#[test]
+fn insets_and_lists_take_text_too() {
+    let left = create_signal(10);
+    let (_app, item) = mounted(|| {
+        view! {
+            <div
+                style:position="absolute"
+                style:left={format!("{}px", left.get())}
+                style:top={LengthValue::px(4.0)}
+                style:grid-template-columns={"10px 20px"}
+                style:visibility={if left.get() > 20 { "hidden" } else { "visible" }}
+            />
+        }
+    });
+    let place = || {
+        let style = item.computed_style().unwrap();
+        (*style.left(), *style.top(), *style.visibility())
+    };
+    let px = Length::px;
+    assert_eq!(place(), (px(10.0), px(4.0), Visibility::Visible));
+    left.set(25);
+    assert_eq!(place(), (px(25.0), px(4.0), Visibility::Hidden));
 }
 
 #[test]

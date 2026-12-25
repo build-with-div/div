@@ -88,16 +88,28 @@ fn text_shadows(from: &[TextShadow], to: &[TextShadow], progress: f64) -> Vec<Te
 
 /// Two colors interpolate (SVG 2, section 13.2); `currentcolor`, `none` and
 /// paint servers are stepped.
-fn svg_paint(from: &SvgPaintValue, to: &SvgPaintValue, progress: f64) -> Option<SvgPaintValue> {
-    match (from, to) {
-        (
-            SvgPaintValue::Color(StyleColor::Resolved(from)),
-            SvgPaintValue::Color(StyleColor::Resolved(to)),
-        ) => Some(SvgPaintValue::Color(StyleColor::Resolved(color(
-            *from, *to, progress,
-        )))),
-        _ => None,
+/// Two colors of `fill` or `stroke`. With `currentcolor` the result depends
+/// on the element's `color`, which is known only where it is applied.
+fn svg_paint(
+    from: &SvgPaintValue,
+    to: &SvgPaintValue,
+    progress: f64,
+    paint: impl Fn(SvgPaintValue) -> R,
+) -> Option<StyleValue> {
+    let (SvgPaintValue::Color(from), SvgPaintValue::Color(to)) = (from, to) else {
+        return None;
+    };
+    if let (StyleColor::Resolved(from), StyleColor::Resolved(to)) = (from, to) {
+        let color = StyleColor::Resolved(color(*from, *to, progress));
+        return Some(StyleValue::Renderer(paint(SvgPaintValue::Color(color))));
     }
+    let typed = |color: &StyleColor| {
+        CompositedStyleValue::from_style_value(StyleValue::Typography(TypographyValue::StyleColor(
+            *color,
+        )))
+    };
+    let blended = typed(from).interpolate(&typed(to), progress)?;
+    Some(blended.into_style_value(P::TextDecorationColor))
 }
 
 /// `visibility` stays `visible` while an interpolation with `visible` runs
@@ -152,11 +164,27 @@ pub fn interpolate_compound(
             StyleValue::Renderer(R::Visibility(to)),
         ) => renderer(R::Visibility(visibility(*from, *to, progress)?)),
         (P::Fill, StyleValue::Renderer(R::Fill(from)), StyleValue::Renderer(R::Fill(to))) => {
-            renderer(R::Fill(svg_paint(from, to, progress)?))
+            svg_paint(from, to, progress, R::Fill)
         }
         (P::Stroke, StyleValue::Renderer(R::Stroke(from)), StyleValue::Renderer(R::Stroke(to))) => {
-            renderer(R::Stroke(svg_paint(from, to, progress)?))
+            svg_paint(from, to, progress, R::Stroke)
         }
+        (
+            P::StrokeDasharray,
+            StyleValue::Renderer(R::StrokeDasharray(from)),
+            StyleValue::Renderer(R::StrokeDasharray(to)),
+        ) => renderer(R::StrokeDasharray(from.interpolate(to, |from, to| {
+            let blended = crate::interpolate(
+                P::StrokeDashoffset,
+                &StyleValue::Length(from),
+                &StyleValue::Length(to),
+                progress,
+            );
+            match blended {
+                Some(StyleValue::Length(length)) => Some(length),
+                _ => None,
+            }
+        })?)),
         _ => None,
     }
 }

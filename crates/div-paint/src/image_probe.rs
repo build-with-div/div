@@ -30,30 +30,8 @@ fn mime_type(bytes: &[u8]) -> Option<&'static str> {
     } else if bytes.get(4..12) == Some(b"ftypavif") {
         Some("image/avif")
     } else {
-        is_svg(std::str::from_utf8(bytes).ok()?).then_some("image/svg+xml")
+        crate::svg::is_svg_file(std::str::from_utf8(bytes).ok()?).then_some("image/svg+xml")
     }
-}
-
-/// Whether the first element of an XML document is `svg`.
-fn is_svg(text: &str) -> bool {
-    let mut rest = text.trim_start_matches('\u{feff}').trim_start();
-    loop {
-        let end = if rest.starts_with("<!--") {
-            "-->"
-        } else if rest.starts_with("<?") {
-            "?>"
-        } else if rest.starts_with("<!") {
-            ">"
-        } else {
-            break;
-        };
-        let Some((_, after)) = rest.split_once(end) else {
-            return false;
-        };
-        rest = after.trim_start();
-    }
-    rest.strip_prefix("<svg")
-        .is_some_and(|rest| rest.starts_with([' ', '\t', '\r', '\n', '>', '/']))
 }
 
 /// Read the type and natural size of an image file, or say why Div cannot

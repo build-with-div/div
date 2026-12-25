@@ -1128,4 +1128,88 @@ impl Element {
     pub fn set_webkit_box_display(&self, value: bool) -> Result<(), Error> {
         self.set_property(StyleProperty::WebkitBoxDisplay, StyleValue::Renderer(RendererStyleValue::WebkitBoxDisplay(value)))
     }
+    pub fn set_mask_image_layers(&self, value: Vec<Option<CssImage>>) -> Result<(), Error> {
+        self.set_property(StyleProperty::MaskImages, StyleValue::Renderer(RendererStyleValue::MaskImages(value)))
+    }
+    pub fn set_mask_position(&self, value: Vec<(BackgroundPosition, BackgroundPosition)>) -> Result<(), Error> {
+        self.set_property(StyleProperty::MaskPositions, StyleValue::Renderer(RendererStyleValue::MaskPositions(value)))
+    }
+    pub fn set_mask_size(&self, value: Vec<BackgroundSize>) -> Result<(), Error> {
+        self.set_property(StyleProperty::MaskSizes, StyleValue::Renderer(RendererStyleValue::MaskSizes(value)))
+    }
+    pub fn set_mask_repeat(&self, value: Vec<(BackgroundRepeat, BackgroundRepeat)>) -> Result<(), Error> {
+        self.set_property(StyleProperty::MaskRepeats, StyleValue::Renderer(RendererStyleValue::MaskRepeats(value)))
+    }
+    pub fn set_mask_origin(&self, value: Vec<BackgroundClip>) -> Result<(), Error> {
+        self.set_property(StyleProperty::MaskOrigins, StyleValue::Renderer(RendererStyleValue::MaskOrigins(value)))
+    }
+    pub fn set_mask_clip(&self, value: Vec<BackgroundClip>) -> Result<(), Error> {
+        self.set_property(StyleProperty::MaskClips, StyleValue::Renderer(RendererStyleValue::MaskClips(value)))
+    }
+    pub fn set_mask_composite(&self, value: Vec<MaskComposite>) -> Result<(), Error> {
+        self.set_property(StyleProperty::MaskComposites, StyleValue::Renderer(RendererStyleValue::MaskComposites(value)))
+    }
+    pub fn set_background_blend_mode(&self, value: Vec<BlendMode>) -> Result<(), Error> {
+        self.set_property(StyleProperty::BackgroundBlendModes, StyleValue::Renderer(RendererStyleValue::BackgroundBlendModes(value)))
+    }
+    pub fn set_perspective(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::Perspective, value.into())
+    }
+    pub fn set_perspective_origin(&self, value: (Length, Length)) -> Result<(), Error> {
+        self.set_property(StyleProperty::PerspectiveOrigin, StyleValue::Renderer(RendererStyleValue::PerspectiveOrigin(value)))
+    }
+    pub fn set_transform_style(&self, value: TransformStyle) -> Result<(), Error> {
+        self.set_property(StyleProperty::TransformStyle, StyleValue::Renderer(RendererStyleValue::TransformStyle(value)))
+    }
+    pub fn set_transform_box(&self, value: TransformBox) -> Result<(), Error> {
+        self.set_property(StyleProperty::TransformBox, StyleValue::Renderer(RendererStyleValue::TransformBox(value)))
+    }
+    pub fn set_backface_visibility(&self, value: BackfaceVisibility) -> Result<(), Error> {
+        self.set_property(StyleProperty::BackfaceVisibility, StyleValue::Renderer(RendererStyleValue::BackfaceVisibility(value)))
+    }
+    pub fn set_zoom(&self, value: f32) -> Result<(), Error> {
+        self.set_property(StyleProperty::Zoom, StyleValue::Renderer(RendererStyleValue::Zoom(value)))
+    }
+    pub fn set_field_sizing(&self, value: FieldSizing) -> Result<(), Error> {
+        self.set_property(StyleProperty::FieldSizing, StyleValue::Renderer(RendererStyleValue::FieldSizing(value)))
+    }
+    pub fn set_print_color_adjust(&self, value: PrintColorAdjust) -> Result<(), Error> {
+        self.set_property(StyleProperty::PrintColorAdjust, StyleValue::Renderer(RendererStyleValue::PrintColorAdjust(value)))
+    }
+    pub fn set_webkit_text_stroke_width(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::WebkitTextStrokeWidth, value.into())
+    }
+    pub fn set_webkit_text_stroke_color(&self, value: StyleColor) -> Result<(), Error> {
+        self.set_property(StyleProperty::WebkitTextStrokeColor, StyleValue::Renderer(RendererStyleValue::WebkitTextStrokeColor(value)))
+    }
+    pub fn set_scroll_margin_block_start(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::ScrollMarginBlockStart, value.into())
+    }
+    pub fn set_scroll_margin_block_end(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::ScrollMarginBlockEnd, value.into())
+    }
+    pub fn set_scroll_margin_inline_start(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::ScrollMarginInlineStart, value.into())
+    }
+    pub fn set_scroll_margin_inline_end(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::ScrollMarginInlineEnd, value.into())
+    }
+    pub fn set_scroll_padding_block_start(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::ScrollPaddingBlockStart, value.into())
+    }
+    pub fn set_scroll_padding_block_end(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::ScrollPaddingBlockEnd, value.into())
+    }
+    pub fn set_scroll_padding_inline_start(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::ScrollPaddingInlineStart, value.into())
+    }
+    pub fn set_scroll_padding_inline_end(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::ScrollPaddingInlineEnd, value.into())
+    }
+    pub fn set_overscroll_behavior_inline(&self, value: OverscrollBehavior) -> Result<(), Error> {
+        self.set_property(StyleProperty::OverscrollBehaviorInline, StyleValue::Renderer(RendererStyleValue::OverscrollBehaviorX(value)))
+    }
+    pub fn set_overscroll_behavior_block(&self, value: OverscrollBehavior) -> Result<(), Error> {
+        self.set_property(StyleProperty::OverscrollBehaviorBlock, StyleValue::Renderer(RendererStyleValue::OverscrollBehaviorY(value)))
+    }
 }

@@ -6,7 +6,9 @@
 //! zoom, so no value here is zoomed.
 
 use crate::shorthand::{component, Longhands, Part, Shorthand};
-use crate::{LengthValue, RendererStyleValue, StyleColor, StyleProperty, StyleValue};
+use crate::{
+    LengthValue, RendererStyleValue, StyleColor, StyleProperty, StyleValue, TypographyValue,
+};
 
 macro_rules! svg_keywords {
     ($(#[$doc:meta])* $name:ident { $($(#[$variant_doc:meta])* $variant:ident = $text:literal),+ $(,)? }) => {
@@ -93,6 +95,22 @@ svg_keywords! {
 pub struct SvgPaintOrder(pub SvgPaintLayer, pub SvgPaintLayer, pub SvgPaintLayer);
 
 impl SvgPaintOrder {
+    /// The shortest text with this meaning: the layers left out are painted
+    /// after the others, in the order of `normal`.
+    pub fn css_text(self) -> String {
+        if self == Self::NORMAL {
+            return "normal".to_owned();
+        }
+        let Self(first, second, third) = self;
+        let normal = [Self::NORMAL.0, Self::NORMAL.1, Self::NORMAL.2];
+        let rest: Vec<_> = normal.into_iter().filter(|layer| *layer != first).collect();
+        if rest == [second, third] {
+            first.css_text().to_owned()
+        } else {
+            format!("{} {}", first.css_text(), second.css_text())
+        }
+    }
+
     /// `normal`: fill, stroke, markers.
     pub const NORMAL: Self = Self(
         SvgPaintLayer::Fill,
@@ -427,13 +445,9 @@ impl crate::ComputedStyle {
 }
 
 /// The value of an SVG property's text. `None` when the property is not one
-/// of them, `Some(None)` when the value is invalid. `attribute` reads the
-/// text as a presentation attribute, where every length may lack its unit.
-pub(crate) fn parse(
-    property: StyleProperty,
-    text: &str,
-    attribute: bool,
-) -> Option<Option<StyleValue>> {
+/// of them, `Some(None)` when the value is invalid.
+/// Every length may lack its unit, in a style sheet too.
+pub(crate) fn parse(property: StyleProperty, text: &str) -> Option<Option<StyleValue>> {
     use RendererStyleValue as V;
     use StyleProperty as P;
     let text = text.trim();
@@ -475,9 +489,8 @@ pub(crate) fn parse(
                         .map(StyleValue::Math),
                 );
             }
-            let number = attribute || matches!(property, P::StrokeWidth | P::StrokeDashoffset);
             return Some(
-                length(text, number)
+                length(text, true)
                     .filter(|value| property.is_signed_svg_length() || !is_negative(*value))
                     .map(StyleValue::Length),
             );
@@ -495,7 +508,7 @@ pub fn parse_presentation_attribute(
     property: StyleProperty,
     text: &str,
 ) -> Result<StyleValue, String> {
-    if let Some(Some(value)) = parse(property, text, true) {
+    if let Some(Some(value)) = parse(property, text) {
         return Ok(value);
     }
     if matches!(
@@ -566,4 +579,47 @@ pub(crate) fn reference_shorthand(
         .iter()
         .map(|property| component(shorthand, *property, &parts[0]))
         .collect()
+}
+
+/// The paint a color sample of an animation stands for, on an element whose
+/// `color` is `current`.
+pub(crate) fn color_paint(value: &StyleValue, current: crate::Color) -> Option<SvgPaintValue> {
+    let color = match value {
+        StyleValue::Color(color) => (*color).into(),
+        StyleValue::Typography(TypographyValue::StyleColor(color)) => *color,
+        StyleValue::ColorExpression(expression) if expression.is_finite() => {
+            StyleColor::Resolved(expression.resolve(current))
+        }
+        _ => return None,
+    };
+    Some(SvgPaintValue::Color(color))
+}
+
+impl SvgDashArray {
+    /// Two dash lists combined value by value, each repeated to their least
+    /// common length ("repeatable list", Web Animations 1, section 5.2.2).
+    /// `None` when they do not combine: one of them is `none`, or a pair of
+    /// lengths does not.
+    pub(crate) fn interpolate(
+        &self,
+        to: &Self,
+        blend: impl Fn(LengthValue, LengthValue) -> Option<LengthValue>,
+    ) -> Option<Self> {
+        fn divisor(a: usize, b: usize) -> usize {
+            if b == 0 {
+                a
+            } else {
+                divisor(b, a % b)
+            }
+        }
+        if self.0.is_empty() || to.0.is_empty() {
+            return None;
+        }
+        let count = self.0.len() / divisor(self.0.len(), to.0.len()) * to.0.len();
+        let pairs = self.0.iter().cycle().zip(to.0.iter().cycle()).take(count);
+        pairs
+            .map(|(a, b)| blend(*a, *b))
+            .collect::<Option<_>>()
+            .map(Self)
+    }
 }

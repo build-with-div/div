@@ -120,7 +120,9 @@ impl<'a> Collector<'a> {
                 });
                 world = world.then(WorldTransform(resolved.local_applied));
             }
-            world = world.flattened();
+            if !node.style.preserves_3d() {
+                world = world.flattened();
+            }
         }
         let unscrolled = world;
         let mut clip = clip;

@@ -8,7 +8,7 @@ use div_style::{
 };
 use skia_safe::{
     canvas::SaveLayerFlags, color_filters, image_filters, BlendMode, ClipOp, Color4f, ColorFilter,
-    ImageFilter, Paint, Path, PathBuilder, PathFillType, Point, RRect, Rect, TileMode,
+    ImageFilter, Matrix, Paint, Path, PathBuilder, PathFillType, Point, RRect, Rect, TileMode,
 };
 
 type Canvas = dyn crate::paint_record::PaintCanvas;
@@ -155,7 +155,7 @@ fn image_filter(operations: &[FilterOperation], area: Option<Rect>) -> Option<Im
     filter
 }
 
-fn blend_mode(mode: div_style::BlendMode) -> BlendMode {
+pub(crate) fn blend_mode(mode: div_style::BlendMode) -> BlendMode {
     use div_style::BlendMode as B;
     match mode {
         B::Normal => BlendMode::SrcOver,
@@ -312,7 +312,12 @@ pub(crate) fn begin(
     if let Some(shape) = style.clip_path.shape() {
         canvas.save();
         effects.layers += 1;
-        canvas.clip_path(&clip_shape(shape, border_box), ClipOp::Intersect, true);
+        if let ClipShape::Box(area) = shape {
+            let shape = box_shape(*area, style, fragment, border_box);
+            canvas.clip_rrect(shape, ClipOp::Intersect, true);
+        } else {
+            canvas.clip_path(&clip_shape(shape, border_box), ClipOp::Intersect, true);
+        }
     }
     if let Some(filter) = image_filter(&style.filter, None) {
         let mut paint = Paint::default();
@@ -353,6 +358,28 @@ pub(crate) fn has_translucent_stop(
     current: &div_style::Color,
 ) -> bool {
     stops.iter().any(|stop| stop.color.resolve(current).a < 1.0)
+}
+
+/// The box `area` names, with its corners.
+fn box_shape(
+    area: div_style::BackgroundClip,
+    style: &ComputedStyle,
+    fragment: &Fragment,
+    border_box: Rect,
+) -> RRect {
+    let area = crate::painter::background_box_rect(area, border_box, Some(fragment));
+    let radii = crate::painter::background_clip_radii(style, Some(fragment), border_box, area);
+    RRect::new_rect_radii(area, &radii)
+}
+
+/// What the shape in an element's `clip-path` leaves of its box, for the
+/// pointer.
+pub(crate) fn clip_region(doc: &Document, fragment: &Fragment, border_box: Rect) -> Option<Path> {
+    let style = &doc.node(fragment.node_id).style;
+    Some(match style.clip_path.shape()? {
+        ClipShape::Box(area) => Path::rrect(box_shape(*area, style, fragment, border_box), None),
+        shape => clip_shape(shape, border_box),
+    })
 }
 
 fn clip_shape(shape: &ClipShape, area: Rect) -> Path {
@@ -459,6 +486,27 @@ fn clip_shape(shape: &ClipShape, area: Rect) -> Path {
             if *even_odd {
                 path.set_fill_type(PathFillType::EvenOdd);
             }
+        }
+        ClipShape::Path {
+            even_odd,
+            data,
+            scale,
+        } => {
+            let mut to_box = Matrix::translate((area.left, area.top));
+            to_box.pre_scale((*scale, *scale), None);
+            let data = div_svg::PathData::parse(data);
+            let rule = if *even_odd {
+                PathFillType::EvenOdd
+            } else {
+                PathFillType::Winding
+            };
+            return div_svg::geometry::path_from_data(&data)
+                .with_transform(&to_box)
+                .with_fill_type(rule);
+        }
+        // Drawn with its corners by the caller.
+        ClipShape::Box(_) => {
+            path.add_rect(area, None, None);
         }
     }
     path.detach()

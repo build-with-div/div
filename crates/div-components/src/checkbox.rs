@@ -13,10 +13,7 @@
 //! `data-state` change, are style rules on a state class
 //! ([`crate::states`]).
 //!
-//! Lucide's check is an inline `<svg>` with one stroked `<path>`. Div
-//! creates the outer `svg` element, a replaced box, but no SVG shapes yet
-//! (RFC 0009, V1 stage 1), so the icon's box is laid out and its stroke is
-//! not drawn.
+//! Lucide's check is an inline `<svg>` with one stroked `<path>`.
 
 use div::prelude::*;
 
@@ -26,10 +23,16 @@ use crate::primitives::{CheckboxState, CheckedState};
 use crate::states::{ring, theme_name, translucent, StateRules, When};
 
 /// A shadcn/ui checkbox. `state` holds whether it is checked; see
-/// [`CheckboxState`]. `invalid` sets `aria-invalid="true"`.
+/// [`CheckboxState`]. `invalid` sets `aria-invalid="true"`, and `id` lets a
+/// `<label for>` name it. With a name, `required` or a field around it, a
+/// hidden native checkbox follows it for the form.
 #[allow(non_snake_case)]
 #[component]
-pub fn Checkbox(state: CheckboxState, invalid: bool) -> ViewNode {
+pub fn Checkbox(
+    state: CheckboxState,
+    #[prop(optional)] invalid: bool,
+    #[prop(optional, into)] id: String,
+) -> ViewNode {
     let theme = current_theme();
     let root = state.root();
     styled(
@@ -48,9 +51,8 @@ pub fn Checkbox(state: CheckboxState, invalid: bool) -> ViewNode {
     );
     root.set_native_appearance(false)
         .expect("authored button appearance");
-    if invalid {
-        root.set_attribute("aria-invalid", "true")
-            .expect("set aria-invalid");
+    if !id.is_empty() {
+        root.set_id(&id).expect("set the id");
     }
     // `border`
     set_border(&root, "1");
@@ -125,7 +127,9 @@ pub fn Checkbox(state: CheckboxState, invalid: bool) -> ViewNode {
             .expect("attach the check icon");
     });
 
-    ViewNode::Element(root)
+    let input = state.form_input(&root, crate::form::field_name().as_deref());
+    crate::form::connect(&root, input.as_ref(), invalid);
+    crate::css::with_form_input(root, input)
 }
 
 /// Lucide's `CheckIcon`, `size-3.5` (14px).

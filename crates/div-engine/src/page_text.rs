@@ -21,6 +21,16 @@ use unicode_segmentation::UnicodeSegmentation;
 /// an element.
 pub(crate) type Place = (NodeId, usize);
 
+/// The children a child index counts: the box of a pseudo-element is none.
+pub(crate) fn authored_children(
+    document: &Document,
+    node: NodeId,
+) -> impl Iterator<Item = NodeId> + '_ {
+    document
+        .children(node)
+        .filter(|child| document.node(*child).pseudo_kind.is_none())
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ItemKind {
     /// A character of a run, or several that the source writes as one.
@@ -159,7 +169,7 @@ impl Builder<'_> {
         };
         let selectable = select != UserSelect::None;
         if data.tag == ElementTag::Break {
-            let index = document.children(data.parent).position(|child| child == node);
+            let index = authored_children(document, data.parent).position(|child| child == node);
             let place = (data.parent, index.unwrap_or(0));
             self.push(ItemKind::LineBreak, place, selectable);
         }
@@ -551,7 +561,7 @@ impl PageText {
                 document.node(parent).style.display,
                 Display::Inline | Display::Contents
             ) {
-                let index = document.children(parent).position(|node| node == child)?;
+                let index = authored_children(document, parent).position(|node| node == child)?;
                 return Some((parent, index));
             }
             child = parent;
@@ -575,7 +585,7 @@ impl PageText {
             }
             return Some(gap);
         }
-        let child = document.children(node).nth(offset);
+        let child = authored_children(document, node).nth(offset);
         let child = child.and_then(|child| self.order.get(&child));
         let Some(&(order, _)) = child else {
             return Some(before(after));

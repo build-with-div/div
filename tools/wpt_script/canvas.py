@@ -96,9 +96,15 @@ RESOURCE = re.compile(
 RESOURCE_MANIFEST = ROOT / "tests/wpt-script/expected/canvas-resources.tsv"
 
 
+# Folders the runner checks out whole: a path under one of them that is not
+# a file is absent on the WPT server too (a 404 for the page).
+CHECKED_OUT = ("html/canvas/", "images/", "fonts/", "media/", "resources/")
+
+
 def resources_of(relative: str, text: str, wpt_root: Path) -> list[str]:
-    """The WPT paths of the resource files `relative` names that exist at
-    the pin, resolved against the page's URL."""
+    """The WPT paths of the resource files `relative` names, resolved against
+    the page's URL: files at the pin, and paths under a checked-out folder
+    that are absent (a 404)."""
     found = set()
     page_dir = relative.rsplit("/", 1)[0]
     for match in RESOURCE.finditer(text):
@@ -113,7 +119,7 @@ def resources_of(relative: str, text: str, wpt_root: Path) -> list[str]:
                 elif part not in ("", "."):
                     parts.append(part)
             path = "/".join(parts)
-        if (wpt_root / path).is_file():
+        if (wpt_root / path).is_file() or path.startswith(CHECKED_OUT):
             found.add(path)
     return sorted(found)
 
@@ -390,9 +396,10 @@ def page_lines(relative: str, text: str, programs: list[dict], compiler: Compile
         if kind == "helper":
             lines.append("super::helper::install(rt);")
         elif kind == "style":
-            # The text pages load WPT's test fonts, which these tests run
-            # without.
-            reason = "resource:@font-face" if "@font-face" in event[1] else "markup:<style>"
+            # The text pages load WPT's test fonts with @font-face, which
+            # Div's stylesheets reject (fonts register through
+            # Document::register_font_face): a missing web feature.
+            reason = "web-feature:@font-face" if "@font-face" in event[1] else "markup:<style>"
             return lines + [f"rt.unsupported_page({rust_string(reason)});", "return;"]
         elif kind == "element":
             _, index, tag, attrs, parent = event
@@ -495,6 +502,7 @@ def generate(wpt_root: Path, acorn: str) -> tuple[dict[Path, str], dict]:
         "".join(f"#[path = \"canvas/{m}.rs\"]\nmod {m};\n" for m in modules))
     files[RESOURCE_MANIFEST] = "".join(
         f"{path}\t{(wpt_root / path).stat().st_size}\t{ledger.sha256(wpt_root / path)}\n"
+        if (wpt_root / path).is_file() else f"{path}\tabsent\t-\n"
         for path in sorted(resources))
     counts = collections.Counter(group_of(r) for r in run)
     data = {
@@ -601,8 +609,12 @@ def main() -> int:
         print(summary(lines))
         return 0
     if args.summary is not None:
-        lines = (tsv_rows(read_records(Path(args.summary))) if args.summary
-                 else EXPECTED.read_text(encoding="utf-8").splitlines())
+        if args.summary == "with-resources":
+            lines = EXPECTED.with_name("canvas-with-resources.tsv").read_text(
+                encoding="utf-8").splitlines()
+        else:
+            lines = (tsv_rows(read_records(Path(args.summary))) if args.summary
+                     else EXPECTED.read_text(encoding="utf-8").splitlines())
         print(summary(lines))
         return 0
     if not args.wpt_root or not args.acorn:

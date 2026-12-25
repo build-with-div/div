@@ -39,9 +39,10 @@ use crate::{
     WhiteSpaceCollapse, WhiteSpaceShorthand, WordBreak, WritingMode,
 };
 use crate::{
-    Appearance, BackgroundPosition, BackgroundRepeat, BackgroundSize, BlendMode, ClipShape,
-    ColorScheme, CssImage, FilterOperation, ImageRendering, Isolation, OverscrollBehavior, Rotate,
-    Scale, ScrollBehavior, TouchAction, Translate, UserSelect,
+    Appearance, BackfaceVisibility, BackgroundPosition, BackgroundRepeat, BackgroundSize,
+    BlendMode, ClipShape, ColorScheme, CssImage, FieldSizing, FilterOperation, ImageRendering,
+    Isolation, MaskComposite, OverscrollBehavior, PrintColorAdjust, Rotate, Scale, ScrollBehavior,
+    TouchAction, TransformBox, TransformStyle, Translate, UserSelect,
 };
 use div_geometry::{Length, LengthType, RasterConfiguration};
 
@@ -2171,11 +2172,12 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
     let property = property.typed_as();
     if let Some(value) = crate::literals_components::literal(property, input)
         .or_else(|| crate::background_literal::literal(property, input))
+        .or_else(|| crate::mask_literal::literal(property, input))
         .or_else(|| crate::literals_box::literal(property, input))
         .or_else(|| crate::border_literal::literal(property, input))
         .or_else(|| crate::literals_misc::literal(property, input))
         .or_else(|| crate::css_animations::literal(property, input))
-        .or_else(|| crate::svg_style::parse(property, input, false))
+        .or_else(|| crate::svg_style::parse(property, input))
     {
         return value.ok_or_else(|| invalid(property, input));
     }
@@ -2788,6 +2790,16 @@ pub fn apply_to_computed(
                 viewport,
             );
         }
+    }
+    if let (P::Fill | P::Stroke, Some(paint)) =
+        (property, crate::svg_style::color_paint(value, style.color))
+    {
+        let value = if property == P::Fill {
+            RendererStyleValue::Fill(paint)
+        } else {
+            RendererStyleValue::Stroke(paint)
+        };
+        return apply_to_computed(style, property, &StyleValue::Renderer(value), viewport);
     }
     if let StyleValue::ColorExpression(expression) = value {
         if property.metadata().interpolation != InterpolationKind::Color || !expression.is_finite()
@@ -3798,10 +3810,10 @@ mod tests {
         assert_eq!(StyleProperty::ScrollSnapAlignInline as u16, 249);
         assert_eq!(StyleProperty::WebkitTextFillColor as u16, 250);
         assert_eq!(StyleProperty::BorderBottomLeftRadiusY as u16, 258);
-        assert_eq!(PROPERTY_METADATA.len(), 374);
+        assert_eq!(PROPERTY_METADATA.len(), 402);
         assert_eq!(
             PROPERTY_METADATA.last().unwrap().property,
-            StyleProperty::WebkitBoxDisplay
+            StyleProperty::OverscrollBehaviorBlock
         );
         for (index, metadata) in PROPERTY_METADATA.iter().enumerate() {
             let id = u16::try_from(index + 1).unwrap();

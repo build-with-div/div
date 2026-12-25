@@ -8,7 +8,7 @@ use div_components::{
     DialogTrigger, DialogTriggerProps, Input, InputProps,
 };
 
-use crate::{field, row};
+use crate::{row, wide_field};
 
 pub fn section() -> ViewNode {
     row(vec![profile(), notice()])
@@ -26,14 +26,14 @@ fn profile() -> ViewNode {
                     </DialogDescription>
                 </DialogHeader>
                 <div style:display="grid" style:gap="16px">
-                    {field(
+                    {wide_field(
                         "Name",
                         view! {
                             <Input input_type={"text"} placeholder={None}
                                 default_value={Some("Ada Lovelace")} disabled={false} invalid={false} />
                         },
                     )}
-                    {field(
+                    {wide_field(
                         "Username",
                         view! {
                             <Input input_type={"text"} placeholder={None}

@@ -18,7 +18,7 @@ impl Element {
     /// the kind [`ElementTag::Svg`](crate::ElementTag::Svg), and any valid
     /// name makes one, as in Chromium. An outer `svg`, one whose parent is not
     /// an SVG element, has a box; no other SVG element has one, and nothing
-    /// inside an SVG element does. Div does not paint SVG elements yet.
+    /// inside an SVG element does. The outer `svg` paints what is in it.
     /// MathML elements are inline elements that keep their name.
     ///
     /// In the HTML namespace this makes what [`Element::create`] makes for a

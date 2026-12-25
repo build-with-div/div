@@ -45,9 +45,9 @@ svg { display: block; }
 .costs { fill: none; stroke: #f59e0b; stroke-width: 2; stroke-dasharray: 5 4; }
 .cursor { stroke: #a1a1aa; }
 .dot { stroke: white; stroke-width: 2; }
-.bar { fill: #2563eb; }
+.bar { fill: #2563eb; transition: fill 120ms; }
 .bar:hover { fill: #1d4ed8; }
-.slice { stroke: white; stroke-width: 2; stroke-linejoin: round; }
+.slice { stroke: white; stroke-width: 2; stroke-linejoin: round; transition: opacity 120ms; }
 .slice:hover { opacity: 0.8; }
 .legend { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .swatch { width: 10px; height: 10px; border-radius: 3px; }

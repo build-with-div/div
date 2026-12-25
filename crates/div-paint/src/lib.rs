@@ -17,6 +17,7 @@ mod effects;
 pub mod emphasis_painter;
 pub mod image_probe;
 pub mod image_resource;
+mod layer_blending;
 mod layered_program;
 mod outline;
 pub mod paint_order;
@@ -64,7 +65,9 @@ pub use render::{
 pub use source_layer_program::*;
 pub use surface_program::*;
 #[doc(hidden)]
-pub use svg::{presentation_transform, svg_element_at, BoxClipRegion};
+pub use svg::{presentation_transform, svg_element_at, svg_element_rect, BoxClipRegion};
+#[doc(hidden)]
+pub use svg::{svg_declared_properties, svg_presentation_declarations};
 
 pub use div_text::initialize_skia;
 #[doc(hidden)]

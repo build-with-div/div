@@ -8,23 +8,29 @@ mod blockify;
 mod canvas_element;
 mod client_geometry;
 mod compositor_scene;
+mod container_queries;
 mod contextual_values;
 mod control_geometry;
 mod css_animations;
+mod css_images;
 mod custom_properties;
 mod dialog;
 mod element_dimensions;
 mod font_face_sheet;
 mod focus_navigation;
 mod foreign_elements;
+mod form_validation;
 mod forms;
+mod generated_boxes;
 mod hit_geometry;
 mod image;
+pub use css_images::LoadedImage;
 #[doc(hidden)]
 pub use div_paint::RecordingReuseMode;
 pub use image::{image_as_icon, probe_image, ImageFile};
 mod interaction;
 mod keyboard_scroll;
+mod links;
 mod match_media;
 mod node_tree;
 mod offset_metrics;
@@ -58,6 +64,7 @@ pub use scroll_button::{
 
 pub use canvas_element::{CanvasContextSettings, CanvasSource};
 pub use focus_navigation::PressFocus;
+pub use form_validation::Validity;
 pub use forms::{ClickActivation, EnterKeyAction, ImplicitSubmission};
 pub use keyboard_scroll::ScrollGranularity;
 pub use match_media::MediaQueryListId;
@@ -416,6 +423,10 @@ struct HitEntry {
     width: f32,
     height: f32,
     clips: Vec<HitClip>,
+    /// Whether the box itself takes the hit; the shapes of an outer `svg`
+    /// may take one where it does not.
+    takes_hits: bool,
+    outer_svg: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -537,6 +548,8 @@ pub struct Engine {
     top_layer: dialog::TopLayer,
     popovers: popover::Popovers,
     backdrops: top_layer::Backdrops,
+    generated: generated_boxes::GeneratedBoxes,
+    css_images: css_images::CssImages,
     animation_time_ms: f64,
     css_animations: css_animations::CssAnimations,
     animations: BTreeMap<AnimationId, animation::AnimationInstance>,
@@ -665,6 +678,8 @@ impl Engine {
             top_layer: dialog::TopLayer::default(),
             popovers: popover::Popovers::default(),
             backdrops: top_layer::Backdrops::default(),
+            generated: Default::default(),
+            css_images: Default::default(),
             animation_time_ms: 0.0,
             css_animations: Default::default(),
             animations: BTreeMap::new(),
@@ -1370,6 +1385,10 @@ impl Engine {
             .filter_map(|child| self.node_slots.get(&child))
             .map(|index| self.handle_for_slot(*index))
             .filter(|handle| !self.scroll_buttons.bindings.contains_key(handle))
+            .filter(|handle| {
+                self.resolve(*handle)
+                    .is_ok_and(|node| self.generated_box(node).is_none())
+            })
             .collect())
     }
 
@@ -1770,9 +1789,13 @@ impl Engine {
                 return Ok(());
             }
         }
+        self.note_generated_attribute(node);
         let attributes = &mut self.document.node_mut(node).attributes;
         if attributes.get_ns(namespace, name) == Some(&value) {
             if namespace == AttributeNamespace::None {
+                if name == "style" && self.style_attribute_is_rewritten(handle) {
+                    self.sync_style_attribute(handle, node, Some(&value))?;
+                }
                 // Assigning a canvas's current size still resets its bitmap.
                 self.canvas_size_attribute_assigned(node, name);
             }
@@ -1881,6 +1904,7 @@ impl Engine {
     ) -> Result<bool, EngineError> {
         let node = self.resolve(handle)?;
         if namespace == AttributeNamespace::None {
+            self.note_generated_attribute(node);
             self.note_control_default(handle, name, None);
             if name == "value" && self.value_attribute_is_default(handle) {
                 return Ok(true);
@@ -1940,13 +1964,16 @@ impl Engine {
         let old_transform = (property == StyleProperty::Transform).then(|| {
             div_style::value_from_computed(self.document.node(node).computed_style(), property)
         });
-        let Some(candidate) = self.staged_authored_property(handle, property, value)? else {
+        let staged = self.staged_authored_property(handle, property, value)?;
+        let attribute = self.style_attribute_without(handle, &[property], &[]);
+        if staged.is_none() && attribute.is_none() {
             return Ok(());
-        };
-        let previous =
-            std::mem::replace(&mut self.slots[handle.index as usize].authored, candidate);
+        }
+        let candidate =
+            staged.unwrap_or_else(|| self.slots[handle.index as usize].authored.clone());
+        let previous = self.replace_inline_block(handle, candidate, attribute);
         if let Err(error) = self.refresh_inherited_styles(node) {
-            self.slots[handle.index as usize].authored = previous;
+            self.restore_inline_block(handle, previous);
             return Err(error);
         }
         if old_transform.as_ref().is_some_and(|old| {
@@ -1960,7 +1987,8 @@ impl Engine {
         Ok(())
     }
 
-    /// Remove the authored canonical longhands represented by `property`.
+    /// Remove the authored canonical longhands represented by `property`, the
+    /// `style` attribute's included.
     /// Constructor defaults and explicit snapshot source inputs remain. A
     /// removed part of an older shorthand does not revive on recomposition.
     /// Returns false without work if no live declaration owns these fields.
@@ -1971,16 +1999,16 @@ impl Engine {
     ) -> Result<bool, EngineError> {
         let node = self.resolve(handle)?;
         let mut candidate = self.slots[handle.index as usize].authored.clone();
-        if !candidate.remove(property) {
+        let attribute = self.style_attribute_without(handle, &[property], &[]);
+        if !candidate.remove(property) && attribute.is_none() {
             return Ok(false);
         }
         let old_transform = (property == StyleProperty::Transform).then(|| {
             div_style::value_from_computed(self.document.node(node).computed_style(), property)
         });
-        let previous =
-            std::mem::replace(&mut self.slots[handle.index as usize].authored, candidate);
+        let previous = self.replace_inline_block(handle, candidate, attribute);
         if let Err(error) = self.refresh_inherited_styles(node) {
-            self.slots[handle.index as usize].authored = previous;
+            self.restore_inline_block(handle, previous);
             return Err(error);
         }
         if !old_transform.as_ref().is_some_and(|old| {
@@ -2207,17 +2235,81 @@ impl Engine {
     /// Compute native declarations once for ordinary and pseudo styles.
     fn resolve_native_declarations(
         &self,
-        mut style: ComputedStyle,
+        style: ComputedStyle,
         declarations: &AuthoredStyleDeclarations,
         parent: &ComputedStyle,
         root_font: f32,
         viewport: (f32, f32),
         is_root: bool,
     ) -> Result<ComputedStyle, EngineError> {
+        let context = |style: &ComputedStyle, root_font_size, metrics| {
+            let metrics: div_style::FontRelativeLengthMetrics = metrics;
+            div_style::math::MathResolver {
+                font_size: style.font_size,
+                root_font_size,
+                viewport,
+                ch: metrics.ch,
+                ex: metrics.ex,
+                lh: metrics.lh,
+            }
+        };
+        let mut lengths = context(
+            parent,
+            root_font,
+            div_style::FontRelativeLengthMetrics {
+                ch: 0.0,
+                ex: 0.0,
+                lh: 0.0,
+            },
+        );
+        if custom_properties::reads_font(declarations, &self.rule_set.registered) {
+            // Lengths in a registered custom property are relative to the
+            // element's own font, which its other declarations give.
+            lengths = context(parent, root_font, self.native_font_length_metrics(parent));
+            let font = self.resolve_native_declarations_with(
+                style.clone(),
+                declarations,
+                parent,
+                root_font,
+                viewport,
+                is_root,
+                &lengths,
+            )?;
+            let root_font = if is_root { font.font_size } else { root_font };
+            lengths = context(&font, root_font, self.native_font_length_metrics(&font));
+        }
+        self.resolve_native_declarations_with(
+            style,
+            declarations,
+            parent,
+            root_font,
+            viewport,
+            is_root,
+            &lengths,
+        )
+    }
+
+    /// `lengths` is what lengths in registered custom properties are
+    /// relative to.
+    #[allow(clippy::too_many_arguments)]
+    fn resolve_native_declarations_with(
+        &self,
+        mut style: ComputedStyle,
+        declarations: &AuthoredStyleDeclarations,
+        parent: &ComputedStyle,
+        root_font: f32,
+        viewport: (f32, f32),
+        is_root: bool,
+        lengths: &div_style::math::MathResolver,
+    ) -> Result<ComputedStyle, EngineError> {
         // Custom properties and `var()` first (RFC 0014 step 4), then the
         // CSS-wide keywords, whose fields no other live declaration owns.
-        let (custom, substituted) =
-            custom_properties::substitute(declarations, &parent.custom_properties);
+        let (custom, substituted) = custom_properties::substitute(
+            declarations,
+            &parent.custom_properties,
+            &self.rule_set.registered,
+            lengths,
+        );
         style.update_derived(|fields| fields.custom_properties = custom);
         // Flow-relative properties become physical ones, in their order.
         let substituted = match div_style::settle_virtual_properties(&substituted, &style, parent) {
@@ -2423,6 +2515,7 @@ impl Engine {
         }
         style.compose_authored_boxes();
         style.resolve_current_color_dependencies();
+        self.want_css_images(&style);
         Ok(style)
     }
 
@@ -2438,8 +2531,10 @@ impl Engine {
             .iter()
             .enumerate()
         {
-            if let Some(declarations) = declarations {
-                let canonical = Self::canonical_declarations(declarations)?;
+            let declarations = declarations.as_ref();
+            if let Some(canonical) =
+                self.carried_pseudo_declarations(index, target, declarations)?
+            {
                 let mut pseudo = ComputedStyle::for_pseudo(&origin);
                 pseudo.inherit_properties_from(&origin);
                 let pseudo = self.resolve_native_declarations(
@@ -2903,7 +2998,8 @@ impl Engine {
 
     pub fn scroll_offset(&self, handle: NodeHandle) -> Result<(f64, f64), EngineError> {
         let (x, y) = self.device_scroll_offset(handle)?;
-        Ok((self.css_scroll(x), self.css_scroll(y)))
+        let zoom = self.document.element_zoom(self.resolve(handle)?);
+        Ok((self.css_scroll(x / zoom), self.css_scroll(y / zoom)))
     }
 
     /// The retained scroll offset, in the layout's device pixels.
@@ -2929,11 +3025,13 @@ impl Engine {
         };
         let client = area.client_rect.size;
         let content = area.content_rect.size;
+        let zoom = self.document.element_zoom(node);
+        let css = |value: div_geometry::LayoutUnit| self.css_px(value.to_f64() / zoom);
         Ok(Some(ScrollMetrics {
-            client_width: self.css_px(client.width.to_f64()),
-            client_height: self.css_px(client.height.to_f64()),
-            scroll_width: self.css_px(content.width.to_f64()),
-            scroll_height: self.css_px(content.height.to_f64()),
+            client_width: css(client.width),
+            client_height: css(client.height),
+            scroll_width: css(content.width),
+            scroll_height: css(content.height),
         }))
     }
 
@@ -2941,7 +3039,8 @@ impl Engine {
         if !x.is_finite() || !y.is_finite() {
             return Err(EngineError::Render("scroll offsets must be finite".into()));
         }
-        self.scroll_to_device(handle, self.device_px(x), self.device_px(y))
+        let zoom = self.document.element_zoom(self.resolve(handle)?);
+        self.scroll_to_device(handle, self.device_px(x * zoom), self.device_px(y * zoom))
     }
 
     /// [`Self::scroll_to`] with an offset in device pixels.
@@ -3196,6 +3295,7 @@ impl Engine {
         }
         let target_node = self.resolve(target)?;
         self.update()?;
+        let (mut delta_x, mut delta_y) = (delta_x, delta_y);
         let mut current = Some(target);
         while let Some(handle) = current {
             let owner = self.resolve(handle)?;
@@ -3205,6 +3305,20 @@ impl Engine {
                 .is_some_and(|root| root.scroll_box_contains_element(owner, target_node));
             if in_scroll_box && self.scroll_wheel_by(handle, delta_x, delta_y, granularity)? {
                 return Ok(true);
+            }
+            // `overscroll-behavior` other than `auto` keeps what this scroll
+            // container did not use from its ancestors.
+            let style = &self.document.node(owner).style;
+            if in_scroll_box && style.is_scroll_container() {
+                if style.overscroll_behavior_x != div_style::OverscrollBehavior::Auto {
+                    delta_x = 0.0;
+                }
+                if style.overscroll_behavior_y != div_style::OverscrollBehavior::Auto {
+                    delta_y = 0.0;
+                }
+                if delta_x == 0.0 && delta_y == 0.0 {
+                    return Ok(false);
+                }
             }
             current = self.parent(handle)?;
         }
@@ -3348,7 +3462,10 @@ impl Engine {
         let phase = self.phase_timing.then(std::time::Instant::now);
         self.synchronize_font_collection()?;
         self.apply_pending_selector_restyle()?;
+        self.sync_generated_boxes()?;
+        self.settle_container_queries()?;
         self.update_css_animations()?;
+        self.load_css_images();
         if let Some(phase) = phase {
             self.phase_times.style += phase.elapsed();
         }
@@ -3594,10 +3711,24 @@ impl Engine {
         let (x, y) = self.device_point(x, y);
         for entry in self.hit_test.iter().rev() {
             let (local_x, local_y) = entry.world_to_local.project_point(x, y);
-            if rounded_rect_contains(local_x, local_y, entry.width, entry.height, [(0.0, 0.0); 4])
-                && entry.clips.iter().all(|clip| clip.contains(x, y))
-            {
-                let Some(&index) = self.node_slots.get(&entry.node) else {
+            let hits_box = entry.takes_hits
+                && rounded_rect_contains(
+                    local_x,
+                    local_y,
+                    entry.width,
+                    entry.height,
+                    [(0.0, 0.0); 4],
+                );
+            if (hits_box || entry.outer_svg) && entry.clips.iter().all(|clip| clip.contains(x, y)) {
+                let shape = if entry.outer_svg {
+                    self.svg_descendant_at(entry.node, local_x, local_y)
+                } else {
+                    None
+                };
+                if !hits_box && shape.is_none() {
+                    continue;
+                }
+                let Some(&index) = self.node_slots.get(&self.authored_owner(entry.node)) else {
                     continue;
                 };
                 let handle = self.handle_for_slot(index);
@@ -3618,7 +3749,6 @@ impl Engine {
                 if self.is_inert(handle) {
                     continue;
                 }
-                let shape = self.svg_descendant_at(entry.node, local_x, local_y);
                 return Ok(Some(shape.unwrap_or(handle)));
             }
         }
@@ -3635,7 +3765,12 @@ impl Engine {
         }
         self.update()?;
         let rects = self.fragment_rects.get(&node).into_iter().flatten();
-        Ok(rects.map(|rect| self.css_rect(*rect)).collect())
+        let shape = self.svg_descendant_rect(node);
+        Ok(rects
+            .copied()
+            .chain(shape)
+            .map(|rect| self.css_rect(rect))
+            .collect())
     }
 
     /// Bounds of all nonempty border-box fragments. If every fragment is
@@ -3695,7 +3830,9 @@ impl Engine {
 
     /// [`Self::bounds`] in the layout's device pixels.
     fn node_bounds(&self, node: NodeId) -> Option<SceneRect> {
-        let rects = self.fragment_rects.get(&node)?;
+        let Some(rects) = self.fragment_rects.get(&node) else {
+            return self.svg_descendant_rect(node);
+        };
         let bounds = rects
             .iter()
             .copied()
@@ -3876,7 +4013,12 @@ impl Engine {
             // Blink rejects the complete CSS transform before plane
             // projection. A flat child must not revive a singular ancestor.
             // Geometry queries still retain all of the layout rectangles.
-            let subtree_hittable = ancestry_hittable && world.is_invertible();
+            let turned_away = owns_box
+                && node_style.is_some_and(|style| {
+                    style.backface_visibility == div_style::BackfaceVisibility::Hidden
+                })
+                && world.0.matrix.shows_back();
+            let subtree_hittable = ancestry_hittable && world.is_invertible() && !turned_away;
             let world_to_local = subtree_hittable.then(|| box_world.inverse()).flatten();
             let mut own_clips: Vec<_> = inherited_clips
                 .iter()
@@ -3928,12 +4070,7 @@ impl Engine {
                 }
                 let region = (owns_box && style.clip_path != div_style::SvgReference::None)
                     .then(|| {
-                        div_paint::BoxClipRegion::of(
-                            document,
-                            fragment.node_id,
-                            box_width,
-                            box_height,
-                        )
+                        div_paint::BoxClipRegion::of(document, fragment, box_width, box_height)
                     })
                     .flatten();
                 if let Some((region, inverse)) = region.zip(box_world.inverse()) {
@@ -3948,10 +4085,16 @@ impl Engine {
                         region: Some(region),
                     });
                 }
-                let pointer_eligible = subtree_hittable
-                    && owns_box
+                let outer_svg = owns_box
+                    && document
+                        .node(fragment.node_id)
+                        .replaced
+                        .as_ref()
+                        .is_some_and(|content| content.resource == ReplacedResourceKind::InlineSvg);
+                let takes_hits = owns_box
                     && style.visibility == div_style::Visibility::Visible
                     && style.pointer_events == div_style::PointerEvents::Auto;
+                let pointer_eligible = subtree_hittable && (takes_hits || outer_svg);
                 if let Some(world_to_local) = world_to_local
                     .filter(|_| pointer_eligible && box_width > 0.0 && box_height > 0.0)
                 {
@@ -3961,6 +4104,8 @@ impl Engine {
                         width: box_width,
                         height: box_height,
                         clips: own_clips.clone(),
+                        takes_hits,
+                        outer_svg,
                     });
                 }
                 // CSS overflow uses the final layout policy, including table,
@@ -4022,7 +4167,12 @@ impl Engine {
             }
             // Authored effects keep their ordinary flattening boundary even
             // when scroll state belongs to an anonymous content descendant.
-            let child_world = if owns_box { world.flattened() } else { world };
+            let keeps_depth = node_style.is_some_and(|style| style.preserves_3d());
+            let child_world = if owns_box && !keeps_depth {
+                world.flattened()
+            } else {
+                world
+            };
             let unscrolled_child_world = child_world;
             let child_world = if fragment.owns_scroll_box() {
                 let node = document.node(fragment.node_id);
@@ -4042,10 +4192,16 @@ impl Engine {
                 };
                 (z, *order)
             });
+            if keeps_depth {
+                children.sort_by_key(|(_, child)| {
+                    let around = div_geometry::PhysicalOffset::zero();
+                    div_paint::paint_order::scene_depth(child_world.0, child, around)
+                });
+            }
             let child_entries_start = out.len();
             let mut paint_ranges = Vec::with_capacity(children.len());
             for (order, child) in children {
-                let (z, phase) = if !child.owns_element_box() {
+                let (z, phase) = if keeps_depth || !child.owns_element_box() {
                     (0, div_paint::paint_order::InFlowPaintPhase::BlockBackground)
                 } else {
                     let style = &document.node(child.node_id).style;
@@ -4070,6 +4226,8 @@ impl Engine {
                     rects,
                     box_worlds,
                 );
+                // A scene's children come by their depth already.
+                let order = if keeps_depth { start } else { order };
                 paint_ranges.push(((z, phase, order), start, out.len()));
             }
             if paint_ranges.windows(2).any(|pair| pair[0].0 > pair[1].0) {
