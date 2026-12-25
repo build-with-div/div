@@ -23,8 +23,9 @@ list-style, grid-area, columns and text-decoration. `grid-row` and
 - The box, alignment, gap, column, `flex-*` and `font-family` longhands reject
   what Chrome rejects (`padding-top: -1px`, `margin-top: none`,
   `align-items: left`), and `list-style-type` is a name of its own.
-- Every length now also takes `in`, `cm`, `mm`, `q`, `pt` and `pc`, and `rgb()`
-  takes a percentage alpha.
+- Lengths now also take `in`, `cm`, `mm`, `q`, `pt` and `pc`, except in
+  `transform` and the grid track lists, whose literals read lengths on their
+  own. `rgb()` takes a percentage alpha.
 - Layout: a grid item whose end line comes before its start line spans the
   area between them (`crates/div-layout/src/grid.rs`; CSS Grid 2, 8.3.1).
   Before, the end line was ignored.

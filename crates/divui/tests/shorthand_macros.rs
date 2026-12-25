@@ -4,9 +4,7 @@
 //! `shorthands_oracle.rs` compares the attribute with Chromium for every
 //! value; here each shorthand passes through the macros' constructors once.
 
-use div::typed_style::{
-    parse_style_attribute, ListStyleType, Shorthand, StyleProperty, StyleValue,
-};
+use div::typed_style::{parse_style_attribute, Shorthand, StyleProperty, StyleValue};
 use div::{style, stylesheet, Document, Element, Style};
 
 fn attribute(text: &str) -> Vec<(StyleProperty, StyleValue)> {
