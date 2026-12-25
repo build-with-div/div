@@ -1,12 +1,16 @@
 //! Core reactive runtime: a thread-local store of signals, effects and the
 //! scopes that own them.
 //!
-//! Two rules hold throughout this module.
+//! Three rules hold throughout this module.
 //!
 //! - **No user code runs while the runtime is borrowed.** User code is every
 //!   effect, cleanup and `update` closure, and also the `Clone` and `Drop` of values and of captured data. `with_runtime`
 //!   is the only borrow; whatever it removes, it returns, and the caller
 //!   drops it.
+//! - **Effects are queued, not recursed.** A write marks the effects
+//!   that depend on it and queues them. The outermost `deferred`
+//!   runs the queue in rounds, each in creation order. An effect never runs
+//!   before an effect it was created in, if that has to run too.
 //! - **A panic in user code is caught, the state is restored, and the panic
 //!   goes on** to whoever caused the run.
 
@@ -15,7 +19,7 @@
 use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::collections::{BTreeSet, VecDeque};
-use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
+use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe, Location};
 use std::rc::{Rc, Weak};
 
 use crate::document::DocumentInner;
@@ -23,6 +27,11 @@ use crate::Document;
 
 mod arena;
 use arena::{Arena, Key};
+
+/// How often one effect may run while the runtime works through the
+/// consequences of one change. An effect that is still triggered after that
+/// keeps triggering itself, directly or through others, and is stopped.
+pub(crate) const RUN_LIMIT: u32 = 100;
 
 /// Names a signal. Never reused, also after the signal is freed.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -53,11 +62,22 @@ pub(crate) struct EffectSlot {
     sources: Vec<SignalId>,
     /// The scope the effect was created in.
     scope: Option<ScopeId>,
+    /// Something it read changed since it last ran.
+    stale: bool,
+    running: bool,
+    /// The last round this ran in.
+    round: u64,
+    /// Runs during the flush numbered `counted_flush`.
+    runs: u32,
+    counted_flush: u64,
+    /// The flush that stopped this effect for reaching [`RUN_LIMIT`].
+    stopped_flush: u64,
     /// The document that was current when the effect was created. Every run
     /// makes it current again, so `current_document()` works in a re-run. It
     /// is weak: an effect never keeps its document alive, and once the
     /// document is gone the effect stops.
     document: Option<Weak<DocumentInner>>,
+    created_at: &'static Location<'static>,
 }
 
 /// Internal storage slot for a scope.
@@ -65,6 +85,9 @@ pub(crate) struct EffectSlot {
 pub(crate) struct ScopeSlot {
     effects: Vec<EffectId>,
     children: BTreeSet<ScopeId>,
+    /// The effect whose run created the scope. It may dispose the scope when
+    /// it runs again, so it has to run before the effects in the scope.
+    effect: Option<EffectId>,
     parent: Option<ScopeId>,
     cleanups: VecDeque<Box<dyn FnOnce()>>,
     /// Its disposal has begun and its cleanups are running.
@@ -81,10 +104,17 @@ pub struct Runtime {
     scopes: Arena<ScopeSlot>,
     current_effect: Option<EffectId>,
     current_scope: Option<ScopeId>,
-    /// How many [`deferred`] calls are running. Pending effects wait for the
+    /// How many [`deferred`] calls are running. Queued effects wait for the
     /// outermost one to end.
     holds: u32,
-    pending: VecDeque<EffectId>,
+    /// Effects to run, by round, then in creation order. An entry whose effect
+    /// has run by its turn is skipped.
+    queue: BTreeSet<(u64, EffectId)>,
+    /// The round being run. An effect triggered again after it ran waits for
+    /// the next one, so many writes in one round trigger it once.
+    round: u64,
+    /// Changes when a flush begins and again when it ends.
+    flush: u64,
 }
 
 thread_local! {
@@ -127,7 +157,9 @@ impl Runtime {
             current_effect: None,
             current_scope: None,
             holds: 0,
-            pending: VecDeque::new(),
+            queue: BTreeSet::new(),
+            round: 1,
+            flush: 1,
         }
     }
 
@@ -172,29 +204,70 @@ impl Runtime {
         }
     }
 
-    /// Make the effects pending that read a changed signal.
+    /// Mark and queue the effects that read a changed signal.
     fn mark(&mut self, changed: SignalId) {
         let Some(slot) = self.signals.get(changed.0) else {
             return;
         };
         for id in &slot.subscribers {
-            let Some(effect) = self.effects.get(id.0) else {
+            let Some(effect) = self.effects.get_mut(id.0) else {
                 continue;
             };
-            if effect.f.is_some() && !self.pending.contains(id) {
-                self.pending.push_back(*id);
+            if effect.f.is_none() || effect.stopped_flush == self.flush || effect.stale {
+                continue;
             }
+            effect.stale = true;
+            self.queue.insert((self.round.max(effect.round + 1), *id));
         }
     }
 
     // ── Effects ──────────────────────────────────────────────────────
 
-    /// The next effect to run, unless a [`deferred`] call is running.
-    fn next_pending(&mut self) -> Option<EffectId> {
-        if self.holds > 0 {
+    /// Whether an effect has to run.
+    fn is_stale(&self, id: EffectId) -> bool {
+        self.effects
+            .get(id.0)
+            .is_some_and(|effect| effect.f.is_some() && !effect.running && effect.stale)
+    }
+
+    /// The next effect to run: the first queued one, or the outermost effect
+    /// it was created in that is stale too.
+    fn next_queued(&mut self) -> Option<EffectId> {
+        while let Some(entry) = self.queue.pop_first() {
+            let (round, id) = entry;
+            if !self.is_stale(id) {
+                continue;
+            }
+            self.round = self.round.max(round);
+            let mut owner = None;
+            let mut scope = self.effects.get(id.0).and_then(|effect| effect.scope);
+            while let Some(slot) = scope.and_then(|scope| self.scopes.get(scope.0)) {
+                owner = slot.effect.filter(|id| self.is_stale(*id)).or(owner);
+                scope = slot.parent;
+            }
+            if owner.is_some() {
+                self.queue.insert(entry);
+                return owner;
+            }
+            return Some(id);
+        }
+        None
+    }
+
+    /// Stop an effect for the rest of this flush if it reached
+    /// [`RUN_LIMIT`], and describe it.
+    fn stop_runaway(&mut self, id: EffectId) -> Option<Runaway> {
+        let flush = self.flush;
+        let effect = self.effects.get_mut(id.0)?;
+        if effect.counted_flush != flush || effect.runs < RUN_LIMIT {
             return None;
         }
-        self.pending.pop_front()
+        effect.stopped_flush = flush;
+        effect.stale = false;
+        Some(Runaway {
+            created_at: effect.created_at,
+            document: effect.document.clone(),
+        })
     }
 
     /// Forget what an effect read.
@@ -212,25 +285,43 @@ impl Runtime {
     /// Prepare an effect for its next run and return its document.
     fn begin_run(&mut self, id: EffectId) -> Option<Option<Weak<DocumentInner>>> {
         self.unsubscribe(id);
-        let effect = self.effects.get(id.0)?;
+        let flush = self.flush;
+        let effect = self.effects.get_mut(id.0)?;
         effect.f.as_ref()?;
+        effect.stale = false;
+        effect.round = self.round;
+        if effect.counted_flush != flush {
+            effect.counted_flush = flush;
+            effect.runs = 0;
+        }
+        effect.runs += 1;
         Some(effect.document.clone())
     }
 
-    /// An effect's closure and the scope that created it.
-    fn enter_run(&self, id: EffectId) -> Option<(Rc<dyn Fn()>, Option<ScopeId>)> {
-        let effect = self.effects.get(id.0)?;
-        Some((effect.f.clone()?, effect.scope))
+    /// Mark an effect as running and return its closure and scope.
+    fn enter_run(&mut self, id: EffectId) -> Option<(Rc<dyn Fn()>, Option<ScopeId>)> {
+        let effect = self.effects.get_mut(id.0)?;
+        let run = (effect.f.clone()?, effect.scope);
+        effect.running = true;
+        Some(run)
+    }
+
+    /// Finish a run.
+    fn leave_run(&mut self, id: EffectId) {
+        if let Some(effect) = self.effects.get_mut(id.0) {
+            effect.running = false;
+        }
     }
 
     // ── Scopes ───────────────────────────────────────────────────────
 
-    fn insert_scope(&mut self, parent: Option<ScopeId>) -> ScopeId {
+    fn insert_scope(&mut self, parent: Option<ScopeId>, effect: Option<EffectId>) -> ScopeId {
         let serial = self.next_serial();
         ScopeId(self.scopes.insert(
             serial,
             ScopeSlot {
                 parent,
+                effect,
                 ..ScopeSlot::default()
             },
         ))
@@ -242,7 +333,7 @@ impl Runtime {
     fn live_current_scope(&mut self) -> Option<ScopeId> {
         let current = self.current_scope?;
         if self.scopes.get(current.0).is_none() {
-            self.current_scope = Some(self.insert_scope(None));
+            self.current_scope = Some(self.insert_scope(None, None));
         }
         self.current_scope
     }
@@ -362,7 +453,7 @@ impl FirstPanic {
     }
 }
 
-/// Run `f` while pending effects wait, then run them unless this call is
+/// Run `f` while queued effects wait, then run them unless this call is
 /// nested in another. They also run when `f` panics: the writes it made stay.
 pub(crate) fn deferred<R>(f: impl FnOnce() -> R) -> R {
     with_runtime(|rt| rt.holds += 1);
@@ -375,14 +466,62 @@ pub(crate) fn deferred<R>(f: impl FnOnce() -> R) -> R {
     }
 }
 
-/// Run pending effects until none is left. An effect that panics does not
+/// Run queued effects until none is left. An effect that panics does not
 /// keep the others from running.
 fn flush() {
-    let mut panics = FirstPanic::default();
-    while let Some(id) = with_runtime(Runtime::next_pending).flatten() {
-        panics.run(|| run_effect(id));
+    let begun = with_runtime(|rt| {
+        let begin = rt.holds == 0 && !rt.queue.is_empty();
+        if begin {
+            rt.holds = 1;
+            rt.flush += 1;
+        }
+        begin
+    });
+    if begun != Some(true) {
+        return;
     }
+    let mut panics = FirstPanic::default();
+    while let Some(id) = with_runtime(Runtime::next_queued).flatten() {
+        panics.run(|| {
+            match with_runtime(|rt| rt.stop_runaway(id)).flatten() {
+                Some(runaway) => runaway.report(),
+                None => run_effect(id),
+            }
+        });
+    }
+    with_runtime(|rt| {
+        rt.holds = 0;
+        rt.flush += 1;
+        rt.round += 1;
+    });
     panics.resume();
+}
+
+/// An effect that was stopped because it kept triggering itself.
+struct Runaway {
+    created_at: &'static Location<'static>,
+    document: Option<Weak<DocumentInner>>,
+}
+
+impl Runaway {
+    /// Report the error to the effect's document, or on standard error.
+    fn report(self) {
+        let message = format!(
+            "the effect created at {} kept triggering itself: it ran {RUN_LIMIT} times for one \
+             change and was stopped. Something it reads is written by itself or by an effect it \
+             triggers. It runs again when a signal it read changes later.",
+            self.created_at
+        );
+        match self.document.and_then(|document| document.upgrade()) {
+            Some(inner) => {
+                let document = Document { inner };
+                if let Err(panic) = enter(None, None, || document.report_error(&message)) {
+                    resume_unwind(panic);
+                }
+            }
+            None => eprintln!("div: {message}"),
+        }
+    }
 }
 
 /// Run `f` with the given current effect and scope, and restore the previous
@@ -442,6 +581,7 @@ fn run_effect(id: EffectId) {
         Some(document) => crate::context::with_document(document, || f()),
         None => f(),
     });
+    with_runtime(|rt| rt.leave_run(id));
     let mut panics = FirstPanic::default();
     panics.keep(result);
     // These may be the last references, if the run disposed the effect or
@@ -462,7 +602,7 @@ fn free_effect(id: EffectId) {
 
 /// Create an effect in the current scope and run it once. If that run panics,
 /// the effect is removed.
-pub(crate) fn create_computation(f: Rc<dyn Fn()>) {
+pub(crate) fn create_computation(f: Rc<dyn Fn()>, created_at: &'static Location<'static>) {
     let document = crate::context::current_document_weak();
     let Some(id) = with_runtime(|rt| {
         let scope = rt.live_current_scope();
@@ -473,7 +613,14 @@ pub(crate) fn create_computation(f: Rc<dyn Fn()>) {
                 f: Some(f),
                 sources: Vec::new(),
                 scope,
+                stale: false,
+                running: false,
+                round: 0,
+                runs: 0,
+                counted_flush: 0,
+                stopped_flush: 0,
                 document,
+                created_at,
             },
         ));
         if let Some(scope) = scope.and_then(|scope| rt.scopes.get_mut(scope.0)) {
@@ -483,10 +630,12 @@ pub(crate) fn create_computation(f: Rc<dyn Fn()>) {
     }) else {
         return;
     };
-    if let Err(panic) = catch_unwind(AssertUnwindSafe(|| run_effect(id))) {
-        let _ = catch_unwind(AssertUnwindSafe(|| free_effect(id)));
-        resume_unwind(panic);
-    }
+    deferred(|| {
+        if let Err(panic) = catch_unwind(AssertUnwindSafe(|| run_effect(id))) {
+            let _ = catch_unwind(AssertUnwindSafe(|| free_effect(id)));
+            resume_unwind(panic);
+        }
+    });
 }
 
 /// Run `f` outside any effect, so the signals it reads gain no subscriber.
@@ -515,7 +664,7 @@ pub(crate) fn read_value(id: SignalId) -> Result<Rc<dyn Any>, Unavailable> {
     with_runtime(|rt| rt.read(id)).unwrap_or(Err(Unavailable::Gone))
 }
 
-/// Replace a signal's value and trigger its subscribers. A signal that is gone
+/// Replace a signal's value and queue its subscribers. A signal that is gone
 /// drops the value.
 pub(crate) fn set_value(id: SignalId, value: Rc<dyn Any>) -> Result<(), Unavailable> {
     deferred(|| {
@@ -535,7 +684,7 @@ pub(crate) fn set_value(id: SignalId, value: Rc<dyn Any>) -> Result<(), Unavaila
     })
 }
 
-/// Change a signal's value in place and trigger its subscribers. The value is
+/// Change a signal's value in place and queue its subscribers. The value is
 /// out of the runtime while `f` runs and is put back also when `f` panics.
 pub(crate) fn update_value<T: 'static>(
     id: SignalId,
@@ -587,7 +736,7 @@ pub(crate) fn create_scope_in(parent: Option<ScopeId>, f: impl FnOnce()) -> Scop
             Some(parent) if rt.scopes.get(parent.0).is_none() => rt.live_current_scope(),
             parent => parent,
         };
-        let id = rt.insert_scope(parent);
+        let id = rt.insert_scope(parent, rt.current_effect);
         if let Some(parent) = parent.and_then(|parent| rt.scopes.get_mut(parent.0)) {
             parent.children.insert(id);
         }

@@ -2,6 +2,7 @@
 
 #![forbid(unsafe_code)]
 
+use std::panic::Location;
 use std::rc::Rc;
 
 use crate::runtime;
@@ -10,6 +11,22 @@ use crate::runtime;
 ///
 /// The function executes **immediately once** upon creation, and then
 /// re-executes every time a dependency is updated.
+///
+/// # Order
+///
+/// Effects run after the change that triggered them: a write made outside any
+/// effect runs them before it returns, and a write made inside an effect, or
+/// inside [`batch`], runs them once that is over.
+///
+/// Triggered effects run in the order they were created. One that they
+/// trigger again runs again after the others, and an effect always runs
+/// before the effects it created.
+///
+/// An effect that writes what it reads runs again, up to 100 times for one
+/// change. If it is still triggered then, it is stopped until something else
+/// changes, and the error is reported to
+/// [`Document::on_error`](crate::Document::on_error), or on standard error,
+/// naming the line that created the effect.
 ///
 /// The effect belongs to the current scope and stops with it.
 ///
@@ -33,8 +50,9 @@ use crate::runtime;
 /// });
 /// count.set(1); // prints "count = 1"
 /// ```
+#[track_caller]
 pub fn create_effect(f: impl Fn() + 'static) {
-    runtime::create_computation(Rc::new(f));
+    runtime::create_computation(Rc::new(f), Location::caller());
 }
 
 /// Run a batch of updates: effects are deferred until the batch ends.

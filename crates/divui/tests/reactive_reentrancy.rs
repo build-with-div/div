@@ -318,6 +318,149 @@ fn a_panicking_cleanup_does_not_stop_the_disposal() {
     assert_eq!(div::runtime::live_counts(), before);
 }
 
+// ── Effects are queued, with a limit ───────────────────────────────
+
+#[test]
+fn a_write_in_an_effect_waits_for_the_effect_to_end() {
+    let first = create_signal(0);
+    let second = create_signal(0);
+    let (seen, log) = log();
+    let writer = log.clone();
+    create_effect(move || {
+        writer("begin");
+        second.set(first.get());
+        writer("end");
+    });
+    create_effect(move || log(&format!("second {}", second.get())));
+    seen.borrow_mut().clear();
+    first.set(7);
+    assert_eq!(*seen.borrow(), ["begin", "end", "second 7"]);
+}
+
+#[test]
+fn effects_run_in_creation_order() {
+    let signals: Vec<_> = (0..3).map(|_| create_signal(0)).collect();
+    let (seen, log) = log();
+    for (index, signal) in signals.iter().copied().enumerate() {
+        let log = log.clone();
+        create_effect(move || {
+            signal.get();
+            log(&index.to_string());
+        });
+    }
+    // Neither the order of the writes nor who ran last matters.
+    signals[0].set(1);
+    seen.borrow_mut().clear();
+    batch(|| signals.iter().rev().for_each(|signal| signal.set(2)));
+    assert_eq!(*seen.borrow(), ["0", "1", "2"]);
+}
+
+#[test]
+fn an_effect_may_settle_by_writing_what_it_reads() {
+    let signal = create_signal(0);
+    create_effect(move || {
+        if signal.get() < 50 {
+            signal.set(signal.get() + 1);
+        }
+    });
+    assert_eq!(signal.get(), 50);
+}
+
+#[test]
+fn an_effect_that_keeps_triggering_itself_is_stopped_and_reported() {
+    let app =
+        HeadlessApp::new(ViewportMetrics::from_logical_size(64.0, 64.0, 1.0).unwrap()).unwrap();
+    let document = app.document().clone();
+    let errors = Rc::new(RefCell::new(Vec::new()));
+    let sink = errors.clone();
+    let enabled = create_signal(false);
+    document.on_error(move |error| {
+        sink.borrow_mut().push(error.message.clone());
+        // A handler that writes what the effect reads does not start it again.
+        enabled.set(true);
+    });
+    let count = create_signal(0);
+    let runs = Rc::new(Cell::new(0));
+    let ran = runs.clone();
+    let line = line!() + 2;
+    div::with_document(&document, || {
+        create_effect(move || {
+            ran.set(ran.get() + 1);
+            if enabled.get() {
+                count.set(count.get() + 1);
+            }
+        })
+    });
+    // Another effect, triggered by the same change, still runs.
+    let last = Rc::new(Cell::new(0));
+    let sink = last.clone();
+    create_effect(move || sink.set(count.get()));
+    runs.set(0);
+    enabled.set(true);
+    assert_eq!(runs.get(), 100);
+    assert_eq!((count.get(), last.get()), (100, 100));
+    let message = errors.borrow()[0].clone();
+    assert_eq!(errors.borrow().len(), 1);
+    assert!(
+        message.contains(&format!("reactive_reentrancy.rs:{line}:")),
+        "{message}"
+    );
+    assert!(message.starts_with("the effect created at"), "{message}");
+    assert!(message.contains("it ran 100 times"), "{message}");
+
+    // It is not dead: a later change runs it again.
+    enabled.set(false);
+    assert_eq!(runs.get(), 101);
+}
+
+// ── Memos ──────────────────────────────────────────────────────────
+
+#[test]
+fn an_effect_in_a_show_branch_never_runs_after_its_condition_ended() {
+    let mut app =
+        HeadlessApp::new(ViewportMetrics::from_logical_size(64.0, 64.0, 1.0).unwrap()).unwrap();
+    let item = create_signal(Some(1));
+    let go = create_signal(false);
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let sink = seen.clone();
+    app.mount(move || {
+        // Between the effect of `Show` and the one in its branch, this one
+        // ends the condition.
+        let show = Show(
+            move || {
+                go.get();
+                item.with(Option::is_some)
+            },
+            || ViewNode::Empty,
+            move || {
+                let sink = sink.clone();
+                ViewNode::MountFn(Box::new(move |_| {
+                    create_effect(move || {
+                        go.get();
+                        sink.borrow_mut().push(item.get().expect("an item"));
+                    });
+                }))
+            },
+        );
+        create_effect(move || {
+            if go.get() {
+                item.set(None);
+            }
+        });
+        item.set(None);
+        item.set(Some(2));
+        show
+    })
+    .unwrap();
+    assert_eq!(
+        *seen.borrow(),
+        [1, 2],
+        "the branch is newer than the writer"
+    );
+    go.set(true);
+    assert_eq!(*seen.borrow(), [1, 2]);
+}
+
 // ── Reading without subscribing, or without cloning ────────────────
 
 #[test]
