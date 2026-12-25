@@ -14,7 +14,7 @@ use crate::context::current_document;
 use crate::effect::create_effect;
 use crate::element::{Element, WeakElement};
 use crate::runtime::{current_scope, ScopeId};
-use crate::scope::{create_kept_scope, create_scope, dispose_scope};
+use crate::scope::{create_kept_scope, dispose_scope};
 use crate::view_node::{mount_view, IntoView, ViewNode};
 use div_style::{Display, StyleProperty};
 
@@ -39,6 +39,7 @@ use div_style::{Display, StyleProperty};
 ///     move || view! { <p>"Content is visible!"</p> },
 /// )
 /// ```
+#[track_caller]
 pub fn Show<W, F, CF, FV, V>(when: W, fallback: F, children: CF) -> ViewNode
 where
     W: Fn() -> bool + 'static,
@@ -116,6 +117,7 @@ where
 ///     |item| view! { <li>{item}</li> },
 /// )
 /// ```
+#[track_caller]
 pub fn For<T, K, E, KF, CF, V>(each: E, key: KF, children: CF) -> ViewNode
 where
     T: 'static,
@@ -219,6 +221,7 @@ where
 /// let count = create_signal(0);
 /// DynChild(move || format!("Count is {}", count.get()))
 /// ```
+#[track_caller]
 pub fn DynChild<F, V>(f: F) -> ViewNode
 where
     F: Fn() -> V + 'static,
@@ -228,27 +231,18 @@ where
     let container = Element::create(&doc, "span").expect("DynChild: failed to create container");
 
     let weak = container.downgrade();
-    let scope_cell: Cell<Option<ScopeId>> = Cell::new(None);
 
+    // The content belongs to the run that made it, so it ends before the next.
     create_effect(move || {
-        // Dispose previous content scope.
-        if let Some(old) = scope_cell.get() {
-            dispose_scope(old);
-        }
-
         let Some(container_ref) = weak.upgrade() else {
             return;
         };
-        let scope_id = create_scope(|| {
-            container_ref
-                .remove_all_children()
-                .expect("DynChild: clear prior content");
+        container_ref
+            .remove_all_children()
+            .expect("DynChild: clear prior content");
 
-            let view = f().into_view();
-            mount_view(&container_ref, view);
-        });
-
-        scope_cell.set(Some(scope_id));
+        let view = f().into_view();
+        mount_view(&container_ref, view);
     });
 
     ViewNode::Element(container)
@@ -262,6 +256,7 @@ where
 mod tests {
     use super::*;
     use crate::runtime::reset_runtime;
+    use crate::scope::create_scope;
     use crate::signal::{create_signal, Signal};
     use std::cell::Cell;
     use std::rc::Rc;

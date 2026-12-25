@@ -257,6 +257,132 @@ fn clone_eq_and_drop_of_a_value_use_the_runtime() {
 }
 
 #[test]
+fn a_drop_belongs_to_no_effect_and_no_scope() {
+    // Each value below reads a signal when it is dropped. The effect that
+    // causes the drop must not depend on that signal.
+    let live = create_signal(10);
+    // (Some are dropped when the thread ends and `live` is gone.)
+    let end = move || {
+        if let Some(count) = live.try_get() {
+            live.set(count - 1);
+        }
+    };
+    let guard = move || Rc::new(OnDrop(end));
+    let go = create_signal(0);
+    let runs = Rc::new(RefCell::new([0; 4]));
+    let count = |case: usize| {
+        let runs = runs.clone();
+        move || runs.borrow_mut()[case] += 1
+    };
+
+    // Captured by an effect in a scope that is disposed.
+    let captured = guard();
+    let scope = create_scope(move || {
+        create_effect(move || {
+            let _ = &captured;
+        })
+    });
+    let ran = count(0);
+    create_effect(move || {
+        ran();
+        if go.get() == 1 {
+            dispose_scope(scope);
+        }
+    });
+
+    // Replaced by `set`.
+    let slot = create_signal(Some(guard()));
+    let ran = count(1);
+    create_effect(move || {
+        ran();
+        if go.get() == 1 {
+            slot.set(None);
+        }
+    });
+
+    // Replaced while it is read, so the reader drops it.
+    let slot = create_signal(Some(guard()));
+    let ran = count(2);
+    create_effect(move || {
+        ran();
+        if go.get() == 1 {
+            slot.with_untracked(|_| slot.set(None));
+        }
+    });
+
+    // The results of a memo: both the replaced one and one that is not kept.
+    struct Result(i32, #[allow(dead_code)] OnDrop<Box<dyn Fn()>>);
+    impl PartialEq for Result {
+        fn eq(&self, other: &Self) -> bool {
+            self.0 == other.0
+        }
+    }
+    let ran = count(3);
+    let memo = create_memo(move || {
+        ran();
+        Result(go.get() / 2, OnDrop(Box::new(end)))
+    });
+
+    go.set(1);
+    assert_eq!((live.get(), *runs.borrow()), (6, [2, 2, 2, 2]));
+    go.set(2);
+    assert_eq!((live.get(), *runs.borrow()), (5, [3, 3, 3, 3]));
+    memo.with(|result| assert_eq!(result.0, 1));
+}
+
+#[test]
+fn effects_triggered_while_a_value_is_read_wait_for_the_read() {
+    let list = create_signal(vec![7]);
+    let selected = create_signal(0);
+    create_effect(move || {
+        let selected = selected.get();
+        if selected > 0 {
+            list.update(|list| list.push(selected));
+        }
+    });
+    list.with(|list| {
+        selected.set(list[0]);
+        assert_eq!(*list, [7]);
+    });
+    assert_eq!(list.get(), [7, 7]);
+    list.with_untracked(|_| selected.set(8));
+    assert_eq!(list.get(), [7, 7, 8]);
+    // Also when the closure panics.
+    let message = panic_message(|| {
+        list.with(|_| {
+            selected.set(9);
+            panic!("in with")
+        })
+    });
+    assert_eq!(
+        (message.as_str(), list.get()),
+        ("in with", vec![7, 7, 8, 9])
+    );
+
+    // And while it is cloned.
+    struct WritesOnClone(Signal<i32>);
+    impl Clone for WritesOnClone {
+        fn clone(&self) -> Self {
+            self.0.set(1);
+            Self(self.0)
+        }
+    }
+    let trigger = create_signal(0);
+    let value = create_signal(WritesOnClone(trigger));
+    let updates = Rc::new(Cell::new(0));
+    let count = updates.clone();
+    create_effect(move || {
+        if trigger.get() > 0 {
+            value.update(|_| count.set(count.get() + 1));
+        }
+    });
+    value.get();
+    value.get_untracked();
+    value.try_get();
+    assert_eq!(updates.get(), 3);
+}
+
+#[test]
 fn values_dropped_when_the_thread_ends_may_use_the_runtime() {
     std::thread::spawn(|| {
         let other = create_signal(1);
@@ -466,6 +592,75 @@ fn a_memo_that_panicked_works_again_after_a_change() {
     assert_eq!(*seen.borrow(), [Some(12), None, Some(3)]);
 }
 
+#[test]
+fn a_memo_that_panics_again_reports_every_change() {
+    let source = create_signal(0);
+    let computed = Rc::new(Cell::new(0));
+    let count = computed.clone();
+    let memo = create_memo(move || {
+        count.set(count.get() + 1);
+        let value = source.get();
+        assert!(value < 1, "the value is {value}");
+        value
+    });
+    let runs = Rc::new(RefCell::new([0, 0]));
+    for reader in 0..2 {
+        let runs = runs.clone();
+        create_effect(move || {
+            runs.borrow_mut()[reader] += 1;
+            memo.get();
+        });
+    }
+    for value in 1..=3 {
+        assert_eq!(
+            panic_message(|| source.set(value)),
+            format!("the value is {value}")
+        );
+        assert_eq!(*runs.borrow(), [value + 1, value + 1]);
+        assert_eq!(computed.get(), value + 1, "a failed memo is not retried");
+    }
+    let message = panic_message(|| drop(memo.get()));
+    assert!(message.contains("computing it panicked"), "{message}");
+    assert!(message.contains("reactive_reentrancy.rs:"), "{message}");
+    source.set(0);
+    assert_eq!(memo.get(), 0);
+    assert_eq!(*runs.borrow(), [5, 5]);
+}
+
+#[test]
+fn the_panic_of_a_memo_nobody_reads_any_more_is_not_lost() {
+    let source = create_signal(0);
+    let memo = create_memo(move || assert!(source.get() < 1, "too large"));
+    let read = Rc::new(Cell::new(true));
+    let reads = read.clone();
+    create_effect(move || {
+        if reads.get() {
+            memo.get();
+        }
+    });
+    read.set(false);
+    assert_eq!(panic_message(|| source.set(1)), "too large");
+}
+
+#[test]
+fn a_long_chain_of_failed_memos_does_not_use_up_the_stack() {
+    let source = create_signal(0);
+    let mut last = create_memo(move || {
+        assert!(source.get() < 1, "too large");
+        0
+    });
+    for _ in 0..5_000 {
+        let previous = last;
+        last = create_memo(move || previous.get() + 1);
+    }
+    create_effect(move || drop(last.get()));
+    for value in 1..=2 {
+        assert_eq!(panic_message(|| source.set(value)), "too large");
+    }
+    source.set(0);
+    assert_eq!(last.get(), 5_000);
+}
+
 // ── Effects are queued, with a limit ───────────────────────────────
 
 #[test]
@@ -604,6 +799,28 @@ fn loops_through_several_effects_and_memos_end() {
     });
     signal.set(1);
     assert_eq!(runs.get(), 2);
+}
+
+#[test]
+fn the_limit_of_a_memo_does_not_grow_with_the_app() {
+    for _ in 0..2_000 {
+        create_effect(|| ());
+    }
+    let own = create_signal(0);
+    let enabled = create_signal(false);
+    let memo = create_memo(move || {
+        let value = own.get();
+        if enabled.get() {
+            untrack(|| own.set(value + 1));
+        }
+    });
+    enabled.set(true);
+    assert_eq!(own.get(), 100);
+    // It runs again for a later change.
+    enabled.set(false);
+    memo.get();
+    enabled.set(true);
+    assert_eq!(own.get(), 200);
 }
 
 #[test]

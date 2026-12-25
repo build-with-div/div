@@ -75,6 +75,10 @@ fn unavailable(kind: &str, created_at: &Location<'_>, operation: &str, reason: U
             "{kind}::{operation}: the {kind} created at {created_at} is being computed, so its \
              value depends on itself"
         ),
+        Unavailable::Failed => panic!(
+            "{kind}::{operation}: the {kind} created at {created_at} has no value, because \
+             computing it panicked; it is computed again when something it read changes"
+        ),
     }
 }
 
@@ -88,7 +92,7 @@ fn read<T: 'static, R>(
     f: impl FnOnce(&T) -> R,
 ) -> R {
     match runtime::read_value(id) {
-        Ok(value) => f(typed(&*value)),
+        Ok(value) => runtime::with_value(value, |value| f(typed(value))),
         Err(reason) => unavailable(kind, created_at, operation, reason),
     }
 }
@@ -104,7 +108,7 @@ fn read_untracked<T: 'static, R>(
     f: impl FnOnce(&T) -> R,
 ) -> R {
     match runtime::untracked(|| runtime::read_value(id)) {
-        Ok(value) => f(typed(&*value)),
+        Ok(value) => runtime::with_value(value, |value| f(typed(value))),
         Err(reason) => unavailable(kind, created_at, operation, reason),
     }
 }
@@ -113,7 +117,7 @@ fn read_untracked<T: 'static, R>(
 #[track_caller]
 fn try_read<T: Clone + 'static>(kind: &str, id: SignalId, created_at: &Location<'_>) -> Option<T> {
     match runtime::read_value(id) {
-        Ok(value) => Some(typed::<T>(&*value).clone()),
+        Ok(value) => runtime::with_value(value, |value| Some(typed::<T>(value).clone())),
         Err(Unavailable::Gone) => None,
         Err(reason) => unavailable(kind, created_at, "try_get", reason),
     }
@@ -159,8 +163,9 @@ impl<T: 'static> Signal<T> {
     /// running effect as [`get`](Self::get) does.
     ///
     /// `f` may read any signal and set any, this one included: it keeps
-    /// seeing the value it was given. It cannot
-    /// [`update`](Self::update) this one.
+    /// seeing the value it was given. Effects wait until it returns, so they
+    /// may [`update`](Self::update) this signal. `f` itself cannot, nor can an
+    /// effect it creates in its first run.
     ///
     /// # Panics
     ///
@@ -349,7 +354,7 @@ impl<T: Clone + 'static> Memo<T> {
     ///
     /// Panics if the memo is gone, and if it is read by its own computation.
     /// If the computation panics, so does every read, until a dependency
-    /// changes and it succeeds.
+    /// changes and it succeeds; it is not computed again before that.
     #[track_caller]
     pub fn get(&self) -> T {
         read(
@@ -396,7 +401,13 @@ impl<T: 'static> Memo<T> {
 ///
 /// `f` runs once now and once for each change of what it read. The result is
 /// only stored (and readers only notified) when it differs from the previous
-/// one. Each run has a scope of its own, as an effect's does.
+/// one.
+///
+/// Each run has a scope of its own, so what `f` creates, such as a signal in
+/// its result, lives as long as the result does: it is freed when a different
+/// result replaces that one. What a run created whose result is equal, and so
+/// not kept, is freed at once. An [`on_cleanup`](crate::on_cleanup) in `f`
+/// follows the same rule.
 ///
 /// # Example
 /// ```
@@ -414,8 +425,9 @@ pub fn create_memo<T: PartialEq + 'static>(f: impl Fn() -> T + 'static) -> Memo<
         let value = f();
         let unchanged = runtime::stored_value(id)
             .is_some_and(|stored| runtime::untracked(|| value == *typed::<T>(&*stored)));
-        if !unchanged {
-            runtime::store_memo(id, Rc::new(value));
+        match unchanged {
+            true => runtime::drop_unowned(value),
+            false => runtime::store_memo(id, Rc::new(value)),
         }
     };
     runtime::create_computation(Rc::new(compute), Some(id), created_at);

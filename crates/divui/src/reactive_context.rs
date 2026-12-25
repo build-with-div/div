@@ -8,7 +8,7 @@
 use std::any::{Any, TypeId};
 use std::rc::Rc;
 
-use crate::runtime::with_runtime;
+use crate::runtime::{drop_unowned, with_runtime};
 
 /// Provide `value` to the current scope and every scope nested in it.
 ///
@@ -46,7 +46,7 @@ pub fn provide_context<T: Clone + 'static>(value: T) {
     });
     // A replaced value, or one that found no scope, may hold signals or
     // scopes: it is dropped here, after the runtime borrow has ended.
-    drop(value);
+    drop_unowned(value);
     assert!(
         provided == Some(true),
         "provide_context::<{}>() was called with no current scope; provide context in a \

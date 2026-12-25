@@ -33,9 +33,10 @@ use arena::{Arena, Key};
 /// consequences of one change. An effect that is still triggered after that
 /// keeps triggering itself, directly or through others, and is stopped.
 ///
-/// Every effect may make a memo compute again each time it runs, so a memo's
-/// limit is this times the number of live effects. Only a memo that causes
-/// its own changes reaches it.
+/// Every effect may make a memo compute again each time it runs, so for a memo
+/// this counts from the last run of a queued effect. A memo that creates the
+/// effects which trigger it starts that count again and again; what stops it is
+/// a limit of this many runs, for one change, for each live effect.
 pub(crate) const RUN_LIMIT: u32 = 100;
 
 /// How many effects and memos may run inside each other before a memo's stale
@@ -65,6 +66,8 @@ pub(crate) struct SignalSlot {
     memo: Option<EffectId>,
 }
 
+type Panic = Box<dyn Any + Send>;
+
 /// Whether an effect or memo has to run again.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum State {
@@ -85,20 +88,31 @@ pub(crate) struct EffectSlot {
     sources: Vec<SignalId>,
     /// The scope the effect was created in.
     scope: Option<ScopeId>,
-    /// The scope that owns what the last run created.
+    /// The scope that owns what the last run created. For a memo, that is only
+    /// until the run ends or its value is stored.
     run_scope: Option<ScopeId>,
+    /// The scope of the run that computed a memo's stored value. It lives as
+    /// long as the value, which may hold signals made in that run.
+    value_scope: Option<ScopeId>,
     /// The signal this computes, for a memo.
     memo: Option<SignalId>,
     state: State,
     running: bool,
-    /// The memo's last run panicked, so it has no current value: the next
-    /// read computes it again.
+    /// The memo's last run panicked, so it has no current value.
     failed: bool,
+    /// The panic of a failed memo, until the first reader meets it.
+    panic: Option<Panic>,
+    /// The memo was stopped for reaching its limit: the next read computes it
+    /// again.
+    interrupted: bool,
     /// The last round this ran in.
     round: u64,
     /// Runs during the flush numbered `counted_flush`.
     runs: u32,
     counted_flush: u64,
+    /// For a memo, the queued runs since `counted_turn`.
+    turn_runs: u32,
+    counted_turn: u64,
     /// The flush that stopped this effect for reaching [`RUN_LIMIT`].
     stopped_flush: u64,
     /// The document that was current when the effect was created. Every run
@@ -149,6 +163,8 @@ pub struct Runtime {
     round: u64,
     /// Changes when a flush begins and again when it ends.
     flush: u64,
+    /// Changes when a flush begins and when it runs an effect, not a memo.
+    turn: u64,
 }
 
 thread_local! {
@@ -173,6 +189,8 @@ pub(crate) enum Unavailable {
     Reading,
     /// It is a memo that is being computed.
     Computing,
+    /// It is a memo, and computing it panicked.
+    Failed,
 }
 
 /// What [`Runtime::read`] found.
@@ -187,6 +205,16 @@ enum Step {
     Done,
     Settle(EffectId),
     Run,
+}
+
+/// What [`Runtime::begin_run`] found.
+struct BeginRun {
+    is_memo: bool,
+    document: Option<Weak<DocumentInner>>,
+    /// The scope of the last run, to be disposed first. A memo has none.
+    last_scope: Option<ScopeId>,
+    /// A panic no reader met, for the caller to drop.
+    last_panic: Option<Panic>,
 }
 
 /// Everything a disposed scope owned, for the caller to drop.
@@ -212,6 +240,7 @@ impl Runtime {
             queue: BTreeSet::new(),
             round: 1,
             flush: 1,
+            turn: 1,
         }
     }
 
@@ -250,7 +279,7 @@ impl Runtime {
             if effect.running {
                 return Err(Unavailable::Computing);
             }
-            if effect.f.is_some() && (effect.failed || effect.state != State::Clean) {
+            if effect.f.is_some() && (effect.interrupted || effect.state != State::Clean) {
                 return Ok(Read::Stale(memo));
             }
         }
@@ -261,6 +290,10 @@ impl Runtime {
     fn read_stored(&mut self, id: SignalId) -> Result<Rc<dyn Any>, Unavailable> {
         self.track(id);
         let slot = self.signals.get(id.0).ok_or(Unavailable::Gone)?;
+        let memo = slot.memo.and_then(|memo| self.effects.get(memo.0));
+        if memo.is_some_and(|memo| memo.failed) {
+            return Err(Unavailable::Failed);
+        }
         slot.value.clone().ok_or(Unavailable::Updating)
     }
 
@@ -305,6 +338,23 @@ impl Runtime {
         }
     }
 
+    /// After a memo failed, make the readers that wait for its result run.
+    /// Those that are up to date have met this failure already.
+    fn mark_failed(&mut self, memo: SignalId) {
+        for id in self
+            .signals
+            .get(memo.0)
+            .iter()
+            .flat_map(|slot| &slot.subscribers)
+        {
+            if let Some(effect) = self.effects.get_mut(id.0) {
+                if effect.state == State::Check {
+                    effect.state = State::Dirty;
+                }
+            }
+        }
+    }
+
     // ── Effects ──────────────────────────────────────────────────────
 
     /// Whether an effect or memo has to be brought up to date.
@@ -315,11 +365,19 @@ impl Runtime {
     }
 
     /// The next effect or memo to bring up to date: the first queued one, or
-    /// the outermost effect it was created in that is stale too.
+    /// the outermost effect it was created in that is stale too. Also a memo
+    /// with a panic that no reader has met.
     fn next_queued(&mut self) -> Option<EffectId> {
         while let Some(entry) = self.queue.pop_first() {
             let (is_memo, round, id) = entry;
             if !self.is_stale(id) {
+                if self
+                    .effects
+                    .get(id.0)
+                    .is_some_and(|memo| memo.panic.is_some())
+                {
+                    return Some(id);
+                }
                 continue;
             }
             if !is_memo {
@@ -353,7 +411,7 @@ impl Runtime {
         if effect.f.is_none() || effect.running {
             return Step::Done;
         }
-        let run = effect.failed || effect.state == State::Dirty;
+        let run = effect.interrupted || effect.state == State::Dirty;
         if run && self.nesting < NESTING_LIMIT {
             return Step::Run;
         }
@@ -375,25 +433,38 @@ impl Runtime {
         Step::Done
     }
 
-    /// Stop an effect or memo for the rest of this flush if it reached its
-    /// limit (see [`RUN_LIMIT`]), and describe it.
+    /// Count a run of the queue. If the effect or memo reached its limit (see
+    /// [`RUN_LIMIT`]), stop it for the rest of this flush and describe it.
     fn stop_runaway(&mut self, id: EffectId) -> Option<Runaway> {
         let flush = self.flush;
         let live = u32::try_from(self.effects.len()).unwrap_or(u32::MAX);
         let effect = self.effects.get_mut(id.0)?;
-        let limit = match effect.memo {
-            Some(_) => RUN_LIMIT.saturating_mul(live),
-            None => RUN_LIMIT,
+        let runs = match effect.counted_flush == flush {
+            true => effect.runs,
+            false => 0,
         };
-        if effect.counted_flush != flush || effect.runs < limit {
+        let within_limit = if effect.memo.is_none() {
+            runs < RUN_LIMIT
+        } else {
+            if effect.counted_turn != self.turn {
+                effect.counted_turn = self.turn;
+                effect.turn_runs = 0;
+            }
+            effect.turn_runs += 1;
+            effect.turn_runs <= RUN_LIMIT && runs < RUN_LIMIT.saturating_mul(live)
+        };
+        if within_limit {
+            if effect.memo.is_none() {
+                self.turn += 1;
+            }
             return None;
         }
         effect.stopped_flush = flush;
         effect.state = State::Clean;
-        effect.failed = effect.memo.is_some();
+        effect.interrupted = effect.memo.is_some();
         Some(Runaway {
             memo: effect.memo.is_some(),
-            runs: effect.runs,
+            runs,
             created_at: effect.created_at,
             document: effect.document.clone(),
         })
@@ -411,24 +482,26 @@ impl Runtime {
         }
     }
 
-    /// Prepare an effect for its next run. Returns its document and the scope
-    /// of its last run, which has to be disposed first.
-    fn begin_run(
-        &mut self,
-        id: EffectId,
-    ) -> Option<(Option<Weak<DocumentInner>>, Option<ScopeId>)> {
+    /// Prepare an effect for its next run.
+    fn begin_run(&mut self, id: EffectId) -> Option<BeginRun> {
         self.unsubscribe(id);
         let flush = self.flush;
         let effect = self.effects.get_mut(id.0)?;
         effect.f.as_ref()?;
         effect.state = State::Clean;
+        effect.interrupted = false;
         effect.round = self.round;
         if effect.counted_flush != flush {
             effect.counted_flush = flush;
             effect.runs = 0;
         }
         effect.runs += 1;
-        Some((effect.document.clone(), effect.run_scope.take()))
+        Some(BeginRun {
+            is_memo: effect.memo.is_some(),
+            document: effect.document.clone(),
+            last_scope: effect.run_scope.take(),
+            last_panic: effect.panic.take(),
+        })
     }
 
     /// Give an effect a scope for this run and return its closure.
@@ -443,8 +516,10 @@ impl Runtime {
         Some((f, run_scope))
     }
 
-    /// Finish a run: free its scope if it owns nothing, as is usual.
-    fn leave_run(&mut self, id: EffectId, run_scope: ScopeId, panicked: bool) {
+    /// Finish a run: free its scope if it owns nothing, as is usual. Returns
+    /// the scope if it has to be disposed now, because a memo's run ended
+    /// without storing a value.
+    fn leave_run(&mut self, id: EffectId, run_scope: ScopeId, panicked: bool) -> Option<ScopeId> {
         self.nesting -= 1;
         let empty = self.scopes.get(run_scope.0).is_some_and(|scope| {
             scope.signals.is_empty()
@@ -456,20 +531,27 @@ impl Runtime {
         if empty {
             self.scopes.remove(run_scope.0);
         }
-        let Some(effect) = self.effects.get_mut(id.0) else {
-            return;
-        };
+        let effect = self.effects.get_mut(id.0)?;
         effect.running = false;
         if empty {
             effect.run_scope = None;
+            effect.value_scope = effect.value_scope.filter(|scope| *scope != run_scope);
         }
-        if let Some(memo) = effect.memo {
-            // Its readers have to see that there is no value now, or that
-            // there is one again.
-            if std::mem::replace(&mut effect.failed, panicked) != panicked {
-                self.mark(memo);
-            }
+        let memo = effect.memo?;
+        let unused = effect.run_scope.take();
+        let had_failed = std::mem::replace(&mut effect.failed, panicked);
+        if panicked {
+            self.mark_failed(memo);
+        } else if had_failed {
+            // Its readers have to see that there is a value again.
+            self.mark(memo);
         }
+        unused
+    }
+
+    /// The panic of a failed memo, if no reader has met it yet.
+    fn take_panic(&mut self, id: EffectId) -> Option<Panic> {
+        self.effects.get_mut(id.0)?.panic.take()
     }
 
     // ── Scopes ───────────────────────────────────────────────────────
@@ -516,8 +598,8 @@ impl Runtime {
     }
 
     /// A scope and all scopes in it: children before their parent, and
-    /// siblings in creation order. The scope of an effect's last run counts
-    /// as a child of the scope that owns the effect.
+    /// siblings in creation order. The scopes of an effect's runs count as
+    /// children of the scope that owns the effect.
     fn scope_tree(&self, root: ScopeId) -> Vec<ScopeId> {
         let mut order = Vec::new();
         let mut stack = vec![root];
@@ -531,7 +613,9 @@ impl Runtime {
             stack.extend(
                 slot.effects
                     .iter()
-                    .filter_map(|effect| self.effects.get(effect.0)?.run_scope),
+                    .filter_map(|effect| self.effects.get(effect.0))
+                    .flat_map(|effect| [effect.value_scope, effect.run_scope])
+                    .flatten(),
             );
             stack[first..].sort_unstable();
         }
@@ -604,7 +688,7 @@ impl Default for Runtime {
 /// Runs several pieces of user code and keeps the first panic, so that one
 /// panicking does not keep the others from running.
 #[derive(Default)]
-struct FirstPanic(Option<Box<dyn Any + Send>>);
+struct FirstPanic(Option<Panic>);
 
 impl FirstPanic {
     fn run(&mut self, f: impl FnOnce()) {
@@ -646,6 +730,7 @@ fn flush() {
         if begin {
             rt.holds = 1;
             rt.flush += 1;
+            rt.turn += 1;
         }
         begin
     });
@@ -678,6 +763,12 @@ fn settle(root: EffectId, limited: bool) {
         match with_runtime(|rt| rt.next_step(id, next)).unwrap_or(Step::Done) {
             Step::Done => {
                 stack.pop();
+                if stack.is_empty() {
+                    // A failed memo that no reader has asked about.
+                    if let Some(panic) = with_runtime(|rt| rt.take_panic(id)).flatten() {
+                        panics.keep(Err(panic));
+                    }
+                }
             }
             Step::Settle(memo) => stack.push((memo, 0)),
             Step::Run => {
@@ -687,10 +778,20 @@ fn settle(root: EffectId, limited: bool) {
                     panics.run(|| runaway.report());
                 } else if stack.is_empty() {
                     panics.run(|| run_effect(id));
-                } else {
-                    // A memo that panics marks its readers dirty. They run
-                    // next, and meet the panic if they still read it.
-                    let _ = catch_unwind(AssertUnwindSafe(|| run_effect(id)));
+                } else if let Err(panic) = catch_unwind(AssertUnwindSafe(|| run_effect(id))) {
+                    // A memo that fails makes its readers run. They run next,
+                    // and meet the panic if they still read the memo.
+                    let mut panic = Some(panic);
+                    with_runtime(|rt| {
+                        if let Some(memo) = rt.effects.get_mut(id.0).filter(|memo| memo.failed) {
+                            memo.panic = panic.take();
+                        }
+                    });
+                    if let Some(panic) = panic {
+                        // It has a value: something else panicked, such as a
+                        // cleanup.
+                        panics.keep(Err(panic));
+                    }
                 }
             }
         }
@@ -764,26 +865,35 @@ pub(crate) fn unowned<R>(f: impl FnOnce() -> R) -> R {
     enter(None, None, f).unwrap_or_else(|panic| resume_unwind(panic))
 }
 
+/// Drop a value that user code gave the runtime. Its `Drop` runs outside any
+/// effect and any scope, as a cleanup does: whoever caused the drop does not
+/// depend on what it reads.
+pub(crate) fn drop_unowned<T>(value: T) {
+    unowned(|| drop(value));
+}
+
 /// Run an effect or memo outside any borrow of the runtime, in a scope of
-/// its own. The scope of its previous run is disposed first.
+/// its own. An effect's previous run scope is disposed first; a memo's lives
+/// until its value is replaced.
 ///
 /// An effect created while a document was current runs with that document
 /// current again. If that document has been dropped, the effect is stopped
 /// and its closure dropped; a memo still computes, with no document current.
 fn run_effect(id: EffectId) {
     let mut panics = FirstPanic::default();
-    let Some((document, last_scope)) = with_runtime(|rt| rt.begin_run(id)).flatten() else {
+    let Some(begin) = with_runtime(|rt| rt.begin_run(id)).flatten() else {
         return;
     };
-    if let Some(scope) = last_scope {
+    drop(begin.last_panic);
+    if let Some(scope) = begin.last_scope {
         panics.run(|| dispose(scope));
     }
-    let had_document = document.is_some();
-    let document = document
+    let had_document = begin.document.is_some();
+    let document = begin
+        .document
         .and_then(|document| document.upgrade())
         .map(|inner| Document { inner });
-    let is_memo = with_runtime(|rt| Some(rt.effects.get(id.0)?.memo.is_some())).flatten();
-    if had_document && document.is_none() && is_memo == Some(false) {
+    if had_document && document.is_none() && !begin.is_memo {
         free_effect(id);
         return panics.resume();
     }
@@ -795,12 +905,15 @@ fn run_effect(id: EffectId) {
         Some(document) => crate::context::with_document(document, || f()),
         None => f(),
     });
-    with_runtime(|rt| rt.leave_run(id, run_scope, result.is_err()));
+    let unused = with_runtime(|rt| rt.leave_run(id, run_scope, result.is_err())).flatten();
     panics.keep(result);
+    if let Some(scope) = unused {
+        panics.run(|| dispose(scope));
+    }
     // These may be the last references, if the run disposed the effect or
     // dropped the document.
-    panics.run(|| drop(f));
-    panics.run(|| drop(document));
+    panics.run(|| drop_unowned(f));
+    panics.run(|| drop_unowned(document));
     panics.resume();
 }
 
@@ -816,11 +929,11 @@ fn free_effect(id: EffectId) {
         return;
     };
     let mut panics = FirstPanic::default();
-    if let Some(scope) = effect.run_scope {
+    for scope in [effect.value_scope, effect.run_scope].into_iter().flatten() {
         panics.run(|| dispose(scope));
     }
-    panics.run(|| drop(effect));
-    panics.run(|| drop(value));
+    panics.run(|| drop_unowned(effect));
+    panics.run(|| drop_unowned(value));
     panics.resume();
 }
 
@@ -842,13 +955,18 @@ pub(crate) fn create_computation(
                 sources: Vec::new(),
                 scope,
                 run_scope: None,
+                value_scope: None,
                 memo,
                 state: State::Clean,
                 running: false,
                 failed: false,
+                panic: None,
+                interrupted: false,
                 round: 0,
                 runs: 0,
                 counted_flush: 0,
+                turn_runs: 0,
+                counted_turn: 0,
                 stopped_flush: 0,
                 document,
                 created_at,
@@ -897,9 +1015,17 @@ pub(crate) fn create_value(value: Option<Rc<dyn Any>>) -> SignalId {
 /// Read a signal's value and subscribe the running effect to it. A memo is
 /// brought up to date first.
 pub(crate) fn read_value(id: SignalId) -> Result<Rc<dyn Any>, Unavailable> {
-    let memo = match with_runtime(|rt| rt.read(id)).unwrap_or(Err(Unavailable::Gone))? {
-        Read::Value(value) => return Ok(value),
-        Read::Stale(memo) => memo,
+    let memo = match with_runtime(|rt| rt.read(id)).unwrap_or(Err(Unavailable::Gone)) {
+        Ok(Read::Value(value)) => return Ok(value),
+        Ok(Read::Stale(memo)) => memo,
+        Err(reason) => {
+            // The first reader of a failed memo meets the panic itself.
+            let panic = with_runtime(|rt| rt.take_panic(rt.signals.get(id.0)?.memo?)).flatten();
+            match panic {
+                Some(panic) => resume_unwind(panic),
+                None => return Err(reason),
+            }
+        }
     };
     let settled = catch_unwind(AssertUnwindSafe(|| deferred(|| settle(memo, false))));
     // A reader that meets the memo's panic is subscribed too: it runs again
@@ -911,21 +1037,54 @@ pub(crate) fn read_value(id: SignalId) -> Result<Rc<dyn Any>, Unavailable> {
     }
 }
 
+/// A value being read. It may have been replaced meanwhile, so that this is
+/// the last reference.
+struct Reading(Option<Rc<dyn Any>>);
+
+impl Drop for Reading {
+    fn drop(&mut self) {
+        if let Some(value) = self.0.take().filter(|value| Rc::strong_count(value) == 1) {
+            drop_unowned(value);
+        }
+    }
+}
+
+/// Run `f` on a value from [`read_value`]. Effects that `f` triggers wait
+/// until the value is released, so they may update it.
+pub(crate) fn with_value<R>(value: Rc<dyn Any>, f: impl FnOnce(&dyn Any) -> R) -> R {
+    deferred(|| {
+        let reading = Reading(Some(value));
+        f(reading
+            .0
+            .as_deref()
+            .expect("the value is taken only on drop"))
+    })
+}
+
 /// A signal's value as it is, for the memo that owns it.
 pub(crate) fn stored_value(id: SignalId) -> Option<Rc<dyn Any>> {
     with_runtime(|rt| rt.signals.get(id.0)?.value.clone()).flatten()
 }
 
-/// Replace a memo's value and mark its readers.
+/// Replace a memo's value with the result of the current run and mark its
+/// readers. Then end the scope of the run that computed the old value.
 pub(crate) fn store_memo(id: SignalId, value: Rc<dyn Any>) {
     let mut value = Some(value);
-    with_runtime(|rt| {
-        if let Some(slot) = rt.signals.get_mut(id.0) {
-            value = std::mem::replace(&mut slot.value, value.take());
-            rt.mark(id);
-        }
-    });
-    drop(value);
+    let last_scope = with_runtime(|rt| {
+        let slot = rt.signals.get_mut(id.0)?;
+        value = std::mem::replace(&mut slot.value, value.take());
+        let effect = rt.effects.get_mut(slot.memo?.0)?;
+        let last_scope = std::mem::replace(&mut effect.value_scope, effect.run_scope.take());
+        rt.mark(id);
+        last_scope
+    })
+    .flatten();
+    let mut panics = FirstPanic::default();
+    panics.run(|| drop_unowned(value));
+    if let Some(scope) = last_scope {
+        panics.run(|| dispose(scope));
+    }
+    panics.resume();
 }
 
 /// Replace a signal's value and queue its subscribers. A signal that is gone
@@ -935,7 +1094,7 @@ pub(crate) fn set_value(id: SignalId, value: Rc<dyn Any>) -> Result<(), Unavaila
         // Holds the old value after the exchange. Either is dropped here,
         // after the borrow and before the subscribers run.
         let mut value = Some(value);
-        with_runtime(|rt| {
+        let result = with_runtime(|rt| {
             let slot = rt.signals.get_mut(id.0).ok_or(Unavailable::Gone)?;
             if slot.value.is_none() {
                 return Err(Unavailable::Updating);
@@ -943,8 +1102,9 @@ pub(crate) fn set_value(id: SignalId, value: Rc<dyn Any>) -> Result<(), Unavaila
             value = std::mem::replace(&mut slot.value, value.take());
             rt.mark(id);
             Ok(())
-        })
-        .unwrap_or(Err(Unavailable::Gone))
+        });
+        drop_unowned(value);
+        result.unwrap_or(Err(Unavailable::Gone))
     })
 }
 
@@ -977,7 +1137,9 @@ pub(crate) fn update_value<T: 'static>(
                 rt.mark(id);
             }
         });
-        drop(value);
+        if let Some(value) = value {
+            drop_unowned(value);
+        }
         if let Err(panic) = result {
             resume_unwind(panic);
         }
@@ -1024,41 +1186,45 @@ pub(crate) fn create_scope_in(parent: Option<ScopeId>, f: impl FnOnce()) -> Scop
 ///    no current effect. The scope's signals and memos still work;
 /// 3. signals, memos and context values are freed and dropped.
 ///
-/// A panic does not cut this short; the first one continues at the end.
+/// Everything that is dropped is dropped with no current scope and no current
+/// effect too. A panic does not cut this short; the first one continues at the end.
 pub(crate) fn dispose(id: ScopeId) {
     if with_runtime(|rt| rt.begin_dispose(id)) != Some(true) {
         return;
     }
     deferred(|| {
-        let mut panics = FirstPanic::default();
-        // Memos are stopped after the effects' round: a cleanup may read one,
-        // and computing it may register cleanups, which the second round runs.
-        for memos in [false, true] {
-            let Some((tree, closures)) = with_runtime(|rt| rt.stop_tree(id, memos)) else {
-                return;
-            };
-            for closure in closures {
-                panics.run(|| drop(closure));
-            }
-            for scope in tree {
-                while let Some(cleanup) =
-                    with_runtime(|rt| rt.scopes.get_mut(scope.0)?.cleanups.pop_front()).flatten()
-                {
-                    panics.keep(enter(None, None, cleanup));
+        unowned(|| {
+            let mut panics = FirstPanic::default();
+            // Memos are stopped after the effects' round: a cleanup may read one,
+            // and computing it may register cleanups, which the second round runs.
+            for memos in [false, true] {
+                let Some((tree, closures)) = with_runtime(|rt| rt.stop_tree(id, memos)) else {
+                    return;
+                };
+                for closure in closures {
+                    panics.run(|| drop(closure));
+                }
+                for scope in tree {
+                    while let Some(cleanup) =
+                        with_runtime(|rt| rt.scopes.get_mut(scope.0)?.cleanups.pop_front())
+                            .flatten()
+                    {
+                        panics.run(cleanup);
+                    }
                 }
             }
-        }
-        let freed = with_runtime(|rt| rt.free_tree(id)).unwrap_or_default();
-        for effect in freed.effects {
-            panics.run(|| drop(effect));
-        }
-        for signal in freed.signals {
-            panics.run(|| drop(signal));
-        }
-        for scope in freed.scopes {
-            panics.run(|| drop(scope));
-        }
-        panics.resume();
+            let freed = with_runtime(|rt| rt.free_tree(id)).unwrap_or_default();
+            for effect in freed.effects {
+                panics.run(|| drop(effect));
+            }
+            for signal in freed.signals {
+                panics.run(|| drop(signal));
+            }
+            for scope in freed.scopes {
+                panics.run(|| drop(scope));
+            }
+            panics.resume();
+        })
     });
 }
 

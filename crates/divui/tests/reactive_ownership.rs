@@ -169,6 +169,73 @@ fn a_run_of_an_effect_owns_what_it_creates() {
     assert_eq!(log.borrow().last().unwrap(), "cleanup 1000");
 }
 
+/// What a memo makes for one row of a list.
+#[derive(Clone)]
+struct Row {
+    id: i32,
+    selected: Signal<bool>,
+}
+
+impl PartialEq for Row {
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id
+    }
+}
+
+#[test]
+fn what_a_memo_created_with_its_value_lives_as_long_as_the_value() {
+    let source = create_signal(0);
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let sink = log.clone();
+    let scope_slot = Rc::new(Cell::new(None));
+    let slot = scope_slot.clone();
+    let scope = create_scope(|| {
+        let row = create_memo(move || {
+            let value = source.get();
+            let sink = sink.clone();
+            on_cleanup(move || sink.borrow_mut().push(value));
+            assert!(value != 7, "seven");
+            Row {
+                id: value / 10,
+                selected: create_signal(value == 0),
+            }
+        });
+        slot.set(Some(row));
+    });
+    let row: Memo<Row> = scope_slot.get().unwrap();
+    let counts = live_counts();
+
+    // An equal result is not kept, and neither is what its run created.
+    source.set(1);
+    assert_eq!(*log.borrow(), [1]);
+    assert!(row.get().selected.get());
+    row.get().selected.set(false);
+    // Nor what a run created that panicked.
+    assert!(catch_unwind(AssertUnwindSafe(|| source.set(7))).is_err());
+    source.set(2);
+    assert_eq!(*log.borrow(), [1, 7, 2]);
+    assert!(!row.get().selected.get());
+    // A new value ends the old one's signals.
+    let old = row.get();
+    source.set(10);
+    assert_eq!(*log.borrow(), [1, 7, 2, 0]);
+    assert_eq!((row.get().id, row.get().selected.get()), (1, false));
+    assert_eq!(old.selected.try_get(), None);
+
+    for value in 11..1_000 {
+        source.set(value);
+        row.get().selected.get();
+        assert_eq!(live_counts(), counts);
+    }
+    dispose_scope(scope);
+    assert_eq!(
+        log.borrow().len(),
+        4 + 989 + 1,
+        "each run is cleaned up once"
+    );
+    assert_eq!(log.borrow().last(), Some(&990));
+}
+
 #[test]
 fn a_cleanup_that_writes_what_the_effect_reads_does_not_loop() {
     let source = create_signal(0);
@@ -259,4 +326,65 @@ fn a_send_after_the_component_is_gone_does_nothing() {
     std::thread::spawn(move || sender.send(4)).join().unwrap();
     app.run_ready_tasks().unwrap();
     assert_eq!((signal.try_get(), other.get()), (None, 10));
+}
+
+#[cfg(feature = "async")]
+#[test]
+fn a_resource_that_outlives_its_scope_is_reported_by_name() {
+    let slot = Rc::new(Cell::new(None));
+    let sink = slot.clone();
+    let line = line!() + 2;
+    let scope = create_scope(|| {
+        sink.set(Some(div::create_resource(
+            || 1,
+            |value| async move { Ok::<i32, String>(value) },
+        )));
+    });
+    dispose_scope(scope);
+    let resource: div::Resource<i32, String> = slot.get().unwrap();
+    resource.refetch();
+    let attempts: [&dyn Fn(); 2] = [&|| drop(resource.get()), &|| drop(resource.loading())];
+    for attempt in attempts {
+        let panic = catch_unwind(AssertUnwindSafe(attempt)).expect_err("it is gone");
+        let message = panic.downcast_ref::<String>().unwrap();
+        assert!(
+            message.contains(&format!("reactive_ownership.rs:{line}:")),
+            "{message}"
+        );
+    }
+}
+
+#[test]
+fn a_loop_in_a_view_names_the_line_of_the_view() {
+    let mut app = app();
+    let errors = Rc::new(RefCell::new(Vec::new()));
+    let sink = errors.clone();
+    app.document()
+        .on_error(move |error| sink.borrow_mut().push(error.message.clone()));
+    let next = |signal: Signal<u64>| {
+        let value = signal.get();
+        signal.set(value + 1);
+        value
+    };
+    let line = line!() + 5;
+    app.mount(move || {
+        let counts = [0; 4].map(create_signal);
+        let [show, each, child, text] = counts;
+        view! { <div>
+            {Show(move || next(show) > 0, || "", || "")}
+            {For(move || vec![next(each)], |_| 0, |_| "")}
+            {DynChild(move || next(child).to_string())}
+            {next(text)}
+        </div> }
+    })
+    .unwrap();
+    let errors = errors.borrow();
+    assert_eq!(errors.len(), 4, "{errors:?}");
+    for (index, line) in [line, line + 1, line + 2].into_iter().enumerate() {
+        assert!(
+            errors[index].contains(&format!("reactive_ownership.rs:{line}:")),
+            "{errors:?}"
+        );
+    }
+    assert!(errors[3].contains("reactive_ownership.rs:"), "{errors:?}");
 }
