@@ -398,10 +398,7 @@ impl Engine {
     /// `createPattern`: a `<canvas>`'s bitmap now (transparent before its
     /// first `getContext`), or an `<img>`'s picture. Fails for a node that is
     /// neither.
-    pub fn canvas_image_source(
-        &mut self,
-        handle: NodeHandle,
-    ) -> Result<CanvasSource, EngineError> {
+    pub fn canvas_image_source(&mut self, handle: NodeHandle) -> Result<CanvasSource, EngineError> {
         let node = self.resolve(handle)?;
         if let Some(slot) = self.canvas_slot(node) {
             let entry = self.canvases.entry_mut(slot);

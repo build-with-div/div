@@ -224,13 +224,7 @@ fn convert_to_srgb(bytes: &[u8], image: &Image) -> Option<Image> {
     let info = ImageInfo::new_n32(image.dimensions(), alpha_type, ColorSpace::new_srgb());
     let row_bytes = info.min_row_bytes();
     let mut pixels = vec![0u8; info.compute_min_byte_size()];
-    if !source.read_pixels(
-        &info,
-        &mut pixels,
-        row_bytes,
-        (0, 0),
-        CachingHint::Disallow,
-    ) {
+    if !source.read_pixels(&info, &mut pixels, row_bytes, (0, 0), CachingHint::Disallow) {
         return None;
     }
     images::raster_from_data(&info, Data::new_copy(&pixels), row_bytes)
@@ -476,11 +470,7 @@ pub(crate) fn decode_for_draw(
                 && (sub as f64) <= original as f64 * MEMORY_RATIO_TO_SUBRECT
             {
                 let area = IRect::from_xywh(src_rect.0, src_rect.1, src_rect.2, src_rect.3);
-                let subset = image.make_subset(
-                    None,
-                    area,
-                    RequiredProperties::default(),
-                )?;
+                let subset = image.make_subset(None, area, RequiredProperties::default())?;
                 return Some(DecodedDraw {
                     image: subset,
                     src_offset: (-src_rect.0 as f32, -src_rect.1 as f32),
