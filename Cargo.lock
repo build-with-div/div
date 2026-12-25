@@ -526,6 +526,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "canvas-board"
+version = "0.2.0"
+dependencies = [
+ "divui",
+]
+
+[[package]]
 name = "cast"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
