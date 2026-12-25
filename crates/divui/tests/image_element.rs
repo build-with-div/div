@@ -594,7 +594,7 @@ fn an_image_value_shows_at_once_and_still_reports() {
 /// (CSS 2.1, section 9.5: content of a float overflows a shorter block).
 #[test]
 fn a_float_shows_in_a_block_shorter_than_its_line() {
-    let mut app = app(200.0, 100.0);
+    let app = app(200.0, 100.0);
     register_ahem(app.document());
     let block = Element::create(app.document(), "div").unwrap();
     block

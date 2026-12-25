@@ -25,9 +25,8 @@
 use crate::style::Error;
 use crate::AttributeValue;
 use crate::{Document, Element};
-use div_engine::{ImageFile, NodeHandle};
+use div_engine::ImageFile;
 use div_style::Length;
-use div_style::{StyleProperty, StyleValue};
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::HashMap;
