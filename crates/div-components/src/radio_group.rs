@@ -19,7 +19,7 @@
 //! state class ([`crate::states`]); `aria-invalid` is the item's `invalid`
 //! prop and `disabled` its `disabled` prop or the group's.
 //!
-//! Not built: `transition-[color,box-shadow]`. Lucide's circle is an inline
+//! Lucide's circle is an inline
 //! `<svg>` holding one `<circle>`; Div creates the `svg` element, a replaced
 //! box, but draws no SVG shapes yet (RFC 0009), so the indicator's box is
 //! laid out and its filled circle is not drawn. `aspect-square` is left out:
@@ -27,7 +27,7 @@
 
 use div::prelude::*;
 
-use crate::css::{black_shadow, set, set_border, set_color, styled, with_opacity};
+use crate::css::{black_shadow, set, set_border, set_color, set_transition, styled, with_opacity};
 use crate::current_theme;
 use crate::primitives::RadioGroupState;
 use crate::states::{ring, theme_name, translucent, StateRules, When};
@@ -136,6 +136,7 @@ pub fn RadioGroupItem(
             &item,
             &format!("div-radio-group-item-{}", theme_name(theme.dark)),
         );
+    set_transition(&item, "color, box-shadow");
     if disabled || state.disabled() {
         set(&item, &[("cursor", "not-allowed"), ("opacity", "0.5")]);
     }
@@ -214,7 +215,7 @@ mod tests {
     use div::{KeyEventType, Modifiers, MouseButton, MouseEventType};
 
     use crate::primitives::{Key, RadioGroupOptions, RadioGroupState};
-    use crate::states::translucent;
+    use crate::states::{settle, translucent};
     use crate::Theme;
     use crate::{with_theme, RadioGroup, RadioGroupItem, RadioGroupItemProps, RadioGroupProps};
 
@@ -268,7 +269,7 @@ mod tests {
         document
             .dispatch_key_input(KeyEventType::Up, code, text, None, Modifiers::NONE)
             .unwrap();
-        document.update_all().unwrap();
+        settle(document);
     }
 
     fn click(document: &Document, element: &Element) {
@@ -283,7 +284,7 @@ mod tests {
                 .dispatch_mouse_event(kind, x, y, MouseButton::Main, Modifiers::NONE)
                 .unwrap();
         }
-        document.update_all().unwrap();
+        settle(document);
     }
 
     fn focused(document: &Document, element: &Element) -> bool {
@@ -419,7 +420,7 @@ mod tests {
             "the caller has not updated the value"
         );
         value.set(Some("c".to_owned()));
-        document.update_all().unwrap();
+        settle(&document);
         assert!(is_checked(&items[2]));
         assert!(!is_checked(&items[0]));
     }
