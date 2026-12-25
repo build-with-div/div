@@ -10,6 +10,7 @@
 //! Radix UI is MIT licensed, Copyright (c) 2022 WorkOS; see
 //! `crates/div-components/THIRD_PARTY.md`.
 
+pub mod avatar;
 pub mod checkbox;
 pub mod collection;
 pub mod controllable;
