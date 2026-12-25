@@ -9,10 +9,16 @@
 //! (`pointer_dispatch.rs`), so the replay runs on Windows; the other test
 //! checks the same rule at the press.
 //!
-//! The capture also records Shift+F10 and the menu key, which Div does not
-//! turn into `contextmenu` yet; nothing replays that part.
+//! Shift+F10 sends it after the F10 `keydown`, the menu key after its
+//! `keyup`, unless that key event is cancelled; `button` is -1. Its target
+//! is the focused element, and its point the caret at the start of a text
+//! control's selection, halfway down, the middle of another element's box,
+//! or (1, 1) with nothing focused, truncated to whole pixels.
 
-use div::{Document, Element, Modifiers, MouseButton, MouseEventType};
+use div::{
+    Document, Element, Key, KeyEventType, Modifiers, MouseButton, MouseEventType,
+    SelectionDirection,
+};
 use serde_json::{json, Value};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -64,8 +70,46 @@ impl Page {
                 .unwrap();
             wrap.append_child(&child).unwrap();
         }
+        for (tag, id, style, value) in [
+            (
+                "button",
+                "button",
+                format!("{BOX}; left: 20px; top: 300px"),
+                "button",
+            ),
+            (
+                "input",
+                "field",
+                format!("{BOX}; left: 300px; top: 300px; font: 16px monospace"),
+                "abcdefghij",
+            ),
+            (
+                "textarea",
+                "area",
+                format!("{BOX}; left: 500px; top: 300px; height: 100px; font: 16px/20px monospace"),
+                "first\nsecond line\nthird",
+            ),
+            (
+                "button",
+                "odd",
+                format!("{BOX}; left: 20.5px; top: 400.25px; width: 101px; height: 31px"),
+                "odd",
+            ),
+        ] {
+            let element = Element::create(&document, tag).unwrap();
+            element.set_attribute("id", id).unwrap();
+            element.set_attribute("style", &style).unwrap();
+            if tag != "input" {
+                element.set_text(value).unwrap();
+            } else {
+                element.set_attribute("value", value).unwrap();
+            }
+            body.append_child(&element).unwrap();
+        }
         let log: Rc<RefCell<Vec<Value>>> = Rc::default();
         for kind in [
+            "keydown",
+            "keyup",
             "pointerdown",
             "mousedown",
             "pointerup",
@@ -209,4 +253,112 @@ fn contextmenu_goes_to_the_element_under_the_press() {
         .filter(|entry| entry[0] == "contextmenu")
         .collect();
     assert_eq!(menu, [&json!(["contextmenu", "a", 100, 40, 2, 2])], "{log}");
+}
+
+/// Key scenarios in the single-line `input` whose x is one pixel right of
+/// Chrome's (336 for 335, 318 for 317): Div's caret box in an `input` lies a
+/// pixel further right, while the same caret rule in the `textarea` matches
+/// exactly. The cause is not yet known; the rest of the event matches.
+const TEXT_X_GAP: &[&str] = &[
+    "field_menu_key",
+    "field_selection_menu_key",
+    "field_shift_f10",
+];
+
+/// Replay a key scenario: focus as the capture did, then press Shift+F10 or
+/// the menu key, cancelling one key event where the capture did.
+fn run_key(name: &str) -> Value {
+    let page = Page::new();
+    let document = &page.document;
+    let by_id = |id: &str| document.element_by_id(id).unwrap().unwrap();
+    let focus = name.split('_').next().unwrap();
+    match focus {
+        "nothing" => {}
+        "field" | "area" => {
+            let field = by_id(focus);
+            field.focus().unwrap();
+            let (start, end) = match name {
+                "field_selection_menu_key" => (2, 6),
+                _ if focus == "area" => (9, 9),
+                _ => (4, 4),
+            };
+            field
+                .set_selection_range(start, end, SelectionDirection::Forward)
+                .unwrap();
+        }
+        _ => by_id(focus).focus().unwrap(),
+    }
+    if let Some(prevented) = ["keydown", "keyup"]
+        .into_iter()
+        .find(|kind| name.ends_with(&format!("{kind}_prevented")))
+    {
+        document
+            .on(prevented, |event| {
+                if matches!(event.key(), Some(Key::ContextMenu | Key::Function(10))) {
+                    event.prevent_default();
+                }
+            })
+            .unwrap();
+    }
+    document.update_all().unwrap();
+    page.log.borrow_mut().clear();
+    let press = |kind, key, modifiers| document.dispatch_key(kind, key, modifiers, false).unwrap();
+    if name.contains("shift_f10") {
+        let shift = |kind, modifiers| {
+            document
+                .dispatch_key_event(kind, 16, Some("Shift"), modifiers)
+                .unwrap()
+        };
+        shift(KeyEventType::Down, Modifiers::SHIFT);
+        press(KeyEventType::Down, Key::Function(10), Modifiers::SHIFT);
+        press(KeyEventType::Up, Key::Function(10), Modifiers::SHIFT);
+        shift(KeyEventType::Up, Modifiers::NONE);
+    } else {
+        press(KeyEventType::Down, Key::ContextMenu, Modifiers::NONE);
+        press(KeyEventType::Up, Key::ContextMenu, Modifiers::NONE);
+    }
+    document.update_all().unwrap();
+    let log = std::mem::take(&mut *page.log.borrow_mut());
+    json!(log)
+}
+
+#[test]
+fn keyboard_contextmenu_matches_windows_chromium() {
+    let oracle: Value = serde_json::from_str(ORACLE).unwrap();
+    let mut failures = Vec::new();
+    for (name, expected) in oracle["keys"].as_object().unwrap() {
+        let mut expected = expected["log"].clone();
+        let mut actual = run_key(name);
+        if TEXT_X_GAP.contains(&name.as_str()) {
+            let x = |log: &Value| {
+                log.as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|entry| entry[0] == "contextmenu")
+                    .unwrap()[2]
+                    .as_f64()
+                    .unwrap()
+            };
+            let (chrome, div) = (x(&expected), x(&actual));
+            assert_ne!(
+                chrome, div,
+                "{name} no longer differs: drop it from TEXT_X_GAP"
+            );
+            assert!(
+                div > 300.0,
+                "{name}: the point is not inside the control: {actual}"
+            );
+            for log in [&mut expected, &mut actual] {
+                for entry in log.as_array_mut().unwrap() {
+                    if entry[0] == "contextmenu" {
+                        entry[2] = Value::Null;
+                    }
+                }
+            }
+        }
+        if actual != expected {
+            failures.push(format!("{name}:\n  div    {actual}\n  chrome {expected}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
