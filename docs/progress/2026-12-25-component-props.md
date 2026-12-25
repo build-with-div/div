@@ -12,19 +12,23 @@
 - Badge: a link with `href`, with hover, focus and invalid styles, and 12px icons. Label: faded after a disabled
   checkbox or switch, and in a disabled group or `Field`. Input and Textarea: 16px text below 768px; the placeholder
   and Input's selection are style rules.
-- `Element::computed_cursor` (`divui`).
+- `divui`: `Element::computed_cursor`. A text field paints its selection in the colors of the `::selection` rules on it or
+  around it; before, no rule reached a field. Its default highlight is now translucent, as in Chrome and in page text.
 
-Evidence: `tests/fidelity/fixtures/component-states-v1`, 368 pages in pinned Chrome 147 on Linux, captured twice by
+Evidence: `tests/fidelity/fixtures/component-states-v1`, 372 pages in pinned Chrome 147 on Linux, captured twice by
 `tools/qualification/capture_component_states_oracle.py` with shadcn/ui's class lists. `component_states.rs` compares
 the computed values and boxes of all of them; `reactive_props.rs` tests focus, clicks, form data and look.
+`text-control-selection-v1`: 28 pages of a field with a selection, by `capture_text_control_selection_oracle.py`;
+`text_control_selection.rs` compares their pixels. The accessibility cases with icons were captured again.
 
-Verify: `cargo test -p div-components --test component_states --test reactive_props`.
+Verify: `cargo test -p div-components --test component_states --test reactive_props --test accessibility_tree` and
+`cargo test -p divui --features testing --test text_control_selection`.
 
 Named gaps:
 
 - `LucideIcon` never shrinks; in Chrome an icon shrinks in a component without `shrink-0` for it (a Badge). The only
   entry of `GAPS` in the state test.
-- Not built: Button as a link (`asChild`), the `file:` styles of a file input, `w-fit` on the select trigger.
+- Not built: Button as a link (`asChild`), the `file:` styles of a file input.
 - An open select list stays open when its trigger becomes disabled.
 - Still a plain `bool`: `disabled` of Command and Combobox items, and of Navigation Menu, Accordion and Collapsible.
 - `Field disabled` also disables the control. That is Div's addition; shadcn/ui only fades the label.

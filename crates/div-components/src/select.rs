@@ -32,9 +32,7 @@
 //! not fit in the viewport it is placed as in the popper position.
 //!
 //! The trigger ends in Lucide's chevron and the chosen item shows a check.
-//! Not built: `w-fit` on the trigger (Div's
-//! `fit-content` length is `fit-content(0px)`; a trigger outside a flex or
-//! inline context fills its line unless given `width`); the popper
+//! Not built: the popper
 //! viewport's `h-[var(--radix-select-trigger-height)]`, which its `flex: 1`
 //! overrides in a column content; the scroll buttons;
 //! animations; scrolling an item-aligned list to keep the chosen item
