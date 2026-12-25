@@ -15,6 +15,7 @@ pub mod checkbox;
 pub mod collection;
 pub mod controllable;
 pub mod dialog;
+pub(crate) mod form_input;
 pub mod id;
 pub mod keys;
 pub mod menu;

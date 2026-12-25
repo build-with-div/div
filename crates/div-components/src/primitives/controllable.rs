@@ -77,6 +77,23 @@ impl<T: Clone + PartialEq + 'static> Controllable<T> {
         }
     }
 
+    /// The current value, without making an effect depend on it.
+    pub fn get_untracked(&self) -> T {
+        untrack(|| self.value.get())
+    }
+
+    /// Return to `value`, as a form's reset does: the caller's signal is
+    /// written too, and the change is reported.
+    pub fn restore(&self, value: T) {
+        if self.try_get().is_none_or(|current| current == value) {
+            return;
+        }
+        self.value.set(value.clone());
+        if let Some(on_change) = &self.on_change {
+            on_change(value);
+        }
+    }
+
     /// Whether the caller holds the value.
     pub fn is_controlled(&self) -> bool {
         self.controlled

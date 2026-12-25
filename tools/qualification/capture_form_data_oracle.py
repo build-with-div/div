@@ -16,7 +16,8 @@ plain data that `crates/divui/tests/form_data_oracle.rs` builds and replays:
 - A node is `[tag, id, attributes, children]`; a string child is text.
 - A step sets a control's state before the record: `["value", id, text]`,
   `["checked", id, bool]`, `["custom", id, message]` through the DOM, and
-  `["type", id, text]` as keyboard input that replaces the control's text.
+  `["type", id, text]` as keyboard input that replaces the control's text, and
+  `["backspace", id, ""]` as that key at the end of it.
 
 The record holds the entry list, every control's flags, `willValidate` and
 `validationMessage`, the form's `checkValidity()` with the `invalid` events it
@@ -195,6 +196,13 @@ SCENARIOS = {
     "minlength_textarea": scenario([el("textarea", "a", name="a", minlength="4"), SUBMIT],
                                    ("type", "a", "ab"), submitter="s"),
     "maxlength_script": one("text", "abcdef", maxlength="4"),
+    "maxlength_default": one("text", None, minlength="2", maxlength="4"),
+    "maxlength_edited": scenario([
+        el("input", "a", type="text", name="a", value="abcdefg", maxlength="4"), SUBMIT],
+        ("backspace", "a", ""), submitter="s"),
+    "number_bad_input": scenario([field("number"), SUBMIT], ("type", "a", "-"), submitter="s"),
+    "number_bad_input_required": scenario([field("number", required=""), SUBMIT],
+                                          ("type", "a", "-"), submitter="s"),
     # Numbers and dates.
     "number_min": one("number", "4", min="5"),
     "number_max": one("number", "11", max="10"),
@@ -274,7 +282,8 @@ SCRIPT = """
       if (operation === "value") e.value = value;
       else if (operation === "checked") e.checked = value;
       else if (operation === "custom") e.setCustomValidity(value);
-      else { e.focus(); e.select(); }
+      else if (operation === "type") { e.focus(); e.select(); }
+      else { e.focus(); e.setSelectionRange(e.value.length, e.value.length); }
     },
     record() {
       const record = {};
@@ -315,6 +324,11 @@ def capture(chrome: Path, directory: Path) -> dict:
                 browser.evaluate(f"div.set({json.dumps(step)})")
                 if step[0] == "type":
                     browser.client.command("Input.insertText", {"text": step[2]})
+                elif step[0] == "backspace":
+                    for kind in ("rawKeyDown", "keyUp"):
+                        browser.client.command("Input.dispatchKeyEvent", {
+                            "type": kind, "key": "Backspace", "code": "Backspace",
+                            "windowsVirtualKeyCode": 8})
             browser.evaluate(FRAMES, await_promise=True)
             record = browser.evaluate("div.record()")
             browser.evaluate(FRAMES, await_promise=True)

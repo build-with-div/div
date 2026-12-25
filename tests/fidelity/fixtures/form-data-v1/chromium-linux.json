@@ -270,6 +270,22 @@
    "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "maxlength": "4"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "abcdef"]], "submitter": "s"},
    "record": {"entries": [["a", "abcdef"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
   },
+  "maxlength_default": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "minlength": "2", "maxlength": "4"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["a", ""], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "maxlength_edited": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "value": "abcdefg", "maxlength": "4"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["backspace", "a", ""]], "submitter": "s"},
+   "record": {"entries": [["a", "abcdef"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["tooLong"], "message": "Please shorten this text to 4 characters or less (you are currently using 6 characters)."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "number_bad_input": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "number", "name": "a"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["type", "a", "-"]], "submitter": "s"},
+   "record": {"entries": [["a", ""], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["badInput"], "message": "Please enter a number."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "number_bad_input_required": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "number", "name": "a", "required": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["type", "a", "-"]], "submitter": "s"},
+   "record": {"entries": [["a", ""], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["valueMissing", "badInput"], "message": "Please enter a number."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
   "number_min": {
    "scenario": {"form": {}, "tree": [["input", "a", {"type": "number", "name": "a", "min": "5"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "4"]], "submitter": "s"},
    "record": {"entries": [["a", "4"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["rangeUnderflow"], "message": "Value must be greater than or equal to 5."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}

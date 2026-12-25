@@ -230,6 +230,11 @@ pub struct ControlState {
     pub(crate) default_value: Option<String>,
     /// An option's authored `selected`, likewise.
     pub(crate) default_selected: bool,
+    /// Whether the user, not a program, changed the value last, which
+    /// `minlength` and `maxlength` ask.
+    pub(crate) user_edited: bool,
+    /// The application's own validation message, or empty.
+    pub(crate) custom_validity: String,
 }
 
 impl ControlState {
@@ -275,6 +280,8 @@ impl ControlState {
             caret_column: None,
             last_committed_value: String::new(),
             pending_user_edit: false,
+            user_edited: false,
+            custom_validity: String::new(),
             default_value: None,
             default_selected: false,
         })
@@ -305,6 +312,7 @@ impl ControlState {
         if before != self.value {
             self.value_dirty = true;
             self.pending_user_edit = true;
+            self.user_edited = true;
         }
     }
 
@@ -1059,6 +1067,7 @@ impl Engine {
             .get_mut(&handle.index)
             .ok_or(EngineError::NotAControl)?;
         control.value_dirty = true;
+        control.user_edited = false;
         if control.value == value {
             control.note_programmatic_value();
             return Ok(());
