@@ -4,6 +4,10 @@
 mod grid_literal;
 
 use crate::{
+    AnimationList, AnimationName, AnimationTime, CompositeOperation, Easing, FillMode, IterationCount,
+    PlayState, PlaybackDirection, TransitionBehavior, TransitionTarget,
+};
+use crate::{
     AnimationSnapshot, AspectRatio, BackgroundAttachment, BackgroundClip, BackgroundLayer,
     BlockEllipsis, BorderCollapse, BorderImage, BorderStyle, BoxDecorationBreak, BoxShadow,
     BoxSizing, BreakInside, BreakValue, CaptionSide, Clear, Color, ColumnFill, ColumnSpan,
@@ -2033,6 +2037,7 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
     if let Some(value) = crate::literals_box::literal(property, input)
         .or_else(|| crate::border_literal::literal(property, input))
         .or_else(|| crate::literals_misc::literal(property, input))
+        .or_else(|| crate::css_animations::literal(property, input))
     {
         return value.ok_or_else(|| invalid(property, input));
     }

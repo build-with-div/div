@@ -1480,10 +1480,18 @@ impl Document {
     pub fn begin_frame(&self, time_ms: f64) -> Result<(), Error> {
         self.dispatch_pending_events()?;
         crate::media_query_list::report_changes(self)?;
+        self.with_engine_mut(|engine| {
+            engine.set_between_frames(false);
+            Ok(())
+        })?;
         self.advance_time(time_ms)?;
         self.run_animation_frame_callbacks(time_ms);
         self.update_all()?;
         self.broadcast_resize_observations()?;
+        self.with_engine_mut(|engine| {
+            engine.set_between_frames(true);
+            Ok(())
+        })?;
         // HTML's focus fixup. Pinned Chromium 147 blurs an element that
         // stopped being rendered after a forced layout and before the second
         // frame (`focus-fixup-v1`), so not when script reads layout. Focus
@@ -1514,6 +1522,11 @@ impl Document {
             .try_borrow_mut()
             .map_err(|_| Error::ReentrantMutation)?
             .extend(events);
+        for event in self.with_engine_mut(|engine| Ok(engine.drain_css_animation_events()))? {
+            if self.with_engine(|engine| engine.event_route(event.target).is_ok())? {
+                self.dispatch_to(event.target, &Event::css_animation(&event))?;
+            }
+        }
         Ok(())
     }
 

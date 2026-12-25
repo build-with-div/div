@@ -262,6 +262,20 @@ pub enum StyleProperty {
     BorderBottomRightRadiusY = 256,
     BorderBottomLeftRadiusX = 257,
     BorderBottomLeftRadiusY = 258,
+    TransitionProperty = 259,
+    TransitionDuration = 260,
+    TransitionTimingFunction = 261,
+    TransitionDelay = 262,
+    TransitionBehavior = 263,
+    AnimationName = 264,
+    AnimationDuration = 265,
+    AnimationTimingFunction = 266,
+    AnimationDelay = 267,
+    AnimationIterationCount = 268,
+    AnimationDirection = 269,
+    AnimationFillMode = 270,
+    AnimationPlayState = 271,
+    AnimationComposition = 272,
 }
 
 /// Schema-generated values for renderer longhands appended after the stable
@@ -502,6 +516,20 @@ pub enum RendererStyleValue {
     ScrollSnapAlignBlock(Option<ScrollSnapAlign>),
     ScrollSnapAlignInline(Option<ScrollSnapAlign>),
     WebkitTextFillColor(StyleColor),
+    TransitionProperty(crate::AnimationList<crate::TransitionTarget>),
+    TransitionDuration(crate::AnimationList<crate::AnimationTime>),
+    TransitionTimingFunction(crate::AnimationList<crate::Easing>),
+    TransitionDelay(crate::AnimationList<crate::AnimationTime>),
+    TransitionBehavior(crate::AnimationList<crate::TransitionBehavior>),
+    AnimationName(crate::AnimationList<crate::AnimationName>),
+    AnimationDuration(crate::AnimationList<crate::AnimationTime>),
+    AnimationTimingFunction(crate::AnimationList<crate::Easing>),
+    AnimationDelay(crate::AnimationList<crate::AnimationTime>),
+    AnimationIterationCount(crate::AnimationList<crate::IterationCount>),
+    AnimationDirection(crate::AnimationList<crate::PlaybackDirection>),
+    AnimationFillMode(crate::AnimationList<crate::FillMode>),
+    AnimationPlayState(crate::AnimationList<crate::PlayState>),
+    AnimationComposition(crate::AnimationList<crate::CompositeOperation>),
 }
 
 impl PartialEq for RendererStyleValue {
@@ -749,6 +777,20 @@ impl RendererStyleValue {
             Self::ScrollSnapAlignBlock(..) => StyleProperty::ScrollSnapAlignBlock,
             Self::ScrollSnapAlignInline(..) => StyleProperty::ScrollSnapAlignInline,
             Self::WebkitTextFillColor(..) => StyleProperty::WebkitTextFillColor,
+            Self::TransitionProperty(..) => StyleProperty::TransitionProperty,
+            Self::TransitionDuration(..) => StyleProperty::TransitionDuration,
+            Self::TransitionTimingFunction(..) => StyleProperty::TransitionTimingFunction,
+            Self::TransitionDelay(..) => StyleProperty::TransitionDelay,
+            Self::TransitionBehavior(..) => StyleProperty::TransitionBehavior,
+            Self::AnimationName(..) => StyleProperty::AnimationName,
+            Self::AnimationDuration(..) => StyleProperty::AnimationDuration,
+            Self::AnimationTimingFunction(..) => StyleProperty::AnimationTimingFunction,
+            Self::AnimationDelay(..) => StyleProperty::AnimationDelay,
+            Self::AnimationIterationCount(..) => StyleProperty::AnimationIterationCount,
+            Self::AnimationDirection(..) => StyleProperty::AnimationDirection,
+            Self::AnimationFillMode(..) => StyleProperty::AnimationFillMode,
+            Self::AnimationPlayState(..) => StyleProperty::AnimationPlayState,
+            Self::AnimationComposition(..) => StyleProperty::AnimationComposition,
         }
     }
 
@@ -991,6 +1033,20 @@ impl RendererStyleValue {
             (StyleProperty::ScrollSnapAlignBlock, Self::ScrollSnapAlignBlock(value)) => { style.fields.scroll_snap_align_block = value.clone(); true },
             (StyleProperty::ScrollSnapAlignInline, Self::ScrollSnapAlignInline(value)) => { style.fields.scroll_snap_align_inline = value.clone(); true },
             (StyleProperty::WebkitTextFillColor, Self::WebkitTextFillColor(value)) => { style.fields.text_fill_color = value.clone(); true },
+            (StyleProperty::TransitionProperty, Self::TransitionProperty(value)) => { style.fields.transition_property = value.clone(); true },
+            (StyleProperty::TransitionDuration, Self::TransitionDuration(value)) => { style.fields.transition_duration = value.clone(); true },
+            (StyleProperty::TransitionTimingFunction, Self::TransitionTimingFunction(value)) => { style.fields.transition_timing_function = value.clone(); true },
+            (StyleProperty::TransitionDelay, Self::TransitionDelay(value)) => { style.fields.transition_delay = value.clone(); true },
+            (StyleProperty::TransitionBehavior, Self::TransitionBehavior(value)) => { style.fields.transition_behavior = value.clone(); true },
+            (StyleProperty::AnimationName, Self::AnimationName(value)) => { style.fields.animation_name = value.clone(); true },
+            (StyleProperty::AnimationDuration, Self::AnimationDuration(value)) => { style.fields.animation_duration = value.clone(); true },
+            (StyleProperty::AnimationTimingFunction, Self::AnimationTimingFunction(value)) => { style.fields.animation_timing_function = value.clone(); true },
+            (StyleProperty::AnimationDelay, Self::AnimationDelay(value)) => { style.fields.animation_delay = value.clone(); true },
+            (StyleProperty::AnimationIterationCount, Self::AnimationIterationCount(value)) => { style.fields.animation_iteration_count = value.clone(); true },
+            (StyleProperty::AnimationDirection, Self::AnimationDirection(value)) => { style.fields.animation_direction = value.clone(); true },
+            (StyleProperty::AnimationFillMode, Self::AnimationFillMode(value)) => { style.fields.animation_fill_mode = value.clone(); true },
+            (StyleProperty::AnimationPlayState, Self::AnimationPlayState(value)) => { style.fields.animation_play_state = value.clone(); true },
+            (StyleProperty::AnimationComposition, Self::AnimationComposition(value)) => { style.fields.animation_composition = value.clone(); true },
             _ => false,
         }
     }
@@ -1442,6 +1498,20 @@ impl RendererStyleValue {
             StyleProperty::ScrollSnapAlignBlock => Some(Self::ScrollSnapAlignBlock(style.fields.scroll_snap_align_block.clone())),
             StyleProperty::ScrollSnapAlignInline => Some(Self::ScrollSnapAlignInline(style.fields.scroll_snap_align_inline.clone())),
             StyleProperty::WebkitTextFillColor => Some(Self::WebkitTextFillColor(style.fields.text_fill_color.clone())),
+            StyleProperty::TransitionProperty => Some(Self::TransitionProperty(style.fields.transition_property.clone())),
+            StyleProperty::TransitionDuration => Some(Self::TransitionDuration(style.fields.transition_duration.clone())),
+            StyleProperty::TransitionTimingFunction => Some(Self::TransitionTimingFunction(style.fields.transition_timing_function.clone())),
+            StyleProperty::TransitionDelay => Some(Self::TransitionDelay(style.fields.transition_delay.clone())),
+            StyleProperty::TransitionBehavior => Some(Self::TransitionBehavior(style.fields.transition_behavior.clone())),
+            StyleProperty::AnimationName => Some(Self::AnimationName(style.fields.animation_name.clone())),
+            StyleProperty::AnimationDuration => Some(Self::AnimationDuration(style.fields.animation_duration.clone())),
+            StyleProperty::AnimationTimingFunction => Some(Self::AnimationTimingFunction(style.fields.animation_timing_function.clone())),
+            StyleProperty::AnimationDelay => Some(Self::AnimationDelay(style.fields.animation_delay.clone())),
+            StyleProperty::AnimationIterationCount => Some(Self::AnimationIterationCount(style.fields.animation_iteration_count.clone())),
+            StyleProperty::AnimationDirection => Some(Self::AnimationDirection(style.fields.animation_direction.clone())),
+            StyleProperty::AnimationFillMode => Some(Self::AnimationFillMode(style.fields.animation_fill_mode.clone())),
+            StyleProperty::AnimationPlayState => Some(Self::AnimationPlayState(style.fields.animation_play_state.clone())),
+            StyleProperty::AnimationComposition => Some(Self::AnimationComposition(style.fields.animation_composition.clone())),
             _ => None,
         }
     }
@@ -2084,6 +2154,20 @@ impl StyleProperty {
             Self::BorderBottomRightRadiusY => &["border_bottom_right_radius.1", "border_radius_percent[2].1", "border_radius_lengths[2].1"],
             Self::BorderBottomLeftRadiusX => &["border_bottom_left_radius.0", "border_radius_percent[3].0", "border_radius_lengths[3].0"],
             Self::BorderBottomLeftRadiusY => &["border_bottom_left_radius.1", "border_radius_percent[3].1", "border_radius_lengths[3].1"],
+            Self::TransitionProperty => &["transition_property"],
+            Self::TransitionDuration => &["transition_duration"],
+            Self::TransitionTimingFunction => &["transition_timing_function"],
+            Self::TransitionDelay => &["transition_delay"],
+            Self::TransitionBehavior => &["transition_behavior"],
+            Self::AnimationName => &["animation_name"],
+            Self::AnimationDuration => &["animation_duration"],
+            Self::AnimationTimingFunction => &["animation_timing_function"],
+            Self::AnimationDelay => &["animation_delay"],
+            Self::AnimationIterationCount => &["animation_iteration_count"],
+            Self::AnimationDirection => &["animation_direction"],
+            Self::AnimationFillMode => &["animation_fill_mode"],
+            Self::AnimationPlayState => &["animation_play_state"],
+            Self::AnimationComposition => &["animation_composition"],
         }
     }
 
@@ -2335,6 +2419,20 @@ impl StyleProperty {
             "scroll-margin-left" => Some(Self::ScrollMarginLeft),
             "scroll-snap-stop" => Some(Self::ScrollSnapStop),
             "-webkit-text-fill-color" => Some(Self::WebkitTextFillColor),
+            "transition-property" => Some(Self::TransitionProperty),
+            "transition-duration" => Some(Self::TransitionDuration),
+            "transition-timing-function" => Some(Self::TransitionTimingFunction),
+            "transition-delay" => Some(Self::TransitionDelay),
+            "transition-behavior" => Some(Self::TransitionBehavior),
+            "animation-name" => Some(Self::AnimationName),
+            "animation-duration" => Some(Self::AnimationDuration),
+            "animation-timing-function" => Some(Self::AnimationTimingFunction),
+            "animation-delay" => Some(Self::AnimationDelay),
+            "animation-iteration-count" => Some(Self::AnimationIterationCount),
+            "animation-direction" => Some(Self::AnimationDirection),
+            "animation-fill-mode" => Some(Self::AnimationFillMode),
+            "animation-play-state" => Some(Self::AnimationPlayState),
+            "animation-composition" => Some(Self::AnimationComposition),
             _ => None,
         }
     }
@@ -4925,6 +5023,146 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
         invalidation: InvalidationClass::Paint,
         interpolation: InterpolationKind::Length,
     },
+    PropertyMetadata {
+        property: StyleProperty::TransitionProperty,
+        css_name: "transition-property",
+        rust_type: "AnimationList<TransitionTarget>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::TransitionDuration,
+        css_name: "transition-duration",
+        rust_type: "AnimationList<AnimationTime>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::TransitionTimingFunction,
+        css_name: "transition-timing-function",
+        rust_type: "AnimationList<Easing>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::TransitionDelay,
+        css_name: "transition-delay",
+        rust_type: "AnimationList<AnimationTime>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::TransitionBehavior,
+        css_name: "transition-behavior",
+        rust_type: "AnimationList<TransitionBehavior>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationName,
+        css_name: "animation-name",
+        rust_type: "AnimationList<AnimationName>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationDuration,
+        css_name: "animation-duration",
+        rust_type: "AnimationList<AnimationTime>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationTimingFunction,
+        css_name: "animation-timing-function",
+        rust_type: "AnimationList<Easing>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationDelay,
+        css_name: "animation-delay",
+        rust_type: "AnimationList<AnimationTime>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationIterationCount,
+        css_name: "animation-iteration-count",
+        rust_type: "AnimationList<IterationCount>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationDirection,
+        css_name: "animation-direction",
+        rust_type: "AnimationList<PlaybackDirection>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationFillMode,
+        css_name: "animation-fill-mode",
+        rust_type: "AnimationList<FillMode>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationPlayState,
+        css_name: "animation-play-state",
+        rust_type: "AnimationList<PlayState>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationComposition,
+        css_name: "animation-composition",
+        rust_type: "AnimationList<CompositeOperation>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
 ];
 
 /// Schema names that are not CSS properties. [`StyleProperty::from_css_name`]
@@ -5215,6 +5453,20 @@ pub const INTERNAL_CSS_NAMES: &[&str] = &[
 ///     let _ = Style::default().border_bottom_right_radius_y(());
 ///     let _ = Style::default().border_bottom_left_radius_x(());
 ///     let _ = Style::default().border_bottom_left_radius_y(());
+///     let _ = Style::default().transition_property(());
+///     let _ = Style::default().transition_duration(());
+///     let _ = Style::default().transition_timing_function(());
+///     let _ = Style::default().transition_delay(());
+///     let _ = Style::default().transition_behavior(());
+///     let _ = Style::default().animation_name(());
+///     let _ = Style::default().animation_duration(());
+///     let _ = Style::default().animation_timing_function(());
+///     let _ = Style::default().animation_delay(());
+///     let _ = Style::default().animation_iteration_count(());
+///     let _ = Style::default().animation_direction(());
+///     let _ = Style::default().animation_fill_mode(());
+///     let _ = Style::default().animation_play_state(());
+///     let _ = Style::default().animation_composition(());
 /// }
 /// ```
 #[doc(hidden)]
@@ -5484,6 +5736,20 @@ mod generated_property_compile_pass {
         let _ = Style::default().border_bottom_right_radius_y(unimplemented!());
         let _ = Style::default().border_bottom_left_radius_x(unimplemented!());
         let _ = Style::default().border_bottom_left_radius_y(unimplemented!());
+        let _ = Style::default().transition_property(unimplemented!());
+        let _ = Style::default().transition_duration(unimplemented!());
+        let _ = Style::default().transition_timing_function(unimplemented!());
+        let _ = Style::default().transition_delay(unimplemented!());
+        let _ = Style::default().transition_behavior(unimplemented!());
+        let _ = Style::default().animation_name(unimplemented!());
+        let _ = Style::default().animation_duration(unimplemented!());
+        let _ = Style::default().animation_timing_function(unimplemented!());
+        let _ = Style::default().animation_delay(unimplemented!());
+        let _ = Style::default().animation_iteration_count(unimplemented!());
+        let _ = Style::default().animation_direction(unimplemented!());
+        let _ = Style::default().animation_fill_mode(unimplemented!());
+        let _ = Style::default().animation_play_state(unimplemented!());
+        let _ = Style::default().animation_composition(unimplemented!());
     }
 }
 
@@ -6262,5 +6528,47 @@ impl Style {
     }
     pub fn border_bottom_left_radius_y(self, value: LengthValue) -> Self {
         self.with(StyleProperty::BorderBottomLeftRadiusY, value)
+    }
+    pub fn transition_property(self, value: AnimationList<TransitionTarget>) -> Self {
+        self.with_renderer(StyleProperty::TransitionProperty, RendererStyleValue::TransitionProperty(value))
+    }
+    pub fn transition_duration(self, value: AnimationList<AnimationTime>) -> Self {
+        self.with_renderer(StyleProperty::TransitionDuration, RendererStyleValue::TransitionDuration(value))
+    }
+    pub fn transition_timing_function(self, value: AnimationList<Easing>) -> Self {
+        self.with_renderer(StyleProperty::TransitionTimingFunction, RendererStyleValue::TransitionTimingFunction(value))
+    }
+    pub fn transition_delay(self, value: AnimationList<AnimationTime>) -> Self {
+        self.with_renderer(StyleProperty::TransitionDelay, RendererStyleValue::TransitionDelay(value))
+    }
+    pub fn transition_behavior(self, value: AnimationList<TransitionBehavior>) -> Self {
+        self.with_renderer(StyleProperty::TransitionBehavior, RendererStyleValue::TransitionBehavior(value))
+    }
+    pub fn animation_name(self, value: AnimationList<AnimationName>) -> Self {
+        self.with_renderer(StyleProperty::AnimationName, RendererStyleValue::AnimationName(value))
+    }
+    pub fn animation_duration(self, value: AnimationList<AnimationTime>) -> Self {
+        self.with_renderer(StyleProperty::AnimationDuration, RendererStyleValue::AnimationDuration(value))
+    }
+    pub fn animation_timing_function(self, value: AnimationList<Easing>) -> Self {
+        self.with_renderer(StyleProperty::AnimationTimingFunction, RendererStyleValue::AnimationTimingFunction(value))
+    }
+    pub fn animation_delay(self, value: AnimationList<AnimationTime>) -> Self {
+        self.with_renderer(StyleProperty::AnimationDelay, RendererStyleValue::AnimationDelay(value))
+    }
+    pub fn animation_iteration_count(self, value: AnimationList<IterationCount>) -> Self {
+        self.with_renderer(StyleProperty::AnimationIterationCount, RendererStyleValue::AnimationIterationCount(value))
+    }
+    pub fn animation_direction(self, value: AnimationList<PlaybackDirection>) -> Self {
+        self.with_renderer(StyleProperty::AnimationDirection, RendererStyleValue::AnimationDirection(value))
+    }
+    pub fn animation_fill_mode(self, value: AnimationList<FillMode>) -> Self {
+        self.with_renderer(StyleProperty::AnimationFillMode, RendererStyleValue::AnimationFillMode(value))
+    }
+    pub fn animation_play_state(self, value: AnimationList<PlayState>) -> Self {
+        self.with_renderer(StyleProperty::AnimationPlayState, RendererStyleValue::AnimationPlayState(value))
+    }
+    pub fn animation_composition(self, value: AnimationList<CompositeOperation>) -> Self {
+        self.with_renderer(StyleProperty::AnimationComposition, RendererStyleValue::AnimationComposition(value))
     }
 }

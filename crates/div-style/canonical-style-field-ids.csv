@@ -237,3 +237,17 @@ id,canonical_group
 235,BorderBottomRightRadiusY
 236,BorderBottomLeftRadiusX
 237,BorderBottomLeftRadiusY
+238,TransitionProperty
+239,TransitionDuration
+240,TransitionTimingFunction
+241,TransitionDelay
+242,TransitionBehavior
+243,AnimationName
+244,AnimationDuration
+245,AnimationTimingFunction
+246,AnimationDelay
+247,AnimationIterationCount
+248,AnimationDirection
+249,AnimationFillMode
+250,AnimationPlayState
+251,AnimationComposition

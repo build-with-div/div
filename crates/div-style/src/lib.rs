@@ -12,6 +12,7 @@ mod background_literal;
 mod border_literal;
 mod color;
 mod color_function;
+mod css_animations;
 mod computed;
 #[cfg(feature = "constructor-tokens")]
 #[doc(hidden)]
@@ -24,6 +25,7 @@ mod enums;
 mod font_keywords;
 mod font_types;
 mod inline_style;
+mod interpolate_css;
 mod layout_systems;
 mod literals_box;
 mod literals_misc;
@@ -50,6 +52,8 @@ pub use zoom::zoomed_length;
 pub use animation::*;
 pub use animation_value::*;
 pub use authored_style::*;
+pub use css_animations::*;
+pub use interpolate_css::*;
 pub use color::{Color, StyleColor};
 pub use computed::{
     AspectRatio, BackgroundLayer, BackgroundPosition, BackgroundRepeat, BackgroundSize,

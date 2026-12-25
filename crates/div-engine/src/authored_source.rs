@@ -147,6 +147,7 @@ impl Engine {
                         !cascaded
                             .important
                             .intersects(CanonicalStyleFields::for_property(*property))
+                            || self.transition_sets(index, *property)
                     })
                     .collect();
                 let mut style = if font_effects.is_empty() {
@@ -173,6 +174,7 @@ impl Engine {
                     if cascaded
                         .important
                         .intersects(CanonicalStyleFields::for_property(property))
+                        && !self.transition_sets(index, property)
                     {
                         continue;
                     }
@@ -254,6 +256,13 @@ impl Engine {
                 .animations
                 .values()
                 .any(|effect| effect.target == self.handle_for_slot(update.index));
+            let changed = match &self.slots[update.index as usize].animation_base_style {
+                Some(base) => *base != update.base,
+                None => update.old_style != update.style,
+            };
+            if changed {
+                self.note_css_style_change(self.handle_for_slot(update.index), update.old_style);
+            }
             let slot = &mut self.slots[update.index as usize];
             if slot.animation_base_style.is_some() {
                 slot.animation_base_style = has_effect_owner.then_some(update.base);

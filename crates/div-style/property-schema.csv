@@ -257,3 +257,17 @@ id,rust_name,css_name,rust_type,value_kind,initial,inherited,invalidation,interp
 256,BorderBottomRightRadiusY,border-bottom-right-radius-y,LengthValue,length,0px,false,paint,length,-
 257,BorderBottomLeftRadiusX,border-bottom-left-radius-x,LengthValue,length,0px,false,paint,length,-
 258,BorderBottomLeftRadiusY,border-bottom-left-radius-y,LengthValue,length,0px,false,paint,length,-
+259,TransitionProperty,transition-property,AnimationList<TransitionTarget>,compound,renderer-initial,false,composite,discrete,transition_property
+260,TransitionDuration,transition-duration,AnimationList<AnimationTime>,compound,renderer-initial,false,composite,discrete,transition_duration
+261,TransitionTimingFunction,transition-timing-function,AnimationList<Easing>,compound,renderer-initial,false,composite,discrete,transition_timing_function
+262,TransitionDelay,transition-delay,AnimationList<AnimationTime>,compound,renderer-initial,false,composite,discrete,transition_delay
+263,TransitionBehavior,transition-behavior,AnimationList<TransitionBehavior>,compound,renderer-initial,false,composite,discrete,transition_behavior
+264,AnimationName,animation-name,AnimationList<AnimationName>,compound,renderer-initial,false,composite,discrete,animation_name
+265,AnimationDuration,animation-duration,AnimationList<AnimationTime>,compound,renderer-initial,false,composite,discrete,animation_duration
+266,AnimationTimingFunction,animation-timing-function,AnimationList<Easing>,compound,renderer-initial,false,composite,discrete,animation_timing_function
+267,AnimationDelay,animation-delay,AnimationList<AnimationTime>,compound,renderer-initial,false,composite,discrete,animation_delay
+268,AnimationIterationCount,animation-iteration-count,AnimationList<IterationCount>,compound,renderer-initial,false,composite,discrete,animation_iteration_count
+269,AnimationDirection,animation-direction,AnimationList<PlaybackDirection>,compound,renderer-initial,false,composite,discrete,animation_direction
+270,AnimationFillMode,animation-fill-mode,AnimationList<FillMode>,compound,renderer-initial,false,composite,discrete,animation_fill_mode
+271,AnimationPlayState,animation-play-state,AnimationList<PlayState>,compound,renderer-initial,false,composite,discrete,animation_play_state
+272,AnimationComposition,animation-composition,AnimationList<CompositeOperation>,compound,renderer-initial,false,composite,discrete,animation_composition
