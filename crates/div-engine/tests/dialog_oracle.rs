@@ -73,20 +73,6 @@ const MOVED_FOCUS_STEPS: &[(&str, usize)] = &[
     ("move_ancestor_insert_before", 3),
 ];
 
-/// A modal dialog taller than the viewport scrolls. Chromium widens its
-/// shrink-to-fit box by the vertical scrollbar it gets; Div fits the
-/// content first and puts the scrollbar inside, so the box is 15px
-/// narrower and sits 7.5px further right.
-const SCROLLBAR_FIT: &str =
-    "layout: an absolutely positioned shrink-to-fit box widens for its auto scrollbar";
-
-/// The geometry records [`SCROLLBAR_FIT`] changes, and their fields. A
-/// match fails the test.
-const SCROLLBAR_FIT_FIELDS: &[((u64, &str, bool), &[&str])] = &[
-    ((480, "dTall", true), &["rect", "client", "marginLeft"]),
-    ((800, "dTall", true), &["rect", "client", "marginLeft"]),
-];
-
 /// A non-modal dialog has no `::backdrop` box; Chromium still reports a
 /// computed style for the pseudo-element there, and Div reports none.
 const NON_MODAL_BACKDROP: &str = "engine: computed style of a backdrop that is not rendered";
@@ -629,7 +615,6 @@ fn the_geometry_and_computed_style_match_chromium_field_by_field() {
     let oracle = oracle();
     let mut failures = Vec::new();
     let mut pending = 0;
-    let mut scrollbar_fit = 0;
     let records = oracle["geometry"].as_array().unwrap();
     assert_eq!(records.len(), 15);
     for record in records {
@@ -656,18 +641,10 @@ fn the_geometry_and_computed_style_match_chromium_field_by_field() {
                 failures.push(format!("{width} {name} modal={modal}: Div has no {field}"));
                 continue;
             };
-            let gap = SCROLLBAR_FIT_FIELDS.iter().any(|(key, fields)| {
-                *key == (width, name, modal) && fields.contains(&field.as_str())
-            });
-            match (gap, same_numbers(value, expected)) {
-                (true, true) => failures.push(format!(
-                    "{width} {name} modal={modal}: {field} matches; it is no longer pending on {SCROLLBAR_FIT}"
-                )),
-                (true, false) => scrollbar_fit += 1,
-                (false, false) => failures.push(format!(
+            if !same_numbers(value, expected) {
+                failures.push(format!(
                     "{width} {name} modal={modal}: {field}: div {value}, chromium {expected}"
-                )),
-                (false, true) => {}
+                ));
             }
         }
         match page.engine.backdrop_style(dialog).unwrap() {
@@ -691,7 +668,6 @@ fn the_geometry_and_computed_style_match_chromium_field_by_field() {
     assert!(failures.is_empty(), "\n{}", failures.join("\n"));
     // The six non-modal records, pending on NON_MODAL_BACKDROP.
     assert_eq!(pending, 6, "{NON_MODAL_BACKDROP}");
-    assert_eq!(scrollbar_fit, 6, "{SCROLLBAR_FIT}");
 }
 
 /// An 8-bit alpha as CSSOM serializes it (CSS Color 4): two decimals when
