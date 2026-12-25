@@ -1171,6 +1171,15 @@ impl Engine {
         parent: NodeHandle,
         child: NodeHandle,
     ) -> Result<(), EngineError> {
+        self.append_child_impl(parent, child, true)
+    }
+
+    fn append_child_impl(
+        &mut self,
+        parent: NodeHandle,
+        child: NodeHandle,
+        restyle_parent: bool,
+    ) -> Result<(), EngineError> {
         self.validate_owned_scroll_button_move(child)?;
         let parent_node = self.resolve(parent)?;
         let child_node = self.resolve(child)?;
@@ -1183,7 +1192,9 @@ impl Engine {
         self.relocate_owned_scroll_buttons()?;
         self.refresh_inherited_styles(child_node)?;
         self.reconcile_radio_subtree(child_node)?;
-        self.restyle_for_selectors(SelectorChange::Children(parent_node))?;
+        if restyle_parent {
+            self.restyle_for_selectors(SelectorChange::Children(parent_node))?;
+        }
         self.text_children_changed(parent_node)?;
         self.mark_dirty(InvalidationClass::Subtree);
         Ok(())
@@ -1662,6 +1673,10 @@ impl Engine {
     }
 
     pub fn remove(&mut self, handle: NodeHandle) -> Result<(), EngineError> {
+        self.remove_impl(handle, true)
+    }
+
+    fn remove_impl(&mut self, handle: NodeHandle, restyle_parent: bool) -> Result<(), EngineError> {
         let node = self.resolve(handle)?;
         if node == self.document.root() {
             return Err(EngineError::RootRemoval);
@@ -1714,7 +1729,9 @@ impl Engine {
         self.scene_registry.retire(&removed_handles);
         self.scroll_notifications.retire(&removed_handles);
         if !former_parent.is_none() {
-            self.restyle_for_selectors(SelectorChange::Children(former_parent))?;
+            if restyle_parent {
+                self.restyle_for_selectors(SelectorChange::Children(former_parent))?;
+            }
             self.text_children_changed(former_parent)?;
         }
         self.note_selector_state_change();
@@ -1756,12 +1773,51 @@ impl Engine {
         if self.document.node(node).tag == ElementTag::Text {
             return self.set_text(handle, text);
         }
-        self.remove_children(handle)?;
+        let text = text.into();
+        let children = self.children(handle)?;
+        // Replacing a leaf Text node does not change the element tree seen by
+        // selectors. The only structural match it can change is :empty
+        // (Selectors Level 3 §6.6.5.3). Do not restyle for the
+        // intermediate empty parent. Still retire the old node and its handle.
+        if let [old] = children.as_slice() {
+            let old_node = self.resolve(*old)?;
+            if !matches!(
+                self.document.node(node).tag,
+                ElementTag::TextArea | ElementTag::Option | ElementTag::Select
+            ) && self.document.children(old_node).next().is_none()
+                && self
+                    .text_data(*old)
+                    .is_ok_and(|old| old.is_empty() == text.is_empty())
+            {
+                let result = self.replace_text_child(handle, node, *old, text);
+                // A failed replacement can leave a genuinely empty parent.
+                if result.is_err() {
+                    self.restyle_for_selectors(SelectorChange::Children(node))?;
+                }
+                return result;
+            }
+        }
+        for child in children {
+            self.remove(child)?;
+        }
         // Container-local text data is not laid out as an authored text child.
         // Remove any data previously supplied through the low-level operation.
         self.document.node_mut(node).text = None;
         let child = self.create_text(text)?;
         self.append_child(handle, child)
+    }
+
+    fn replace_text_child(
+        &mut self,
+        parent: NodeHandle,
+        parent_node: NodeId,
+        old: NodeHandle,
+        text: String,
+    ) -> Result<(), EngineError> {
+        self.remove_impl(old, false)?;
+        self.document.node_mut(parent_node).text = None;
+        let child = self.create_text(text)?;
+        self.append_child_impl(parent, child, false)
     }
 
     /// Return the data of an authored text node.
