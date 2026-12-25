@@ -255,3 +255,34 @@ fn a_fieldset_with_a_height_fills_columns_of_that_height() {
         ]
     );
 }
+
+/// Contexts `shrink` and `table-cell` of `calc-sizing-v1`.
+#[test]
+fn a_zero_maximum_and_an_endless_cell_width_keep_their_parents_small() {
+    let mut engine = engine();
+    let root = engine.root();
+    let mut widths = |parent: &str, child: &str| {
+        let parent = element(&mut engine, root, ElementTag::Div, parent);
+        let child = element(&mut engine, parent, ElementTag::Div, child);
+        element(
+            &mut engine,
+            child,
+            ElementTag::Div,
+            "display: block; width: 250px; height: 9px",
+        );
+        [parent, child].map(|node| size(&mut engine, node).2)
+    };
+    for parent in ["display: inline-block", "display: block; float: left"] {
+        assert_eq!(widths(parent, "display: block; max-width: 0px"), [0.0, 0.0], "{parent}");
+    }
+    for width in ["500px", "calc(1px * infinity)"] {
+        assert_eq!(
+            widths(
+                "display: table; width: 300px; height: 200px",
+                &format!("display: table-cell; width: {width}")
+            ),
+            [300.0, 300.0],
+            "{width}"
+        );
+    }
+}

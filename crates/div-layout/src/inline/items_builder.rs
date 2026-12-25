@@ -1715,11 +1715,9 @@ impl<'a> InlineItemsBuilder<'a> {
             // InlineItem::intrinsic_inline_size measures content-box width;
             // block_layout_with_layout applies this atomic element's own edges.
             let max = (sizes.max.to_f32() - own_inline_edges).max(0.0);
-            if max > 0.0 {
-                Some(max)
-            } else {
-                self.compute_intrinsic_inline_size(node_id)
-            }
+            // Contents whose widths come to nothing, as under `max-width: 0`,
+            // still make the box as narrow as that.
+            (max > 0.0 || self.compute_intrinsic_inline_size(node_id).is_some()).then_some(max)
         };
 
         let intrinsic = intrinsic_max.map(|max| {

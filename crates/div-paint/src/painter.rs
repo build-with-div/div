@@ -4343,7 +4343,9 @@ fn paint_checkable_control(
     // border. Radios always draw a border, using the accent when checked.
     if radio || !(checked || indeterminate) {
         paint.set_style(PaintStyle::Stroke);
-        let line = line_width(doc);
+        // The theme magnifies this outline as a drawing: 1.5 device pixels at
+        // a scale of 1.5 (WPT `stretch-flex-item-checkbox-input`).
+        let line = px(1.0);
         paint.set_stroke_width(line);
         set_paint_css_color_with_alpha(&mut paint, &border, opacity_multiplier);
         let border_rect = Rect::from_ltrb(
@@ -16123,12 +16125,14 @@ fn skia_gradient_interpolation(
 }
 
 /// Colours are multiplied by their alpha before they are mixed (CSS Images 4,
-/// section 3.4.2), which only shows when one is not opaque.
+/// section 3.4.2), which only shows when their alphas differ. With one alpha
+/// the result is the same but for its rounding, where Chromium has them
+/// unmultiplied (WPT `background-attachment-margin-root-001`).
 fn stop_gradient_interpolation(
     color_space: GradientColorSpace,
     colors: &[Color4f],
 ) -> skia_safe::gradient::Interpolation {
-    if colors.iter().any(|color| color.a < 1.0) {
+    if colors.windows(2).any(|pair| pair[0].a != pair[1].a) {
         skia_hinted_gradient_interpolation(color_space)
     } else {
         skia_gradient_interpolation(color_space)
@@ -19165,11 +19169,14 @@ fn paint_border_image(
         _ => None,
     };
     let zoom = doc.zoom() as f32;
-    // A generated image is drawn at its used size, so a slice number, which
-    // counts CSS pixels of it, is zoomed. A resource's slices count its own
-    // pixels, and each of them covers `zoom` device pixels.
-    let slice_unit = if generated_source { zoom } else { 1.0 };
-    let source_pixel = if generated_source { 1.0 } else { zoom };
+    // An image without a size of its own is drawn at its used size, so a
+    // slice number, which counts CSS pixels of it, is zoomed. The slices of
+    // other images count their own pixels, and each of them covers `zoom`
+    // device pixels.
+    let at_used_size = generated_source
+        || svg_resource.is_some_and(|id| crate::image_resource::svg_fills_its_area(doc, id));
+    let slice_unit = if at_used_size { zoom } else { 1.0 };
+    let source_pixel = if at_used_size { 1.0 } else { zoom };
     let slice = |value: &BorderImageLength, extent: f32| match value {
         BorderImageLength::Number(number) => (number * slice_unit).max(0.0),
         _ => resolve_border_image_slice(value, extent),
@@ -19242,7 +19249,7 @@ fn paint_border_image(
     let middle_scale = border_image_middle_scale(
         source_slices.map(|slice| slice / source_scale),
         widths,
-        if svg_resource.is_some() {
+        if svg_resource.is_some() && !at_used_size {
             zoom * zoom
         } else {
             zoom

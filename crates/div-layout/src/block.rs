@@ -1710,6 +1710,10 @@ pub(crate) fn block_layout_contents(
         // block algorithm perturbs line-box struts and baselines.
         if physical_style.display == Display::TableCell {
             style.display = Display::Block;
+            // The heights that `min-height` and `max-height` name don't
+            // apply to a cell; its row decides (`table-columns-v1`, `cell-*`).
+            style.min_height = Length::auto();
+            style.max_height = Length::none();
             // CSS table-cell `height` contributes a minimum to the cell; it
             // does not clamp overflowing or fragmented cell contents to a
             // fixed block size. Preserve an authored max-height while moving
