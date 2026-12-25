@@ -140,6 +140,23 @@ impl DatePart {
         }
     }
 
+    /// Whether the part has a value. A typed zero isn't one yet where zero
+    /// counts nothing, as in a month.
+    pub fn is_filled(&self) -> bool {
+        self.value.is_some_and(|value| {
+            value > 0
+                || matches!(
+                    self.unit,
+                    Some(
+                        DateUnit::Minute
+                            | DateUnit::Second
+                            | DateUnit::Millisecond
+                            | DateUnit::Half
+                    )
+                )
+        })
+    }
+
     /// The text the part shows.
     pub fn shown(&self) -> String {
         match (self.unit, self.value) {

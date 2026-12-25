@@ -57,6 +57,7 @@ impl Document {
             }
             return Ok(());
         }
+        self.close_popups(crate::native_popup::Closing::Dismissed)?;
         self.inner.keyboard_activation.set(None);
         self.show_key_press()?;
         // The preview is part of the edit that `change` reports, and its

@@ -181,6 +181,7 @@ impl Engine {
                     choices,
                     parts,
                     picker,
+                    spinning: control.spinning,
                     moving: moving.get(&index).copied(),
                 }))
             } else {
@@ -205,9 +206,13 @@ impl Engine {
         for (node, wanted) in changes {
             let data = self.document.node_mut(node);
             let texts = |control: &Option<Box<BrowserControl>>| {
-                control
-                    .as_ref()
-                    .map(|control| (control.label.clone(), control.choices.clone(), control.parts.len()))
+                control.as_ref().map(|control| {
+                    (
+                        control.label.clone(),
+                        control.choices.clone(),
+                        control.parts.len(),
+                    )
+                })
             };
             let resized = texts(&data.browser_control) != texts(&wanted);
             data.browser_control = wanted;
@@ -279,7 +284,7 @@ impl Engine {
             }
             // Its parts give it its width; there is no text of its own.
             FormControlRole::DateInput => (Some(String::new()), Vec::new()),
-            FormControlRole::FileInput => (Some("No file chosen".to_owned()), Vec::new()),
+            FormControlRole::FileInput => (Some(self.file_label(handle)?), Vec::new()),
             _ => (None, Vec::new()),
         })
     }
