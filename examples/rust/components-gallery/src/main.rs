@@ -12,6 +12,7 @@
 mod avatar;
 mod table;
 mod textarea;
+mod dropdown_menu;
 
 use div::prelude::*;
 use div_components::primitives::{
@@ -36,6 +37,14 @@ const CARD: &[(&str, &str)] = &[("width", "100%"), ("max-width", "384px")];
 
 fn application_view() -> ViewNode {
     register_fonts(&current_document()).expect("register the bundled fonts");
+    // Menus are appended to the body, so the page's font is the body's, as
+    // on a shadcn page (`font-sans` on the body).
+    let body = current_document().body();
+    for (name, value) in [("font-family", "Geist"), ("line-height", "1.5")] {
+        let property = div::typed_style::StyleProperty::from_css_name(name).expect("a property");
+        let value = div::typed_style::parse_literal(property, value).expect("a value");
+        body.set_property(property, value).expect("style the body");
+    }
     view! {
         <div
             style:display="flex"
@@ -75,6 +84,7 @@ fn panel(theme: Theme, name: &'static str) -> ViewNode {
                 {section("Textarea", textarea::section())}
                 {section("Avatar", avatar::section())}
                 {section("Table", table::section())}
+                {section("Dropdown Menu", dropdown_menu::section())}
             </div>
         }
     })
@@ -412,6 +422,50 @@ mod tests {
         if let Ok(path) = std::env::var("DIV_GALLERY_PNG") {
             app.render_png_to(0.0, &path).unwrap();
         }
+    }
+
+    /// Pressing the dropdown menu's trigger opens the menu over the page,
+    /// and choosing an item closes it and runs the item's action.
+    #[test]
+    fn the_dropdown_menu_opens_and_chooses() {
+        let mut app =
+            HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
+                .unwrap();
+        app.mount(application_view).unwrap();
+        let document = app.document().clone();
+        document.update_all().unwrap();
+        let press = |element: &Element| {
+            let rect = element.bounding_rect().unwrap().expect("a box");
+            let (x, y) = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+            for kind in [
+                MouseEventType::Move,
+                MouseEventType::Down,
+                MouseEventType::Up,
+            ] {
+                document
+                    .dispatch_mouse_event(kind, x, y, MouseButton::Main, Modifiers::NONE)
+                    .unwrap();
+            }
+            document.update_all().unwrap();
+        };
+        assert!(first_slot(&document.body(), "dropdown-menu-content").is_none());
+        let trigger =
+            first_slot(&document.body(), "dropdown-menu-trigger").expect("a menu trigger");
+        // The menus are below the first screen.
+        trigger
+            .scroll_into_view(div::ScrollIntoViewOptions::default())
+            .unwrap();
+        document.update_all().unwrap();
+        press(&trigger);
+        let item = first_slot(&document.body(), "dropdown-menu-item").expect("an open menu");
+        assert_eq!(item.text_content().unwrap(), "Profile⇧⌘P");
+        if let Ok(path) = std::env::var("DIV_GALLERY_MENU_PNG") {
+            app.render_png_to(0.0, &path).unwrap();
+        }
+        press(&item);
+        assert!(first_slot(&document.body(), "dropdown-menu-content").is_none());
+        let text = document.body().text_content().unwrap();
+        assert!(text.contains("Chosen: Profile"), "{text:?}");
     }
 
     fn first_slot(element: &Element, slot: &str) -> Option<Element> {

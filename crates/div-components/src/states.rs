@@ -38,6 +38,8 @@ pub(crate) enum When {
     Hover,
     /// `:focus-visible`
     FocusVisible,
+    /// `:focus`
+    Focus,
     /// `[name="value"]`
     Attribute(&'static str, &'static str),
     /// `:last-child`
@@ -171,6 +173,7 @@ impl StateRules {
             simple.extend(conditions.iter().map(|condition| match *condition {
                 When::Hover => SimpleSelector::PseudoClass(PseudoClass::Hover),
                 When::FocusVisible => SimpleSelector::PseudoClass(PseudoClass::FocusVisible),
+                When::Focus => SimpleSelector::PseudoClass(PseudoClass::Focus),
                 When::Attribute(name, value) => attribute(name, value),
                 When::LastChild => SimpleSelector::PseudoClass(PseudoClass::LastChild),
                 When::HasAttribute(name, value) => {

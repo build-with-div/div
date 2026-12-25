@@ -12,6 +12,7 @@ mod button;
 mod card;
 mod checkbox;
 mod css;
+mod dropdown_menu;
 pub mod fonts;
 mod input;
 mod label;
@@ -37,6 +38,14 @@ pub use card::{
     CardTitle, CardTitleProps,
 };
 pub use checkbox::{Checkbox, CheckboxProps};
+pub use dropdown_menu::{
+    DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuCheckboxItemProps, DropdownMenuContent,
+    DropdownMenuContentProps, DropdownMenuGroup, DropdownMenuGroupProps, DropdownMenuItem,
+    DropdownMenuItemProps, DropdownMenuItemVariant, DropdownMenuLabel, DropdownMenuLabelProps,
+    DropdownMenuProps, DropdownMenuRadioGroup, DropdownMenuRadioGroupProps, DropdownMenuRadioItem,
+    DropdownMenuRadioItemProps, DropdownMenuSeparator, DropdownMenuSeparatorProps,
+    DropdownMenuShortcut, DropdownMenuShortcutProps, DropdownMenuTrigger, DropdownMenuTriggerProps,
+};
 pub use fonts::register_fonts;
 pub use input::{Input, InputProps};
 pub use label::{Label, LabelProps};
