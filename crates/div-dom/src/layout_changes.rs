@@ -9,7 +9,7 @@
 use std::cell::Cell;
 use std::ops::{Index, IndexMut};
 
-use crate::{Attribute, BrowserControl, Document, NodeData, NodeId};
+use crate::{Attribute, BrowserControl, ControlPart, Document, NodeData, NodeId};
 use div_style::{ComputedStyle, FieldSizing, ListStylePosition, ListStyleType};
 
 /// Which layout results a changed node can alter, besides its own and those
@@ -202,20 +202,37 @@ fn numbers_items(node: &NodeData, name: &str) -> bool {
     }
 }
 
-/// Whether the texts of a control that the browser draws are the same. The
-/// rest is the state it is painted in.
+/// Whether a control that the browser draws takes the same space: by its
+/// texts and parts. The rest is the state it is painted in.
 fn same_control_texts(before: Option<&BrowserControl>, now: Option<&BrowserControl>) -> bool {
-    fn texts(control: &BrowserControl) -> (&Option<String>, &[String]) {
+    fn part(part: &ControlPart) -> (&str, bool) {
+        let ControlPart {
+            text,
+            editable,
+            current: _,
+        } = part;
+        (text, *editable)
+    }
+    fn same(before: &BrowserControl, now: &BrowserControl) -> bool {
         let BrowserControl {
             hovered: _,
             active: _,
             dark: _,
             label,
             choices,
-        } = control;
-        (label, choices)
+            parts,
+            picker,
+            moving: _,
+        } = now;
+        before.label == *label
+            && before.choices == *choices
+            && before.picker == *picker
+            && before.parts.iter().map(part).eq(parts.iter().map(part))
     }
-    before.map(texts) == now.map(texts)
+    match (before, now) {
+        (Some(before), Some(now)) => same(before, now),
+        (before, now) => before.is_none() && now.is_none(),
+    }
 }
 
 thread_local! {
@@ -570,7 +587,8 @@ impl Document {
 mod tests {
     use super::LayoutChange::{Box, Paint, Scroll, Subtree};
     use crate::{
-        BrowserControl, Document, ElementTag, FormControlRole, LocalName, NodeId, TopLayerBox,
+        BrowserControl, ControlPart, Document, ElementTag, FormControlRole, LocalName, NodeId,
+        TopLayerBox,
     };
     use div_geometry::Length;
     use div_style::*;
@@ -795,6 +813,22 @@ mod tests {
         change(false, "Send");
         assert_eq!(change(true, "Send"), Some(vec![]));
         assert_eq!(change(true, "Sent"), Some(vec![(node, Subtree)]));
+
+        let mut parts = |text: &str, current: bool, moving: Option<u32>| {
+            doc.node_mut(node).browser_control = Some(std::boxed::Box::new(BrowserControl {
+                parts: vec![ControlPart {
+                    text: text.to_owned(),
+                    editable: true,
+                    current,
+                }],
+                moving,
+                ..BrowserControl::default()
+            }));
+            doc.take_layout_changes()
+        };
+        parts("12", false, None);
+        assert_eq!(parts("12", true, Some(125)), Some(vec![]));
+        assert_eq!(parts("2012", true, None), Some(vec![(node, Subtree)]));
     }
 
     #[test]
