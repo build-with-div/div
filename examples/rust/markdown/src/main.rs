@@ -9,7 +9,8 @@
 //!
 //! With the `linux` or `windows` feature it opens a window, with the file
 //! named on the command line if there is one; without one it renders
-//! `markdown-light.png` and `markdown-dark.png`.
+//! `markdown-light.png` and `markdown-dark.png`, and the page alone as
+//! `markdown-page.png` and `markdown-page.html`.
 
 mod app;
 mod edit;
@@ -83,5 +84,14 @@ fn main() -> Result<(), Error> {
         app.render_png_to(16.0, path)?;
         println!("Rendered {path}");
     }
+    let source = match std::env::args_os().nth(1) {
+        Some(path) => std::fs::read_to_string(path)?,
+        None => app::WELCOME.to_owned(),
+    };
+    let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(900.0, 2000.0, 1.0)?)?;
+    app.mount(|| app::page_view(&source))?;
+    app.render_png_to(16.0, "markdown-page.png")?;
+    std::fs::write("markdown-page.html", app::export("Page", &source))?;
+    println!("Rendered markdown-page.png and markdown-page.html");
     Ok(())
 }

@@ -310,6 +310,27 @@ fn count_words(views: &[View]) -> usize {
         .sum()
 }
 
+/// The page alone, as a browser shows the exported one.
+#[cfg(not(any(feature = "linux", feature = "windows")))]
+pub fn page_view(source: &str) -> ViewNode {
+    let document = current_document();
+    document
+        .adopt_stylesheet(&markdown_sheet::SHEET)
+        .expect("adopt the style sheet");
+    files::show_pictures(&State::new(Theme::Light)).expect("the document takes a provider");
+    let article = create_node_ref();
+    let view = view! {
+        <article class="markdown" ref={article} style:box-sizing="border-box"
+            style:max-width="860px" style:margin="0 auto" style:padding="32px"></article>
+    };
+    if let Some(article) = article.get() {
+        Preview::new(document, article)
+            .show(page(source).views)
+            .expect("the page is made");
+    }
+    view
+}
+
 /// The exported page.
 pub fn export(title: &str, source: &str) -> String {
     let title = title.replace('&', "&amp;").replace('<', "&lt;");
@@ -317,7 +338,7 @@ pub fn export(title: &str, source: &str) -> String {
     let body = view::to_html(&page(source).views);
     format!(
         "<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<title>{title}</title>\n\
-         <style>\n{css}\n.markdown {{ box-sizing: border-box; max-width: 860px; margin: 0 auto; \
+         <style>\n{css}\nbody {{ margin: 0; }}\n.markdown {{ box-sizing: border-box; max-width: 860px; margin: 0 auto; \
          padding: 32px; }}\n</style>\n</head>\n<body>\n<article class=\"markdown\">\n{body}\
          </article>\n</body>\n</html>\n"
     )
