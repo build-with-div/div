@@ -72,7 +72,7 @@ fn median(mut values: Vec<f64>) -> f64 {
 }
 
 /// The times of mounting and of each step: the change and the update.
-fn run(count: u32, sheet: Option<&'static div::StyleSheet>) -> Vec<(f64, f64)> {
+fn run(count: u32, sheet: Option<&'static std::sync::LazyLock<div::StyleSheet>>) -> Vec<(f64, f64)> {
     let viewport = ViewportMetrics::from_logical_size(800.0, 700.0, 1.0).expect("a viewport");
     let mut app = HeadlessApp::new(viewport).expect("a headless app");
     if let Some(sheet) = sheet {
