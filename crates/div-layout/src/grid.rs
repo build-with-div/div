@@ -1381,6 +1381,23 @@ fn maximize_tracks(
     }
 }
 
+/// The largest area of an item that spans only `minmax(auto, <length>)`
+/// tracks.
+fn automatic_minimum_limit(tracks: &[Track], gap: LayoutUnit) -> Option<LayoutUnit> {
+    let mut limit = gap * tracks.len().saturating_sub(1) as i32;
+    for track in tracks {
+        let GridTrackSize::MinMax {
+            min: GridTrackBreadth::Auto,
+            max: GridTrackBreadth::Length(_),
+        } = track.sizing
+        else {
+            return None;
+        };
+        limit = limit + track_limit(*track, INDEFINITE_SIZE)?;
+    }
+    Some(limit)
+}
+
 fn size_row_tracks_from_layout(
     doc: &dyn LayoutDocument,
     items: &[GridItem],
@@ -1485,6 +1502,24 @@ fn size_row_tracks_from_layout(
         } else {
             fragmented_block + margins.block_start + margins.block_end
         };
+        // The minimum of an item whose block size comes from its content is
+        // no larger than its area when `auto` minimums meet fixed maximums
+        // (CSS Grid 2 §6.6); an authored minimum still applies. Horizontal
+        // grids and items only.
+        let end = (item.row_start + item.row_span).min(rows.len());
+        let item_style = &doc.node(item.node_id).style;
+        let content_sized = child_block_size.is_auto() || cyclic_percentage;
+        let parallel = writing_direction.is_horizontal() && item_style.writing_mode.is_horizontal();
+        let area_limit = (content_sized && parallel)
+            .then(|| automatic_minimum_limit(&rows[item.row_start..end], row_gap))
+            .flatten();
+        let contribution = area_limit.map_or(contribution, |limit| {
+            let zero = LayoutUnit::zero();
+            let authored = resolve_length(&item_style.min_height, INDEFINITE_SIZE, zero, zero)
+                + margins.block_start
+                + margins.block_end;
+            contribution.min_of(limit.max_of(authored))
+        });
         grow_spanning_tracks(
             rows,
             item.row_start,

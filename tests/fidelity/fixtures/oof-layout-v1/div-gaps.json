@@ -2,5 +2,7 @@
  "absolute-box-in-translucent-block": "An opacity below 1 makes a box the containing block of absolutely positioned descendants in Div; in Chromium it does not.",
  "absolute-box-in-translucent-table": "An opacity below 1 makes a box the containing block of absolutely positioned descendants in Div; in Chromium it does not.",
  "absolute-box-in-translucent-inline-multicol": "An opacity below 1 makes a box the containing block of absolutely positioned descendants in Div; in Chromium it does not.",
- "static-fixed-in-absolute-box-in-table": "Div lays out an absolutely positioned child of a table in flow, in an anonymous cell, without its insets."
+ "static-fixed-in-absolute-box-in-table": "Div lays out an absolutely positioned child of a table in flow, in an anonymous cell, without its insets.",
+ "grid-row-limit-spanning": "Div shares a spanning item's height equally between its rows, past a row's fixed maximum; Chromium stops at the maximum and gives the rest to the other rows.",
+ "grid-row-limit-plain-row-grid-height": "In a grid with a definite height, Div gives an item with a percentage height no part in the size of its auto row; in Chromium the item contributes its content's height."
 }

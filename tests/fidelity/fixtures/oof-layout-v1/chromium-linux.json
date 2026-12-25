@@ -1,7 +1,7 @@
 {
  "chromium": "147.0.7727.50",
  "platform": "linux",
- "cases_sha256": "6f0b5ee59537ac3ee0eed7dd7d018c79b67311c3313bcdbbcabc132ffdca6af3",
+ "cases_sha256": "b412768d246bb51e27efd5a9771fc697fd54afca76230c78e947cc15f650c3b6",
  "cases": {
   "modal-in-inline-multicol": {"dialog": [270, 155, 100, 50]},
   "modal-in-transformed-inline-multicol": {"dialog": [270, 155, 100, 50]},
@@ -126,6 +126,17 @@
   "modal-in-absolute-box-in-inline-multicol": {"box": [270, 155, 100, 50]},
   "modal-in-absolute-box-beside-a-spanner": {"box": [270, 155, 100, 50]},
   "modal-beside-a-spanner": {"box": [270, 155, 100, 50]},
-  "modal-in-absolute-box-in-fieldset": {"box": [270, 155, 100, 50]}
+  "modal-in-absolute-box-in-fieldset": {"box": [270, 155, 100, 50]},
+  "grid-row-limit-percent": {"grid": [0, 0, 100, 100], "item": [0, 0, 100, 100]},
+  "grid-row-limit-half": {"grid": [0, 0, 100, 100], "item": [0, 0, 100, 50]},
+  "grid-row-limit-auto": {"grid": [0, 0, 100, 100], "item": [0, 0, 100, 100]},
+  "grid-row-limit-fixed": {"grid": [0, 0, 100, 150], "item": [0, 0, 100, 150]},
+  "grid-row-limit-minimum": {"grid": [0, 0, 100, 150], "item": [0, 0, 100, 150]},
+  "grid-row-limit-low-minimum": {"grid": [0, 0, 100, 100], "item": [0, 0, 100, 100]},
+  "grid-row-limit-clipped": {"grid": [0, 0, 100, 100], "item": [0, 0, 100, 100]},
+  "grid-row-limit-margin": {"grid": [0, 0, 100, 100], "item": [0, 10, 100, 80]},
+  "grid-row-limit-spanning": {"grid": [0, 0, 100, 114], "item": [0, 0, 100, 114]},
+  "grid-row-limit-plain-row-percent": {"grid": [0, 0, 100, 200], "item": [0, 0, 100, 100]},
+  "grid-row-limit-plain-row-grid-height": {"grid": [0, 0, 100, 80], "item": [0, 0, 100, 100]}
  }
 }
