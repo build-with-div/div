@@ -137,6 +137,8 @@ shorthands! {
     TextDecoration "text-decoration" literals_misc::text_decoration => [
         TextDecorationLine, TextDecorationThickness, TextDecorationStyle, TextDecorationColor,
     ];
+    Marker "marker" crate::svg_style::reference_shorthand => [MarkerStart, MarkerMid, MarkerEnd];
+    Mask "mask" crate::svg_style::reference_shorthand => [MaskImage];
 }
 
 impl Shorthand {

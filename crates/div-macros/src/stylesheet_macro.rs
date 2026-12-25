@@ -222,7 +222,7 @@ fn keyframes_tokens(
     }))
 }
 
-fn rule_tokens(
+pub(crate) fn rule_tokens(
     rule: &SheetRule,
     text: &str,
     root: &TokenStream,
@@ -336,7 +336,7 @@ fn ident(name: &str) -> Ident {
     }
 }
 
-fn line_column(text: &str, offset: usize) -> (usize, usize) {
+pub(crate) fn line_column(text: &str, offset: usize) -> (usize, usize) {
     let before = &text[..offset.min(text.len())];
     let line = before.matches('\n').count() + 1;
     let column = before

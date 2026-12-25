@@ -14,6 +14,8 @@ pub(crate) struct CascadeUpdate {
     pub(crate) old_style: ComputedStyle,
     pub(crate) base: ComputedStyle,
     pub(crate) style: ComputedStyle,
+    /// [`div_dom::NodeData::svg_declared`].
+    pub(crate) svg_declared: u32,
 }
 
 #[derive(Clone)]
@@ -213,6 +215,11 @@ impl Engine {
                     old_style: self.document.node(node).computed_style().clone(),
                     base,
                     style,
+                    svg_declared: if self.document.node(node).namespace == div_dom::Namespace::Svg {
+                        crate::svg_presentation::declared(&cascaded.declarations)
+                    } else {
+                        0
+                    },
                 });
             }
             if !descend {
@@ -272,6 +279,7 @@ impl Engine {
             }
             self.document
                 .install_computed_style(update.node, update.style);
+            self.document.node_mut(update.node).svg_declared = update.svg_declared;
         }
     }
 
@@ -282,13 +290,21 @@ impl Engine {
         handle: crate::NodeHandle,
         display: Display,
     ) -> Result<(), EngineError> {
+        self.set_native_defaults(handle, |style| style.display = display)
+    }
+
+    /// Change the style an element's native kind starts from, before any
+    /// declaration.
+    pub(crate) fn set_native_defaults(
+        &mut self,
+        handle: crate::NodeHandle,
+        update: impl FnOnce(&mut div_style::ComputedStyleFields),
+    ) -> Result<(), EngineError> {
         let node = self.resolve(handle)?;
         let slot = &mut self.slots[handle.index as usize];
         debug_assert!(slot.authored.contributions().is_empty());
         debug_assert!(slot.animation_base_style.is_none());
-        slot.native_source
-            .style_mut()
-            .update_derived(|style| style.display = display);
+        slot.native_source.style_mut().update_derived(update);
         // Native control adjustments remain derived, but must be applied
         // before a native constructor exposes the handle (for example textarea).
         self.publish_native_cascade(node)
@@ -429,7 +445,7 @@ impl Engine {
         value: StyleValue,
     ) -> Result<Option<AuthoredStyleDeclarations>, EngineError> {
         self.resolve(handle)?;
-        if !div_style::value_matches_property(property, &value) {
+        if !is_cascade_value(&value) && !div_style::value_matches_property(property, &value) {
             return Err(EngineError::PropertyType { property });
         }
         let mut candidate = self.slots[handle.index as usize].authored.clone();

@@ -2,11 +2,13 @@
 
 use std::sync::Arc;
 
-use div_dom::Document;
+use div_dom::{Document, ElementTag, NodeId};
 use div_geometry::LayoutUnit;
-use div_style::ComputedStyle;
+use div_style::{ComputedStyle, Display};
+use div_text::{TextDirection, TextShaper};
 
 use super::collected_items::{COLLECTED, ENABLED};
+use super::items_builder::style_to_font_description;
 use super::mixed_text_corpus::{document, edit};
 use crate::{block_layout, ConstraintSpace, Fragment};
 
@@ -34,14 +36,14 @@ fn layout(doc: &Document) -> Vec<FragmentValues> {
 }
 
 /// [`layout`] with the content of this pass collected each time it is asked
-/// for, and every text shaped each time it is met.
+/// for, the children of inline content also measured one by one, and every
+/// text shaped each time it is met. This empties the shape cache of the
+/// document's collection for good, so give it a document of its own.
 fn layout_without_caches(doc: &Document) -> Vec<FragmentValues> {
     doc.font_collection().set_shape_cache_limit(0);
     ENABLED.set(false);
     let fragments = layout(doc);
     ENABLED.set(true);
-    doc.font_collection()
-        .set_shape_cache_limit(16 * 1024 * 1024);
     fragments
 }
 
@@ -56,33 +58,54 @@ fn assert_same(cached: &[FragmentValues], plain: &[FragmentValues], what: &str) 
 
 #[test]
 fn mixed_documents_lay_out_the_same_with_and_without_the_caches() {
-    let (mut collected, mut collected_without, mut hits, mut fragments) = (0, 0, 0, 0);
+    let (mut collected, mut collected_without, mut fragments) = (0, 0, 0);
+    let (mut hits, mut misses) = (0, 0);
     for seed in 0..DOCUMENTS {
+        // Twins: one keeps its shapes through every edit, the other never
+        // keeps any.
         let (mut doc, texts) = document(seed);
+        let (mut plain_doc, plain_texts) = document(seed);
         for step in 0..3 {
             if step > 0 {
-                // Later passes find the shapes of the unchanged texts.
                 edit(&mut doc, &texts, step);
+                edit(&mut plain_doc, &plain_texts, step);
             }
+            let before = doc.font_collection().shape_cache_stats();
             COLLECTED.set(0);
             let cached = layout(&doc);
             collected += COLLECTED.replace(0);
+            let after = doc.font_collection().shape_cache_stats();
+            if step > 0 {
+                // The first layout after an edit starts with the shapes of
+                // the layout before it, and reuses more than it adds.
+                assert!(before.entries > 0, "document {seed}, step {step}");
+                let (reused, shaped) = (after.hits - before.hits, after.misses - before.misses);
+                assert!(
+                    reused > shaped,
+                    "document {seed}, step {step}: {reused} reused, {shaped} shaped"
+                );
+                hits += reused;
+                misses += shaped;
+            }
             // A pass over texts that are all in the cache.
             assert_same(&layout(&doc), &cached, "second pass");
-            hits += doc.font_collection().shape_cache_stats().hits;
-            COLLECTED.set(0);
-            let plain = layout_without_caches(&doc);
+            let plain = layout_without_caches(&plain_doc);
             collected_without += COLLECTED.replace(0);
+            assert_eq!(plain_doc.font_collection().shape_cache_stats().entries, 0);
             fragments += cached.len();
             assert_same(&cached, &plain, &format!("document {seed}, step {step}"));
         }
     }
     println!(
-        "{fragments} fragments compared; {hits} shaping results reused; content collected \
-         {collected} times, {collected_without} without the memo"
+        "{fragments} fragments compared; {hits} shaping results reused and {misses} made in \
+         first layouts after an edit; content collected {collected} times, \
+         {collected_without} without the memo"
     );
     // The comparison says something only if the caches were used.
-    assert!(hits > 10_000, "{hits} shaping results reused");
+    assert!(
+        hits > misses * 10,
+        "{hits} shaping results reused, {misses} made"
+    );
     assert!(
         collected * 2 < collected_without,
         "collected {collected} times, {collected_without} without the memo"
@@ -93,8 +116,7 @@ fn mixed_documents_lay_out_the_same_with_and_without_the_caches() {
 /// pass that also lays it out as authored.
 #[test]
 fn a_context_that_overrides_a_style_does_not_share_its_items() {
-    use div_dom::ElementTag;
-    use div_style::{Display, Float};
+    use div_style::Float;
 
     let mut doc = Document::new();
     let root = doc.root();
@@ -122,4 +144,54 @@ fn a_context_that_overrides_a_style_does_not_share_its_items() {
 
     let again = super::collected_items::collect(&doc, block, None);
     assert!(std::rc::Rc::ptr_eq(&plain, &again));
+}
+
+fn painted_texts(fragment: &Fragment, texts: &mut Vec<(NodeId, String, LayoutUnit)>) {
+    if let Some(text) = &fragment.text_content {
+        texts.push((fragment.node_id, text.to_string(), fragment.size.width));
+    }
+    for child in &fragment.children {
+        painted_texts(child, texts);
+    }
+}
+
+/// Text directly in a table row is laid out in an anonymous cell, through a
+/// document made for that cell alone.
+#[test]
+fn each_anonymous_cell_shows_its_own_text() {
+    let mut doc = Document::new();
+    let add = |doc: &mut Document, parent, tag, display| {
+        let id = doc.create_node(tag);
+        doc.update_resolved_style(id, |style| style.display = display);
+        doc.append_child(parent, id);
+        id
+    };
+    let root = doc.root();
+    // The flex container's memo is active too.
+    let flex = add(&mut doc, root, ElementTag::Div, Display::Flex);
+    let table = add(&mut doc, flex, ElementTag::Div, Display::Table);
+    let mut expected = Vec::new();
+    for text in ["alpha", "a much longer second", "third"] {
+        let row = add(&mut doc, table, ElementTag::Div, Display::TableRow);
+        let id = add(&mut doc, row, ElementTag::Text, Display::Inline);
+        doc.node_mut(id).text = Some(text.into());
+        let font = doc.resolve_font(style_to_font_description(&doc.node(id).style));
+        let width = TextShaper::new()
+            .shape(text, &font, TextDirection::Ltr)
+            .width();
+        expected.push((id, text.to_owned(), width));
+    }
+
+    let space = ConstraintSpace::for_root(LayoutUnit::from_i32(600), LayoutUnit::from_i32(400));
+    let mut painted = Vec::new();
+    painted_texts(&block_layout(&doc, root, &space), &mut painted);
+    assert_eq!(painted.len(), expected.len());
+    for ((node, text, width), (own_node, own_text, own_width)) in painted.iter().zip(&expected) {
+        assert_eq!((node, text), (own_node, own_text));
+        assert!(
+            (width.to_f32() - own_width).abs() < 0.05,
+            "{text:?} is {width:?} wide, and {own_width} when shaped alone"
+        );
+    }
+    assert_same(&layout(&doc), &layout_without_caches(&doc), "table");
 }

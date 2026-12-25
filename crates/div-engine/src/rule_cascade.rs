@@ -61,7 +61,7 @@ use std::collections::HashMap;
 use div_dom::{Namespace, NodeId};
 use div_style::media_query::{ColorScheme, MediaQueryListData, MediaValues};
 use div_style::selector::{
-    Combinator, Compound, PseudoClass, Selector, SimpleSelector, Specificity,
+    Combinator, Compound, PseudoClass, PseudoElement, Selector, SimpleSelector, Specificity,
 };
 use div_style::stylesheet::{CascadeOrigin, StyleSheet};
 use div_style::{
@@ -878,6 +878,30 @@ impl Engine {
         Ok(true)
     }
 
+    /// [`Engine::set_presentational_hint`] for a parsed attribute, whose value
+    /// may also be a CSS-wide keyword or have a `var()`.
+    pub(crate) fn set_attribute_hint(
+        &mut self,
+        handle: NodeHandle,
+        property: StyleProperty,
+        value: StyleValue,
+    ) -> Result<(), EngineError> {
+        if !crate::custom_properties::is_cascade_value(&value) {
+            return self.set_presentational_hint(handle, property, value);
+        }
+        let node = self.resolve(handle)?;
+        let mut candidate = self.slots[handle.index as usize]
+            .presentational_hints
+            .clone();
+        if !candidate
+            .try_set_validated(property, value)
+            .map_err(|_| EngineError::AllocationFailure)?
+        {
+            return Ok(());
+        }
+        self.replace_presentational_hints(handle, node, candidate)
+    }
+
     fn replace_presentational_hints(
         &mut self,
         handle: NodeHandle,
@@ -1354,7 +1378,13 @@ impl Engine {
             .collect()
     }
 
-    fn matched_rules(&self, handle: NodeHandle) -> Result<Vec<Matched>, EngineError> {
+    /// The rules whose selectors match `handle`'s element, or with
+    /// `pseudo_element` its pseudo-element of that kind.
+    fn matched_rules(
+        &self,
+        handle: NodeHandle,
+        pseudo_element: Option<PseudoElement>,
+    ) -> Result<Vec<Matched>, EngineError> {
         let rules = &self.rule_set;
         let node = self.resolve(handle)?;
         let data = self.document.node(node);
@@ -1394,6 +1424,9 @@ impl Engine {
                 continue;
             }
             let (selector, specificity) = &rule.selectors[reference.selector as usize];
+            if selector.pseudo_element != pseudo_element {
+                continue;
+            }
             let matches = match self.matches_selector(handle, selector) {
                 Ok(matches) => matches,
                 Err(SelectorMatchError::Engine(error)) => return Err(error),
@@ -1418,6 +1451,46 @@ impl Engine {
         Ok(matched)
     }
 
+    /// The author declarations of the `::backdrop` rules for `handle`'s
+    /// element, lowest priority first: normal ones by layer, specificity and
+    /// order, then important ones. `revert` and `revert-layer` are not
+    /// rolled back here.
+    pub(crate) fn backdrop_rule_declarations(
+        &self,
+        handle: NodeHandle,
+    ) -> Result<Vec<AuthoredStyleDeclarations>, EngineError> {
+        if self.rule_set.is_empty() {
+            return Ok(Vec::new());
+        }
+        let rules = &self.rule_set;
+        let matched = self.matched_rules(handle, Some(PseudoElement::Backdrop))?;
+        let mut out = Vec::new();
+        for important in [false, true] {
+            let mut list: Vec<&Matched> = matched
+                .iter()
+                .filter(|m| rules.sheets[m.sheet as usize].origin == CascadeOrigin::Author)
+                .collect();
+            list.sort_by_key(|m| {
+                let rule = &rules.sheets[m.sheet as usize].rules[m.rule as usize];
+                (
+                    rules.layer_rank(m.sheet, rule, important),
+                    m.specificity,
+                    m.sheet,
+                    m.rule,
+                )
+            });
+            for m in list {
+                let rule = &rules.sheets[m.sheet as usize].rules[m.rule as usize];
+                out.push(if important {
+                    rule.important.clone()
+                } else {
+                    rule.normal.clone()
+                });
+            }
+        }
+        Ok(out)
+    }
+
     /// The declarations the cascade gives the element in `index`'s slot,
     /// before animations.
     pub(crate) fn cascaded_declarations(&self, index: u32) -> Result<Cascaded<'_>, EngineError> {
@@ -1434,7 +1507,7 @@ impl Engine {
         let matched = if self.rule_set.is_empty() {
             Vec::new()
         } else {
-            self.matched_rules(self.handle_for_slot(index))?
+            self.matched_rules(self.handle_for_slot(index), None)?
         };
         let rules = &self.rule_set;
         let ordered = |origin: CascadeOrigin, important: bool| {

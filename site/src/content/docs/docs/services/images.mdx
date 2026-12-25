@@ -1,0 +1,68 @@
+---
+title: Images and icons
+description: Show an image from bytes or a file, and give a window its icon.
+---
+
+`div::Image` is an image file's bytes, checked and ready to show:
+
+```rust
+use div::Image;
+
+let logo = Image::from_bytes(include_bytes!("../assets/logo.png"))?;
+let photo = Image::from_file(path)?;
+
+view! {
+    <img src={logo} alt="Example" />
+    <img src={photo} width="320" alt="" />
+}
+```
+
+The type is read from the bytes: PNG, JPEG and GIF, and SVG files made of
+rectangles. Anything else is an error that says what the file is. `size()`
+gives the natural size, which the `img` has unless `width`, `height` or a style
+says otherwise.
+
+An `Image` in a signal works as any other value, and `None` shows nothing:
+
+```rust
+let picture = create_signal(None::<Image>);
+view! { <img src={picture} alt="" /> }
+```
+
+Copies are cheap and share the bytes. From code, call
+`element.set_image(&image)`.
+
+## Other values of `src`
+
+A `data:` URL shows directly. For any other text, `img` asks the document's
+resource provider, which you set once:
+
+```rust
+document.set_resource_provider(|name| std::fs::read(assets.join(name)).ok())?;
+view! { <img src="logo.png" alt="" /> }
+```
+
+Div does not download images: fetch the bytes with
+[HTTP](/docs/services/http/) and pass them to `Image::from_bytes`.
+
+## Icons
+
+`icon` sets the picture of every window, in the title bar, the task bar and the
+window switcher:
+
+```rust
+App::new("dev.example.notes")
+    .icon(Image::from_bytes(include_bytes!("../assets/icon.png"))?)
+```
+
+Use a square PNG of 128 pixels or more. `WindowSpec::icon` gives one window its
+own, and `WindowHandle::set_icon` changes it later. On Wayland a window has no
+icon of its own: the desktop shows the one of the app's `.desktop` file, which
+it finds by the app id. The file `div build` makes gets its icon from
+[the app settings](/docs/services/cli/#app-settings).
+
+## What is missing
+
+WebP, AVIF, BMP and ICO images, the later frames of an animated GIF, SVG images
+with paths or text (write those as `<svg>` in `view!`), and the `load` and
+`error` events.

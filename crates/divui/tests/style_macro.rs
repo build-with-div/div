@@ -177,78 +177,38 @@ fn blue_element() -> (div::HeadlessApp, div::Element) {
     (app, element)
 }
 
-fn assert_refused(error: div::Error, limit: &str) {
-    match error {
-        div::Error::Engine(div::EngineError::InvalidInput(message)) => {
-            assert!(message.contains(limit), "{message}");
-            assert!(message.contains("RFC 0014 step 5"), "{message}");
-        }
-        other => panic!("expected InvalidInput, got {other:?}"),
-    }
-}
-
 #[test]
-fn set_property_refuses_keywords_and_var_until_step_5() {
-    use div::typed_style::{CssWideKeyword, StyleValue, UnparsedValue};
+fn run_time_writes_take_keywords_var_and_custom_properties() {
+    use div::typed_style::{Color, CssWideKeyword, Length, StyleValue, UnparsedValue};
 
-    let (_app, element) = blue_element();
-    let before = element.computed_style().unwrap();
-    let error = element
+    let (app, element) = blue_element();
+    app.document()
+        .body()
+        .apply_style(&style! { color: rgb(255, 0, 0); --gap: 4px })
+        .unwrap();
+    element
         .set_property(
-            StyleProperty::MarginLeft,
+            StyleProperty::Color,
             StyleValue::Wide(CssWideKeyword::Inherit),
         )
-        .unwrap_err();
-    assert_refused(error, "CSS-wide keywords");
-    let error = element
+        .unwrap();
+    element
         .set_property(
             StyleProperty::MarginLeft,
-            StyleValue::Unparsed(UnparsedValue::parse("var(--x)").unwrap()),
+            StyleValue::Unparsed(UnparsedValue::parse("var(--gap)").unwrap()),
         )
-        .unwrap_err();
-    assert_refused(error, "var()");
-    assert_eq!(element.computed_style().unwrap(), before);
-}
-
-#[test]
-fn apply_style_refuses_custom_properties_and_changes_nothing() {
-    let (_app, element) = blue_element();
-    let before = element.computed_style().unwrap();
-    let error = element.apply_style(&style! { --a: 1px }).unwrap_err();
-    assert_refused(error, "custom properties");
-    assert_eq!(element.computed_style().unwrap(), before);
-}
-
-#[test]
-fn apply_style_checks_every_declaration_before_applying_any() {
-    use div::typed_style::Color;
-
-    let (_app, element) = blue_element();
-    let blue = *element.computed_style().unwrap().color();
-    assert_eq!(blue, Color::from_rgba8(0, 0, 255, 255));
-    let error = element
-        .apply_style(&style! { color: red; margin: var(--x) })
-        .unwrap_err();
-    assert_refused(error, "var()");
-    assert_eq!(*element.computed_style().unwrap().color(), blue);
-    let error = element
-        .apply_style(&style! { margin-left: 4px; color: inherit })
-        .unwrap_err();
-    assert_refused(error, "CSS-wide keywords");
-    assert_eq!(*element.computed_style().unwrap().color(), blue);
-    assert_eq!(
-        *element.computed_style().unwrap().margin_left(),
-        div::typed_style::Length::px(0.0)
-    );
-    // The first such declaration in source order is the one named.
-    let error = element
-        .apply_style(&style! { --a: 1px; color: inherit })
-        .unwrap_err();
-    assert_refused(error, "custom properties");
-    let error = element
-        .apply_style(&style! { color: inherit; --a: 1px })
-        .unwrap_err();
-    assert_refused(error, "CSS-wide keywords");
+        .unwrap();
+    let style = element.computed_style().unwrap();
+    assert_eq!(*style.color(), Color::from_rgba8(255, 0, 0, 255));
+    assert_eq!(*style.margin_left(), Length::px(4.0));
+    // The block's own `--gap` is used, and the whole block is one change.
+    element
+        .apply_style(&style! { margin: var(--gap); --gap: 9px; color: rgb(0, 128, 0) })
+        .unwrap();
+    let style = element.computed_style().unwrap();
+    assert_eq!(*style.color(), Color::from_rgba8(0, 128, 0, 255));
+    assert_eq!(*style.margin_left(), Length::px(9.0));
+    assert_eq!(*style.margin_top(), Length::px(9.0));
 }
 
 #[test]

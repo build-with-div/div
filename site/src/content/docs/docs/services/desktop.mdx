@@ -1,0 +1,55 @@
+---
+title: Links, folders and system
+description: Open a link in the browser, show a file in the file manager, and find the app's folders.
+---
+
+These calls need a desktop runtime, the `desktop` feature.
+
+## Links
+
+```rust
+div::shell::open_url("https://div.build")?;
+```
+
+It opens the user's browser, or the mail program for `mailto:`. Only `http`,
+`https` and `mailto` links open. A file, a program or any other scheme is an
+error, so it is safe to pass a link that came from elsewhere.
+
+## Files
+
+```rust
+div::shell::reveal(&path)?;
+```
+
+It shows the file in the file manager, selected in its folder.
+
+## The app's folders
+
+```rust
+let folders = div::paths::current()?;
+folders.create()?;
+std::fs::write(folders.data.join("notes.json"), text)?;
+```
+
+| Folder | For | Linux | Windows |
+| --- | --- | --- | --- |
+| `data` | What the user made | `~/.local/share/<id>` | `%APPDATA%\<id>\data` |
+| `config` | Settings | `~/.config/<id>` | `%APPDATA%\<id>\config` |
+| `cache` | What the app can make again | `~/.cache/<id>` | `%LOCALAPPDATA%\<id>\cache` |
+
+`<id>` is the id you give `App::new`. `XDG_DATA_HOME`, `XDG_CONFIG_HOME` and
+`XDG_CACHE_HOME` replace the Linux defaults. Asking creates nothing; `create`
+does. Before the app runs, use `div::paths::of("dev.example.notes")`.
+
+An id is 1 to 128 ASCII letters, digits, `-`, `_` and `.`; one that could name
+another folder is an error.
+
+## The time zone
+
+`div::system_time_zone()` is the IANA name, such as `Europe/Stockholm`, or
+`None` when the system does not say.
+
+## In tests
+
+A headless app opens nothing. `app.take_opened()` returns the links and files it
+would have opened.
