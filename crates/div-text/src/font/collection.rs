@@ -72,6 +72,7 @@ impl Drop for FontCacheLifetime {
             // typefaces, so release them first.
             crate::shaping::release_parent_fonts();
             crate::shaping::release_web_font_outlines();
+            crate::shaping::release_compatible_typefaces();
             // This releases cached strikes, which own references to typefaces.
             // Existing SkFont/Typeface objects remain valid. Fontconfig itself
             // stays initialized; other libraries may own their configurations.
@@ -2007,6 +2008,56 @@ mod tests {
             system_face.typeface().unique_id()
         );
         assert_eq!(isolated.stats().registered_faces, 0);
+    }
+
+    /// A lookup the instance cache no longer holds (here after a registry
+    /// change empties it, as eviction does) returns the same typeface object
+    /// as before, so text drawn with it keeps its identity across frames.
+    #[test]
+    fn a_dropped_instance_resolves_to_the_same_typeface_object_again() {
+        let collection = FontCollection::deterministic_test();
+        let description = FontDescription::default();
+        let evict = || {
+            let handle = collection
+                .register(
+                    Arc::from(include_bytes!("../../fonts/Ahem.ttf").as_slice()),
+                    FontFaceDescriptor::new("Eviction"),
+                )
+                .unwrap();
+            collection.unregister(handle).unwrap();
+            assert_eq!(collection.stats().cached_instances, 0);
+        };
+        let mut checked = Vec::new();
+        for text in [
+            "A", "\u{25b2}", "\u{25c0}", "\u{2192}", "\u{65e5}", "\u{0915}",
+        ] {
+            let Some(first) = collection.fallback_for_text(text, &description) else {
+                continue;
+            };
+            evict();
+            let second = collection.fallback_for_text(text, &description).unwrap();
+            let (a, b) = (first.typeface(), second.typeface());
+            assert_eq!(a.family_name(), b.family_name(), "{text:?}");
+            assert_eq!(
+                a.unique_id(),
+                b.unique_id(),
+                "{text:?}: {} resolved to a new typeface object",
+                a.family_name()
+            );
+            checked.push(text);
+        }
+        for family in ["sans-serif", "serif", "monospace", "DejaVu Sans"] {
+            let first = collection.resolve_family(family, &description).unwrap();
+            evict();
+            let second = collection.resolve_family(family, &description).unwrap();
+            assert_eq!(
+                first.typeface().unique_id(),
+                second.typeface().unique_id(),
+                "{family}: {} resolved to a new typeface object",
+                first.typeface().family_name()
+            );
+        }
+        assert!(checked.len() >= 2, "{checked:?}");
     }
 
     #[test]
