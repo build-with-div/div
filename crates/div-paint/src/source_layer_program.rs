@@ -786,7 +786,7 @@ impl SourceLayerProgram {
                     ProgramOperation::ClipPath(p, ..) => Some(p.with_path(|p| *p.bounds())),
                     _ => None,
                 };
-                let alpha = if let ProgramOperation::SaveLayerAlpha(_, alpha) = op {
+                let alpha = if let ProgramOperation::SaveLayerAlpha(_, alpha, _) = op {
                     Some(*alpha)
                 } else {
                     None
@@ -1344,7 +1344,7 @@ fn extract(
     {
         match op {
             ProgramOperation::Save => internal_depth += 1,
-            ProgramOperation::SaveLayerAlpha(_, alpha) => {
+            ProgramOperation::SaveLayerAlpha(_, alpha, _) => {
                 if !alpha.is_finite() {
                     return Err(SourceLayerUnavailable::FilterDependency);
                 }

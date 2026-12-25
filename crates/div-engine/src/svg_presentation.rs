@@ -8,7 +8,7 @@
 use div_dom::{Namespace, NodeId, ReplacedContent, ReplacedResourceKind};
 use div_style::{
     AuthoredStyleDeclarations, CssWideKeyword, Display, Length, LengthValue, Overflow,
-    StyleProperty, StyleValue, SVG_INHERITED_PROPERTIES,
+    StyleProperty, StyleValue, SVG_INHERITED_PROPERTIES, SVG_TRANSFORM_ORIGIN_DECLARED,
 };
 use div_svg::length::{Axis, Length as SvgLength, LengthContext, Unit};
 use div_svg::viewport::parse_view_box;
@@ -28,6 +28,7 @@ const PRESENTATION_ATTRIBUTES: &[&str] = &[
     "fill",
     "fill-opacity",
     "fill-rule",
+    "filter",
     "font-family",
     "font-size",
     "font-size-adjust",
@@ -58,6 +59,7 @@ const PRESENTATION_ATTRIBUTES: &[&str] = &[
     "text-anchor",
     "text-decoration",
     "text-rendering",
+    "transform",
     "unicode-bidi",
     "vector-effect",
     "visibility",
@@ -256,6 +258,16 @@ fn longhands(name: &str) -> Vec<StyleProperty> {
 }
 
 fn parse(name: &str, text: &str) -> Result<div_style::Longhands, String> {
+    // The attribute has its own syntax, with numbers for lengths and angles
+    // (CSS Transforms 1, section 8).
+    if name == "transform" {
+        return div_svg::transform::parse_transform_list(text)
+            .map(|matrix| {
+                let list = div_paint::presentation_transform(&matrix);
+                vec![(StyleProperty::Transform, StyleValue::Transform(list))]
+            })
+            .ok_or_else(|| format!("invalid transform `{text}`"));
+    }
     if div_style::Shorthand::from_css_name(name).is_none() {
         if let Some(property) = div_style::longhand_named(name) {
             return div_style::parse_presentation_attribute(property, text)
@@ -266,12 +278,15 @@ fn parse(name: &str, text: &str) -> Result<div_style::Longhands, String> {
         .unwrap_or_else(|| Err(format!("unknown property `{name}`")))
 }
 
-/// Which inherited SVG properties a cascade declares
-/// ([`div_dom::NodeData::svg_declared`]). `inherit`, and `unset` with it,
+/// Which inherited SVG properties, and whether `transform-origin`, a cascade
+/// declares ([`div_dom::NodeData::svg_declared`]). `inherit`, and `unset` with it,
 /// declare what the element would have anyway.
 pub(crate) fn declared(declarations: &AuthoredStyleDeclarations) -> u32 {
     let mut mask = 0;
     for contribution in declarations.contributions() {
+        if contribution.property() == StyleProperty::TransformOrigin {
+            mask |= SVG_TRANSFORM_ORIGIN_DECLARED;
+        }
         if matches!(
             contribution.value(),
             StyleValue::Wide(CssWideKeyword::Inherit | CssWideKeyword::Unset)
