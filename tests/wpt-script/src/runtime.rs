@@ -25,11 +25,13 @@ use std::collections::VecDeque;
 use std::fmt;
 use std::rc::Rc;
 
+mod canvas;
 mod dom;
 mod input;
 mod promise;
 mod resize;
 
+pub use canvas::expect_canvas;
 pub use input::Actions;
 pub use promise::{Await, JsPromise};
 pub use resize::Helper;
@@ -145,6 +147,20 @@ pub enum Host {
     Event(div::Event),
     /// A `test_driver.Actions`.
     Actions(Rc<Actions>),
+    /// A canvas's 2D context.
+    Context2d(div::canvas::CanvasRenderingContext2d),
+    /// An `ImageData`.
+    ImageData(Rc<RefCell<div::canvas::ImageData>>),
+    /// An `ImageData`'s `data`, a `Uint8ClampedArray` over its pixels.
+    Pixels(Rc<RefCell<div::canvas::ImageData>>),
+    /// A `CanvasGradient`.
+    Gradient(div::canvas::CanvasGradient),
+    /// A `CanvasPattern`.
+    Pattern(div::canvas::CanvasPattern),
+    /// A `Path2D`.
+    Path(Rc<RefCell<div::canvas::Path2D>>),
+    /// The `Math` namespace.
+    Math,
 }
 
 /// An ordinary object or array: properties in insertion order.
@@ -286,6 +302,12 @@ impl Value {
             Value::Host(Host::ResizeObserver(_)) => "ResizeObserver",
             Value::Host(Host::Helper(_)) => "ResizeTestHelper",
             Value::Host(Host::Constructor(name)) => name,
+            Value::Host(Host::Context2d(_)) => "CanvasRenderingContext2D",
+            Value::Host(Host::ImageData(_)) => "ImageData",
+            Value::Host(Host::Pixels(_)) => "Uint8ClampedArray",
+            Value::Host(Host::Gradient(_)) => "CanvasGradient",
+            Value::Host(Host::Pattern(_)) => "CanvasPattern",
+            Value::Host(Host::Path(_)) => "Path2D",
             Value::Host(_) => "host object",
             Value::Uninitialized => "uninitialized",
         }
@@ -496,6 +518,11 @@ struct Inner {
     listener_order: std::cell::Cell<u64>,
     /// The ticks of the `test_driver` sequence being sent, one per frame.
     pending_input: RefCell<VecDeque<input::Tick>>,
+    /// The scripts' top-level bindings, which are global: a helper's
+    /// functions and a page's variables see each other's.
+    globals: RefCell<Vec<(Rc<str>, Cell)>>,
+    /// `on_event(window, "load", callback)`'s callbacks, in order.
+    load_callbacks: RefCell<Vec<Value>>,
 }
 
 /// One page's runtime: its document, its harness and its clock.
@@ -546,6 +573,8 @@ impl Rt {
             listeners: RefCell::new(Vec::new()),
             listener_order: std::cell::Cell::new(0),
             pending_input: RefCell::new(VecDeque::new()),
+            globals: RefCell::new(Vec::new()),
+            load_callbacks: RefCell::new(Vec::new()),
         }))
     }
 
@@ -562,6 +591,20 @@ impl Rt {
     /// has finished or the timeout passes.
     pub fn run_page(&self, page: impl FnOnce(&Rt)) -> PageResult {
         page(self);
+        // The document has no resource to wait for once its scripts ran:
+        // the window's load event is the next task.
+        let callbacks = std::mem::take(&mut *self.0.load_callbacks.borrow_mut());
+        if !callbacks.is_empty() {
+            let event = Value::record("Event", vec![("type", Value::str("load"))]);
+            for callback in callbacks {
+                if let Err(thrown) =
+                    self.call(&callback, Value::Host(Host::Window), vec![event.clone()])
+                {
+                    self.uncaught(thrown);
+                }
+                self.checkpoint();
+            }
+        }
         while self.has_pending_tests() && self.0.now_ms.get() < TIMEOUT_MS {
             self.frame();
         }
@@ -920,9 +963,94 @@ impl Rt {
 
     /// The global `name`. A name the runtime has no Div call for stops the
     /// subtest.
+    /// Assigning the undeclared name `name` in sloppy mode: it becomes a
+    /// global binding, as on the web. A name the runtime itself provides as
+    /// a global is reported instead.
+    pub fn set_global(&self, name: &str, value: Value) -> Result<(), Throw> {
+        let defined = self
+            .0
+            .globals
+            .borrow()
+            .iter()
+            .find(|(existing, _)| &**existing == name)
+            .map(|(_, cell)| cell.clone());
+        if let Some(cell) = defined {
+            return write(&cell, name, value);
+        }
+        if self.global(name).is_ok() {
+            return Err(Throw::unsupported(format!("global-assignment:{name}")));
+        }
+        self.define_global(name, &cell(value));
+        Ok(())
+    }
+
+    /// The value a `catch` clause binds for an exception the runtime threw
+    /// with `message` (`"Name: text"`): an object whose only member that
+    /// reads is `name`.
+    pub fn caught(&self, message: &str) -> Value {
+        let name = message.split(':').next().unwrap_or_default();
+        let class = match name {
+            "TypeError" => "TypeError",
+            "RangeError" => "RangeError",
+            "ReferenceError" => "ReferenceError",
+            _ => "DOMException",
+        };
+        Value::record(class, vec![("name", Value::str(name))])
+    }
+
+    /// A script's top-level binding `name`, which is global.
+    pub fn define_global(&self, name: &str, cell: &Cell) {
+        let mut globals = self.0.globals.borrow_mut();
+        match globals.iter_mut().find(|(existing, _)| &**existing == name) {
+            Some((_, slot)) => *slot = cell.clone(),
+            None => globals.push((Rc::from(name), cell.clone())),
+        }
+    }
+
     pub fn global(&self, name: &str) -> Res {
+        let defined = self
+            .0
+            .globals
+            .borrow()
+            .iter()
+            .find(|(existing, _)| &**existing == name)
+            .map(|(_, cell)| cell.clone());
+        if let Some(cell) = defined {
+            return read(&cell, name);
+        }
         let rt = self.clone();
         Ok(match name {
+            "Math" => Value::Host(Host::Math),
+            "String" => Value::function("String", |rt, _, args| match args.first() {
+                None => Ok(Value::str("")),
+                Some(value) => Ok(Value::str(&rt.to_string(value)?)),
+            }),
+            "Number" => Value::function("Number", |rt, _, args| match args.first() {
+                None => Ok(Value::Number(0.0)),
+                Some(value) => Ok(Value::Number(rt.to_number(value)?)),
+            }),
+            "ImageData" => Value::Host(Host::Constructor("ImageData")),
+            "Path2D" => Value::Host(Host::Constructor("Path2D")),
+            "DOMPoint" => Value::Host(Host::Constructor("DOMPoint")),
+            "CanvasFilter" => return Err(Throw::unsupported("chromium-experimental:CanvasFilter")),
+            "TypeError" => Value::Host(Host::Constructor("TypeError")),
+            "RangeError" => Value::Host(Host::Constructor("RangeError")),
+            "on_event" => Value::function("on_event", |rt, _, args| {
+                let mut args = args.into_iter();
+                let target = args.next().unwrap_or_default();
+                let kind = rt.to_string(&args.next().unwrap_or_default())?;
+                let callback = args.next().unwrap_or_default();
+                match target {
+                    Value::Host(Host::Window) if kind == "load" => {
+                        rt.0.load_callbacks.borrow_mut().push(callback);
+                        Ok(Value::Undefined)
+                    }
+                    other => Err(Throw::unsupported(format!(
+                        "surface:on_event({}, {kind})",
+                        other.kind()
+                    ))),
+                }
+            }),
             "window" | "self" | "globalThis" => Value::Host(Host::Window),
             "document" => Value::Host(Host::Document),
             "undefined" => Value::Undefined,
@@ -1077,6 +1205,34 @@ impl Rt {
             Value::Host(Host::Event(event)) => self.event_member(event, key),
             Value::Host(Host::Actions(actions)) => self.actions_member(actions, key),
             Value::Host(Host::Constructor("test_driver")) => self.test_driver_member(key),
+            Value::Host(Host::Context2d(context)) => self.context_member(context, key),
+            Value::Host(Host::ImageData(data)) => self.image_data_member(data, key),
+            Value::Host(Host::Pixels(data)) => self.pixels_member(data, key),
+            Value::Host(Host::Gradient(gradient)) => self.gradient_member(gradient, key),
+            Value::Host(Host::Pattern(pattern)) => self.pattern_member(pattern, key),
+            Value::Host(Host::Path(path)) => self.path_member(path, key),
+            Value::Host(Host::Math) => canvas::math_member(key),
+            Value::Str(text) if key == "toString" || key == "valueOf" => {
+                let text = text.clone();
+                Ok(Value::function(key, move |_, _, _| Ok(Value::Str(text.clone()))))
+            }
+            Value::Bool(value) if key == "toString" => {
+                let value = *value;
+                Ok(Value::function("toString", move |_, _, _| {
+                    Ok(Value::str(if value { "true" } else { "false" }))
+                }))
+            }
+            Value::Number(value) if key == "toString" => {
+                let value = *value;
+                Ok(Value::function("toString", move |rt, _, args| {
+                    match args.first() {
+                        None | Some(Value::Undefined) => {}
+                        Some(radix) if rt.to_number(radix)? == 10.0 => {}
+                        Some(_) => return Err(Throw::unsupported("builtin:Number.prototype.toString(radix)")),
+                    }
+                    Ok(Value::str(&number_to_string(value)))
+                }))
+            }
             Value::Str(text) if key == "length" => {
                 Ok(Value::Number(text.encode_utf16().count() as f64))
             }
@@ -1107,6 +1263,11 @@ impl Rt {
                 object.record.unwrap_or_default()
             ))),
             Value::Host(Host::Style(element)) => self.set_style(element, key, &value),
+            Value::Host(Host::Element(element)) => self
+                .set_canvas_member(element, key, &value)
+                .unwrap_or_else(|| Err(Throw::unsupported(format!("surface:element.{key}=")))),
+            Value::Host(Host::Context2d(context)) => self.set_context_member(context, key, &value),
+            Value::Host(Host::Pixels(data)) => self.set_pixel(data, key, &value),
             Value::Object(object) => {
                 let mut properties = object.properties.borrow_mut();
                 match properties.iter_mut().find(|(name, _)| &**name == key) {
@@ -1134,6 +1295,9 @@ impl Rt {
             }
             Value::Host(Host::Constructor("ResizeTestHelper")) => self.construct_helper(args),
             Value::Host(Host::Constructor("test_driver.Actions")) => self.construct_actions(args),
+            Value::Host(Host::Constructor("ImageData")) => self.construct_image_data(args),
+            Value::Host(Host::Constructor("Path2D")) => self.construct_path(args),
+            Value::Host(Host::Constructor("DOMPoint")) => self.construct_point(args),
             other => Err(Throw::unsupported(format!("surface:new {}", other.kind()))),
         }
     }
@@ -1449,7 +1613,7 @@ fn same_host(a: &Host, b: &Host) -> Result<bool, Throw> {
         (Host::Actions(x), Host::Actions(y)) => Rc::ptr_eq(x, y),
         // A clone shares the event's state, and `divui` has no identity call.
         (Host::Event(_), Host::Event(_)) => return Err(Throw::unsupported("event-identity")),
-        _ => false,
+        _ => return canvas::same_canvas_host(a, b).unwrap_or(Ok(false)),
     })
 }
 
@@ -1488,7 +1652,7 @@ fn number_argument(name: &str, value: &Value, role: &str) -> Result<f64, Throw> 
 /// testharness.js's assertions, with its semantics and tolerances.
 fn assertion(name: &str) -> Res {
     let owned = name.to_owned();
-    let function = move |_: &Rt, _: Value, args: Vec<Value>| -> Res {
+    let function = move |rt: &Rt, _: Value, args: Vec<Value>| -> Res {
         let name = owned.as_str();
         let arg = |index: usize| args.get(index).cloned().unwrap_or_default();
         match name {
@@ -1594,6 +1758,9 @@ fn assertion(name: &str) -> Res {
                         format!("expected property \"{key}\" missing"),
                     ));
                 }
+            }
+            "assert_throws_dom" | "assert_throws_js" => {
+                return canvas::assert_throws(rt, name, &args);
             }
             "assert_unreached" => {
                 return Err(failure(

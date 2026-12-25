@@ -440,6 +440,9 @@ impl CanvasRenderingContext2d {
         fn save(&self);
         /// `restore()`.
         fn restore(&self);
+        /// `reset()`: clears the bitmap and returns the context to its
+        /// default state.
+        fn reset(&self);
 
         /// `scale(x, y)`.
         fn scale(&self, x: f64, y: f64);
