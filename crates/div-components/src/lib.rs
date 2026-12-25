@@ -22,6 +22,7 @@ mod switch;
 mod tabs;
 mod textarea;
 mod theme;
+mod tooltip;
 
 pub use avatar::{
     Avatar, AvatarBadge, AvatarBadgeProps, AvatarFallback, AvatarFallbackProps, AvatarGroup,
@@ -47,6 +48,9 @@ pub use tabs::{
 };
 pub use textarea::{Textarea, TextareaProps};
 pub use theme::{Theme, Token};
+pub use tooltip::{
+    Tooltip, TooltipContent, TooltipContentProps, TooltipProps, TooltipTrigger, TooltipTriggerProps,
+};
 
 use std::cell::Cell;
 

@@ -11,6 +11,7 @@
 
 mod avatar;
 mod textarea;
+mod tooltip;
 
 use div::prelude::*;
 use div_components::primitives::{
@@ -73,6 +74,7 @@ fn panel(theme: Theme, name: &'static str) -> ViewNode {
                 {section("Card and Separator", card())}
                 {section("Textarea", textarea::section())}
                 {section("Avatar", avatar::section())}
+                {section("Tooltip", tooltip::section())}
             </div>
         }
     })
@@ -409,6 +411,62 @@ mod tests {
         if let Ok(path) = std::env::var("DIV_GALLERY_PNG") {
             app.render_png_to(0.0, &path).unwrap();
         }
+    }
+
+    /// Hovering the tooltip demo's trigger shows "Add to library".
+    #[test]
+    fn hovering_shows_the_tooltip() {
+        let mut app =
+            HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
+                .unwrap();
+        app.mount(application_view).unwrap();
+        let document = app.document().clone();
+        document.update_all().unwrap();
+        let trigger = slot_with_text(&document.body(), "button", "Hover").expect("the trigger");
+        // The section is below the fold.
+        trigger
+            .scroll_into_view(div::ScrollIntoViewOptions {
+                block: div::ScrollAlignment::Center,
+                ..div::ScrollIntoViewOptions::default()
+            })
+            .unwrap();
+        document.update_all().unwrap();
+        let rect = trigger.bounding_rect().unwrap().expect("a box");
+        document
+            .dispatch_mouse_event(
+                MouseEventType::Move,
+                rect.x + rect.width / 2.0,
+                rect.y + rect.height / 2.0,
+                MouseButton::Main,
+                Modifiers::NONE,
+            )
+            .unwrap();
+        document.update_all().unwrap();
+        let content = slot_with_text(&document.body(), "tooltip-content", "Add to library")
+            .expect("the tooltip is open");
+        assert_eq!(
+            content.get_attribute("role").unwrap().as_deref(),
+            Some("tooltip")
+        );
+        if let Ok(path) = std::env::var("DIV_GALLERY_TOOLTIP_PNG") {
+            app.render_png_to(0.0, &path).unwrap();
+        }
+    }
+
+    fn slot_with_text(element: &Element, slot: &str, text: &str) -> Option<Element> {
+        if element.get_attribute("data-slot").unwrap().as_deref() == Some(slot)
+            && element.text_content().unwrap().trim() == text
+        {
+            return Some(element.clone());
+        }
+        let mut child = element.first_child().unwrap();
+        while let Some(node) = child {
+            if let Some(found) = slot_with_text(&node, slot, text) {
+                return Some(found);
+            }
+            child = node.next_sibling().unwrap();
+        }
+        None
     }
 
     fn first_slot(element: &Element, slot: &str) -> Option<Element> {
