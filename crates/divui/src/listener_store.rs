@@ -23,6 +23,7 @@ fn allocation_error<E>(_: E) -> Error {
 }
 
 impl ListenerStore {
+    #[cfg(feature = "testing")]
     pub(crate) fn len(&self) -> usize {
         self.ids.len()
     }

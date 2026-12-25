@@ -99,10 +99,13 @@ mod animation_frame;
 pub use __attribute::{AttributeValue, ClassValue};
 pub use animation_frame::AnimationFrameHandle;
 mod error_boundary;
+#[cfg(feature = "testing")]
+mod lifecycle_counts;
 mod listener_store;
 mod panics;
 mod reported_error;
 mod resource_provider;
+mod text_replacement;
 mod view_traversal;
 pub use error_boundary::{use_error_boundary, ErrorBoundary, ErrorBoundaryHandle};
 pub use panics::PanicPolicy;

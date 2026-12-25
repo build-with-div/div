@@ -53,6 +53,8 @@
 //! CI never accepts a new image silently. A mismatch writes the rendering
 //! next to the snapshot as `<name>.<os>.actual.png`.
 
+pub use crate::lifecycle_counts::LifecycleCounts;
+
 use crate::app::{HeadlessApp, LogicalSize};
 use crate::element::Element;
 use crate::events::{KeyEventType, Modifiers, MouseButton};

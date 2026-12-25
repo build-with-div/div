@@ -2479,6 +2479,7 @@ impl Document {
         self.with_engine_mut(|engine| engine.remove(handle))?;
         map.remove_nodes(&handles, &mut removed);
         drop(map);
+        self.forget_removed_image_elements(&handles);
         drop(removed);
         Ok(())
     }
