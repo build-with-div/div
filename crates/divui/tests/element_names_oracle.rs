@@ -11,7 +11,7 @@ use div::{AttributeNamespace, Namespace, StylePreset};
 use div_dom::{attribute_name_parts, element_name_parts, NameError};
 use div_style::selector_parser::parse_selector_list;
 use div_style::stylesheet::{CascadeOrigin, StyleRule, StyleSheet};
-use div_style::Style;
+use div_style::{ListStyleType, Position, Style, TextAlign, WhiteSpace};
 use serde_json::{json, Value};
 
 const ORACLE: &str =
@@ -383,6 +383,20 @@ fn default_styles_match_chromium() {
             computed["margin-top"],
             "{row}"
         );
+        assert_eq!(
+            json!(format!("{}px", style.margin_left.value())),
+            computed["margin-left"],
+            "{row}"
+        );
+        // Chromium gives each of these one value on every element.
+        assert_eq!(computed["text-align"], "start", "{row}");
+        assert_eq!(style.text_align, TextAlign::Start, "{row}");
+        assert_eq!(computed["list-style-type"], "disc", "{row}");
+        assert_eq!(style.list_style_type, ListStyleType::Disc, "{row}");
+        assert_eq!(computed["white-space-collapse"], "collapse", "{row}");
+        assert_eq!(style.white_space, WhiteSpace::Normal, "{row}");
+        assert_eq!(computed["position"], "static", "{row}");
+        assert_eq!(style.position, Position::Static, "{row}");
         element.remove().unwrap();
     }
     differences.dedup();

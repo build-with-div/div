@@ -148,3 +148,39 @@ fn accessibility_roles_follow_the_namespace() {
     assert_eq!(role(shape), Some(AccessibilityRole::GenericContainer));
     assert_eq!(role(dialog), Some(AccessibilityRole::GenericContainer));
 }
+
+/// HTML content of an SVG element has no box, as in Chromium's `html_in_svg`
+/// layouts, so nobody can focus it or reach it with assistive technology.
+#[test]
+fn html_content_of_an_svg_takes_no_focus_and_is_not_accessible() {
+    let mut engine = engine();
+    let root = svg(&mut engine, "svg");
+    let object = engine
+        .create_foreign_element(Namespace::Svg, None, "foreignObject")
+        .unwrap();
+    engine.append_child(root, object).unwrap();
+    let block = engine.create_native_element(ElementTag::Div).unwrap();
+    engine.append_child(object, block).unwrap();
+    let button = engine.create_native_element(ElementTag::Button).unwrap();
+    let exposed = |engine: &mut Engine, element: NodeHandle| {
+        let id = engine.accessibility_node_id(element).unwrap();
+        let nodes = engine.accessibility_snapshot().unwrap();
+        nodes.iter().any(|(node, _)| *node == id)
+    };
+    for parent in [root, object, block] {
+        engine.append_child(parent, button).unwrap();
+        engine.update().unwrap();
+        assert!(!engine.can_focus(button).unwrap());
+        assert!(!exposed(&mut engine, button));
+        assert_eq!(engine.next_focus_target(1).unwrap(), None);
+        engine.detach(button).unwrap();
+    }
+    // SVG's own elements stay in the tree.
+    assert!(exposed(&mut engine, root));
+    assert!(exposed(&mut engine, object));
+    engine.append_child(engine.root(), button).unwrap();
+    engine.update().unwrap();
+    assert!(engine.can_focus(button).unwrap());
+    assert!(exposed(&mut engine, button));
+    assert_eq!(engine.next_focus_target(1).unwrap(), Some(button));
+}

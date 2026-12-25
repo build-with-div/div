@@ -160,6 +160,27 @@ impl Engine {
         )
     }
 
+    /// Whether a node is, or is inside, HTML or MathML content of an SVG
+    /// element. Such content has no box, so it takes no focus and is not in
+    /// the accessibility tree. SVG's own elements are not counted: they are
+    /// rendered without a CSS box.
+    pub(crate) fn is_unboxed_svg_content(&self, node: NodeId) -> bool {
+        let mut other_content = false;
+        let mut current = node;
+        while !current.is_none() {
+            let data = self.document.node(current);
+            if data.namespace == Namespace::Svg {
+                if other_content {
+                    return true;
+                }
+            } else if data.local_name().is_some() {
+                other_content = true;
+            }
+            current = data.parent;
+        }
+        false
+    }
+
     /// Take the content that SVG gives no CSS box out of layout, and return
     /// what [`Engine::restore_unboxed_svg_content`] needs to put it back.
     ///

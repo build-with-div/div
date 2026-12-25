@@ -605,6 +605,12 @@ impl Engine {
                 {
                     return false;
                 }
+                if self
+                    .resolve(*child)
+                    .is_ok_and(|node| self.is_unboxed_svg_content(node))
+                {
+                    return false;
+                }
                 if !closed_details {
                     return true;
                 }
