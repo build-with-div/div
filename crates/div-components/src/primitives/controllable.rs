@@ -3,7 +3,7 @@
 
 use std::rc::Rc;
 
-use div::prelude::{create_signal, Signal};
+use div::prelude::{create_signal, untrack, Signal};
 
 /// Called with the new value when a primitive changes it.
 pub type OnChange<T> = Rc<dyn Fn(T)>;

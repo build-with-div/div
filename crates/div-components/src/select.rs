@@ -87,13 +87,16 @@ pub fn Select(state: SelectState, children: Children) -> ViewNode {
 
 /// The button showing the value, holding a [`SelectValue`]. `invalid` sets
 /// `aria-invalid="true"`; `width` is a CSS width for the trigger (shadcn's
-/// usage gives it `w-[180px]`), else it fits its content.
+/// usage gives it `w-[180px]`), else it fits its content. `id` lets a
+/// `<label for>` name it. With a name, `required` or a field around it, a
+/// hidden native select follows it for the form.
 #[allow(non_snake_case)]
 #[component]
 pub fn SelectTrigger(
     #[prop(optional)] size: SelectSize,
     #[prop(optional)] invalid: bool,
     #[prop(optional, into)] width: String,
+    #[prop(optional, into)] id: Option<String>,
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let state = part_state("SelectTrigger");
@@ -131,10 +134,8 @@ pub fn SelectTrigger(
     trigger
         .set_attribute("data-size", size.name())
         .expect("set data-size");
-    if invalid {
-        trigger
-            .set_attribute("aria-invalid", "true")
-            .expect("set aria-invalid");
+    if let Some(id) = &id {
+        trigger.set_id(id).expect("set the id");
     }
     if !width.is_empty() {
         set(&trigger, &[("width", &width)]);
@@ -184,12 +185,14 @@ pub fn SelectTrigger(
         );
     // `transition-[color,box-shadow]`.
     set_transition(&trigger, "color, box-shadow");
-    let view = holding(trigger.clone(), children);
+    holding(trigger.clone(), children);
     // `<ChevronDownIcon className="size-4 opacity-50" />` after the value.
     let chevron = icon_element(Icon::ChevronDown, 16.0);
     set(&chevron, &[("opacity", "0.5"), ("pointer-events", "none")]);
     trigger.append_child(&chevron).expect("attach the chevron");
-    view
+    let input = state.form_input(&trigger, crate::form::field_name().as_deref());
+    crate::form::connect(&trigger, input.as_ref(), invalid);
+    crate::css::with_form_input(trigger, input)
 }
 
 /// The chosen option's text, else `placeholder`.

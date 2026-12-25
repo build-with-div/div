@@ -13,7 +13,8 @@
 //! Div has no context API yet (RFC 0003, request 1), so the root's state is
 //! a [`CheckboxState`] handle that both parts are built from. Radix's hidden
 //! form input (`CheckboxBubbleInput`), which it renders after the button
-//! inside a `<form>`, is out of scope until forms (RFC 0003).
+//! inside a `<form>`, is
+//! [`CheckboxState::form_input`].
 
 use std::cell::RefCell;
 use std::rc::Rc;

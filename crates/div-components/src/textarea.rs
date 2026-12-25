@@ -41,16 +41,21 @@ use crate::states::{ring, theme_name, translucent, StateRules, When};
 /// (HTML's default is 2). `invalid` sets `aria-invalid="true"`, which
 /// shadcn styles with the destructive color.
 ///
-/// Every prop is required in `view!`, which does not fill omitted optional
-/// props yet (RFC 0003, request 3).
+/// For a form: `name` is the name the value is sent under, or the name of the
+/// [`Field`](crate::Field) around it; `required` and `min_length` are
+/// checked when the form is submitted; `id` lets a `<label for>` name it.
 #[allow(non_snake_case)]
 #[component]
 pub fn Textarea(
-    placeholder: Option<&'static str>,
-    default_value: Option<&'static str>,
-    rows: Option<u32>,
-    disabled: bool,
-    invalid: bool,
+    #[prop(optional, into)] placeholder: Option<&'static str>,
+    #[prop(optional, into)] default_value: Option<&'static str>,
+    #[prop(optional, into)] rows: Option<u32>,
+    #[prop(optional)] disabled: bool,
+    #[prop(optional)] invalid: bool,
+    #[prop(optional, into)] id: Option<String>,
+    #[prop(optional, into)] name: Option<String>,
+    #[prop(optional)] required: bool,
+    #[prop(optional, into)] min_length: Option<u32>,
 ) -> ViewNode {
     let theme = current_theme();
     // `rounded-md`: calc(var(--radius) * 0.8).
@@ -76,13 +81,18 @@ pub fn Textarea(
     textarea
         .set_native_appearance(false)
         .expect("authored textarea appearance");
+    let name = name.or_else(crate::form::field_name);
+    let min_length = min_length.map(|length| length.to_string());
     let rows = rows.map(|rows| rows.to_string());
     for (name, value) in [
         ("placeholder", placeholder),
         ("value", default_value),
         ("rows", rows.as_deref()),
-        ("aria-invalid", invalid.then_some("true")),
         ("disabled", disabled.then_some("")),
+        ("id", id.as_deref()),
+        ("name", name.as_deref()),
+        ("required", required.then_some("")),
+        ("minlength", min_length.as_deref()),
     ] {
         if let Some(value) = value {
             textarea
@@ -141,6 +151,7 @@ pub fn Textarea(
         .apply(&textarea, &format!("div-textarea-{}", theme_name(theme)));
     set_transition(&textarea, "color, box-shadow");
 
+    crate::form::connect(&textarea, None, invalid);
     ViewNode::Element(textarea)
 }
 

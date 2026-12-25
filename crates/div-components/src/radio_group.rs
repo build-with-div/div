@@ -57,6 +57,7 @@ pub fn RadioGroup(state: RadioGroupState, children: Children) -> ViewNode {
         "radio-group",
         &[("display", "grid"), ("gap", "12px")],
     );
+    crate::form::connect_group(&root);
     provide_context(state);
     for child in children.build() {
         mount_view(&root, child);
@@ -95,10 +96,6 @@ pub fn RadioGroupItem(
     );
     item.set_native_appearance(false)
         .expect("authored button appearance");
-    if invalid {
-        item.set_attribute("aria-invalid", "true")
-            .expect("set aria-invalid");
-    }
     if let Some(id) = &id {
         item.set_id(id).expect("set the item id");
     }
@@ -157,7 +154,14 @@ pub fn RadioGroupItem(
             .expect("attach the circle icon");
     });
 
-    ViewNode::Element(item)
+    let input = state.form_input(
+        &item,
+        value,
+        disabled,
+        crate::form::field_name().as_deref(),
+    );
+    crate::form::connect(&item, input.as_ref(), invalid);
+    crate::css::with_form_input(item, input)
 }
 
 /// Lucide's `CircleIcon` with `absolute top-1/2 left-1/2 size-2

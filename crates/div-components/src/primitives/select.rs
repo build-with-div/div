@@ -25,8 +25,7 @@
 //!
 //! Not built: the item-aligned position (the list over the trigger with
 //! the chosen option over the value), a press, drag and release choosing
-//! in one gesture, the scroll buttons, form participation (`name`,
-//! `required` and the hidden native select), right-to-left.
+//! in one gesture, the scroll buttons, right-to-left.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -37,6 +36,7 @@ use div::prelude::{
 
 use super::collection::sort_in_tree_order;
 use super::controllable::{Controllable, OnChange};
+use super::form_input::FormInput;
 use super::id::unique_id;
 use super::keys::{Held, Key};
 use super::popup::{Align, Popup};
@@ -59,6 +59,13 @@ pub struct SelectOptions {
     pub on_open_change: Option<OnChange<bool>>,
     /// Whether the select takes no input.
     pub disabled: bool,
+    /// Whether the form needs a value; also sets `aria-required="true"`.
+    pub required: bool,
+    /// The name the form's data has the value under. Without one, and
+    /// outside a named field, nothing is sent.
+    pub name: Option<String>,
+    /// The id of the form that owns the control, when that isn't an ancestor.
+    pub form: Option<String>,
 }
 
 struct Option_ {
@@ -71,6 +78,11 @@ struct Select {
     value: Controllable<Option<String>>,
     open: Controllable<bool>,
     disabled: bool,
+    required: bool,
+    name: Option<String>,
+    form: Option<String>,
+    /// The value a reset of the form returns to.
+    initial: Option<String>,
     content_id: String,
     trigger: RefCell<Option<WeakElement>>,
     content: RefCell<Option<Element>>,
@@ -97,11 +109,16 @@ impl SelectState {
             Some(signal) => Controllable::controlled(signal, options.on_open_change),
             None => Controllable::uncontrolled(options.default_open, options.on_open_change),
         };
+        let initial = value.get_untracked();
         Self {
             select: Rc::new(Select {
                 value,
                 open,
                 disabled: options.disabled,
+                required: options.required,
+                name: options.name,
+                form: options.form,
+                initial,
                 content_id: unique_id("select-content"),
                 trigger: RefCell::new(None),
                 content: RefCell::new(None),
@@ -150,6 +167,9 @@ impl SelectState {
         set_attribute(&trigger, "role", "combobox");
         set_attribute(&trigger, "aria-controls", &self.select.content_id);
         set_attribute(&trigger, "aria-autocomplete", "none");
+        if self.select.required {
+            set_attribute(&trigger, "aria-required", "true");
+        }
         if self.select.disabled {
             set_attribute(&trigger, "disabled", "");
             set_attribute(&trigger, "data-disabled", "");
@@ -212,6 +232,30 @@ impl SelectState {
             }
         });
         trigger
+    }
+
+    /// The native select that the control's form reads, for right after
+    /// `trigger` in the document ([`super::form_input`]). `name` stands in
+    /// for the option. `None` when the form has no use for one: no name, and
+    /// not required.
+    pub fn form_input(&self, trigger: &Element, name: Option<&str>) -> Option<Element> {
+        let own = &self.select;
+        let name = own.name.as_deref().or(name);
+        if name.is_none() && !own.required {
+            return None;
+        }
+        let options = FormInput {
+            kind: "select",
+            name,
+            form: own.form.as_deref(),
+            required: own.required,
+            disabled: own.disabled,
+        };
+        let state = self.clone();
+        let value = move || state.value();
+        let state = self.clone();
+        let reset = move || state.select.value.restore(state.select.initial.clone());
+        Some(options.select(trigger, value, reset))
     }
 
     /// The value part: a `span` showing the chosen option's text, else
