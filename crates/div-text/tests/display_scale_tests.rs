@@ -32,6 +32,17 @@ fn tracking_table() -> Vec<u8> {
     table
 }
 
+/// A `STAT` table without axes. HarfBuzz applies `trak` only to a font that
+/// has a `STAT` table.
+fn style_attributes_table() -> Vec<u8> {
+    // Version 1.1, the size of an axis record, no axes at offset 0, no axis
+    // values at offset 0, and the name of the regular style.
+    [1_u16, 1, 8, 0, 0, 0, 0, 0, 0, 2]
+        .into_iter()
+        .flat_map(u16::to_be_bytes)
+        .collect()
+}
+
 /// `font` with one more table.
 fn with_table(font: &[u8], tag: &[u8; 4], table: &[u8]) -> Vec<u8> {
     let read = |at: usize| u32::from_be_bytes(font[at..at + 4].try_into().unwrap());
@@ -93,7 +104,8 @@ fn width(bytes: &[u8], device_size: f32, display_scale: f64) -> f32 {
 /// size: `font-size: 16px` keeps the tracking of size 16 on every display.
 #[test]
 fn size_dependent_tracking_uses_the_css_size_on_a_scaled_display() {
-    let bytes = with_table(DEJAVU, b"trak", &tracking_table());
+    let bytes = with_table(DEJAVU, b"STAT", &style_attributes_table());
+    let bytes = with_table(&bytes, b"trak", &tracking_table());
     let plain = |size, scale| width(DEJAVU, size, scale);
     let tracked = |size, scale| width(&bytes, size, scale);
     // The table is applied: 32px text is wider by 1000 of 2048 units a glyph.
