@@ -370,9 +370,9 @@ fn test_app_collects_reported_errors() {
     let errors = app.take_reported_errors();
     assert_eq!(
         errors,
-        [ReportedError {
-            message: "ResizeObserver loop completed with undelivered notifications.".to_owned()
-        }]
+        [ReportedError::new(
+            "ResizeObserver loop completed with undelivered notifications."
+        )]
     );
     assert!(app.take_reported_errors().is_empty());
 }
