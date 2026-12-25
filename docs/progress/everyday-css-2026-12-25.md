@@ -5,7 +5,7 @@
   spaces, relative colours, gradients, background and mask layers, logical
   properties, filters, blending, clips, individual transforms, grid shorthands.
 - `everyday-css-v1`: 1149 computed values of 230 properties and 82 blocks
-  against pinned Chromium 147. `everyday-css-paint-v1`: 156 frames.
+  against pinned Chromium 147. `everyday-css-paint-v1`: 161 frames.
   `everyday-css-boxes-v1`: rectangles, sizes and hits of 30 trees. What
   differs is named in each fixture's `div-gaps.json`, and a stale list fails.
 - Values that need the element's font, viewport or colour scheme are kept as
@@ -24,4 +24,4 @@
   shorthands_oracle`, `-p div-style`, `-p div-paint`.
 - Clean-up: `literals_components.rs` holds too many families in one file.
 - Left: `content: url()`,
-  `image-set()`, `mask-mode`, longer hues, `position-area`.
+  `image-set()`, `mask-mode`, `position-area`.

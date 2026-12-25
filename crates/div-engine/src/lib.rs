@@ -29,6 +29,7 @@ pub use div_paint::RecordingReuseMode;
 pub use image::{image_as_icon, probe_image, ImageFile};
 mod interaction;
 mod keyboard_scroll;
+mod links;
 mod match_media;
 mod node_tree;
 mod offset_metrics;

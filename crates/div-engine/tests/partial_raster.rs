@@ -56,6 +56,22 @@ fn page_with(width: f64, height: f64, scale: f64, root_scrolls: bool, gradient: 
             .set_renderer_style(root, RendererStyleValue::OverflowY(Overflow::Scroll))
             .unwrap();
     }
+    // A sticky header stays at the top of the root scroller while the
+    // content scrolls under it; it is translucent, so the pixels under it
+    // show through.
+    let sticky = block(
+        &mut engine,
+        root,
+        400.0,
+        24.0,
+        Color::from_rgba8(30, 160, 90, 200),
+    );
+    for value in [
+        RendererStyleValue::Position(div_style::Position::Sticky),
+        RendererStyleValue::Top(Length::px(0.0)),
+    ] {
+        engine.set_renderer_style(sticky, value).unwrap();
+    }
     let mut boxes = Vec::new();
     for i in 0..12u8 {
         let color = Color::from_rgba8(20 * i, 140, 255 - 20 * i, 255);
@@ -425,7 +441,8 @@ fn an_undamaged_scene_rasters_no_tile() {
 
 /// A root scroll by whole pixels moves the finished pixels and rasters
 /// only the strip it brings in, plus what doesn't move with the content:
-/// the fixed box and the scrollbar.
+/// the fixed box, the sticky header and the scrollbar. Every frame equals
+/// a full raster.
 #[test]
 fn a_root_scroll_rasters_only_the_new_strip() {
     for (width, height, scale, step) in [
@@ -449,12 +466,21 @@ fn a_root_scroll_rasters_only_the_new_strip() {
             assert_same(&frame, &expected, &step_name);
             assert!(present(&mut shown, &retained, &frame), "{step_name}");
             assert_same(&shown, &expected, &format!("{step_name}, presented"));
+            // The header stuck: at the viewport's top left its translucent
+            // green covers box 0 (0, 140, 255) instead of scrolling away.
+            let corner = 3 * scale as usize * (frame.stride + 4);
+            let rgb = &frame.pixels[corner..corner + 3];
+            assert!(
+                rgb.iter().all(|channel| (1..255).contains(channel)),
+                "{step_name}: the sticky header isn't at the top: {rgb:?}"
+            );
             let pixels = retained.partial_raster_stats().pixels - before.pixels;
             // The strip is step x scale rows of the full width; the fixed
-            // box (old and new place) and the scrollbar add a little.
+            // box and the sticky header (old and new place) and the
+            // scrollbar add a little.
             let physical_width = width * scale;
             let strip = physical_width * (step * scale + 2.0);
-            let rest = (72.0 * 32.0 * 3.0 + 20.0 * height) * scale * scale;
+            let rest = (72.0 * 32.0 * 3.0 + 402.0 * 26.0 * 3.0 + 20.0 * height) * scale * scale;
             assert!(
                 (pixels as f64) < strip + rest,
                 "{step_name}: {pixels} pixels rastered, more than {}",

@@ -27,8 +27,8 @@
 //! `overflow-hidden`, and no `max-height`.
 //!
 //! Checked items show Lucide's check, the chosen radio item its circle.
-//! Not built: `select-none` (Div has no `user-select`); the open and close
-//! animations (tw-animate-css's keyframes are not recorded).
+//! Not built: the open and close animations (tw-animate-css's keyframes
+//! are not recorded).
 
 use div::prelude::*;
 
@@ -311,6 +311,7 @@ fn style_item(
             ("line-height", "calc(1.25 / 0.875)"),
             // `outline-hidden`: `outline-style: none` outside forced colors.
             ("outline-style", "none"),
+            ("user-select", "none"),
         ],
     );
     item.set_attribute("data-variant", variant.name())

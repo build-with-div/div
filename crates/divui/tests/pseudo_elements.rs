@@ -106,10 +106,14 @@ fn content_has_strings_attributes_quotes_and_counters() {
     let mut cases: Vec<(Element, &str)> = Vec::new();
     let label = child(&body, "span", &[("class", "label"), ("data-label", "Name")]);
     cases.push((label.clone(), "Name: "));
-    cases.push((
-        child(&body, "span", &[("class", "quote")]),
-        "\u{201c}\u{201d}",
-    ));
+    // `::before` and `::after` are two boxes, so the written quotes are too.
+    let quote = child(&body, "span", &[("class", "quote")]);
+    let quotes = child(&body, "b", &[]);
+    for mark in ["\u{201c}", "\u{201d}"] {
+        child(&quotes, "u", &[]).set_text(mark).unwrap();
+    }
+    assert!(width(&quote) > 0.0);
+    assert_eq!(width(&quote), width(&quotes));
     let mut title = |tag: &str, text: &'static str| {
         let title = child(&body, tag, &[]);
         cases.push((child(&title, "span", &[]), text));

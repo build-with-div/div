@@ -262,6 +262,7 @@ pub enum GradientColorSpace {
     Hwb,
     Lab,
     Lch,
+    Around(crate::PolarColorSpace, crate::HueDirection),
 }
 
 #[derive(Debug, Clone, PartialEq)]
