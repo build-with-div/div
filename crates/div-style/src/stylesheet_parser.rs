@@ -6,25 +6,28 @@
 //! the subset of CSS the cascade supports:
 //!
 //! - style rules, with nested style rules (`&` and implicit nesting);
-//! - `@layer a, b;` and `@layer name { ... }`;
-//! - `@media <query list> { ... }`, at the top level, in a layer, nested in
-//!   another `@media` or in a style rule.
+//! - `@layer`, with sublayers, dotted names and anonymous layers;
+//! - `@media`, `@supports` and `@container`; these and `@layer` blocks nest
+//!   in each other and in style rules;
+//! - `@property`, `@keyframes` and `@font-face`.
 //!
-//! Anything else is an error that names the construct, never a rule that
-//! silently applies nothing: `@supports` and other at-rules, anonymous and
-//! nested layers, layers inside `@media`, other at-rules inside style rules,
-//! and media queries Chromium would treat as `not all` or unknown, or that
-//! Div does not evaluate yet. Like the declaration block parser, this module
-//! exists only with the internal `constructor-tokens` feature.
+//! [`parse_stylesheet`] makes anything else an error that names the
+//! construct, never a rule that silently applies nothing.
+//! [`parse_stylesheet_as_browser`] leaves such things out as a browser does,
+//! and reports them.
 
 use std::ops::Range;
 
+use crate::container_query::{parse_container_condition, ContainerQuery};
 use crate::declaration_block::{
-    parse_declaration, strip_comments, trimmed_range, BlockDeclaration,
+    parse_declaration, strip_comments, trimmed_range, BlockDeclaration, BlockTarget,
 };
+use crate::font_face_rule::FontFaceRule;
 use crate::media_query::{parse_media_query_list, MediaQueryListData};
+use crate::registered_property::PropertyRegistration;
 use crate::selector::{PseudoClass, RelativeSelector, Selector, SimpleSelector};
-use crate::selector_parser::parse_selector_list;
+use crate::selector_parser::{parse_selector_list, parse_selector_list_forgiving};
+use crate::stylesheet::{LayeredFontFace, LayeredProperty};
 
 /// One style rule of the sheet, with nesting already resolved: its selectors
 /// are complete, and its declarations are the ones written directly in its
@@ -37,14 +40,34 @@ pub struct SheetRule {
     /// The query lists of the `@media` rules around the rule, outermost
     /// first. The rule applies while every one matches.
     pub media: Vec<MediaQueryListData>,
+    /// The `@container` conditions around the rule, outermost first.
+    pub containers: Vec<ContainerQuery>,
 }
 
 /// A statement of the sheet, in source order.
 #[derive(Debug, Clone, PartialEq)]
 pub enum SheetItem {
-    /// `@layer a, b;`: declares layers in order.
-    Layers(Vec<String>),
+    /// Declares layers in order, as `@layer a, b;` does. The name of a layer
+    /// in another one starts with the outer one's and a dot; that of an
+    /// anonymous one is U+0000 and a number.
+    Layers {
+        names: Vec<String>,
+        media: Vec<MediaQueryListData>,
+    },
     Rule(SheetRule),
+    Keyframes(SheetKeyframes),
+    FontFace(LayeredFontFace),
+    Property(LayeredProperty),
+}
+
+/// An `@keyframes` rule.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SheetKeyframes {
+    pub name: String,
+    /// Each block's offsets and declarations.
+    pub frames: Vec<(Vec<f64>, Vec<BlockDeclaration>)>,
+    pub layer: Option<String>,
+    pub media: Vec<MediaQueryListData>,
 }
 
 /// Something the sheet cannot accept, with its byte range in the source.
@@ -52,6 +75,8 @@ pub enum SheetItem {
 pub struct SheetError {
     pub message: String,
     pub source: Range<usize>,
+    /// Valid CSS that Div does not implement, rather than a mistake.
+    pub unsupported: bool,
 }
 
 /// Parse a style sheet. Every error is reported, not only the first.
@@ -62,20 +87,36 @@ pub fn parse_stylesheet(text: &str) -> Result<Vec<SheetItem>, Vec<SheetError>> {
             return Err(vec![SheetError {
                 message: error.message,
                 source: error.source,
+                unsupported: false,
             }])
         }
     };
+    let (items, errors) = parse(&cleaned, false);
+    if errors.is_empty() {
+        Ok(items)
+    } else {
+        Err(errors)
+    }
+}
+
+/// Parse a style sheet as a browser does (CSS Syntax 3, section 5): a
+/// declaration, selector or rule that is wrong is left out and the rest
+/// applies. The errors say what was left out.
+pub fn parse_stylesheet_as_browser(text: &str) -> (Vec<SheetItem>, Vec<SheetError>) {
+    parse(&blank_comments(text), true)
+}
+
+fn parse(text: &str, browser: bool) -> (Vec<SheetItem>, Vec<SheetError>) {
     let mut parser = SheetParser {
-        text: &cleaned,
+        text,
+        browser,
         items: Vec::new(),
         errors: Vec::new(),
+        layers: Vec::new(),
+        anonymous: 0,
     };
-    parser.top_level(0..cleaned.len(), None, &[]);
-    if parser.errors.is_empty() {
-        Ok(parser.items)
-    } else {
-        Err(parser.errors)
-    }
+    parser.top_level(0..text.len(), &Scope::default());
+    (parser.items, parser.errors)
 }
 
 /// Every class name the rules' selectors use, in order of first appearance,
@@ -121,7 +162,8 @@ fn pseudo_classes(pseudo: &PseudoClass, names: &mut Vec<String>) {
                 selector_classes(selector, names);
             }
         }
-        PseudoClass::NthChild { of: Some(list), .. } => {
+        PseudoClass::NthChild { of: Some(list), .. }
+        | PseudoClass::NthLastChild { of: Some(list), .. } => {
             for selector in list {
                 selector_classes(selector, names);
             }
@@ -153,51 +195,64 @@ enum Item {
     Declaration(Range<usize>),
 }
 
+/// What surrounds a rule: its cascade layer and the conditions it is under.
+#[derive(Debug, Clone, Default)]
+struct Scope {
+    layer: Option<String>,
+    media: Vec<MediaQueryListData>,
+    containers: Vec<ContainerQuery>,
+}
+
 struct SheetParser<'a> {
     text: &'a str,
+    /// Read as a browser does: leave out what is wrong and keep the rest.
+    browser: bool,
     items: Vec<SheetItem>,
     errors: Vec<SheetError>,
+    /// The layers declared so far, each with the media queries around it.
+    layers: Vec<(String, Vec<MediaQueryListData>)>,
+    anonymous: u32,
 }
 
 impl SheetParser<'_> {
+    /// The text is not CSS, or CSS gives it no meaning: a browser drops it.
     fn error(&mut self, message: impl Into<String>, source: Range<usize>) {
         self.errors.push(SheetError {
             message: message.into(),
             source,
+            unsupported: false,
+        });
+    }
+
+    /// Valid CSS that Div does not implement: a browser keeps it.
+    fn unsupported(&mut self, message: impl Into<String>, source: Range<usize>) {
+        self.errors.push(SheetError {
+            message: message.into(),
+            source,
+            unsupported: true,
         });
     }
 
     fn snippet(&self, range: &Range<usize>) -> String {
-        let text = self.text[range.clone()].trim();
-        let first_line = text.lines().next().unwrap_or_default();
-        if first_line.len() > 60 {
-            format!("{}...", &first_line[..floor_char_boundary(first_line, 60)])
-        } else {
-            first_line.to_owned()
-        }
+        snippet(self.text, range)
     }
 
-    /// The rules of a sheet, or of an `@layer` block when `layer` is set, or
-    /// of an `@media` block when `media` is not empty.
-    fn top_level(
-        &mut self,
-        range: Range<usize>,
-        layer: Option<&str>,
-        media: &[MediaQueryListData],
-    ) {
-        for item in self.items_in(range) {
+    /// The rules of a sheet, or of a conditional group or layer block at the
+    /// top level.
+    fn top_level(&mut self, range: Range<usize>, scope: &Scope) {
+        for item in self.items_in(range, true) {
             match item {
                 Item::AtRule {
                     name,
                     whole,
                     prelude,
                     block,
-                } => self.at_rule(&name, whole, prelude, block, layer, media),
+                } => self.at_rule(&name, whole, prelude, block, scope, None),
                 Item::Qualified { prelude, block } => {
                     let Some(selectors) = self.selectors(prelude, None) else {
                         continue;
                     };
-                    self.style_block(block, &selectors, layer, media);
+                    self.style_block(block, &selectors, scope);
                 }
                 Item::Declaration(range) => {
                     let snippet = self.snippet(&range);
@@ -210,72 +265,366 @@ impl SheetParser<'_> {
         }
     }
 
+    /// The contents of a conditional group or layer block: rules, or inside
+    /// a style rule also declarations of `selectors`.
+    fn group(&mut self, block: Range<usize>, scope: &Scope, selectors: Option<&[Selector]>) {
+        match selectors {
+            Some(selectors) => self.style_block(block, selectors, scope),
+            None => self.top_level(block, scope),
+        }
+    }
+
+    /// An at-rule; `selectors` are those of the style rule it is nested in.
     fn at_rule(
         &mut self,
         name: &str,
         whole: Range<usize>,
         prelude: Range<usize>,
         block: Option<Range<usize>>,
-        layer: Option<&str>,
-        media: &[MediaQueryListData],
+        scope: &Scope,
+        selectors: Option<&[Selector]>,
     ) {
         let lowercase = name.to_ascii_lowercase();
+        let group = matches!(
+            lowercase.as_str(),
+            "layer" | "media" | "supports" | "container"
+        );
+        if selectors.is_some() && !group {
+            let message = format!("`@{name}` inside a style rule is not supported");
+            // CSS Nesting allows these two there, and nothing else.
+            if matches!(lowercase.as_str(), "scope" | "starting-style") {
+                self.unsupported(message, whole);
+            } else {
+                self.error(message, whole);
+            }
+            return;
+        }
         match lowercase.as_str() {
-            "layer" => {
-                if !media.is_empty() {
-                    self.error("a layer inside `@media` is not supported yet", whole);
-                    return;
-                }
-                if layer.is_some() {
-                    self.error(
-                        "a layer inside a layer (a sublayer) is not supported yet",
-                        whole,
-                    );
-                    return;
-                }
-                let names = self.text[prelude.clone()].trim();
-                match block {
-                    None => {
-                        let mut layers = Vec::new();
-                        for name in names.split(',') {
-                            let name = name.trim();
-                            if let Err(message) = layer_name(name) {
-                                self.error(message, whole.clone());
-                                return;
-                            }
-                            layers.push(name.to_owned());
-                        }
-                        self.items.push(SheetItem::Layers(layers));
-                    }
-                    Some(block) => {
-                        if names.is_empty() {
-                            self.error(
-                                "an anonymous `@layer { }` is not supported yet; name the layer",
-                                whole,
-                            );
-                            return;
-                        }
-                        if let Err(message) = layer_name(names) {
-                            self.error(message, whole);
-                            return;
-                        }
-                        let names = names.to_owned();
-                        self.top_level(block, Some(&names), media);
-                    }
-                }
-            }
+            "layer" => self.layer_rule(whole, prelude, block, scope, selectors),
             "media" => {
-                let Some((block, media)) = self.media_rule(whole, prelude, block, media) else {
-                    return;
+                let Some(block) = block else {
+                    return self.error("`@media` needs a block", whole);
                 };
-                self.top_level(block, layer, &media);
+                let parsed = parse_media_query_list(&self.text[prelude.clone()]);
+                if !parsed.problems.is_empty() {
+                    let source = trimmed_range(self.text, prelude);
+                    for problem in parsed.problems {
+                        let unsupported = problem.contains("not supported");
+                        self.errors.push(SheetError {
+                            message: format!("`@media`: {problem}"),
+                            source: source.clone(),
+                            unsupported,
+                        });
+                    }
+                    // A browser keeps the rule, with `not all` for a query
+                    // it cannot read.
+                    if !self.browser {
+                        return;
+                    }
+                }
+                let mut scope = scope.clone();
+                scope.media.push(parsed.list);
+                self.group(block, &scope, selectors);
             }
-            "supports" => self.error("`@supports` is not supported yet", whole),
-            _ => self.error(
+            "supports" => {
+                let Some(block) = block else {
+                    return self.error("`@supports` needs a block", whole);
+                };
+                match crate::supports::evaluate(&self.text[prelude]) {
+                    Ok(true) => self.group(block, scope, selectors),
+                    Ok(false) => {}
+                    Err(message) => self.error(message, whole),
+                }
+            }
+            "container" => {
+                let Some(block) = block else {
+                    return self.error("`@container` needs a block", whole);
+                };
+                match parse_container_condition(&self.text[prelude.clone()]) {
+                    Ok((query, problems)) => {
+                        let source = trimmed_range(self.text, prelude);
+                        let failed = !problems.is_empty();
+                        for problem in problems {
+                            self.unsupported(format!("`@container`: {problem}"), source.clone());
+                        }
+                        if failed && !self.browser {
+                            return;
+                        }
+                        let mut scope = scope.clone();
+                        scope.containers.push(query);
+                        self.group(block, &scope, selectors);
+                    }
+                    Err(message) => self.error(message, whole),
+                }
+            }
+            "property" => match block {
+                Some(block) => self.property_rule(whole, prelude, block, scope),
+                None => self.error("`@property` needs a block", whole),
+            },
+            "keyframes" | "-webkit-keyframes" => match block {
+                Some(block) => self.keyframes_rule(whole, prelude, block, scope),
+                None => self.error("`@keyframes` needs a block", whole),
+            },
+            "font-face" => match block {
+                Some(block) if self.text[prelude].trim().is_empty() => {
+                    self.font_face_rule(whole, block, scope)
+                }
+                _ => self.error("`@font-face` needs a block, and nothing before it", whole),
+            },
+            // The encoding was settled before the text became a string.
+            "charset" => {}
+            "import" => self.unsupported(
+                "`@import` is not supported in a style sheet; adopt the other sheet before this one",
+                whole,
+            ),
+            "scope" | "starting-style" | "namespace" | "page" | "counter-style"
+            | "font-feature-values" | "font-palette-values" | "position-try"
+            | "view-transition" | "function" | "custom-media" => self.unsupported(
                 format!("`@{name}` is not supported in a style sheet"),
                 whole,
             ),
+            _ => self.error(
+                format!("`@{name}` is not supported in a style sheet: CSS has no such rule"),
+                whole,
+            ),
         }
+    }
+
+    /// `@layer a, b.c;`, `@layer a { }` and `@layer { }`. A name inside
+    /// another layer is that layer's sublayer.
+    fn layer_rule(
+        &mut self,
+        whole: Range<usize>,
+        prelude: Range<usize>,
+        block: Option<Range<usize>>,
+    
+        scope: &Scope,
+        selectors: Option<&[Selector]>,
+    ) {
+        let names = self.text[prelude].trim().to_owned();
+        let full = |name: &str| match &scope.layer {
+            Some(outer) => format!("{outer}.{name}"),
+            None => name.to_owned(),
+        };
+        match block {
+            None if selectors.is_some() => {
+                self.error("a `@layer` statement cannot be inside a style rule", whole)
+            }
+            None => {
+                let mut layers = Vec::new();
+                for name in names.split(',').map(str::trim) {
+                    if let Err(message) = layer_name(name) {
+                        return self.error(message, whole);
+                    }
+                    layers.push(full(name));
+                }
+                self.declare_layers(layers, &scope.media);
+            }
+            Some(block) => {
+                let name = if names.is_empty() {
+                    self.anonymous += 1;
+                    // No CSS identifier holds U+0000, so no name can equal it.
+                    format!("\0{}", self.anonymous)
+                } else if let Err(message) = layer_name(&names) {
+                    return self.error(message, whole);
+                } else {
+                    names
+                };
+                let scope = Scope {
+                    layer: Some(full(&name)),
+                    ..scope.clone()
+                };
+                self.declare_layers(scope.layer.clone().into_iter().collect(), &scope.media);
+                self.group(block, &scope, selectors);
+            }
+        }
+    }
+
+    /// Record layers in order, unless an earlier statement already did.
+    fn declare_layers(&mut self, names: Vec<String>, media: &[MediaQueryListData]) {
+        let mut added = Vec::new();
+        for name in names {
+            let known = self
+                .layers
+                .iter()
+                .any(|(other, under)| *other == name && (under.is_empty() || under == media));
+            if !known {
+                self.layers.push((name.clone(), media.to_vec()));
+                added.push(name);
+            }
+        }
+        if !added.is_empty() {
+            self.items.push(SheetItem::Layers {
+                names: added,
+                media: media.to_vec(),
+            });
+        }
+    }
+
+    /// The `name: value` pairs of an at-rule that holds descriptors.
+    fn descriptors(
+        &mut self,
+        block: Range<usize>,
+        rule: &str,
+    ) -> Vec<(Range<usize>, String, String)> {
+        let mut out = Vec::new();
+        for item in self.items_in(block, false) {
+            let range = match item {
+                Item::Declaration(range) => trimmed_range(self.text, range),
+                Item::Qualified { prelude, .. } => {
+                    self.error(format!("a rule inside `{rule}` has no meaning"), prelude);
+                    continue;
+                }
+                Item::AtRule { whole, .. } => {
+                    self.error(format!("an at-rule inside `{rule}` has no meaning"), whole);
+                    continue;
+                }
+            };
+            let text = &self.text[range.clone()];
+            match text.split_once(':') {
+                Some((name, value)) => {
+                    out.push((range, name.trim().to_owned(), value.trim().to_owned()))
+                }
+                None => {
+                    let message = format!("`{text}` is not a declaration");
+                    self.error(message, range);
+                }
+            }
+        }
+        out
+    }
+
+    /// An `@property` rule. A descriptor of another name is ignored, and a
+    /// rule without a valid syntax, `inherits` or initial value is dropped
+    /// (CSS Properties and Values API 1, section 3).
+    fn property_rule(
+        &mut self,
+        whole: Range<usize>,
+        prelude: Range<usize>,
+        block: Range<usize>,
+        scope: &Scope,
+    ) {
+        let descriptors: Vec<_> = self
+            .descriptors(block, "@property")
+            .into_iter()
+            .map(|(_, name, value)| (name, value))
+            .collect();
+        match PropertyRegistration::new(&self.text[prelude], &descriptors) {
+            Ok(rule) => self.items.push(SheetItem::Property(LayeredProperty {
+                rule,
+                layer: scope.layer.clone(),
+                media: scope.media.clone(),
+            })),
+            Err(message) => self.error(message, whole),
+        }
+    }
+
+    /// An `@font-face` rule's descriptors.
+    fn font_face_rule(&mut self, whole: Range<usize>, block: Range<usize>, scope: &Scope) {
+        let errors = self.errors.len();
+        let mut rule = FontFaceRule::default();
+        for (range, name, value) in self.descriptors(block, "@font-face") {
+            if let Err(message) = rule.set_descriptor(&name, &value) {
+                self.error(message, range);
+            }
+        }
+        if self.errors.len() > errors && !self.browser {
+            return;
+        }
+        match rule.check() {
+            Ok(()) => self.items.push(SheetItem::FontFace(LayeredFontFace {
+                rule,
+                layer: scope.layer.clone(),
+                media: scope.media.clone(),
+            })),
+            Err(message) => self.error(message, whole),
+        }
+    }
+
+    /// The declarations of one `;`-terminated stretch of a block.
+    fn declarations(&mut self, range: Range<usize>) -> Vec<BlockDeclaration> {
+        let source = trimmed_range(self.text, range);
+        if !self.browser {
+            return match parse_declaration(self.text, source) {
+                Ok(parsed) => parsed,
+                Err(error) => {
+                    self.error(error.message, error.source);
+                    Vec::new()
+                }
+            };
+        }
+        let parsed = crate::parse_style_attribute(&self.text[source.clone()]);
+        for dropped in parsed.dropped {
+            self.error(format!("`{}`: {}", dropped.text, dropped.reason), source.clone());
+        }
+        let block = |target, important| BlockDeclaration {
+            target,
+            important,
+            source: source.clone(),
+        };
+        let custom = parsed
+            .custom
+            .into_iter()
+            .map(|one| block(BlockTarget::Custom(one.declaration), one.important));
+        let typed = parsed
+            .declarations
+            .into_iter()
+            .map(|one| block(BlockTarget::Property(one.property, one.value), one.important));
+        custom.chain(typed).collect()
+    }
+
+    /// An `@keyframes` rule's blocks. `!important` has no meaning in a
+    /// keyframe, and CSS Animations ignores such a declaration.
+    fn keyframes_rule(
+        &mut self,
+        whole: Range<usize>,
+        prelude: Range<usize>,
+        block: Range<usize>,
+        scope: &Scope,
+    ) {
+        let name = match crate::parse_keyframes_name(self.text[prelude].trim()) {
+            Ok(name) => name,
+            Err(message) => return self.error(message, whole),
+        };
+        let mut frames = Vec::new();
+        for item in self.items_in(block, false) {
+            let Item::Qualified { prelude, block } = item else {
+                self.error(
+                    "`@keyframes` holds only keyframe blocks, such as `50% { }`",
+                    whole.clone(),
+                );
+                continue;
+            };
+            let offsets = match crate::parse_keyframe_selectors(&self.text[prelude.clone()]) {
+                Ok(offsets) => offsets,
+                Err(message) => {
+                    self.error(message, prelude);
+                    continue;
+                }
+            };
+            let mut declarations = Vec::new();
+            for item in self.items_in(block, false) {
+                match item {
+                    Item::Declaration(range) => {
+                        let parsed = self.declarations(range);
+                        declarations.extend(parsed.into_iter().filter(|one| !one.important));
+                    }
+                    Item::Qualified { prelude, .. } => {
+                        self.error("a rule inside a keyframe has no meaning", prelude)
+                    }
+                    Item::AtRule { whole, .. } => {
+                        self.error("an at-rule inside a keyframe has no meaning", whole)
+                    }
+                }
+            }
+            frames.push((offsets, declarations));
+        }
+        self.items.push(SheetItem::Keyframes(SheetKeyframes {
+            name,
+            frames,
+            layer: scope.layer.clone(),
+            media: scope.media.clone(),
+        }));
     }
 
     /// A style rule's block: its declarations, and its nested rules, which
@@ -283,94 +632,49 @@ impl SheetParser<'_> {
     /// form a rule of their own with the same selectors, after that nested
     /// rule, as CSS Nesting's nested declarations rules do.
     ///
-    /// An `@media` rule nested in it is a block of the same kind, with the
-    /// same selectors, that applies while its queries match.
-    fn style_block(
-        &mut self,
-        range: Range<usize>,
-        selectors: &[Selector],
-        layer: Option<&str>,
-        media: &[MediaQueryListData],
-    ) {
+    /// A conditional group rule or layer block nested in it is a block of the
+    /// same kind, with the same selectors, under one more condition.
+    fn style_block(&mut self, range: Range<usize>, selectors: &[Selector], scope: &Scope) {
         let mut declarations = Vec::new();
-        for item in self.items_in(range) {
+        for item in self.items_in(range, false) {
             match item {
-                Item::Declaration(range) => {
-                    match parse_declaration(self.text, trimmed_range(self.text, range)) {
-                        Ok(parsed) => declarations.extend(parsed),
-                        Err(error) => self.error(error.message, error.source),
-                    }
-                }
+                Item::Declaration(range) => declarations.extend(self.declarations(range)),
                 Item::Qualified { prelude, block } => {
-                    self.push_rule(selectors, std::mem::take(&mut declarations), layer, media);
+                    self.push_rule(selectors, std::mem::take(&mut declarations), scope);
                     let Some(nested) = self.selectors(prelude, Some(selectors)) else {
                         continue;
                     };
-                    self.style_block(block, &nested, layer, media);
+                    self.style_block(block, &nested, scope);
                 }
                 Item::AtRule {
                     name,
                     whole,
                     prelude,
                     block,
-                } if name.eq_ignore_ascii_case("media") => {
-                    self.push_rule(selectors, std::mem::take(&mut declarations), layer, media);
-                    let Some((block, media)) = self.media_rule(whole, prelude, block, media) else {
-                        continue;
-                    };
-                    self.style_block(block, selectors, layer, &media);
+                } => {
+                    self.push_rule(selectors, std::mem::take(&mut declarations), scope);
+                    self.at_rule(&name, whole, prelude, block, scope, Some(selectors));
                 }
-                Item::AtRule { name, whole, .. } => self.error(
-                    format!("`@{name}` inside a style rule is not supported yet"),
-                    whole,
-                ),
             }
         }
-        self.push_rule(selectors, declarations, layer, media);
-    }
-
-    /// An `@media` rule's block, and the query lists that apply inside it.
-    /// A query Chromium would read as `not all` or unknown, or that Div does
-    /// not evaluate yet, is an error.
-    fn media_rule(
-        &mut self,
-        whole: Range<usize>,
-        prelude: Range<usize>,
-        block: Option<Range<usize>>,
-        media: &[MediaQueryListData],
-    ) -> Option<(Range<usize>, Vec<MediaQueryListData>)> {
-        let Some(block) = block else {
-            self.error("`@media` needs a block", whole);
-            return None;
-        };
-        let parsed = parse_media_query_list(&self.text[prelude.clone()]);
-        if !parsed.problems.is_empty() {
-            let source = trimmed_range(self.text, prelude);
-            for problem in parsed.problems {
-                self.error(format!("`@media`: {problem}"), source.clone());
-            }
-            return None;
-        }
-        let mut lists = media.to_vec();
-        lists.push(parsed.list);
-        Some((block, lists))
+        self.push_rule(selectors, declarations, scope);
     }
 
     fn push_rule(
         &mut self,
         selectors: &[Selector],
         declarations: Vec<BlockDeclaration>,
-        layer: Option<&str>,
-        media: &[MediaQueryListData],
+        scope: &Scope,
     ) {
-        if declarations.is_empty() {
+        if declarations.is_empty() || selectors.is_empty() {
             return;
         }
         self.items.push(SheetItem::Rule(SheetRule {
             selectors: selectors.to_vec(),
             declarations,
-            layer: layer.map(str::to_owned),
-            media: media.to_vec(),
+            layer: scope.layer.clone(),
+            media: scope.media.clone(),
+            containers: scope.containers.clone(),
         }));
     }
 
@@ -380,28 +684,48 @@ impl SheetParser<'_> {
         parent: Option<&[Selector]>,
     ) -> Option<Vec<Selector>> {
         let text = &self.text[prelude.clone()];
-        match parse_selector_list(text, parent) {
-            Ok(selectors) => Some(selectors),
-            Err(error) => {
-                let start = prelude.start + error.source.start.min(text.len());
-                let end = prelude.start + error.source.end.min(text.len());
-                self.error(error.message, start..end);
-                None
-            }
+        let parsed = if self.browser {
+            parse_selector_list_forgiving(text, parent)
+        } else {
+            parse_selector_list(text, parent).map(|list| (list, Vec::new()))
+        };
+        let (selectors, errors) = match parsed {
+            Ok((selectors, dropped)) => (Some(selectors), dropped),
+            Err(error) => (None, vec![error]),
+        };
+        for error in errors {
+            let start = prelude.start + error.source.start.min(text.len());
+            let end = prelude.start + error.source.end.min(text.len());
+            self.errors.push(SheetError {
+                message: error.message,
+                source: start..end,
+                unsupported: error.unsupported,
+            });
         }
+        selectors
     }
 
     /// Split `range` into items. An unbalanced closing bracket, or a block
-    /// left open, is an error.
-    fn items_in(&mut self, range: Range<usize>) -> Vec<Item> {
+    /// left open, is an error; a browser reads on, and the end of the sheet
+    /// closes a block. With `top`, a `;` does not end a style rule's
+    /// selector, as at the top level of a browser's sheet.
+    fn items_in(&mut self, range: Range<usize>, top: bool) -> Vec<Item> {
         let bytes = self.text.as_bytes();
         let mut items = Vec::new();
         let mut index = range.start;
         while index < range.end {
             let byte = bytes[index];
-            if byte.is_ascii_whitespace() || byte == b';' {
+            if byte.is_ascii_whitespace() || (byte == b';' && !(top && self.browser)) {
                 index += 1;
                 continue;
+            }
+            // HTML comment marks between rules are ignored (CSS Syntax 5.4.1).
+            if top && self.browser {
+                let rest = &self.text[index..range.end];
+                if let Some(mark) = ["<!--", "-->"].iter().find(|mark| rest.starts_with(**mark)) {
+                    index += mark.len();
+                    continue;
+                }
             }
             let start = index;
             let at_name = (byte == b'@').then(|| {
@@ -413,9 +737,17 @@ impl SheetParser<'_> {
             let scan_from = at_name.as_ref().map_or(start, |(_, end)| *end);
             // A custom property's value may hold `{}` blocks, so its
             // declaration ends only at a top-level `;`, as in Chromium.
-            let custom =
-                at_name.is_none() && starts_custom_declaration(&self.text[start..range.end]);
-            match self.next_stop(scan_from, range.end, custom) {
+            let stops = if at_name.is_none()
+                && !(top && self.browser)
+                && starts_custom_declaration(&self.text[start..range.end])
+            {
+                Stops::Semicolon
+            } else if top && self.browser && at_name.is_none() {
+                Stops::Brace
+            } else {
+                Stops::Both
+            };
+            match self.next_stop(scan_from, range.end, stops) {
                 Err(position) => {
                     self.error(
                         format!("`{}` has no opening bracket", byte_char(bytes[position])),
@@ -424,16 +756,21 @@ impl SheetParser<'_> {
                     return items;
                 }
                 Ok((stop, b'{')) => {
-                    let Some(close) = self.matching_brace(stop, range.end) else {
-                        self.error("a block is never closed", stop..range.end);
-                        return items;
+                    let close = match self.matching_brace(stop, range.end) {
+                        Some(close) => close,
+                        None if self.browser => range.end,
+                        None => {
+                            self.error("a block is never closed", stop..range.end);
+                            return items;
+                        }
                     };
                     let prelude = scan_from..stop;
                     let block = stop + 1..close;
+                    let end = (close + 1).min(range.end);
                     items.push(match at_name {
                         Some((name, _)) => Item::AtRule {
                             name,
-                            whole: start..close + 1,
+                            whole: start..end,
                             prelude,
                             block: Some(block),
                         },
@@ -442,7 +779,7 @@ impl SheetParser<'_> {
                             block,
                         },
                     });
-                    index = close + 1;
+                    index = end;
                 }
                 Ok((stop, _)) => {
                     items.push(match at_name {
@@ -461,11 +798,10 @@ impl SheetParser<'_> {
         items
     }
 
-    /// The first top-level `;` or `{` at or after `from`, outside strings and
+    /// The first of `stops` at or after `from`, outside strings and
     /// brackets, or `end` (reported as `;`). `Err` holds the position of a
-    /// closing bracket with no opening one. With `braces`, `{}` blocks are
-    /// brackets too, so only a `;` stops.
-    fn next_stop(&self, from: usize, end: usize, braces: bool) -> Result<(usize, u8), usize> {
+    /// closing bracket with no opening one, which a browser reads over.
+    fn next_stop(&self, from: usize, end: usize, stops: Stops) -> Result<(usize, u8), usize> {
         let bytes = self.text.as_bytes();
         let mut depth: Vec<u8> = Vec::new();
         let mut quote = None;
@@ -475,27 +811,27 @@ impl SheetParser<'_> {
             if let Some(open) = quote {
                 if byte == b'\\' {
                     index += 1;
-                } else if byte == open {
+                } else if byte == open || (self.browser && matches!(byte, b'\n' | b'\r')) {
                     quote = None;
                 }
             } else {
                 match byte {
+                    b'\\' => index += 1,
                     b'"' | b'\'' => quote = Some(byte),
                     b'(' => depth.push(b')'),
                     b'[' => depth.push(b']'),
-                    b'{' if braces => depth.push(b'}'),
-                    b'}' if braces && !depth.is_empty() => {
-                        if depth.pop() != Some(byte) {
+                    b'{' if stops == Stops::Semicolon || (self.browser && !depth.is_empty()) => {
+                        depth.push(b'}')
+                    }
+                    b')' | b']' | b'}' => {
+                        if depth.last() == Some(&byte) {
+                            depth.pop();
+                        } else if !self.browser {
                             return Err(index);
                         }
                     }
-                    b')' | b']' => {
-                        if depth.pop() != Some(byte) {
-                            return Err(index);
-                        }
-                    }
-                    b'}' if depth.is_empty() => return Err(index),
-                    b'{' | b';' if depth.is_empty() => return Ok((index, byte)),
+                    b'{' if depth.is_empty() => return Ok((index, byte)),
+                    b';' if depth.is_empty() && stops != Stops::Brace => return Ok((index, byte)),
                     _ => {}
                 }
             }
@@ -515,11 +851,14 @@ impl SheetParser<'_> {
             if let Some(quote_byte) = quote {
                 if byte == b'\\' {
                     index += 1;
-                } else if byte == quote_byte {
+                } else if byte == quote_byte
+                    || (self.browser && matches!(byte, b'\n' | b'\r'))
+                {
                     quote = None;
                 }
             } else {
                 match byte {
+                    b'\\' => index += 1,
                     b'"' | b'\'' => quote = Some(byte),
                     b'{' => depth += 1,
                     b'}' => {
@@ -535,6 +874,58 @@ impl SheetParser<'_> {
         }
         None
     }
+}
+
+/// Which tokens end an item.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Stops {
+    Both,
+    /// A custom property's value, which may hold blocks.
+    Semicolon,
+    /// A style rule's selector at the top level of a sheet.
+    Brace,
+}
+
+/// The first line of `range`, cut to 60 bytes.
+pub(crate) fn snippet(text: &str, range: &Range<usize>) -> String {
+    let text = text[range.clone()].trim();
+    let first_line = text.lines().next().unwrap_or_default();
+    if first_line.len() > 60 {
+        format!("{}...", &first_line[..floor_char_boundary(first_line, 60)])
+    } else {
+        first_line.to_owned()
+    }
+}
+
+/// `text` with its comments made spaces, so that offsets stay valid. A
+/// comment that is never closed runs to the end.
+fn blank_comments(text: &str) -> String {
+    let mut bytes = text.as_bytes().to_vec();
+    let mut index = 0;
+    let mut quote = None;
+    while index < bytes.len() {
+        let byte = bytes[index];
+        match quote {
+            _ if byte == b'\\' => index += 1,
+            Some(open) => {
+                if byte == open || matches!(byte, b'\n' | b'\r') {
+                    quote = None;
+                }
+            }
+            None if byte == b'"' || byte == b'\'' => quote = Some(byte),
+            None if byte == b'/' && bytes.get(index + 1) == Some(&b'*') => {
+                let end = text[index + 2..]
+                    .find("*/")
+                    .map_or(text.len(), |length| index + 2 + length + 2);
+                bytes[index..end].fill(b' ');
+                index = end;
+                continue;
+            }
+            None => {}
+        }
+        index += 1;
+    }
+    String::from_utf8(bytes).unwrap_or_else(|_| text.to_owned())
 }
 
 /// Whether `text` starts with a custom property name and its colon.
@@ -559,23 +950,30 @@ fn floor_char_boundary(text: &str, index: usize) -> usize {
         .unwrap_or(0)
 }
 
-/// A layer name is one CSS identifier. Dotted names would be sublayers.
+/// A layer name is CSS identifiers with dots between them.
 fn layer_name(name: &str) -> Result<(), String> {
     if name.is_empty() {
         return Err("`@layer` needs a layer name".to_owned());
     }
-    if name.contains('.') {
-        return Err(format!(
-            "`{name}`: dotted layer names (sublayers) are not supported yet"
-        ));
-    }
-    let mut chars = name.chars();
-    let first = chars.next().expect("not empty");
-    let starts = first.is_ascii_alphabetic()
-        || first == '_'
-        || !first.is_ascii()
-        || (first == '-' && name.len() > 1);
-    if starts && chars.all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || !c.is_ascii()) {
+    let identifier = |name: &str| {
+        // The CSS-wide keywords are reserved (CSS Cascade 5, 6.4.1).
+        if ["initial", "inherit", "unset", "revert", "revert-layer"]
+            .iter()
+            .any(|word| word.eq_ignore_ascii_case(name))
+        {
+            return false;
+        }
+        let mut chars = name.chars();
+        let Some(first) = chars.next() else {
+            return false;
+        };
+        let starts = first.is_ascii_alphabetic()
+            || first == '_'
+            || !first.is_ascii()
+            || (first == '-' && name.len() > 1);
+        starts && chars.all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || !c.is_ascii())
+    };
+    if name.split('.').all(identifier) {
         Ok(())
     } else {
         Err(format!("`{name}` is not a layer name"))
@@ -603,7 +1001,7 @@ mod tests {
     fn rule(item: &SheetItem) -> &SheetRule {
         match item {
             SheetItem::Rule(rule) => rule,
-            SheetItem::Layers(_) => panic!("expected a rule"),
+            other => panic!("expected a rule, not {other:?}"),
         }
     }
 
@@ -655,7 +1053,10 @@ mod tests {
             rules("@layer base, theme; @layer theme { .a { color: red } } .b { color: blue }");
         assert_eq!(
             items[0],
-            SheetItem::Layers(vec!["base".to_owned(), "theme".to_owned()])
+            SheetItem::Layers {
+                names: vec!["base".to_owned(), "theme".to_owned()],
+                media: vec![],
+            }
         );
         assert_eq!(rule(&items[1]).layer.as_deref(), Some("theme"));
         assert_eq!(rule(&items[2]).layer, None);
@@ -729,17 +1130,37 @@ mod tests {
         assert!(message("@media (foo: bar) { }").contains("not a valid media feature"));
         assert!(message("@media tv { }").contains("not a media type"));
         assert!(message("@media screen;").contains("needs a block"));
-        assert!(message("@media screen { @layer a { } }").contains("inside `@media`"));
-        assert!(message(".a { @supports (x: y) { } }").contains("inside a style rule"));
+    }
+
+    #[test]
+    fn font_faces_keep_their_layer_and_media() {
+        let items = rules(
+            "@layer a { @media print { @font-face { /* c */ font-family: \"A B\"; \
+             src: local(C), url(\"d.woff2\") format(\"woff2\"); font-weight: 100 900 } } }",
+        );
+        let Some(SheetItem::FontFace(face)) = items.last() else {
+            panic!("expected a font face, not {items:?}");
+        };
+        assert_eq!(face.rule.family, "A B");
+        assert_eq!(face.rule.sources.len(), 2);
+        assert_eq!(face.rule.weight, Some((100.0, 900.0)));
+        assert_eq!(face.layer.as_deref(), Some("a"));
+        assert_eq!(face.media.len(), 1);
     }
 
     #[test]
     fn unsupported_constructs_are_errors() {
-        assert!(message("@supports (display: grid) { }").contains("@supports"));
-        assert!(message("@font-face { font-family: x }").contains("@font-face"));
-        assert!(message("@layer { .a { color: red } }").contains("anonymous"));
-        assert!(message("@layer a { @layer b { } }").contains("sublayer"));
-        assert!(message("@layer a.b;").contains("dotted"));
+        assert!(message("@supports display: grid { }").contains("@supports"));
+        assert!(message("@import url(a.css);").contains("@import"));
+        assert!(message("@nonsense { }").contains("no such rule"));
+        assert!(message("@container { }").contains("needs a name or a condition"));
+        assert!(message("@property --a { syntax: \"*\" }").contains("inherits"));
+        assert!(message("@font-face { font-family: x }").contains("needs a `src`"));
+        assert!(message("@font-face { src: url(a) }").contains("needs a `font-family`"));
+        assert!(message("@font-face { font-nonsense: 1 }").contains("not a descriptor"));
+        assert!(message("@font-face x { }").contains("nothing before it"));
+        assert!(message("@font-face { .a { } }").contains("inside `@font-face`"));
+        assert!(message("@layer a..b;").contains("not a layer name"));
         assert!(message(".a { @font-face { } }").contains("inside a style rule"));
         assert!(message("color: red;").contains("outside a style rule"));
         assert!(message(".a { color: red").contains("never closed"));
@@ -761,5 +1182,71 @@ mod tests {
              :nth-child(2 of .f) { color: red }",
         );
         assert_eq!(class_names(&items), ["b", "a", "c", "d", "e", "f"]);
+    }
+
+    // CSS Cascade 5, section 6.4: nested, dotted and anonymous layers.
+    #[test]
+    fn layers_nest() {
+        let items = rules(
+            "@layer a { @layer b { .x { color: red } } } @layer a.b, c; \
+             @layer { .y { color: red } } @layer { .z { color: red } } \
+             .w { @layer d { color: red } }",
+        );
+        let layers: Vec<_> = items
+            .iter()
+            .filter_map(|item| match item {
+                SheetItem::Rule(rule) => rule.layer.as_deref(),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(layers, ["a.b", "\u{0}1", "\u{0}2", "d"]);
+        let declared: Vec<_> = items
+            .iter()
+            .filter_map(|item| match item {
+                SheetItem::Layers { names, .. } => Some(names.join(" ")),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(declared, ["a", "a.b", "c", "\u{0}1", "\u{0}2", "d"]);
+    }
+
+    #[test]
+    fn supports_and_container_rules_wrap_rules() {
+        let items = rules(
+            "@supports (display: grid) { .a { color: red } } \
+             @supports (display: nothing) { .b { color: red } } \
+             .c { @container card (width > 300px) { color: red; &:hover { color: blue } } }",
+        );
+        assert_eq!(items.len(), 3);
+        assert!(rule(&items[0]).containers.is_empty());
+        assert_eq!(rule(&items[1]).containers[0].name.as_deref(), Some("card"));
+        assert_eq!(rule(&items[2]).containers.len(), 1);
+    }
+
+    // CSS Syntax 3, sections 5.4 and 9: what error recovery keeps.
+    #[test]
+    fn a_browser_drops_only_what_is_wrong() {
+        let (items, errors) = parse_stylesheet_as_browser(
+            "@charset \"utf-8\"; <!-- .a { colr: red; color: red; *zoom: 1; opacity: .5 } --> \
+             .b, :nonsense { color: red } \
+             x; .c { color: red } \
+             @nonsense { .d { color: red } } @page { margin: 0 } \
+             .e { COLOR: Red; font-family: \"a;b}\" } ) .f { color: red } \
+             .g { .h { color: red } color: blue; & > { } } /* open",
+        );
+        let parsed = |text: &str| parse_selector_list(text, None).unwrap();
+        assert_eq!(rule(&items[0]).selectors, parsed(".a"));
+        assert_eq!(rule(&items[0]).declarations.len(), 2);
+        assert_eq!(rule(&items[1]).selectors, parsed(".e"));
+        assert_eq!(rule(&items[1]).declarations.len(), 2);
+        assert_eq!(rule(&items[3]).selectors, parsed(".g"));
+        assert_eq!(items.len(), 4);
+        let unsupported = errors.iter().filter(|error| error.unsupported).count();
+        assert_eq!(unsupported, 1, "{errors:?}");
+        // `colr`, `*zoom`, `.b`, `x; .c`, `@nonsense`, `) .f`, `& >`.
+        assert_eq!(errors.len() - 1, 7, "{errors:?}");
+        // The end of the sheet closes what is open.
+        let (items, errors) = parse_stylesheet_as_browser("@media print { .a { color: red");
+        assert_eq!((items.len(), errors.len()), (1, 0));
     }
 }

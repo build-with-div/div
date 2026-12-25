@@ -358,7 +358,7 @@ impl Element {
     /// Subsequent mutations do not change the returned value.
     pub fn computed_style(&self) -> Result<ComputedStyle, Error> {
         self.document.with_engine_mut(|engine| {
-            engine.synchronize_font_collection()?;
+            engine.flush_style()?;
             engine.computed_style(self.handle).cloned()
         })
     }
@@ -1035,11 +1035,7 @@ impl Element {
 
     pub fn control_value(&self) -> Result<Option<String>, Error> {
         self.document
-            .with_engine(|engine| {
-                engine
-                    .control_state(self.handle)
-                    .map(|state| state.map(|state| state.value.clone()))
-            })?
+            .with_engine(|engine| engine.control_value(self.handle))?
             .map_err(Into::into)
     }
 

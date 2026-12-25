@@ -256,7 +256,13 @@ impl Engine {
             return Ok([0; 4]);
         }
         self.update()?;
-        Ok(self.retained_element_dimensions(node))
+        let mut dimensions = self.retained_element_dimensions(node);
+        if let Some((left, right)) = self.text_line_scroll_range(node) {
+            dimensions[2] += self
+                .css_layout_unit(node, LayoutUnit::from_f32(right - left))
+                .round_i32();
+        }
+        Ok(dimensions)
     }
 
     /// Actual authored source-box size for AX paging, before transforms and
@@ -320,7 +326,7 @@ impl Engine {
             return [0; 4];
         };
         // CSSOM rounds the size in CSS pixels.
-        let css = |size: LayoutUnit| self.css_layout_unit(size).round_i32();
+        let css = |size: LayoutUnit| self.css_layout_unit(node, size).round_i32();
         if viewport_element {
             let Some(area) = first.scroll_area else {
                 return [0; 4];

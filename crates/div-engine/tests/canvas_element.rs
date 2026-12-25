@@ -293,3 +293,20 @@ fn another_element_has_no_canvas_context() {
         Err(EngineError::InvalidInput(_))
     ));
 }
+
+#[test]
+fn texts_that_change_every_frame_do_not_pile_up() {
+    let mut engine = engine();
+    let canvas = make(&mut engine, &[("width", "40"), ("height", "20")]);
+    let root = engine.root();
+    engine.append_child(root, canvas).unwrap();
+    for frame in 0..200 {
+        let context = engine.canvas_context_2d(canvas, true).unwrap().unwrap();
+        context.fill_text(&format!("t{frame}"), 0.0, 10.0, None);
+        context.measure_text(&format!("m{frame}"));
+        engine.scene().unwrap();
+    }
+    let context = engine.canvas_context_2d(canvas, true).unwrap().unwrap();
+    let kept = context.cached_text_count();
+    assert!(kept <= 6, "{kept} texts kept");
+}

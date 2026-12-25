@@ -98,11 +98,7 @@ impl Document {
         reporting.set(true);
         let _reporting = Reporting(reporting);
         for handler in handlers {
-            crate::panics::guard(
-                Some(self),
-                || "an error handler".into(),
-                || crate::context::with_document(self, || crate::runtime::untracked(|| handler(error))),
-            );
+            crate::context::run_callback(self, || "an error handler".into(), || handler(error));
         }
     }
 }

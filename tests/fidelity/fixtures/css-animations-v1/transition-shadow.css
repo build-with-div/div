@@ -1,0 +1,2 @@
+#t{box-shadow:none;transition:color,box-shadow;transition-duration:.2s;transition-timing-function:linear;visibility:hidden;transition-property:color,box-shadow,visibility}
+#t.on{box-shadow:0 0 0 3px rgba(0,0,255,.5),0 4px 8px 2px rgb(255,0,0);visibility:visible}

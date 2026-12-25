@@ -23,14 +23,14 @@
 //! The border color and shadow, which `:focus-visible` and `aria-invalid`
 //! change, are style rules on a state class ([`crate::states`]).
 //!
-//! Not built: `transition-[color,box-shadow]`; the `selection:` colors
+//! Not built: the `selection:` colors
 //! (Div has no `::selection` style); the `file:` styles of a file input's
 //! button.
 
 use div::prelude::*;
 use div::typed_style::{Declaration, PseudoStyleTarget, Style, StyleProperty, StyleValue};
 
-use crate::css::{black_shadow, element, set, set_border, set_color, with_opacity};
+use crate::css::{black_shadow, element, set, set_border, set_color, set_transition, with_opacity};
 use crate::current_theme;
 use crate::states::{ring, theme_name, translucent, StateRules, When};
 
@@ -40,16 +40,21 @@ use crate::states::{ring, theme_name, translucent, StateRules, When};
 /// sets `aria-invalid="true"`, which shadcn styles with the destructive
 /// color.
 ///
-/// Every prop is required in `view!`, which does not fill omitted optional
-/// props yet (RFC 0003, request 3).
+/// For a form: `name` is the name the value is sent under, or the name of the
+/// [`Field`](crate::Field) around it; `required` and `min_length` are
+/// checked when the form is submitted; `id` lets a `<label for>` name it.
 #[allow(non_snake_case)]
 #[component]
 pub fn Input(
     input_type: &'static str,
-    placeholder: Option<&'static str>,
-    default_value: Option<&'static str>,
-    disabled: bool,
-    invalid: bool,
+    #[prop(optional, into)] placeholder: Option<&'static str>,
+    #[prop(optional, into)] default_value: Option<&'static str>,
+    #[prop(optional)] disabled: bool,
+    #[prop(optional)] invalid: bool,
+    #[prop(optional, into)] id: String,
+    #[prop(optional, into)] name: String,
+    #[prop(optional)] required: bool,
+    #[prop(optional, into)] min_length: Option<u32>,
 ) -> ViewNode {
     let theme = current_theme();
     // `rounded-md`: calc(var(--radius) * 0.8).
@@ -75,12 +80,19 @@ pub fn Input(
     input
         .set_native_appearance(false)
         .expect("authored input appearance");
+    let name = Some(name)
+        .filter(|name| !name.is_empty())
+        .or_else(crate::form::field_name);
+    let min_length = min_length.map(|length| length.to_string());
     for (name, value) in [
         ("type", Some(input_type)),
         ("placeholder", placeholder),
         ("value", default_value),
-        ("aria-invalid", invalid.then_some("true")),
         ("disabled", disabled.then_some("")),
+        ("id", Some(id.as_str()).filter(|id| !id.is_empty())),
+        ("name", name.as_deref()),
+        ("required", required.then_some("")),
+        ("minlength", min_length.as_deref()),
     ] {
         if let Some(value) = value {
             input
@@ -142,7 +154,9 @@ pub fn Input(
         .rule(&[invalid_state, When::FocusVisible], |rule| {
             rule.shadow(vec![ring(invalid_ring), shadow.clone()])
         })
-        .apply(&input, &format!("div-input-{}", theme_name(theme.dark)));
+        .apply(&input, &format!("div-input-{}", theme_name(theme)));
+    set_transition(&input, "color, box-shadow");
 
+    crate::form::connect(&input, None, invalid);
     ViewNode::Element(input)
 }

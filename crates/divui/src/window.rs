@@ -103,6 +103,7 @@ pub struct WindowSpec {
     pub(crate) max_size: Option<LogicalSize>,
     pub(crate) resizable: bool,
     pub(crate) decorations: bool,
+    pub(crate) style_preset: Option<crate::StylePreset>,
     pub(crate) on_close_requested: Option<Rc<dyn Fn() -> Close>>,
 }
 
@@ -118,8 +119,16 @@ impl WindowSpec {
             max_size: None,
             resizable: true,
             decorations: true,
+            style_preset: None,
             on_close_requested: None,
         }
+    }
+
+    /// The window's starting style, instead of the app's
+    /// ([`AppSpec::style_preset`](crate::AppSpec::style_preset)).
+    pub fn style_preset(mut self, preset: crate::StylePreset) -> Self {
+        self.style_preset = Some(preset);
+        self
     }
 
     pub fn title(mut self, title: impl Into<String>) -> Self {
@@ -235,13 +244,16 @@ impl WindowHandle {
     }
 
     /// Change the window's icon, or go back to the system's for `None`. A
-    /// PNG, JPEG or GIF image; does nothing if the window is closed.
-    pub fn set_icon(&self, icon: Option<crate::Image>) {
+    /// PNG, JPEG or GIF image: any other is an error, and the window keeps
+    /// its icon. Does nothing if the window is closed.
+    pub fn set_icon(&self, icon: Option<crate::Image>) -> Result<(), crate::Error> {
+        let icon = icon.map(|icon| icon.window_icon()).transpose()?;
         with_registry(|registry| {
             if let Some(entry) = registry.windows.get(&self.key) {
                 registry.queue.push(Request::SetIcon(entry.id, icon));
             }
         });
+        Ok(())
     }
 }
 
@@ -333,7 +345,7 @@ pub(crate) enum Request {
     Close(u64),
     Focus(u64),
     SetTitle(u64, String),
-    SetIcon(u64, Option<crate::Image>),
+    SetIcon(u64, Option<crate::image::NativeIcon>),
     #[cfg(feature = "menu")]
     SetMenu(u64, Vec<div_platform::MenuEntry>),
 }
@@ -515,6 +527,26 @@ mod tests {
         let requests = take_requests();
         assert_eq!(requests.len(), 2);
         assert!(matches!(requests[1], Request::Close(_)));
+        reset();
+    }
+
+    #[test]
+    fn an_icon_that_cannot_be_one_is_an_error_at_the_call() {
+        reset();
+        let handle = open(WindowSpec::new("main"), || "a");
+        take_requests();
+        let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>"#;
+        let svg = crate::Image::from_bytes(svg.as_bytes()).unwrap();
+        let error = handle.set_icon(Some(svg)).unwrap_err().to_string();
+        assert!(error.contains("not image/svg+xml"), "{error}");
+        assert!(take_requests().is_empty());
+        let png = &include_bytes!("../../../brand/icon/favicon-32.png")[..];
+        let png = crate::Image::from_bytes(png).unwrap();
+        handle.set_icon(Some(png)).unwrap();
+        assert!(matches!(
+            take_requests()[..],
+            [Request::SetIcon(_, Some(_))]
+        ));
         reset();
     }
 

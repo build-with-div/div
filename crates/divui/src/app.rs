@@ -64,6 +64,7 @@ pub struct AppBuilder {
     /// The app's explicit choice; `None` means the windowed default
     /// ([`windowed_engine_options`]).
     engine_options: Option<EngineOptions>,
+    style_preset: crate::StylePreset,
 }
 
 /// Cloneable shutdown request for the application's owning UI thread.
@@ -109,6 +110,13 @@ impl AppBuilder {
         self
     }
 
+    /// The document's starting style. The default is
+    /// [`StylePreset::NONE`](crate::StylePreset::NONE).
+    pub fn style_preset(mut self, preset: crate::StylePreset) -> Self {
+        self.style_preset = preset;
+        self
+    }
+
     pub fn build(self) -> Result<App, Error> {
         let viewport = ViewportMetrics::from_logical_size(
             self.options.size.width,
@@ -143,6 +151,11 @@ impl AppBuilder {
                 all(feature = "linux", target_os = "linux"),
                 all(feature = "windows", target_os = "windows")
             ))]
+            caret_blink: Default::default(),
+            #[cfg(any(
+                all(feature = "linux", target_os = "linux"),
+                all(feature = "windows", target_os = "windows")
+            ))]
             pointer_ids: PlatformPointerIds::default(),
         };
         // The document starts with the operating system's color scheme and
@@ -157,6 +170,7 @@ impl AppBuilder {
         if std::env::var_os(RENDER_PNG_ENV).is_none() {
             apply_system_preferences(&app.document, div_platform::SystemPreferences::system())?;
         }
+        app.document.set_style_preset(self.style_preset)?;
         Ok(app)
     }
 }
@@ -207,6 +221,11 @@ pub struct App {
         all(feature = "windows", target_os = "windows")
     ))]
     rendered_generations: Cell<Option<[u64; 5]>>,
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    caret_blink: crate::caret_blink::CaretBlink,
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
         all(feature = "windows", target_os = "windows")
@@ -313,6 +332,11 @@ impl App {
                 all(feature = "linux", target_os = "linux"),
                 all(feature = "windows", target_os = "windows")
             ))]
+            caret_blink: Default::default(),
+            #[cfg(any(
+                all(feature = "linux", target_os = "linux"),
+                all(feature = "windows", target_os = "windows")
+            ))]
             pointer_ids: PlatformPointerIds::default(),
         })
     }
@@ -387,6 +411,7 @@ impl App {
                 icon: self.options.icon.clone(),
                 backend: self.options.backend,
                 engine_options: self.engine_options,
+                style_preset: self.document.style_preset(),
                 #[cfg(feature = "menu")]
                 menu: None,
             };
@@ -612,24 +637,26 @@ impl div_platform::PlatformApplication for App {
         self.exit_requested()
     }
 
+    fn next_wakeup(&mut self) -> Option<std::time::Instant> {
+        self.caret_blink.advance(
+            &self.document,
+            std::time::Instant::now(),
+            div_platform::caret_blink_interval,
+        )
+    }
+
+    fn text_input_area(&mut self) -> Result<Option<div_platform::TextInputArea>, String> {
+        self.document
+            .text_input_area()
+            .map_err(|error| error.to_string())
+    }
+
     fn dispatch_pending_events(&mut self) -> Result<bool, String> {
         self.document
             .dispatch_pending_events()
             .map_err(|error| error.to_string())?;
         self.document
             .has_pending_events()
-            .map_err(|error| error.to_string())
-    }
-
-    fn clipboard_text(&self) -> Result<String, String> {
-        self.document
-            .clipboard_text()
-            .map_err(|error| error.to_string())
-    }
-
-    fn set_clipboard_text(&mut self, text: String) -> Result<(), String> {
-        self.document
-            .set_clipboard_text(text)
             .map_err(|error| error.to_string())
     }
 
@@ -664,6 +691,36 @@ impl div_platform::PlatformApplication for App {
                     div_style::Cursor::Text => div_platform::CursorIcon::Text,
                     div_style::Cursor::Move => div_platform::CursorIcon::Move,
                     div_style::Cursor::NotAllowed => div_platform::CursorIcon::NotAllowed,
+                    div_style::Cursor::None => div_platform::CursorIcon::None,
+                    div_style::Cursor::ContextMenu => div_platform::CursorIcon::ContextMenu,
+                    div_style::Cursor::Help => div_platform::CursorIcon::Help,
+                    div_style::Cursor::Progress => div_platform::CursorIcon::Progress,
+                    div_style::Cursor::Wait => div_platform::CursorIcon::Wait,
+                    div_style::Cursor::Cell => div_platform::CursorIcon::Cell,
+                    div_style::Cursor::Crosshair => div_platform::CursorIcon::Crosshair,
+                    div_style::Cursor::VerticalText => div_platform::CursorIcon::VerticalText,
+                    div_style::Cursor::Alias => div_platform::CursorIcon::Alias,
+                    div_style::Cursor::Copy => div_platform::CursorIcon::Copy,
+                    div_style::Cursor::NoDrop => div_platform::CursorIcon::NoDrop,
+                    div_style::Cursor::Grab => div_platform::CursorIcon::Grab,
+                    div_style::Cursor::Grabbing => div_platform::CursorIcon::Grabbing,
+                    div_style::Cursor::EResize => div_platform::CursorIcon::EResize,
+                    div_style::Cursor::NResize => div_platform::CursorIcon::NResize,
+                    div_style::Cursor::NeResize => div_platform::CursorIcon::NeResize,
+                    div_style::Cursor::NwResize => div_platform::CursorIcon::NwResize,
+                    div_style::Cursor::SResize => div_platform::CursorIcon::SResize,
+                    div_style::Cursor::SeResize => div_platform::CursorIcon::SeResize,
+                    div_style::Cursor::SwResize => div_platform::CursorIcon::SwResize,
+                    div_style::Cursor::WResize => div_platform::CursorIcon::WResize,
+                    div_style::Cursor::EwResize => div_platform::CursorIcon::EwResize,
+                    div_style::Cursor::NsResize => div_platform::CursorIcon::NsResize,
+                    div_style::Cursor::NeswResize => div_platform::CursorIcon::NeswResize,
+                    div_style::Cursor::NwseResize => div_platform::CursorIcon::NwseResize,
+                    div_style::Cursor::ColResize => div_platform::CursorIcon::ColResize,
+                    div_style::Cursor::RowResize => div_platform::CursorIcon::RowResize,
+                    div_style::Cursor::AllScroll => div_platform::CursorIcon::AllScroll,
+                    div_style::Cursor::ZoomIn => div_platform::CursorIcon::ZoomIn,
+                    div_style::Cursor::ZoomOut => div_platform::CursorIcon::ZoomOut,
                 })
             })
             .map_err(|error| error.to_string())
@@ -798,6 +855,8 @@ fn system_raster_configuration() -> Option<div_engine::RasterConfiguration> {
 
 pub struct HeadlessApp {
     app: App,
+    // After `app`, whose cleanup can still open something.
+    _keep_opened: crate::shell::Keep,
 }
 
 impl HeadlessApp {
@@ -807,8 +866,9 @@ impl HeadlessApp {
 
     /// Create a headless application with explicit, immutable engine options.
     pub fn with_options(viewport: ViewportMetrics, options: EngineOptions) -> Result<Self, Error> {
-        crate::shell::keep();
+        let keep_opened = crate::shell::Keep::new();
         Ok(Self {
+            _keep_opened: keep_opened,
             app: App {
                 document: Document::with_options(viewport, options)?,
                 options: WindowOptions {
@@ -833,6 +893,11 @@ impl HeadlessApp {
                     all(feature = "windows", target_os = "windows")
                 ))]
                 rendered_generations: Cell::new(None),
+                #[cfg(any(
+                    all(feature = "linux", target_os = "linux"),
+                    all(feature = "windows", target_os = "windows")
+                ))]
+                caret_blink: Default::default(),
                 #[cfg(any(
                     all(feature = "linux", target_os = "linux"),
                     all(feature = "windows", target_os = "windows")

@@ -1,0 +1,32 @@
+/* Div's user-agent style sheet: lists. Its source and licence are those of
+ * html.css beside it: the HTML Standard, section 15.3.7 "Lists" (Living
+ * Standard, last updated 20 November 2026).
+ *
+ * The section's `margin-block`, `margin-inline-start` and
+ * `padding-inline-start` are physical here, with a rule for `dir=rtl`, until
+ * sheets have logical properties. `text-align: match-parent` on `li` is left
+ * out: Chromium 147 lets `text-align` inherit (tests/fidelity/fixtures/
+ * ua-defaults-v1, case `lists`). List items count through div-dom's
+ * list_ordinals.rs, which reads `start`, `reversed` and `value`. */
+
+dir, dd, dl, dt, menu, ol, ul { display: block; }
+li { display: list-item; }
+
+dir, dl, menu, ol, ul { margin-top: 1em; margin-bottom: 1em; }
+:is(dir, dl, menu, ol, ul) :is(dir, dl, menu, ol, ul) {
+  margin-top: 0; margin-bottom: 0;
+}
+
+dd { margin-left: 40px; }
+dir, menu, ol, ul { padding-left: 40px; }
+[dir=rtl i] dd { margin-left: 0; margin-right: 40px; }
+[dir=rtl i] :is(dir, menu, ol, ul), :is(dir, menu, ol, ul)[dir=rtl i] {
+  padding-left: 0; padding-right: 40px;
+}
+
+ol { list-style-type: decimal; }
+dir, menu, ul { list-style-type: disc; }
+:is(dir, menu, ol, ul) :is(dir, menu, ul) { list-style-type: circle; }
+:is(dir, menu, ol, ul) :is(dir, menu, ol, ul) :is(dir, menu, ul) {
+  list-style-type: square;
+}

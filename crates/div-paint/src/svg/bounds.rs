@@ -8,6 +8,10 @@ use div_svg::transform::Matrix;
 use div_svg::viewport::NestedViewport;
 use div_svg::{Point, Rect};
 
+use skia_safe::Rect as SkRect;
+
+use crate::effects::element_filter;
+
 use super::style::{resolve, Viewport};
 use super::{Element, Kind, Painter};
 
@@ -37,6 +41,33 @@ impl<'a> Painter<'a> {
     }
 
     fn bounds(&self, element: &Element<'a>, viewport: Viewport, kind: Bounds) -> Option<Rect> {
+        let bounds = self.unfiltered_bounds(element, viewport, kind)?;
+        if kind != Bounds::Drawable {
+            return Some(bounds);
+        }
+        let Some(filter) = element_filter(self.source.style(element.node)) else {
+            return Some(bounds);
+        };
+        let reach = filter.compute_fast_bounds(SkRect::from_xywh(
+            bounds.x,
+            bounds.y,
+            bounds.width,
+            bounds.height,
+        ));
+        Some(Rect::new(
+            reach.left,
+            reach.top,
+            reach.width(),
+            reach.height(),
+        ))
+    }
+
+    fn unfiltered_bounds(
+        &self,
+        element: &Element<'a>,
+        viewport: Viewport,
+        kind: Bounds,
+    ) -> Option<Rect> {
         match self.kind(element.node) {
             Kind::Nothing => None,
             Kind::Group => self.children_bounds(element, viewport, kind),
@@ -169,9 +200,11 @@ impl<'a> Painter<'a> {
 
     /// How many drawing operations a shape records: a fill and a stroke,
     /// each when it paints.
-    fn draws(&self, element: &Element<'a>, viewport: Viewport) -> usize {
+    pub(super) fn draws(&self, element: &Element<'a>, viewport: Viewport) -> usize {
         let props = &element.props;
-        if *props.visibility != Visibility::Visible {
+        if *props.visibility != Visibility::Visible
+            || self.source.shape(element.node, viewport).empty
+        {
             return 0;
         }
         let stroke =
@@ -222,6 +255,7 @@ impl<'a> Painter<'a> {
         let style = self.source.style(element.node);
         let plain = self.local_transform(element.node, viewport) == Matrix::IDENTITY
             && style.opacity >= 1.0
+            && element_filter(style).is_none()
             && style.clip_path == SvgReference::None
             && style.mask_image == SvgReference::None;
         if plain {

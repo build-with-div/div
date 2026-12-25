@@ -6,23 +6,32 @@
 //! This renders layout fragments to a Skia canvas using the exact same
 //! draw calls, paint flags, and coordinate handling as Blink.
 
+mod applied_decorations;
+mod blur_mask_filters;
 mod byte_lru;
 mod canvas_frame;
 mod collapsed_table_painter;
 mod content_layer;
 mod damage;
 pub mod decoration_painter;
+mod effects;
 pub mod emphasis_painter;
+mod focus_ring;
 pub mod image_probe;
 pub mod image_resource;
+mod layer_blending;
 mod layered_program;
+mod list_marker;
+mod outline;
 pub mod paint_order;
+mod rounded_sides;
 mod paint_program;
 mod paint_record;
 mod painter;
 mod partial_raster;
 mod recording_reuse;
 mod render;
+mod selection_painter;
 mod source_layer_program;
 mod surface_program;
 mod svg;
@@ -60,7 +69,9 @@ pub use render::{
 pub use source_layer_program::*;
 pub use surface_program::*;
 #[doc(hidden)]
-pub use svg::svg_element_at;
+pub use svg::{presentation_transform, svg_element_at, svg_element_rect, BoxClipRegion};
+#[doc(hidden)]
+pub use svg::{svg_declared_properties, svg_presentation_declarations};
 
 pub use div_text::initialize_skia;
 #[doc(hidden)]

@@ -11,27 +11,22 @@
 //!
 //! - **Key:** the resolved typeface's Skia id, its variation design
 //!   coordinates, the text size and the hinting kind.
-//! - **Value:** the hinted path of every glyph drawn so far, and one typeface
-//!   per distinct glyph set, so a run always gets the same typeface object
-//!   for the same glyphs; a run with other glyphs gets its own, and never
-//!   changes the typeface of an earlier one.
-//! - **Eviction:** least recently used, at most [`ENTRY_CAPACITY`] fonts; a
-//!   font restarts when it holds [`GLYPH_CAPACITY`] paths or
-//!   [`SET_CAPACITY`] glyph sets.
+//! - **Value:** the [`GlyphTypefaces`] of the font, so a run always gets the
+//!   same typeface object for the same glyphs, and never changes the typeface
+//!   of an earlier one.
+//! - **Eviction:** least recently used, at most [`ENTRY_CAPACITY`] fonts and
+//!   [`BYTE_LIMIT`](super::glyph_typefaces::BYTE_LIMIT) estimated bytes.
 //! - **Lifetime:** the last font client releases every entry
 //!   (`FontCacheLifetime`).
 
-use std::collections::{BTreeMap, HashMap};
 use std::sync::{Mutex, OnceLock};
 
-use skia_safe::{utils::CustomTypefaceBuilder, FontMetrics, Path, Typeface};
+use skia_safe::{Path, Typeface};
+
+use super::glyph_typefaces::{trim, GlyphTypefaces};
 
 /// Most fonts the cache keeps.
 pub(crate) const ENTRY_CAPACITY: usize = 64;
-/// Most glyph paths one font keeps before it restarts.
-pub(crate) const GLYPH_CAPACITY: usize = 4096;
-/// Most glyph sets (typefaces) one font keeps before it restarts.
-pub(crate) const SET_CAPACITY: usize = 1024;
 
 /// How the outlines of a font are hinted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -51,15 +46,9 @@ pub(crate) struct CompatibleKey {
 }
 
 #[derive(Default)]
-struct Entry {
-    paths: BTreeMap<u16, Path>,
-    typefaces: HashMap<Vec<u16>, Typeface>,
-}
-
-#[derive(Default)]
 struct Cache {
     // Least recently used first.
-    entries: Vec<(CompatibleKey, Entry)>,
+    entries: Vec<(CompatibleKey, GlyphTypefaces)>,
 }
 
 static CACHE: OnceLock<Mutex<Cache>> = OnceLock::new();
@@ -68,7 +57,7 @@ fn cache() -> &'static Mutex<Cache> {
     CACHE.get_or_init(Mutex::default)
 }
 
-/// The typeface drawing exactly `glyphs` of the font `key` names. `outline`
+/// The typeface drawing `glyphs` of the font `key` names. `outline`
 /// returns the hinted paths of the glyphs it is given, which are the ones the
 /// cache does not hold yet; `None` if any glyph has no outline.
 pub(crate) fn compatible_typeface(
@@ -76,9 +65,6 @@ pub(crate) fn compatible_typeface(
     glyphs: &[u16],
     outline: impl FnOnce(&[u16]) -> Option<Vec<(u16, Path)>>,
 ) -> Option<Typeface> {
-    let mut set = glyphs.to_vec();
-    set.sort_unstable();
-    set.dedup();
     let mut cache = cache()
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
@@ -88,42 +74,15 @@ pub(crate) fn compatible_typeface(
             if cache.entries.len() >= ENTRY_CAPACITY {
                 cache.entries.remove(0);
             }
-            cache.entries.push((key, Entry::default()));
+            cache.entries.push((key, GlyphTypefaces::default()));
             cache.entries.len() - 1
         }
     };
     let item = cache.entries.remove(index);
     cache.entries.push(item);
-    let entry = &mut cache.entries.last_mut()?.1;
-    if let Some(typeface) = entry.typefaces.get(&set) {
-        return Some(typeface.clone());
-    }
-    let missing: Vec<u16> = set
-        .iter()
-        .copied()
-        .filter(|glyph| !entry.paths.contains_key(glyph))
-        .collect();
-    if entry.paths.len() + missing.len() > GLYPH_CAPACITY || entry.typefaces.len() >= SET_CAPACITY {
-        *entry = Entry::default();
-    }
-    let missing: Vec<u16> = set
-        .iter()
-        .copied()
-        .filter(|glyph| !entry.paths.contains_key(glyph))
-        .collect();
-    if !missing.is_empty() {
-        for (glyph, path) in outline(&missing)? {
-            entry.paths.insert(glyph, path);
-        }
-    }
-    let mut builder = CustomTypefaceBuilder::new();
-    builder.set_metrics(&FontMetrics::default(), 1.0);
-    for glyph in &set {
-        builder.set_glyph(*glyph, 0.0, entry.paths.get(glyph)?);
-    }
-    let typeface = builder.detach()?;
-    entry.typefaces.insert(set, typeface.clone());
-    Some(typeface)
+    let typeface = cache.entries.last_mut()?.1.typeface(glyphs, outline);
+    trim(&mut cache.entries, |(_, font)| font.bytes());
+    typeface
 }
 
 /// Releases every entry. Fonts and text blobs already built keep their own

@@ -1006,8 +1006,10 @@ fn compute_intrinsic_block_sizes_uncached(
 
     let border = used_border.unwrap_or_else(|| resolve_border(style));
     let padding = resolve_padding(style, LayoutUnit::zero());
-    let bp_inline = border.inline_sum() + padding.inline_sum();
-    let bp_block = border.block_sum() + padding.block_sum();
+    // A forced scrollbar takes its space beside the content.
+    let scrollbars = crate::scrollbars::intrinsic_insets(doc, node_id);
+    let bp_inline = border.inline_sum() + padding.inline_sum() + scrollbars.inline_sum();
+    let bp_block = border.block_sum() + padding.block_sum() + scrollbars.block_sum();
 
     let mut min_inline = LayoutUnit::zero();
     // CSS Sizing 3 §4.1: Max-content inline size must accommodate all floats
@@ -3544,7 +3546,14 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
         .and_then(|content| content.intrinsic_height)
         .unwrap_or(doc.zoomed(if missing_image { 16.0 } else { 150.0 }));
     let natural_ratio = replaced.and_then(|content| content.intrinsic_ratio);
-    let svg_ratio_only = node.tag == ElementTag::Svg
+    let is_svg = node.tag == ElementTag::Svg
+        || replaced.is_some_and(|content| {
+            matches!(
+                content.resource,
+                div_dom::ReplacedResourceKind::StaticSvg(_)
+            )
+        });
+    let svg_ratio_only = is_svg
         && replaced.is_some_and(|content| {
             !content
                 .intrinsic_width
@@ -3555,11 +3564,12 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
         })
         && (node.style.width.is_stretch()
             || (node.style.width.is_auto()
-                && node
-                    .style
-                    .aspect_ratio
-                    .as_ref()
-                    .is_some_and(|ratio| ratio.ratio.0 > 0.0 && ratio.ratio.1 > 0.0)));
+                && (natural_ratio.is_some()
+                    || node
+                        .style
+                        .aspect_ratio
+                        .as_ref()
+                        .is_some_and(|ratio| ratio.ratio.0 > 0.0 && ratio.ratio.1 > 0.0))));
     let mut sizes = compute_replaced_intrinsic_sizes_with_natural_and_border(
         &node.style,
         used_border,
