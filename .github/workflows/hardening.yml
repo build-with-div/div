@@ -3,6 +3,9 @@ name: v0.2 Hardening
 on:
   pull_request:
     branches: [main]
+    # Documentation that no job here reads. No check of this workflow is a
+    # required one, so a pull request can go without it.
+    paths-ignore: ["docs/**/*.md", "*.md"]
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:
@@ -56,6 +59,10 @@ jobs:
   conformance-and-platform:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    env:
+      # Cheaper compiles; docs/CI.md, "Compile settings".
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
       - uses: actions/checkout@v6
       - name: Install toolchain and Linux runtime dependencies

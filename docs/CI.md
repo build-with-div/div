@@ -51,6 +51,53 @@ suite, Linux C API tests, and real Rust/C/C++ windows under Xvfb with software
 and Mesa OpenGL presentation. A headless Weston session runs the Rust and
 C/C++ consumers on pure Wayland with software presentation.
 
+## What a pull request runs
+
+The merge queue, `main` and the weekly run always run every job of the CI
+workflow in full, so nothing reaches `main` without them. A pull request's own
+run leaves the heavy jobs that its change is unlikely to break to the queue:
+
+| Changed files | `rust-parity` | `windows-msvc`, `cli-template` |
+| --- | --- | --- |
+| only `docs/**/*.md` or Markdown at the top level | left to the queue | left to the queue |
+| shared code, tools, fixtures | full | left to the queue |
+| platform code, CI, the CLI, dependencies | full | full |
+
+Platform code is `crates/div-platform`, any Rust file with a condition for
+Windows (such as `cfg(windows)` or `feature = "windows"`, before or after the
+change), and any path with `windows` or `win32` in it, such as a Windows
+fixture. CI, the CLI and dependencies are `.github/`, `tools/ci/`,
+`tools/framework/`, `tools/platform/`, `crates/div-cli/`, `Cargo.lock`, every
+`Cargo.toml` and `build.rs`, `.cargo/`, `vendor/`, `tools/skia_prebuilt.py` and
+`tools/ffi/verify_native_window.py`.
+
+All other required checks always run. A job left to the queue still runs, so its
+required check reports a result: after its checkout it asks
+`tools/ci/pr_scope.py`, prints why it stops, and ends within seconds. A green
+check on such a job says nothing about Windows; its notice in the run's summary
+says so. If the decision fails, the job runs in full.
+
+**To run everything on a pull request,** add the label `full-ci` and re-run the
+jobs. Do that when a change could behave differently on Windows without touching
+the files above, for example in text layout or in the C API. A failure that first
+shows in the queue takes the pull request out of it.
+
+A pull request that changes only documentation does not start the hardening
+workflow, which has no required check.
+
+## Compile settings
+
+`rust-parity`, `windows-msvc`, `components-rust` and hardening's
+`conformance-and-platform` set two variables that change the cost of a build, not
+the code it tests:
+
+- `CARGO_INCREMENTAL=0`: a runner never continues an earlier build of this
+  repository's crates.
+- `CARGO_PROFILE_DEV_DEBUG=line-tables-only`: panics and backtraces keep their
+  files and lines, and Windows still writes the PDB that the SDK check packs.
+
+Optimisation levels, debug assertions and overflow checks are Cargo's defaults.
+
 ## Compiled Skia
 
 rust-skia's build script compiles Skia from source. Cargo runs that script
@@ -95,7 +142,9 @@ archive differs in: ninja obj/skia.ninja`.
 A run saves its archives only when it compiled something new. Those of `main`
 serve every pull request and the merge queue; those of a pull request serve
 that pull request only. The merge queue saves none, because nothing can read
-them once its branch is gone.
+them once its branch is gone. A cancelled job saves what it had finished, but a
+cancelled compile leaves nothing to save, so a CI run on `main` is not cancelled
+when the next merge arrives.
 
 **The audit.** Once a week, and when started by hand, the CI and hardening
 workflows compile Skia from source even where an archive matches, and fail if
