@@ -17,6 +17,7 @@ mod css;
 mod dialog;
 mod dropdown_menu;
 pub mod fonts;
+mod icons;
 mod input;
 mod label;
 pub mod primitives;
@@ -75,6 +76,7 @@ pub use dropdown_menu::{
     DropdownMenuShortcut, DropdownMenuShortcutProps, DropdownMenuTrigger, DropdownMenuTriggerProps,
 };
 pub use fonts::register_fonts;
+pub use icons::{Icon, LucideIcon, LucideIconProps};
 pub use input::{Input, InputProps};
 pub use label::{Label, LabelProps};
 pub use progress::{Progress, ProgressProps};

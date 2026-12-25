@@ -127,43 +127,7 @@ pub fn Checkbox(state: CheckboxState, invalid: bool) -> ViewNode {
     ViewNode::Element(root)
 }
 
-/// Lucide's `CheckIcon` (`lucide-react`), `size-3.5`: an `svg` 24 units
-/// square, stroked in `currentColor` at width 2 with round caps and joins,
-/// holding the path `M20 6 9 17l-5-5`. The path is not built: Div's DOM
-/// has no SVG shapes yet (RFC 0009).
+/// Lucide's `CheckIcon`, `size-3.5` (14px).
 fn check_icon() -> Element {
-    let svg = Element::create(&current_document(), "svg").expect("create an svg");
-    for (name, value) in [
-        ("xmlns", "http://www.w3.org/2000/svg"),
-        ("width", "24"),
-        ("height", "24"),
-        ("viewBox", "0 0 24 24"),
-        ("fill", "none"),
-        ("stroke", "currentColor"),
-        ("stroke-width", "2"),
-        ("stroke-linecap", "round"),
-        ("stroke-linejoin", "round"),
-        ("class", "lucide lucide-check size-3.5"),
-        ("aria-hidden", "true"),
-    ] {
-        svg.set_attribute(name, value)
-            .unwrap_or_else(|error| panic!("set {name}: {error}"));
-    }
-    // Preflight: `box-sizing: border-box; margin: 0; padding: 0; border: 0
-    // solid` and, for `svg`, `display: block; vertical-align: middle`;
-    // `size-3.5` is 14px.
-    set(
-        &svg,
-        &[
-            ("box-sizing", "border-box"),
-            ("margin", "0"),
-            ("padding", "0"),
-            ("display", "block"),
-            ("vertical-align", "middle"),
-            ("width", "14px"),
-            ("height", "14px"),
-        ],
-    );
-    set_border(&svg, "0");
-    svg
+    crate::icons::icon_element(crate::icons::Icon::Check, 14.0)
 }

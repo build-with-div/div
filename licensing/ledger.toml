@@ -3642,7 +3642,7 @@ spdx = "ISC"
 licence_display = "ISC"
 notice = "tests/fidelity/components/assets/icons/lucide/LICENSE"
 where = "`assets/icons/lucide/` with [LICENSE](../../tests/fidelity/components/assets/icons/lucide/LICENSE); `tests/fidelity/fixtures/svg-lucide-v1/` and `tests/fidelity/fixtures/svg-paint-v1/`"
-use = "Bundled: the 20 icons the new-york-v4 components import, unmodified. Not drawn by Div yet. The SVG fixtures in `tests/fidelity/fixtures/svg-lucide-v1/` and `tests/fidelity/fixtures/svg-paint-v1/` embed the 20 icons' markup without the `@license` comment in their JSON, and their PNGs are renders of it; the notice is at tests/fidelity/components/assets/icons/lucide/LICENSE."
+use = "Bundled: the 20 icons the new-york-v4 components import, unmodified. The shapes of 11 of them (check, chevron-down, chevron-right, chevron-up, circle, circle-check, info, loader-2, octagon-x, triangle-alert, x) are copied unmodified into `crates/div-components/src/icons.rs`, which draws them as inline SVG. The SVG fixtures in `tests/fidelity/fixtures/svg-lucide-v1/` and `tests/fidelity/fixtures/svg-paint-v1/` embed the 20 icons' markup without the `@license` comment in their JSON, and their PNGs are renders of it; the notice is at tests/fidelity/components/assets/icons/lucide/LICENSE."
 crates = ["crates/div-components"]
 
 [[material]]
