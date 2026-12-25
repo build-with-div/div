@@ -941,8 +941,11 @@ fn compute_intrinsic_block_sizes_impl(
     node_id: NodeId,
     used_border: Option<BoxStrut>,
 ) -> IntrinsicSizes {
-    crate::pass_cache::intrinsic_block_sizes(doc, node_id, used_border, || {
-        compute_intrinsic_block_sizes_uncached(doc, node_id, used_border)
+    let key = crate::retained::IntrinsicKey::Block(used_border);
+    crate::retained::intrinsic_sizes(doc, node_id, key, || {
+        crate::pass_cache::intrinsic_block_sizes(doc, node_id, used_border, || {
+            compute_intrinsic_block_sizes_uncached(doc, node_id, used_border)
+        })
     })
 }
 
@@ -2803,36 +2806,40 @@ pub(crate) fn has_block_dependent_replaced_descendant(
     doc: &dyn LayoutDocument,
     node_id: NodeId,
 ) -> bool {
-    doc.children(node_id).any(|child_id| {
-        let child = doc.node(child_id);
-        if child.style.display == div_style::Display::None
-            || child.style.position.is_absolutely_positioned()
-        {
-            return false;
-        }
-        let direction = child
-            .style
-            .direction
-            .writing_direction(child.style.writing_mode);
-        let block_lengths = if direction.is_horizontal() {
-            [
-                &child.style.height,
-                &child.style.min_height,
-                &child.style.max_height,
-            ]
-        } else {
-            [
-                &child.style.width,
-                &child.style.min_width,
-                &child.style.max_width,
-            ]
-        };
-        let depends_on_block = block_lengths
-            .iter()
-            .any(|length| length.is_percent() || length.length_type() == LengthType::Calculated);
-        (is_replaced(child) && depends_on_block)
-            || has_block_dependent_replaced_descendant(doc, child_id)
-    })
+    let look_up = || {
+        doc.children(node_id).any(|child_id| {
+            let child = doc.node(child_id);
+            if child.style.display == div_style::Display::None
+                || child.style.position.is_absolutely_positioned()
+            {
+                return false;
+            }
+            let direction = child
+                .style
+                .direction
+                .writing_direction(child.style.writing_mode);
+            let block_lengths = if direction.is_horizontal() {
+                [
+                    &child.style.height,
+                    &child.style.min_height,
+                    &child.style.max_height,
+                ]
+            } else {
+                [
+                    &child.style.width,
+                    &child.style.min_width,
+                    &child.style.max_width,
+                ]
+            };
+            let depends_on_block = block_lengths.iter().any(|length| {
+                length.is_percent() || length.length_type() == LengthType::Calculated
+            });
+            (is_replaced(child) && depends_on_block)
+                || has_block_dependent_replaced_descendant(doc, child_id)
+        })
+    };
+    let fact = crate::retained::SubtreeFact::HasBlockDependentReplacedBox;
+    crate::retained::subtree_fact(doc, node_id, fact, look_up)
 }
 
 /// Whether the block-dependent replaced box is below a non-replaced child.
@@ -2887,6 +2894,21 @@ pub(crate) fn has_nested_block_dependent_replaced_descendant(
 }
 
 fn compute_logical_intrinsic_inline_sizes_impl(
+    doc: &dyn LayoutDocument,
+    node_id: NodeId,
+    definite_border_box_block_size: Option<LayoutUnit>,
+) -> MinMaxSizes {
+    let key = crate::retained::IntrinsicKey::LogicalInline(definite_border_box_block_size);
+    crate::retained::min_max_sizes(doc, node_id, key, || {
+        compute_logical_intrinsic_inline_sizes_uncached(
+            doc,
+            node_id,
+            definite_border_box_block_size,
+        )
+    })
+}
+
+fn compute_logical_intrinsic_inline_sizes_uncached(
     doc: &dyn LayoutDocument,
     node_id: NodeId,
     definite_border_box_block_size: Option<LayoutUnit>,
@@ -3078,6 +3100,26 @@ fn compute_logical_intrinsic_inline_sizes_impl(
 /// block-size. This lets percentage-height descendants with aspect-ratio
 /// contribute their transferred inline size to a min/max-content ancestor.
 pub(crate) fn compute_intrinsic_inline_sizes_with_block_size_with_layout(
+    doc: &dyn LayoutDocument,
+    node_id: NodeId,
+    border_box_block_size: LayoutUnit,
+    containing_inline_size: LayoutUnit,
+) -> MinMaxSizes {
+    let key = crate::retained::IntrinsicKey::InlineAtBlockSize(
+        border_box_block_size,
+        containing_inline_size,
+    );
+    crate::retained::min_max_sizes(doc, node_id, key, || {
+        compute_intrinsic_inline_sizes_with_block_size_uncached(
+            doc,
+            node_id,
+            border_box_block_size,
+            containing_inline_size,
+        )
+    })
+}
+
+fn compute_intrinsic_inline_sizes_with_block_size_uncached(
     doc: &dyn LayoutDocument,
     node_id: NodeId,
     border_box_block_size: LayoutUnit,

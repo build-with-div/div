@@ -23,7 +23,7 @@ pub mod line_info;
 mod line_sides;
 pub mod line_width;
 #[cfg(test)]
-mod mixed_text_corpus;
+pub(crate) mod mixed_text_corpus;
 pub mod score_line_breaker;
 pub mod text_combine;
 

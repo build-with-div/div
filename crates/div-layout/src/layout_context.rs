@@ -42,6 +42,9 @@ pub(crate) trait LayoutDocument {
     fn context_id(&self) -> u64 {
         0
     }
+    /// Whether this view and the document itself give `node` the same
+    /// layout results, so that they can be kept for both.
+    fn lays_out_like_document(&self, node: NodeId) -> bool;
     fn node(&self, id: NodeId) -> &NodeData {
         self.source_document().node(id)
     }
@@ -113,6 +116,27 @@ impl LayoutDocument for Document {
     fn source_document(&self) -> &Document {
         self
     }
+    fn lays_out_like_document(&self, _node: NodeId) -> bool {
+        true
+    }
+}
+
+/// Whether `node`, laid out through a context that overrides `overridden`,
+/// gives the result it has in the document. A box can read the box it is a
+/// child of; from further up it reads only the column properties of its
+/// ancestors, besides the space it is given.
+fn is_below_override(
+    source: &dyn LayoutDocument,
+    overridden: NodeId,
+    data: &NodeData,
+    node: NodeId,
+) -> bool {
+    let columns = |style| crate::multicol::ColumnLayoutAlgorithm::from_style(style).is_some();
+    node != overridden
+        && source.node(node).parent != overridden
+        && !columns(&data.style)
+        && !columns(&source.node(overridden).style)
+        && source.lays_out_like_document(node)
 }
 
 /// A number no other context made on any thread has.
@@ -147,6 +171,9 @@ impl LayoutDocument for NodeStyleContext<'_> {
     }
     fn context_id(&self) -> u64 {
         self.id
+    }
+    fn lays_out_like_document(&self, node: NodeId) -> bool {
+        is_below_override(self.source, self.node, &self.data, node)
     }
     fn node(&self, node: NodeId) -> &NodeData {
         if node == self.node {
@@ -206,6 +233,9 @@ impl LayoutDocument for FieldsetContentContext<'_> {
     }
     fn context_id(&self) -> u64 {
         self.id
+    }
+    fn lays_out_like_document(&self, node: NodeId) -> bool {
+        is_below_override(self.source, self.owner, &self.data, node)
     }
     fn node(&self, node: NodeId) -> &NodeData {
         if node == self.owner {

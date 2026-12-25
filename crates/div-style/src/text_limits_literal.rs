@@ -1,34 +1,7 @@
-//! Authored text limits and the compatibility display values they depend on.
+//! Authored text limits.
 
 use crate::shorthand::{Longhands, Part, Shorthand};
-use crate::{LineClamp, RendererStyleValue, StyleProperty, StyleValue};
-
-pub(crate) fn display(shorthand: Shorthand, parts: &[Part<'_>]) -> Result<Longhands, String> {
-    let mut text = String::new();
-    for part in parts {
-        let name = part.decoded();
-        if !part.is_ident() || !name.bytes().all(|b| b.is_ascii_alphabetic() || b == b'-') {
-            return Err(format!("expected `{}` keywords", shorthand.css_name()));
-        }
-        if !text.is_empty() {
-            text.push(' ');
-        }
-        text.push_str(&name);
-    }
-    text.make_ascii_lowercase();
-    let (value, legacy) = match text.as_str() {
-        "-webkit-box" => (StyleValue::Display(crate::Display::FlowRoot), true),
-        "-webkit-inline-box" => (StyleValue::Display(crate::Display::InlineBlock), true),
-        _ => (crate::parse_value(StyleProperty::Display, &text)?, false),
-    };
-    Ok(vec![
-        (StyleProperty::Display, value),
-        (
-            StyleProperty::WebkitBoxDisplay,
-            StyleValue::Renderer(RendererStyleValue::WebkitBoxDisplay(legacy)),
-        ),
-    ])
-}
+use crate::{LineClamp, StyleProperty};
 
 fn declarations(clamp: LineClamp, marker: crate::BlockEllipsis) -> Longhands {
     vec![

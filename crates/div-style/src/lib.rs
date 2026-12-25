@@ -31,6 +31,7 @@ mod custom_property;
 #[doc(hidden)]
 pub mod declaration_block;
 pub mod decorations;
+mod display;
 mod enums;
 mod filter;
 pub mod font_face_rule;

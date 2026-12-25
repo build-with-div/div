@@ -8,6 +8,7 @@
 
 mod applied_decorations;
 mod blur_mask_filters;
+mod broken_image_sign;
 mod byte_lru;
 mod canvas_frame;
 mod collapsed_table_painter;
@@ -49,7 +50,7 @@ pub use paint_program::{
 };
 pub use painter::paint_fragment;
 pub use painter::{
-    compute_clip_rect, compute_overflow_clip_geometry, has_overflow_border_radius,
+    clips_overflow, compute_clip_rect, compute_overflow_clip_geometry, has_overflow_border_radius,
     overflow_border_radius_reference_box, OverflowClipContour, OverflowClipContourPurpose,
     OverflowClipGeometry,
 };

@@ -6,8 +6,10 @@
   each step and when each event fires, and how `decode()` settles.
 - `layout-linux.json`: the boxes of images that are loading, loaded, broken,
   without a source and with an empty one, for sizes from attributes and CSS.
-- `broken-linux.png`, `empty-linux.png`, `absent-linux.png` and
-  `loading-linux.png`: the images of those states, painted.
+- `*-without-sign-linux.png` and `sign-boxes-linux.json`: the painted
+  fallback pages with the browser's broken-image sign hidden without reflow,
+  and the corresponding sign bounds in device pixels. `loading-linux.png`
+  has no sign.
 
 The images come from a server of this script on loopback. Run it in a network
 namespace whose only interface is loopback: `unshare --user --map-root-user
@@ -301,7 +303,7 @@ body { margin: 0; font: 10px/12px Ahem; color: #00f; background: #fff }
 """
 
 
-def layout_page(state: str) -> str:
+def layout_page(state: str, before_reveal: str = "") -> str:
     source = STATES[state]
     source = "" if source is None else f"src='{source}'"
     boxes = []
@@ -310,7 +312,7 @@ def layout_page(state: str) -> str:
         boxes.append(
             f"<div class=box id='{name}' style='left:{column * 215 + 5}px;top:{row * 72 + 5}px;"
             f"width:{width}px;{''.join(more)}'>X<img {source} {attributes} style='{style}'>X</div>")
-    return (f"<!DOCTYPE html><html><head><style>{STYLE}</style></head><body>"
+    return (f"<!DOCTYPE html><html><head>{before_reveal}<style>{STYLE}</style></head><body>"
             + "\n".join(boxes) + "</body></html>")
 
 
@@ -337,6 +339,49 @@ PAGES = {"/events.html": (200, "text/html", b"<!DOCTYPE html><body></body>"),
 for _state in STATES:
     PAGES[f"/layout-{_state}.html"] = (200, "text/html", layout_page(_state).encode())
 
+    PAGES[f"/paint-{_state}.html"] = (200, "text/html", layout_page(
+        _state, '<style id="before-reveal">html { opacity: 0 !important }</style>'
+    ).encode())
+
+
+def hide_signs(browser) -> list[list[int]]:
+    """Leave the fallback layout, frame and alt text intact in the capture."""
+    command = browser.client.command
+    root = command("DOM.getDocument", {"depth": -1, "pierce": True})["root"]
+    query = command("DOM.querySelectorAll", {"nodeId": root["nodeId"], "selector": ".box > img"})
+    hosts = set(query["nodeIds"])
+    if len(hosts) != len(BOXES):
+        raise RuntimeError("unexpected number of image hosts")
+
+    def descendants(node):
+        for child in node.get("children", []):
+            yield child
+            yield from descendants(child)
+
+    box_script = """function () {
+        const {left, top, right, bottom, width, height} = this.getBoundingClientRect();
+        this.style.setProperty('visibility', 'hidden', 'important');
+        if (getComputedStyle(this).visibility !== 'hidden') throw new Error('sign not hidden');
+        return width && height ? [Math.floor(left), Math.floor(top),
+                                  Math.ceil(right), Math.ceil(bottom)] : null;
+    }"""
+    boxes = []
+    for node in descendants(root):
+        if node["nodeId"] not in hosts:
+            continue
+        for shadow in node.get("shadowRoots", []):
+            for sign in descendants(shadow):
+                if sign["nodeName"] != "IMG":
+                    continue
+                obj = command("DOM.resolveNode", {"nodeId": sign["nodeId"]})["object"]["objectId"]
+                reply = command("Runtime.callFunctionOn", {"objectId": obj,
+                                "functionDeclaration": box_script, "returnByValue": True})
+                if "exceptionDetails" in reply:
+                    raise RuntimeError("could not hide fallback sign")
+                if box := reply["result"].get("value"):
+                    boxes.append(box)
+    return sorted(boxes)
+
 
 def twice(capture):
     first, second = capture(), capture()
@@ -361,6 +406,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--chrome", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=FIXTURES)
+    parser.add_argument("--paint-only", action="store_true")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -384,16 +430,20 @@ def main() -> int:
         Handler.held.set()
         return records
 
-    def painted(state: str) -> bytes:
+    def painted(state: str) -> tuple[bytes, list[list[int]]]:
         Handler.held.clear()
         with offsets.LinuxChrome(args.chrome) as browser:
             browser.client.command("Emulation.setDeviceMetricsOverride", {
                 "width": PAINTED[0], "height": PAINTED[1], "deviceScaleFactor": 1, "mobile": False})
-            visit(browser, f"{origin}/layout-{state}.html")
+            visit(browser, f"{origin}/paint-{state}.html")
             browser.evaluate(LAYOUT_SCRIPT, await_promise=True)
+            boxes = hide_signs(browser)
+            if bool(boxes) != (state != "loading"):
+                raise RuntimeError(f"unexpected fallback sign presence in {state}")
+            browser.evaluate("document.getElementById('before-reveal').remove()")
             shot = browser.client.command("Page.captureScreenshot", {
                 "format": "png", "captureBeyondViewport": False})
-            return base64.b64decode(shot["data"])
+            return base64.b64decode(shot["data"]), boxes
 
     def write(name: str, content: dict) -> None:
         path = args.output / f"{name}-linux.json"
@@ -404,17 +454,22 @@ def main() -> int:
         path.write_text(text, encoding="utf-8", newline="\n")
         print(f"wrote {path}")
 
-    records = twice(events)
-    write("events", {"scenarios": {name: {"steps": EVENTS[name], "records": records[name]}
-                                   for name in EVENTS}})
-    write("layout", {"font": "10px/12px Ahem", "viewport": [offsets.WIDTH, offsets.HEIGHT],
-                     "painted": PAINTED,
-                     "boxes": {name: {"attributes": a, "style": s, "width": w,
-                                      "box_style": "".join(more)}
-                               for name, (a, s, w, *more) in BOXES.items()},
-                     "states": twice(layout)})
+    if not args.paint_only:
+        records = twice(events)
+        write("events", {"scenarios": {name: {"steps": EVENTS[name], "records": records[name]}
+                                       for name in EVENTS}})
+        write("layout", {"font": "10px/12px Ahem", "viewport": [offsets.WIDTH, offsets.HEIGHT],
+                         "painted": PAINTED,
+                         "boxes": {name: {"attributes": a, "style": s, "width": w,
+                                          "box_style": "".join(more)}
+                                   for name, (a, s, w, *more) in BOXES.items()},
+                         "states": twice(layout)})
+    sign_boxes = {}
     for state in ("broken", "empty", "absent", "loading"):
-        (args.output / f"{state}-linux.png").write_bytes(twice(lambda state=state: painted(state)))
+        screenshot, sign_boxes[state] = twice(lambda state=state: painted(state))
+        name = state if state == "loading" else f"{state}-without-sign"
+        (args.output / f"{name}-linux.png").write_bytes(screenshot)
+    write("sign-boxes", {"states": sign_boxes})
     return 0
 
 

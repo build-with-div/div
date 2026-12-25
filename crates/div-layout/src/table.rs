@@ -23,6 +23,7 @@ use crate::constraint_space::ConstraintSpace;
 use crate::fragment::{
     Fragment, FragmentBoxOwnership, FragmentTablePart, TableColumnBackgroundPositioning,
 };
+use crate::fragment_changes::FragmentChanges;
 use crate::intrinsic_sizing::{
     compute_intrinsic_block_sizes_with_layout, compute_intrinsic_block_sizes_with_used_border,
     compute_intrinsic_inline_sizes_with_layout, IntrinsicSizes,
@@ -2520,7 +2521,7 @@ pub(crate) fn table_layout_contents(
                         - group_top
                 },
             );
-            row.children = std::mem::take(&mut row_cells[index]);
+            row.children = std::mem::take(&mut row_cells[index]).into();
             row.oof_candidates = adopt_child_oof_candidates(&mut row.children);
             row.first_baseline =
                 (row_baselines[index] > LayoutUnit::zero()).then_some(row_baselines[index]);
@@ -2571,7 +2572,7 @@ pub(crate) fn table_layout_contents(
                 writing_direction,
             );
             group.offset = PhysicalOffset::new(table_content_left, group_top);
-            group.children = row_fragments;
+            group.children = row_fragments.into();
             group.oof_candidates = adopt_child_oof_candidates(&mut group.children);
             crate::relative::apply_relative_offset(
                 &mut group,
@@ -2612,7 +2613,7 @@ pub(crate) fn table_layout_contents(
             section.collapsed_table_border_participant = true;
             section.collapsed_table_section = Some(section_data);
             section.offset = PhysicalOffset::new(table_content_left, group_top);
-            section.children = row_fragments;
+            section.children = row_fragments.into();
             section.oof_candidates = adopt_child_oof_candidates(&mut section.children);
             children.push(section);
         } else {
@@ -2664,7 +2665,7 @@ pub(crate) fn table_layout_contents(
     table.margin = margin;
     table.element_scrollbars = element_scrollbars;
     table.table_part = Some(FragmentTablePart::Table);
-    table.children = children;
+    table.children = children.into();
     table.skip_box_decoration = !model.captions.is_empty();
     table.collapsed_table_border_participant = resolved.is_some();
     if let Some(borders) = resolved {
@@ -2810,31 +2811,6 @@ pub(crate) fn populate_column_background_positioning(
             collect(doc, child, sequences, open, occurrences);
         }
     }
-    fn assign(
-        fragment: &mut Fragment,
-        sequences: &[Sequence],
-        occurrences: &[Occurrence],
-        next: &mut usize,
-    ) {
-        if fragment.table_part == Some(FragmentTablePart::Table) && fragment.owns_element_box() {
-            let occurrence = &occurrences[*next];
-            *next += 1;
-            fragment.table_column_background_positioning =
-                sequences[occurrence.sequence].columns_rect.map(|mut rect| {
-                    rect.offset.block_offset =
-                        rect.offset.block_offset - occurrence.stitched_block_offset;
-                    let converter =
-                        WritingModeConverter::new(occurrence.writing_direction, fragment.size);
-                    TableColumnBackgroundPositioning {
-                        rect: converter.to_physical_rect(rect),
-                        writing_direction: occurrence.writing_direction,
-                    }
-                });
-        }
-        for child in &mut fragment.children {
-            assign(child, sequences, occurrences, next);
-        }
-    }
     let mut sequences = Vec::new();
     let mut occurrences = Vec::new();
     collect(
@@ -2844,7 +2820,28 @@ pub(crate) fn populate_column_background_positioning(
         &mut std::collections::HashMap::new(),
         &mut occurrences,
     );
-    assign(root, &sequences, &occurrences, &mut 0);
+    if occurrences.is_empty() {
+        return;
+    }
+    let mut occurrences = occurrences.iter();
+    let assigned = FragmentChanges::find(root, |fragment| {
+        if fragment.table_part != Some(FragmentTablePart::Table) || !fragment.owns_element_box() {
+            return None;
+        }
+        let occurrence = occurrences.next().expect("collected in the same order");
+        let positioning = sequences[occurrence.sequence].columns_rect.map(|mut rect| {
+            rect.offset.block_offset = rect.offset.block_offset - occurrence.stitched_block_offset;
+            let converter = WritingModeConverter::new(occurrence.writing_direction, fragment.size);
+            TableColumnBackgroundPositioning {
+                rect: converter.to_physical_rect(rect),
+                writing_direction: occurrence.writing_direction,
+            }
+        });
+        (fragment.table_column_background_positioning != positioning).then_some(positioning)
+    });
+    assigned.apply(root, |fragment, positioning| {
+        fragment.table_column_background_positioning = positioning;
+    });
 }
 
 #[cfg(test)]
@@ -3358,7 +3355,7 @@ mod tests {
         let mut replay = root.children[0].clone();
         replay.is_first_for_node = true;
         replay.is_last_for_node = true;
-        root.children = vec![replay.clone(), replay];
+        root.children = vec![replay.clone(), replay].into();
         populate_column_background_positioning(&doc, &mut root);
         for replay in &root.children {
             assert_eq!(

@@ -48,6 +48,10 @@ pub enum Display {
     TableColumnGroup = 18,
     TableColumn = 19,
     TableCaption = 20,
+    /// `display: -webkit-box` — a block-level legacy flex container.
+    WebkitBox = 21,
+    /// `display: -webkit-inline-box` — an inline-level legacy flex container.
+    WebkitInlineBox = 22,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -117,6 +121,9 @@ impl Display {
     /// True if this display creates a block-level box.
     #[inline]
     pub fn is_block_level(self) -> bool {
+        if self == Self::WebkitBox {
+            return true;
+        }
         matches!(
             self,
             Self::Block | Self::Flex | Self::Grid | Self::FlowRoot | Self::Table | Self::ListItem
@@ -126,6 +133,9 @@ impl Display {
     /// True if this display creates an inline-level box.
     #[inline]
     pub fn is_inline_level(self) -> bool {
+        if self == Self::WebkitInlineBox {
+            return true;
+        }
         matches!(
             self,
             Self::Inline

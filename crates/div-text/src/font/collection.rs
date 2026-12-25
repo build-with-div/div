@@ -21,6 +21,10 @@ use crate::hyphenation::HyphenationRegistry;
 use crate::shaping::{ShapeCache, ShapeCacheStats};
 use unicode_segmentation::UnicodeSegmentation;
 
+#[path = "system_family_misses.rs"]
+mod system_family_misses;
+use system_family_misses::SystemFamilyMisses;
+
 const MAX_FACE_BYTES: usize = 64 * 1024 * 1024;
 const MAX_COLLECTION_BYTES: usize = 256 * 1024 * 1024;
 const MAX_REGISTERED_FACES: usize = 512;
@@ -343,6 +347,7 @@ struct CollectionState {
     faces: Vec<RegisteredFace>,
     palettes: Vec<RegisteredPalette>,
     instances: HashMap<FontInstanceKey, CachedInstance>,
+    system_family_misses: SystemFamilyMisses,
     shapes: ShapeCache,
     cache_hits: u64,
     cache_misses: u64,
@@ -395,6 +400,7 @@ impl FontCollection {
                 faces: Vec::new(),
                 palettes: Vec::new(),
                 instances: HashMap::new(),
+                system_family_misses: SystemFamilyMisses::default(),
                 shapes: ShapeCache::new(),
                 cache_hits: 0,
                 cache_misses: 0,
@@ -742,6 +748,7 @@ impl FontCollection {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         state.instances.clear();
+        state.system_family_misses.clear();
         state.shapes.clear();
     }
 
@@ -826,13 +833,17 @@ impl FontCollection {
                 )
             })
             .or_else(|| {
-                let mut family = self.system.0.match_family(family_name);
-                if family.count() == 0 {
-                    if let Some(alias) = platform_generic_alias(family_name) {
-                        family = self.system.0.match_family(alias);
+                let (mut family, count) = state.system_family_misses.lookup(family_name, || {
+                    let mut family = self.system.0.match_family(family_name);
+                    let mut count = family.count();
+                    if count == 0 {
+                        if let Some(alias) = platform_generic_alias(family_name) {
+                            family = self.system.0.match_family(alias);
+                            count = family.count();
+                        }
                     }
-                }
-                let count = family.count();
+                    (count != 0).then_some((family, count))
+                })?;
                 let exact = (0..count).find(|&index| family.style(index).0 == requested);
                 exact
                     .and_then(|index| family.new_typeface(index))
@@ -1122,6 +1133,7 @@ impl Default for FontCollection {
                 faces: Vec::new(),
                 palettes: Vec::new(),
                 instances: HashMap::new(),
+                system_family_misses: SystemFamilyMisses::default(),
                 shapes: ShapeCache::new(),
                 cache_hits: 0,
                 cache_misses: 0,
@@ -1134,6 +1146,7 @@ impl Default for FontCollection {
 fn registry_changed(state: &mut CollectionState) {
     state.generation = state.generation.saturating_add(1);
     state.instances.clear();
+    state.system_family_misses.clear();
     state.shapes.clear();
 }
 

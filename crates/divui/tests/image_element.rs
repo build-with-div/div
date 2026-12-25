@@ -449,13 +449,33 @@ fn images_without_a_picture_are_laid_out_as_in_chromium() {
     ignore = "linux-oracle: FreeType coverage of loaded Ahem"
 )]
 fn images_without_a_picture_are_painted_as_in_chromium() {
+    const WIDTH: usize = 1180;
+    const HEIGHT: usize = 1020;
+    let signs: Value = serde_json::from_str(include_str!(
+        "../../../tests/fidelity/fixtures/image-element-v1/sign-boxes-linux.json"
+    ))
+    .unwrap();
+    assert_eq!(signs["chromium"], "147.0.7727.50");
     let server = Server::start();
     let mut failures = Vec::new();
-    for state in ["broken", "empty", "absent", "loading"] {
+    // Counts are exact differences against Chrome with its artwork hidden,
+    // not counts against the browser's original drawing.
+    for (state, sign_pixels) in [
+        ("broken", 9854),
+        ("empty", 8342),
+        ("absent", 5654),
+        ("loading", 0),
+    ] {
+        let suffix = if state == "loading" {
+            ""
+        } else {
+            "-without-sign"
+        };
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!(
-            "../../tests/fidelity/fixtures/image-element-v1/{state}-linux.png"
+            "../../tests/fidelity/fixtures/image-element-v1/{state}{suffix}-linux.png"
         ));
-        let viewport = ViewportMetrics::from_logical_size(1180.0, 1020.0, 1.0).unwrap();
+        let viewport =
+            ViewportMetrics::from_logical_size(WIDTH as f64, HEIGHT as f64, 1.0).unwrap();
         let options = EngineOptions {
             raster_configuration: RasterConfiguration::chromium_linux_lcd(),
         };
@@ -463,34 +483,59 @@ fn images_without_a_picture_are_painted_as_in_chromium() {
         layout_page(&mut app, state, &server);
         let frame = app.render(RenderOptions::default()).unwrap();
         let expected = pixels(&std::fs::read(&path).unwrap());
+        assert_eq!(expected.0, (WIDTH as u32, HEIGHT as u32), "{state}");
         assert_eq!(
-            expected.0,
-            (frame.width() as u32, frame.height() as u32),
-            "{state}: the size"
+            (frame.width() as usize, frame.height() as usize),
+            (WIDTH, HEIGHT),
+            "{state}"
         );
         let actual: Vec<_> = frame
             .pixels()
-            .chunks(4)
-            .flat_map(|pixel| pixel[..3].to_vec())
+            .chunks_exact(4)
+            .flat_map(|pixel| pixel[..3].iter().copied())
             .collect();
-        let mut boxes = std::collections::BTreeMap::new();
-        for (index, (a, b)) in expected.1.chunks(3).zip(actual.chunks(3)).enumerate() {
-            if a != b {
-                let (x, y) = (index % 1180, index / 1180);
-                let entry = boxes.entry(x / 215 * 14 + y / 72).or_insert((0, 0, x, y));
-                entry.0 += 1;
-                let step = a.iter().zip(b).map(|(a, b)| a.abs_diff(*b)).max();
-                entry.1 = entry.1.max(step.unwrap());
+        let mut sign_slots = vec![false; WIDTH * HEIGHT];
+        for bounds in signs["states"][state].as_array().unwrap() {
+            let [left, top, right, bottom] = std::array::from_fn(|i| bounds[i].as_i64().unwrap());
+            for y in top.max(0)..bottom.min(HEIGHT as i64) {
+                for x in left.max(0)..right.min(WIDTH as i64) {
+                    sign_slots[y as usize * WIDTH + x as usize] = true;
+                }
             }
         }
-        for (index, (count, step, x, y)) in boxes {
-            // Named gap: the pixels on the edge of a rounded corner, where
-            // the clipped icon and the background differ a little.
-            if [45, 48, 61].contains(&index) && count <= 15 && step <= 7 {
+
+        // Named gap: own drawing of the broken image sign. The Chrome
+        // reference hides only the artwork, and the exact sign slots come
+        // from that capture.
+        let mut sign_differences = 0;
+        let mut unexpected = 0;
+        let mut first = Vec::new();
+        for (index, (div, chrome)) in actual
+            .chunks_exact(3)
+            .zip(expected.1.chunks_exact(3))
+            .enumerate()
+        {
+            if div == chrome {
                 continue;
             }
+            let (x, y) = (index % WIDTH, index / WIDTH);
+            if sign_slots[index] {
+                sign_differences += 1;
+            } else if !recorded_rounded_corner_pixel(state, x, y, div, chrome) {
+                unexpected += 1;
+                if first.len() < 10 {
+                    first.push((x, y));
+                }
+            }
+        }
+        if sign_differences != sign_pixels {
             failures.push(format!(
-                "{state} box {index}: {count} pixels by up to {step}, first at {x},{y}"
+                "{state}: own drawing of the broken image sign: {sign_differences} pixels, expected {sign_pixels}"
+            ));
+        }
+        if unexpected != 0 {
+            failures.push(format!(
+                "{state}: {unexpected} pixels outside sign slots, first at {first:?}"
             ));
         }
         if let Some(folder) = std::env::var_os("DIV_IMAGE_ELEMENT_OUT") {
@@ -504,6 +549,32 @@ fn images_without_a_picture_are_painted_as_in_chromium() {
     }
     server.open(true);
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// The existing rounded background edge gap, narrowed to its 12 exact
+/// positions and color pairs. Chrome's blue channel is one higher at these
+/// positions on the `frame_rounded` box in the absent and loading states.
+fn recorded_rounded_corner_pixel(
+    state: &str,
+    x: usize,
+    y: usize,
+    div: &[u8],
+    chrome: &[u8],
+) -> bool {
+    if !matches!(state, "absent" | "loading") {
+        return false;
+    }
+    let blue = match (x, y) {
+        (880 | 929, 366) | (876, 370) => 57,
+        (877 | 932, 369) => 10,
+        (933, 370) => 58,
+        (876, 399) => 44,
+        (933, 399) => 42,
+        (877 | 932, 400) => 5,
+        (880 | 929, 403) => 63,
+        _ => return false,
+    };
+    div == [255, 255, blue] && chrome == [255, 255, blue + 1]
 }
 
 /// The size and the RGB rows of a PNG file.

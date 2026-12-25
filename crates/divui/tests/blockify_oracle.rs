@@ -113,5 +113,7 @@ fn css_display(display: Display) -> &'static str {
         Display::TableColumnGroup => "table-column-group",
         Display::TableColumn => "table-column",
         Display::TableCaption => "table-caption",
+        Display::WebkitBox => "-webkit-box",
+        Display::WebkitInlineBox => "-webkit-inline-box",
     }
 }

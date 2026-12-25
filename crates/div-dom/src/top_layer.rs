@@ -92,7 +92,20 @@ impl Document {
 
     /// Replace the top layer.
     pub fn set_top_layer(&mut self, boxes: Vec<TopLayerBox>) {
-        self.top_layer = boxes;
+        // Being in it is an input of the box's layout: only the root holds
+        // such a box. The order and the backdrops are not.
+        let before = std::mem::replace(&mut self.top_layer, boxes);
+        for entry in &before {
+            if !self.is_in_top_layer(entry.node) {
+                self.nodes.changed(entry.node);
+            }
+        }
+        for index in 0..self.top_layer.len() {
+            let node = self.top_layer[index].node;
+            if !before.iter().any(|entry| entry.node == node) {
+                self.nodes.changed(node);
+            }
+        }
     }
 
     /// Whether `node` is in the top layer.

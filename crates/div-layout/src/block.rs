@@ -32,6 +32,7 @@ use crate::constraint_space::ConstraintSpace;
 use crate::exclusions::float_utils::{position_float, UnpositionedFloat};
 use crate::exclusions::{ClearType, ExclusionArea, ExclusionSpace, ExclusionType};
 use crate::fragment::{Fragment, FragmentKind, PromotedTransformAncestor, TextRunOrientation};
+use crate::fragment_changes::FragmentChanges;
 use crate::length_resolver::{resolve_length, resolve_margin_or_padding};
 use crate::out_of_flow::OutOfFlowCandidate;
 
@@ -1584,11 +1585,13 @@ pub(crate) fn block_layout_with_layout(
     node_id: NodeId,
     space: &ConstraintSpace,
 ) -> Fragment {
-    let mut fragment = if doc.node(node_id).tag == ElementTag::Viewport {
-        crate::viewport::layout(doc, node_id, space)
-    } else {
-        crate::scrollbars::layout(doc, node_id, space)
-    };
+    let mut fragment = crate::retained::layout(doc, node_id, space, |space| {
+        if doc.node(node_id).tag == ElementTag::Viewport {
+            crate::viewport::layout(doc, node_id, space)
+        } else {
+            crate::scrollbars::layout(doc, node_id, space)
+        }
+    });
     // Ancestors can resize and project child fragments. Capture scroll
     // geometry once, after the document's final physical layout is complete.
     if node_id == doc.root() {
@@ -5511,7 +5514,7 @@ pub(crate) fn block_layout_contents(
     fragment.element_scrollbars = element_scrollbars;
     fragment.border = physical_border;
     fragment.padding = physical_padding;
-    fragment.children = child_fragments;
+    fragment.children = child_fragments.into();
     fragment.kind = if doc.node(node_id).tag == div_dom::ElementTag::Viewport {
         FragmentKind::Viewport
     } else {
@@ -5643,10 +5646,12 @@ pub(crate) fn block_layout_contents(
 /// fragmentainers are siblings, so they remain independently paintable.
 fn suppress_nested_principal_decoration_duplicates(fragment: &mut Fragment) {
     fn visit(
-        fragment: &mut Fragment,
+        fragment: &Fragment,
         ancestors: &mut Vec<NodeId>,
         delegated_principal: Option<NodeId>,
+        suppressed: &mut FragmentChanges<()>,
     ) {
+        let mut skip_box_decoration = fragment.skip_box_decoration;
         let has_node = !fragment.node_id.is_none();
         let consumes_delegation = delegated_principal == Some(fragment.node_id);
         // A table wrapper can contain a separately sized same-node grid box.
@@ -5675,10 +5680,13 @@ fn suppress_nested_principal_decoration_duplicates(fragment: &mut Fragment) {
                     )
             })
         {
-            fragment.skip_box_decoration = true;
+            skip_box_decoration = true;
         }
         if has_node && fragment.kind == FragmentKind::Box && ancestors.contains(&fragment.node_id) {
-            fragment.skip_box_decoration = true;
+            skip_box_decoration = true;
+        }
+        if skip_box_decoration != fragment.skip_box_decoration {
+            suppressed.add(());
         }
 
         // A structural wrapper that delegates its decoration does not own the
@@ -5686,27 +5694,27 @@ fn suppress_nested_principal_decoration_duplicates(fragment: &mut Fragment) {
         // the wrapper and table grid share a node, but only the grid paints
         // the table background and border. Keep searching until the first
         // non-delegating fragment claims that slot.
-        let owns_decoration = has_node && !fragment.skip_box_decoration;
+        let owns_decoration = has_node && !skip_box_decoration;
         if owns_decoration {
             ancestors.push(fragment.node_id);
         }
-        for child in &mut fragment.children {
-            let delegated_principal = if has_node
-                && fragment.skip_box_decoration
-                && fragment.anonymous_layout_box.is_none()
-            {
+        let delegated_principal =
+            if has_node && skip_box_decoration && fragment.anonymous_layout_box.is_none() {
                 Some(fragment.node_id)
             } else {
                 delegated_principal
             };
-            visit(child, ancestors, delegated_principal);
-        }
+        suppressed.each_child(fragment, |suppressed, child| {
+            visit(child, ancestors, delegated_principal, suppressed);
+        });
         if owns_decoration {
             ancestors.pop();
         }
     }
 
-    visit(fragment, &mut Vec::new(), None);
+    let mut suppressed = FragmentChanges::new();
+    visit(fragment, &mut Vec::new(), None, &mut suppressed);
+    suppressed.apply(fragment, |fragment, ()| fragment.skip_box_decoration = true);
 }
 
 /// Resolve sticky offsets after all authored boxes have final physical and
@@ -5714,8 +5722,13 @@ fn suppress_nested_principal_decoration_duplicates(fragment: &mut Fragment) {
 /// before an ancestor resolves its own sticky child. Helper boxes are traversed
 /// but never acquire a separate authored scrolling/effect boundary.
 fn populate_sticky_geometry(doc: &dyn LayoutDocument, fragment: &mut Fragment) {
-    for child in &mut fragment.children {
-        populate_sticky_geometry(doc, child);
+    if !crate::sticky_layout::has_sticky_box(doc, fragment) {
+        return;
+    }
+    for index in 0..fragment.children.len() {
+        if crate::sticky_layout::has_sticky_box(doc, &fragment.children[index]) {
+            populate_sticky_geometry(doc, &mut fragment.children[index]);
+        }
     }
     if fragment.owns_scroll_box()
         && (fragment.viewport_scrollport.is_some()
@@ -13574,7 +13587,7 @@ fn apply_column_flex_fragmentation_breaks(
                 segment_start = segment_end;
             }
         }
-        fragment.children = fragmented_children;
+        fragment.children = fragmented_children.into();
 
         // Shared forced-break gaps are applied after the authored-gap pass
         // above. They can move a main-axis gap so it straddles the newly
@@ -13745,10 +13758,14 @@ fn apply_column_flex_fragmentation_breaks(
 }
 
 fn subtree_has_positioned_descendant(doc: &dyn LayoutDocument, node_id: NodeId) -> bool {
-    doc.children(node_id).any(|child| {
-        doc.node(child).style.position.is_positioned()
-            || subtree_has_positioned_descendant(doc, child)
-    })
+    let look_up = || {
+        doc.children(node_id).any(|child| {
+            doc.node(child).style.position.is_positioned()
+                || subtree_has_positioned_descendant(doc, child)
+        })
+    };
+    let fact = crate::retained::SubtreeFact::HasPositionedBox;
+    crate::retained::subtree_fact(doc, node_id, fact, look_up)
 }
 
 fn subtree_has_fixed_descendant(doc: &dyn LayoutDocument, node_id: NodeId) -> bool {
@@ -16590,7 +16607,7 @@ fn resume_nested_multicol_row(
         resumed_children.push(tail);
     }
     resumed_children.extend(resumed_columns);
-    fragment.children = resumed_children;
+    fragment.children = resumed_children.into();
     let resumed_block_size = crossing_spanner_tail + resumed_block_size;
     fragment.size.height = fragment.size.height.max_of(resumed_block_size);
     Some(resumed_block_size)
@@ -16759,7 +16776,7 @@ fn slice_direct_spanner_sequence(
         }
     }
 
-    fragment.children = slices;
+    fragment.children = slices.into();
     recompute_physical_overflow(fragment);
     true
 }
@@ -16924,7 +16941,7 @@ fn split_replayed_spanner_leaf_decorations(fragment: &mut Fragment, doc: &dyn La
                 piece_inline_start = piece_inline_end;
             }
         }
-        spanner.children = pieces;
+        spanner.children = pieces.into();
         recompute_physical_overflow(spanner);
     }
     recompute_physical_overflow(fragment);
@@ -21373,7 +21390,7 @@ fn layout_inline_multicol(
     );
     container.oof_candidates = deferred_candidates;
 
-    container.children = result_children;
+    container.children = result_children.into();
     if style.overflow_x != Overflow::Visible || style.overflow_y != Overflow::Visible {
         container.border = *border;
         container.padding = *padding;
@@ -22611,7 +22628,7 @@ fn layout_multicol(
                     }
                     wrapper.is_first_for_node = split.is_first;
                     wrapper.is_last_for_node = split.is_last || owns_early_block_end_decoration;
-                    wrapper.children = wrapper_children;
+                    wrapper.children = wrapper_children.into();
                     wrapper.border = BoxStrut {
                         top: c_border_top,
                         right: c_border_right,
@@ -24912,7 +24929,7 @@ fn layout_multicol(
                         }
                         wrapper.is_first_for_node = split.is_first;
                         wrapper.is_last_for_node = split.is_last || owns_early_block_end_decoration;
-                        wrapper.children = wrapper_children;
+                        wrapper.children = wrapper_children.into();
                         wrapper.border = BoxStrut {
                             top: c_border_top,
                             right: c_border_right,
@@ -28185,12 +28202,14 @@ fn layout_multicol(
                                 && col_idx + 1 < resolved.count as usize
                             {
                                 let mut first_part = positioned.clone();
-                                first_part.children = positioned.children[..split_index].to_vec();
+                                first_part.children =
+                                    positioned.children[..split_index].to_vec().into();
                                 first_part.size.height = split_top;
                                 first_part.is_last_for_node = false;
 
                                 let mut second_part = positioned;
-                                second_part.children = second_part.children[split_index..].to_vec();
+                                second_part.children =
+                                    second_part.children[split_index..].to_vec().into();
                                 for child in &mut second_part.children {
                                     child.offset.top = child.offset.top - split_top;
                                 }
@@ -29279,7 +29298,7 @@ fn layout_multicol(
                                         overflow_part.node_id = NodeId::NONE;
                                         overflow_part.border = BoxStrut::zero();
                                         overflow_part.padding = BoxStrut::zero();
-                                        overflow_part.children = descendants;
+                                        overflow_part.children = descendants.into();
                                     }
                                 }
                                 while per_col_children.len() <= overflow_col_idx {
@@ -33308,7 +33327,7 @@ fn layout_multicol(
                                 })
                                 .flatten();
                             if let Some(rows) = completed_split_rows {
-                                part.children = rows;
+                                part.children = rows.into();
                             } else if child_is_fragmentable_multicol
                                 && content_consumed > LayoutUnit::zero()
                             {
@@ -35562,7 +35581,7 @@ fn layout_multicol(
                     })
                     .max_of(repeated_table_progress_block_end_overflow)
                     .max_of(outline_block_overflow);
-                col_box.children = col_children;
+                col_box.children = col_children.into();
                 crate::authored_projection::record_column_boundary(&mut col_box);
                 result_children.push(col_box);
             }
@@ -36467,7 +36486,7 @@ fn layout_multicol(
         container.has_overflow_clip = true;
     }
     container.oof_candidates = deferred_oof_to_parent;
-    container.children = result_children;
+    container.children = result_children.into();
     container.first_baseline = container.children.iter().find_map(|child| {
         fragment_tree_first_baseline(child).map(|baseline| child.offset.top + baseline)
     });
@@ -37353,7 +37372,7 @@ mod tests {
             NodeId::NONE,
             PhysicalSize::new(LayoutUnit::from_i32(100), LayoutUnit::from_i32(48)),
         );
-        wrapper.children = vec![retained_line, later_line];
+        wrapper.children = vec![retained_line, later_line].into();
 
         assert_eq!(
             crossing_text_block_end_overflow(
@@ -37418,7 +37437,7 @@ mod tests {
             floated,
             PhysicalSize::new(LayoutUnit::from_i32(50), LayoutUnit::from_i32(110)),
         );
-        float_fragment.children = vec![first_fragment, second_fragment];
+        float_fragment.children = vec![first_fragment, second_fragment].into();
         let mut item_fragment = Fragment::new_box(
             item,
             PhysicalSize::new(LayoutUnit::from_i32(50), LayoutUnit::from_i32(110)),
@@ -37469,7 +37488,7 @@ mod tests {
             item,
             PhysicalSize::new(LayoutUnit::from_i32(50), LayoutUnit::from_i32(10)),
         );
-        item_fragment.children = vec![first_fragment, second_fragment];
+        item_fragment.children = vec![first_fragment, second_fragment].into();
 
         let resolved = resolve_nested_monolithic_flex_breaks(
             &mut item_fragment,
@@ -37500,7 +37519,8 @@ mod tests {
                 PhysicalSize::new(LayoutUnit::from_i32(50), LayoutUnit::from_i32(50)),
             ),
             unbroken_second,
-        ];
+        ]
+        .into();
         resolve_nested_monolithic_flex_breaks(
             &mut unbroken_item,
             &doc,
@@ -37653,7 +37673,7 @@ mod tests {
         let repeated = Fragment::new_box(principal, size);
         let unrelated = Fragment::new_box(other, size);
         let mut anonymous = Fragment::new_box(NodeId::NONE, size);
-        anonymous.children = vec![repeated, unrelated];
+        anonymous.children = vec![repeated, unrelated].into();
         let mut root = Fragment::new_box(principal, size);
         root.children.push(anonymous);
 
@@ -39330,6 +39350,7 @@ mod tests {
 // Public entry points retain the original native Document signatures.
 pub fn block_layout(doc: &Document, node_id: NodeId, space: &ConstraintSpace) -> Fragment {
     let _collected_items = crate::inline::collected_items::enter();
+    let _retained = crate::retained::enter(doc);
     block_layout_with_layout(doc, node_id, space)
 }
 

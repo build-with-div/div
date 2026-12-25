@@ -44,8 +44,8 @@ use skia_safe::image::RequiredProperties;
 use skia_safe::rrect::Corner as RRectCorner;
 use skia_safe::{
     color_filters, gradient_shader, image_filters, surfaces, AlphaType, BlendMode, ClipOp, Color4f,
-    ColorSpace, ColorType, Contains, Data, FilterMode, IRect, Image, ImageInfo, Matrix, MipmapMode,
-    Paint, PaintStyle, PathBuilder, PathFillType, PathMeasure, PictureRecorder, Point, RRect, Rect,
+    ColorSpace, ColorType, Contains, FilterMode, IRect, Image, ImageInfo, Matrix, Paint,
+    PaintStyle, PathBuilder, PathFillType, PathMeasure, PictureRecorder, Point, RRect, Rect,
     RoundOut, SamplingOptions, TileMode,
 };
 
@@ -181,8 +181,6 @@ thread_local! {
     /// The root scroller's translation while its scrolling contents paint,
     /// which a box fixed to the viewport cancels.
     static VIEWPORT_SCROLL_TRANSLATION: std::cell::Cell<Option<(f32, f32)>> = const { std::cell::Cell::new(None) };
-    static BROKEN_IMAGE: RefCell<Option<Image>> = const { RefCell::new(None) };
-    static BROKEN_IMAGE_HIGH_RES: RefCell<Option<Image>> = const { RefCell::new(None) };
     static RASTERIZING_PROMOTED_TRANSFORM: RefCell<bool> = const { RefCell::new(false) };
     static CSS_PAINT_MATRIX: std::cell::Cell<div_style::AppliedTransform> = const { std::cell::Cell::new(div_style::AppliedTransform::IDENTITY) };
     static DEFERRED_OPAQUE_OUTLINE_COVERS: RefCell<Vec<OutlineCoverageKey>> = const { RefCell::new(Vec::new()) };
@@ -5810,206 +5808,6 @@ fn paint_range_control(
     canvas.draw_rrect(RRect::new_rect_xy(thumb_rect, px(8.0), px(8.0)), &paint);
 }
 
-// Chromium 147 low-resolution IDR_BROKENIMAGE.
-// Source: third_party/blink/public/default_100_percent/blink/broken_image.png
-// SHA-256: efcb5c77b9b97421b60982637d0a3d1e352b0275f294be3c62173743b3f0d8ee
-const BROKEN_IMAGE_PNG: &[u8] = &[
-    137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 14, 0, 0, 0, 16, 8, 6,
-    0, 0, 0, 38, 148, 78, 58, 0, 0, 1, 135, 73, 68, 65, 84, 40, 83, 141, 144, 73, 47, 67, 81, 24,
-    134, 191, 181, 95, 132, 165, 132, 159, 32, 54, 88, 88, 179, 176, 183, 34, 36, 106, 232, 192,
-    53, 84, 231, 149, 72, 140, 77, 236, 196, 88, 65, 213, 144, 226, 86, 85, 26, 165, 134, 32, 184,
-    180, 104, 175, 215, 249, 14, 183, 81, 185, 162, 111, 242, 44, 206, 57, 207, 179, 57, 20, 8, 4,
-    80, 10, 68, 84, 70, 63, 231, 247, 7, 160, 101, 63, 240, 152, 49, 231, 41, 163, 67, 81, 20, 176,
-    87, 20, 251, 124, 126, 156, 223, 233, 56, 78, 231, 76, 73, 222, 188, 203, 144, 199, 110, 33,
-    246, 122, 189, 56, 185, 214, 17, 57, 125, 147, 24, 51, 206, 106, 234, 181, 16, 242, 216, 151,
-    177, 219, 237, 65, 252, 74, 199, 118, 226, 21, 191, 199, 119, 71, 34, 180, 217, 108, 69, 112,
-    67, 46, 151, 91, 134, 102, 219, 138, 103, 17, 137, 107, 184, 184, 203, 225, 94, 203, 75, 248,
-    63, 184, 33, 167, 115, 12, 241, 75, 29, 27, 199, 47, 166, 132, 79, 50, 216, 79, 102, 113, 112,
-    246, 69, 234, 86, 7, 55, 52, 58, 234, 68, 44, 157, 71, 72, 125, 46, 9, 118, 185, 161, 225, 225,
-    17, 168, 226, 176, 118, 168, 149, 4, 187, 162, 33, 82, 148, 33, 168, 23, 121, 172, 68, 181, 2,
-    203, 209, 71, 204, 68, 162, 8, 238, 196, 138, 238, 25, 225, 114, 67, 52, 56, 168, 224, 72, 132,
-    139, 123, 15, 18, 79, 104, 30, 181, 227, 229, 168, 155, 172, 144, 52, 207, 53, 98, 54, 172, 26,
-    239, 36, 92, 110, 136, 28, 142, 1, 28, 158, 231, 177, 176, 251, 0, 219, 146, 87, 200, 149, 133,
-    200, 160, 126, 178, 10, 19, 155, 17, 18, 14, 9, 87, 54, 100, 183, 59, 100, 232, 90, 13, 154,
-    70, 223, 80, 195, 84, 53, 205, 133, 19, 28, 130, 27, 178, 90, 237, 88, 79, 164, 209, 56, 93,
-    243, 103, 100, 208, 18, 108, 66, 52, 245, 14, 110, 168, 191, 223, 138, 182, 133, 214, 127, 35,
-    227, 174, 119, 173, 7, 189, 214, 62, 80, 103, 103, 23, 218, 219, 59, 204, 160, 31, 20, 189,
-    117, 91, 44, 248, 4, 42, 101, 142, 59, 53, 32, 182, 139, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66,
-    96, 130,
-];
-
-// Chromium 147 high-resolution IDR_BROKENIMAGE.
-// Source: third_party/blink/public/default_200_percent/blink/broken_image.png
-// SHA-256: 072fb1710ffa7096a8ef3842ac168b1e774d8879054eedad39bc947306389c2d
-const BROKEN_IMAGE_HIGH_RES_PNG: &[u8] = &[
-    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
-    0x00, 0x00, 0x00, 0x1c, 0x00, 0x00, 0x00, 0x20, 0x08, 0x06, 0x00, 0x00, 0x00, 0x01, 0xb5, 0x18,
-    0x42, 0x00, 0x00, 0x02, 0xf1, 0x49, 0x44, 0x41, 0x54, 0x78, 0x5e, 0xbd, 0x96, 0xcb, 0x6b, 0x13,
-    0x51, 0x14, 0x87, 0x7f, 0x77, 0x32, 0x49, 0xda, 0x5a, 0x6b, 0x2d, 0xe2, 0x0b, 0xc1, 0xae, 0xc4,
-    0xee, 0x14, 0xbb, 0x10, 0x71, 0x27, 0xa2, 0x2b, 0x17, 0x05, 0x05, 0x75, 0xd5, 0xd4, 0x8a, 0x7f,
-    0x45, 0xbb, 0x71, 0xe1, 0xc2, 0x85, 0xa8, 0x20, 0xb6, 0x4d, 0x8b, 0x4a, 0x95, 0xaa, 0x18, 0x70,
-    0x61, 0x29, 0x8a, 0xa5, 0x2a, 0x16, 0x69, 0xa5, 0x0f, 0x51, 0x14, 0x7c, 0x94, 0x16, 0x1f, 0x6d,
-    0x4d, 0xd2, 0xa6, 0xc9, 0x34, 0x99, 0x4c, 0xe6, 0x98, 0x1c, 0x99, 0x0e, 0xc3, 0x9d, 0xa1, 0xb6,
-    0x49, 0xfc, 0xe0, 0x70, 0xb9, 0x93, 0x21, 0xdf, 0xfc, 0xce, 0x9c, 0x4b, 0x22, 0xba, 0xba, 0xc2,
-    0x84, 0x12, 0x92, 0xcd, 0x66, 0x1b, 0x9b, 0xce, 0x9e, 0x7f, 0x0b, 0x0f, 0x58, 0x78, 0xe2, 0x64,
-    0x33, 0x4c, 0x2a, 0xce, 0xab, 0x08, 0x81, 0x81, 0xc7, 0xbd, 0x48, 0x26, 0x93, 0x00, 0x84, 0xa7,
-    0x54, 0x25, 0x22, 0xa4, 0x32, 0x84, 0x4c, 0xb6, 0x38, 0x61, 0xd0, 0x0f, 0xa6, 0xa5, 0xe5, 0x1c,
-    0xc2, 0xe1, 0xae, 0xd1, 0x47, 0xbd, 0x1d, 0x8d, 0x4d, 0x67, 0x5a, 0x25, 0xa9, 0xca, 0x6d, 0xc8,
-    0x11, 0x96, 0x75, 0xb3, 0xb8, 0x84, 0x8a, 0xc2, 0xab, 0x43, 0x7a, 0xb7, 0x53, 0x92, 0x2a, 0x44,
-    0x04, 0xe2, 0x0d, 0x15, 0x55, 0x04, 0xc6, 0xda, 0xe7, 0xa5, 0x2d, 0x00, 0xa8, 0x20, 0x3d, 0x20,
-    0x25, 0xb4, 0x74, 0x25, 0x86, 0xa5, 0xe1, 0x70, 0xd8, 0x91, 0x94, 0x13, 0xb2, 0x8d, 0x48, 0xaa,
-    0xcd, 0x55, 0x02, 0x0d, 0x3b, 0xfd, 0xd8, 0xb7, 0x3b, 0x50, 0x58, 0x79, 0x0f, 0x22, 0x8f, 0x02,
-    0x43, 0x44, 0x8e, 0x0a, 0x85, 0x42, 0x2b, 0x49, 0x89, 0xc0, 0x43, 0x63, 0xf9, 0x1c, 0xd4, 0x6e,
-    0x50, 0x50, 0xbf, 0xd5, 0x0f, 0x8b, 0x8a, 0x80, 0xe0, 0x3d, 0xcd, 0x66, 0x11, 0x4f, 0xc9, 0xef,
-    0x9b, 0xac, 0x95, 0x20, 0xd1, 0xdc, 0x1c, 0x42, 0x4f, 0x4f, 0xf7, 0x68, 0xe4, 0x5e, 0x67, 0xa3,
-    0x0a, 0x8f, 0x1b, 0x77, 0x6c, 0x56, 0xe1, 0xc6, 0xf6, 0xfc, 0xf5, 0x58, 0x52, 0x87, 0x0b, 0x7c,
-    0x24, 0xf2, 0x5f, 0x0c, 0x2f, 0x84, 0x10, 0xa3, 0x9c, 0xb0, 0x80, 0xb5, 0x6e, 0xaa, 0xe2, 0x64,
-    0xf0, 0xab, 0x02, 0x6e, 0x54, 0x06, 0x04, 0x6a, 0x2a, 0x05, 0x16, 0x35, 0x67, 0xca, 0x4c, 0xc6,
-    0xc0, 0xe1, 0x63, 0xa7, 0xf3, 0x9f, 0x2b, 0x70, 0xc3, 0xaf, 0xfa, 0xf0, 0x24, 0x72, 0x07, 0xb6,
-    0x10, 0xbc, 0xca, 0x32, 0x19, 0xbe, 0x67, 0x7c, 0x2a, 0x0d, 0x0b, 0xeb, 0x68, 0xa9, 0xbe, 0x20,
-    0x96, 0x73, 0x1e, 0xe9, 0xfc, 0x01, 0x0e, 0xc5, 0x42, 0x10, 0x58, 0xd7, 0xb0, 0x2b, 0xc8, 0xb2,
-    0x55, 0x11, 0xf2, 0x54, 0xe7, 0x28, 0x5f, 0x06, 0xc1, 0x0b, 0xbf, 0x4a, 0xb6, 0x90, 0x31, 0xd9,
-    0xba, 0x2a, 0xba, 0x41, 0x98, 0x9a, 0xd5, 0xf9, 0xfe, 0xb5, 0xc2, 0x42, 0x80, 0x3d, 0xec, 0x7b,
-    0x3f, 0x9d, 0x46, 0xb9, 0x20, 0x30, 0xd2, 0x3b, 0x2c, 0x27, 0x76, 0x4b, 0xd9, 0x49, 0xe5, 0x96,
-    0xd9, 0x42, 0xcb, 0xfe, 0x3f, 0x12, 0x8a, 0x15, 0xa1, 0x59, 0x7e, 0x9f, 0xf8, 0x9f, 0x2d, 0x15,
-    0x52, 0x4b, 0xcd, 0x7f, 0x32, 0x12, 0xe2, 0xfa, 0x0c, 0x34, 0x23, 0x86, 0xa0, 0xaf, 0x1a, 0x75,
-    0x81, 0x7a, 0x28, 0x42, 0x5d, 0x55, 0xe6, 0x7a, 0x2c, 0x40, 0x26, 0xbc, 0xc8, 0x98, 0x29, 0x4c,
-    0xc6, 0x23, 0xf8, 0x90, 0xe8, 0x67, 0x99, 0x45, 0x50, 0xa9, 0xc6, 0xde, 0x9a, 0xa3, 0xd8, 0x5f,
-    0x77, 0x0a, 0x95, 0xbe, 0x5a, 0x57, 0x99, 0xe7, 0xb1, 0x30, 0x3d, 0x7c, 0xd3, 0xda, 0x08, 0x86,
-    0xe6, 0xae, 0x40, 0xcb, 0xc5, 0x5c, 0x1e, 0x24, 0x89, 0x89, 0x85, 0x08, 0x3e, 0x26, 0x9e, 0xe2,
-    0xd0, 0x96, 0x0b, 0xd8, 0xb3, 0xf1, 0x88, 0x53, 0x26, 0x0f, 0x8d, 0xfd, 0x7b, 0xe8, 0xc6, 0x58,
-    0xbc, 0x0f, 0xfd, 0x3f, 0xdb, 0x25, 0x99, 0x9b, 0x78, 0x70, 0xee, 0x32, 0x86, 0xa3, 0x1d, 0x00,
-    0xc8, 0x55, 0x06, 0x62, 0x21, 0x71, 0x42, 0xe2, 0x84, 0x4e, 0xeb, 0x9b, 0x58, 0x37, 0x26, 0x17,
-    0x1f, 0x62, 0x2d, 0x4c, 0xe6, 0xd3, 0x12, 0x41, 0x1c, 0xac, 0x6b, 0x75, 0xf5, 0xd9, 0x09, 0x19,
-    0x5a, 0xa9, 0xf1, 0x85, 0xfb, 0x2c, 0x5b, 0x07, 0xe2, 0xdd, 0x62, 0x04, 0x9f, 0x96, 0x06, 0x58,
-    0x61, 0x17, 0x4b, 0xc0, 0x42, 0x38, 0xc1, 0xb7, 0xd4, 0x2b, 0x8c, 0xc4, 0x6f, 0xad, 0x4b, 0x66,
-    0x6d, 0x5e, 0x47, 0x6f, 0x62, 0xc9, 0xf8, 0xe5, 0x9c, 0x17, 0xb7, 0xa1, 0x49, 0x18, 0x3f, 0xf0,
-    0xe2, 0xf7, 0x55, 0x00, 0xb4, 0x5e, 0x19, 0x63, 0x50, 0x1a, 0x2f, 0xe7, 0xaf, 0xe3, 0xf8, 0xb6,
-    0x8b, 0x0e, 0x99, 0xa3, 0xa5, 0x39, 0x33, 0x8b, 0xe7, 0xf3, 0x97, 0xa0, 0x9b, 0xa9, 0x22, 0x64,
-    0x36, 0xdf, 0xd3, 0x63, 0xf4, 0x39, 0x39, 0x58, 0x90, 0x70, 0x49, 0x2d, 0x9d, 0x48, 0x3c, 0x40,
-    0x54, 0xff, 0x52, 0xac, 0xcc, 0xd1, 0xc6, 0x91, 0x85, 0x1e, 0x9e, 0x60, 0x02, 0x39, 0xff, 0x08,
-    0x47, 0xd3, 0x33, 0x79, 0x61, 0x5f, 0x29, 0x65, 0x8c, 0x96, 0x8b, 0x62, 0x38, 0x7e, 0xc3, 0xba,
-    0x68, 0x27, 0x7c, 0x36, 0x73, 0x0d, 0x26, 0x19, 0x25, 0x94, 0xd9, 0x7c, 0x4d, 0x0d, 0x61, 0x5c,
-    0xbb, 0x0d, 0x3d, 0xa7, 0xf1, 0x5e, 0xb4, 0xb5, 0xb5, 0x93, 0xa6, 0x69, 0x25, 0x96, 0xc9, 0x90,
-    0x20, 0x54, 0x54, 0x05, 0xf0, 0x07, 0x9f, 0xba, 0x0c, 0x56, 0x38, 0x85, 0x33, 0xe1, 0x00, 0x00,
-    0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
-];
-
-fn broken_image_resource(device_scale: f64) -> Option<Image> {
-    if device_scale >= 2.0 {
-        BROKEN_IMAGE_HIGH_RES.with(|cached| {
-            if cached.borrow().is_none() {
-                *cached.borrow_mut() =
-                    Image::from_encoded(Data::new_copy(BROKEN_IMAGE_HIGH_RES_PNG));
-            }
-            cached.borrow().clone()
-        })
-    } else {
-        BROKEN_IMAGE.with(|cached| {
-            if cached.borrow().is_none() {
-                *cached.borrow_mut() = Image::from_encoded(Data::new_copy(BROKEN_IMAGE_PNG));
-            }
-            cached.borrow().clone()
-        })
-    }
-}
-
-/// Return the first three device cells admitted on each scanline of an
-/// axis-aligned rounded replaced-content clip.
-///
-/// Chromium's software image rasterizer handles this short, coverage-bearing
-/// span head with its scalar sampler before entering the ordinary vectorized
-/// image loop. Keeping the cells as a geometry-derived path lets the native
-/// 14→16 fallback image use the same two filter phases without coupling paint
-/// behavior to a document or test identifier.
-fn rounded_clip_span_head(rrect: &RRect, destination: Rect) -> Option<skia_safe::Path> {
-    let clip_rect = rrect.rect();
-    if clip_rect.left.fract() != 0.0
-        || clip_rect.top.fract() != 0.0
-        || destination.left.fract() != 0.0
-        || destination.top.fract() != 0.0
-    {
-        return None;
-    }
-    let width = clip_rect.width().ceil() as i32;
-    let height = clip_rect.height().ceil() as i32;
-    if width <= 0 || height <= 0 {
-        return None;
-    }
-    let mut surface = surfaces::raster_n32_premul((width, height))?;
-    surface.canvas().clear(skia_safe::Color::TRANSPARENT);
-    let radii = [
-        rrect.radii(RRectCorner::UpperLeft),
-        rrect.radii(RRectCorner::UpperRight),
-        rrect.radii(RRectCorner::LowerRight),
-        rrect.radii(RRectCorner::LowerLeft),
-    ];
-    let local_rrect = RRect::new_rect_radii(
-        Rect::from_xywh(0.0, 0.0, clip_rect.width(), clip_rect.height()),
-        &radii,
-    );
-    let mut mask_paint = Paint::default();
-    mask_paint.set_style(PaintStyle::Fill);
-    mask_paint.set_anti_alias(true);
-    mask_paint.set_color(skia_safe::Color::WHITE);
-    surface.canvas().draw_rrect(local_rrect, &mask_paint);
-
-    let image = surface.image_snapshot();
-    let info = ImageInfo::new(
-        (width, height),
-        ColorType::RGBA8888,
-        AlphaType::Premul,
-        None,
-    );
-    let row_bytes = width as usize * 4;
-    let mut pixels = vec![0_u8; row_bytes * height as usize];
-    if !image.read_pixels(
-        &info,
-        &mut pixels,
-        row_bytes,
-        (0, 0),
-        skia_safe::image::CachingHint::Allow,
-    ) {
-        return None;
-    }
-
-    let start_x = destination.left as i32;
-    let end_x = destination.right.ceil() as i32;
-    let start_y = destination.top as i32;
-    let end_y = destination.bottom.ceil() as i32;
-    let clip_left = clip_rect.left as i32;
-    let clip_top = clip_rect.top as i32;
-    let mut path = PathBuilder::new();
-    let mut has_cells = false;
-    for y in start_y..end_y {
-        let mask_y = y - clip_top;
-        if !(0..height).contains(&mask_y) {
-            continue;
-        }
-        let leading_x = (start_x..end_x).find(|x| {
-            let mask_x = *x - clip_left;
-            (0..width).contains(&mask_x)
-                && pixels[mask_y as usize * row_bytes + mask_x as usize * 4 + 3] != 0
-        });
-        let Some(leading_x) = leading_x else {
-            continue;
-        };
-        let span_end = (leading_x + 3).min(end_x);
-        path.add_rect(
-            Rect::from_xywh(
-                leading_x as f32,
-                y as f32,
-                (span_end - leading_x) as f32,
-                1.0,
-            ),
-            None,
-            None,
-        );
-        has_cells = true;
-    }
-    has_cells.then(|| path.detach())
-}
-
 fn paint_missing_image(
     canvas: &Canvas,
     fragment: &Fragment,
@@ -6033,10 +5831,6 @@ fn paint_missing_image(
     {
         return;
     }
-    let Some(image) = broken_image_resource(doc.zoom()) else {
-        return;
-    };
-
     let px = |size: f32| doc.zoomed(size);
     // The fallback box has a 1px border and 1px of padding around its icon.
     let line = line_width(doc);
@@ -6114,16 +5908,16 @@ fn paint_missing_image(
             &border,
         );
 
-        paint_broken_image_resource(
+        canvas.clip_rect(child_clip, ClipOp::Intersect, true);
+        crate::broken_image_sign::draw(
             canvas,
-            image,
-            doc,
-            style,
-            abs_offset.left.to_f32() + icon_inset,
-            abs_offset.top.to_f32() + icon_inset,
+            Rect::from_xywh(
+                abs_offset.left.to_f32() + icon_inset,
+                abs_offset.top.to_f32() + icon_inset,
+                px(16.0),
+                px(16.0),
+            ),
             opacity_multiplier,
-            None,
-            Some(child_clip),
         );
         return;
     }
@@ -6141,7 +5935,6 @@ fn paint_missing_image(
     // host content clip, just as ordinary descendants are clipped below.
     let clips_missing_nonreplaced =
         !treated_as_replaced && (overflow_x == Overflow::Clip || overflow_y == Overflow::Clip);
-    let mut missing_clip_rrect = None;
     if clips_missing_replaced {
         let content_rect = Rect::from_xywh(content_x, content_y, content_width, content_height);
         let clip_rrect = build_clip_rrect(
@@ -6154,9 +5947,6 @@ fn paint_missing_image(
         );
         canvas.save();
         canvas.clip_rrect(clip_rrect, ClipOp::Intersect, true);
-        if style.has_border_radius() && !fragment.ignore_border_radius {
-            missing_clip_rrect = Some(clip_rrect);
-        }
     }
     if clips_missing_nonreplaced {
         let (x, y, width, height) =
@@ -6264,16 +6054,10 @@ fn paint_missing_image(
         )
     };
 
-    paint_broken_image_resource(
+    crate::broken_image_sign::draw(
         canvas,
-        image,
-        doc,
-        style,
-        icon_x,
-        icon_y,
+        Rect::from_xywh(icon_x, icon_y, px(16.0), px(16.0)),
         opacity_multiplier,
-        missing_clip_rrect.as_ref(),
-        None,
     );
 
     if !treated_as_replaced
@@ -6312,227 +6096,6 @@ fn paint_missing_image(
     if clips_missing_replaced || clips_missing_nonreplaced {
         canvas.restore();
     }
-}
-
-/// Sample the pinned fallback resource through the same physical transform
-/// for ordinary and clipped UA shadow content.
-fn paint_broken_image_resource(
-    canvas: &Canvas,
-    image: Image,
-    doc: &Document,
-    style: &ComputedStyle,
-    icon_x: f32,
-    icon_y: f32,
-    opacity_multiplier: f32,
-    missing_clip_rrect: Option<&RRect>,
-    child_clip: Option<Rect>,
-) {
-    // CPU slots sample through the legacy inverse matrix and restart at
-    // analytic coverage spans. Rounded clips retain their established direct
-    // resource path and its separate span head.
-    let source = Rect::from_xywh(0.0, 0.0, image.width() as f32, image.height() as f32);
-    let main_phase = if missing_clip_rrect.is_some() {
-        doc.zoomed(3.0 / 64.0)
-    } else {
-        doc.zoomed(1.0 / 16.0)
-    };
-    let side = doc.zoomed(16.0);
-    let main_destination = Rect::from_xywh(icon_x + main_phase, icon_y, side, side);
-    let device_destination = Rect::from_xywh(icon_x, icon_y, side, side);
-    let mut paint = Paint::default();
-    paint.set_alpha_f(opacity_multiplier);
-    let sampling = SamplingOptions::new(FilterMode::Linear, MipmapMode::Linear);
-    let span_head =
-        missing_clip_rrect.and_then(|rrect| rounded_clip_span_head(rrect, device_destination));
-    let visible_destination = child_clip.map_or(device_destination, |clip| {
-        Rect::from_ltrb(
-            device_destination.left.max(clip.left),
-            device_destination.top.max(clip.top),
-            device_destination.right.min(clip.right),
-            device_destination.bottom.min(clip.bottom),
-        )
-    });
-    if visible_destination.is_empty() {
-        return;
-    }
-    if let Some(span_head) = span_head.as_ref() {
-        canvas.save();
-        canvas.clip_path(span_head, ClipOp::Difference, false);
-    }
-    let device_scale = style.device_scale_factor.max(f64::EPSILON) as f32;
-    let packed_physical_patch =
-        if span_head.is_none() && style.raster_configuration.backend != RasterBackend::GaneshGl {
-            crate::image_resource::physical_quantized_broken_image_patch_with_clip(
-                &image,
-                source,
-                device_destination,
-                device_scale,
-                Some(visible_destination),
-            )
-            .ok()
-        } else {
-            None
-        };
-    if let Some((patch, aligned_destination, _)) = packed_physical_patch {
-        paint_legacy_image_resource(
-            canvas,
-            patch,
-            aligned_destination,
-            device_destination,
-            child_clip,
-            device_scale,
-            opacity_multiplier,
-        );
-    } else {
-        let _clip_guard = child_clip.map(|clip| {
-            let guard = skia_safe::AutoCanvasRestore::guard(canvas, true);
-            canvas.clip_rect(clip, ClipOp::Intersect, true);
-            guard
-        });
-        canvas.draw_image_rect_with_sampling_options(
-            image.clone(),
-            Some((&source, SrcRectConstraint::Strict)),
-            main_destination,
-            sampling,
-            &paint,
-        );
-    }
-    if let Some(span_head) = span_head.as_ref() {
-        canvas.restore();
-        canvas.save();
-        canvas.clip_path(span_head, ClipOp::Intersect, false);
-        canvas.draw_image_rect_with_sampling_options(
-            image,
-            Some((&source, SrcRectConstraint::Strict)),
-            device_destination,
-            sampling,
-            &paint,
-        );
-        canvas.restore();
-    }
-}
-
-/// Preserve Chromium's packed image blend with analytic coverage supplied
-/// separately from the sampled premultiplied texels.
-fn paint_legacy_image_resource(
-    canvas: &Canvas,
-    patch: Image,
-    aligned_destination: Rect,
-    destination: Rect,
-    clip: Option<Rect>,
-    scale: f32,
-    opacity: f32,
-) {
-    use skia_safe::runtime_effect::RuntimeEffect;
-    thread_local! {
-        static BLENDER: RuntimeEffect = RuntimeEffect::make_for_blender(r#"
-            uniform float coverage;
-            half4 main(half4 source, half4 destination) {
-                float4 src = floor(float4(source) * 255 + 0.5);
-                float4 dst = floor(float4(destination) * 255 + 0.5);
-                float srcScale = coverage + 1;
-                float inverse = 65535 - src.a * srcScale;
-                float dstScale = floor((inverse + floor(inverse / 256)) / 256);
-                return half4(floor((src * srcScale + dst * dstScale) / 256) / 255);
-            }
-        "#, None).expect("legacy image coverage blender");
-    }
-    fn segments(start: f32, end: f32, scale: f32) -> Vec<(f32, f32, u32)> {
-        let start = start * scale;
-        let end = end * scale;
-        let first = start.floor();
-        let last = end.ceil();
-        if last - first <= 1.0 {
-            return vec![(
-                first / scale,
-                last / scale,
-                ((end - start) * 256.0).ceil().min(255.0) as u32,
-            )];
-        }
-        let mut result = Vec::with_capacity(3);
-        if start != first {
-            result.push((
-                first / scale,
-                (first + 1.0) / scale,
-                ((first + 1.0 - start) * 256.0).ceil().min(255.0) as u32,
-            ));
-        }
-        if end.floor() > start.ceil() {
-            result.push((start.ceil() / scale, end.floor() / scale, 255));
-        }
-        if end != end.floor() {
-            result.push((
-                end.floor() / scale,
-                last / scale,
-                ((end - end.floor()) * 256.0).ceil().min(255.0) as u32,
-            ));
-        }
-        result
-    }
-    let matrix = Matrix::scale_translate(
-        (
-            aligned_destination.width() / patch.width() as f32,
-            aligned_destination.height() / patch.height() as f32,
-        ),
-        (aligned_destination.left, aligned_destination.top),
-    );
-    let texels = patch
-        .to_shader(
-            (TileMode::Clamp, TileMode::Clamp),
-            SamplingOptions::from(FilterMode::Nearest),
-            &matrix,
-        )
-        .expect("legacy image texel shader");
-    let visible = clip.map_or(destination, |clip| {
-        Rect::from_ltrb(
-            destination.left.max(clip.left),
-            destination.top.max(clip.top),
-            destination.right.min(clip.right),
-            destination.bottom.min(clip.bottom),
-        )
-    });
-    let horizontal = segments(visible.left, visible.right, scale);
-    let vertical = segments(visible.top, visible.bottom, scale);
-    let overlap = |pixel: f32, start: f32, end: f32| {
-        (end.min(pixel + 1.0) - start.max(pixel)).clamp(0.0, 1.0)
-    };
-    BLENDER.with(|effect| {
-        let mut paint = Paint::default();
-        paint.set_anti_alias(false);
-        paint.set_alpha_f(opacity);
-        paint.set_shader(texels);
-        for &(left, right, _) in &horizontal {
-            for &(top, bottom, _) in &vertical {
-                let x = (left * scale).round();
-                let y = (top * scale).round();
-                let image_x = (overlap(x, destination.left * scale, destination.right * scale)
-                    * 256.0)
-                    .ceil()
-                    .min(255.0) as u32;
-                let image_y = (overlap(y, destination.top * scale, destination.bottom * scale)
-                    * 256.0)
-                    .ceil()
-                    .min(255.0) as u32;
-                let image_coverage =
-                    crate::image_resource::combine_physical_axis_coverage(image_x, image_y);
-                // SkAAClip's rectangular path uses fixed_to_alpha: round
-                // the covered area times 255. Its mask intersects the image
-                // span through SkMulDiv255Round before the byte blend.
-                let clip_coverage = clip.map_or(255, |clip| {
-                    let cx = overlap(x, clip.left * scale, clip.right * scale);
-                    let cy = overlap(y, clip.top * scale, clip.bottom * scale);
-                    (cx * cy * 255.0).round() as u32
-                });
-                let coverage = ((image_coverage * clip_coverage + 127) / 255) as f32;
-                paint.set_blender(
-                    effect
-                        .make_blender(Data::new_copy(&coverage.to_ne_bytes()), None)
-                        .expect("legacy image coverage draw"),
-                );
-                canvas.draw_rect(Rect::from_ltrb(left, top, right, bottom), &paint);
-            }
-        }
-    });
 }
 
 /// Paint the propagated canvas of a statically lowered nested document into
@@ -6944,20 +6507,13 @@ fn paint_replaced_content(
             return;
         }
         ReplacedResourceKind::BrokenImageIcon => {
-            if let Some(icon) = broken_image_resource(doc.zoom()) {
-                let place = resource_content_rect(fragment, abs_offset);
-                paint_broken_image_resource(
-                    canvas,
-                    icon,
-                    doc,
-                    style,
-                    place.left.round(),
-                    place.top.round(),
-                    opacity_multiplier,
-                    None,
-                    None,
-                );
-            }
+            let place = resource_content_rect(fragment, abs_offset);
+            let side = doc.zoomed(16.0);
+            crate::broken_image_sign::draw(
+                canvas,
+                Rect::from_xywh(place.left.round(), place.top.round(), side, side),
+                opacity_multiplier,
+            );
             return;
         }
         ReplacedResourceKind::InlineSvg => {
@@ -11290,6 +10846,13 @@ fn paint_overflow_clip_axes(
         }
     }
     axes
+}
+
+/// Whether the box clips its overflow on an axis. Without one, the geometry
+/// of [`compute_overflow_clip_geometry`] clips nothing.
+pub fn clips_overflow(fragment: &Fragment, style: &ComputedStyle, doc: &Document) -> bool {
+    let axes = paint_overflow_clip_axes(fragment, style, doc);
+    axes.0 || axes.1
 }
 
 /// Resolve overflow for shared computed-style geometry helpers while
@@ -27530,7 +27093,7 @@ mod tests {
         let mut row = grid.clone();
         row.skip_box_decoration = true;
         row.children.push(child_fragment);
-        nested.children = vec![grid, row];
+        nested.children = vec![grid, row].into();
         for scale in [1.0_f64, 1.25, 1.5, 2.0, 3.0] {
             doc.update_resolved_style(owner, |style| style.device_scale_factor = scale);
             doc.update_resolved_style(child, |style| style.device_scale_factor = scale);
@@ -27631,15 +27194,6 @@ mod tests {
             &mut decorations,
         );
         assert!(decorations.is_empty());
-    }
-
-    #[test]
-    fn broken_image_resource_switches_to_the_pinned_200_percent_asset() {
-        let low = broken_image_resource(1.999).expect("low-resolution broken image");
-        let high = broken_image_resource(2.0).expect("high-resolution broken image");
-
-        assert_eq!((low.width(), low.height()), (14, 16));
-        assert_eq!((high.width(), high.height()), (28, 32));
     }
 
     #[test]
