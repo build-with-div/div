@@ -3606,10 +3606,10 @@ mod tests {
         assert_eq!(StyleProperty::ScrollPaddingTop as u16, 238);
         assert_eq!(StyleProperty::ScrollSnapAlignInline as u16, 249);
         assert_eq!(StyleProperty::WebkitTextFillColor as u16, 250);
-        assert_eq!(PROPERTY_METADATA.len(), 258);
+        assert_eq!(PROPERTY_METADATA.len(), 290);
         assert_eq!(
             PROPERTY_METADATA.last().unwrap().property,
-            StyleProperty::BorderBottomLeftRadiusY
+            StyleProperty::MarkerEnd
         );
         for (index, metadata) in PROPERTY_METADATA.iter().enumerate() {
             let id = u16::try_from(index + 1).unwrap();
@@ -3627,7 +3627,7 @@ mod tests {
             assert_eq!(parsed.dropped.len(), 1, "{name}");
         }
         assert_eq!(StyleProperty::from_u16(0), None);
-        assert_eq!(StyleProperty::from_u16(259), None);
+        assert_eq!(StyleProperty::from_u16(291), None);
         assert_eq!(
             StyleProperty::Opacity.metadata().invalidation,
             InvalidationClass::Composite
