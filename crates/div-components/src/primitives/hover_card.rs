@@ -362,9 +362,9 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "engine gap: div-engine's has_focus_semantics counts no `a href`, which HTML makes focusable"]
     fn a_link_trigger_takes_focus() {
         let page = page();
         page.trigger.focus().unwrap();
+        assert!(page.trigger.has_focus().unwrap());
     }
 }
