@@ -69,7 +69,9 @@ impl<T: IntoView> IntoView for Option<T> {
 /// Run a component in a reactive scope of its own, nested in the current
 /// scope. `view!` calls every component through this, so the effects,
 /// cleanups and context values the component creates belong to it, and
-/// are disposed with the scope that rendered it. A component rendered with no
+/// are disposed with the scope that rendered it. Children it builds with
+/// [`Children::build`](crate::Children::build) are built in this scope, so
+/// they see what it provides. A component rendered with no
 /// current scope gets a root scope, so `provide_context` works in any
 /// component body.
 #[doc(hidden)]

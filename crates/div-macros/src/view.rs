@@ -736,6 +736,9 @@ fn gen_component_node(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -> Tok
 /// a compile error here, since the builder would keep the last value. The
 /// props are built in the caller's scope, and the component is then called
 /// through `div::__component`, which runs its body in a scope of its own.
+/// Children are passed as `div::Children`: a `Children` prop builds them when
+/// the component calls `build()`, in the component's scope, and a
+/// `Vec<ViewNode>` prop builds them at its setter, in the caller's.
 ///
 /// `on:` attributes are forwarded to the element the component returns (see
 /// `div::__forward_listener`). Attributes a component cannot take, `style:`
@@ -809,7 +812,10 @@ fn gen_component_call_expr(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -
             return quote! {{ ::std::compile_error!(#message); ::div::ViewNode::Empty }};
         }
         let child_exprs: Vec<_> = children.iter().map(gen_view_node).collect();
-        Some(quote! { .children(::std::vec![#(#child_exprs),*]) })
+        // Built when the component calls `build()`, or, for a
+        // `Vec<ViewNode>` prop, when the setter converts them. The closure
+        // borrows rather than moves, so locals stay usable afterwards.
+        Some(quote! { .children(::div::Children::new(|| ::std::vec![#(#child_exprs),*])) })
     };
 
     // The props are built in the caller's scope; the component body runs in
@@ -1279,7 +1285,10 @@ mod tests {
         );
         assert!(output.contains(". label (name)"), "{output}");
         assert!(output.contains(". count (3)"), "{output}");
-        assert!(output.contains(". children (:: std :: vec !"), "{output}");
+        assert!(
+            output.contains(". children (:: div :: Children :: new (|| :: std :: vec !"),
+            "{output}"
+        );
         assert!(output.contains(". __build () ;"), "{output}");
         assert!(
             output.contains(":: div :: __component (move || Badge (__props))"),
