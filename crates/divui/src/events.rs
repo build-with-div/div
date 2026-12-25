@@ -34,6 +34,8 @@ pub enum InputType {
     DeleteByDrag,
     /// Dragged text where the mouse drops it.
     InsertFromDrop,
+    /// A suggestion that replaced the text, as DOM `insertReplacementText`.
+    InsertReplacementText,
 }
 
 impl InputType {
@@ -53,6 +55,7 @@ impl InputType {
             Self::InsertCompositionText => "insertCompositionText",
             Self::DeleteByDrag => "deleteByDrag",
             Self::InsertFromDrop => "insertFromDrop",
+            Self::InsertReplacementText => "insertReplacementText",
         }
     }
 }

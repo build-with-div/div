@@ -32,8 +32,12 @@ pub enum Icon {
     Info,
     /// `loader-2`
     Loader2,
+    /// `more-horizontal`
+    MoreHorizontal,
     /// `octagon-x`
     OctagonX,
+    /// `panel-left`
+    PanelLeft,
     /// `search`
     Search,
     /// `triangle-alert`
@@ -51,9 +55,11 @@ enum Shape {
     Circle,
     /// `<circle cx="…" cy="…" r="…">` elsewhere.
     CircleAt(&'static str, &'static str, &'static str),
+    /// `<rect width="…" height="…" x="…" y="…" rx="…">`.
+    Rect([&'static str; 5]),
 }
 
-use Shape::{Circle, CircleAt, Path};
+use Shape::{Circle, CircleAt, Path, Rect};
 
 impl Icon {
     /// The icon's Lucide name.
@@ -67,7 +73,9 @@ impl Icon {
             Icon::CircleCheck => "circle-check",
             Icon::Info => "info",
             Icon::Loader2 => "loader-2",
+            Icon::MoreHorizontal => "more-horizontal",
             Icon::OctagonX => "octagon-x",
+            Icon::PanelLeft => "panel-left",
             Icon::Search => "search",
             Icon::TriangleAlert => "triangle-alert",
             Icon::X => "x",
@@ -84,6 +92,11 @@ impl Icon {
             Icon::CircleCheck => &[Circle, Path("m16 9-5.5 5.5L8 12")],
             Icon::Info => &[Circle, Path("M12 16v-4"), Path("M12 8h.01")],
             Icon::Loader2 => &[Path("M21 12a9 9 0 1 1-6.219-8.56")],
+            Icon::MoreHorizontal => &[
+                CircleAt("12", "12", "1"),
+                CircleAt("19", "12", "1"),
+                CircleAt("5", "12", "1"),
+            ],
             Icon::OctagonX => &[
                 Path("m15 9-6 6"),
                 Path(
@@ -91,6 +104,7 @@ impl Icon {
                 ),
                 Path("m9 9 6 6"),
             ],
+            Icon::PanelLeft => &[Rect(["18", "18", "3", "3", "2"]), Path("M9 3v18")],
             Icon::Search => &[Path("m21 21-4.34-4.34"), CircleAt("11", "11", "8")],
             Icon::TriangleAlert => &[
                 Path("m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"),
@@ -121,6 +135,9 @@ fn unsized_icon(icon: Icon) -> Element {
             Path(d) => view! { <path d={*d}/> },
             Circle => view! { <circle cx="12" cy="12" r="10"/> },
             CircleAt(cx, cy, r) => view! { <circle cx={*cx} cy={*cy} r={*r}/> },
+            Rect([width, height, x, y, rx]) => {
+                view! { <rect width={*width} height={*height} x={*x} y={*y} rx={*rx}/> }
+            }
         })
         .collect::<Vec<_>>();
     let view = view! {
@@ -269,7 +286,7 @@ mod tests {
     /// `lucide-static` 1.70.0 set, in order.
     #[test]
     fn every_icon_matches_its_vendored_lucide_file() {
-        const ALL: [Icon; 12] = [
+        const ALL: [Icon; 14] = [
             Icon::Check,
             Icon::ChevronDown,
             Icon::ChevronRight,
@@ -278,7 +295,9 @@ mod tests {
             Icon::CircleCheck,
             Icon::Info,
             Icon::Loader2,
+            Icon::MoreHorizontal,
             Icon::OctagonX,
+            Icon::PanelLeft,
             Icon::Search,
             Icon::TriangleAlert,
             Icon::X,
@@ -290,7 +309,9 @@ mod tests {
             for icon in ALL {
                 let file = std::fs::read_to_string(folder.join(format!("{}.svg", icon.name())))
                     .unwrap_or_else(|error| panic!("{}: {error}", icon.name()));
-                // `<path d="…" />` and `<circle cx="…" cy="…" r="…" />`.
+                // `<path d="…" />`, `<circle cx="…" cy="…" r="…" />` and
+                // `<rect width="…" height="…" x="…" y="…" rx="…" />`.
+                const RECT: [&str; 5] = ["width", "height", "x", "y", "rx"];
                 let mut expected = Vec::new();
                 for part in file.split('<').skip(1) {
                     let attribute = |name: &str| {
@@ -309,6 +330,9 @@ mod tests {
                             attribute("cy").unwrap(),
                             attribute("r").unwrap()
                         ));
+                    } else if part.starts_with("rect") {
+                        let values = RECT.map(|name| attribute(name).unwrap());
+                        expected.push(format!("rect {}", values.join(" ")));
                     }
                 }
                 let svg = icon_element(icon, 16.0);
@@ -321,6 +345,7 @@ mod tests {
                         "circle" => {
                             drawn.push(format!("circle {} {} {}", get("cx"), get("cy"), get("r")))
                         }
+                        "rect" => drawn.push(format!("rect {}", RECT.map(get).join(" "))),
                         other => panic!("{}: unexpected <{other}>", icon.name()),
                     }
                     child = node.next_sibling().unwrap();
