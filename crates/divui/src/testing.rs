@@ -22,6 +22,30 @@
 //! div::assert_snapshot!(app, "after-one-click");
 //! ```
 //!
+//! # Finding elements
+//!
+//! [`by_role`](TestApp::by_role) and [`by_label`](TestApp::by_label) find an
+//! element by what a person is told about it, so a test also says that a
+//! screen reader can use the page:
+//!
+//! ```no_run
+//! # use div::prelude::*;
+//! # use div::testing::TestApp;
+//! # let mut app = TestApp::new(LogicalSize::new(200.0, 100.0)).mount(|| view! { <p>"Form"</p> });
+//! app.click(&app.by_label("Email"));
+//! app.type_text("me@example.org");
+//! app.click(&app.by_role("button", "Sign up"));
+//! ```
+//!
+//! [`by_text`](TestApp::by_text) finds any text, and
+//! [`by_id`](TestApp::by_id) what has no better handle.
+//!
+//! # File dialogs
+//!
+//! A test shows no native dialog. With the `dialog` feature,
+//! [`answer_file_dialog`](TestApp::answer_file_dialog) prepares what the next
+//! one returns.
+//!
 //! # Input and waiting
 //!
 //! Input returns once the event is dispatched and the UI work it made
@@ -53,7 +77,11 @@
 //! CI never accepts a new image silently. A mismatch writes the rendering
 //! next to the snapshot as `<name>.<os>.actual.png`.
 
+mod queries;
+
 pub use crate::lifecycle_counts::LifecycleCounts;
+#[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
+pub use div_platform::dialog::{DialogKind, FileDialog as FileDialogRequest, FileFilter};
 
 use crate::app::{HeadlessApp, LogicalSize};
 use crate::element::Element;
@@ -118,6 +146,35 @@ impl TestApp {
         self.document()
             .set_style_preset(preset)
             .expect("the style preset applies");
+        self
+    }
+
+    /// Show the page at `scale` device pixels per CSS pixel, as a window
+    /// does on a display set to 150 % for 1.5. The viewport keeps its size in
+    /// CSS pixels, and [`render_png`](Self::render_png) gives device pixels.
+    ///
+    /// ```no_run
+    /// # use div::prelude::*;
+    /// # use div::testing::TestApp;
+    /// let app = TestApp::new(LogicalSize::new(200.0, 100.0))
+    ///     .scale(1.5)
+    ///     .mount(|| view! { <p>"Sharp"</p> });
+    /// div::assert_snapshot!(app, "sharp-at-150"); // 300 by 150 pixels
+    /// ```
+    pub fn scale(self, scale: f64) -> Self {
+        let document = self.document();
+        let viewport = document
+            .with_engine(|engine| engine.viewport())
+            .expect("the document answers");
+        let viewport = ViewportMetrics::from_logical_size(
+            viewport.logical_width(),
+            viewport.logical_height(),
+            scale,
+        )
+        .expect("a positive, finite scale");
+        document
+            .set_viewport(viewport)
+            .expect("the document takes the scale");
         self
     }
 
@@ -506,6 +563,46 @@ impl TestApp {
     /// of printing them.
     pub fn take_reported_errors(&mut self) -> Vec<crate::ReportedError> {
         std::mem::take(&mut *self.reported_errors.borrow_mut())
+    }
+
+    /// Prepare the answer of the next file dialog: the user chooses `files`.
+    /// It serves [`dialog`](crate::dialog) and `<input type="file">`, and
+    /// comes as soon as the app awaits it. Several answers go to as many
+    /// dialogs, in order. The paths reach the app as they are; no file needs
+    /// to exist.
+    ///
+    /// ```no_run
+    /// # use div::prelude::*;
+    /// # use div::testing::TestApp;
+    /// # let mut app = TestApp::new(LogicalSize::new(200.0, 100.0)).mount(|| view! { <p>"Open"</p> });
+    /// app.answer_file_dialog(["notes.txt"]);
+    /// app.click(&app.by_role("button", "Open"));
+    /// app.find_by_text("notes.txt");
+    /// ```
+    ///
+    /// A dialog without an answer is an error for the app, and a file input
+    /// without one stays as it is.
+    #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
+    pub fn answer_file_dialog<P: Into<PathBuf>>(&mut self, files: impl IntoIterator<Item = P>) {
+        let files: Vec<PathBuf> = files.into_iter().map(Into::into).collect();
+        assert!(
+            !files.is_empty(),
+            "no file to choose; cancel_file_dialog prepares a dialog the user closes"
+        );
+        crate::dialog::prepare_answer(files);
+    }
+
+    /// Prepare the answer of the next file dialog: the user cancels it.
+    #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
+    pub fn cancel_file_dialog(&mut self) {
+        crate::dialog::prepare_answer(Vec::new());
+    }
+
+    /// The file dialogs the app asked for since the last call, answered or
+    /// not, oldest first: their kind, title, filters and suggested name.
+    #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
+    pub fn take_file_dialogs(&mut self) -> Vec<FileDialogRequest> {
+        crate::dialog::take_asked()
     }
 
     /// The current frame as PNG bytes, at the time of the last frame

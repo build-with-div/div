@@ -20,10 +20,16 @@ pub fn build(case: &Value) -> Document {
         ViewportMetrics::from_logical_size(800.0, 600.0, 1.0).unwrap(),
     )
     .unwrap();
+    fill(&document, case);
+    document
+}
+
+/// Build a page's body in `document` and focus the element it names.
+pub fn fill(document: &Document, case: &Value) {
     document.set_style_preset(StylePreset::BROWSER).unwrap();
     let body = document.body();
     for child in case["body"].as_array().unwrap() {
-        append(&document, &body, child, false);
+        append(document, &body, child, false);
     }
     if let Some(id) = case["focus"].as_str() {
         document
@@ -33,7 +39,6 @@ pub fn build(case: &Value) -> Document {
             .focus()
             .unwrap();
     }
-    document
 }
 
 fn append(document: &Document, parent: &Element, node: &Value, in_svg: bool) {

@@ -145,6 +145,15 @@ impl Engine {
         Ok(())
     }
 
+    /// The label [`set_accessibility_label`](Self::set_accessibility_label) set.
+    pub fn accessibility_label(&self, handle: NodeHandle) -> Result<Option<&str>, EngineError> {
+        self.resolve(handle)?;
+        Ok(self
+            .semantics
+            .get(&handle.index)
+            .and_then(|semantics| semantics.label.as_deref()))
+    }
+
     pub fn set_accessibility_description(
         &mut self,
         handle: NodeHandle,

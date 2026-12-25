@@ -3,6 +3,7 @@
 use div::dialog;
 use div::prelude::*;
 use div::task::{spawn_blocking, spawn_local};
+use div::testing::TestApp;
 
 /// A button that saves `text` to a file the user picks.
 pub fn save_button(text: Signal<String>) -> ViewNode {
@@ -36,4 +37,21 @@ pub fn save_button(text: Signal<String>) -> ViewNode {
             <p>{status.get()}</p>
         </div>
     }
+}
+
+#[test]
+fn the_note_goes_where_the_user_says() {
+    let path = std::env::temp_dir().join(format!("note-{}.txt", std::process::id()));
+    let text = create_signal("Buy milk".to_owned());
+    let mut app = TestApp::new(LogicalSize::new(300.0, 100.0)).mount(move || save_button(text));
+    // No dialog opens in a test: this is what the user chooses.
+    app.answer_file_dialog([&path]);
+    app.click(&app.by_role("button", "Save…"));
+    app.find_by_text("Saved.");
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "Buy milk");
+    std::fs::remove_file(&path).unwrap();
+
+    app.cancel_file_dialog();
+    app.click(&app.by_role("button", "Save…"));
+    app.find_by_text("Cancelled.");
 }

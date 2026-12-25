@@ -12,7 +12,8 @@ For each template:
 2. `div build` (release) and a plain `cargo build` (dev profile).
 3. Run both executables with DIV_RENDER_PNG and require a PNG that is
    byte for byte the same in dev and release, because the template keeps
-   Skia's opt-level equal in both profiles.
+   Skia's opt-level equal in both profiles. The notices beside the release
+   build must list Div, Skia and Rust with their texts.
 4. If the template has UI tests: `cargo test` must fail on the missing
    snapshot, `DIV_UPDATE_SNAPSHOTS=1 cargo test` must record it, and a
    plain `cargo test` must then pass against it.
@@ -79,8 +80,10 @@ def check_template(template: str, cli: str, work: Path, env: dict[str, str]) -> 
     dev_seconds = run(["cargo", "build"], app, app_env)
 
     system, machine = host()
+    dist = app / "dist" / f"demo-0.1.0-{system}-{machine}"
+    check_notices(template, dist / "THIRD-PARTY-NOTICES.txt")
     executables = {
-        "release": app / "dist" / f"demo-0.1.0-{system}-{machine}" / f"demo{EXE}",
+        "release": dist / f"demo{EXE}",
         "dev": app_target / "debug" / f"demo{EXE}",
     }
     renders = {}
@@ -104,6 +107,16 @@ def check_template(template: str, cli: str, work: Path, env: dict[str, str]) -> 
     if template in FRESH_LOCKFILE_TEMPLATES:
         report.update(check_fresh_lockfile(app, app_env))
     return report
+
+
+def check_notices(template: str, path: Path) -> None:
+    """The notices name what is in every app, and lack no text."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    for name in ("divui ", "div-text ", "skia-safe ", "Skia", "HarfBuzz", "ICU", "The Rust standard library "):
+        if not any(line.startswith(name) for line in lines):
+            raise SystemExit(f"{template}: {path.name} does not list {name.strip()}")
+    if any("licence text was not found" in line for line in lines):
+        raise SystemExit(f"{template}: {path.name} lacks a licence text")
 
 
 def locked_versions(lockfile: str) -> set[tuple[str, str]]:

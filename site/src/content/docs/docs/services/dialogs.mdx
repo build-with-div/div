@@ -35,6 +35,9 @@ Await the result inside `spawn_local`, as above, and read the file with
 `spawn_blocking` so the UI thread does not wait on the disk. See
 [Async tasks](/docs/services/async/).
 
+In a test no dialog opens: [`answer_file_dialog`](/docs/services/testing/#file-dialogs)
+prepares the choice.
+
 ## Platforms
 
 On **Windows**, the system's common file dialog. On **Linux**, the desktop
@@ -45,6 +48,4 @@ chooser opens without a parent window.
 - There are no system message, alert or confirm boxes. Use a
   [`<dialog>`](/elements/dialog/) in the page, or a window with
   `window::open`.
-- Tests cannot show or fake these dialogs. For `<input type="file">`,
-  `Document::set_file_chooser` answers instead.
 </Aside>

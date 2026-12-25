@@ -56,6 +56,7 @@ Usage: div build [options]
 
 Build a release binary and copy it with the assets to dist/. The `icon` in
 [package.metadata.div], a square PNG or an ICO file, becomes the file's icon.
+THIRD-PARTY-NOTICES.txt beside it holds the licences of the code in the app.
 
   --debug                  Use the dev profile
   --locked                 Require Cargo.lock to be up to date
