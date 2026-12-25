@@ -503,6 +503,12 @@ pub struct ComputedStyleFields {
     /// establish an independent block formatting context.
     pub list_item_is_flow_root: bool,
 
+    /// `display` before blockification (CSS Display 3 §2.7), where
+    /// blockification changed it. An absolutely positioned box still finds
+    /// its static position as the box it would have been in flow, which may
+    /// be inline-level.
+    pub original_display: Option<Display>,
+
     /// CSS `list-style-position`. Initial: `outside`.
     pub list_style_position: ListStylePosition,
 
@@ -1326,6 +1332,7 @@ impl ComputedStyle {
                 device_scale_factor: 1.0,
                 display: Display::INITIAL, // inline
                 list_item_is_flow_root: false,
+                original_display: None,
                 list_style_position: ListStylePosition::Outside,
                 list_style_type: ListStyleType::Disc,
                 position: Position::INITIAL, // static
@@ -1912,6 +1919,12 @@ impl ComputedStyle {
     #[inline]
     pub fn is_in_flow(&self) -> bool {
         self.position.is_in_flow() && self.float == Float::None
+    }
+
+    /// `display` as specified, before blockification (CSS Display 3 §2.7).
+    #[inline]
+    pub fn display_before_blockification(&self) -> Display {
+        self.original_display.unwrap_or(self.display)
     }
 
     /// True if this element participates in its parent's layout.

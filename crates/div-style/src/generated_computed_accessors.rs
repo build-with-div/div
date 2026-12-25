@@ -614,6 +614,10 @@ impl ComputedStyle {
         &self.fields.order
     }
     #[inline]
+    pub fn original_display(&self) -> &Option<Display> {
+        &self.fields.original_display
+    }
+    #[inline]
     pub fn orphans(&self) -> &u32 {
         &self.fields.orphans
     }

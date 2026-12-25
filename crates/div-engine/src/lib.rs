@@ -4,6 +4,7 @@ mod accessibility;
 mod animation;
 mod animation_timeline;
 mod authored_source;
+mod blockify;
 mod canvas_element;
 mod client_geometry;
 mod compositor_scene;
