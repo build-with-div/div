@@ -5,17 +5,31 @@
 //! the selection with its direction, the scroll offset and the scroll and
 //! client sizes, and for a `shot` the colours painted over the control. Text
 //! is in the bundled Ahem font at 10px, so each character is a square and
-//! positions are whole pixels on every platform. [`GAPS`] lists what differs
+//! positions are whole pixels on every platform. [`PAINT_GAPS`] lists what differs
 //! and must keep differing until it is fixed.
 
 use div::prelude::*;
+use div::{EngineOptions, RasterConfiguration, ViewportMetrics};
 use serde_json::{json, Value};
 
 const ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/text-control-v1/chromium-linux.json");
 
-/// Scenarios that differ from Chromium, with what differs.
-const GAPS: &[(&str, &str)] = &[];
+/// Scenarios whose painting differs from Chromium on Linux, with what differs.
+/// Their values, selections and scroll offsets still have to match.
+const PAINT_GAPS: &[(&str, &str)] = &[
+    ("area_line_height", SELECTION_EDGE),
+    ("area_selection", SELECTION_EDGE),
+    (
+        "area_type_scrolls",
+        "the antialiased column left of the text after a partial repaint",
+    ),
+    ("input_drag", SELECTION_EDGE),
+    ("input_line_height", SELECTION_EDGE),
+    ("input_spacing", SELECTION_EDGE),
+];
+const SELECTION_EDGE: &str =
+    "the antialiased columns where selected and unselected letters meet, one pixel wide";
 
 struct Field {
     document: Document,
@@ -24,7 +38,13 @@ struct Field {
 
 impl Field {
     fn new(control: &Value) -> Self {
-        let document = Document::new(400, 200).unwrap();
+        let document = Document::with_options(
+            ViewportMetrics::from_logical_size(400.0, 200.0, 1.0).unwrap(),
+            EngineOptions {
+                raster_configuration: RasterConfiguration::chromium_linux_lcd(),
+            },
+        )
+        .unwrap();
         document
             .register_font_face(
                 std::sync::Arc::<[u8]>::from(
@@ -47,9 +67,7 @@ impl Field {
         let own = control["css"].as_str().unwrap();
         for declaration in page.split(';').chain(own.split(';')) {
             if let Some((name, value)) = declaration.split_once(':') {
-                if !matches!(name, "caret-color" | "resize") {
-                    element.set_style(name.trim(), value.trim()).unwrap();
-                }
+                element.set_style(name.trim(), value.trim()).unwrap();
             }
         }
         body.append_child(&element).unwrap();
@@ -226,9 +244,11 @@ impl Field {
     }
 }
 
-fn replay(scenario: &Value) -> Vec<String> {
+/// What differs, and whether it is only the painting.
+fn replay(scenario: &Value) -> (Vec<String>, bool) {
     let field = Field::new(&scenario["control"]);
     let mut differences = Vec::new();
+    let mut only_painting = true;
     let steps = scenario["steps"].as_array().unwrap();
     let records = scenario["records"].as_array().unwrap();
     assert_eq!(steps.len(), records.len());
@@ -237,15 +257,15 @@ fn replay(scenario: &Value) -> Vec<String> {
         let actual = field.record(step[0] == "shot");
         // Text edges are antialiased as the platform does it, and the capture
         // is from Linux.
-        let same = actual["state"] == expected["state"]
-            && (cfg!(not(target_os = "linux")) || actual == *expected);
-        if !same {
+        let same_state = actual["state"] == expected["state"];
+        if !same_state || (cfg!(target_os = "linux") && actual != *expected) {
+            only_painting &= same_state;
             differences.push(format!(
                 "{step}\n    Chromium {expected}\n    Div      {actual}"
             ));
         }
     }
-    differences
+    (differences, only_painting)
 }
 
 #[test]
@@ -258,15 +278,15 @@ fn text_controls_match_chromium() {
         if only.as_ref().is_some_and(|only| only != name) {
             continue;
         }
-        let differences = replay(scenario);
-        let gap = GAPS.iter().find(|(gap, _)| gap == name);
+        let (differences, only_painting) = replay(scenario);
+        let gap = PAINT_GAPS.iter().find(|(gap, _)| gap == name);
         match (differences.is_empty(), gap) {
-            (true, None) => matching += 1,
-            (false, Some(_)) => {}
-            (true, Some((_, reason))) => {
+            (true, Some((_, reason))) if cfg!(target_os = "linux") => {
                 failures.push(format!("{name} matches now, so its gap can go: {reason}"));
             }
-            (false, None) => failures.push(format!("{name}:\n  {}", differences.join("\n  "))),
+            (true, _) => matching += 1,
+            (false, Some(_)) if only_painting => {}
+            (false, _) => failures.push(format!("{name}:\n  {}", differences.join("\n  "))),
         }
     }
     assert!(
@@ -277,7 +297,7 @@ fn text_controls_match_chromium() {
         failures.join("\n")
     );
     assert!(
-        only.is_some() || matching > 25,
+        only.is_some() || matching > 40,
         "only {matching} scenarios ran"
     );
 }

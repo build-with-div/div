@@ -379,6 +379,9 @@ impl EditorLayout {
                 } else {
                     0.0
                 };
+                // Lines are placed in layout units, so that a font whose
+                // advances fall just short of a pixel still ends on it.
+                let width = LayoutUnit::from_f32_ceil(width).to_f32();
                 let first_indent = if number == 0 { indent } else { 0.0 };
                 let free = options.width - (width - hanging) - first_indent;
                 let align = match style.text_align {
@@ -483,8 +486,8 @@ impl EditorLayout {
         let line = &self.lines[self.line_at(offset, upstream)];
         let right = self.overflow.1 - width;
         EditorRect {
-            x: self
-                .unclamped_caret_x(line, offset)
+            x: LayoutUnit::from_f32_round(self.unclamped_caret_x(line, offset))
+                .to_f32()
                 .min(right)
                 .max(self.overflow.0),
             y: line.top + self.baseline - self.font_ascent,

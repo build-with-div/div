@@ -218,7 +218,11 @@ pub(super) fn paint(
         let mut paint = Paint::default();
         paint.set_style(PaintStyle::Fill);
         paint.set_anti_alias(false);
-        set_paint_css_color_with_alpha(&mut paint, &style.color, opacity_multiplier);
+        let color = match &style.caret_color {
+            Some(color) => color.resolve(&style.color),
+            None => style.color,
+        };
+        set_paint_css_color_with_alpha(&mut paint, &color, opacity_multiplier);
         canvas.draw_rect(snapped(canvas_rect(caret, origin)), &paint);
     }
     canvas.restore();
