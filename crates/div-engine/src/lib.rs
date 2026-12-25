@@ -10,6 +10,7 @@ mod control_geometry;
 mod dialog;
 mod element_dimensions;
 mod focus_navigation;
+mod foreign_elements;
 mod forms;
 mod hit_geometry;
 mod interaction;
@@ -64,8 +65,8 @@ pub use interaction::{
 use authored_source::NativeStyleSource;
 use div_compositor::{SceneGeneration, SceneRect, SceneSnapshot};
 use div_dom::{
-    Document as NativeDocument, ElementTag, FormControlRole, NodeId, PseudoElementKind,
-    ReplacedContent, ReplacedResourceKind,
+    AttributeNamespace, Document as NativeDocument, ElementTag, FormControlRole, NodeId,
+    PseudoElementKind, ReplacedContent, ReplacedResourceKind,
 };
 pub use div_geometry::{
     RasterBackend, RasterConfiguration, RasterPixelGeometry, TextEdging, TextHinting,
@@ -1278,7 +1279,7 @@ impl Engine {
         let mut stack = vec![self.document.root()];
         while let Some(node) = stack.pop() {
             let data = self.document.node(node);
-            if data.attributes.get("id").is_some_and(|value| value == id) {
+            if data.plain_attribute("id") == Some(id) {
                 if let Some(index) = self.node_slots.get(&node) {
                     return Some(self.handle_for_slot(*index));
                 }
@@ -1529,40 +1530,60 @@ impl Engine {
         Ok(content)
     }
 
+    /// Set an attribute by its qualified name, as `setAttribute` does. The
+    /// name is lowercased on an element in the HTML namespace and kept as
+    /// written on any other. A new attribute has no namespace;
+    /// [`Engine::set_attribute_ns`] gives one.
     pub fn set_attribute(
         &mut self,
         handle: NodeHandle,
         name: impl Into<String>,
         value: impl Into<String>,
     ) -> Result<(), EngineError> {
+        let data = self.document.node(self.resolve(handle)?);
+        let name = name.into();
+        let name = data.attribute_name(&name);
+        let (namespace, name) = match data.attributes.find(&name) {
+            Some(existing) => (existing.namespace(), existing.local_name().to_owned()),
+            None => (AttributeNamespace::None, name.into_owned()),
+        };
+        self.store_attribute(handle, namespace, None, &name, value.into())
+    }
+
+    /// Set the attribute with this namespace and local name. `prefix` is for
+    /// a new attribute.
+    fn store_attribute(
+        &mut self,
+        handle: NodeHandle,
+        namespace: AttributeNamespace,
+        prefix: Option<&str>,
+        name: &str,
+        value: String,
+    ) -> Result<(), EngineError> {
         let node = self.resolve(handle)?;
-        let name = name.into().to_ascii_lowercase();
-        let value = value.into();
-        if self.document.node(node).attributes.get(&name) == Some(&value) {
+        let attributes = &mut self.document.node_mut(node).attributes;
+        if attributes.get_ns(namespace, name) == Some(&value) {
             return Ok(());
         }
-        let previous = self.document.attribute(node, &name).map(str::to_owned);
+        let previous = attributes.insert_ns(namespace, prefix, name, value.clone());
+        if namespace != AttributeNamespace::None {
+            return self.namespaced_attribute_changed(handle, namespace, name);
+        }
         let previous_id = (name == "id").then(|| previous.clone()).flatten();
-        self.document
-            .set_attribute(node, name.clone(), value.clone());
         if name == "id" {
             self.radio_id_targets_changed(&[previous_id.as_deref().unwrap_or_default(), &value])?;
         }
         if name == "lang" {
-            self.set_property(
-                handle,
-                StyleProperty::Locale,
-                StyleValue::Renderer(RendererStyleValue::Locale(Some(value.clone()))),
-            )?;
+            self.sync_language(handle)?;
         }
         if name == "style" {
             self.sync_style_attribute(handle, node, Some(&value))?;
         }
-        self.sync_control_attribute(handle, &name, &value);
-        let table_span = self.sync_table_span_attribute(node, &name, Some(&value));
+        self.sync_control_attribute(handle, name, &value);
+        let table_span = self.sync_table_span_attribute(node, name, Some(&value));
         self.restyle_for_selectors(SelectorChange::Attribute {
             node,
-            name: &name,
+            name: &name.to_ascii_lowercase(),
             old: previous.as_deref(),
             new: Some(&value),
         })?;
@@ -1572,7 +1593,7 @@ impl Engine {
                 InvalidationClass::Subtree
             } else if name == "disabled" {
                 InvalidationClass::Paint
-            } else if table_span || self.control_attribute_changes_geometry(node, &name) {
+            } else if table_span || self.control_attribute_changes_geometry(node, name) {
                 InvalidationClass::Intrinsic
             } else {
                 InvalidationClass::Accessibility
@@ -1581,6 +1602,9 @@ impl Engine {
         Ok(())
     }
 
+    /// The value of the first attribute with this qualified name, as
+    /// `getAttribute` gives it. The name is lowercased on an element in the
+    /// HTML namespace and compared as written on any other.
     pub fn attribute(&self, handle: NodeHandle, name: &str) -> Result<Option<&str>, EngineError> {
         let node = self.resolve(handle)?;
         Ok(self.document.attribute(node, name))
@@ -1588,7 +1612,8 @@ impl Engine {
 
     /// The element's attributes as `(name, value)` pairs, in the DOM
     /// Standard's attribute-list order: a changed value keeps its place, and
-    /// an attribute removed and set again comes last. Names are lowercase.
+    /// an attribute removed and set again comes last. Names are qualified
+    /// names: lowercase where [`Engine::set_attribute`] lowercases them.
     ///
     /// Like [`Engine::attribute`], this needs no layout, reads a detached
     /// node's attributes, gives an empty list for a text node, and fails only
@@ -1612,9 +1637,27 @@ impl Engine {
             .collect())
     }
 
+    /// Remove the first attribute with this qualified name, as
+    /// `removeAttribute` does. Returns whether there was one. The name is
+    /// read as [`Engine::attribute`] reads it.
     pub fn remove_attribute(
         &mut self,
         handle: NodeHandle,
+        name: &str,
+    ) -> Result<bool, EngineError> {
+        let data = self.document.node(self.resolve(handle)?);
+        let Some(attribute) = data.attributes.find(&data.attribute_name(name)) else {
+            return Ok(false);
+        };
+        let (namespace, name) = (attribute.namespace(), attribute.local_name().to_owned());
+        self.erase_attribute(handle, namespace, &name)
+    }
+
+    /// Remove the attribute with this namespace and local name.
+    fn erase_attribute(
+        &mut self,
+        handle: NodeHandle,
+        namespace: AttributeNamespace,
         name: &str,
     ) -> Result<bool, EngineError> {
         let node = self.resolve(handle)?;
@@ -1622,24 +1665,22 @@ impl Engine {
             .document
             .node_mut(node)
             .attributes
-            .remove(&name.to_ascii_lowercase());
+            .remove_ns(namespace, name);
         let removed = previous.is_some();
-        if removed {
-            if name.eq_ignore_ascii_case("id") {
+        if removed && namespace != AttributeNamespace::None {
+            self.namespaced_attribute_changed(handle, namespace, name)?;
+        } else if removed {
+            if name == "id" {
                 self.radio_id_targets_changed(&[previous.as_deref().unwrap_or_default()])?;
             }
-            if name.eq_ignore_ascii_case("lang") {
-                self.set_property(
-                    handle,
-                    StyleProperty::Locale,
-                    StyleValue::Renderer(RendererStyleValue::Locale(None)),
-                )?;
+            if name == "lang" {
+                self.sync_language(handle)?;
             }
-            if name.eq_ignore_ascii_case("style") {
+            if name == "style" {
                 self.sync_style_attribute(handle, node, None)?;
             }
-            self.remove_control_attribute(handle, &name.to_ascii_lowercase());
-            let table_span = self.sync_table_span_attribute(node, &name.to_ascii_lowercase(), None);
+            self.remove_control_attribute(handle, name);
+            let table_span = self.sync_table_span_attribute(node, name, None);
             self.restyle_for_selectors(SelectorChange::Attribute {
                 node,
                 name: &name.to_ascii_lowercase(),
@@ -1648,15 +1689,11 @@ impl Engine {
             })?;
             self.note_selector_state_change();
             self.mark_dirty(
-                if name.eq_ignore_ascii_case("open")
-                    && self.document.node(node).tag == ElementTag::Details
-                {
+                if name == "open" && self.document.node(node).tag == ElementTag::Details {
                     InvalidationClass::Subtree
-                } else if name.eq_ignore_ascii_case("disabled") {
+                } else if name == "disabled" {
                     InvalidationClass::Paint
-                } else if table_span
-                    || self.control_attribute_changes_geometry(node, &name.to_ascii_lowercase())
-                {
+                } else if table_span || self.control_attribute_changes_geometry(node, name) {
                     InvalidationClass::Intrinsic
                 } else {
                     InvalidationClass::Accessibility
@@ -3022,6 +3059,7 @@ impl Engine {
                 .ok_or_else(|| EngineError::Render("missing initial scene".into()));
         }
         let hidden_details_content = self.hide_closed_details_content();
+        let unboxed_svg_content = self.hide_unboxed_svg_content();
         let width = self.viewport.logical_width();
         let height = self.viewport.logical_height();
         if self.dirty.layout || self.latest_fragment.is_none() {
@@ -3101,6 +3139,7 @@ impl Engine {
             record_fragment(&self.document, &fragment, self.viewport)
                 .map(|recording| (recording, None))
         };
+        self.restore_unboxed_svg_content(unboxed_svg_content);
         self.restore_closed_details_content(hidden_details_content);
         let (recording, capture) = recording.map_err(EngineError::Render)?;
         self.stats.paints += 1;

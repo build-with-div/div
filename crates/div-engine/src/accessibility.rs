@@ -5,7 +5,7 @@ use accesskit::{
     Action, ActionData, ActionRequest, Live, Node, NodeId, Rect, Role, TextPosition, TextSelection,
     Toggled, TreeId, TreeInfo, TreeUpdate,
 };
-use div_dom::{ElementTag, FormControlRole, NodeId as DomNodeId};
+use div_dom::{ElementTag, FormControlRole, Namespace, NodeId as DomNodeId};
 use std::collections::HashMap;
 
 pub use accesskit::{
@@ -585,6 +585,7 @@ impl Engine {
         let is_dialog = self.is_dialog(handle)?;
         let role = authored
             .and_then(|semantic| semantic.role)
+            .or_else(|| foreign_role(data))
             .or_else(|| self.local_name(handle).ok().flatten().and_then(named_role))
             .unwrap_or_else(|| inferred_role(data.tag, control.map(|state| state.role), is_root));
         let mut node = Node::new(role);
@@ -929,6 +930,16 @@ fn inferred_role(tag: ElementTag, control: Option<FormControlRole>, is_root: boo
         ElementTag::Ruby => Role::Ruby,
         ElementTag::RubyText => Role::RubyAnnotation,
         _ => Role::GenericContainer,
+    }
+}
+
+/// The role of an element outside the HTML namespace. Its local name is no
+/// HTML name, and only `svg` has the role of its kind.
+fn foreign_role(data: &div_dom::NodeData) -> Option<Role> {
+    match data.namespace {
+        Namespace::Html => None,
+        Namespace::Svg if data.local_name() == Some("svg") => Some(Role::SvgRoot),
+        Namespace::Svg | Namespace::MathMl => Some(Role::GenericContainer),
     }
 }
 
