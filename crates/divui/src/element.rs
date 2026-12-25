@@ -1036,9 +1036,7 @@ impl Element {
 
     pub fn control_value(&self) -> Result<Option<String>, Error> {
         self.document
-            .with_engine(|engine| {
-                engine.control_value(self.handle)
-            })?
+            .with_engine(|engine| engine.control_value(self.handle))?
             .map_err(Into::into)
     }
 

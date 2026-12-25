@@ -176,7 +176,12 @@ impl BoxClipRegion {
     /// The region of a `width` by `height` border box, in layout pixels from
     /// its top left corner. `None` when the box is not clipped, or by a clip
     /// that is not a path.
-    pub fn of(doc: &Document, node: NodeId, width: f32, height: f32) -> Option<Self> {
+    pub fn of(doc: &Document, fragment: &Fragment, width: f32, height: f32) -> Option<Self> {
+        let node = fragment.node_id;
+        let border_box = SkRect::from_wh(width, height);
+        if let Some(path) = crate::effects::clip_region(doc, fragment, border_box) {
+            return Some(Self { path });
+        }
         let zoom = doc.zoom() as f32;
         let reference_box = Rect::new(0.0, 0.0, width / zoom, height / zoom);
         let clip = clip_of(

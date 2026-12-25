@@ -507,7 +507,7 @@ mod tests {
             .set_resource_provider(|name| (name == "cn.svg").then(|| PICTURE.to_vec()))
             .unwrap();
         let src = with_document(&document, || {
-            let src = Signal::new(String::from("cn.svg"));
+            let src = create_signal(String::from("cn.svg"));
             let view = view! {
                 <Avatar>
                     <AvatarImage src={src} alt={"shadcn"} />

@@ -57,6 +57,18 @@ impl StyleProperty {
             P::PaddingBottom,
             P::PaddingLeft,
         ];
+        const SCROLL_MARGIN: Sides = [
+            P::ScrollMarginTop,
+            P::ScrollMarginRight,
+            P::ScrollMarginBottom,
+            P::ScrollMarginLeft,
+        ];
+        const SCROLL_PADDING: Sides = [
+            P::ScrollPaddingTop,
+            P::ScrollPaddingRight,
+            P::ScrollPaddingBottom,
+            P::ScrollPaddingLeft,
+        ];
         const INSET: Sides = [P::Top, P::Right, P::Bottom, P::Left];
         const WIDTH: Sides = [
             P::BorderTopWidth,
@@ -110,6 +122,20 @@ impl StyleProperty {
             P::InsetBlockEnd => of(INSET, BlockEnd),
             P::InsetInlineStart => of(INSET, InlineStart),
             P::InsetInlineEnd => of(INSET, InlineEnd),
+            P::ScrollMarginBlockStart => of(SCROLL_MARGIN, BlockStart),
+            P::ScrollMarginBlockEnd => of(SCROLL_MARGIN, BlockEnd),
+            P::ScrollMarginInlineStart => of(SCROLL_MARGIN, InlineStart),
+            P::ScrollMarginInlineEnd => of(SCROLL_MARGIN, InlineEnd),
+            P::ScrollPaddingBlockStart => of(SCROLL_PADDING, BlockStart),
+            P::ScrollPaddingBlockEnd => of(SCROLL_PADDING, BlockEnd),
+            P::ScrollPaddingInlineStart => of(SCROLL_PADDING, InlineStart),
+            P::ScrollPaddingInlineEnd => of(SCROLL_PADDING, InlineEnd),
+            P::OverscrollBehaviorInline => {
+                size(true, P::OverscrollBehaviorX, P::OverscrollBehaviorY)
+            }
+            P::OverscrollBehaviorBlock => {
+                size(false, P::OverscrollBehaviorX, P::OverscrollBehaviorY)
+            }
             P::BorderBlockStartWidth => of(WIDTH, BlockStart),
             P::BorderBlockEndWidth => of(WIDTH, BlockEnd),
             P::BorderInlineStartWidth => of(WIDTH, InlineStart),
@@ -211,6 +237,10 @@ pub(crate) fn retarget(property: StyleProperty, value: &StyleValue) -> StyleValu
             P::BorderRightColor => V::BorderRightColor(*color),
             P::BorderBottomColor => V::BorderBottomColor(*color),
             _ => V::BorderLeftColor(*color),
+        },
+        V::OverscrollBehaviorX(value) | V::OverscrollBehaviorY(value) => match property {
+            P::OverscrollBehaviorX => V::OverscrollBehaviorX(*value),
+            _ => V::OverscrollBehaviorY(*value),
         },
         other => other.clone(),
     })

@@ -19,7 +19,8 @@
 //! The `src` of an `img` can also be a path or a `file:` URL, a `data:` URL,
 //! an `http:` or `https:` URL with the feature `http`, and any name that the
 //! document's [resource provider](crate::Document::set_resource_provider) has
-//! bytes for. `image_element.rs` loads those.
+//! bytes for. `image_element.rs` loads those. `url()` in CSS takes the names
+//! that need no file and no server: `background-image: url("logo.png")`.
 
 use crate::style::Error;
 use crate::AttributeValue;
@@ -242,6 +243,27 @@ impl Element {
 }
 
 impl Document {
+    /// Let `url()` in CSS name what `src` can: an [`Image`], a `data:` URL or
+    /// a name the resource provider knows.
+    pub(crate) fn install_css_image_loader(&self) -> Result<(), Error> {
+        let inner = Rc::downgrade(&self.inner);
+        self.with_engine_mut(|engine| {
+            engine.set_css_image_loader(move |url| {
+                let document = Self {
+                    inner: inner.upgrade()?,
+                };
+                let image = document.image_in_memory(url)?;
+                Some(div_engine::LoadedImage {
+                    source: image.url().to_owned(),
+                    mime_type: image.mime_type().to_owned(),
+                    sha256: image.digest().to_owned(),
+                    bytes: image.bytes().to_vec(),
+                })
+            });
+            Ok(())
+        })
+    }
+
     /// Add an image to the document's resources, for a component or a style
     /// that takes an [`ImageResourceId`](div_style::ImageResourceId). It stays
     /// for the life of the document; an `img` that names an image in `src`

@@ -315,6 +315,12 @@ impl Document {
         Ok(())
     }
 
+    /// The image `source` names, if no file or server has to be read for it.
+    pub(crate) fn image_in_memory(&self, source: &str) -> Option<Image> {
+        let available = self.inner.image_elements.available(source);
+        available.or_else(|| self.find_image(source).ok()?.in_memory().flatten())
+    }
+
     /// Where the bytes that `source` names are.
     fn find_image(&self, source: &str) -> Result<Source, Error> {
         let of_document = Source::is_for_provider(source)

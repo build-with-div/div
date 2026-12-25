@@ -204,7 +204,7 @@ pub use canvas::{
 };
 pub use click_count::{ClickCountRule, ClickCounter, ClickInput, DoubleClickSettings, TapCounter};
 pub use div_dom::{AttributeNamespace, ElementTag, Namespace};
-pub use document::Document;
+pub use document::{Document, FormData};
 pub use element::{Element, WeakElement};
 pub use events::{
     AnimationEventInfo, Event, EventPhase, InputEventInfo, InputType, KeyEventType, ListenerHandle,
@@ -273,7 +273,7 @@ pub use div_engine::{
     RangeSelectionMode, RasterBackend, RasterConfiguration, RasterPixelGeometry, ScrollAlignment,
     ScrollAnimationId, ScrollIntoViewContainer, ScrollIntoViewOptions, ScrollMetrics,
     SelectionDirection, TextDirection, TextEdging, TextHinting, TextRasterConfiguration, TextUnit,
-    ViewportAuthority, ViewportMetrics, ViewportMetricsError,
+    Validity, ViewportAuthority, ViewportMetrics, ViewportMetricsError,
 };
 pub use div_engine::{StyleSheetError, StyleSheetId};
 #[cfg(any(

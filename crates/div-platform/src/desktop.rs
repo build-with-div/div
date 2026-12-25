@@ -987,10 +987,7 @@ impl WindowState {
         Ok(())
     }
 
-    fn handle_key(
-        &mut self,
-        event: winit::event::KeyEvent,
-    ) -> Result<(), PlatformError> {
+    fn handle_key(&mut self, event: winit::event::KeyEvent) -> Result<(), PlatformError> {
         let pressed = event.state == ElementState::Pressed;
         let key_text = logical_key_text(&event.logical_key);
         self.application
@@ -1474,8 +1471,7 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
             event => {
                 let redraw = matches!(event, WindowEvent::RedrawRequested);
                 let state = &mut self.windows[index];
-                let result =
-                    state.handle_event(event, &self.display, self.started);
+                let result = state.handle_event(event, &self.display, self.started);
                 if redraw {
                     state.drawn_round = self.frame_round;
                 }
