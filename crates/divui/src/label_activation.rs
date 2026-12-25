@@ -45,7 +45,7 @@ impl Document {
             return Ok(());
         }
         match self.with_engine(|engine| engine.click_activation(target))?? {
-            None => Ok(()),
+            None => self.open_clicked_picker(target, click),
             Some(ClickActivation::Label { control }) => self.click_labeled_control(control, click),
             Some(ClickActivation::Submit { form, submitter }) => {
                 self.submit_form(form, Some(submitter))

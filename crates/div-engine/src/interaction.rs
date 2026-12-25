@@ -241,6 +241,8 @@ pub struct ControlState {
     pub(crate) user_edited: bool,
     /// The application's own validation message, or empty.
     pub(crate) custom_validity: String,
+    /// The files chosen in a file input.
+    pub(crate) files: Vec<std::path::PathBuf>,
 }
 
 impl ControlState {
@@ -291,6 +293,7 @@ impl ControlState {
             pending_user_edit: false,
             user_edited: false,
             custom_validity: String::new(),
+            files: Vec::new(),
             default_value: None,
             default_selected: false,
         })
@@ -1073,6 +1076,11 @@ impl Engine {
     ) -> Result<(), EngineError> {
         let node = self.resolve(handle)?;
         let value = self.sanitized_value(handle, value.into())?;
+        let value = self.range_value(handle, &value).unwrap_or(value);
+        let value = self.color_value(handle, &value).unwrap_or(value);
+        if self.clear_file_input(handle, &value)? {
+            return Ok(());
+        }
         let control = self
             .controls
             .get_mut(&handle.index)
@@ -1098,6 +1106,7 @@ impl Engine {
     /// the authored one, else empty, or a range's midpoint. Any edit in
     /// progress is over, so no `change` follows for it.
     pub(crate) fn reset_control_value(&mut self, handle: NodeHandle) -> Result<(), EngineError> {
+        self.clear_file_input(handle, "")?;
         let default = self.default_text(handle)?;
         let authored = self.controls[&handle.index].default_value.is_some();
         self.set_control_value(handle, default.clone().unwrap_or_default())?;
@@ -1635,38 +1644,6 @@ impl Engine {
             FormControlRole::Radio => {
                 changed.extend(self.change_checked_state(handle, true, true)?);
             }
-            FormControlRole::Select => {
-                let open = {
-                    let control = self.controls.get_mut(&handle.index).expect("role exists");
-                    control.open = !control.open;
-                    control.open
-                };
-                self.sync_bool_attribute(handle, "open", open);
-                changed.push(handle);
-            }
-            FormControlRole::Option => {
-                let mut ancestor = self.parent(handle)?;
-                while let Some(node) = ancestor {
-                    if self
-                        .controls
-                        .get(&node.index)
-                        .is_some_and(|state| state.role == FormControlRole::Select)
-                    {
-                        let value = self
-                            .attribute(handle, "value")?
-                            .map(str::to_owned)
-                            .unwrap_or_default();
-                        self.set_control_value(node, value)?;
-                        if let Some(select) = self.controls.get_mut(&node.index) {
-                            select.open = false;
-                        }
-                        self.sync_bool_attribute(node, "open", false);
-                        changed.extend([handle, node]);
-                        break;
-                    }
-                    ancestor = self.parent(node)?;
-                }
-            }
             _ => {}
         }
         if !changed.is_empty() {
@@ -1742,23 +1719,20 @@ impl Engine {
         }
         match state.role {
             FormControlRole::Range => {
-                let current = finite_number(&state.value).unwrap_or(state.min);
-                let delta = match adjustment {
-                    ControlAdjustment::Previous => -state.step,
-                    ControlAdjustment::Next => state.step,
-                    ControlAdjustment::PageBackward => -state.step * 10.0,
-                    ControlAdjustment::PageForward => state.step * 10.0,
-                    ControlAdjustment::Minimum => state.min - current,
-                    ControlAdjustment::Maximum => state.max - current,
-                };
-                let next =
-                    (current + delta).clamp(state.min.min(state.max), state.max.max(state.min));
-                if next == current {
-                    return Ok(ActivationResult { changed: vec![] });
-                }
-                self.set_control_value(handle, format_control_number(next))?;
+                use crate::RangeMove::{End, Page, Step};
+                let changed = self.move_range(
+                    handle,
+                    match adjustment {
+                        ControlAdjustment::Previous => Step { up: false },
+                        ControlAdjustment::Next => Step { up: true },
+                        ControlAdjustment::PageBackward => Page { up: false },
+                        ControlAdjustment::PageForward => Page { up: true },
+                        ControlAdjustment::Minimum => End { up: false },
+                        ControlAdjustment::Maximum => End { up: true },
+                    },
+                )?;
                 Ok(ActivationResult {
-                    changed: vec![handle],
+                    changed: changed.then_some(handle).into_iter().collect(),
                 })
             }
             FormControlRole::Radio => {
@@ -1790,45 +1764,28 @@ impl Engine {
                 self.activate(target)
             }
             FormControlRole::Select => {
-                let mut options = Vec::new();
-                self.collect_options(handle, &mut options)?;
-                options.retain(|option| !self.is_disabled(*option));
+                let rows = self.select_rows(handle)?;
+                let options: Vec<_> = rows.iter().filter(|row| !row.disabled).collect();
                 if options.is_empty() {
                     return Ok(ActivationResult { changed: vec![] });
                 }
-                let current = options
-                    .iter()
-                    .position(|option| self.controls[&option.index].selected)
-                    .unwrap_or(0);
+                let chosen = self.selected_indices(handle)?.first().copied();
+                let current = options.iter().position(|row| row.index == chosen);
                 let target = match adjustment {
                     ControlAdjustment::Previous | ControlAdjustment::PageBackward => {
-                        current.saturating_sub(1)
+                        current.unwrap_or(0).saturating_sub(1)
                     }
                     ControlAdjustment::Next | ControlAdjustment::PageForward => {
-                        (current + 1).min(options.len() - 1)
+                        current.map_or(0, |current| (current + 1).min(options.len() - 1))
                     }
                     ControlAdjustment::Minimum => 0,
                     ControlAdjustment::Maximum => options.len() - 1,
                 };
-                let selected = options[target];
-                let mut changed = Vec::new();
-                for option in options {
-                    let is_selected = option == selected;
-                    if self.controls[&option.index].selected != is_selected {
-                        if let Some(control) = self.controls.get_mut(&option.index) {
-                            control.selected = is_selected;
-                        }
-                        self.sync_bool_attribute(option, "selected", is_selected);
-                        changed.push(option);
-                    }
-                }
-                let value = self
-                    .attribute(selected, "value")?
-                    .unwrap_or_default()
-                    .to_owned();
-                self.set_control_value(handle, value)?;
-                changed.push(handle);
-                Ok(ActivationResult { changed })
+                let (option, index) = (options[target].node, options[target].index);
+                let changed = self.choose_options(handle, index.as_slice())?;
+                Ok(ActivationResult {
+                    changed: if changed { vec![option, handle] } else { vec![] },
+                })
             }
             _ => Ok(ActivationResult { changed: vec![] }),
         }
@@ -2288,24 +2245,6 @@ impl Engine {
             stack.extend(self.children(node)?.into_iter().rev());
         }
         Ok(members)
-    }
-
-    fn collect_options(
-        &self,
-        node: NodeHandle,
-        result: &mut Vec<NodeHandle>,
-    ) -> Result<(), EngineError> {
-        for child in self.children(node)? {
-            if self
-                .controls
-                .get(&child.index)
-                .is_some_and(|control| control.role == FormControlRole::Option)
-            {
-                result.push(child);
-            }
-            self.collect_options(child, result)?;
-        }
-        Ok(())
     }
 
     pub(crate) fn sync_bool_attribute(&mut self, handle: NodeHandle, name: &str, value: bool) {

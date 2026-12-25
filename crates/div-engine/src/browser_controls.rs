@@ -259,16 +259,10 @@ impl Engine {
             FormControlRole::Select if !is_list_box(&self.document, node) => {
                 let mut label = String::new();
                 let mut choices = Vec::new();
+                let chosen = self.chosen_options(handle)?;
                 for option in self.list_of_options(handle)? {
-                    let text = match self.attribute(option, "label")? {
-                        Some(text) if !text.is_empty() => text.to_owned(),
-                        _ => {
-                            let text = self.text_content(option)?;
-                            // HTML's "strip and collapse ASCII whitespace".
-                            text.split_ascii_whitespace().collect::<Vec<_>>().join(" ")
-                        }
-                    };
-                    if self.option_selectedness(option)? {
+                    let text = self.option_label(option)?;
+                    if chosen.contains(&option) {
                         label.clone_from(&text);
                     }
                     // The list indents a group's options by four spaces, for
@@ -285,7 +279,7 @@ impl Engine {
             }
             // Its parts give it its width; there is no text of its own.
             FormControlRole::DateInput => (Some(String::new()), Vec::new()),
-            FormControlRole::FileInput => (Some("No file chosen".to_owned()), Vec::new()),
+            FormControlRole::FileInput => (Some(self.file_label(handle)?), Vec::new()),
             _ => (None, Vec::new()),
         })
     }

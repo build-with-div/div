@@ -340,10 +340,11 @@ impl Engine {
             }
             PseudoClass::Valid => self.constraint_validity(element)? == Some(true),
             PseudoClass::Invalid => self.constraint_validity(element)? == Some(false),
-            // HTML's `:open`: a `details` or `dialog` with `open`. Div's
-            // `select` has no picker that opens.
+            // HTML's `:open`: a `details` or `dialog` with `open`, or a
+            // select or input whose picker is open.
             PseudoClass::Open => {
-                self.is_html_element(element)?
+                self.is_picker_open(element)
+                    || self.is_html_element(element)?
                     && (self.element_tag(element)? == ElementTag::Details
                         || self.is_dialog(element)?)
                     && self.attribute(element, "open")?.is_some()

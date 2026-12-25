@@ -174,10 +174,18 @@ impl Engine {
         if self.attribute(select, "multiple")?.is_none() {
             let control = &self.controls[&select.index];
             if control.value_dirty || control.default_value.is_some() {
+                // Of options with the same value, the one that was chosen.
+                let mut first = None;
                 for &option in &options {
                     if self.option_value(option)? == control.value {
-                        return Ok(vec![option]);
+                        if self.controls[&option.index].selected {
+                            return Ok(vec![option]);
+                        }
+                        first = first.or(Some(option));
                     }
+                }
+                if let Some(first) = first {
+                    return Ok(vec![first]);
                 }
             }
         }
@@ -751,7 +759,7 @@ fn parse_time(text: &str) -> Option<f64> {
 }
 
 /// Days from 1970-01-01 to a date of the Gregorian calendar.
-fn days_since_1970(year: i64, month: i64, day: i64) -> i64 {
+pub(crate) fn days_since_1970(year: i64, month: i64, day: i64) -> i64 {
     const BEFORE: [i64; 12] = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
     let leap_days = |year: i64| year / 4 - year / 100 + year / 400;
     let is_leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
@@ -780,7 +788,7 @@ pub(crate) fn civil(days: i64) -> (i64, i64, i64) {
 
 /// The number of the ISO week 1 of `year`, counted from the week of
 /// 1970-01-01: the week that holds January 4.
-fn first_week(year: i64) -> i64 {
+pub(crate) fn first_week(year: i64) -> i64 {
     // 1970-01-01 is a Thursday, so its week starts three days before it.
     (days_since_1970(year, 1, 4) + 3).div_euclid(7)
 }

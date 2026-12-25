@@ -180,7 +180,9 @@ mod image;
 mod image_element;
 mod image_source;
 mod keyboard;
-pub mod node;
+pub mod native_popup;
+pub use native_popup::FileChooserRequest;
+mod node;
 mod node_ref;
 mod sha256;
 #[doc(hidden)]
