@@ -2016,6 +2016,11 @@ pub(crate) fn block_layout_contents(
         // takes precedence over the authored height for flex/grid stretched
         // items, whose used size is the containing block for descendants.
         (space.available_block_size - border_padding_block).clamp_negative_to_zero()
+    } else if style.height.is_content_or_intrinsic() {
+        // `min-content`, `max-content` and `fit-content` heights depend on
+        // the content, so a percentage height inside resolves against an
+        // indefinite size and behaves as auto (CSS Sizing 3 §5.2.1).
+        div_geometry::INDEFINITE_SIZE
     } else if !style.height.is_auto() && !space.is_initial_block_size_indefinite {
         // A percentage height against an indefinite basis is itself indefinite.
         if style.height.is_percent() && space.percentage_resolution_block_size.is_indefinite() {
