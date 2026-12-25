@@ -26,8 +26,6 @@ use div::{
 
 /// The window's size in CSS pixels.
 const SIZE: (f64, f64) = (1200.0, 800.0);
-/// The toolbar's height; the board fills the rest.
-const TOOLBAR: f64 = 52.0;
 
 /// The signals the toolbar shows, kept in step with the board.
 #[derive(Clone, Copy)]
@@ -563,6 +561,9 @@ mod tests {
     use div::{MouseButton, Point};
 
     use super::*;
+
+    /// The toolbar's height; the board fills the rest.
+    const TOOLBAR: f64 = 52.0;
 
     fn pixel(app: &TestApp, x: usize, y: usize) -> [u8; 4] {
         let bitmap = app.document().render_to_bitmap().unwrap();
