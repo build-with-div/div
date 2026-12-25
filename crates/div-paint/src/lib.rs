@@ -13,6 +13,7 @@ mod content_layer;
 mod damage;
 pub mod decoration_painter;
 pub mod emphasis_painter;
+pub mod image_probe;
 pub mod image_resource;
 mod layered_program;
 pub mod paint_order;

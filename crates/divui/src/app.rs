@@ -43,6 +43,8 @@ pub struct WindowOptions {
     pub title: String,
     pub size: LogicalSize,
     pub backend: BackendPreference,
+    /// The icon of the window, the task bar and the window switcher.
+    pub icon: Option<crate::Image>,
 }
 
 impl Default for WindowOptions {
@@ -51,6 +53,7 @@ impl Default for WindowOptions {
             title: "Div".to_owned(),
             size: LogicalSize::new(800.0, 600.0),
             backend: BackendPreference::Auto,
+            icon: None,
         }
     }
 }
@@ -86,6 +89,13 @@ impl AppBuilder {
 
     pub fn backend(mut self, backend: BackendPreference) -> Self {
         self.options.backend = backend;
+        self
+    }
+
+    /// The icon of the window, the task bar and the window switcher: a PNG,
+    /// JPEG or GIF image, best square and 128 pixels or more.
+    pub fn icon(mut self, icon: crate::Image) -> Self {
+        self.options.icon = Some(icon);
         self
     }
 
@@ -368,6 +378,8 @@ impl App {
             // theme does.
             let defaults = crate::app_spec::Defaults {
                 title: self.options.title.clone(),
+                id: None,
+                icon: self.options.icon.clone(),
                 backend: self.options.backend,
                 engine_options: self.engine_options,
                 #[cfg(feature = "menu")]
@@ -790,6 +802,7 @@ impl HeadlessApp {
 
     /// Create a headless application with explicit, immutable engine options.
     pub fn with_options(viewport: ViewportMetrics, options: EngineOptions) -> Result<Self, Error> {
+        crate::shell::keep();
         Ok(Self {
             app: App {
                 document: Document::with_options(viewport, options)?,
@@ -830,6 +843,12 @@ impl HeadlessApp {
 
     pub fn document(&self) -> &Document {
         self.app.document()
+    }
+
+    /// The links and files that [`shell`](crate::shell) calls on this thread
+    /// would have opened since the last call.
+    pub fn take_opened(&self) -> Vec<crate::shell::Opened> {
+        crate::shell::take_kept()
     }
 
     /// Run the UI tasks that are ready now, without waiting for timers or

@@ -117,6 +117,8 @@ mod dom_exception;
 pub use dom_exception::DomException;
 pub mod document;
 pub mod element;
+mod image;
+mod sha256;
 mod element_names;
 pub mod events;
 mod keyboard;
@@ -164,6 +166,8 @@ mod resource;
 pub mod task;
 #[cfg(feature = "testing")]
 pub mod testing;
+pub mod paths;
+pub mod shell;
 pub mod window;
 mod window_focus;
 
@@ -248,6 +252,8 @@ pub use app::{
     WindowOptions,
 };
 pub use app_spec::AppSpec;
+pub use image::Image;
+pub use shell::system_time_zone;
 pub use div_engine::{
     AccessibilityAction, AccessibilityLive, AccessibilityNode, AccessibilityNodeId,
     AccessibilityPlatformAction, AccessibilityRelation, AccessibilityRole,

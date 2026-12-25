@@ -15,6 +15,8 @@ mod focus_navigation;
 mod foreign_elements;
 mod forms;
 mod hit_geometry;
+mod image;
+pub use image::{image_as_icon, probe_image, ImageFile};
 mod interaction;
 mod keyboard_scroll;
 mod match_media;

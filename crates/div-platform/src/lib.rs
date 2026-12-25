@@ -5,6 +5,16 @@
     all(feature = "windows", target_os = "windows")
 ))]
 mod desktop;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod window_icon;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+pub use window_icon::WindowIcon;
 
 #[cfg(all(feature = "windows", target_os = "windows"))]
 mod windows_clipboard;
@@ -83,6 +93,10 @@ pub struct WindowOptions {
     pub max_size: Option<(f64, f64)>,
     pub resizable: bool,
     pub decorations: bool,
+    pub icon: Option<WindowIcon>,
+    /// The app's reverse-DNS name. On Linux it is the window's class, by
+    /// which a desktop finds the app's `.desktop` file and its icon.
+    pub app_id: Option<String>,
 }
 
 impl Default for WindowOptions {
@@ -96,6 +110,8 @@ impl Default for WindowOptions {
             max_size: None,
             resizable: true,
             decorations: true,
+            icon: None,
+            app_id: None,
         }
     }
 }
@@ -117,6 +133,8 @@ pub enum WindowCommand {
     Close(WindowId),
     Focus(WindowId),
     SetTitle(WindowId, String),
+    /// Change the icon, or go back to the system's for `None`.
+    SetIcon(WindowId, Option<WindowIcon>),
     /// Show `entries` as the window's native menu bar, replacing any
     /// earlier one; empty entries remove it. Ignored where
     /// [`NATIVE_MENU_BAR`] is false.
@@ -165,6 +183,9 @@ impl std::fmt::Debug for WindowCommand {
                 .field(id)
                 .field(title)
                 .finish(),
+            Self::SetIcon(id, icon) => {
+                formatter.debug_tuple("SetIcon").field(id).field(icon).finish()
+            }
             Self::SetMenu(id, entries) => formatter
                 .debug_tuple("SetMenu")
                 .field(id)

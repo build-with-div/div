@@ -652,6 +652,7 @@ impl Document {
         self.with_engine_mut(|engine| {
             engine.set_attribute(target, name.to_owned(), value.to_owned())
         })?;
+        self.follow_image_attribute(target, name, Some(value))?;
         self.settle_focus_after_attribute(name)
     }
 
@@ -662,6 +663,7 @@ impl Document {
     ) -> Result<bool, Error> {
         let removed = self.with_engine_mut(|engine| engine.remove_attribute(target, name))?;
         if removed {
+            self.follow_image_attribute(target, name, None)?;
             self.settle_focus_after_attribute(name)?;
         }
         Ok(removed)

@@ -57,6 +57,8 @@ pub enum Error {
     /// CSS text that is not a declaration Div can apply. The text names the
     /// declaration and what is wrong with it.
     InvalidStyle(String),
+    /// Bytes or a file that are not an image Div can show, and why.
+    InvalidImage(String),
 }
 
 impl std::fmt::Display for Error {
@@ -81,6 +83,7 @@ impl std::fmt::Display for Error {
             Self::StyleSheet(error) => error.fmt(f),
             Self::InvalidState(message) => f.write_str(message),
             Self::InvalidStyle(message) => f.write_str(message),
+            Self::InvalidImage(message) => write!(f, "image: {message}"),
         }
     }
 }
