@@ -12,6 +12,7 @@
 mod avatar;
 mod table;
 mod textarea;
+mod toast;
 mod tooltip;
 
 use div::prelude::*;
@@ -77,6 +78,7 @@ fn panel(theme: Theme, name: &'static str) -> ViewNode {
                 {section("Avatar", avatar::section())}
                 {section("Table", table::section())}
                 {section("Tooltip", tooltip::section())}
+                {section("Toast", toast::section())}
             </div>
         }
     })
@@ -470,6 +472,57 @@ mod tests {
             child = node.next_sibling().unwrap();
         }
         None
+    }
+
+    /// Pressing "Default" in the toast section raises a toast.
+    #[test]
+    fn pressing_default_raises_a_toast() {
+        let mut app =
+            HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
+                .unwrap();
+        app.mount(application_view).unwrap();
+        let document = app.document().clone();
+        document.update_all().unwrap();
+        let mut buttons = Vec::new();
+        all_with_text(&document.body(), "button", "Default", &mut buttons);
+        // The button section has a "Default" variant and a "Default" size;
+        // the toast section's "Default" is the light panel's third.
+        let button = buttons.get(2).expect("the toast section's button").clone();
+        button
+            .scroll_into_view(div::ScrollIntoViewOptions {
+                block: div::ScrollAlignment::Center,
+                ..div::ScrollIntoViewOptions::default()
+            })
+            .unwrap();
+        document.update_all().unwrap();
+        let rect = button.bounding_rect().unwrap().expect("a box");
+        let (x, y) = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+        for kind in [
+            MouseEventType::Move,
+            MouseEventType::Down,
+            MouseEventType::Up,
+        ] {
+            document
+                .dispatch_mouse_event(kind, x, y, MouseButton::Main, Modifiers::NONE)
+                .unwrap();
+        }
+        document.update_all().unwrap();
+        let toast = slot_with_text(&document.body(), "toast-title", "Event has been created.")
+            .expect("a toast");
+        assert!(toast.is_connected().unwrap());
+    }
+
+    fn all_with_text(element: &Element, slot: &str, text: &str, found: &mut Vec<Element>) {
+        if element.get_attribute("data-slot").unwrap().as_deref() == Some(slot)
+            && element.text_content().unwrap().trim() == text
+        {
+            found.push(element.clone());
+        }
+        let mut child = element.first_child().unwrap();
+        while let Some(node) = child {
+            all_with_text(&node, slot, text, found);
+            child = node.next_sibling().unwrap();
+        }
     }
 
     fn first_slot(element: &Element, slot: &str) -> Option<Element> {

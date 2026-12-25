@@ -23,6 +23,7 @@ mod table;
 mod tabs;
 mod textarea;
 mod theme;
+mod toast;
 mod tooltip;
 
 pub use avatar::{
@@ -54,6 +55,7 @@ pub use tabs::{
 };
 pub use textarea::{Textarea, TextareaProps};
 pub use theme::{Theme, Token};
+pub use toast::{toast, ToastAction, ToastOptions, Toaster, ToasterPosition, ToasterProps, Toasts};
 pub use tooltip::{
     Tooltip, TooltipContent, TooltipContentProps, TooltipProps, TooltipTrigger, TooltipTriggerProps,
 };

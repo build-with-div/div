@@ -21,6 +21,7 @@ pub mod roving_focus;
 pub mod switch;
 pub mod tabs;
 pub(crate) mod timer;
+pub mod toast;
 pub mod tooltip;
 
 pub use checkbox::{CheckboxOptions, CheckboxState, CheckedState};
