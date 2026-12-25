@@ -480,6 +480,30 @@ fn a_canvas_exports_its_pixels_as_png() {
     assert_eq!(empty.to_data_url("image/png").unwrap(), "data:,");
 }
 
+#[cfg(feature = "testing")]
+#[test]
+fn to_blob_calls_back_in_a_later_task() {
+    use div::testing::TestApp;
+
+    let app = TestApp::new(LogicalSize::new(100.0, 100.0)).mount(|| view! { <div></div> });
+    let canvas = small_canvas(app.document(), 2, 2);
+    context(&canvas).fill_rect(0.0, 0.0, 2.0, 2.0);
+    let got: Rc<RefCell<Option<Option<Vec<u8>>>>> = Rc::default();
+    let sink = got.clone();
+    canvas
+        .to_blob(move |png| *sink.borrow_mut() = Some(png), "image/png")
+        .unwrap();
+    assert!(got.borrow().is_none(), "the callback waits for a task");
+    let mut app = app;
+    app.advance_frame(16.0);
+    let png = got
+        .borrow_mut()
+        .take()
+        .expect("called back")
+        .expect("pixels");
+    assert_eq!(&png[1..4], b"PNG");
+}
+
 fn context_of(canvas: &HtmlCanvasElement) -> CanvasRenderingContext2d {
     context(canvas)
 }

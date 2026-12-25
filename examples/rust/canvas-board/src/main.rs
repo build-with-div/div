@@ -6,8 +6,8 @@
 //! click a shape to select it and drag it to move it; drag the empty board
 //! to pan. The middle button pans with any tool, and the wheel zooms about
 //! the cursor. Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes, Delete removes
-//! the selected shape, and 0 resets the view. Save PNG writes the drawing
-//! to the working directory.
+//! the selected shape, and 0 resets the view. Save PNG asks where to write
+//! the drawing.
 //!
 //! With the `linux` or `windows` feature it opens a window; without one it
 //! renders `canvas-board.png` headlessly.
@@ -346,25 +346,60 @@ fn board_canvas(board: Rc<RefCell<Board>>, shown: Shown) -> HtmlCanvasElement {
     canvas
 }
 
-/// Saves the canvas as `canvas-board-<seconds>.png` in the working
-/// directory, through the canvas's PNG export (`toBlob`'s bytes).
+/// Asks where to save the drawing (the system's save dialog), then writes
+/// the canvas there as a PNG through `toBlob`.
+#[cfg(any(feature = "linux", feature = "windows"))]
 fn save_png(canvas: &HtmlCanvasElement, shown: Shown) {
-    let message = match canvas.to_png() {
-        Ok(Some(png)) => {
-            let seconds = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map_or(0, |elapsed| elapsed.as_secs());
-            let path = std::env::current_dir()
-                .unwrap_or_default()
-                .join(format!("canvas-board-{seconds}.png"));
-            match std::fs::write(&path, png) {
-                Ok(()) => format!("Saved {}", path.display()),
-                Err(error) => format!("Not saved: {error}"),
-            }
+    let chosen = div::dialog::save_file()
+        .title("Save the drawing")
+        .file_name("canvas-board.png")
+        .filter("PNG image", &["png"])
+        .pick();
+    let canvas = canvas.clone();
+    div::task::spawn_local(async move {
+        match chosen.await {
+            Ok(Some(path)) => write_png(&canvas, path, shown),
+            Ok(None) => shown.status.set("Not saved".to_owned()),
+            Err(error) => shown.status.set(format!("Not saved: {error}")),
         }
-        _ => "Nothing to save".to_owned(),
-    };
-    shown.status.set(message);
+    })
+    .detach();
+}
+
+/// Without a window there is no dialog: the drawing goes to the Pictures
+/// folder.
+#[cfg(not(any(feature = "linux", feature = "windows")))]
+fn save_png(canvas: &HtmlCanvasElement, shown: Shown) {
+    let home = std::env::var_os("USERPROFILE")
+        .or_else(|| std::env::var_os("HOME"))
+        .map(std::path::PathBuf::from)
+        .unwrap_or_default();
+    let seconds = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_secs());
+    let path = home
+        .join("Pictures")
+        .join(format!("canvas-board-{seconds}.png"));
+    write_png(canvas, path, shown);
+}
+
+/// Writes the canvas to `path` through `toBlob` and reports it in the status.
+fn write_png(canvas: &HtmlCanvasElement, path: std::path::PathBuf, shown: Shown) {
+    let written = canvas.to_blob(
+        move |png: Option<Vec<u8>>| {
+            shown.status.set(match png {
+                Some(png) => match std::fs::write(&path, png) {
+                    Ok(()) => format!("Saved {}", path.display()),
+                    Err(error) => format!("Not saved: {error}"),
+                },
+                None => "Nothing to save".to_owned(),
+            });
+        },
+        "image/png",
+    );
+    if let Err(error) = written {
+        shown.status.set(format!("Not saved: {error}"));
+    }
 }
 
 /// The board's text font.
@@ -533,6 +568,55 @@ mod tests {
         let bitmap = app.document().render_to_bitmap().unwrap();
         let offset = (y * bitmap.width() as usize + x) * 4;
         bitmap.pixels()[offset..offset + 4].try_into().unwrap()
+    }
+
+    /// On a scaled display the bitmap has the board's size in device pixels,
+    /// so a line lands on whole device pixels instead of being stretched.
+    #[test]
+    fn the_bitmap_follows_the_device_pixel_ratio() {
+        for scale in [1.25, 1.5] {
+            let board = Rc::new(RefCell::new(Board::default()));
+            let model = board.clone();
+            let mut app = TestApp::new(LogicalSize::new(SIZE.0, SIZE.1))
+                .mount(move || application_view(model));
+            app.document()
+                .set_viewport(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, scale).unwrap())
+                .unwrap();
+            app.advance_frame(16.0);
+            app.advance_frame(16.0);
+            let canvas = HtmlCanvasElement::from_element(&app.by_id("canvas")).unwrap();
+            assert_eq!(canvas.width().unwrap(), (SIZE.0 * scale).round() as u32);
+            assert_eq!(
+                canvas.height().unwrap(),
+                ((SIZE.1 - TOOLBAR) * scale).round() as u32
+            );
+            assert_eq!(board.borrow().view.2, scale);
+
+            let top = TOOLBAR;
+            app.pointer_down(
+                Point::new(100.0, top + 100.0),
+                MouseButton::Main,
+                Modifiers::NONE,
+            );
+            app.pointer_move(Point::new(200.0, top + 160.0), Modifiers::NONE);
+            app.pointer_up(
+                Point::new(200.0, top + 160.0),
+                MouseButton::Main,
+                Modifiers::NONE,
+            );
+            app.advance_frame(16.0);
+            // The rectangle's 2px left edge covers device pixels
+            // 99*scale..101*scale; its middle one is fully dark.
+            let x = (100.0 * scale).floor() as usize;
+            let y = ((top + 130.0) * scale) as usize;
+            let edge = pixel(&app, x, y);
+            assert!(
+                edge[0] < 64 && edge[1] < 64 && edge[2] < 64,
+                "{scale}: {edge:?}"
+            );
+            let outside = pixel(&app, (97.0 * scale) as usize - 1, y);
+            assert!(outside[0] > 200, "{scale}: outside the edge {outside:?}");
+        }
     }
 
     #[test]

@@ -27,6 +27,22 @@ impl HtmlCanvasElement {
     }
 }
 
+impl HtmlCanvasElement {
+    /// `toBlob(callback, type)`: the bitmap is encoded now, as it is at this
+    /// call, and `callback` gets the Blob's bytes (`image/png`) in a later
+    /// task; `None` for a canvas with no pixels. Every type encodes PNG for
+    /// now (named gap, as for [`Self::to_data_url`]).
+    pub fn to_blob(
+        &self,
+        callback: impl FnOnce(Option<Vec<u8>>) + 'static,
+        _mime_type: &str,
+    ) -> Result<(), Error> {
+        let png = self.to_png()?;
+        crate::task::spawn_local(async move { callback(png) }).detach();
+        Ok(())
+    }
+}
+
 /// Standard base64 with padding (RFC 4648 §4).
 fn base64(bytes: &[u8]) -> String {
     const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
