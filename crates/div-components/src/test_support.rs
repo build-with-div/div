@@ -91,3 +91,19 @@ pub(crate) fn end_motion(document: &Document) {
 pub(crate) fn is_open(content: &Element) -> bool {
     content.backdrop_style().unwrap().is_some()
 }
+
+/// The first element in `root`'s subtree (itself included), in tree order,
+/// whose `data-slot` is `name`.
+pub(crate) fn slot(root: &Element, name: &str) -> Option<Element> {
+    if root.get_attribute("data-slot").unwrap().as_deref() == Some(name) {
+        return Some(root.clone());
+    }
+    let mut child = root.first_child().unwrap();
+    while let Some(node) = child {
+        if let Some(found) = slot(&node, name) {
+            return Some(found);
+        }
+        child = node.next_sibling().unwrap();
+    }
+    None
+}

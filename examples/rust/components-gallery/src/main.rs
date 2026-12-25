@@ -20,6 +20,8 @@ mod alert_dialog;
 mod avatar;
 mod dialog;
 mod dropdown_menu;
+mod hover_card;
+mod popover;
 mod progress;
 mod radio_group;
 mod select;
@@ -110,9 +112,19 @@ const COMPONENTS: &[Entry] = &[
         slots: &["dropdown-menu-trigger"],
     },
     Entry {
+        name: "Hover Card",
+        build: hover_card::section,
+        slots: &["hover-card-trigger"],
+    },
+    Entry {
         name: "Input",
         build: inputs,
         slots: &["input", "label"],
+    },
+    Entry {
+        name: "Popover",
+        build: popover::section,
+        slots: &["popover-trigger"],
     },
     Entry {
         name: "Progress",
@@ -758,6 +770,16 @@ mod pictures {
                 &[MouseEventType::Move],
             )?,
             "Toast" => pointer(&document, &needed("button", Some("Default")), CLICK)?,
+            "Popover" => pointer(&document, &needed("popover-trigger", None), CLICK)?,
+            "Hover Card" => {
+                pointer(
+                    &document,
+                    &needed("hover-card-trigger", None),
+                    &[MouseEventType::Move],
+                )?;
+                // Its 700 ms open delay.
+                clock.run(700.0)?;
+            }
             _ => return Ok(false),
         }
         // Longer than every transition and animation the pages run.
