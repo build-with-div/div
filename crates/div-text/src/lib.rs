@@ -40,7 +40,7 @@ pub use font::features::collect_font_features;
 pub use font::{
     used_line_height, used_line_height_metrics, Font, FontAxisRange, FontBaseline, FontCache,
     FontCollection, FontCollectionError, FontCollectionStats, FontContainerFormat, FontDescription,
-    FontFaceDescriptor, FontFaceHandle, FontFaceInfo, FontFallbackList, FontFeatureDefault,
+    FontFaceDescriptor, FontFaceHandle, FontFaceInfo, FontFallbackList, FontFeatureDefault, SheetFaceLimits,
     FontMetricOverrides, FontMetrics, FontPaletteBase, FontPaletteEntryOverride, FontPaletteHandle,
     FontPaletteValuesDescriptor, FontPlatformData, FontRelativeLengthResolver, FontRelativeUnit,
     FontStyleRange, FontUnicodeRange, GlyphRasterizer, UsedLineHeightMetrics,

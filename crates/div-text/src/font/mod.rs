@@ -25,7 +25,7 @@ pub use cache::FontCache;
 pub use collection::FontCacheLifetime;
 pub use collection::{
     FontAxisRange, FontCollection, FontCollectionError, FontCollectionStats, FontContainerFormat,
-    FontFaceDescriptor, FontFaceHandle, FontFaceInfo, FontFeatureDefault, FontMetricOverrides,
+    FontFaceDescriptor, FontFaceHandle, FontFaceInfo, SheetFaceLimits, FontFeatureDefault, FontMetricOverrides,
     FontPaletteBase, FontPaletteEntryOverride, FontPaletteHandle, FontPaletteValuesDescriptor,
     FontStyleRange, FontUnicodeRange,
 };
