@@ -1613,7 +1613,8 @@ impl Engine {
     /// The element's attributes as `(name, value)` pairs, in the DOM
     /// Standard's attribute-list order: a changed value keeps its place, and
     /// an attribute removed and set again comes last. Names are qualified
-    /// names: lowercase where [`Engine::set_attribute`] lowercases them.
+    /// names. [`Engine::set_attribute`] lowercases a name on an HTML element;
+    /// [`Engine::set_attribute_ns`] keeps its case on every element.
     ///
     /// Like [`Engine::attribute`], this needs no layout, reads a detached
     /// node's attributes, gives an empty list for a text node, and fails only

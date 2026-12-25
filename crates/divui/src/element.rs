@@ -626,11 +626,17 @@ impl Element {
         }
     }
 
+    /// Set an attribute, as the DOM's `setAttribute` does. On an HTML element
+    /// the name's ASCII letters are lowercased; on an SVG or MathML element
+    /// the name keeps its case, as in `viewBox`. An attribute that already has
+    /// this qualified name gets the new value.
     pub fn set_attribute(&self, name: &str, value: &str) -> Result<(), Error> {
         self.document
             .set_element_attribute(self.handle, name, value)
     }
 
+    /// Remove the first attribute with this qualified name, and return whether
+    /// there was one. The name's case counts as in [`Self::set_attribute`].
     pub fn remove_attribute(&self, name: &str) -> Result<bool, Error> {
         self.document.remove_element_attribute(self.handle, name)
     }
@@ -697,6 +703,8 @@ impl Element {
         })??)
     }
 
+    /// The value of the first attribute with this qualified name, prefix
+    /// included. The name's case counts as in [`Self::set_attribute`].
     pub fn get_attribute(&self, name: &str) -> Result<Option<String>, Error> {
         self.document
             .with_engine(|engine| {
@@ -710,10 +718,10 @@ impl Element {
     /// The names of this element's attributes, in order, as the DOM's
     /// `getAttributeNames()`. The order is the DOM Standard's attribute list:
     /// setting an attribute that exists keeps its place, a new attribute
-    /// comes last, and an attribute removed and set again comes last. Names
-    /// are lowercase on elements in the HTML namespace, since
-    /// [`Self::set_attribute`] lowercases ASCII letters there, and as written
-    /// on SVG and MathML elements. The query runs no layout.
+    /// comes last, and an attribute removed and set again comes last. On an
+    /// HTML element, a name set with [`Self::set_attribute`] is lowercase;
+    /// one set with [`Self::set_attribute_ns`] keeps its case. On SVG and
+    /// MathML elements every name is as written. The query runs no layout.
     ///
     /// Div's own marker attributes are not listed. A form control's `value`,
     /// and the `open` and `selected` Div mirrors, are listed as attributes.

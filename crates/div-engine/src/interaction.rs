@@ -1831,6 +1831,7 @@ impl Engine {
             || self.is_disabled(handle)
             || self.document.node(node).style.visibility != div_style::Visibility::Visible
             || !self.is_inside_modal(handle)
+            || self.is_unboxed_svg_content(node)
         {
             return false;
         }
