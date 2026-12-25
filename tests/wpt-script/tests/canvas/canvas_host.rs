@@ -8,6 +8,7 @@ use div_wpt_script::runtime::*;
 #[rustfmt::skip]
 fn page_2d_canvas_host_initial_color() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.initial.color"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.initial.color.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -44,6 +45,7 @@ fn page_2d_canvas_host_initial_color() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_initial_reset_2dstate() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.initial.reset.2dstate"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.initial.reset.2dstate.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -288,6 +290,7 @@ fn page_2d_canvas_host_initial_reset_2dstate() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_initial_reset_clip() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.initial.reset.clip"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.initial.reset.clip.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -330,6 +333,7 @@ fn page_2d_canvas_host_initial_reset_clip() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_initial_reset_different() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.initial.reset.different"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.initial.reset.different.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -370,6 +374,7 @@ fn page_2d_canvas_host_initial_reset_different() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_initial_reset_gradient() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.initial.reset.gradient"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.initial.reset.gradient.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -416,6 +421,7 @@ fn page_2d_canvas_host_initial_reset_gradient() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_initial_reset_path() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.initial.reset.path"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.initial.reset.path.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -457,6 +463,7 @@ fn page_2d_canvas_host_initial_reset_path() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_initial_reset_pattern() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.initial.reset.pattern"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.initial.reset.pattern.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -503,6 +510,7 @@ fn page_2d_canvas_host_initial_reset_pattern() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_initial_reset_same() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.initial.reset.same"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.initial.reset.same.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -544,6 +552,7 @@ fn page_2d_canvas_host_initial_reset_same() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_initial_reset_transform() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.initial.reset.transform"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.initial.reset.transform.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -585,6 +594,7 @@ fn page_2d_canvas_host_initial_reset_transform() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_readonly() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.readonly"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.readonly.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -627,6 +637,7 @@ fn page_2d_canvas_host_readonly() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_reference() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.reference"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.reference.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -663,6 +674,7 @@ fn page_2d_canvas_host_reference() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_default() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.default"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.default.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -700,6 +712,7 @@ fn page_2d_canvas_host_size_attributes_default() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_idl() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.idl"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.idl.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -747,6 +760,7 @@ fn page_2d_canvas_host_size_attributes_idl() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_idl_set_zero() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.idl.set.zero"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.idl.set.zero.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -786,6 +800,7 @@ fn page_2d_canvas_host_size_attributes_idl_set_zero() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_parse_decimal() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.parse.decimal"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.decimal.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -830,6 +845,7 @@ fn page_2d_canvas_host_size_attributes_parse_decimal() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_parse_em() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.parse.em"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.em.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -874,6 +890,7 @@ fn page_2d_canvas_host_size_attributes_parse_em() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_parse_empty() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.parse.empty"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.empty.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -917,6 +934,7 @@ fn page_2d_canvas_host_size_attributes_parse_empty() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_parse_exp() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.parse.exp"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.exp.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -961,6 +979,7 @@ fn page_2d_canvas_host_size_attributes_parse_exp() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_parse_hex() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.parse.hex"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.hex.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1001,6 +1020,7 @@ fn page_2d_canvas_host_size_attributes_parse_hex() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_parse_junk() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.parse.junk"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.junk.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1044,6 +1064,7 @@ fn page_2d_canvas_host_size_attributes_parse_junk() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_parse_minus() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.parse.minus"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.minus.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1087,6 +1108,7 @@ fn page_2d_canvas_host_size_attributes_parse_minus() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_parse_octal() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.parse.octal"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.octal.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1131,6 +1153,7 @@ fn page_2d_canvas_host_size_attributes_parse_octal() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_parse_onlyspace() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.parse.onlyspace"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.onlyspace.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1174,6 +1197,7 @@ fn page_2d_canvas_host_size_attributes_parse_onlyspace() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_parse_percent() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.parse.percent"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.percent.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1218,6 +1242,7 @@ fn page_2d_canvas_host_size_attributes_parse_percent() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_parse_plus() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.parse.plus"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.plus.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1262,6 +1287,7 @@ fn page_2d_canvas_host_size_attributes_parse_plus() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_parse_space() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.parse.space"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.space.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1306,6 +1332,7 @@ fn page_2d_canvas_host_size_attributes_parse_space() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_parse_trailingjunk() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.parse.trailingjunk"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.trailingjunk.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1350,6 +1377,7 @@ fn page_2d_canvas_host_size_attributes_parse_trailingjunk() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_parse_whitespace() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.parse.whitespace"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.whitespace.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1394,6 +1422,7 @@ fn page_2d_canvas_host_size_attributes_parse_whitespace() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_parse_zero() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.parse.zero"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.zero.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1434,6 +1463,7 @@ fn page_2d_canvas_host_size_attributes_parse_zero() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_reflect_setcontent() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.reflect.setcontent"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.reflect.setcontent.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1475,6 +1505,7 @@ fn page_2d_canvas_host_size_attributes_reflect_setcontent() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_reflect_setidl() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.reflect.setidl"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.reflect.setidl.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1516,6 +1547,7 @@ fn page_2d_canvas_host_size_attributes_reflect_setidl() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_reflect_setidlzero() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.reflect.setidlzero"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.reflect.setidlzero.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1557,6 +1589,7 @@ fn page_2d_canvas_host_size_attributes_reflect_setidlzero() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_removed() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.removed"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.removed.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1595,6 +1628,7 @@ fn page_2d_canvas_host_size_attributes_removed() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_setattribute_decimal() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.setAttribute.decimal"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.decimal.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1641,6 +1675,7 @@ fn page_2d_canvas_host_size_attributes_setattribute_decimal() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_setattribute_em() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.setAttribute.em"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.em.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1687,6 +1722,7 @@ fn page_2d_canvas_host_size_attributes_setattribute_em() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_setattribute_empty() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.setAttribute.empty"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.empty.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1732,6 +1768,7 @@ fn page_2d_canvas_host_size_attributes_setattribute_empty() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_setattribute_exp() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.setAttribute.exp"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.exp.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1778,6 +1815,7 @@ fn page_2d_canvas_host_size_attributes_setattribute_exp() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_setattribute_hex() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.setAttribute.hex"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.hex.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1820,6 +1858,7 @@ fn page_2d_canvas_host_size_attributes_setattribute_hex() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_setattribute_junk() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.setAttribute.junk"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.junk.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1865,6 +1904,7 @@ fn page_2d_canvas_host_size_attributes_setattribute_junk() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_setattribute_minus() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.setAttribute.minus"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.minus.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1910,6 +1950,7 @@ fn page_2d_canvas_host_size_attributes_setattribute_minus() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_setattribute_octal() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.setAttribute.octal"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.octal.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1956,6 +1997,7 @@ fn page_2d_canvas_host_size_attributes_setattribute_octal() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_setattribute_onlyspace() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.setAttribute.onlyspace"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.onlyspace.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2001,6 +2043,7 @@ fn page_2d_canvas_host_size_attributes_setattribute_onlyspace() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_setattribute_percent() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.setAttribute.percent"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.percent.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2047,6 +2090,7 @@ fn page_2d_canvas_host_size_attributes_setattribute_percent() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_setattribute_plus() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.setAttribute.plus"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.plus.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2093,6 +2137,7 @@ fn page_2d_canvas_host_size_attributes_setattribute_plus() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_setattribute_space() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.setAttribute.space"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.space.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2139,6 +2184,7 @@ fn page_2d_canvas_host_size_attributes_setattribute_space() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_setattribute_trailingjunk() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.setAttribute.trailingjunk"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.trailingjunk.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2185,6 +2231,7 @@ fn page_2d_canvas_host_size_attributes_setattribute_trailingjunk() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_setattribute_whitespace() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.setAttribute.whitespace"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.whitespace.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2231,6 +2278,7 @@ fn page_2d_canvas_host_size_attributes_setattribute_whitespace() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_attributes_setattribute_zero() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.attributes.setAttribute.zero"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.zero.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2273,6 +2321,7 @@ fn page_2d_canvas_host_size_attributes_setattribute_zero() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_invalid_attributes_idl() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.invalid.attributes.idl"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.invalid.attributes.idl.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2316,6 +2365,7 @@ fn page_2d_canvas_host_size_invalid_attributes_idl() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_size_large() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.size.large"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.size.large.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2358,6 +2408,7 @@ fn page_2d_canvas_host_size_large() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_type_delete() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.type.delete"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.type.delete.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2395,6 +2446,7 @@ fn page_2d_canvas_host_type_delete() {
 #[rustfmt::skip]
 fn page_2d_canvas_host_type_name() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.host.type.name"));
+    rt.set_page_path("html/canvas/element/canvas-host/2d.canvas.host.type.name.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);

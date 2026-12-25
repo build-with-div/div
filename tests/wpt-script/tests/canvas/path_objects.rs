@@ -8,6 +8,7 @@ use div_wpt_script::runtime::*;
 #[rustfmt::skip]
 fn page_2d_path_arc_angle_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.angle.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.angle.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -55,6 +56,7 @@ fn page_2d_path_arc_angle_1() {
 #[rustfmt::skip]
 fn page_2d_path_arc_angle_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.angle.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.angle.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -102,6 +104,7 @@ fn page_2d_path_arc_angle_2() {
 #[rustfmt::skip]
 fn page_2d_path_arc_angle_3() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.angle.3"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.angle.3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -149,6 +152,7 @@ fn page_2d_path_arc_angle_3() {
 #[rustfmt::skip]
 fn page_2d_path_arc_angle_4() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.angle.4"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.angle.4.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -199,6 +203,7 @@ fn page_2d_path_arc_angle_4() {
 #[rustfmt::skip]
 fn page_2d_path_arc_angle_5() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.angle.5"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.angle.5.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -246,6 +251,7 @@ fn page_2d_path_arc_angle_5() {
 #[rustfmt::skip]
 fn page_2d_path_arc_angle_6() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.angle.6"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.angle.6.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -296,6 +302,7 @@ fn page_2d_path_arc_angle_6() {
 #[rustfmt::skip]
 fn page_2d_path_arc_default() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.default"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.default.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -343,6 +350,7 @@ fn page_2d_path_arc_default() {
 #[rustfmt::skip]
 fn page_2d_path_arc_empty() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.empty"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.empty.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -390,6 +398,7 @@ fn page_2d_path_arc_empty() {
 #[rustfmt::skip]
 fn page_2d_path_arc_end() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.end"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.end.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -439,6 +448,7 @@ fn page_2d_path_arc_end() {
 #[rustfmt::skip]
 fn page_2d_path_arc_negative() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.negative"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.negative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -484,6 +494,7 @@ fn page_2d_path_arc_negative() {
 #[rustfmt::skip]
 fn page_2d_path_arc_nonempty() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.nonempty"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.nonempty.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -532,6 +543,7 @@ fn page_2d_path_arc_nonempty() {
 #[rustfmt::skip]
 fn page_2d_path_arc_nonfinite() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.nonfinite"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.nonfinite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -622,6 +634,7 @@ fn page_2d_path_arc_nonfinite() {
 #[rustfmt::skip]
 fn page_2d_path_arc_scale_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.scale.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.scale.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -688,6 +701,7 @@ fn page_2d_path_arc_scale_1() {
 #[rustfmt::skip]
 fn page_2d_path_arc_scale_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.scale.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.scale.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -744,6 +758,7 @@ fn page_2d_path_arc_scale_2() {
 #[rustfmt::skip]
 fn page_2d_path_arc_selfintersect_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.selfintersect.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.selfintersect.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -795,6 +810,7 @@ fn page_2d_path_arc_selfintersect_1() {
 #[rustfmt::skip]
 fn page_2d_path_arc_selfintersect_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.selfintersect.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.selfintersect.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -850,6 +866,7 @@ fn page_2d_path_arc_selfintersect_2() {
 #[rustfmt::skip]
 fn page_2d_path_arc_shape_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.shape.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.shape.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -902,6 +919,7 @@ fn page_2d_path_arc_shape_1() {
 #[rustfmt::skip]
 fn page_2d_path_arc_shape_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.shape.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.shape.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -954,6 +972,7 @@ fn page_2d_path_arc_shape_2() {
 #[rustfmt::skip]
 fn page_2d_path_arc_shape_3() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.shape.3"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.shape.3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1005,6 +1024,7 @@ fn page_2d_path_arc_shape_3() {
 #[rustfmt::skip]
 fn page_2d_path_arc_shape_4() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.shape.4"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.shape.4.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1056,6 +1076,7 @@ fn page_2d_path_arc_shape_4() {
 #[rustfmt::skip]
 fn page_2d_path_arc_shape_5() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.shape.5"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.shape.5.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1107,6 +1128,7 @@ fn page_2d_path_arc_shape_5() {
 #[rustfmt::skip]
 fn page_2d_path_arc_twopie_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.twopie.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.twopie.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1154,6 +1176,7 @@ fn page_2d_path_arc_twopie_1() {
 #[rustfmt::skip]
 fn page_2d_path_arc_twopie_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.twopie.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.twopie.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1201,6 +1224,7 @@ fn page_2d_path_arc_twopie_2() {
 #[rustfmt::skip]
 fn page_2d_path_arc_twopie_3() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.twopie.3"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.twopie.3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1248,6 +1272,7 @@ fn page_2d_path_arc_twopie_3() {
 #[rustfmt::skip]
 fn page_2d_path_arc_twopie_4() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.twopie.4"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.twopie.4.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1295,6 +1320,7 @@ fn page_2d_path_arc_twopie_4() {
 #[rustfmt::skip]
 fn page_2d_path_arc_twopie_5() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.twopie.5"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.twopie.5.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1339,6 +1365,7 @@ fn page_2d_path_arc_twopie_5() {
 #[rustfmt::skip]
 fn page_2d_path_arc_twopie_6() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.twopie.6"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.twopie.6.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1383,6 +1410,7 @@ fn page_2d_path_arc_twopie_6() {
 #[rustfmt::skip]
 fn page_2d_path_arc_zero_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.zero.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.zero.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1430,6 +1458,7 @@ fn page_2d_path_arc_zero_1() {
 #[rustfmt::skip]
 fn page_2d_path_arc_zero_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.zero.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.zero.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1477,6 +1506,7 @@ fn page_2d_path_arc_zero_2() {
 #[rustfmt::skip]
 fn page_2d_path_arc_zeroradius() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arc.zeroradius"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arc.zeroradius.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1525,6 +1555,7 @@ fn page_2d_path_arc_zeroradius() {
 #[rustfmt::skip]
 fn page_2d_path_arcto_coincide_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arcTo.coincide.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arcTo.coincide.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1581,6 +1612,7 @@ fn page_2d_path_arcto_coincide_1() {
 #[rustfmt::skip]
 fn page_2d_path_arcto_coincide_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arcTo.coincide.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arcTo.coincide.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1629,6 +1661,7 @@ fn page_2d_path_arcto_coincide_2() {
 #[rustfmt::skip]
 fn page_2d_path_arcto_collinear_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arcTo.collinear.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arcTo.collinear.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1682,6 +1715,7 @@ fn page_2d_path_arcto_collinear_1() {
 #[rustfmt::skip]
 fn page_2d_path_arcto_collinear_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arcTo.collinear.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arcTo.collinear.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1735,6 +1769,7 @@ fn page_2d_path_arcto_collinear_2() {
 #[rustfmt::skip]
 fn page_2d_path_arcto_collinear_3() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arcTo.collinear.3"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arcTo.collinear.3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1792,6 +1827,7 @@ fn page_2d_path_arcto_collinear_3() {
 #[rustfmt::skip]
 fn page_2d_path_arcto_ensuresubpath_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arcTo.ensuresubpath.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arcTo.ensuresubpath.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1839,6 +1875,7 @@ fn page_2d_path_arcto_ensuresubpath_1() {
 #[rustfmt::skip]
 fn page_2d_path_arcto_ensuresubpath_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arcTo.ensuresubpath.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arcTo.ensuresubpath.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1887,6 +1924,7 @@ fn page_2d_path_arcto_ensuresubpath_2() {
 #[rustfmt::skip]
 fn page_2d_path_arcto_ensuresubpath_3() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arcTo.ensuresubpath.3"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arcTo.ensuresubpath.3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1934,6 +1972,7 @@ fn page_2d_path_arcto_ensuresubpath_3() {
 #[rustfmt::skip]
 fn page_2d_path_arcto_negative() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arcTo.negative"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arcTo.negative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1979,6 +2018,7 @@ fn page_2d_path_arcto_negative() {
 #[rustfmt::skip]
 fn page_2d_path_arcto_nonfinite() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arcTo.nonfinite"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arcTo.nonfinite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2067,6 +2107,7 @@ fn page_2d_path_arcto_nonfinite() {
 #[rustfmt::skip]
 fn page_2d_path_arcto_scale() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arcTo.scale"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arcTo.scale.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2125,6 +2166,7 @@ fn page_2d_path_arcto_scale() {
 #[rustfmt::skip]
 fn page_2d_path_arcto_shape_curve1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arcTo.shape.curve1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arcTo.shape.curve1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2195,6 +2237,7 @@ fn page_2d_path_arcto_shape_curve1() {
 #[rustfmt::skip]
 fn page_2d_path_arcto_shape_curve2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arcTo.shape.curve2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arcTo.shape.curve2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2264,6 +2307,7 @@ fn page_2d_path_arcto_shape_curve2() {
 #[rustfmt::skip]
 fn page_2d_path_arcto_shape_end() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arcTo.shape.end"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arcTo.shape.end.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2316,6 +2360,7 @@ fn page_2d_path_arcto_shape_end() {
 #[rustfmt::skip]
 fn page_2d_path_arcto_shape_start() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arcTo.shape.start"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arcTo.shape.start.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2368,6 +2413,7 @@ fn page_2d_path_arcto_shape_start() {
 #[rustfmt::skip]
 fn page_2d_path_arcto_transformation() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arcTo.transformation"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arcTo.transformation.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2425,6 +2471,7 @@ fn page_2d_path_arcto_transformation() {
 #[rustfmt::skip]
 fn page_2d_path_arcto_zero_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arcTo.zero.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arcTo.zero.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2478,6 +2525,7 @@ fn page_2d_path_arcto_zero_1() {
 #[rustfmt::skip]
 fn page_2d_path_arcto_zero_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.arcTo.zero.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.arcTo.zero.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2531,6 +2579,7 @@ fn page_2d_path_arcto_zero_2() {
 #[rustfmt::skip]
 fn page_2d_path_beginpath() {
     let rt = Rt::new(Some("Canvas test: 2d.path.beginPath"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.beginPath.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2576,6 +2625,7 @@ fn page_2d_path_beginpath() {
 #[rustfmt::skip]
 fn page_2d_path_beziercurveto_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.path.bezierCurveTo.basic"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.bezierCurveTo.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2623,6 +2673,7 @@ fn page_2d_path_beziercurveto_basic() {
 #[rustfmt::skip]
 fn page_2d_path_beziercurveto_ensuresubpath_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.bezierCurveTo.ensuresubpath.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.bezierCurveTo.ensuresubpath.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2671,6 +2722,7 @@ fn page_2d_path_beziercurveto_ensuresubpath_1() {
 #[rustfmt::skip]
 fn page_2d_path_beziercurveto_ensuresubpath_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.bezierCurveTo.ensuresubpath.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.bezierCurveTo.ensuresubpath.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2719,6 +2771,7 @@ fn page_2d_path_beziercurveto_ensuresubpath_2() {
 #[rustfmt::skip]
 fn page_2d_path_beziercurveto_nonfinite() {
     let rt = Rt::new(Some("Canvas test: 2d.path.bezierCurveTo.nonfinite"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.bezierCurveTo.nonfinite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2841,6 +2894,7 @@ fn page_2d_path_beziercurveto_nonfinite() {
 #[rustfmt::skip]
 fn page_2d_path_beziercurveto_scaled() {
     let rt = Rt::new(Some("Canvas test: 2d.path.bezierCurveTo.scaled"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.bezierCurveTo.scaled.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2893,6 +2947,7 @@ fn page_2d_path_beziercurveto_scaled() {
 #[rustfmt::skip]
 fn page_2d_path_beziercurveto_shape() {
     let rt = Rt::new(Some("Canvas test: 2d.path.bezierCurveTo.shape"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.bezierCurveTo.shape.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2944,6 +2999,7 @@ fn page_2d_path_beziercurveto_shape() {
 #[rustfmt::skip]
 fn page_2d_path_clip_basic_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.clip.basic.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.clip.basic.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2990,6 +3046,7 @@ fn page_2d_path_clip_basic_1() {
 #[rustfmt::skip]
 fn page_2d_path_clip_basic_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.clip.basic.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.clip.basic.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3036,6 +3093,7 @@ fn page_2d_path_clip_basic_2() {
 #[rustfmt::skip]
 fn page_2d_path_clip_empty() {
     let rt = Rt::new(Some("Canvas test: 2d.path.clip.empty"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.clip.empty.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3081,6 +3139,7 @@ fn page_2d_path_clip_empty() {
 #[rustfmt::skip]
 fn page_2d_path_clip_intersect() {
     let rt = Rt::new(Some("Canvas test: 2d.path.clip.intersect"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.clip.intersect.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3130,6 +3189,7 @@ fn page_2d_path_clip_intersect() {
 #[rustfmt::skip]
 fn page_2d_path_clip_unaffected() {
     let rt = Rt::new(Some("Canvas test: 2d.path.clip.unaffected"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.clip.unaffected.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3180,6 +3240,7 @@ fn page_2d_path_clip_unaffected() {
 #[rustfmt::skip]
 fn page_2d_path_clip_winding_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.clip.winding.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.clip.winding.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3234,6 +3295,7 @@ fn page_2d_path_clip_winding_1() {
 #[rustfmt::skip]
 fn page_2d_path_clip_winding_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.clip.winding.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.clip.winding.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3291,6 +3353,7 @@ fn page_2d_path_clip_winding_2() {
 #[rustfmt::skip]
 fn page_2d_path_clip_winding_evenodd_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.clip.winding.evenodd.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.clip.winding.evenodd.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3335,6 +3398,7 @@ fn page_2d_path_clip_winding_evenodd_1() {
 #[rustfmt::skip]
 fn page_2d_path_clip_winding_evenodd_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.clip.winding.evenodd.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.clip.winding.evenodd.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3381,6 +3445,7 @@ fn page_2d_path_clip_winding_evenodd_2() {
 #[rustfmt::skip]
 fn page_2d_path_closepath_empty() {
     let rt = Rt::new(Some("Canvas test: 2d.path.closePath.empty"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.closePath.empty.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3425,6 +3490,7 @@ fn page_2d_path_closepath_empty() {
 #[rustfmt::skip]
 fn page_2d_path_closepath_newline() {
     let rt = Rt::new(Some("Canvas test: 2d.path.closePath.newline"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.closePath.newline.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3474,6 +3540,7 @@ fn page_2d_path_closepath_newline() {
 #[rustfmt::skip]
 fn page_2d_path_closepath_nextpoint() {
     let rt = Rt::new(Some("Canvas test: 2d.path.closePath.nextpoint"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.closePath.nextpoint.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3522,6 +3589,7 @@ fn page_2d_path_closepath_nextpoint() {
 #[rustfmt::skip]
 fn page_2d_path_closed_arc() {
     let rt = Rt::new(Some("Canvas test: 2d.path.closed.arc"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.closed.arc.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3565,6 +3633,7 @@ fn page_2d_path_closed_arc() {
 #[rustfmt::skip]
 fn page_2d_path_ellipse_basics() {
     let rt = Rt::new(Some("Canvas test: 2d.path.ellipse.basics"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.ellipse.basics.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3616,6 +3685,7 @@ fn page_2d_path_ellipse_basics() {
 #[rustfmt::skip]
 fn page_2d_path_fill_closed_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.path.fill.closed.basic"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.fill.closed.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3663,6 +3733,7 @@ fn page_2d_path_fill_closed_basic() {
 #[rustfmt::skip]
 fn page_2d_path_fill_closed_unaffected() {
     let rt = Rt::new(Some("Canvas test: 2d.path.fill.closed.unaffected"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.fill.closed.unaffected.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3713,6 +3784,7 @@ fn page_2d_path_fill_closed_unaffected() {
 #[rustfmt::skip]
 fn page_2d_path_fill_overlap() {
     let rt = Rt::new(Some("Canvas test: 2d.path.fill.overlap"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.fill.overlap.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3759,6 +3831,7 @@ fn page_2d_path_fill_overlap() {
 #[rustfmt::skip]
 fn page_2d_path_fill_winding_add() {
     let rt = Rt::new(Some("Canvas test: 2d.path.fill.winding.add"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.fill.winding.add.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3811,6 +3884,7 @@ fn page_2d_path_fill_winding_add() {
 #[rustfmt::skip]
 fn page_2d_path_fill_winding_evenodd_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.fill.winding.evenodd.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.fill.winding.evenodd.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3854,6 +3928,7 @@ fn page_2d_path_fill_winding_evenodd_1() {
 #[rustfmt::skip]
 fn page_2d_path_fill_winding_evenodd_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.fill.winding.evenodd.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.fill.winding.evenodd.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3899,6 +3974,7 @@ fn page_2d_path_fill_winding_evenodd_2() {
 #[rustfmt::skip]
 fn page_2d_path_fill_winding_subtract_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.fill.winding.subtract.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.fill.winding.subtract.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3951,6 +4027,7 @@ fn page_2d_path_fill_winding_subtract_1() {
 #[rustfmt::skip]
 fn page_2d_path_fill_winding_subtract_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.fill.winding.subtract.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.fill.winding.subtract.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4002,6 +4079,7 @@ fn page_2d_path_fill_winding_subtract_2() {
 #[rustfmt::skip]
 fn page_2d_path_fill_winding_subtract_3() {
     let rt = Rt::new(Some("Canvas test: 2d.path.fill.winding.subtract.3"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.fill.winding.subtract.3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4059,6 +4137,7 @@ fn page_2d_path_fill_winding_subtract_3() {
 #[rustfmt::skip]
 fn page_2d_path_initial() {
     let rt = Rt::new(Some("Canvas test: 2d.path.initial"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.initial.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4103,6 +4182,7 @@ fn page_2d_path_initial() {
 #[rustfmt::skip]
 fn page_2d_path_ispointinpath_arc() {
     let rt = Rt::new(Some("Canvas test: 2d.path.isPointInPath.arc"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.isPointInPath.arc.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4147,6 +4227,7 @@ fn page_2d_path_ispointinpath_arc() {
 #[rustfmt::skip]
 fn page_2d_path_ispointinpath_basic_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.isPointInPath.basic.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.isPointInPath.basic.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4185,6 +4266,7 @@ fn page_2d_path_ispointinpath_basic_1() {
 #[rustfmt::skip]
 fn page_2d_path_ispointinpath_basic_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.isPointInPath.basic.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.isPointInPath.basic.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4223,6 +4305,7 @@ fn page_2d_path_ispointinpath_basic_2() {
 #[rustfmt::skip]
 fn page_2d_path_ispointinpath_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.path.isPointInPath.basic"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.isPointInPath.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4288,6 +4371,7 @@ fn page_2d_path_ispointinpath_basic() {
 #[rustfmt::skip]
 fn page_2d_path_ispointinpath_bezier() {
     let rt = Rt::new(Some("Canvas test: 2d.path.isPointInPath.bezier"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.isPointInPath.bezier.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4345,6 +4429,7 @@ fn page_2d_path_ispointinpath_bezier() {
 #[rustfmt::skip]
 fn page_2d_path_ispointinpath_bigarc() {
     let rt = Rt::new(Some("Canvas test: 2d.path.isPointInPath.bigarc"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.isPointInPath.bigarc.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4389,6 +4474,7 @@ fn page_2d_path_ispointinpath_bigarc() {
 #[rustfmt::skip]
 fn page_2d_path_ispointinpath_edge() {
     let rt = Rt::new(Some("Canvas test: 2d.path.isPointInPath.edge"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.isPointInPath.edge.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4437,6 +4523,7 @@ fn page_2d_path_ispointinpath_edge() {
 #[rustfmt::skip]
 fn page_2d_path_ispointinpath_empty() {
     let rt = Rt::new(Some("Canvas test: 2d.path.isPointInPath.empty"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.isPointInPath.empty.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4473,6 +4560,7 @@ fn page_2d_path_ispointinpath_empty() {
 #[rustfmt::skip]
 fn page_2d_path_ispointinpath_nonfinite() {
     let rt = Rt::new(Some("Canvas test: 2d.path.isPointInPath.nonfinite"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.isPointInPath.nonfinite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4516,6 +4604,7 @@ fn page_2d_path_ispointinpath_nonfinite() {
 #[rustfmt::skip]
 fn page_2d_path_ispointinpath_outside() {
     let rt = Rt::new(Some("Canvas test: 2d.path.isPointInPath.outside"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.isPointInPath.outside.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4559,6 +4648,7 @@ fn page_2d_path_ispointinpath_outside() {
 #[rustfmt::skip]
 fn page_2d_path_ispointinpath_subpath() {
     let rt = Rt::new(Some("Canvas test: 2d.path.isPointInPath.subpath"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.isPointInPath.subpath.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4602,6 +4692,7 @@ fn page_2d_path_ispointinpath_subpath() {
 #[rustfmt::skip]
 fn page_2d_path_ispointinpath_transform_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.isPointInPath.transform.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.isPointInPath.transform.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4645,6 +4736,7 @@ fn page_2d_path_ispointinpath_transform_1() {
 #[rustfmt::skip]
 fn page_2d_path_ispointinpath_transform_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.isPointInPath.transform.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.isPointInPath.transform.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4688,6 +4780,7 @@ fn page_2d_path_ispointinpath_transform_2() {
 #[rustfmt::skip]
 fn page_2d_path_ispointinpath_transform_3() {
     let rt = Rt::new(Some("Canvas test: 2d.path.isPointInPath.transform.3"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.isPointInPath.transform.3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4731,6 +4824,7 @@ fn page_2d_path_ispointinpath_transform_3() {
 #[rustfmt::skip]
 fn page_2d_path_ispointinpath_transform_4() {
     let rt = Rt::new(Some("Canvas test: 2d.path.isPointInPath.transform.4"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.isPointInPath.transform.4.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4772,6 +4866,7 @@ fn page_2d_path_ispointinpath_transform_4() {
 #[rustfmt::skip]
 fn page_2d_path_ispointinpath_unclosed() {
     let rt = Rt::new(Some("Canvas test: 2d.path.isPointInPath.unclosed"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.isPointInPath.unclosed.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4813,6 +4908,7 @@ fn page_2d_path_ispointinpath_unclosed() {
 #[rustfmt::skip]
 fn page_2d_path_ispointinpath_winding() {
     let rt = Rt::new(Some("Canvas test: 2d.path.isPointInPath.winding"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.isPointInPath.winding.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4867,6 +4963,7 @@ fn page_2d_path_ispointinpath_winding() {
 #[rustfmt::skip]
 fn page_2d_path_ispointinstroke_scaleddashes() {
     let rt = Rt::new(Some("Canvas test: 2d.path.isPointInStroke.scaleddashes"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.isPointInStroke.scaleddashes.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4912,6 +5009,7 @@ fn page_2d_path_ispointinstroke_scaleddashes() {
 #[rustfmt::skip]
 fn page_2d_path_ispointinpath_invalid() {
     let rt = Rt::new(Some("Canvas test: 2d.path.isPointInpath.invalid"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.isPointInpath.invalid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5020,6 +5118,7 @@ fn page_2d_path_ispointinpath_invalid() {
 #[rustfmt::skip]
 fn page_2d_path_ispointinpath_multi_path() {
     let rt = Rt::new(Some("Canvas test: 2d.path.isPointInpath.multi.path"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.isPointInpath.multi.path.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5072,6 +5171,7 @@ fn page_2d_path_ispointinpath_multi_path() {
 #[rustfmt::skip]
 fn page_2d_path_lineto_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.path.lineTo.basic"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.lineTo.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5119,6 +5219,7 @@ fn page_2d_path_lineto_basic() {
 #[rustfmt::skip]
 fn page_2d_path_lineto_ensuresubpath_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.lineTo.ensuresubpath.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.lineTo.ensuresubpath.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5166,6 +5267,7 @@ fn page_2d_path_lineto_ensuresubpath_1() {
 #[rustfmt::skip]
 fn page_2d_path_lineto_ensuresubpath_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.lineTo.ensuresubpath.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.lineTo.ensuresubpath.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5214,6 +5316,7 @@ fn page_2d_path_lineto_ensuresubpath_2() {
 #[rustfmt::skip]
 fn page_2d_path_lineto_nextpoint() {
     let rt = Rt::new(Some("Canvas test: 2d.path.lineTo.nextpoint"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.lineTo.nextpoint.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5262,6 +5365,7 @@ fn page_2d_path_lineto_nextpoint() {
 #[rustfmt::skip]
 fn page_2d_path_lineto_nonfinite_details() {
     let rt = Rt::new(Some("Canvas test: 2d.path.lineTo.nonfinite.details"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.lineTo.nonfinite.details.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5317,6 +5421,7 @@ fn page_2d_path_lineto_nonfinite_details() {
 #[rustfmt::skip]
 fn page_2d_path_lineto_nonfinite() {
     let rt = Rt::new(Some("Canvas test: 2d.path.lineTo.nonfinite"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.lineTo.nonfinite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5371,6 +5476,7 @@ fn page_2d_path_lineto_nonfinite() {
 #[rustfmt::skip]
 fn page_2d_path_moveto_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.path.moveTo.basic"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.moveTo.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5419,6 +5525,7 @@ fn page_2d_path_moveto_basic() {
 #[rustfmt::skip]
 fn page_2d_path_moveto_multiple() {
     let rt = Rt::new(Some("Canvas test: 2d.path.moveTo.multiple"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.moveTo.multiple.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5467,6 +5574,7 @@ fn page_2d_path_moveto_multiple() {
 #[rustfmt::skip]
 fn page_2d_path_moveto_newsubpath() {
     let rt = Rt::new(Some("Canvas test: 2d.path.moveTo.newsubpath"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.moveTo.newsubpath.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5515,6 +5623,7 @@ fn page_2d_path_moveto_newsubpath() {
 #[rustfmt::skip]
 fn page_2d_path_moveto_nonfinite() {
     let rt = Rt::new(Some("Canvas test: 2d.path.moveTo.nonfinite"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.moveTo.nonfinite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5568,6 +5677,7 @@ fn page_2d_path_moveto_nonfinite() {
 #[rustfmt::skip]
 fn page_2d_path_open_arc() {
     let rt = Rt::new(Some("Canvas test: 2d.path.open.arc"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.open.arc.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5610,6 +5720,7 @@ fn page_2d_path_open_arc() {
 #[rustfmt::skip]
 fn page_2d_path_quadraticcurveto_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.path.quadraticCurveTo.basic"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.quadraticCurveTo.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5657,6 +5768,7 @@ fn page_2d_path_quadraticcurveto_basic() {
 #[rustfmt::skip]
 fn page_2d_path_quadraticcurveto_ensuresubpath_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.quadraticCurveTo.ensuresubpath.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.quadraticCurveTo.ensuresubpath.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5705,6 +5817,7 @@ fn page_2d_path_quadraticcurveto_ensuresubpath_1() {
 #[rustfmt::skip]
 fn page_2d_path_quadraticcurveto_ensuresubpath_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.quadraticCurveTo.ensuresubpath.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.quadraticCurveTo.ensuresubpath.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5753,6 +5866,7 @@ fn page_2d_path_quadraticcurveto_ensuresubpath_2() {
 #[rustfmt::skip]
 fn page_2d_path_quadraticcurveto_nonfinite() {
     let rt = Rt::new(Some("Canvas test: 2d.path.quadraticCurveTo.nonfinite"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.quadraticCurveTo.nonfinite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5823,6 +5937,7 @@ fn page_2d_path_quadraticcurveto_nonfinite() {
 #[rustfmt::skip]
 fn page_2d_path_quadraticcurveto_scaled() {
     let rt = Rt::new(Some("Canvas test: 2d.path.quadraticCurveTo.scaled"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.quadraticCurveTo.scaled.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5875,6 +5990,7 @@ fn page_2d_path_quadraticcurveto_scaled() {
 #[rustfmt::skip]
 fn page_2d_path_quadraticcurveto_shape() {
     let rt = Rt::new(Some("Canvas test: 2d.path.quadraticCurveTo.shape"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.quadraticCurveTo.shape.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5926,6 +6042,7 @@ fn page_2d_path_quadraticcurveto_shape() {
 #[rustfmt::skip]
 fn page_2d_path_rect_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.path.rect.basic"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.rect.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5970,6 +6087,7 @@ fn page_2d_path_rect_basic() {
 #[rustfmt::skip]
 fn page_2d_path_rect_closed() {
     let rt = Rt::new(Some("Canvas test: 2d.path.rect.closed"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.rect.closed.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6016,6 +6134,7 @@ fn page_2d_path_rect_closed() {
 #[rustfmt::skip]
 fn page_2d_path_rect_end_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.rect.end.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.rect.end.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6062,6 +6181,7 @@ fn page_2d_path_rect_end_1() {
 #[rustfmt::skip]
 fn page_2d_path_rect_end_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.rect.end.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.rect.end.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6113,6 +6233,7 @@ fn page_2d_path_rect_end_2() {
 #[rustfmt::skip]
 fn page_2d_path_rect_negative() {
     let rt = Rt::new(Some("Canvas test: 2d.path.rect.negative"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.rect.negative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6160,6 +6281,7 @@ fn page_2d_path_rect_negative() {
 #[rustfmt::skip]
 fn page_2d_path_rect_newsubpath() {
     let rt = Rt::new(Some("Canvas test: 2d.path.rect.newsubpath"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.rect.newsubpath.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6208,6 +6330,7 @@ fn page_2d_path_rect_newsubpath() {
 #[rustfmt::skip]
 fn page_2d_path_rect_nonfinite() {
     let rt = Rt::new(Some("Canvas test: 2d.path.rect.nonfinite"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.rect.nonfinite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6278,6 +6401,7 @@ fn page_2d_path_rect_nonfinite() {
 #[rustfmt::skip]
 fn page_2d_path_rect_selfintersect() {
     let rt = Rt::new(Some("Canvas test: 2d.path.rect.selfintersect"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.rect.selfintersect.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6324,6 +6448,7 @@ fn page_2d_path_rect_selfintersect() {
 #[rustfmt::skip]
 fn page_2d_path_rect_winding() {
     let rt = Rt::new(Some("Canvas test: 2d.path.rect.winding"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.rect.winding.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6371,6 +6496,7 @@ fn page_2d_path_rect_winding() {
 #[rustfmt::skip]
 fn page_2d_path_rect_zero_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.rect.zero.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.rect.zero.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6417,6 +6543,7 @@ fn page_2d_path_rect_zero_1() {
 #[rustfmt::skip]
 fn page_2d_path_rect_zero_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.rect.zero.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.rect.zero.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6463,6 +6590,7 @@ fn page_2d_path_rect_zero_2() {
 #[rustfmt::skip]
 fn page_2d_path_rect_zero_3() {
     let rt = Rt::new(Some("Canvas test: 2d.path.rect.zero.3"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.rect.zero.3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6509,6 +6637,7 @@ fn page_2d_path_rect_zero_3() {
 #[rustfmt::skip]
 fn page_2d_path_rect_zero_4() {
     let rt = Rt::new(Some("Canvas test: 2d.path.rect.zero.4"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.rect.zero.4.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6555,6 +6684,7 @@ fn page_2d_path_rect_zero_4() {
 #[rustfmt::skip]
 fn page_2d_path_rect_zero_5() {
     let rt = Rt::new(Some("Canvas test: 2d.path.rect.zero.5"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.rect.zero.5.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6601,6 +6731,7 @@ fn page_2d_path_rect_zero_5() {
 #[rustfmt::skip]
 fn page_2d_path_rect_zero_6() {
     let rt = Rt::new(Some("Canvas test: 2d.path.rect.zero.6"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.rect.zero.6.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6649,6 +6780,7 @@ fn page_2d_path_rect_zero_6() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_1_radius_dompoint() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.1.radius.dompoint"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.1.radius.dompoint.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6705,6 +6837,7 @@ fn page_2d_path_roundrect_1_radius_dompoint() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_1_radius_dompoint_single_argument() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.1.radius.dompoint.single.argument"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.1.radius.dompoint.single.argument.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6761,6 +6894,7 @@ fn page_2d_path_roundrect_1_radius_dompoint_single_argument() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_1_radius_dompointinit() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.1.radius.dompointinit"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.1.radius.dompointinit.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6817,6 +6951,7 @@ fn page_2d_path_roundrect_1_radius_dompointinit() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_1_radius_dompointinit_single_argument() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.1.radius.dompointinit.single.argument"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.1.radius.dompointinit.single.argument.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6873,6 +7008,7 @@ fn page_2d_path_roundrect_1_radius_dompointinit_single_argument() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_1_radius_double() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.1.radius.double"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.1.radius.double.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6917,6 +7053,7 @@ fn page_2d_path_roundrect_1_radius_double() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_1_radius_double_single_argument() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.1.radius.double.single.argument"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.1.radius.double.single.argument.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6961,6 +7098,7 @@ fn page_2d_path_roundrect_1_radius_double_single_argument() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_2_radii_1_dompoint() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.2.radii.1.dompoint"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.2.radii.1.dompoint.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7011,6 +7149,7 @@ fn page_2d_path_roundrect_2_radii_1_dompoint() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_2_radii_1_dompointinit() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.2.radii.1.dompointinit"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.2.radii.1.dompointinit.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7061,6 +7200,7 @@ fn page_2d_path_roundrect_2_radii_1_dompointinit() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_2_radii_1_double() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.2.radii.1.double"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.2.radii.1.double.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7105,6 +7245,7 @@ fn page_2d_path_roundrect_2_radii_1_double() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_2_radii_2_dompoint() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.2.radii.2.dompoint"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.2.radii.2.dompoint.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7155,6 +7296,7 @@ fn page_2d_path_roundrect_2_radii_2_dompoint() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_2_radii_2_dompointinit() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.2.radii.2.dompointinit"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.2.radii.2.dompointinit.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7205,6 +7347,7 @@ fn page_2d_path_roundrect_2_radii_2_dompointinit() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_2_radii_2_double() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.2.radii.2.double"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.2.radii.2.double.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7249,6 +7392,7 @@ fn page_2d_path_roundrect_2_radii_2_double() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_3_radii_1_dompoint() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.3.radii.1.dompoint"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.3.radii.1.dompoint.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7296,6 +7440,7 @@ fn page_2d_path_roundrect_3_radii_1_dompoint() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_3_radii_1_dompointinit() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.3.radii.1.dompointinit"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.3.radii.1.dompointinit.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7343,6 +7488,7 @@ fn page_2d_path_roundrect_3_radii_1_dompointinit() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_3_radii_1_double() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.3.radii.1.double"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.3.radii.1.double.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7387,6 +7533,7 @@ fn page_2d_path_roundrect_3_radii_1_double() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_3_radii_2_dompoint() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.3.radii.2.dompoint"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.3.radii.2.dompoint.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7437,6 +7584,7 @@ fn page_2d_path_roundrect_3_radii_2_dompoint() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_3_radii_2_dompointinit() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.3.radii.2.dompointinit"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.3.radii.2.dompointinit.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7487,6 +7635,7 @@ fn page_2d_path_roundrect_3_radii_2_dompointinit() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_3_radii_2_double() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.3.radii.2.double"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.3.radii.2.double.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7531,6 +7680,7 @@ fn page_2d_path_roundrect_3_radii_2_double() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_3_radii_3_dompoint() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.3.radii.3.dompoint"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.3.radii.3.dompoint.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7578,6 +7728,7 @@ fn page_2d_path_roundrect_3_radii_3_dompoint() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_3_radii_3_dompointinit() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.3.radii.3.dompointinit"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.3.radii.3.dompointinit.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7625,6 +7776,7 @@ fn page_2d_path_roundrect_3_radii_3_dompointinit() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_3_radii_3_double() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.3.radii.3.double"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.3.radii.3.double.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7669,6 +7821,7 @@ fn page_2d_path_roundrect_3_radii_3_double() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_4_radii_1_dompoint() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.4.radii.1.dompoint"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.4.radii.1.dompoint.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7716,6 +7869,7 @@ fn page_2d_path_roundrect_4_radii_1_dompoint() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_4_radii_1_dompointinit() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.4.radii.1.dompointinit"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.4.radii.1.dompointinit.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7763,6 +7917,7 @@ fn page_2d_path_roundrect_4_radii_1_dompointinit() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_4_radii_1_double() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.4.radii.1.double"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.4.radii.1.double.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7807,6 +7962,7 @@ fn page_2d_path_roundrect_4_radii_1_double() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_4_radii_2_dompoint() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.4.radii.2.dompoint"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.4.radii.2.dompoint.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7854,6 +8010,7 @@ fn page_2d_path_roundrect_4_radii_2_dompoint() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_4_radii_2_dompointinit() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.4.radii.2.dompointinit"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.4.radii.2.dompointinit.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7901,6 +8058,7 @@ fn page_2d_path_roundrect_4_radii_2_dompointinit() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_4_radii_2_double() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.4.radii.2.double"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.4.radii.2.double.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7945,6 +8103,7 @@ fn page_2d_path_roundrect_4_radii_2_double() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_4_radii_3_dompoint() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.4.radii.3.dompoint"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.4.radii.3.dompoint.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7992,6 +8151,7 @@ fn page_2d_path_roundrect_4_radii_3_dompoint() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_4_radii_3_dompointinit() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.4.radii.3.dompointinit"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.4.radii.3.dompointinit.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8039,6 +8199,7 @@ fn page_2d_path_roundrect_4_radii_3_dompointinit() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_4_radii_3_double() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.4.radii.3.double"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.4.radii.3.double.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8083,6 +8244,7 @@ fn page_2d_path_roundrect_4_radii_3_double() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_4_radii_4_dompoint() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.4.radii.4.dompoint"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.4.radii.4.dompoint.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8130,6 +8292,7 @@ fn page_2d_path_roundrect_4_radii_4_dompoint() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_4_radii_4_dompointinit() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.4.radii.4.dompointinit"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.4.radii.4.dompointinit.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8177,6 +8340,7 @@ fn page_2d_path_roundrect_4_radii_4_dompointinit() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_4_radii_4_double() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.4.radii.4.double"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.4.radii.4.double.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8221,6 +8385,7 @@ fn page_2d_path_roundrect_4_radii_4_double() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_badinput() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.badinput"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.badinput.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8273,6 +8438,7 @@ fn page_2d_path_roundrect_badinput() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_closed() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.closed"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.closed.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8319,6 +8485,7 @@ fn page_2d_path_roundrect_closed() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_end_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.end.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.end.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8365,6 +8532,7 @@ fn page_2d_path_roundrect_end_1() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_end_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.end.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.end.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8416,6 +8584,7 @@ fn page_2d_path_roundrect_end_2() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_end_3() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.end.3"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.end.3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8465,6 +8634,7 @@ fn page_2d_path_roundrect_end_3() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_end_4() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.end.4"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.end.4.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8514,6 +8684,7 @@ fn page_2d_path_roundrect_end_4() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_negative() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.negative"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.negative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8565,6 +8736,7 @@ fn page_2d_path_roundrect_negative() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_newsubpath() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.newsubpath"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.newsubpath.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8613,6 +8785,7 @@ fn page_2d_path_roundrect_newsubpath() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_nonfinite() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.nonfinite"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.nonfinite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8742,6 +8915,7 @@ fn page_2d_path_roundrect_nonfinite() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_radius_intersecting_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.radius.intersecting.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.radius.intersecting.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8791,6 +8965,7 @@ fn page_2d_path_roundrect_radius_intersecting_1() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_radius_intersecting_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.radius.intersecting.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.radius.intersecting.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8840,6 +9015,7 @@ fn page_2d_path_roundrect_radius_intersecting_2() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_radius_negative() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.radius.negative"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.radius.negative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8899,6 +9075,7 @@ fn page_2d_path_roundrect_radius_negative() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_radius_noargument() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.radius.noargument"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.radius.noargument.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8951,6 +9128,7 @@ fn page_2d_path_roundrect_radius_noargument() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_radius_none() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.radius.none"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.radius.none.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8990,6 +9168,7 @@ fn page_2d_path_roundrect_radius_none() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_radius_toomany() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.radius.toomany"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.radius.toomany.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9029,6 +9208,7 @@ fn page_2d_path_roundrect_radius_toomany() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_selfintersect() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.selfintersect"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.selfintersect.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9075,6 +9255,7 @@ fn page_2d_path_roundrect_selfintersect() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_winding() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.winding"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.winding.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9122,6 +9303,7 @@ fn page_2d_path_roundrect_winding() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_zero_1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.zero.1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.zero.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9168,6 +9350,7 @@ fn page_2d_path_roundrect_zero_1() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_zero_2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.zero.2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.zero.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9214,6 +9397,7 @@ fn page_2d_path_roundrect_zero_2() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_zero_3() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.zero.3"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.zero.3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9260,6 +9444,7 @@ fn page_2d_path_roundrect_zero_3() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_zero_4() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.zero.4"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.zero.4.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9306,6 +9491,7 @@ fn page_2d_path_roundrect_zero_4() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_zero_5() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.zero.5"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.zero.5.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9352,6 +9538,7 @@ fn page_2d_path_roundrect_zero_5() {
 #[rustfmt::skip]
 fn page_2d_path_roundrect_zero_6() {
     let rt = Rt::new(Some("Canvas test: 2d.path.roundrect.zero.6"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.roundrect.zero.6.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9400,6 +9587,7 @@ fn page_2d_path_roundrect_zero_6() {
 #[rustfmt::skip]
 fn page_2d_path_stroke_empty() {
     let rt = Rt::new(Some("Canvas test: 2d.path.stroke.empty"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.stroke.empty.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9450,6 +9638,7 @@ fn page_2d_path_stroke_empty() {
 #[rustfmt::skip]
 fn page_2d_path_stroke_overlap() {
     let rt = Rt::new(Some("Canvas test: 2d.path.stroke.overlap"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.stroke.overlap.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9499,6 +9688,7 @@ fn page_2d_path_stroke_overlap() {
 #[rustfmt::skip]
 fn page_2d_path_stroke_prune_arc() {
     let rt = Rt::new(Some("Canvas test: 2d.path.stroke.prune.arc"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.stroke.prune.arc.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9553,6 +9743,7 @@ fn page_2d_path_stroke_prune_arc() {
 #[rustfmt::skip]
 fn page_2d_path_stroke_prune_closed() {
     let rt = Rt::new(Some("Canvas test: 2d.path.stroke.prune.closed"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.stroke.prune.closed.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9604,6 +9795,7 @@ fn page_2d_path_stroke_prune_closed() {
 #[rustfmt::skip]
 fn page_2d_path_stroke_prune_corner() {
     let rt = Rt::new(Some("Canvas test: 2d.path.stroke.prune.corner"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.stroke.prune.corner.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9657,6 +9849,7 @@ fn page_2d_path_stroke_prune_corner() {
 #[rustfmt::skip]
 fn page_2d_path_stroke_prune_curve() {
     let rt = Rt::new(Some("Canvas test: 2d.path.stroke.prune.curve"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.stroke.prune.curve.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9711,6 +9904,7 @@ fn page_2d_path_stroke_prune_curve() {
 #[rustfmt::skip]
 fn page_2d_path_stroke_prune_line() {
     let rt = Rt::new(Some("Canvas test: 2d.path.stroke.prune.line"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.stroke.prune.line.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9761,6 +9955,7 @@ fn page_2d_path_stroke_prune_line() {
 #[rustfmt::skip]
 fn page_2d_path_stroke_prune_rect() {
     let rt = Rt::new(Some("Canvas test: 2d.path.stroke.prune.rect"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.stroke.prune.rect.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9811,6 +10006,7 @@ fn page_2d_path_stroke_prune_rect() {
 #[rustfmt::skip]
 fn page_2d_path_stroke_scale1() {
     let rt = Rt::new(Some("Canvas test: 2d.path.stroke.scale1"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.stroke.scale1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9875,6 +10071,7 @@ fn page_2d_path_stroke_scale1() {
 #[rustfmt::skip]
 fn page_2d_path_stroke_scale2() {
     let rt = Rt::new(Some("Canvas test: 2d.path.stroke.scale2"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.stroke.scale2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9941,6 +10138,7 @@ fn page_2d_path_stroke_scale2() {
 #[rustfmt::skip]
 fn page_2d_path_stroke_skew() {
     let rt = Rt::new(Some("Canvas test: 2d.path.stroke.skew"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.stroke.skew.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10020,6 +10218,7 @@ fn page_2d_path_stroke_skew() {
 #[rustfmt::skip]
 fn page_2d_path_stroke_unaffected() {
     let rt = Rt::new(Some("Canvas test: 2d.path.stroke.unaffected"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.stroke.unaffected.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10072,6 +10271,7 @@ fn page_2d_path_stroke_unaffected() {
 #[rustfmt::skip]
 fn page_2d_path_stroke_union() {
     let rt = Rt::new(Some("Canvas test: 2d.path.stroke.union"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.stroke.union.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10121,6 +10321,7 @@ fn page_2d_path_stroke_union() {
 #[rustfmt::skip]
 fn page_2d_path_transformation_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.path.transformation.basic"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.transformation.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10167,6 +10368,7 @@ fn page_2d_path_transformation_basic() {
 #[rustfmt::skip]
 fn page_2d_path_transformation_changing() {
     let rt = Rt::new(Some("Canvas test: 2d.path.transformation.changing"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.transformation.changing.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10221,6 +10423,7 @@ fn page_2d_path_transformation_changing() {
 #[rustfmt::skip]
 fn page_2d_path_transformation_multiple() {
     let rt = Rt::new(Some("Canvas test: 2d.path.transformation.multiple"));
+    rt.set_page_path("html/canvas/element/path-objects/2d.path.transformation.multiple.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);

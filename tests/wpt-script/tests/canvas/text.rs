@@ -8,6 +8,7 @@ use div_wpt_script::runtime::*;
 #[rustfmt::skip]
 fn page_2d_text_align_default() {
     let rt = Rt::new(Some("Canvas test: 2d.text.align.default"));
+    rt.set_page_path("html/canvas/element/text/2d.text.align.default.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -43,6 +44,7 @@ fn page_2d_text_align_default() {
 #[rustfmt::skip]
 fn page_2d_text_align_invalid() {
     let rt = Rt::new(Some("Canvas test: 2d.text.align.invalid"));
+    rt.set_page_path("html/canvas/element/text/2d.text.align.invalid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -89,6 +91,7 @@ fn page_2d_text_align_invalid() {
 #[rustfmt::skip]
 fn page_2d_text_align_valid() {
     let rt = Rt::new(Some("Canvas test: 2d.text.align.valid"));
+    rt.set_page_path("html/canvas/element/text/2d.text.align.valid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -133,6 +136,7 @@ fn page_2d_text_align_valid() {
 #[rustfmt::skip]
 fn page_2d_text_baseline_default() {
     let rt = Rt::new(Some("Canvas test: 2d.text.baseline.default"));
+    rt.set_page_path("html/canvas/element/text/2d.text.baseline.default.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -168,6 +172,7 @@ fn page_2d_text_baseline_default() {
 #[rustfmt::skip]
 fn page_2d_text_baseline_invalid() {
     let rt = Rt::new(Some("Canvas test: 2d.text.baseline.invalid"));
+    rt.set_page_path("html/canvas/element/text/2d.text.baseline.invalid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -214,6 +219,7 @@ fn page_2d_text_baseline_invalid() {
 #[rustfmt::skip]
 fn page_2d_text_baseline_valid() {
     let rt = Rt::new(Some("Canvas test: 2d.text.baseline.valid"));
+    rt.set_page_path("html/canvas/element/text/2d.text.baseline.valid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -260,6 +266,7 @@ fn page_2d_text_baseline_valid() {
 #[rustfmt::skip]
 fn page_2d_text_direction_default() {
     let rt = Rt::new(Some("Canvas test: 2d.text.direction.default"));
+    rt.set_page_path("html/canvas/element/text/2d.text.direction.default.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -295,6 +302,7 @@ fn page_2d_text_direction_default() {
 #[rustfmt::skip]
 fn page_2d_text_direction_invalid() {
     let rt = Rt::new(Some("Canvas test: 2d.text.direction.invalid"));
+    rt.set_page_path("html/canvas/element/text/2d.text.direction.invalid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -344,6 +352,7 @@ fn page_2d_text_direction_invalid() {
 #[rustfmt::skip]
 fn page_2d_text_direction_valid() {
     let rt = Rt::new(Some("Canvas test: 2d.text.direction.valid"));
+    rt.set_page_path("html/canvas/element/text/2d.text.direction.valid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -384,6 +393,7 @@ fn page_2d_text_direction_valid() {
 #[rustfmt::skip]
 fn page_2d_text_draw_align_center() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.align.center"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.align.center.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -397,6 +407,7 @@ fn page_2d_text_draw_align_center() {
 #[rustfmt::skip]
 fn page_2d_text_draw_align_end_ltr() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.align.end.ltr"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.align.end.ltr.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -410,6 +421,7 @@ fn page_2d_text_draw_align_end_ltr() {
 #[rustfmt::skip]
 fn page_2d_text_draw_align_end_rtl() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.align.end.rtl"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.align.end.rtl.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -423,6 +435,7 @@ fn page_2d_text_draw_align_end_rtl() {
 #[rustfmt::skip]
 fn page_2d_text_draw_align_left() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.align.left"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.align.left.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -436,6 +449,7 @@ fn page_2d_text_draw_align_left() {
 #[rustfmt::skip]
 fn page_2d_text_draw_align_right() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.align.right"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.align.right.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -449,6 +463,7 @@ fn page_2d_text_draw_align_right() {
 #[rustfmt::skip]
 fn page_2d_text_draw_align_start_ltr() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.align.start.ltr"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.align.start.ltr.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -462,6 +477,7 @@ fn page_2d_text_draw_align_start_ltr() {
 #[rustfmt::skip]
 fn page_2d_text_draw_align_start_rtl() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.align.start.rtl"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.align.start.rtl.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -475,6 +491,7 @@ fn page_2d_text_draw_align_start_rtl() {
 #[rustfmt::skip]
 fn page_2d_text_draw_baseline_alphabetic() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.baseline.alphabetic"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.baseline.alphabetic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -488,6 +505,7 @@ fn page_2d_text_draw_baseline_alphabetic() {
 #[rustfmt::skip]
 fn page_2d_text_draw_baseline_bottom() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.baseline.bottom"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.baseline.bottom.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -501,6 +519,7 @@ fn page_2d_text_draw_baseline_bottom() {
 #[rustfmt::skip]
 fn page_2d_text_draw_baseline_hanging() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.baseline.hanging"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.baseline.hanging.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -514,6 +533,7 @@ fn page_2d_text_draw_baseline_hanging() {
 #[rustfmt::skip]
 fn page_2d_text_draw_baseline_ideographic() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.baseline.ideographic"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.baseline.ideographic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -527,6 +547,7 @@ fn page_2d_text_draw_baseline_ideographic() {
 #[rustfmt::skip]
 fn page_2d_text_draw_baseline_middle() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.baseline.middle"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.baseline.middle.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -540,6 +561,7 @@ fn page_2d_text_draw_baseline_middle() {
 #[rustfmt::skip]
 fn page_2d_text_draw_baseline_top() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.baseline.top"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.baseline.top.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -553,6 +575,7 @@ fn page_2d_text_draw_baseline_top() {
 #[rustfmt::skip]
 fn page_2d_text_draw_fill_maxwidth_nan() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.fill.maxWidth.NaN"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.fill.maxWidth.NaN.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -598,6 +621,7 @@ fn page_2d_text_draw_fill_maxwidth_nan() {
 #[rustfmt::skip]
 fn page_2d_text_draw_fill_maxwidth_bound() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.fill.maxWidth.bound"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.fill.maxWidth.bound.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -611,6 +635,7 @@ fn page_2d_text_draw_fill_maxwidth_bound() {
 #[rustfmt::skip]
 fn page_2d_text_draw_fill_maxwidth_fontface() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.fill.maxWidth.fontface"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.fill.maxWidth.fontface.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -624,6 +649,7 @@ fn page_2d_text_draw_fill_maxwidth_fontface() {
 #[rustfmt::skip]
 fn page_2d_text_draw_fill_maxwidth_negative() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.fill.maxWidth.negative"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.fill.maxWidth.negative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -669,6 +695,7 @@ fn page_2d_text_draw_fill_maxwidth_negative() {
 #[rustfmt::skip]
 fn page_2d_text_draw_fill_maxwidth_small() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.fill.maxWidth.small"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.fill.maxWidth.small.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -714,6 +741,7 @@ fn page_2d_text_draw_fill_maxwidth_small() {
 #[rustfmt::skip]
 fn page_2d_text_draw_fill_maxwidth_zero() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.fill.maxWidth.zero"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.fill.maxWidth.zero.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -759,6 +787,7 @@ fn page_2d_text_draw_fill_maxwidth_zero() {
 #[rustfmt::skip]
 fn page_2d_text_draw_fill_unaffected() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.fill.unaffected"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.fill.unaffected.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -810,6 +839,7 @@ fn page_2d_text_draw_fill_unaffected() {
 #[rustfmt::skip]
 fn page_2d_text_draw_fontface() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.fontface"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.fontface.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -823,6 +853,7 @@ fn page_2d_text_draw_fontface() {
 #[rustfmt::skip]
 fn page_2d_text_draw_fontface_notinpage() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.fontface.notinpage"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.fontface.notinpage.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -836,6 +867,7 @@ fn page_2d_text_draw_fontface_notinpage() {
 #[rustfmt::skip]
 fn page_2d_text_draw_fontface_repeat() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.fontface.repeat"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.fontface.repeat.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -849,6 +881,7 @@ fn page_2d_text_draw_fontface_repeat() {
 #[rustfmt::skip]
 fn page_2d_text_draw_space_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.space.basic"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.space.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -862,6 +895,7 @@ fn page_2d_text_draw_space_basic() {
 #[rustfmt::skip]
 fn page_2d_text_draw_space_collapse_end() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.space.collapse.end"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.space.collapse.end.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -875,6 +909,7 @@ fn page_2d_text_draw_space_collapse_end() {
 #[rustfmt::skip]
 fn page_2d_text_draw_space_collapse_nonspace() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.space.collapse.nonspace"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.space.collapse.nonspace.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -888,6 +923,7 @@ fn page_2d_text_draw_space_collapse_nonspace() {
 #[rustfmt::skip]
 fn page_2d_text_draw_space_collapse_other() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.space.collapse.other"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.space.collapse.other.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -901,6 +937,7 @@ fn page_2d_text_draw_space_collapse_other() {
 #[rustfmt::skip]
 fn page_2d_text_draw_space_collapse_space() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.space.collapse.space"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.space.collapse.space.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -914,6 +951,7 @@ fn page_2d_text_draw_space_collapse_space() {
 #[rustfmt::skip]
 fn page_2d_text_draw_space_collapse_start() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.space.collapse.start"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.space.collapse.start.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -927,6 +965,7 @@ fn page_2d_text_draw_space_collapse_start() {
 #[rustfmt::skip]
 fn page_2d_text_draw_stroke_unaffected() {
     let rt = Rt::new(Some("Canvas test: 2d.text.draw.stroke.unaffected"));
+    rt.set_page_path("html/canvas/element/text/2d.text.draw.stroke.unaffected.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -979,6 +1018,7 @@ fn page_2d_text_draw_stroke_unaffected() {
 #[rustfmt::skip]
 fn page_2d_text_drawing_style_absolute_spacing() {
     let rt = Rt::new(Some("Canvas test: 2d.text.drawing.style.absolute.spacing"));
+    rt.set_page_path("html/canvas/element/text/2d.text.drawing.style.absolute.spacing.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1030,6 +1070,7 @@ fn page_2d_text_drawing_style_absolute_spacing() {
 #[rustfmt::skip]
 fn page_2d_text_drawing_style_font_relative_spacing() {
     let rt = Rt::new(Some("Canvas test: 2d.text.drawing.style.font-relative.spacing"));
+    rt.set_page_path("html/canvas/element/text/2d.text.drawing.style.font-relative.spacing.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1075,6 +1116,7 @@ fn page_2d_text_drawing_style_font_relative_spacing() {
 #[rustfmt::skip]
 fn page_2d_text_drawing_style_fontkerning() {
     let rt = Rt::new(Some("Canvas test: 2d.text.drawing.style.fontKerning"));
+    rt.set_page_path("html/canvas/element/text/2d.text.drawing.style.fontKerning.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1118,6 +1160,7 @@ fn page_2d_text_drawing_style_fontkerning() {
 #[rustfmt::skip]
 fn page_2d_text_drawing_style_fontkerning_with_uppercase() {
     let rt = Rt::new(Some("Canvas test: 2d.text.drawing.style.fontKerning.with.uppercase"));
+    rt.set_page_path("html/canvas/element/text/2d.text.drawing.style.fontKerning.with.uppercase.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1184,6 +1227,7 @@ fn page_2d_text_drawing_style_fontkerning_with_uppercase() {
 #[rustfmt::skip]
 fn page_2d_text_drawing_style_fontstretch_settings() {
     let rt = Rt::new(Some("Canvas test: 2d.text.drawing.style.fontStretch.settings"));
+    rt.set_page_path("html/canvas/element/text/2d.text.drawing.style.fontStretch.settings.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1255,6 +1299,7 @@ fn page_2d_text_drawing_style_fontstretch_settings() {
 #[rustfmt::skip]
 fn page_2d_text_drawing_style_fontvariant_settings() {
     let rt = Rt::new(Some("Canvas test: 2d.text.drawing.style.fontVariant.settings"));
+    rt.set_page_path("html/canvas/element/text/2d.text.drawing.style.fontVariant.settings.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1324,6 +1369,7 @@ fn page_2d_text_drawing_style_fontvariant_settings() {
 #[rustfmt::skip]
 fn page_2d_text_drawing_style_invalid_spacing() {
     let rt = Rt::new(Some("Canvas test: 2d.text.drawing.style.invalid.spacing"));
+    rt.set_page_path("html/canvas/element/text/2d.text.drawing.style.invalid.spacing.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1378,6 +1424,7 @@ fn page_2d_text_drawing_style_invalid_spacing() {
 #[rustfmt::skip]
 fn page_2d_text_drawing_style_letterspacing_change_font() {
     let rt = Rt::new(Some("Canvas test: 2d.text.drawing.style.letterSpacing.change.font"));
+    rt.set_page_path("html/canvas/element/text/2d.text.drawing.style.letterSpacing.change.font.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1427,6 +1474,7 @@ fn page_2d_text_drawing_style_letterspacing_change_font() {
 #[rustfmt::skip]
 fn page_2d_text_drawing_style_letterspacing_measure() {
     let rt = Rt::new(Some("Canvas test: 2d.text.drawing.style.letterSpacing.measure"));
+    rt.set_page_path("html/canvas/element/text/2d.text.drawing.style.letterSpacing.measure.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1488,6 +1536,7 @@ fn page_2d_text_drawing_style_letterspacing_measure() {
 #[rustfmt::skip]
 fn page_2d_text_drawing_style_measure_direction() {
     let rt = Rt::new(Some("Canvas test: 2d.text.drawing.style.measure.direction"));
+    rt.set_page_path("html/canvas/element/text/2d.text.drawing.style.measure.direction.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1529,6 +1578,7 @@ fn page_2d_text_drawing_style_measure_direction() {
 #[rustfmt::skip]
 fn page_2d_text_drawing_style_measure_rtl_text() {
     let rt = Rt::new(Some("Canvas test: 2d.text.drawing.style.measure.rtl.text"));
+    rt.set_page_path("html/canvas/element/text/2d.text.drawing.style.measure.rtl.text.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1568,6 +1618,7 @@ fn page_2d_text_drawing_style_measure_rtl_text() {
 #[rustfmt::skip]
 fn page_2d_text_drawing_style_measure_textalign() {
     let rt = Rt::new(Some("Canvas test: 2d.text.drawing.style.measure.textAlign"));
+    rt.set_page_path("html/canvas/element/text/2d.text.drawing.style.measure.textAlign.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1609,6 +1660,7 @@ fn page_2d_text_drawing_style_measure_textalign() {
 #[rustfmt::skip]
 fn page_2d_text_drawing_style_nonfinite_spacing() {
     let rt = Rt::new(Some("Canvas test: 2d.text.drawing.style.nonfinite.spacing"));
+    rt.set_page_path("html/canvas/element/text/2d.text.drawing.style.nonfinite.spacing.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1658,6 +1710,7 @@ fn page_2d_text_drawing_style_nonfinite_spacing() {
 #[rustfmt::skip]
 fn page_2d_text_drawing_style_reset_textrendering() {
     let rt = Rt::new(Some("Canvas test: 2d.text.drawing.style.reset.TextRendering"));
+    rt.set_page_path("html/canvas/element/text/2d.text.drawing.style.reset.TextRendering.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1698,6 +1751,7 @@ fn page_2d_text_drawing_style_reset_textrendering() {
 #[rustfmt::skip]
 fn page_2d_text_drawing_style_reset_fontkerning_none() {
     let rt = Rt::new(Some("Canvas test: 2d.text.drawing.style.reset.fontKerning.none"));
+    rt.set_page_path("html/canvas/element/text/2d.text.drawing.style.reset.fontKerning.none.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1742,6 +1796,7 @@ fn page_2d_text_drawing_style_reset_fontkerning_none() {
 #[rustfmt::skip]
 fn page_2d_text_drawing_style_textrendering_settings() {
     let rt = Rt::new(Some("Canvas test: 2d.text.drawing.style.textRendering.settings"));
+    rt.set_page_path("html/canvas/element/text/2d.text.drawing.style.textRendering.settings.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1812,6 +1867,7 @@ fn page_2d_text_drawing_style_textrendering_settings() {
 #[rustfmt::skip]
 fn page_2d_text_drawing_style_wordspacing_change_font() {
     let rt = Rt::new(Some("Canvas test: 2d.text.drawing.style.wordSpacing.change.font"));
+    rt.set_page_path("html/canvas/element/text/2d.text.drawing.style.wordSpacing.change.font.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1861,6 +1917,7 @@ fn page_2d_text_drawing_style_wordspacing_change_font() {
 #[rustfmt::skip]
 fn page_2d_text_drawing_style_wordspacing_measure() {
     let rt = Rt::new(Some("Canvas test: 2d.text.drawing.style.wordSpacing.measure"));
+    rt.set_page_path("html/canvas/element/text/2d.text.drawing.style.wordSpacing.measure.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1922,6 +1979,7 @@ fn page_2d_text_drawing_style_wordspacing_measure() {
 #[rustfmt::skip]
 fn page_2d_text_font_default() {
     let rt = Rt::new(Some("Canvas test: 2d.text.font.default"));
+    rt.set_page_path("html/canvas/element/text/2d.text.font.default.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1957,6 +2015,7 @@ fn page_2d_text_font_default() {
 #[rustfmt::skip]
 fn page_2d_text_font_parse_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.text.font.parse.basic"));
+    rt.set_page_path("html/canvas/element/text/2d.text.font.parse.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1995,6 +2054,7 @@ fn page_2d_text_font_parse_basic() {
 #[rustfmt::skip]
 fn page_2d_text_font_parse_complex() {
     let rt = Rt::new(Some("Canvas test: 2d.text.font.parse.complex"));
+    rt.set_page_path("html/canvas/element/text/2d.text.font.parse.complex.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2031,6 +2091,7 @@ fn page_2d_text_font_parse_complex() {
 #[rustfmt::skip]
 fn page_2d_text_font_parse_complex2() {
     let rt = Rt::new(Some("Canvas test: 2d.text.font.parse.complex2"));
+    rt.set_page_path("html/canvas/element/text/2d.text.font.parse.complex2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2067,6 +2128,7 @@ fn page_2d_text_font_parse_complex2() {
 #[rustfmt::skip]
 fn page_2d_text_font_parse_family() {
     let rt = Rt::new(Some("Canvas test: 2d.text.font.parse.family"));
+    rt.set_page_path("html/canvas/element/text/2d.text.font.parse.family.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2103,6 +2165,7 @@ fn page_2d_text_font_parse_family() {
 #[rustfmt::skip]
 fn page_2d_text_font_parse_invalid() {
     let rt = Rt::new(Some("Canvas test: 2d.text.font.parse.invalid"));
+    rt.set_page_path("html/canvas/element/text/2d.text.font.parse.invalid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2172,6 +2235,7 @@ fn page_2d_text_font_parse_invalid() {
 #[rustfmt::skip]
 fn page_2d_text_font_parse_size_percentage_default() {
     let rt = Rt::new(Some("Canvas test: 2d.text.font.parse.size.percentage.default"));
+    rt.set_page_path("html/canvas/element/text/2d.text.font.parse.size.percentage.default.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2212,6 +2276,7 @@ fn page_2d_text_font_parse_size_percentage_default() {
 #[rustfmt::skip]
 fn page_2d_text_font_parse_size_percentage() {
     let rt = Rt::new(Some("Canvas test: 2d.text.font.parse.size.percentage"));
+    rt.set_page_path("html/canvas/element/text/2d.text.font.parse.size.percentage.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2250,6 +2315,7 @@ fn page_2d_text_font_parse_size_percentage() {
 #[rustfmt::skip]
 fn page_2d_text_font_parse_system() {
     let rt = Rt::new(Some("Canvas test: 2d.text.font.parse.system"));
+    rt.set_page_path("html/canvas/element/text/2d.text.font.parse.system.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2287,6 +2353,7 @@ fn page_2d_text_font_parse_system() {
 #[rustfmt::skip]
 fn page_2d_text_font_parse_tiny() {
     let rt = Rt::new(Some("Canvas test: 2d.text.font.parse.tiny"));
+    rt.set_page_path("html/canvas/element/text/2d.text.font.parse.tiny.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2323,6 +2390,7 @@ fn page_2d_text_font_parse_tiny() {
 #[rustfmt::skip]
 fn page_2d_text_font_relative_size() {
     let rt = Rt::new(Some("Canvas test: 2d.text.font.relative_size"));
+    rt.set_page_path("html/canvas/element/text/2d.text.font.relative_size.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2363,6 +2431,7 @@ fn page_2d_text_font_relative_size() {
 #[rustfmt::skip]
 fn page_2d_text_font_weight() {
     let rt = Rt::new(Some("Canvas test: 2d.text.font.weight"));
+    rt.set_page_path("html/canvas/element/text/2d.text.font.weight.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2401,6 +2470,7 @@ fn page_2d_text_font_weight() {
 #[rustfmt::skip]
 fn page_2d_text_fontvariantcaps2() {
     let rt = Rt::new(Some("Canvas test: 2d.text.fontVariantCaps2"));
+    rt.set_page_path("html/canvas/element/text/2d.text.fontVariantCaps2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2441,6 +2511,7 @@ fn page_2d_text_fontvariantcaps2() {
 #[rustfmt::skip]
 fn page_2d_text_lang_default() {
     let rt = Rt::new(Some("Canvas test: 2d.text.lang.default"));
+    rt.set_page_path("html/canvas/element/text/2d.text.lang.default.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2476,6 +2547,7 @@ fn page_2d_text_lang_default() {
 #[rustfmt::skip]
 fn page_2d_text_lang_valid() {
     let rt = Rt::new(Some("Canvas test: 2d.text.lang.valid"));
+    rt.set_page_path("html/canvas/element/text/2d.text.lang.valid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2518,6 +2590,7 @@ fn page_2d_text_lang_valid() {
 #[rustfmt::skip]
 fn page_2d_text_measure_actualboundingbox() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.actualBoundingBox"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.actualBoundingBox.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2531,6 +2604,7 @@ fn page_2d_text_measure_actualboundingbox() {
 #[rustfmt::skip]
 fn page_2d_text_measure_actualboundingbox_whitespace() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.actualBoundingBox.whitespace"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.actualBoundingBox.whitespace.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2544,6 +2618,7 @@ fn page_2d_text_measure_actualboundingbox_whitespace() {
 #[rustfmt::skip]
 fn page_2d_text_measure_baselines() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.baselines"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.baselines.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2557,6 +2632,7 @@ fn page_2d_text_measure_baselines() {
 #[rustfmt::skip]
 fn page_2d_text_measure_emheights_low_ascent() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.emHeights-low-ascent"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.emHeights-low-ascent.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2570,6 +2646,7 @@ fn page_2d_text_measure_emheights_low_ascent() {
 #[rustfmt::skip]
 fn page_2d_text_measure_emheights_zero_descent() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.emHeights-zero-descent"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.emHeights-zero-descent.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2583,6 +2660,7 @@ fn page_2d_text_measure_emheights_zero_descent() {
 #[rustfmt::skip]
 fn page_2d_text_measure_emheights() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.emHeights"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.emHeights.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2596,6 +2674,7 @@ fn page_2d_text_measure_emheights() {
 #[rustfmt::skip]
 fn page_2d_text_measure_filltextcluster_options_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.fillTextCluster-options.tentative"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.fillTextCluster-options.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2609,6 +2688,7 @@ fn page_2d_text_measure_filltextcluster_options_tentative() {
 #[rustfmt::skip]
 fn page_2d_text_measure_filltextcluster_range_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.fillTextCluster-range.tentative"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.fillTextCluster-range.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2622,6 +2702,7 @@ fn page_2d_text_measure_filltextcluster_range_tentative() {
 #[rustfmt::skip]
 fn page_2d_text_measure_fontboundingbox_reduced_ascent() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.fontBoundingBox-reduced-ascent"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.fontBoundingBox-reduced-ascent.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2635,6 +2716,7 @@ fn page_2d_text_measure_fontboundingbox_reduced_ascent() {
 #[rustfmt::skip]
 fn page_2d_text_measure_fontboundingbox_zero_descent() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.fontBoundingBox-zero-descent"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.fontBoundingBox-zero-descent.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2648,6 +2730,7 @@ fn page_2d_text_measure_fontboundingbox_zero_descent() {
 #[rustfmt::skip]
 fn page_2d_text_measure_fontboundingbox_ahem() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.fontBoundingBox.ahem"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.fontBoundingBox.ahem.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2661,6 +2744,7 @@ fn page_2d_text_measure_fontboundingbox_ahem() {
 #[rustfmt::skip]
 fn page_2d_text_measure_fontboundingbox() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.fontBoundingBox"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.fontBoundingBox.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2674,6 +2758,7 @@ fn page_2d_text_measure_fontboundingbox() {
 #[rustfmt::skip]
 fn page_2d_text_measure_getactualboundingbox_exceptions_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.getActualBoundingBox-exceptions.tentative"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.getActualBoundingBox-exceptions.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2707,6 +2792,7 @@ fn page_2d_text_measure_getactualboundingbox_exceptions_tentative() {
 #[rustfmt::skip]
 fn page_2d_text_measure_getactualboundingbox_full_text_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.getActualBoundingBox-full-text.tentative"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.getActualBoundingBox-full-text.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2738,6 +2824,7 @@ fn page_2d_text_measure_getactualboundingbox_full_text_tentative() {
 #[rustfmt::skip]
 fn page_2d_text_measure_getactualboundingbox_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.getActualBoundingBox.tentative"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.getActualBoundingBox.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2753,6 +2840,7 @@ fn page_2d_text_measure_getactualboundingbox_tentative() {
 #[rustfmt::skip]
 fn page_2d_text_measure_index_from_offset_edge_cases_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.index-from-offset-edge-cases.tentative"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.index-from-offset-edge-cases.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2766,6 +2854,7 @@ fn page_2d_text_measure_index_from_offset_edge_cases_tentative() {
 #[rustfmt::skip]
 fn page_2d_text_measure_index_from_offset_edges_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.index-from-offset-edges.tentative"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.index-from-offset-edges.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -3705,6 +3794,7 @@ fn page_2d_text_measure_index_from_offset_edges_tentative() {
 #[rustfmt::skip]
 fn page_2d_text_measure_index_from_offset_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.index-from-offset.tentative"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.index-from-offset.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -8504,6 +8594,7 @@ fn page_2d_text_measure_index_from_offset_tentative() {
 #[rustfmt::skip]
 fn page_2d_text_measure_lang() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.lang"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.lang.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -8517,6 +8608,7 @@ fn page_2d_text_measure_lang() {
 #[rustfmt::skip]
 fn page_2d_text_measure_lang_inherit() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.lang.inherit"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.lang.inherit.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -8530,6 +8622,7 @@ fn page_2d_text_measure_lang_inherit() {
 #[rustfmt::skip]
 fn page_2d_text_measure_selection_rects_baselines_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.selection-rects-baselines.tentative"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.selection-rects-baselines.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8563,6 +8656,7 @@ fn page_2d_text_measure_selection_rects_baselines_tentative() {
 #[rustfmt::skip]
 fn page_2d_text_measure_selection_rects_exceptions_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.selection-rects-exceptions.tentative"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.selection-rects-exceptions.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8596,6 +8690,7 @@ fn page_2d_text_measure_selection_rects_exceptions_tentative() {
 #[rustfmt::skip]
 fn page_2d_text_measure_selection_rects_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.selection-rects.tentative"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.selection-rects.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -11603,6 +11698,7 @@ fn page_2d_text_measure_selection_rects_tentative() {
 #[rustfmt::skip]
 fn page_2d_text_measure_stroketextcluster_options_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.strokeTextCluster-options.tentative"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.strokeTextCluster-options.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -11616,6 +11712,7 @@ fn page_2d_text_measure_stroketextcluster_options_tentative() {
 #[rustfmt::skip]
 fn page_2d_text_measure_stroketextcluster_range_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.strokeTextCluster-range.tentative"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.strokeTextCluster-range.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -11629,6 +11726,7 @@ fn page_2d_text_measure_stroketextcluster_range_tentative() {
 #[rustfmt::skip]
 fn page_2d_text_measure_text_clusters_exceptions_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.text-clusters-exceptions.tentative"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.text-clusters-exceptions.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -11662,6 +11760,7 @@ fn page_2d_text_measure_text_clusters_exceptions_tentative() {
 #[rustfmt::skip]
 fn page_2d_text_measure_text_clusters_position_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.text-clusters-position.tentative"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.text-clusters-position.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -11675,6 +11774,7 @@ fn page_2d_text_measure_text_clusters_position_tentative() {
 #[rustfmt::skip]
 fn page_2d_text_measure_text_clusters_split_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.text-clusters-split.tentative"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.text-clusters-split.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -11761,6 +11861,7 @@ fn page_2d_text_measure_text_clusters_split_tentative() {
 #[rustfmt::skip]
 fn page_2d_text_measure_width_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.width.basic"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.width.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -11774,6 +11875,7 @@ fn page_2d_text_measure_width_basic() {
 #[rustfmt::skip]
 fn page_2d_text_measure_width_empty() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.width.empty"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.width.empty.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -11787,6 +11889,7 @@ fn page_2d_text_measure_width_empty() {
 #[rustfmt::skip]
 fn page_2d_text_measure_width_nullcharacter() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.width.nullCharacter"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.width.nullCharacter.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -11800,6 +11903,7 @@ fn page_2d_text_measure_width_nullcharacter() {
 #[rustfmt::skip]
 fn page_2d_text_measure_width_space() {
     let rt = Rt::new(Some("Canvas test: 2d.text.measure.width.space"));
+    rt.set_page_path("html/canvas/element/text/2d.text.measure.width.space.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -11813,6 +11917,7 @@ fn page_2d_text_measure_width_space() {
 #[rustfmt::skip]
 fn page_2d_text_setfont_mathfont() {
     let rt = Rt::new(Some("Canvas test: 2d.text.setFont.mathFont"));
+    rt.set_page_path("html/canvas/element/text/2d.text.setFont.mathFont.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);

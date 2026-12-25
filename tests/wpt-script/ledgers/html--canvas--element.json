@@ -77,6 +77,9 @@
    "group": "canvas-context",
    "test": "canvas::canvas_context::page_2d_canvas_context_shared",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -91,6 +94,9 @@
    "group": "canvas-context",
    "test": "canvas::canvas_context::page_2d_canvas_context_type_extend",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -105,6 +111,9 @@
    "group": "canvas-context",
    "test": "canvas::canvas_context::page_2d_canvas_context_type_replace",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -217,6 +226,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_parse_decimal",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.decimal.png"
+   ],
    "test_expectations": []
   },
   {
@@ -224,6 +236,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_parse_em",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.em.png"
+   ],
    "test_expectations": []
   },
   {
@@ -231,6 +246,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_parse_empty",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.empty.png"
+   ],
    "test_expectations": []
   },
   {
@@ -238,6 +256,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_parse_exp",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.exp.png"
+   ],
    "test_expectations": []
   },
   {
@@ -252,6 +273,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_parse_junk",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.junk.png"
+   ],
    "test_expectations": []
   },
   {
@@ -259,6 +283,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_parse_minus",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.minus.png"
+   ],
    "test_expectations": []
   },
   {
@@ -266,6 +293,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_parse_octal",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.octal.png"
+   ],
    "test_expectations": []
   },
   {
@@ -273,6 +303,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_parse_onlyspace",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.onlyspace.png"
+   ],
    "test_expectations": []
   },
   {
@@ -280,6 +313,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_parse_percent",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.percent.png"
+   ],
    "test_expectations": []
   },
   {
@@ -287,6 +323,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_parse_plus",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.plus.png"
+   ],
    "test_expectations": []
   },
   {
@@ -294,6 +333,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_parse_space",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.space.png"
+   ],
    "test_expectations": []
   },
   {
@@ -301,6 +343,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_parse_trailingjunk",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.trailingjunk.png"
+   ],
    "test_expectations": []
   },
   {
@@ -308,6 +353,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_parse_whitespace",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.whitespace.png"
+   ],
    "test_expectations": []
   },
   {
@@ -350,6 +398,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_setattribute_decimal",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.decimal.png"
+   ],
    "test_expectations": []
   },
   {
@@ -357,6 +408,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_setattribute_em",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.em.png"
+   ],
    "test_expectations": []
   },
   {
@@ -364,6 +418,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_setattribute_empty",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.empty.png"
+   ],
    "test_expectations": []
   },
   {
@@ -371,6 +428,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_setattribute_exp",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.exp.png"
+   ],
    "test_expectations": []
   },
   {
@@ -385,6 +445,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_setattribute_junk",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.junk.png"
+   ],
    "test_expectations": []
   },
   {
@@ -392,6 +455,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_setattribute_minus",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.minus.png"
+   ],
    "test_expectations": []
   },
   {
@@ -399,6 +465,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_setattribute_octal",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.octal.png"
+   ],
    "test_expectations": []
   },
   {
@@ -406,6 +475,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_setattribute_onlyspace",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.onlyspace.png"
+   ],
    "test_expectations": []
   },
   {
@@ -413,6 +485,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_setattribute_percent",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.percent.png"
+   ],
    "test_expectations": []
   },
   {
@@ -420,6 +495,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_setattribute_plus",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.plus.png"
+   ],
    "test_expectations": []
   },
   {
@@ -427,6 +505,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_setattribute_space",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.space.png"
+   ],
    "test_expectations": []
   },
   {
@@ -434,6 +515,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_setattribute_trailingjunk",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.trailingjunk.png"
+   ],
    "test_expectations": []
   },
   {
@@ -441,6 +525,9 @@
    "group": "canvas-host",
    "test": "canvas::canvas_host::page_2d_canvas_host_size_attributes_setattribute_whitespace",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.whitespace.png"
+   ],
    "test_expectations": []
   },
   {
@@ -511,6 +598,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_canvas_clear",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.canvas.clear.png",
+    "images/yellow75.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -518,6 +610,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_canvas_copy",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.canvas.copy.png",
+    "images/yellow75.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -525,6 +622,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_canvas_destination_atop",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.canvas.destination-atop.png",
+    "images/yellow75.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -532,6 +634,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_canvas_destination_in",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.canvas.destination-in.png",
+    "images/yellow75.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -539,6 +646,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_canvas_destination_out",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.canvas.destination-out.png",
+    "images/yellow75.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -546,6 +658,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_canvas_destination_over",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.canvas.destination-over.png",
+    "images/yellow75.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -553,6 +670,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_canvas_lighter",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.canvas.lighter.png",
+    "images/yellow75.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -560,6 +682,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_canvas_source_atop",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.canvas.source-atop.png",
+    "images/yellow75.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -567,6 +694,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_canvas_source_in",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.canvas.source-in.png",
+    "images/yellow75.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -574,6 +706,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_canvas_source_out",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.canvas.source-out.png",
+    "images/yellow75.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -581,6 +718,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_canvas_source_over",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.canvas.source-over.png",
+    "images/yellow75.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -588,6 +730,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_canvas_xor",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.canvas.xor.png",
+    "images/yellow75.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -595,6 +742,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_clip_clear",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -602,6 +752,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_clip_copy",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -609,6 +762,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_clip_destination_atop",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -616,6 +772,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_clip_destination_in",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -623,6 +782,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_clip_destination_out",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -630,6 +792,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_clip_destination_over",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -637,6 +802,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_clip_lighter",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -644,6 +812,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_clip_source_atop",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -651,6 +822,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_clip_source_in",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -658,6 +832,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_clip_source_out",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -665,6 +842,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_clip_source_over",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -672,6 +852,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_clip_xor",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -679,6 +862,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_globalalpha_canvas",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -686,6 +872,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_globalalpha_canvascopy",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -693,6 +882,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_globalalpha_canvaspattern",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -707,6 +899,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_globalalpha_fill",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -714,6 +909,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_globalalpha_image",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/red.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -721,6 +921,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_globalalpha_imagepattern",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/red.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -742,6 +947,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_image_clear",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.image.clear.png",
+    "images/yellow75.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -749,6 +959,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_image_copy",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.image.copy.png",
+    "images/yellow75.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -756,6 +971,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_image_destination_atop",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.image.destination-atop.png",
+    "images/yellow75.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -763,6 +983,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_image_destination_in",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.image.destination-in.png",
+    "images/yellow75.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -770,6 +995,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_image_destination_out",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.image.destination-out.png",
+    "images/yellow75.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -777,6 +1007,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_image_destination_over",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.image.destination-over.png",
+    "images/yellow75.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -784,6 +1019,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_image_lighter",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.image.lighter.png",
+    "images/yellow75.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -791,6 +1031,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_image_source_atop",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.image.source-atop.png",
+    "images/yellow75.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -798,6 +1043,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_image_source_in",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.image.source-in.png",
+    "images/yellow75.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -805,6 +1055,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_image_source_out",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.image.source-out.png",
+    "images/yellow75.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -812,6 +1067,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_image_source_over",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.image.source-over.png",
+    "images/yellow75.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -819,6 +1079,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_image_xor",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.image.xor.png",
+    "images/yellow75.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -889,6 +1154,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_solid_clear",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.solid.clear.png"
+   ],
    "test_expectations": []
   },
   {
@@ -896,6 +1164,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_solid_copy",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.solid.copy.png"
+   ],
    "test_expectations": []
   },
   {
@@ -903,6 +1174,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_solid_destination_atop",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.solid.destination-atop.png"
+   ],
    "test_expectations": []
   },
   {
@@ -910,6 +1184,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_solid_destination_in",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.solid.destination-in.png"
+   ],
    "test_expectations": []
   },
   {
@@ -917,6 +1194,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_solid_destination_out",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.solid.destination-out.png"
+   ],
    "test_expectations": []
   },
   {
@@ -924,6 +1204,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_solid_destination_over",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.solid.destination-over.png"
+   ],
    "test_expectations": []
   },
   {
@@ -931,6 +1214,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_solid_lighter",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.solid.lighter.png"
+   ],
    "test_expectations": []
   },
   {
@@ -938,6 +1224,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_solid_source_atop",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.solid.source-atop.png"
+   ],
    "test_expectations": []
   },
   {
@@ -945,6 +1234,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_solid_source_in",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.solid.source-in.png"
+   ],
    "test_expectations": []
   },
   {
@@ -952,6 +1244,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_solid_source_out",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.solid.source-out.png"
+   ],
    "test_expectations": []
   },
   {
@@ -959,6 +1254,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_solid_source_over",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.solid.source-over.png"
+   ],
    "test_expectations": []
   },
   {
@@ -966,6 +1264,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_solid_xor",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.solid.xor.png"
+   ],
    "test_expectations": []
   },
   {
@@ -973,6 +1274,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_transparent_clear",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.transparent.clear.png"
+   ],
    "test_expectations": []
   },
   {
@@ -980,6 +1284,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_transparent_copy",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.transparent.copy.png"
+   ],
    "test_expectations": []
   },
   {
@@ -987,6 +1294,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_transparent_destination_atop",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.transparent.destination-atop.png"
+   ],
    "test_expectations": []
   },
   {
@@ -994,6 +1304,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_transparent_destination_in",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.transparent.destination-in.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1001,6 +1314,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_transparent_destination_out",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.transparent.destination-out.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1008,6 +1324,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_transparent_destination_over",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.transparent.destination-over.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1015,6 +1334,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_transparent_lighter",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.transparent.lighter.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1022,6 +1344,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_transparent_source_atop",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.transparent.source-atop.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1029,6 +1354,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_transparent_source_in",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.transparent.source-in.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1036,6 +1364,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_transparent_source_out",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.transparent.source-out.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1043,6 +1374,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_transparent_source_over",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.transparent.source-over.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1050,6 +1384,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_transparent_xor",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.transparent.xor.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1057,6 +1394,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_uncovered_fill_copy",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.uncovered.fill.copy.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1064,6 +1404,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_uncovered_fill_destination_atop",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.uncovered.fill.destination-atop.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1071,6 +1414,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_uncovered_fill_destination_in",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.uncovered.fill.destination-in.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1078,6 +1424,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_uncovered_fill_source_in",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.uncovered.fill.source-in.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1085,6 +1434,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_uncovered_fill_source_out",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.uncovered.fill.source-out.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1092,6 +1444,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_uncovered_image_copy",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.uncovered.image.copy.png",
+    "images/yellow.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1099,6 +1456,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_uncovered_image_destination_atop",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.uncovered.image.destination-atop.png",
+    "images/yellow.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1106,6 +1468,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_uncovered_image_destination_in",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.uncovered.image.destination-in.png",
+    "images/yellow.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1113,6 +1480,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_uncovered_image_source_in",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.uncovered.image.source-in.png",
+    "images/yellow.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1120,6 +1492,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_uncovered_image_source_out",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.uncovered.image.source-out.png",
+    "images/yellow.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1127,6 +1504,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_uncovered_nocontext_copy",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.uncovered.nocontext.copy.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1134,6 +1514,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_uncovered_nocontext_destination_atop",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.uncovered.nocontext.destination-atop.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1141,6 +1524,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_uncovered_nocontext_destination_in",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.uncovered.nocontext.destination-in.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1148,6 +1534,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_uncovered_nocontext_source_in",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.uncovered.nocontext.source-in.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1155,6 +1544,9 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_uncovered_nocontext_source_out",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.uncovered.nocontext.source-out.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1162,6 +1554,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_uncovered_pattern_copy",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.uncovered.pattern.copy.png",
+    "images/yellow.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1169,6 +1566,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_uncovered_pattern_destination_atop",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.uncovered.pattern.destination-atop.png",
+    "images/yellow.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1176,6 +1578,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_uncovered_pattern_destination_in",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.uncovered.pattern.destination-in.png",
+    "images/yellow.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1183,6 +1590,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_uncovered_pattern_source_in",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.uncovered.pattern.source-in.png",
+    "images/yellow.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1190,6 +1602,11 @@
    "group": "compositing",
    "test": "canvas::compositing::page_2d_composite_uncovered_pattern_source_out",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/compositing/2d.composite.uncovered.pattern.source-out.png",
+    "images/yellow.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1211,6 +1628,9 @@
    "group": "conformance-requirements",
    "test": "canvas::conformance_requirements::page_2d_conformance_requirements_drawings",
    "baseline": null,
+   "resources": [
+    "images/yellow.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1225,6 +1645,11 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_3arg",
    "baseline": null,
+   "resources": [
+    "images/green.png",
+    "images/red.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1232,6 +1657,11 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_5arg",
    "baseline": null,
+   "resources": [
+    "images/green.png",
+    "images/red.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1239,6 +1669,11 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_9arg_basic",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/green.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1246,6 +1681,11 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_9arg_destpos",
    "baseline": null,
+   "resources": [
+    "images/green.png",
+    "images/red.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1253,6 +1693,11 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_9arg_destsize",
    "baseline": null,
+   "resources": [
+    "images/green.png",
+    "images/red.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1260,6 +1705,11 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_9arg_sourcepos",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/rgrg-256x256.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1267,6 +1717,11 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_9arg_sourcesize",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/rgrg-256x256.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1274,6 +1729,11 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_alpha",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/red.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1281,6 +1741,10 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_animated_gif",
    "baseline": null,
+   "resources": [
+    "images/anim-gr.gif",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1288,6 +1752,11 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_broken",
    "baseline": null,
+   "resources": [
+    "images/broken.png",
+    "images/green-100x50.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1295,6 +1764,9 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_canvas",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1302,6 +1774,11 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_clip",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/red.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1309,6 +1786,11 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_composite",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/red.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1323,6 +1805,10 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_floatsource",
    "baseline": null,
+   "resources": [
+    "images/green.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1330,6 +1816,10 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_incomplete_emptysrc",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/red.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1337,6 +1827,10 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_incomplete_immediate",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/red.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1344,6 +1838,9 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_incomplete_nosrc",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1351,6 +1848,11 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_incomplete_reload",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/red.png",
+    "images/yellow.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1358,6 +1860,10 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_incomplete_removedsrc",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/red.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1365,6 +1871,11 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_negativedest",
    "baseline": null,
+   "resources": [
+    "images/ggrr-256x256.png",
+    "images/green-100x50.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1372,6 +1883,11 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_negativedir",
    "baseline": null,
+   "resources": [
+    "images/ggrr-256x256.png",
+    "images/green-100x50.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1379,6 +1895,11 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_negativesource",
    "baseline": null,
+   "resources": [
+    "images/ggrr-256x256.png",
+    "images/green-100x50.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1393,6 +1914,11 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_nonfinite",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/redtransparent.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1400,6 +1926,11 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_nowrap",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/redtransparent.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1414,6 +1945,11 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_path",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/red.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1421,6 +1957,9 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_self_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1428,6 +1967,9 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_self_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1435,6 +1977,10 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_svg",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/green.svg"
+   ],
    "test_expectations": []
   },
   {
@@ -1442,6 +1988,11 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_transform",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/red.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1470,6 +2021,11 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_zerosource",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/red.png"
+   ],
+   "fetch_for_bytes": true,
    "test_expectations": []
   },
   {
@@ -1477,6 +2033,12 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_zerosource_image",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/red-zeroheight.svg",
+    "images/red-zerosize.svg",
+    "images/red-zerowidth.svg"
+   ],
    "test_expectations": []
   },
   {
@@ -1484,6 +2046,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_clearrect_basic",
    "baseline": null,
+   "resources": [
+    "images/clear-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1491,6 +2056,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_clearrect_clip",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1498,6 +2066,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_clearrect_globalalpha",
    "baseline": null,
+   "resources": [
+    "images/clear-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1505,6 +2076,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_clearrect_globalcomposite",
    "baseline": null,
+   "resources": [
+    "images/clear-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1512,6 +2086,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_clearrect_negative",
    "baseline": null,
+   "resources": [
+    "images/clear-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1519,6 +2096,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_clearrect_nonfinite",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1526,6 +2106,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_clearrect_path",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1533,6 +2116,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_clearrect_shadow",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1540,6 +2126,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_clearrect_transform",
    "baseline": null,
+   "resources": [
+    "images/clear-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1547,6 +2136,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_clearrect_zero",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1554,6 +2146,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_fillrect_basic",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1561,6 +2156,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_fillrect_clip",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1568,6 +2166,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_fillrect_negative",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1575,6 +2176,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_fillrect_nonfinite",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1582,6 +2186,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_fillrect_path",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1589,6 +2196,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_fillrect_shadow",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1596,6 +2206,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_fillrect_transform",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1603,6 +2216,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_fillrect_zero",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1610,6 +2226,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_strokerect_basic",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1617,6 +2236,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_strokerect_clip",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1624,6 +2246,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_strokerect_globalalpha",
    "baseline": null,
+   "resources": [
+    "images/clear-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1631,6 +2256,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_strokerect_globalcomposite",
    "baseline": null,
+   "resources": [
+    "images/clear-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1638,6 +2266,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_strokerect_negative",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1645,6 +2276,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_strokerect_nonfinite",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1652,6 +2286,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_strokerect_path",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1659,6 +2296,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_strokerect_shadow",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1666,6 +2306,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_strokerect_transform",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1673,6 +2316,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_strokerect_zero_1",
    "baseline": null,
+   "resources": [
+    "images/clear-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1680,6 +2326,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_strokerect_zero_2",
    "baseline": null,
+   "resources": [
+    "images/clear-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1687,6 +2336,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_strokerect_zero_3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1694,6 +2346,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_strokerect_zero_4",
    "baseline": null,
+   "resources": [
+    "images/clear-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1701,6 +2356,9 @@
    "group": "drawing-rectangles-to-the-canvas",
    "test": "canvas::drawing_rectangles_to_the_canvas::page_2d_strokerect_zero_5",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1708,6 +2366,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_csshsl",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1715,6 +2376,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_cssrgb",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1722,6 +2386,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_colorobject",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": [
     "crbug.com/1187575 external/wpt/html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colorObject.html [ Failure ]"
    ]
@@ -1731,6 +2398,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_colorobject_transparency",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": [
     "crbug.com/1187575 external/wpt/html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colorObject.transparency.html [ Failure ]"
    ]
@@ -1789,6 +2459,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_invalidstring",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1796,6 +2469,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_invalidtype",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1803,6 +2479,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_hsl_1",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-1.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1810,6 +2489,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_hsl_2",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-2.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1817,6 +2499,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_hsl_3",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-3.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1824,6 +2509,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_hsl_4",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-4.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1831,6 +2519,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_hsl_5",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-5.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1838,6 +2529,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_hsl_6",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-6.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1845,6 +2539,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_hsl_7",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-7.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1852,6 +2549,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_hsl_8",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-8.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1859,6 +2559,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_hsl_9",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-9.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1866,6 +2569,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_hsla_1",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsla-1.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1873,6 +2579,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_hsla_2",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsla-2.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1880,6 +2589,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_hsla_3",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsla-3.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1887,6 +2599,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_hsla_4",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsla-4.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1894,6 +2609,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_hsla_5",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsla-5.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1901,6 +2619,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_hsla_6",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsla-6.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1908,6 +2629,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_hsla_7",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsla-7.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1915,6 +2639,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_hsla_8",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsla-8.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1922,6 +2649,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_hsla_9",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsla-9.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1929,6 +2659,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_rgb_1",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-rgb-1.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1936,6 +2669,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_rgb_2",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-rgb-2.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1943,6 +2679,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_rgb_3",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-rgb-3.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1950,6 +2689,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_rgb_4",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-rgb-4.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1957,6 +2699,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_rgb_5",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-rgb-5.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1964,6 +2709,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_rgb_6",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-rgb-6.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1971,6 +2719,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_rgba_1",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-rgba-1.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1978,6 +2729,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_rgba_2",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-rgba-2.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1985,6 +2739,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_rgba_3",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-rgba-3.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1992,6 +2749,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_rgba_4",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-rgba-4.png"
+   ],
    "test_expectations": []
   },
   {
@@ -1999,6 +2759,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_rgba_5",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-rgba-5.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2006,6 +2769,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_css_color_4_rgba_6",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-rgba-6.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2013,6 +2779,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_current_basic",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2020,6 +2789,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_current_changed",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2027,6 +2799,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_current_removed",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.current.removed.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2034,6 +2809,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_hex3",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hex3.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2041,6 +2819,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_hex4",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hex4.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2048,6 +2829,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_hex6",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hex6.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2055,6 +2839,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_hex8",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hex8.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2062,6 +2849,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_hsl_1",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-1.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2069,6 +2859,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_hsl_2",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-2.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2076,6 +2869,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_hsl_3",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-3.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2083,6 +2879,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_hsl_4",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-4.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2090,6 +2889,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_hsl_5",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-5.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2097,6 +2899,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_hsl_6",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-6.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2104,6 +2909,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_hsl_clamp_negative_saturation",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-clamp-negative-saturation.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2111,6 +2919,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_hsla_1",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-1.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2118,6 +2929,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_hsla_2",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-2.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2125,6 +2939,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_hsla_clamp_alpha_1",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-alpha-1.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2132,6 +2949,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_hsla_clamp_alpha_2",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-alpha-2.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2139,6 +2959,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_hsla_clamp_negative_saturation",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-negative-saturation.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2146,6 +2969,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_html4",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.html4.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2153,6 +2979,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_css_color_4_hsl_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2160,6 +2989,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_css_color_4_hsl_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2167,6 +2999,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_css_color_4_hsl_3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2174,6 +3009,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_css_color_4_hsl_4",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2181,6 +3019,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_css_color_4_hsl_5",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2188,6 +3029,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_css_color_4_hsl_6",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2195,6 +3039,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_css_color_4_hsl_7",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2202,6 +3049,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_css_color_4_hsla_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2209,6 +3059,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_css_color_4_hsla_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2216,6 +3069,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_css_color_4_hsla_3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2223,6 +3079,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_css_color_4_rgb_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2230,6 +3089,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_css_color_4_rgb_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2237,6 +3099,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_css_color_4_rgb_3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2244,6 +3109,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_css_color_4_rgb_4",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2251,6 +3119,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_css_color_4_rgb_5",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2258,6 +3129,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_css_color_4_rgb_6",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2265,6 +3139,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_css_color_4_rgb_7",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2272,6 +3149,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_css_color_4_rgba_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2279,6 +3159,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_css_color_4_rgba_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2286,6 +3169,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_css_color_4_rgba_3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2293,6 +3179,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_hex1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2300,6 +3189,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_hex2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2307,6 +3199,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_hex3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2314,6 +3209,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_hex4",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2321,6 +3219,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_hex5",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2328,6 +3229,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_hex6",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2335,6 +3239,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_hex7",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2342,6 +3249,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_hex8",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2349,6 +3259,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_hsl_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2356,6 +3269,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_hsl_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2363,6 +3279,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_hsl_3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2370,6 +3289,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_hsl_4",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2377,6 +3299,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_hsl_5",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2384,6 +3309,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_hsl_6",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2391,6 +3319,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_hsla_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2398,6 +3329,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_hsla_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2405,6 +3339,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_hsla_3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2412,6 +3349,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_name_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2419,6 +3359,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_name_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2426,6 +3369,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_name_3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2433,6 +3379,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_name_4",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2440,6 +3389,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_name_5",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2447,6 +3399,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_rgb_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2454,6 +3409,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_rgb_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2461,6 +3419,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_rgb_3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2468,6 +3429,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_rgba_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2475,6 +3439,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_rgba_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2482,6 +3449,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_rgba_3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2489,6 +3459,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_rgba_4",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2496,6 +3469,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_invalid_rgba_5",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2503,6 +3479,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_rgb_clamp_1",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-1.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2510,6 +3489,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_rgb_clamp_2",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-2.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2517,6 +3499,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_rgb_clamp_3",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-3.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2524,6 +3509,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_rgb_clamp_4",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-4.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2531,6 +3519,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_rgb_clamp_5",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-5.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2538,6 +3529,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_rgb_eof",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-eof.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2545,6 +3539,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_rgb_num",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-num.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2552,6 +3549,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_rgb_percent",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-percent.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2559,6 +3559,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_rgba_clamp_1",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-clamp-1.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2566,6 +3569,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_rgba_clamp_2",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-clamp-2.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2573,6 +3579,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_rgba_eof",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-eof.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2580,6 +3589,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_rgba_num_1",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-num-1.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2587,6 +3599,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_rgba_num_2",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-num-2.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2594,6 +3609,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_rgba_percent",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-percent.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2601,6 +3619,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_rgba_solid_1",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-solid-1.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2608,6 +3629,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_rgba_solid_2",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-solid-2.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2615,6 +3639,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_rgba_solid_3",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-solid-3.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2622,6 +3649,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_rgba_solid_4",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-solid-4.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2629,6 +3659,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_svg_1",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.svg-1.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2636,6 +3669,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_svg_2",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.svg-2.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2650,6 +3686,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_transparent_1",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.transparent-1.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2657,6 +3696,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_fillstyle_parse_transparent_2",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.transparent-2.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2699,6 +3741,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_conic_negative_rotation",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2706,6 +3751,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_conic_positive_rotation",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2713,6 +3761,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_empty",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2720,6 +3771,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_interpolate_alpha",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.gradient.interpolate.alpha.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2727,6 +3781,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_interpolate_color",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.gradient.interpolate.color.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2734,6 +3791,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_interpolate_coloralpha",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.gradient.interpolate.coloralpha.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2741,6 +3801,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_interpolate_multiple",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.gradient.interpolate.multiple.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2748,6 +3811,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_interpolate_outside",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2755,6 +3821,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_interpolate_overlap",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.gradient.interpolate.overlap.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2762,6 +3831,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_interpolate_overlap2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2769,6 +3841,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_interpolate_solid",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2776,6 +3851,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_interpolate_vertical",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.gradient.interpolate.vertical.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2783,6 +3861,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_interpolate_zerosize_fill",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2790,6 +3871,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_interpolate_zerosize_fillrect",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2797,6 +3881,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_interpolate_zerosize_filltext",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2804,6 +3891,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_interpolate_zerosize_stroke",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2811,6 +3901,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_interpolate_zerosize_strokerect",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2818,6 +3911,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_interpolate_zerosize_stroketext",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2832,6 +3928,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_linear_transform_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2839,6 +3938,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_linear_transform_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2846,6 +3948,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_linear_transform_3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2860,6 +3965,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_object_crosscanvas",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2867,6 +3975,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_object_current",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/2d.gradient.object.current.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2902,6 +4013,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_object_update",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2909,6 +4023,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_radial_cone_behind",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2916,6 +4033,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_radial_cone_beside",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2923,6 +4043,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_radial_cone_bottom",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2930,6 +4053,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_radial_cone_cylinder",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2937,6 +4063,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_radial_cone_front",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2944,6 +4073,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_radial_cone_shape1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2951,6 +4083,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_radial_cone_shape2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2958,6 +4093,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_radial_cone_top",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2965,6 +4103,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_radial_equal",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2972,6 +4113,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_radial_inside1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2979,6 +4123,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_radial_inside2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -2986,6 +4133,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_radial_inside3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3007,6 +4157,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_radial_outside1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3014,6 +4167,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_radial_outside2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3021,6 +4177,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_radial_outside3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3028,6 +4187,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_radial_touch1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3035,6 +4197,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_radial_touch2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3042,6 +4207,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_radial_touch3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3049,6 +4217,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_radial_transform_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3056,6 +4227,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_radial_transform_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3063,6 +4237,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_gradient_radial_transform_3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3077,6 +4254,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_animated_gif",
    "baseline": null,
+   "resources": [
+    "images/anim-gr.gif",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3084,6 +4265,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_basic_canvas",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3091,6 +4275,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_basic_image",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/green.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3098,6 +4286,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_basic_nocontext",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3105,6 +4296,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_basic_type",
    "baseline": null,
+   "resources": [
+    "images/green.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3119,6 +4313,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_crosscanvas",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/green.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3126,6 +4324,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_image_broken",
    "baseline": null,
+   "resources": [
+    "images/broken.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3133,6 +4334,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_image_incomplete_emptysrc",
    "baseline": null,
+   "resources": [
+    "images/red.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3140,6 +4344,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_image_incomplete_immediate",
    "baseline": null,
+   "resources": [
+    "images/red.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3154,6 +4361,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_image_incomplete_reload",
    "baseline": null,
+   "resources": [
+    "images/red.png",
+    "images/yellow.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3161,6 +4372,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_image_incomplete_removedsrc",
    "baseline": null,
+   "resources": [
+    "images/red.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3210,6 +4424,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_image_zeroheight",
    "baseline": null,
+   "resources": [
+    "images/red-zeroheight.svg"
+   ],
    "test_expectations": []
   },
   {
@@ -3217,6 +4434,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_image_zerowidth",
    "baseline": null,
+   "resources": [
+    "images/red-zerowidth.svg"
+   ],
    "test_expectations": []
   },
   {
@@ -3224,6 +4444,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_modify_canvas1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3231,6 +4454,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_modify_canvas2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3238,6 +4464,11 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_modify_image1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/green.png",
+    "images/red.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3245,6 +4476,11 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_modify_image2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/green.png",
+    "images/red.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3252,6 +4488,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_norepeat_basic",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/green.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3259,6 +4499,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_norepeat_coord1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/green.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3266,6 +4510,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_norepeat_coord2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/green.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3273,6 +4521,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_norepeat_coord3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/red.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3280,6 +4532,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_norepeat_outside",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/red.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3287,6 +4543,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_norepeat_outside_arc",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/red-16x16.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3294,6 +4554,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_orientation_canvas",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3301,6 +4564,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_orientation_image",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/rrgg-256x256.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3308,6 +4575,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_repeat_basic",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/green-16x16.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3315,6 +4586,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_repeat_coord1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/rgrg-256x256.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3322,6 +4597,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_repeat_coord2",
    "baseline": null,
+   "resources": [
+    "images/ggrr-256x256.png",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3329,6 +4608,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_repeat_coord3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/rgrg-256x256.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3336,6 +4619,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_repeat_outside",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/green-16x16.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3343,6 +4630,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_repeatx_basic",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/green-16x16.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3350,6 +4641,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_repeatx_coord1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/red-16x16.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3357,6 +4652,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_repeatx_outside",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/red-16x16.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3364,6 +4663,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_repeaty_basic",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/green-16x16.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3371,6 +4674,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_repeaty_coord1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/red-16x16.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3378,6 +4685,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_repeaty_outside",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/red-16x16.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3392,6 +4703,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_repeat_empty",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/green-1x1.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3441,6 +4756,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_svgimage_zeroheight",
    "baseline": null,
+   "resources": [
+    "images/red-zeroheight.svg"
+   ],
    "test_expectations": []
   },
   {
@@ -3448,6 +4766,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_svgimage_zerowidth",
    "baseline": null,
+   "resources": [
+    "images/red-zerowidth.svg"
+   ],
    "test_expectations": []
   },
   {
@@ -3455,6 +4776,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_transform_identity",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3462,6 +4786,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_transform_infinity",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3476,6 +4803,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_strokestyle_colorobject",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": [
     "crbug.com/1187575 external/wpt/html/canvas/element/fill-and-stroke-styles/2d.strokeStyle.colorObject.html [ Failure ]"
    ]
@@ -3485,6 +4815,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_strokestyle_colorobject_transparency",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": [
     "crbug.com/1187575 external/wpt/html/canvas/element/fill-and-stroke-styles/2d.strokeStyle.colorObject.transparency.html [ Failure ]"
    ]
@@ -3739,6 +5072,9 @@
    "group": "line-styles",
    "test": "canvas::line_styles::page_2d_line_cap_butt",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3746,6 +5082,9 @@
    "group": "line-styles",
    "test": "canvas::line_styles::page_2d_line_cap_closed",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3760,6 +5099,9 @@
    "group": "line-styles",
    "test": "canvas::line_styles::page_2d_line_cap_open",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3767,6 +5109,9 @@
    "group": "line-styles",
    "test": "canvas::line_styles::page_2d_line_cap_round",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3774,6 +5119,9 @@
    "group": "line-styles",
    "test": "canvas::line_styles::page_2d_line_cap_square",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3788,6 +5136,9 @@
    "group": "line-styles",
    "test": "canvas::line_styles::page_2d_line_cross",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3816,6 +5167,9 @@
    "group": "line-styles",
    "test": "canvas::line_styles::page_2d_line_join_bevel",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3823,6 +5177,9 @@
    "group": "line-styles",
    "test": "canvas::line_styles::page_2d_line_join_closed",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3837,6 +5194,9 @@
    "group": "line-styles",
    "test": "canvas::line_styles::page_2d_line_join_miter",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3844,6 +5204,9 @@
    "group": "line-styles",
    "test": "canvas::line_styles::page_2d_line_join_open",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3851,6 +5214,9 @@
    "group": "line-styles",
    "test": "canvas::line_styles::page_2d_line_join_parallel",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3858,6 +5224,9 @@
    "group": "line-styles",
    "test": "canvas::line_styles::page_2d_line_join_round",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3872,6 +5241,9 @@
    "group": "line-styles",
    "test": "canvas::line_styles::page_2d_line_miter_acute",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3879,6 +5251,9 @@
    "group": "line-styles",
    "test": "canvas::line_styles::page_2d_line_miter_exceeded",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3893,6 +5268,9 @@
    "group": "line-styles",
    "test": "canvas::line_styles::page_2d_line_miter_lineedge",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3900,6 +5278,9 @@
    "group": "line-styles",
    "test": "canvas::line_styles::page_2d_line_miter_obtuse",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3907,6 +5288,9 @@
    "group": "line-styles",
    "test": "canvas::line_styles::page_2d_line_miter_rightangle",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3921,6 +5305,9 @@
    "group": "line-styles",
    "test": "canvas::line_styles::page_2d_line_miter_within",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3928,6 +5315,9 @@
    "group": "line-styles",
    "test": "canvas::line_styles::page_2d_line_union",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3935,6 +5325,9 @@
    "group": "line-styles",
    "test": "canvas::line_styles::page_2d_line_width_basic",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3949,6 +5342,9 @@
    "group": "line-styles",
    "test": "canvas::line_styles::page_2d_line_width_scaledefault",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3956,6 +5352,9 @@
    "group": "line-styles",
    "test": "canvas::line_styles::page_2d_line_width_transformed",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3970,6 +5369,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_angle_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3977,6 +5379,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_angle_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3984,6 +5389,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_angle_3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3991,6 +5399,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_angle_4",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -3998,6 +5409,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_angle_5",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4005,6 +5419,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_angle_6",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4012,6 +5429,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_default",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4019,6 +5439,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_empty",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4026,6 +5449,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_end",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4040,6 +5466,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_nonempty",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4047,6 +5476,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_nonfinite",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4054,6 +5486,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_scale_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4061,6 +5496,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_scale_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4068,6 +5506,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_selfintersect_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4075,6 +5516,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_selfintersect_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4082,6 +5526,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_shape_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4089,6 +5536,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_shape_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4096,6 +5546,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_shape_3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4103,6 +5556,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_shape_4",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4110,6 +5566,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_shape_5",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4117,6 +5576,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_twopie_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4124,6 +5586,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_twopie_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4131,6 +5596,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_twopie_3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4138,6 +5606,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_twopie_4",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4159,6 +5630,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_zero_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4166,6 +5640,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_zero_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4173,6 +5650,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arc_zeroradius",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4180,6 +5660,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arcto_coincide_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4187,6 +5670,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arcto_coincide_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4194,6 +5680,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arcto_collinear_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4201,6 +5690,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arcto_collinear_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4208,6 +5700,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arcto_collinear_3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4215,6 +5710,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arcto_ensuresubpath_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4222,6 +5720,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arcto_ensuresubpath_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4229,6 +5730,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arcto_ensuresubpath_3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4243,6 +5747,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arcto_nonfinite",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4250,6 +5757,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arcto_scale",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4257,6 +5767,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arcto_shape_curve1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4264,6 +5777,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arcto_shape_curve2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4271,6 +5787,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arcto_shape_end",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4278,6 +5797,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arcto_shape_start",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4285,6 +5807,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arcto_transformation",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4292,6 +5817,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arcto_zero_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4299,6 +5827,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_arcto_zero_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4306,6 +5837,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_beginpath",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4313,6 +5847,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_beziercurveto_basic",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4320,6 +5857,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_beziercurveto_ensuresubpath_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4327,6 +5867,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_beziercurveto_ensuresubpath_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4334,6 +5877,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_beziercurveto_nonfinite",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4341,6 +5887,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_beziercurveto_scaled",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4348,6 +5897,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_beziercurveto_shape",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4355,6 +5907,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_clip_basic_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4362,6 +5917,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_clip_basic_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4369,6 +5927,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_clip_empty",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4376,6 +5937,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_clip_intersect",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4383,6 +5947,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_clip_unaffected",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4390,6 +5957,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_clip_winding_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4397,6 +5967,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_clip_winding_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4418,6 +5991,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_closepath_empty",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4425,6 +6001,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_closepath_newline",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4432,6 +6011,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_closepath_nextpoint",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4453,6 +6035,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_fill_closed_basic",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4460,6 +6045,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_fill_closed_unaffected",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4467,6 +6055,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_fill_overlap",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/path-objects/2d.path.fill.overlap.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4474,6 +6065,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_fill_winding_add",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4495,6 +6089,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_fill_winding_subtract_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4502,6 +6099,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_fill_winding_subtract_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4509,6 +6109,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_fill_winding_subtract_3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4516,6 +6119,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_initial",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4663,6 +6269,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_lineto_basic",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4670,6 +6279,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_lineto_ensuresubpath_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4677,6 +6289,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_lineto_ensuresubpath_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4684,6 +6299,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_lineto_nextpoint",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4691,6 +6309,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_lineto_nonfinite_details",
    "baseline": null,
+   "resources": [
+    "images/clear-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4698,6 +6319,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_lineto_nonfinite",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4705,6 +6329,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_moveto_basic",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4712,6 +6339,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_moveto_multiple",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4719,6 +6349,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_moveto_newsubpath",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4726,6 +6359,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_moveto_nonfinite",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4740,6 +6376,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_quadraticcurveto_basic",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4747,6 +6386,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_quadraticcurveto_ensuresubpath_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4754,6 +6396,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_quadraticcurveto_ensuresubpath_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4761,6 +6406,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_quadraticcurveto_nonfinite",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4768,6 +6416,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_quadraticcurveto_scaled",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4775,6 +6426,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_quadraticcurveto_shape",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4782,6 +6436,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_rect_basic",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4789,6 +6446,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_rect_closed",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4796,6 +6456,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_rect_end_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4803,6 +6466,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_rect_end_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4817,6 +6483,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_rect_newsubpath",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4824,6 +6493,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_rect_nonfinite",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4831,6 +6503,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_rect_selfintersect",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4845,6 +6520,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_rect_zero_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4852,6 +6530,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_rect_zero_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4859,6 +6540,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_rect_zero_3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4866,6 +6550,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_rect_zero_4",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4873,6 +6560,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_rect_zero_5",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4880,6 +6570,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_rect_zero_6",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5125,6 +6818,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_roundrect_closed",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5132,6 +6828,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_roundrect_end_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5139,6 +6838,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_roundrect_end_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5146,6 +6848,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_roundrect_end_3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5153,6 +6858,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_roundrect_end_4",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5167,6 +6875,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_roundrect_newsubpath",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5174,6 +6885,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_roundrect_nonfinite",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5223,6 +6937,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_roundrect_selfintersect",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5237,6 +6954,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_roundrect_zero_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5244,6 +6964,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_roundrect_zero_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5251,6 +6974,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_roundrect_zero_3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5258,6 +6984,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_roundrect_zero_4",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5265,6 +6994,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_roundrect_zero_5",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5272,6 +7004,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_roundrect_zero_6",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5279,6 +7014,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_stroke_empty",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5286,6 +7024,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_stroke_overlap",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/path-objects/2d.path.stroke.overlap.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5295,6 +7036,9 @@
    "baseline": {
     "Zero-length line segments from arcTo and arc are removed before stroking": "FAIL"
    },
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5302,6 +7046,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_stroke_prune_closed",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5309,6 +7056,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_stroke_prune_corner",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5318,6 +7068,9 @@
    "baseline": {
     "Zero-length line segments from quadraticCurveTo and bezierCurveTo are removed before stroking": "FAIL"
    },
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5327,6 +7080,9 @@
    "baseline": {
     "Zero-length line segments from lineTo are removed before stroking": "FAIL"
    },
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5334,6 +7090,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_stroke_prune_rect",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5341,6 +7100,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_stroke_scale1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5348,6 +7110,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_stroke_scale2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5355,6 +7120,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_stroke_skew",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5362,6 +7130,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_stroke_unaffected",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5369,6 +7140,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_stroke_union",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5376,6 +7150,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_transformation_basic",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5383,6 +7160,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_transformation_changing",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5390,6 +7170,9 @@
    "group": "path-objects",
    "test": "canvas::path_objects::page_2d_path_transformation_multiple",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5397,6 +7180,9 @@
    "group": "pixel-manipulation",
    "test": "canvas::pixel_manipulation::page_2d_imagedata_create_and_resize",
    "baseline": null,
+   "resources": [
+    "images/red.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5656,6 +7442,9 @@
    "group": "pixel-manipulation",
    "test": "canvas::pixel_manipulation::page_2d_imagedata_get_unaffected",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5761,6 +7550,9 @@
    "group": "pixel-manipulation",
    "test": "canvas::pixel_manipulation::page_2d_imagedata_put_alpha",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/pixel-manipulation/2d.imageData.put.alpha.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5768,6 +7560,9 @@
    "group": "pixel-manipulation",
    "test": "canvas::pixel_manipulation::page_2d_imagedata_put_basic",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5782,6 +7577,9 @@
    "group": "pixel-manipulation",
    "test": "canvas::pixel_manipulation::page_2d_imagedata_put_clip",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5789,6 +7587,9 @@
    "group": "pixel-manipulation",
    "test": "canvas::pixel_manipulation::page_2d_imagedata_put_created",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5796,6 +7597,9 @@
    "group": "pixel-manipulation",
    "test": "canvas::pixel_manipulation::page_2d_imagedata_put_cross",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5803,6 +7607,9 @@
    "group": "pixel-manipulation",
    "test": "canvas::pixel_manipulation::page_2d_imagedata_put_dirty_negative",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5810,6 +7617,9 @@
    "group": "pixel-manipulation",
    "test": "canvas::pixel_manipulation::page_2d_imagedata_put_dirty_outside",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5817,6 +7627,9 @@
    "group": "pixel-manipulation",
    "test": "canvas::pixel_manipulation::page_2d_imagedata_put_dirty_rect1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5824,6 +7637,9 @@
    "group": "pixel-manipulation",
    "test": "canvas::pixel_manipulation::page_2d_imagedata_put_dirty_rect2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5831,6 +7647,9 @@
    "group": "pixel-manipulation",
    "test": "canvas::pixel_manipulation::page_2d_imagedata_put_dirty_zero",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5838,6 +7657,9 @@
    "group": "pixel-manipulation",
    "test": "canvas::pixel_manipulation::page_2d_imagedata_put_modified",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5859,6 +7681,9 @@
    "group": "pixel-manipulation",
    "test": "canvas::pixel_manipulation::page_2d_imagedata_put_path",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5866,6 +7691,9 @@
    "group": "pixel-manipulation",
    "test": "canvas::pixel_manipulation::page_2d_imagedata_put_unaffected",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -5880,6 +7708,9 @@
    "group": "pixel-manipulation",
    "test": "canvas::pixel_manipulation::page_2d_imagedata_put_wrongtype",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6090,6 +7921,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_alpha_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6097,6 +7931,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_alpha_2",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/shadows/2d.shadow.alpha.2.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6104,6 +7941,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_alpha_3",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/shadows/2d.shadow.alpha.3.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6111,6 +7951,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_alpha_4",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/shadows/2d.shadow.alpha.4.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6118,6 +7961,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_alpha_5",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/shadows/2d.shadow.alpha.5.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6209,6 +8055,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_canvas_alpha",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/shadows/2d.shadow.canvas.alpha.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6216,6 +8065,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_canvas_basic",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6223,6 +8075,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_canvas_transparent_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6230,6 +8085,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_canvas_transparent_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6237,6 +8095,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_clip_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6244,6 +8105,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_clip_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6251,6 +8115,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_clip_3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6258,6 +8125,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_composite_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6265,6 +8135,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_composite_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6272,6 +8145,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_composite_3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6279,6 +8155,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_enable_blur",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6286,6 +8165,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_enable_off_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6293,6 +8175,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_enable_off_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6300,6 +8185,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_enable_x",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6307,6 +8195,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_enable_y",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6314,6 +8205,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_gradient_alpha",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/shadows/2d.shadow.gradient.alpha.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6321,6 +8215,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_gradient_basic",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6328,6 +8225,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_gradient_transparent_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6335,6 +8235,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_gradient_transparent_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6342,6 +8245,10 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_image_alpha",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/shadows/2d.shadow.image.alpha.png",
+    "images/transparent50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6349,6 +8256,10 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_image_basic",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/red.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6356,6 +8267,10 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_image_scale",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/redtransparent.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6363,6 +8278,10 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_image_section",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/redtransparent.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6370,6 +8289,10 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_image_transparent_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/transparent.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6377,6 +8300,10 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_image_transparent_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/redtransparent.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6384,6 +8311,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_offset_negativex",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6391,6 +8321,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_offset_negativey",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6398,6 +8331,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_offset_positivex",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6405,6 +8341,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_offset_positivey",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6412,6 +8351,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_outside",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6419,6 +8361,10 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_pattern_alpha",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/shadows/2d.shadow.pattern.alpha.png",
+    "images/transparent50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6426,6 +8372,10 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_pattern_basic",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/red.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6433,6 +8383,10 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_pattern_transparent_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/transparent.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6440,6 +8394,10 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_pattern_transparent_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png",
+    "images/redtransparent.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6447,6 +8405,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_stroke_basic",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6454,6 +8415,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_stroke_cap_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6461,6 +8425,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_stroke_cap_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6468,6 +8435,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_stroke_join_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6475,6 +8445,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_stroke_join_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6482,6 +8455,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_stroke_join_3",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6489,6 +8465,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_transform_1",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6496,6 +8475,9 @@
    "group": "shadows",
    "test": "canvas::shadows::page_2d_shadow_transform_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6574,6 +8556,10 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_align_center",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6581,6 +8567,10 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_align_end_ltr",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6588,6 +8578,10 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_align_end_rtl",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6595,6 +8589,10 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_align_left",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6602,6 +8600,10 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_align_right",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6609,6 +8611,10 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_align_start_ltr",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6616,6 +8622,10 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_align_start_rtl",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6623,6 +8633,10 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_baseline_alphabetic",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6630,6 +8644,10 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_baseline_bottom",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6637,6 +8655,10 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_baseline_hanging",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6644,6 +8666,10 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_baseline_ideographic",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6651,6 +8677,10 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_baseline_middle",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6658,6 +8688,10 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_baseline_top",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6665,6 +8699,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_fill_maxwidth_nan",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6672,6 +8709,10 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_fill_maxwidth_bound",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6679,6 +8720,10 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_fill_maxwidth_fontface",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6686,6 +8731,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_fill_maxwidth_negative",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6693,6 +8741,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_fill_maxwidth_small",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6700,6 +8751,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_fill_maxwidth_zero",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6707,6 +8761,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_fill_unaffected",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6714,6 +8771,10 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_fontface",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6723,6 +8784,10 @@
    "baseline": {
     "@font-face fonts should work even if they are not used in the page": "FAIL"
    },
+   "resources": [
+    "fonts/CanvasTest.ttf",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6730,6 +8795,10 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_fontface_repeat",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6737,6 +8806,10 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_space_basic",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6744,6 +8817,10 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_space_collapse_end",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6751,6 +8828,10 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_space_collapse_nonspace",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6758,6 +8839,10 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_space_collapse_other",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6765,6 +8850,10 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_space_collapse_space",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6772,6 +8861,10 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_space_collapse_start",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf",
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -6779,6 +8872,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_draw_stroke_unaffected",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7017,6 +9113,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_measure_actualboundingbox",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf"
+   ],
    "test_expectations": []
   },
   {
@@ -7024,6 +9123,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_measure_actualboundingbox_whitespace",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf"
+   ],
    "test_expectations": []
   },
   {
@@ -7031,6 +9133,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_measure_baselines",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf"
+   ],
    "test_expectations": []
   },
   {
@@ -7038,6 +9143,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_measure_emheights_low_ascent",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest-ascent256.ttf"
+   ],
    "test_expectations": []
   },
   {
@@ -7045,6 +9153,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_measure_emheights_zero_descent",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest-descent0.ttf"
+   ],
    "test_expectations": []
   },
   {
@@ -7052,6 +9163,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_measure_emheights",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf"
+   ],
    "test_expectations": []
   },
   {
@@ -7059,6 +9173,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_measure_filltextcluster_options_tentative",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf"
+   ],
    "test_expectations": []
   },
   {
@@ -7066,6 +9183,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_measure_filltextcluster_range_tentative",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf"
+   ],
    "test_expectations": []
   },
   {
@@ -7073,6 +9193,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_measure_fontboundingbox_reduced_ascent",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest-ascent256.ttf"
+   ],
    "test_expectations": []
   },
   {
@@ -7080,6 +9203,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_measure_fontboundingbox_zero_descent",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest-descent0.ttf"
+   ],
    "test_expectations": []
   },
   {
@@ -7087,6 +9213,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_measure_fontboundingbox_ahem",
    "baseline": null,
+   "resources": [
+    "fonts/Ahem.ttf"
+   ],
    "test_expectations": []
   },
   {
@@ -7094,6 +9223,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_measure_fontboundingbox",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf"
+   ],
    "test_expectations": []
   },
   {
@@ -7115,6 +9247,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_measure_getactualboundingbox_tentative",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf"
+   ],
    "test_expectations": []
   },
   {
@@ -7122,6 +9257,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_measure_index_from_offset_edge_cases_tentative",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf"
+   ],
    "test_expectations": []
   },
   {
@@ -7143,6 +9281,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_measure_lang",
    "baseline": null,
+   "resources": [
+    "fonts/Lato-Medium.ttf"
+   ],
    "test_expectations": []
   },
   {
@@ -7150,6 +9291,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_measure_lang_inherit",
    "baseline": null,
+   "resources": [
+    "fonts/Lato-Medium.ttf"
+   ],
    "test_expectations": []
   },
   {
@@ -7178,6 +9322,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_measure_stroketextcluster_options_tentative",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf"
+   ],
    "test_expectations": []
   },
   {
@@ -7185,6 +9332,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_measure_stroketextcluster_range_tentative",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf"
+   ],
    "test_expectations": []
   },
   {
@@ -7199,6 +9349,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_measure_text_clusters_position_tentative",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf"
+   ],
    "test_expectations": []
   },
   {
@@ -7213,6 +9366,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_measure_width_basic",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf"
+   ],
    "test_expectations": []
   },
   {
@@ -7220,6 +9376,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_measure_width_empty",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf"
+   ],
    "test_expectations": []
   },
   {
@@ -7229,6 +9388,9 @@
    "baseline": {
     "Null character does not take up space": "FAIL"
    },
+   "resources": [
+    "fonts/CanvasTest.ttf"
+   ],
    "test_expectations": [
     "crbug.com/430125748 [ Mac ] external/wpt/html/canvas/element/text/2d.text.measure.width.nullCharacter.html [ Failure ]"
    ]
@@ -7238,6 +9400,9 @@
    "group": "text",
    "test": "canvas::text::page_2d_text_measure_width_space",
    "baseline": null,
+   "resources": [
+    "fonts/CanvasTest.ttf"
+   ],
    "test_expectations": []
   },
   {
@@ -7252,6 +9417,9 @@
    "group": "the-canvas-state",
    "test": "canvas::the_canvas_state::page_2d_state_saverestore_bitmap",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7259,6 +9427,9 @@
    "group": "the-canvas-state",
    "test": "canvas::the_canvas_state::page_2d_state_saverestore_clip_2",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7266,6 +9437,9 @@
    "group": "the-canvas-state",
    "test": "canvas::the_canvas_state::page_2d_state_saverestore_clip",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7329,6 +9503,9 @@
    "group": "the-canvas-state",
    "test": "canvas::the_canvas_state::page_2d_state_saverestore_path",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7399,6 +9576,9 @@
    "group": "the-canvas-state",
    "test": "canvas::the_canvas_state::page_2d_state_saverestore_transformation",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7413,6 +9593,9 @@
    "group": "transformations",
    "test": "canvas::transformations::page_2d_transformation_order",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7420,6 +9603,9 @@
    "group": "transformations",
    "test": "canvas::transformations::page_2d_transformation_rotate_direction",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7427,6 +9613,9 @@
    "group": "transformations",
    "test": "canvas::transformations::page_2d_transformation_rotate_nonfinite",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7434,6 +9623,9 @@
    "group": "transformations",
    "test": "canvas::transformations::page_2d_transformation_rotate_radians",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7441,6 +9633,9 @@
    "group": "transformations",
    "test": "canvas::transformations::page_2d_transformation_rotate_wrap",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7448,6 +9643,9 @@
    "group": "transformations",
    "test": "canvas::transformations::page_2d_transformation_rotate_wrapnegative",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7455,6 +9653,9 @@
    "group": "transformations",
    "test": "canvas::transformations::page_2d_transformation_rotate_zero",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7462,6 +9663,9 @@
    "group": "transformations",
    "test": "canvas::transformations::page_2d_transformation_scale_basic",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7469,6 +9673,9 @@
    "group": "transformations",
    "test": "canvas::transformations::page_2d_transformation_scale_large",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7476,6 +9683,9 @@
    "group": "transformations",
    "test": "canvas::transformations::page_2d_transformation_scale_multiple",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7483,6 +9693,9 @@
    "group": "transformations",
    "test": "canvas::transformations::page_2d_transformation_scale_negative",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7490,6 +9703,9 @@
    "group": "transformations",
    "test": "canvas::transformations::page_2d_transformation_scale_nonfinite",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7497,6 +9713,9 @@
    "group": "transformations",
    "test": "canvas::transformations::page_2d_transformation_scale_zero",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7504,6 +9723,9 @@
    "group": "transformations",
    "test": "canvas::transformations::page_2d_transformation_settransform_multiple",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7511,6 +9733,9 @@
    "group": "transformations",
    "test": "canvas::transformations::page_2d_transformation_settransform_nonfinite",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7518,6 +9743,9 @@
    "group": "transformations",
    "test": "canvas::transformations::page_2d_transformation_settransform_skewed",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7525,6 +9753,9 @@
    "group": "transformations",
    "test": "canvas::transformations::page_2d_transformation_transform_identity",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7532,6 +9763,9 @@
    "group": "transformations",
    "test": "canvas::transformations::page_2d_transformation_transform_multiply",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7539,6 +9773,9 @@
    "group": "transformations",
    "test": "canvas::transformations::page_2d_transformation_transform_nonfinite",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7546,6 +9783,9 @@
    "group": "transformations",
    "test": "canvas::transformations::page_2d_transformation_transform_skewed",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7553,6 +9793,9 @@
    "group": "transformations",
    "test": "canvas::transformations::page_2d_transformation_translate_basic",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7560,6 +9803,9 @@
    "group": "transformations",
    "test": "canvas::transformations::page_2d_transformation_translate_nonfinite",
    "baseline": null,
+   "resources": [
+    "images/green-100x50.png"
+   ],
    "test_expectations": []
   },
   {
@@ -7581,6 +9827,9 @@
    "group": "wide-gamut-canvas",
    "test": "canvas::wide_gamut_canvas::page_2d_color_space_p3_filltext",
    "baseline": null,
+   "resources": [
+    "fonts/Ahem.ttf"
+   ],
    "test_expectations": []
   },
   {
@@ -7588,6 +9837,9 @@
    "group": "wide-gamut-canvas",
    "test": "canvas::wide_gamut_canvas::page_2d_color_space_p3_filltext_shadow",
    "baseline": null,
+   "resources": [
+    "fonts/Ahem.ttf"
+   ],
    "test_expectations": []
   },
   {
@@ -7595,6 +9847,9 @@
    "group": "wide-gamut-canvas",
    "test": "canvas::wide_gamut_canvas::page_2d_color_space_p3_stroketext",
    "baseline": null,
+   "resources": [
+    "fonts/Ahem.ttf"
+   ],
    "test_expectations": []
   },
   {

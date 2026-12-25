@@ -953,7 +953,10 @@ fn context_method(c: CanvasRenderingContext2d, key: &str) -> Res {
                 };
                 let element = image_source(rt, &source, name)?;
                 return Ok(
-                    match c.create_pattern(&element, &repetition).map_err(dom)? {
+                    match c
+                        .create_pattern(element.source(), &repetition)
+                        .map_err(dom)?
+                    {
                         Some(pattern) => Value::Host(Host::Pattern(pattern)),
                         None => Value::Null,
                     },
@@ -1061,14 +1064,24 @@ fn context_method(c: CanvasRenderingContext2d, key: &str) -> Res {
                 }
                 let element = image_source(rt, &a.value(0), name)?;
                 match count {
-                    3 => c.draw_image(&element, a.number(1)?, a.number(2)?),
+                    3 => c.draw_image(element.source(), a.number(1)?, a.number(2)?),
                     5 => {
                         let n = numbers_from(&a, 1, 4)?;
-                        c.draw_image_scaled(&element, n[0], n[1], n[2], n[3])
+                        c.draw_image_scaled(element.source(), n[0], n[1], n[2], n[3])
                     }
                     _ => {
                         let n = numbers_from(&a, 1, 8)?;
-                        c.draw_image_sub(&element, n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7])
+                        c.draw_image_sub(
+                            element.source(),
+                            n[0],
+                            n[1],
+                            n[2],
+                            n[3],
+                            n[4],
+                            n[5],
+                            n[6],
+                            n[7],
+                        )
                     }
                 }
                 .map_err(dom)?
@@ -1188,18 +1201,41 @@ fn gradient(gradient: Option<CanvasGradient>) -> Value {
     })
 }
 
-/// A `CanvasImageSource` argument. Only a `<canvas>` can be one here: the
-/// tests run without WPT's image and video files.
-fn image_source(rt: &Rt, value: &Value, method: &str) -> Result<Element, Throw> {
+/// A `CanvasImageSource` argument the runtime holds.
+enum Source {
+    Element(Element),
+    Bitmap(div::canvas::CanvasImage),
+}
+
+impl Source {
+    fn source(&self) -> div::canvas::CanvasImageSource<'_> {
+        match self {
+            Source::Element(element) => element.into(),
+            Source::Bitmap(image) => image.into(),
+        }
+    }
+}
+
+/// A `CanvasImageSource` argument: a `<canvas>`, an `<img>` (loaded by Div
+/// from a checked WPT file) or an `ImageBitmap`. Other image elements
+/// (SVG `<image>`, `<video>`) are unsupported.
+fn image_source(rt: &Rt, value: &Value, method: &str) -> Result<Source, Throw> {
     match value {
+        Value::Host(Host::Bitmap(image)) => Ok(Source::Bitmap(image.clone())),
         Value::Host(Host::Element(element)) => {
             if HtmlCanvasElement::from_element(element).is_some() {
-                return Ok(element.clone());
+                return Ok(Source::Element(element.clone()));
             }
             let tag = element
                 .local_name()
                 .map_err(|error| Throw::unsupported(format!("{method} ({error:?})")))?
                 .unwrap_or_default();
+            if tag == "img" {
+                if let Some(problem) = rt.image_resource_problem(element) {
+                    return Err(problem);
+                }
+                return Ok(Source::Element(element.clone()));
+            }
             Err(Throw::unsupported(format!("resource:<{tag}>")))
         }
         Value::Host(Host::ImageData(_)) | Value::Host(Host::Context2d(_)) => Err(type_error(
@@ -1214,10 +1250,10 @@ fn image_source(rt: &Rt, value: &Value, method: &str) -> Result<Element, Throw> 
                 "The provided value is not of type '(CSSImageValue or HTMLCanvasElement or HTMLImageElement or HTMLVideoElement or ImageBitmap or OffscreenCanvas or SVGImageElement or VideoFrame)'.",
             ))
         }
-        other => {
-            let _ = rt;
-            Err(Throw::unsupported(format!("surface:{method}({})", other.kind())))
-        }
+        other => Err(Throw::unsupported(format!(
+            "surface:{method}({})",
+            other.kind()
+        ))),
     }
 }
 
@@ -1266,6 +1302,7 @@ fn rows(page: &str, result: &super::PageResult) -> Vec<String> {
     };
     if result.subtests.is_empty() {
         let (status, reason) = match (&result.unsupported, &result.harness_error) {
+            (Some(reason), _) if reason.starts_with("not-run:") => ("NOTRUN", reason.as_str()),
             (Some(reason), _) => ("UNSUPPORTED", reason.as_str()),
             (None, Some(error)) => ("NOSUBTEST", error.as_str()),
             (None, None) => ("NOSUBTEST", ""),
@@ -1281,6 +1318,10 @@ fn rows(page: &str, result: &super::PageResult) -> Vec<String> {
                 Status::Pass => ("PASS", ""),
                 Status::Fail(message) => ("FAIL", message.as_str()),
                 Status::Timeout => ("TIMEOUT", ""),
+                // A resource file that was not there: not run, never passed.
+                Status::Unsupported(reason) if reason.starts_with("not-run:") => {
+                    ("NOTRUN", reason.as_str())
+                }
                 Status::Unsupported(reason) => ("UNSUPPORTED", reason.as_str()),
             };
             format!("{page}\t{}\t{status}\t{}", clean(name), clean(message))
