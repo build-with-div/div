@@ -112,6 +112,8 @@ export default defineConfig({
             { label: 'Menus', link: '/docs/services/menus/' },
             { label: 'File dialogs', link: '/docs/services/dialogs/' },
             { label: 'Clipboard', link: '/docs/services/clipboard/' },
+            { label: 'Images and icons', link: '/docs/services/images/' },
+            { label: 'Links, folders and system', link: '/docs/services/desktop/' },
             { label: 'HTTP', link: '/docs/services/http/' },
             { label: 'Async tasks', link: '/docs/services/async/' },
             { label: 'Testing', link: '/docs/services/testing/' },
