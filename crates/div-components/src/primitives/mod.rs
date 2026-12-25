@@ -16,9 +16,11 @@ pub mod collection;
 pub mod controllable;
 pub mod dialog;
 pub(crate) mod form_input;
+pub mod hover_card;
 pub mod id;
 pub mod keys;
 pub mod menu;
+pub mod popover;
 mod popup;
 pub mod progress;
 pub mod radio_group;
@@ -37,8 +39,10 @@ pub use dialog::{
     DialogDescriptionProps, DialogOptions, DialogProps, DialogState, DialogTitle, DialogTitleProps,
     DialogTrigger, DialogTriggerProps,
 };
+pub use hover_card::{HoverCardOptions, HoverCardState};
 pub use keys::{Held, Key};
 pub use menu::{Align, MenuOptions, MenuRadioGroup, MenuState, OnSelect};
+pub use popover::{PopoverOptions, PopoverState};
 pub use progress::{ProgressOptions, ProgressState, ProgressStatus};
 pub use radio_group::{RadioGroupOptions, RadioGroupState};
 pub use roving_focus::{Direction, ItemOptions, RovingFocusGroup, RovingFocusOptions};
