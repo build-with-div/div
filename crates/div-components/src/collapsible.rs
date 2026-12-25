@@ -25,9 +25,16 @@ pub fn Collapsible(state: CollapsibleState, children: Children) -> ViewNode {
 /// The native button that toggles the disclosure.
 #[allow(non_snake_case)]
 #[component]
-pub fn CollapsibleTrigger(children: Vec<ViewNode>) -> ViewNode {
+pub fn CollapsibleTrigger(
+    #[prop(optional, into)] label: String,
+    children: Vec<ViewNode>,
+) -> ViewNode {
     let state = use_context::<CollapsibleState>().expect("CollapsibleTrigger needs Collapsible");
-    part(state.trigger(), "collapsible-trigger", children)
+    let trigger = state.trigger();
+    if !label.is_empty() {
+        crate::landmark_parts::name(&trigger, &label);
+    }
+    part(trigger, "collapsible-trigger", children)
 }
 
 /// The disclosure panel. Its children remain mounted when hidden.
