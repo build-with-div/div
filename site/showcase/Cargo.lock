@@ -848,6 +848,7 @@ dependencies = [
  "async-io",
  "async-task",
  "blocking",
+ "div-canvas",
  "div-compositor",
  "div-dom",
  "div-engine",

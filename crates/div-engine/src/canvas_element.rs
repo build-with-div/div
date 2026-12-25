@@ -258,21 +258,65 @@ impl Engine {
         let slot = self
             .canvas_slot(node)
             .ok_or(EngineError::InvalidInput("not a canvas element"))?;
-        let fonts = self.document.font_collection().clone();
         let entry = self.canvases.entry_mut(slot);
         if entry.context.is_none() && !entry.context_lost {
             entry.alpha = alpha;
             if context_can_hold(entry.width, entry.height) {
-                entry.context = CanvasRenderingContext2D::with_fonts_and_alpha(
-                    entry.width as i32,
-                    entry.height as i32,
-                    fonts,
-                    alpha,
-                );
+                let (width, height) = (entry.width as i32, entry.height as i32);
+                let fonts = self.document.font_collection().clone();
+                let entry = self.canvases.entry_mut(slot);
+                entry.context =
+                    CanvasRenderingContext2D::with_fonts_and_alpha(width, height, fonts, alpha);
             }
+            let entry = self.canvases.entry_mut(slot);
             entry.context_lost = entry.context.is_none();
         }
-        Ok(entry.context.as_mut())
+        Ok(self.canvases.entry_mut(slot).context.as_mut())
+    }
+
+    /// The canvas's bitmap size, from its `width` and `height` attributes
+    /// (300 by 150 by default). Fails if the node holds no canvas slot.
+    pub fn canvas_bitmap_size(&self, handle: NodeHandle) -> Result<(u32, u32), EngineError> {
+        let node = self.resolve(handle)?;
+        let slot = self
+            .canvas_slot(node)
+            .ok_or(EngineError::InvalidInput("not a canvas element"))?;
+        let entry = self.canvases.entries[slot.index()]
+            .as_ref()
+            .expect("a node's canvas slot is live");
+        Ok((entry.width, entry.height))
+    }
+
+    /// Commits every canvas whose bitmap changed since its last commit, as
+    /// [`Engine::commit_canvas_frame`] does for one. A frame shows what was
+    /// drawn before it, so [`Engine::scene`] calls this first.
+    pub(crate) fn commit_drawn_canvas_frames(&mut self) {
+        let mut changed = false;
+        for (index, entry) in self.canvases.entries.iter_mut().enumerate() {
+            let Some(entry) = entry.as_mut() else {
+                continue;
+            };
+            let Some(context) = entry.context.as_mut() else {
+                continue;
+            };
+            let version = context.content_version();
+            if entry.committed_version == Some(version) {
+                continue;
+            }
+            entry.committed_version = Some(version);
+            let slot = CanvasSlotId::new(index as u32);
+            match context.snapshot() {
+                Some(snapshot) => {
+                    let frame = div_paint::canvas_frame(snapshot.image().clone());
+                    self.document.set_canvas_frame(slot, frame);
+                }
+                None => self.document.clear_canvas_frame(slot),
+            }
+            changed = true;
+        }
+        if changed {
+            self.mark_dirty(InvalidationClass::Paint);
+        }
     }
 
     /// Puts the canvas's current bitmap in the document for the next paint.
