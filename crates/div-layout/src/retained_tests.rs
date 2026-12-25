@@ -535,10 +535,11 @@ fn a_change_lays_out_only_the_boxes_around_it() {
     });
     assert_eq!(wrapped, 24 + 1 + 3 + 2 + 1, "for a taller title");
 
+    // The same with the field, and the label that is as high as it.
     let (mut page, _, fields) = cards();
     let sized = laid_out_after(&mut page, |doc| {
         let field = doc.node(fields[40]).parent;
         doc.update_resolved_style(field, |style| style.height = Length::px(50.0));
     });
-    assert_eq!(sized, 5, "for a taller field");
+    assert_eq!(sized, 24 + 1 + 3 + 2 + 2 + 1, "for a taller field");
 }
