@@ -1,57 +1,41 @@
-//! Reactive scopes — group effects for batch disposal (e.g., component unmount).
+//! Reactive scopes: they own memos, effects, cleanups and context values, and
+//! end them together, for example when a component goes away.
 
 #![forbid(unsafe_code)]
 
-use crate::runtime::{ScopeId, RUNTIME};
+use crate::runtime::{self, ScopeId};
 
-/// Create a new reactive scope. Effects created while `f` executes are
-/// automatically associated with this scope and will be disposed when the
+/// Create a new reactive scope and run `f` in it. The scope owns every
+/// memo, effect, cleanup, context value and nested scope that `f` creates, and
+/// ends them when it is disposed. It is itself owned by the scope that is
+/// current now, if any, and disposed with it.
+///
+/// Returns the [`ScopeId`] so the caller can dispose it earlier.
+pub fn create_scope(f: impl FnOnce()) -> ScopeId {
+    runtime::create_scope_in(runtime::current_scope(), f)
+}
+
+/// Dispose a scope and everything it owns, nested scopes first.
+///
+/// All its effects stop before the first cleanup runs. Effects outside the scope that depend on what a cleanup writes run
+/// once the scope is gone.
+///
+/// An effect may dispose the scope it belongs to while it runs: the run goes
+/// on to its end, and what it creates after that ends with it.
+/// Disposing a scope that is already gone does nothing.
+pub fn dispose_scope(id: ScopeId) {
+    runtime::dispose(id);
+}
+
+/// Register a cleanup function in the current scope. It runs once, when the
 /// scope is disposed.
 ///
-/// Returns the [`ScopeId`] so the caller can dispose it later.
-pub fn create_scope(f: impl FnOnce()) -> ScopeId {
-    let id = RUNTIME.with(|rt| rt.borrow_mut().create_scope_raw());
-
-    // Set as current scope, run f, restore previous scope
-    let prev_scope = RUNTIME.with(|rt| {
-        let mut rt = rt.borrow_mut();
-        let prev = rt.current_scope;
-        rt.current_scope = Some(id);
-        prev
-    });
-
-    f();
-
-    RUNTIME.with(|rt| {
-        rt.borrow_mut().current_scope = prev_scope;
-    });
-
-    id
-}
-
-/// Dispose a scope and all its effects, child scopes, and cleanups.
-pub fn dispose_scope(id: ScopeId) {
-    let released = RUNTIME.with(|rt| rt.borrow_mut().dispose_scope_raw(id));
-    // Provided values may hold signals or scopes; drop them outside the borrow.
-    drop(released);
-}
-
-/// Register a cleanup function in the current scope. The function will be
-/// called when the scope is disposed.
+/// A cleanup may use signals and memos freely. It runs with no current scope
+/// and no current effect: it subscribes nothing, and what it creates belongs
+/// to no scope.
 ///
 /// If there is no current scope, the closure is intentionally leaked to keep
 /// its captures (e.g., `TextNode` handles) alive for the application lifetime.
 pub fn on_cleanup(f: impl FnOnce() + 'static) {
-    let boxed: Box<dyn FnOnce()> = Box::new(f);
-    RUNTIME.with(|rt| {
-        let mut rt = rt.borrow_mut();
-        if let Some(scope) = rt.current_scope_slot() {
-            scope.cleanups.push(boxed);
-            return;
-        }
-        // No active scope — leak the closure so its captures (e.g., TextNode
-        // handles) stay alive for the application lifetime. DOM cleanup
-        // relies on divui_element_remove_all_child_nodes().
-        std::mem::forget(boxed);
-    });
+    runtime::add_cleanup(Box::new(f));
 }

@@ -1,13 +1,16 @@
-//! Core reactive runtime — thread-local generational arena for signals, effects, and scopes.
+//! Core reactive runtime: a thread-local store of signals, effects and the
+//! scopes that own them.
 //!
-//! All public mutation flows through standalone functions that borrow/release
-//! the `RefCell<Runtime>` in small, non-overlapping windows so that effect
-//! closures can re-borrow the runtime for signal reads and writes.
+//! **No user code runs while the runtime is borrowed.** User code is every
+//! effect, cleanup and `update` closure, and also the `Clone` and `Drop` of
+//! values and of captured data. `with_runtime` is the only borrow; whatever
+//! it removes, it returns, and the caller drops it.
 
 #![forbid(unsafe_code)]
 
 use std::any::{Any, TypeId};
 use std::cell::RefCell;
+use std::collections::{BTreeSet, VecDeque};
 use std::rc::{Rc, Weak};
 
 use crate::document::DocumentInner;
@@ -20,41 +23,47 @@ use arena::{Arena, Key};
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct SignalId(Key);
 
-/// Internal storage slot for a single signal.
-pub(crate) struct SignalSlot {
-    pub(crate) value: Box<dyn Any>,
-    pub(crate) subscribers: Vec<EffectId>,
-}
-
 /// A handle to an effect in the runtime. Ids sort in creation order.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub struct EffectId(Key);
-
-/// Internal storage slot for a single effect.
-pub(crate) struct EffectSlot {
-    /// Shared, so a run keeps the closure alive when the effect is disposed
-    /// or stopped meanwhile.
-    pub(crate) f: Rc<dyn Fn()>,
-    pub(crate) dependencies: Vec<SignalId>,
-    pub(crate) scope: Option<ScopeId>,
-    pub(crate) active: bool,
-    /// The document that was current when the effect was created. Every run
-    /// makes it current again, so `current_document()` works in a re-run. It
-    /// is weak: an effect never keeps its document alive, and once the
-    /// document is gone the effect stops.
-    pub(crate) document: Option<Weak<DocumentInner>>,
-}
 
 /// A handle to a reactive scope. Ids sort in creation order.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub struct ScopeId(Key);
 
+/// Internal storage slot for a signal.
+pub(crate) struct SignalSlot {
+    /// `None` while [`Signal::update`](crate::Signal::update) has the value.
+    /// Shared, so a reader can use it after the runtime borrow ends.
+    value: Option<Rc<dyn Any>>,
+    subscribers: BTreeSet<EffectId>,
+}
+
+/// Internal storage slot for an effect.
+pub(crate) struct EffectSlot {
+    /// Shared, so a run keeps the closure alive when the effect is disposed
+    /// meanwhile. `None` once the effect has been stopped.
+    f: Option<Rc<dyn Fn()>>,
+    /// The signals the last run read, in the order it first read them.
+    sources: Vec<SignalId>,
+    /// The scope the effect was created in.
+    scope: Option<ScopeId>,
+    /// The document that was current when the effect was created. Every run
+    /// makes it current again, so `current_document()` works in a re-run. It
+    /// is weak: an effect never keeps its document alive, and once the
+    /// document is gone the effect stops.
+    document: Option<Weak<DocumentInner>>,
+}
+
 /// Internal storage slot for a scope.
+#[derive(Default)]
 pub(crate) struct ScopeSlot {
-    pub(crate) effects: Vec<EffectId>,
-    pub(crate) children: Vec<ScopeId>,
-    pub(crate) parent: Option<ScopeId>,
-    pub(crate) cleanups: Vec<Box<dyn FnOnce()>>,
+    effects: Vec<EffectId>,
+    children: BTreeSet<ScopeId>,
+    parent: Option<ScopeId>,
+    cleanups: VecDeque<Box<dyn FnOnce()>>,
+    /// Its disposal has begun and its cleanups are running.
+    disposing: bool,
     /// Values given to `provide_context` in this scope, one per type.
     pub(crate) contexts: Vec<(TypeId, Rc<dyn Any>)>,
 }
@@ -65,14 +74,41 @@ pub struct Runtime {
     signals: Arena<SignalSlot>,
     effects: Arena<EffectSlot>,
     scopes: Arena<ScopeSlot>,
-    pub(crate) current_effect: Option<EffectId>,
-    pub(crate) current_scope: Option<ScopeId>,
-    pub(crate) batch_depth: u32,
-    pub(crate) pending_effects: Vec<EffectId>,
+    current_effect: Option<EffectId>,
+    current_scope: Option<ScopeId>,
+    /// How many [`deferred`] calls are running. Pending effects wait for the
+    /// outermost one to end.
+    holds: u32,
+    pending: VecDeque<EffectId>,
 }
 
 thread_local! {
-    pub(crate) static RUNTIME: RefCell<Runtime> = RefCell::new(Runtime::new());
+    static RUNTIME: RefCell<Runtime> = RefCell::new(Runtime::new());
+}
+
+/// Borrow the runtime for `f`, which must not run or drop user code. `None`
+/// while the thread is ending and its runtime is already gone: a value
+/// dropped then may still use the reactive functions.
+pub(crate) fn with_runtime<R>(f: impl FnOnce(&mut Runtime) -> R) -> Option<R> {
+    RUNTIME.try_with(|rt| f(&mut rt.borrow_mut())).ok()
+}
+
+/// Why a signal's value is not available.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Unavailable {
+    /// Its scope was disposed.
+    Gone,
+    /// `Signal::update` has it.
+    Updating,
+    /// A clone is reading it, so it cannot be updated.
+    Reading,
+}
+
+/// Everything a disposed scope owned, for the caller to drop.
+#[derive(Default)]
+struct Freed {
+    effects: Vec<EffectSlot>,
+    scopes: Vec<ScopeSlot>,
 }
 
 impl Runtime {
@@ -85,8 +121,8 @@ impl Runtime {
             scopes: Arena::new(),
             current_effect: None,
             current_scope: None,
-            batch_depth: 0,
-            pending_effects: Vec::new(),
+            holds: 0,
+            pending: VecDeque::new(),
         }
     }
 
@@ -97,115 +133,118 @@ impl Runtime {
 
     // ── Signals ──────────────────────────────────────────────────────
 
-    /// Store a new signal and return its id.
-    pub(crate) fn create_signal_raw(&mut self, value: Box<dyn Any>) -> SignalId {
+    /// Store a signal.
+    fn insert_signal(&mut self, value: Rc<dyn Any>) -> SignalId {
         let serial = self.next_serial();
         SignalId(self.signals.insert(
             serial,
             SignalSlot {
-                value,
-                subscribers: Vec::new(),
+                value: Some(value),
+                subscribers: BTreeSet::new(),
             },
         ))
     }
 
-    /// A signal's slot, unless the signal is gone.
-    pub(crate) fn signal_mut(&mut self, id: SignalId) -> Option<&mut SignalSlot> {
-        self.signals.get_mut(id.0)
+    /// Read a signal and subscribe the running effect, if any.
+    fn read(&mut self, id: SignalId) -> Result<Rc<dyn Any>, Unavailable> {
+        self.track(id);
+        let slot = self.signals.get(id.0).ok_or(Unavailable::Gone)?;
+        slot.value.clone().ok_or(Unavailable::Updating)
     }
 
-    /// Track the read (if inside an effect) and clone the typed value.
-    pub(crate) fn get_signal_value_cloned<T: Clone + 'static>(
-        &mut self,
-        id: SignalId,
-    ) -> Option<T> {
-        // Dependency tracking
-        let slot = self.signals.get_mut(id.0)?;
-        if let Some(eff_id) = self.current_effect {
-            if !slot.subscribers.contains(&eff_id) {
-                slot.subscribers.push(eff_id);
-            }
-            if let Some(eff_slot) = self.effects.get_mut(eff_id.0) {
-                if !eff_slot.dependencies.contains(&id) {
-                    eff_slot.dependencies.push(id);
-                }
-            }
-        }
-        Some(
-            slot.value
-                .downcast_ref::<T>()
-                .expect("signal type mismatch")
-                .clone(),
-        )
-    }
-
-    /// Overwrite value. Returns the list of subscriber effect ids to schedule.
-    pub(crate) fn set_signal_value(&mut self, id: SignalId, value: Box<dyn Any>) -> Vec<EffectId> {
-        let Some(slot) = self.signals.get_mut(id.0) else {
-            return Vec::new();
+    /// Subscribe the running effect, if any, to a signal.
+    fn track(&mut self, id: SignalId) {
+        let Some(reader) = self.current_effect else {
+            return;
         };
-        slot.value = value;
-        slot.subscribers.clone()
+        let (Some(slot), Some(effect)) =
+            (self.signals.get_mut(id.0), self.effects.get_mut(reader.0))
+        else {
+            return;
+        };
+        if effect.f.is_some() && slot.subscribers.insert(reader) {
+            effect.sources.push(id);
+        }
     }
 
-    /// Enqueue effects without flushing (flushing is done outside the borrow).
-    pub(crate) fn enqueue_effects(&mut self, ids: Vec<EffectId>) {
-        for eid in ids {
-            if !self.pending_effects.contains(&eid) {
-                self.pending_effects.push(eid);
+    /// Make the effects pending that read a changed signal.
+    fn mark(&mut self, changed: SignalId) {
+        let Some(slot) = self.signals.get(changed.0) else {
+            return;
+        };
+        for id in &slot.subscribers {
+            let Some(effect) = self.effects.get(id.0) else {
+                continue;
+            };
+            if effect.f.is_some() && !self.pending.contains(id) {
+                self.pending.push_back(*id);
             }
         }
+    }
+
+    // ── Effects ──────────────────────────────────────────────────────
+
+    /// The next effect to run, unless a [`deferred`] call is running.
+    fn next_pending(&mut self) -> Option<EffectId> {
+        if self.holds > 0 {
+            return None;
+        }
+        self.pending.pop_front()
+    }
+
+    /// Forget what an effect read.
+    fn unsubscribe(&mut self, id: EffectId) {
+        let Some(effect) = self.effects.get_mut(id.0) else {
+            return;
+        };
+        for source in std::mem::take(&mut effect.sources) {
+            if let Some(slot) = self.signals.get_mut(source.0) {
+                slot.subscribers.remove(&id);
+            }
+        }
+    }
+
+    /// Prepare an effect for its next run and return its document.
+    fn begin_run(&mut self, id: EffectId) -> Option<Option<Weak<DocumentInner>>> {
+        self.unsubscribe(id);
+        let effect = self.effects.get(id.0)?;
+        effect.f.as_ref()?;
+        Some(effect.document.clone())
+    }
+
+    /// An effect's closure and the scope that created it.
+    fn enter_run(&self, id: EffectId) -> Option<(Rc<dyn Fn()>, Option<ScopeId>)> {
+        let effect = self.effects.get(id.0)?;
+        Some((effect.f.clone()?, effect.scope))
     }
 
     // ── Scopes ───────────────────────────────────────────────────────
 
-    /// Create a new scope, optionally nested under the current scope.
-    pub(crate) fn create_scope_raw(&mut self) -> ScopeId {
-        let parent = self.current_scope;
+    fn insert_scope(&mut self, parent: Option<ScopeId>) -> ScopeId {
         let serial = self.next_serial();
-        let id = ScopeId(self.scopes.insert(
+        ScopeId(self.scopes.insert(
             serial,
             ScopeSlot {
-                effects: Vec::new(),
-                children: Vec::new(),
                 parent,
-                cleanups: Vec::new(),
-                contexts: Vec::new(),
+                ..ScopeSlot::default()
             },
-        ));
-        if let Some(parent) = parent.and_then(|parent| self.scopes.get_mut(parent.0)) {
-            parent.children.push(id);
-        }
-        id
+        ))
     }
 
-    /// Store an effect in the current scope and return its id.
-    pub(crate) fn create_effect_raw(
-        &mut self,
-        f: Rc<dyn Fn()>,
-        document: Option<Weak<DocumentInner>>,
-    ) -> EffectId {
-        let scope = self.current_scope;
-        let serial = self.next_serial();
-        let id = EffectId(self.effects.insert(
-            serial,
-            EffectSlot {
-                f,
-                dependencies: Vec::new(),
-                scope,
-                active: true,
-                document,
-            },
-        ));
-        if let Some(scope) = scope.and_then(|scope| self.scopes.get_mut(scope.0)) {
-            scope.effects.push(id);
+    /// The scope that owns what is created now. If the running code has
+    /// disposed the scope it runs in, that is a scope of its own, which ends
+    /// when the code does; see [`enter`].
+    fn live_current_scope(&mut self) -> Option<ScopeId> {
+        let current = self.current_scope?;
+        if self.scopes.get(current.0).is_none() {
+            self.current_scope = Some(self.insert_scope(None));
         }
-        id
+        self.current_scope
     }
 
     /// The current scope's slot, if there is a current scope.
     pub(crate) fn current_scope_slot(&mut self) -> Option<&mut ScopeSlot> {
-        let id = self.current_scope?;
+        let id = self.live_current_scope()?;
         self.scopes.get_mut(id.0)
     }
 
@@ -221,60 +260,70 @@ impl Runtime {
         None
     }
 
-    /// Dispose a scope and unlink it from its parent. The values its scopes
-    /// provided are returned, so the caller drops them after the runtime
-    /// borrow ends.
-    pub(crate) fn dispose_scope_raw(&mut self, id: ScopeId) -> Vec<Rc<dyn Any>> {
-        let parent = self.scopes.get(id.0).and_then(|slot| slot.parent);
-        if let Some(parent) = parent.and_then(|parent| self.scopes.get_mut(parent.0)) {
-            parent.children.retain(|child| *child != id);
-        }
-        let mut released = Vec::new();
-        self.dispose_scope_tree(id, &mut released);
-        released
-    }
-
-    /// Dispose a scope: deactivate effects, run cleanups, recurse into children.
-    fn dispose_scope_tree(&mut self, id: ScopeId, released: &mut Vec<Rc<dyn Any>>) {
-        let Some(slot) = self.scopes.get(id.0) else {
-            return;
-        };
-        let children = slot.children.clone();
-        let effect_ids = slot.effects.clone();
-
-        for child in children {
-            self.dispose_scope_tree(child, released);
-        }
-
-        for eid in &effect_ids {
-            let Some(effect) = self.effects.remove(eid.0) else {
+    /// A scope and all scopes in it: children before their parent, and
+    /// siblings in creation order.
+    fn scope_tree(&self, root: ScopeId) -> Vec<ScopeId> {
+        let mut order = Vec::new();
+        let mut stack = vec![root];
+        while let Some(id) = stack.pop() {
+            let Some(slot) = self.scopes.get(id.0) else {
                 continue;
             };
-            for source in effect.dependencies {
-                if let Some(slot) = self.signals.get_mut(source.0) {
-                    slot.subscribers.retain(|e| e != eid);
-                }
+            order.push(id);
+            stack.extend(&slot.children);
+        }
+        order.reverse();
+        order
+    }
+
+    /// Begin to dispose a scope: unlink it from its parent. `false` if it is
+    /// gone or its disposal has already begun.
+    fn begin_dispose(&mut self, id: ScopeId) -> bool {
+        let Some(slot) = self.scopes.get(id.0).filter(|slot| !slot.disposing) else {
+            return false;
+        };
+        if let Some(parent) = slot.parent.and_then(|id| self.scopes.get_mut(id.0)) {
+            parent.children.remove(&id);
+        }
+        true
+    }
+
+    /// Stop the effects of a scope tree. Returns the tree and the closures,
+    /// for the caller to drop.
+    fn stop_tree(&mut self, root: ScopeId) -> (Vec<ScopeId>, Vec<Rc<dyn Fn()>>) {
+        let tree = self.scope_tree(root);
+        let mut closures = Vec::new();
+        for id in &tree {
+            let Some(slot) = self.scopes.get_mut(id.0) else {
+                continue;
+            };
+            slot.disposing = true;
+            for id in slot.effects.clone() {
+                let Some(effect) = self.effects.get_mut(id.0) else {
+                    continue;
+                };
+                closures.extend(effect.f.take());
+                self.unsubscribe(id);
             }
         }
+        (tree, closures)
+    }
 
-        self.pending_effects.retain(|e| !effect_ids.contains(e));
-
-        let cleanups: Vec<Box<dyn FnOnce()>> = self
-            .scopes
-            .get_mut(id.0)
-            .map(|slot| std::mem::take(&mut slot.cleanups))
-            .unwrap_or_default();
-        for cleanup in cleanups {
-            cleanup();
+    /// Free a scope tree and everything it owns.
+    fn free_tree(&mut self, root: ScopeId) -> Freed {
+        let mut freed = Freed::default();
+        for id in self.scope_tree(root) {
+            let Some(scope) = self.scopes.remove(id.0) else {
+                continue;
+            };
+            for id in &scope.effects {
+                freed.effects.extend(self.effects.remove(id.0));
+            }
+            freed.scopes.push(scope);
         }
-
-        if let Some(scope) = self.scopes.remove(id.0) {
-            released.extend(scope.contexts.into_iter().map(|(_, value)| value));
-        }
+        freed
     }
 }
-
-// ─── Standalone helpers (borrow-safe) ────────────────────────────────
 
 impl Default for Runtime {
     fn default() -> Self {
@@ -282,18 +331,115 @@ impl Default for Runtime {
     }
 }
 
-/// Flush all pending effects. Each effect is run outside any `RefCell` borrow
-/// so its closure can freely read/write signals.
-/// The reactive scope new effects and cleanups belong to, if any.
-#[cfg(feature = "async")]
-pub(crate) fn current_scope() -> Option<ScopeId> {
-    RUNTIME.with(|rt| rt.borrow().current_scope)
+// ─── Standalone helpers: these run user code, outside any borrow ─────
+
+/// Run `f` while pending effects wait, then run them unless this call is
+/// nested in another.
+pub(crate) fn deferred<R>(f: impl FnOnce() -> R) -> R {
+    with_runtime(|rt| rt.holds += 1);
+    let result = f();
+    with_runtime(|rt| rt.holds -= 1);
+    flush();
+    result
 }
 
-/// Whether `id` still names a live signal.
-#[cfg(feature = "async")]
-pub(crate) fn signal_exists(id: SignalId) -> bool {
-    RUNTIME.with(|rt| rt.borrow().signals.get(id.0).is_some())
+/// Run pending effects until none is left.
+fn flush() {
+    while let Some(id) = with_runtime(Runtime::next_pending).flatten() {
+        run_effect(id);
+    }
+}
+
+/// Run `f` with the given current effect and scope, and restore the previous
+/// ones.
+///
+/// If `f` disposes `scope` and creates something afterwards, that belongs to
+/// a scope made for it ([`Runtime::live_current_scope`]), disposed here.
+fn enter<R>(
+    effect: Option<EffectId>,
+    scope: Option<ScopeId>,
+    f: impl FnOnce() -> R,
+) -> R {
+    let previous = with_runtime(|rt| {
+        (
+            std::mem::replace(&mut rt.current_effect, effect),
+            std::mem::replace(&mut rt.current_scope, scope),
+        )
+    });
+    let result = f();
+    let last = previous.and_then(|(effect, scope)| {
+        with_runtime(|rt| {
+            rt.current_effect = effect;
+            std::mem::replace(&mut rt.current_scope, scope)
+        })?
+    });
+    if let Some(late) = last.filter(|last| Some(*last) != scope) {
+        dispose(late);
+    }
+    result
+}
+
+/// Run an effect outside any borrow of the runtime, in the scope that created
+/// it.
+///
+/// An effect created while a document was current runs with that document
+/// current again. If that document has been dropped, the effect is stopped
+/// and its closure dropped.
+fn run_effect(id: EffectId) {
+    let Some(document) = with_runtime(|rt| rt.begin_run(id)).flatten() else {
+        return;
+    };
+    let had_document = document.is_some();
+    let document = document
+        .and_then(|document| document.upgrade())
+        .map(|inner| Document { inner });
+    if had_document && document.is_none() {
+        free_effect(id);
+        return;
+    }
+    let Some((f, scope)) = with_runtime(|rt| rt.enter_run(id)).flatten() else {
+        return;
+    };
+    // The closure and the document outlive the run even when it disposes the
+    // effect or drops the document.
+    enter(Some(id), scope, || match &document {
+        Some(document) => crate::context::with_document(document, || f()),
+        None => f(),
+    });
+}
+
+/// Remove one effect without disposing the scope that owns it.
+fn free_effect(id: EffectId) {
+    let effect = with_runtime(|rt| {
+        rt.unsubscribe(id);
+        rt.effects.remove(id.0)
+    });
+    drop(effect);
+}
+
+/// Create an effect in the current scope and run it once.
+pub(crate) fn create_computation(f: Rc<dyn Fn()>) {
+    let document = crate::context::current_document_weak();
+    let Some(id) = with_runtime(|rt| {
+        let scope = rt.live_current_scope();
+        let serial = rt.next_serial();
+        let id = EffectId(rt.effects.insert(
+            serial,
+            EffectSlot {
+                f: Some(f),
+                sources: Vec::new(),
+                scope,
+                document,
+            },
+        ));
+        if let Some(scope) = scope.and_then(|scope| rt.scopes.get_mut(scope.0)) {
+            scope.effects.push(id);
+        }
+        id
+    }) else {
+        return;
+    };
+    run_effect(id);
 }
 
 /// Run `f` outside any effect, so the signals it reads gain no subscriber.
@@ -303,132 +449,164 @@ pub(crate) fn untracked<R>(f: impl FnOnce() -> R) -> R {
     impl Drop for Restore {
         fn drop(&mut self) {
             let effect = self.0.take();
-            RUNTIME.with(|rt| rt.borrow_mut().current_effect = effect);
+            with_runtime(|rt| rt.current_effect = effect);
         }
     }
-    let _restore = Restore(RUNTIME.with(|rt| rt.borrow_mut().current_effect.take()));
+    let _restore = Restore(with_runtime(|rt| rt.current_effect.take()).flatten());
     f()
 }
 
-pub(crate) fn flush_pending() {
-    loop {
-        let next = RUNTIME.with(|rt| {
-            let mut rt = rt.borrow_mut();
-            if rt.batch_depth > 0 {
-                return None; // still inside a batch
+// ─── Signal values ───────────────────────────────────────────────────
+
+/// Create a signal.
+pub(crate) fn create_value(value: Rc<dyn Any>) -> SignalId {
+    with_runtime(|rt| rt.insert_signal(value)).unwrap_or(SignalId(Key::DEAD))
+}
+
+/// Read a signal's value and subscribe the running effect to it.
+pub(crate) fn read_value(id: SignalId) -> Result<Rc<dyn Any>, Unavailable> {
+    with_runtime(|rt| rt.read(id)).unwrap_or(Err(Unavailable::Gone))
+}
+
+/// Replace a signal's value and trigger its subscribers. A signal that is gone
+/// drops the value.
+pub(crate) fn set_value(id: SignalId, value: Rc<dyn Any>) -> Result<(), Unavailable> {
+    deferred(|| {
+        // Holds the old value after the exchange. Either is dropped here,
+        // after the borrow and before the subscribers run.
+        let mut value = Some(value);
+        with_runtime(|rt| {
+            let slot = rt.signals.get_mut(id.0).ok_or(Unavailable::Gone)?;
+            if slot.value.is_none() {
+                return Err(Unavailable::Updating);
             }
-            if rt.pending_effects.is_empty() {
-                return None;
+            value = std::mem::replace(&mut slot.value, value.take());
+            rt.mark(id);
+            Ok(())
+        })
+        .unwrap_or(Err(Unavailable::Gone))
+    })
+}
+
+/// Change a signal's value in place and trigger its subscribers. The value is
+/// out of the runtime while `f` runs.
+pub(crate) fn update_value<T: 'static>(
+    id: SignalId,
+    f: impl FnOnce(&mut T),
+) -> Result<(), Unavailable> {
+    deferred(|| {
+        let mut value = with_runtime(|rt| {
+            let slot = rt.signals.get_mut(id.0).ok_or(Unavailable::Gone)?;
+            let shared = slot.value.as_ref().ok_or(Unavailable::Updating)?;
+            if Rc::strong_count(shared) > 1 {
+                return Err(Unavailable::Reading);
             }
-            // Take the first pending effect
-            Some(rt.pending_effects.remove(0))
+            slot.value.take().ok_or(Unavailable::Updating)
+        })
+        .unwrap_or(Err(Unavailable::Gone))?;
+        f(Rc::get_mut(&mut value)
+            .and_then(|value| value.downcast_mut())
+            .expect("the runtime held the only reference to a value of the signal's type"));
+        let mut value = Some(value);
+        with_runtime(|rt| {
+            // `f` may have disposed the signal.
+            if let Some(slot) = rt.signals.get_mut(id.0) {
+                slot.value = value.take();
+                rt.mark(id);
+            }
         });
-
-        match next {
-            Some(eid) => run_effect_standalone(eid),
-            None => break,
-        }
-    }
+        drop(value);
+        Ok(())
+    })
 }
 
-/// Run a single effect outside any `&mut Runtime` borrow.
-///
-/// An effect created while a document was current runs with that document
-/// current again. If that document has been dropped, the effect is stopped
-/// instead: it is marked inactive, keeps no dependencies, and its closure is
-/// dropped.
-pub(crate) fn run_effect_standalone(id: EffectId) {
-    // 1. Check active, clear old deps and find the effect's document.
-    let document = RUNTIME.with(|rt| {
-        let mut rt = rt.borrow_mut();
-        let effect = rt.effects.get_mut(id.0)?;
-        if !effect.active {
-            return None;
-        }
-        let document = effect.document.clone();
-        for source in std::mem::take(&mut effect.dependencies) {
-            if let Some(slot) = rt.signals.get_mut(source.0) {
-                slot.subscribers.retain(|e| *e != id);
-            }
-        }
-        Some(document)
-    });
+// ─── Scopes ──────────────────────────────────────────────────────────
 
-    let Some(document) = document else {
-        return;
-    };
-    let document = match document {
-        None => None,
-        Some(weak) => match weak.upgrade() {
-            Some(inner) => Some(Document { inner }),
-            None => {
-                stop_effect(id);
-                return;
-            }
-        },
-    };
+/// The reactive scope new effects and cleanups belong to, if any.
+pub(crate) fn current_scope() -> Option<ScopeId> {
+    with_runtime(Runtime::live_current_scope).flatten()
+}
 
-    // 2. Set current_effect and the effect's own scope, save the previous ones.
-    // A re-run sees the scope that created the effect, so scopes and effects
-    // it creates are owned there and `use_context` finds that scope's values.
-    let Some((f, prev_effect, prev_scope)) = RUNTIME.with(|rt| {
-        let mut rt = rt.borrow_mut();
-        let effect = rt.effects.get(id.0)?;
-        let (f, scope) = (effect.f.clone(), effect.scope);
-        let previous = (f, rt.current_effect, rt.current_scope);
-        rt.current_effect = Some(id);
-        rt.current_scope = scope;
-        Some(previous)
+/// Create a scope inside `parent`, or inside the current scope if `parent`
+/// is gone, and run `f` in it.
+pub(crate) fn create_scope_in(parent: Option<ScopeId>, f: impl FnOnce()) -> ScopeId {
+    let Some(id) = with_runtime(|rt| {
+        let parent = match parent {
+            Some(parent) if rt.scopes.get(parent.0).is_none() => rt.live_current_scope(),
+            parent => parent,
+        };
+        let id = rt.insert_scope(parent);
+        if let Some(parent) = parent.and_then(|parent| rt.scopes.get_mut(parent.0)) {
+            parent.children.insert(id);
+        }
+        id
     }) else {
-        return;
+        f();
+        return ScopeId(Key::DEAD);
     };
+    let effect = with_runtime(|rt| rt.current_effect).flatten();
+    enter(effect, Some(id), f);
+    id
+}
 
-    // 3. Call it. This run owns a share of the closure, so it stays alive
-    // until the run ends, whatever happens to the effect.
-    match &document {
-        Some(document) => crate::context::with_document(document, || f()),
-        None => f(),
+/// Dispose a scope and everything in it. In this order:
+///
+/// 1. all its effects are stopped and their closures dropped;
+/// 2. the cleanups run, children before parents, with no current scope and
+///    no current effect;
+/// 3. context values are dropped.
+pub(crate) fn dispose(id: ScopeId) {
+    if with_runtime(|rt| rt.begin_dispose(id)) != Some(true) {
+        return;
     }
-
-    // 4. Restore the previous effect and scope.
-    RUNTIME.with(|rt| {
-        let mut rt = rt.borrow_mut();
-        rt.current_effect = prev_effect;
-        rt.current_scope = prev_scope;
+    deferred(|| {
+        let Some((tree, closures)) = with_runtime(|rt| rt.stop_tree(id)) else {
+            return;
+        };
+        drop(closures);
+        for scope in tree {
+            while let Some(cleanup) =
+                with_runtime(|rt| rt.scopes.get_mut(scope.0)?.cleanups.pop_front()).flatten()
+            {
+                enter(None, None, cleanup);
+            }
+        }
+        drop(with_runtime(|rt| rt.free_tree(id)));
     });
 }
 
-/// Stop an effect whose document is gone. Its closure is dropped after the
-/// runtime borrow ends, since dropping it may release signals or scopes.
-fn stop_effect(id: EffectId) {
-    let closure = RUNTIME.with(|rt| {
-        let mut rt = rt.borrow_mut();
-        let effect = rt.effects.get_mut(id.0)?;
-        effect.active = false;
-        effect.document = None;
-        Some(std::mem::replace(&mut effect.f, Rc::new(|| {})))
+/// Run `f` when the current scope is disposed. Without a current scope `f` is
+/// never run and never dropped.
+pub(crate) fn add_cleanup(f: Box<dyn FnOnce()>) {
+    let mut cleanup = Some(f);
+    with_runtime(|rt| {
+        if let Some(scope) = rt.current_scope_slot() {
+            scope.cleanups.extend(cleanup.take());
+        }
     });
-    drop(closure);
+    std::mem::forget(cleanup);
 }
 
-/// How many signals, effects and scopes are alive on this thread. For tests
-/// that look for leaks; not a stable API.
+// ─── Tests and diagnostics ───────────────────────────────────────────
+
+/// How many signals, effects and scopes are alive on this thread. For tests that look for leaks; not a stable API.
 #[doc(hidden)]
 pub fn live_counts() -> (usize, usize, usize) {
-    RUNTIME.with(|rt| {
-        let rt = rt.borrow();
-        (rt.signals.len(), rt.effects.len(), rt.scopes.len())
-    })
+    with_runtime(|rt| (rt.signals.len(), rt.effects.len(), rt.scopes.len())).unwrap_or_default()
 }
 
 /// Reset the entire runtime (useful for test isolation).
 #[cfg(test)]
 pub(crate) fn reset_runtime() {
-    RUNTIME.with(|rt| {
-        let last_serial = rt.borrow().last_serial;
-        *rt.borrow_mut() = Runtime {
-            last_serial,
-            ..Runtime::new()
-        };
+    let old = with_runtime(|rt| {
+        let last_serial = rt.last_serial;
+        std::mem::replace(
+            rt,
+            Runtime {
+                last_serial,
+                ..Runtime::new()
+            },
+        )
     });
+    drop(old);
 }

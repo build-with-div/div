@@ -10,6 +10,14 @@ pub(crate) struct Key {
     index: u32,
 }
 
+impl Key {
+    /// A key that never names a value: serial numbers start at 1.
+    pub(super) const DEAD: Self = Self {
+        serial: 0,
+        index: 0,
+    };
+}
+
 pub(crate) struct Arena<T> {
     slots: Vec<Option<(u64, T)>>,
     free: Vec<u32>,

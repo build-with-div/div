@@ -1,22 +1,26 @@
-//! Public [`Signal`] and [`Memo`] types — lightweight `Copy` handles into the runtime.
+//! Public [`Signal`] and [`Memo`] types: lightweight `Copy` handles into the runtime.
 
 #![forbid(unsafe_code)]
 
+use std::any::Any;
 use std::marker::PhantomData;
+use std::panic::Location;
+use std::rc::Rc;
 
-use crate::runtime::{flush_pending, SignalId, RUNTIME};
+use crate::runtime::{self, SignalId, Unavailable};
 
 /// A reactive signal holding a value of type `T`.
 ///
-/// `Signal<T>` is [`Copy`] — it is just a generational index into the
-/// thread-local runtime arena. Reading inside an effect automatically
-/// subscribes to future changes.
+/// `Signal<T>` is [`Copy`]: it is just an id for a value in the thread-local
+/// runtime. Reading inside an effect automatically subscribes to future
+/// changes.
 ///
 /// Signals belong to the UI thread that created them, so they are neither
-/// `Send` nor `Sync`; [`Signal::sender`] gives other threads a way to set
+/// `Send` nor `Sync`; `Signal::sender` gives other threads a way to set
 /// one.
 pub struct Signal<T: 'static> {
     pub(crate) id: SignalId,
+    created_at: &'static Location<'static>,
     _marker: PhantomData<(T, *const ())>,
 }
 
@@ -33,47 +37,90 @@ impl<T: 'static> std::fmt::Debug for Signal<T> {
     }
 }
 
+/// Panic because the value of a signal or memo is not available.
+#[track_caller]
+fn unavailable(kind: &str, created_at: &Location<'_>, operation: &str, reason: Unavailable) -> ! {
+    match reason {
+        Unavailable::Gone => panic!(
+            "{kind}::{operation}: the {kind} created at {created_at} is gone, because the scope \
+             it was created in was disposed; create it in a scope that lives as long as its \
+             readers"
+        ),
+        Unavailable::Updating => panic!(
+            "{kind}::{operation}: the {kind} created at {created_at} is being changed by \
+             Signal::update; inside that closure, use the value the closure was given"
+        ),
+        Unavailable::Reading => panic!(
+            "{kind}::{operation}: the {kind} created at {created_at} is being read; it cannot be \
+             updated while its value is cloned"
+        ),
+    }
+}
+
+/// Read a value outside the runtime borrow, or panic naming the caller.
+#[track_caller]
+fn read<T: 'static, R>(
+    kind: &str,
+    id: SignalId,
+    created_at: &Location<'_>,
+    operation: &str,
+    f: impl FnOnce(&T) -> R,
+) -> R {
+    match runtime::read_value(id) {
+        Ok(value) => f(typed(&*value)),
+        Err(reason) => unavailable(kind, created_at, operation, reason),
+    }
+}
+
+fn typed<T: 'static>(value: &dyn Any) -> &T {
+    value
+        .downcast_ref()
+        .expect("a signal's value has the signal's type")
+}
+
 impl<T: Clone + 'static> Signal<T> {
     /// Read the current value, cloning it out.
     ///
     /// If called inside an effect, the effect is subscribed to future changes
     /// of this signal.
+    ///
+    /// # Panics
+    ///
+    /// Panics inside the signal's own [`update`](Self::update) closure.
+    #[track_caller]
     pub fn get(&self) -> T {
-        RUNTIME.with(|rt| {
-            let mut rt = rt.borrow_mut();
-            rt.get_signal_value_cloned::<T>(self.id)
-                .expect("signal has been disposed or type mismatch")
-        })
+        read("Signal", self.id, self.created_at, "get", T::clone)
     }
 }
 
 impl<T: 'static> Signal<T> {
     /// Overwrite the value and notify all subscribers.
+    ///
+    /// # Panics
+    ///
+    /// Panics inside the signal's own [`update`](Self::update) closure.
+    #[track_caller]
     pub fn set(&self, value: T) {
-        // Borrow, set value, enqueue subscribers, release borrow.
-        RUNTIME.with(|rt| {
-            let mut rt = rt.borrow_mut();
-            let subs = rt.set_signal_value(self.id, Box::new(value));
-            rt.enqueue_effects(subs);
-        });
-        // Flush outside the borrow so effect closures can re-borrow.
-        flush_pending();
+        match runtime::set_value(self.id, Rc::new(value)) {
+            Ok(()) | Err(Unavailable::Gone) => {}
+            Err(reason) => unavailable("Signal", self.created_at, "set", reason),
+        }
     }
 
     /// Mutate the value in place via a closure and notify subscribers.
+    ///
+    /// The closure may read and write any other signal. Effects wait until it
+    /// returns.
+    ///
+    /// # Panics
+    ///
+    /// Panics inside this signal's own `update` closure, and while its value
+    /// is cloned.
+    #[track_caller]
     pub fn update(&self, f: impl FnOnce(&mut T)) {
-        RUNTIME.with(|rt| {
-            let mut rt = rt.borrow_mut();
-            let slot = rt.signal_mut(self.id).expect("signal has been disposed");
-            let val = slot
-                .value
-                .downcast_mut::<T>()
-                .expect("signal type mismatch");
-            f(val);
-            let subs = slot.subscribers.clone();
-            rt.enqueue_effects(subs);
-        });
-        flush_pending();
+        if let Err(reason) = runtime::update_value(self.id, f) {
+            unavailable("Signal", self.created_at, "update", reason);
+        }
     }
 
     /// A `Send` handle that sets this signal from any thread. The value is
@@ -86,6 +133,7 @@ impl<T: 'static> Signal<T> {
     {
         SignalSender {
             id: self.id,
+            created_at: self.created_at,
             queue: crate::task::ui_queue(),
             _marker: PhantomData,
         }
@@ -100,19 +148,19 @@ impl<T: 'static> Signal<T> {
 /// Create a new signal with the given initial value.
 ///
 /// # Example
-/// ```ignore
+/// ```
+/// use div::create_signal;
+///
 /// let count = create_signal(0);
 /// assert_eq!(count.get(), 0);
 /// count.set(1);
 /// assert_eq!(count.get(), 1);
 /// ```
+#[track_caller]
 pub fn create_signal<T: 'static>(initial: T) -> Signal<T> {
-    let id = RUNTIME.with(|rt| {
-        let mut rt = rt.borrow_mut();
-        rt.create_signal_raw(Box::new(initial))
-    });
     Signal {
-        id,
+        id: runtime::create_value(Rc::new(initial)),
+        created_at: Location::caller(),
         _marker: PhantomData,
     }
 }
@@ -121,6 +169,7 @@ pub fn create_signal<T: 'static>(initial: T) -> Signal<T> {
 #[cfg(feature = "async")]
 pub struct SignalSender<T: Send + 'static> {
     id: SignalId,
+    created_at: &'static Location<'static>,
     queue: std::sync::Arc<crate::task::UiQueue>,
     _marker: PhantomData<fn(T)>,
 }
@@ -130,6 +179,7 @@ impl<T: Send + 'static> Clone for SignalSender<T> {
     fn clone(&self) -> Self {
         Self {
             id: self.id,
+            created_at: self.created_at,
             queue: self.queue.clone(),
             _marker: PhantomData,
         }
@@ -138,16 +188,18 @@ impl<T: Send + 'static> Clone for SignalSender<T> {
 
 #[cfg(feature = "async")]
 impl<T: Send + 'static> SignalSender<T> {
+    /// Set the signal to `value` when the UI thread next runs queued tasks.
+    /// If the signal is gone by then, this does nothing.
     pub fn send(&self, value: T) {
         let id = self.id;
+        let created_at = self.created_at;
         self.queue.push_job(Box::new(move || {
-            if crate::runtime::signal_exists(id) {
-                Signal::<T> {
-                    id,
-                    _marker: PhantomData,
-                }
-                .set(value);
+            Signal::<T> {
+                id,
+                created_at,
+                _marker: PhantomData,
             }
+            .set(value);
         }));
     }
 }
@@ -168,6 +220,9 @@ impl<T: Send + 'static> std::fmt::Debug for SignalSender<T> {
 /// `Memo<T>` re-computes only when one of its dependencies changes, and
 /// only propagates if the new value differs from the cached one
 /// (requires [`PartialEq`]).
+///
+/// A memo belongs to the scope it was created in: once that is disposed, the
+/// memo keeps its last value.
 pub struct Memo<T: 'static> {
     signal: Signal<T>,
 }
@@ -188,19 +243,29 @@ impl<T: 'static> std::fmt::Debug for Memo<T> {
 }
 
 impl<T: Clone + 'static> Memo<T> {
-    /// Read the cached value. Subscribes the calling effect, if any.
+    /// Read the current value, cloning it out. Subscribes the calling effect,
+    /// if any.
+    #[track_caller]
     pub fn get(&self) -> T {
-        self.signal.get()
+        read(
+            "Memo",
+            self.signal.id,
+            self.signal.created_at,
+            "get",
+            T::clone,
+        )
     }
 }
 
-/// Create a memo — a derived signal that recomputes when its dependencies change.
+/// Create a memo: a derived signal that recomputes when its dependencies change.
 ///
 /// The computation only stores a new value (and notifies downstream) when the
 /// result differs from the previously cached value.
 ///
 /// # Example
-/// ```ignore
+/// ```
+/// use div::{create_memo, create_signal};
+///
 /// let a = create_signal(2);
 /// let doubled = create_memo(move || a.get() * 2);
 /// assert_eq!(doubled.get(), 4);
@@ -210,7 +275,7 @@ pub fn create_memo<T: Clone + PartialEq + 'static>(f: impl Fn() -> T + 'static) 
     let signal = create_signal(initial);
 
     // The effect keeps the memo signal up to date.
-    crate::effect::create_effect_raw(move || {
+    crate::create_effect(move || {
         let new_val = f();
         // Only update if value actually changed to avoid needless downstream triggers.
         let old_val: T = signal.get();

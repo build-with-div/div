@@ -4,12 +4,14 @@
 
 use std::rc::Rc;
 
-use crate::runtime::{flush_pending, run_effect_standalone, EffectId, RUNTIME};
+use crate::runtime;
 
 /// Create a side effect that re-runs whenever any signal it reads changes.
 ///
 /// The function executes **immediately once** upon creation, and then
 /// re-executes every time a dependency is updated.
+///
+/// The effect belongs to the current scope and stops with it.
 ///
 /// If a document is current when the effect is created (inside a view, a
 /// component or [`with_document`](crate::with_document)), every re-run makes
@@ -19,7 +21,9 @@ use crate::runtime::{flush_pending, run_effect_standalone, EffectId, RUNTIME};
 /// stops and its closure is dropped.
 ///
 /// # Example
-/// ```ignore
+/// ```
+/// use div::{create_effect, create_signal};
+///
 /// let count = create_signal(0);
 /// create_effect(move || {
 ///     println!("count = {}", count.get());
@@ -27,42 +31,27 @@ use crate::runtime::{flush_pending, run_effect_standalone, EffectId, RUNTIME};
 /// count.set(1); // prints "count = 1"
 /// ```
 pub fn create_effect(f: impl Fn() + 'static) {
-    create_effect_raw(f);
+    runtime::create_computation(Rc::new(f));
 }
 
-/// Internal: allocate an effect slot and run it once, returning its id.
-pub(crate) fn create_effect_raw(f: impl Fn() + 'static) -> EffectId {
-    let document = crate::context::current_document_weak();
-    let id = RUNTIME.with(|rt| rt.borrow_mut().create_effect_raw(Rc::new(f), document));
-
-    // Run the effect once immediately (outside the borrow)
-    run_effect_standalone(id);
-    id
-}
-
-/// Run a batch of updates — effects are deferred until the batch ends.
+/// Run a batch of updates: effects are deferred until the batch ends.
 ///
 /// This is useful when making multiple signal updates that should only
 /// trigger effects once (with the final state), rather than once per update.
 ///
 /// # Example
-/// ```ignore
+/// ```
+/// use div::{batch, create_effect, create_signal};
+///
 /// let a = create_signal(0);
 /// let b = create_signal(0);
-/// create_effect(move || { /* reads a and b */ });
+/// create_effect(move || println!("{}", a.get() + b.get()));
 ///
 /// batch(|| {
 ///     a.set(1);
 ///     b.set(2);
-/// }); // effect runs once here, not twice
+/// }); // the effect runs once here, not twice
 /// ```
 pub fn batch(f: impl FnOnce()) {
-    RUNTIME.with(|rt| {
-        rt.borrow_mut().batch_depth += 1;
-    });
-    f();
-    RUNTIME.with(|rt| {
-        rt.borrow_mut().batch_depth -= 1;
-    });
-    flush_pending();
+    runtime::deferred(f);
 }
