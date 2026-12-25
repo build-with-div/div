@@ -771,9 +771,7 @@ impl Element {
     /// with [`div_engine::EngineError::RootRemoval`], because replacing their
     /// children would remove `body` or `html`.
     pub fn set_text(&self, text: &str) -> Result<(), Error> {
-        self.document.validate_text_replacement(self.handle)?;
-        self.document
-            .with_engine_mut(|engine| engine.set_text_content(self.handle, text))
+        self.document.replace_element_text(self.handle, text)
     }
 
     /// Return this element's authored text and descendant text in tree order.

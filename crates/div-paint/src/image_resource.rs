@@ -64,6 +64,16 @@ pub(crate) fn begin_paint() {
     SVG_CACHE.with(|cache| cache.borrow_mut().begin_paint());
 }
 
+/// Thread-local cache entry counts (decoded raster images and parsed SVGs).
+/// Intended for lifecycle diagnostics, not a stable cache contract.
+#[doc(hidden)]
+pub fn decoded_image_cache_entries() -> (usize, usize) {
+    (
+        IMAGE_CACHE.with(|cache| cache.borrow().len()),
+        SVG_CACHE.with(|cache| cache.borrow().len()),
+    )
+}
+
 /// How many paints this thread's caches were told of.
 #[cfg(test)]
 pub(crate) fn paints_begun() -> u64 {

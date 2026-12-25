@@ -193,6 +193,11 @@ impl ImageElements {
         drop(ended);
     }
 
+    #[cfg(feature = "testing")]
+    pub(crate) fn state_count(&self) -> usize {
+        self.states.borrow().len()
+    }
+
     pub(crate) fn is_pending(&self) -> bool {
         !self.starts.borrow().is_empty() || !self.events.borrow().is_empty()
     }
@@ -462,6 +467,21 @@ impl Document {
             }
         }
         Ok(())
+    }
+
+    /// Release image state as soon as the native handles are invalidated.
+    pub(crate) fn forget_removed_image_elements(&self, handles: &[NodeHandle]) {
+        let images = &self.inner.image_elements;
+        for handle in handles {
+            let state = images.states.borrow_mut().remove(handle);
+            if let Some(state) = state {
+                #[cfg(feature = "async")]
+                images.stop_waiting(*handle);
+                for decode in state.decodes {
+                    decode.settle(Err(DomException::ENCODING));
+                }
+            }
+        }
     }
 
     /// Let go of the state of removed elements and the names of dropped
