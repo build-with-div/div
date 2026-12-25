@@ -10,11 +10,12 @@
 //! `::backdrop` here, styled `rgb(0 0 0 / 0.5)`; a press on it closes the
 //! dialog, as a press on Radix's overlay does.
 //!
-//! The class lists are shadcn's `dialog.tsx` from the public registry
-//! (`ui.shadcn.com/r/styles/new-york-v4/dialog.json`, read 24 December
-//! 2026), which is newer than the vendored tag `shadcn@4.23.0`; that tag's
-//! sources hold no dialog. Not built: the `animate-in`/`animate-out`
-//! fade and zoom. The close button draws Lucide's `XIcon`.
+//! The class lists are `dialog.tsx` of shadcn/ui at tag `shadcn@4.23.0`
+//! (commit 96da9cc, MIT), vendored in
+//! `tests/fidelity/components/reference/shadcn/ui/`. Not built: the
+//! `animate-in`/`animate-out` fade and zoom; the close button's `data-[state=open]:` colours, which never
+//! apply (Radix's close button has no `data-state`). The close button
+//! draws Lucide's `XIcon`.
 
 use div::prelude::*;
 
@@ -623,6 +624,24 @@ mod tests {
         assert_eq!((rect.width, rect.height), (16.0, 16.0));
         press(&document, "Enter");
         assert!(content.backdrop_style().unwrap().is_none());
+    }
+
+    /// `absolute top-4 right-4`: the close button's border box is 16px in
+    /// from the content's padding edge (inside its 1px border) at the top
+    /// and the right.
+    #[test]
+    fn the_corner_close_button_sits_16px_from_the_top_right_padding_edge() {
+        let document = page(800, example);
+        let Parts { trigger, content } = parts(&document);
+        click(&document, &trigger);
+        let close = last_child(&content).bounding_rect().unwrap().unwrap();
+        let rect = content.bounding_rect().unwrap().unwrap();
+        assert_eq!(close.y, rect.y + 1.0 + 16.0, "top-4");
+        assert_eq!(
+            close.x + close.width,
+            rect.x + rect.width - 1.0 - 16.0,
+            "right-4"
+        );
     }
 
     /// The `sm:` listener goes with the part that registered it: the
