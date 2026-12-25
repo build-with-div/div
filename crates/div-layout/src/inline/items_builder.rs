@@ -1469,8 +1469,7 @@ impl<'a> InlineItemsBuilder<'a> {
         // The box's own edges along the line, whatever its own writing mode.
         let own_line_edges = {
             let border = crate::block::resolve_border(style);
-            let padding =
-                crate::block::resolve_padding(style, div_geometry::LayoutUnit::zero());
+            let padding = crate::block::resolve_padding(style, div_geometry::LayoutUnit::zero());
             if self.inline_writing_direction.is_horizontal() {
                 border.inline_sum() + padding.inline_sum()
             } else {

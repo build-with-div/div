@@ -26,12 +26,17 @@ fn markers_number_their_items() {
     .unwrap();
     let ahem = include_bytes!("../../div-text/fonts/Ahem.ttf").as_slice();
     document
-        .register_font_face(std::sync::Arc::<[u8]>::from(ahem),
-                FontFaceDescriptor::new("Ahem"))
+        .register_font_face(
+            std::sync::Arc::<[u8]>::from(ahem),
+            FontFaceDescriptor::new("Ahem"),
+        )
         .unwrap();
     document
         .body()
-        .set_attribute("style", "margin:0;font:10px/10px Ahem;background:#fff;color:#000")
+        .set_attribute(
+            "style",
+            "margin:0;font:10px/10px Ahem;background:#fff;color:#000",
+        )
         .unwrap();
     let list = Element::create(&document, "ol").unwrap();
     list.set_attribute(
@@ -57,8 +62,11 @@ fn markers_number_their_items() {
     assert_eq!(ink(&document, 1), Some((50, 89)));
     assert_eq!(ink(&document, 2), Some((50, 89)), "124 follows");
 
-    list.set_attribute("style", "margin:0;padding:0 0 0 100px;list-style-type:lower-roman")
-        .unwrap();
+    list.set_attribute(
+        "style",
+        "margin:0;padding:0 0 0 100px;list-style-type:lower-roman",
+    )
+    .unwrap();
     // "ix. "
     assert_eq!(ink(&document, 0), Some((60, 89)));
     list.set_attribute("style", "margin:0;padding:0 0 0 100px;list-style-type:none")

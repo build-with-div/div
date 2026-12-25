@@ -7,11 +7,12 @@
 //!   `aria-expanded`, `data-state` and, while open, `aria-controls`. A click
 //!   (or Enter and Space, which click a button) toggles the popover.
 //! - The content has `role="dialog"`, an id, `tabindex="-1"`, `data-state`
-//!   and `popover="auto"`: while open it is in the top layer, above
-//!   everything, dialogs included. The engine's popover gives it HTML's
-//!   light dismiss (a press outside it and its trigger closes it), Escape
-//!   (a close request) and focus return. Opening moves focus to its first
-//!   focusable element, else to the content.
+//!   and `popover="manual"`: while open it is in the top layer, above
+//!   everything, dialogs included. A press outside it and its trigger, or
+//!   Escape, closes it ([`super::dismiss`], Radix's documented
+//!   `DismissableLayer`), through its state, so a styled content animates
+//!   out first; focus inside then returns to the trigger. Opening moves
+//!   focus to its first focusable element, else to the content.
 //! - It is placed against the trigger, or the element given to
 //!   [`PopoverState::attach_anchor`]: on a side (below by default),
 //!   aligned at the start, center or end, `side_offset` pixels away,
@@ -31,6 +32,7 @@ use div::prelude::{create_effect, current_document, on_cleanup, Element, Signal,
 use div::ListenerHandle;
 
 use super::controllable::{Controllable, OnChange};
+use super::dismiss::Layer;
 use super::id::unique_id;
 use super::popup::{place_popover, Placement};
 pub use super::popup::{Align, Side};
@@ -56,6 +58,7 @@ struct Popover {
     content: RefCell<Option<Element>>,
     placement: Cell<Placement>,
     scrolled: RefCell<Option<ListenerHandle>>,
+    layer: RefCell<Option<Layer>>,
 }
 
 /// The state of one popover, shared by its parts. Clones share it.
@@ -86,6 +89,7 @@ impl PopoverState {
                     align_offset: 0.0,
                 }),
                 scrolled: RefCell::new(None),
+                layer: RefCell::new(None),
             }),
         }
     }
@@ -152,18 +156,8 @@ impl PopoverState {
                 }
             }
         });
-        // A press on the trigger light-dismisses an open popover before its
-        // click arrives: the click toggles from the state at the press.
-        let pressed_open = Rc::new(Cell::new(None));
-        let (state, pressed) = (self.clone(), pressed_open.clone());
-        listen(trigger, "pointerdown", move |_| {
-            pressed.set(Some(state.is_open()))
-        });
         let state = self.clone();
-        listen(trigger, "click", move |_| {
-            let was_open = pressed_open.take().unwrap_or_else(|| state.is_open());
-            state.set_open(!was_open);
-        });
+        listen(trigger, "click", move |_| state.set_open(!state.is_open()));
     }
 
     /// Place the content against `anchor` instead of the trigger, as
@@ -181,10 +175,10 @@ impl PopoverState {
         set_attribute(&content, "id", &self.popover.content_id);
         set_attribute(&content, "role", "dialog");
         set_attribute(&content, "tabindex", "-1");
-        set_attribute(&content, "popover", "auto");
+        set_attribute(&content, "popover", "manual");
         set_attribute(&content, "data-state", "closed");
         *self.popover.content.borrow_mut() = Some(content.clone());
-        // Light dismiss and Escape hide the popover themselves: follow.
+        // Should anything else hide it, follow.
         let state = self.clone();
         // `beforetoggle` comes at once; `toggle` waits for a later turn.
         listen(&content, "beforetoggle", move |event| {
@@ -198,7 +192,10 @@ impl PopoverState {
             state.sync(open);
         });
         let state = self.clone();
-        on_cleanup(move || state.stop_following_scroll());
+        on_cleanup(move || {
+            state.stop_following_scroll();
+            state.popover.layer.borrow_mut().take();
+        });
         content
     }
 
@@ -271,6 +268,11 @@ impl PopoverState {
                 .expect("listen for scrolls");
             self.stop_following_scroll();
             *self.popover.scrolled.borrow_mut() = Some(listener);
+            let state = self.clone();
+            let trigger = self.popover.trigger.borrow().clone();
+            *self.popover.layer.borrow_mut() = Some(Layer::open(&content, trigger, move || {
+                state.set_open(false)
+            }));
             let document = current_document();
             let mut candidates = Vec::new();
             focusable_descendants(&content, &mut candidates);
@@ -285,9 +287,30 @@ impl PopoverState {
             }
         } else if !open {
             self.stop_following_scroll();
+            self.popover.layer.borrow_mut().take();
             if showing {
-                // Focus returns to where it was before it showed.
-                let _ = content.hide_popover();
+                // A styled content animates out first. Focus still inside
+                // then returns to the trigger (a press outside has moved it
+                // where the press went).
+                let state = self.clone();
+                let weak = content.downgrade();
+                super::presence::after_exit(&content, move || {
+                    if state.popover.open.try_get() == Some(true) {
+                        return;
+                    }
+                    let Some(content) = weak.upgrade() else {
+                        return;
+                    };
+                    let focused = current_document().focused_element().ok().flatten();
+                    let inside =
+                        focused.is_some_and(|focused| content.contains(&focused).unwrap_or(false));
+                    if inside {
+                        if let Some(trigger) = state.trigger_element() {
+                            let _ = trigger.focus();
+                        }
+                    }
+                    let _ = content.hide_popover();
+                });
             }
         }
     }

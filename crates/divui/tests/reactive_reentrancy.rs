@@ -129,7 +129,9 @@ fn an_update_closure_uses_other_signals() {
     total.update(|total| {
         *total += price.get();
         writes.update(|writes| *writes += 1);
-        create_scope(|| drop(create_signal(0)));
+        create_scope(|| {
+            let _ = create_signal(0);
+        });
     });
     assert_eq!(*seen.borrow(), [4, 7]);
 }
@@ -160,11 +162,19 @@ fn a_signal_in_its_own_update_closure_is_reported_by_name() {
         ("set", panic_message(|| signal.update(|_| signal.set(2)))),
         (
             "get",
-            panic_message(|| signal.update(|_| drop(signal.get()))),
+            panic_message(|| {
+                signal.update(|_| {
+                    let _ = signal.get();
+                })
+            }),
         ),
         (
             "try_get",
-            panic_message(|| signal.update(|_| drop(signal.try_get()))),
+            panic_message(|| {
+                signal.update(|_| {
+                    let _ = signal.try_get();
+                })
+            }),
         ),
     ] {
         assert!(
@@ -205,7 +215,11 @@ fn clone_eq_and_drop_of_a_value_use_the_runtime() {
     fn touch() {
         let uses = USES.get().unwrap();
         uses.set(uses.get_untracked() + 1);
-        dispose_scope(create_scope(|| create_effect(move || drop(uses.get()))));
+        dispose_scope(create_scope(|| {
+            create_effect(move || {
+                let _ = uses.get();
+            })
+        }));
     }
     struct Nosy(u32);
     impl Clone for Nosy {
@@ -245,7 +259,9 @@ fn clone_eq_and_drop_of_a_value_use_the_runtime() {
         assert_eq!(used(), 7, "replaced context value");
         create_effect({
             let captured = Nosy(5);
-            move || drop(captured.0)
+            move || {
+                let _value = captured.0;
+            }
         });
     });
     dispose_scope(scope);
@@ -510,7 +526,9 @@ fn a_panic_restores_scope_effect_and_batch() {
             });
         });
     });
-    expected(&mut || drop(create_memo(|| -> i32 { panic!("expected") })));
+    expected(&mut || {
+        let _ = create_memo(|| -> i32 { panic!("expected") });
+    });
     expected(&mut || untrack(|| panic!("expected")));
     let updated = create_signal(0);
     expected(&mut || {
@@ -619,7 +637,9 @@ fn a_memo_that_panics_again_reports_every_change() {
         assert_eq!(*runs.borrow(), [value + 1, value + 1]);
         assert_eq!(computed.get(), value + 1, "a failed memo is not retried");
     }
-    let message = panic_message(|| drop(memo.get()));
+    let message = panic_message(|| {
+        let _ = memo.get();
+    });
     assert!(message.contains("computing it panicked"), "{message}");
     assert!(message.contains("reactive_reentrancy.rs:"), "{message}");
     source.set(0);
@@ -653,7 +673,9 @@ fn a_long_chain_of_failed_memos_does_not_use_up_the_stack() {
         let previous = last;
         last = create_memo(move || previous.get() + 1);
     }
-    create_effect(move || drop(last.get()));
+    create_effect(move || {
+        let _ = last.get();
+    });
     for value in 1..=2 {
         assert_eq!(panic_message(|| source.set(value)), "too large");
     }

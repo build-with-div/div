@@ -27,7 +27,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use div::prelude::{current_document, Document, Element, Event, WeakElement};
+use div::prelude::{current_document, with_document, Document, Element, Event, WeakElement};
 use div::typed_style::StyleProperty;
 use div::{ListenerHandle, Rect};
 
@@ -220,7 +220,7 @@ pub(crate) fn place_popover(content: &Element, anchor: &Element, request: Placem
             ("top", "0px"),
         ],
     );
-    let Ok(Some(natural)) = content.bounding_rect() else {
+    let Ok(Some(natural)) = still_rect(content) else {
         return;
     };
     let root = current_document().document_element();
@@ -241,6 +241,68 @@ pub(crate) fn place_popover(content: &Element, anchor: &Element, request: Placem
     );
     set_attribute(content, "data-side", placed.side.name());
     set_attribute(content, "data-align", request.align.name());
+    set(
+        content,
+        &[(
+            "transform-origin",
+            &transform_origin(placed.side, request.align),
+        )],
+    );
+}
+
+/// The point the popup zooms from (`origin-(--radix-…-transform-origin)`):
+/// on its edge facing the anchor, at its start, centre or end as it is
+/// aligned.
+pub(crate) fn transform_origin(side: Side, align: Align) -> String {
+    let along = match align {
+        Align::Start => "0%",
+        Align::Center => "50%",
+        Align::End => "100%",
+    };
+    match side {
+        Side::Bottom => format!("{along} 0%"),
+        Side::Top => format!("{along} 100%"),
+        Side::Right => format!("0% {along}"),
+        Side::Left => format!("100% {along}"),
+    }
+}
+
+/// While held, `element`'s animations are off if its transform is not the
+/// identity (an opening animation runs); dropping it turns them on again,
+/// which starts the animation from its first frame.
+struct Still(Option<Element>);
+
+impl Still {
+    fn new(element: &Element) -> Self {
+        if !is_transformed(element) {
+            return Self(None);
+        }
+        set(element, &[("animation-name", "none")]);
+        Self(Some(element.clone()))
+    }
+}
+
+impl Drop for Still {
+    fn drop(&mut self) {
+        if let Some(element) = self.0.take() {
+            let _ = element.remove_property(StyleProperty::AnimationName);
+        }
+    }
+}
+
+fn is_transformed(element: &Element) -> bool {
+    element.computed_style().is_ok_and(|style| {
+        let t = style.transform;
+        (t.a, t.b, t.c, t.d, t.e, t.f) != (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+    })
+}
+
+/// `element`'s box without the transform an open animation gives it:
+/// while the transform is not the identity, measured with its animation
+/// off, which starts it again from its first frame afterwards.
+fn still_rect(element: &Element) -> Result<Option<div::Rect>, div::Error> {
+    let _still = Still::new(element);
+    element.bounding_rect()
 }
 
 /// The open modal `dialog` holding `element`, if any: a popup for a
@@ -290,6 +352,13 @@ pub(crate) struct Popup {
     previous_focus: RefCell<Option<WeakElement>>,
     /// Whether the page under it takes no pointer input while it shows.
     modal: Cell<bool>,
+    /// Whether it is hiding: mounted until its content's exit animation
+    /// ends.
+    closing: Cell<bool>,
+    /// The anchor's box at the last placement, and whether a frame loop
+    /// follows it while shown.
+    followed: RefCell<Option<Rect>>,
+    following: Cell<bool>,
 }
 
 impl Popup {
@@ -325,6 +394,9 @@ impl Popup {
             detached_trigger: Cell::new(false),
             previous_focus: RefCell::new(None),
             modal: Cell::new(true),
+            closing: Cell::new(false),
+            followed: RefCell::new(None),
+            following: Cell::new(false),
         })
     }
 
@@ -392,6 +464,11 @@ impl Popup {
     }
 
     pub(crate) fn is_shown(&self) -> bool {
+        self.is_mounted() && !self.closing.get()
+    }
+
+    /// Whether the wrapper is in the document, shown or still hiding.
+    fn is_mounted(&self) -> bool {
         self.wrapper.parent().ok().flatten().is_some()
     }
 
@@ -413,13 +490,16 @@ impl Popup {
             *self.previous_focus.borrow_mut() = focused.map(|element| element.downgrade());
         }
         let body = document.body();
-        let parent = self
-            .trigger()
-            .and_then(|trigger| top_layer_of(&trigger))
-            .unwrap_or_else(|| body.clone());
-        parent
-            .append_child(&self.wrapper)
-            .expect("attach the popup");
+        // Shown again while hiding: it is still mounted.
+        if !self.closing.replace(false) {
+            let parent = self
+                .trigger()
+                .and_then(|trigger| top_layer_of(&trigger))
+                .unwrap_or_else(|| body.clone());
+            parent
+                .append_child(&self.wrapper)
+                .expect("attach the popup");
+        }
         if self.modal.get() {
             set(&body, &[("pointer-events", "none")]);
         }
@@ -455,6 +535,40 @@ impl Popup {
             })
             .expect("listen for scrolls");
         self.listeners.borrow_mut().extend([pressed, scrolled]);
+        self.follow();
+    }
+
+    /// On each frame while shown, place the popup again if its anchor's box
+    /// changed since the last placement: a trigger in a menu or a dialog
+    /// that is still zooming in, or one moved by layout. Floating UI's
+    /// `autoUpdate`, which Radix uses, follows its anchor the same way.
+    fn follow(self: &Rc<Self>) {
+        if self.following.replace(true) {
+            return;
+        }
+        self.follow_next();
+    }
+
+    fn follow_next(self: &Rc<Self>) {
+        let popup = Rc::downgrade(self);
+        self.document.request_animation_frame(move |_| {
+            let Some(popup) = popup.upgrade() else {
+                return;
+            };
+            if !popup.is_shown() {
+                popup.following.set(false);
+                return;
+            }
+            if popup.point.get().is_none() {
+                let anchor = popup
+                    .trigger()
+                    .and_then(|trigger| trigger.bounding_rect().ok().flatten());
+                if anchor != *popup.followed.borrow() {
+                    popup.place();
+                }
+            }
+            popup.follow_next();
+        });
     }
 
     /// Mount the popup inside `parent`'s wrapper and place it: a press in it
@@ -464,10 +578,12 @@ impl Popup {
             return;
         }
         self.nested.set(true);
-        parent
-            .wrapper
-            .append_child(&self.wrapper)
-            .expect("attach the nested popup");
+        if !self.closing.replace(false) {
+            parent
+                .wrapper
+                .append_child(&self.wrapper)
+                .expect("attach the nested popup");
+        }
         self.place();
         let popup = Rc::downgrade(self);
         let scrolled = self
@@ -484,10 +600,12 @@ impl Popup {
             })
             .expect("listen for scrolls");
         self.listeners.borrow_mut().push(scrolled);
+        self.follow();
     }
 
-    /// Focus the trigger and detach the popup.
-    pub(crate) fn hide(&self) {
+    /// Focus the trigger and detach the popup once its content's exit
+    /// animation, if any, ends (its `data-state` is `closed` by now).
+    pub(crate) fn hide(self: &Rc<Self>) {
         if !self.is_shown() {
             return;
         }
@@ -503,17 +621,29 @@ impl Popup {
         if let Some(element) = back {
             let _ = element.focus();
         }
-        self.wrapper.detach().expect("detach the popup");
+        self.closing.set(true);
+        let popup = Rc::downgrade(self);
+        with_document(&self.document, || {
+            super::presence::after_exit(&self.content, move || {
+                if let Some(popup) = popup.upgrade() {
+                    if popup.closing.replace(false) {
+                        let _ = popup.wrapper.detach();
+                    }
+                }
+            });
+        });
     }
 
     /// Detach the popup without moving focus, for a component that goes
     /// away while its popup shows: the wrapper, the listeners and the
     /// body's `pointer-events: none` would otherwise stay behind.
     pub(crate) fn dispose(&self) {
-        if !self.is_shown() {
+        if !self.is_mounted() {
             return;
         }
-        self.release();
+        if !self.closing.replace(false) {
+            self.release();
+        }
         let _ = self.wrapper.detach();
     }
 
@@ -559,6 +689,13 @@ impl Popup {
                 _ => return,
             },
         };
+        if self.point.get().is_none() {
+            *self.followed.borrow_mut() = Some(anchor);
+        }
+        // Measure the content and its items without the transform of an
+        // opening animation (the select's item-aligned position measures
+        // the chosen item).
+        let _still = Still::new(&self.content);
         if let Some(hook) = self.before_place.borrow().as_ref() {
             hook(&self.content, anchor);
         }
@@ -626,6 +763,10 @@ impl Popup {
                     set(&self.content, &[("max-height", &format!("{max_height}px"))]);
                 }
                 set_attribute(&self.content, "data-side", placed.side.name());
+                set(
+                    &self.content,
+                    &[("transform-origin", &transform_origin(placed.side, align))],
+                );
                 (placed.x, placed.y)
             }
         };

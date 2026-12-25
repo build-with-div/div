@@ -176,6 +176,11 @@ impl AppBuilder {
                 all(feature = "windows", target_os = "windows")
             ))]
             pointer_ids: PlatformPointerIds::default(),
+            #[cfg(any(
+                all(feature = "linux", target_os = "linux"),
+                all(feature = "windows", target_os = "windows")
+            ))]
+            file_drag: FileDrag::default(),
         };
         // The document starts with the operating system's color scheme and
         // motion preference, before any view mounts, as a page starts with
@@ -222,7 +227,14 @@ pub struct App {
     document: Document,
     options: WindowOptions,
     /// The engine options the app chose explicitly, which windows it opens
-    /// later get too.
+    /// later get too. Read when a window opens.
+    #[cfg_attr(
+        not(any(
+            all(feature = "linux", target_os = "linux"),
+            all(feature = "windows", target_os = "windows")
+        )),
+        allow(dead_code)
+    )]
     engine_options: Option<EngineOptions>,
     root_scope: Option<ScopeId>,
     exit_requested: AppExitHandle,
@@ -251,6 +263,24 @@ pub struct App {
         all(feature = "windows", target_os = "windows")
     ))]
     pointer_ids: PlatformPointerIds,
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    file_drag: FileDrag,
+}
+
+/// Files dragged in from outside the window: where they are, which are
+/// hovering, and which the system dropped, sent to the document together.
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+#[derive(Debug, Default)]
+struct FileDrag {
+    point: (f32, f32),
+    hovered: Vec<std::path::PathBuf>,
+    dropped: Vec<std::path::PathBuf>,
 }
 
 /// The web's pointer ids for the platform's: the mouse (platform id 0) is
@@ -361,6 +391,11 @@ impl App {
                 all(feature = "windows", target_os = "windows")
             ))]
             pointer_ids: PlatformPointerIds::default(),
+            #[cfg(any(
+                all(feature = "linux", target_os = "linux"),
+                all(feature = "windows", target_os = "windows")
+            ))]
+            file_drag: FileDrag::default(),
         })
     }
 
@@ -596,10 +631,37 @@ impl div_platform::PlatformApplication for App {
             PlatformEvent::SystemPreferencesChanged(preferences) => {
                 apply_system_preferences(&self.document, *preferences)
             }
-            PlatformEvent::DroppedFile(_)
-            | PlatformEvent::HoveredFile(_)
-            | PlatformEvent::HoveredFileCancelled
-            | PlatformEvent::Presented { .. }
+            PlatformEvent::FileDragMoved { x, y } => {
+                self.file_drag.point = (*x, *y);
+                if self.file_drag.hovered.is_empty() {
+                    Ok(())
+                } else {
+                    self.document.dispatch_file_drag_move(
+                        *x,
+                        *y,
+                        &self.file_drag.hovered,
+                        crate::Modifiers::NONE,
+                    )
+                }
+            }
+            PlatformEvent::HoveredFile(path) => {
+                self.file_drag.hovered.push(path.clone());
+                let (x, y) = self.file_drag.point;
+                self.document
+                    .dispatch_file_drag_move(x, y, &self.file_drag.hovered, crate::Modifiers::NONE)
+            }
+            // The system sends one event per file, so the drop goes to the
+            // document with the next pending events (dispatch_pending_events).
+            PlatformEvent::DroppedFile(path) => {
+                self.file_drag.dropped.push(path.clone());
+                Ok(())
+            }
+            PlatformEvent::HoveredFileCancelled => {
+                self.file_drag.hovered.clear();
+                self.file_drag.dropped.clear();
+                self.document.dispatch_file_drag_cancel()
+            }
+            PlatformEvent::Presented { .. }
             | PlatformEvent::CloseRequested => Ok(()),
         };
         result.map_err(|error| error.to_string())?;
@@ -719,6 +781,14 @@ impl div_platform::PlatformApplication for App {
     }
 
     fn dispatch_pending_events(&mut self) -> Result<bool, String> {
+        if !self.file_drag.dropped.is_empty() {
+            let dropped = std::mem::take(&mut self.file_drag.dropped);
+            self.file_drag.hovered.clear();
+            let (x, y) = self.file_drag.point;
+            self.document
+                .dispatch_file_drop(x, y, &dropped, crate::Modifiers::NONE)
+                .map_err(|error| error.to_string())?;
+        }
         self.document
             .dispatch_pending_events()
             .map_err(|error| error.to_string())?;
@@ -755,6 +825,9 @@ impl div_platform::PlatformApplication for App {
                     return Ok(div_platform::CursorIcon::Default);
                 };
                 Ok(match engine.cursor(target)? {
+                    div_style::Cursor::Auto if engine.auto_cursor_is_text(target, x, y)? => {
+                        div_platform::CursorIcon::Text
+                    }
                     div_style::Cursor::Auto | div_style::Cursor::Default => {
                         div_platform::CursorIcon::Default
                     }
@@ -997,6 +1070,11 @@ impl HeadlessApp {
                     all(feature = "windows", target_os = "windows")
                 ))]
                 pointer_ids: PlatformPointerIds::default(),
+                #[cfg(any(
+                    all(feature = "linux", target_os = "linux"),
+                    all(feature = "windows", target_os = "windows")
+                ))]
+                file_drag: FileDrag::default(),
             },
         })
     }

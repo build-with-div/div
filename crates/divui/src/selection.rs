@@ -235,7 +235,8 @@ impl Document {
             (36, "home", edge, false),
             (35, "end", edge, true),
         ];
-        let Some((_, _, step, forward)) = keys.into_iter().find(|(code, name, _, _)| is(*code, name))
+        let Some((_, _, step, forward)) =
+            keys.into_iter().find(|(code, name, _, _)| is(*code, name))
         else {
             return Ok(false);
         };

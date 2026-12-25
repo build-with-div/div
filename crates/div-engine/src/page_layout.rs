@@ -186,16 +186,13 @@ impl<'a> Collector<'a> {
             let shown = intersection(clip, bounds);
             shown.width > 0.0 && shown.height > 0.0
         });
-        self.found
-            .entry(fragment.node_id)
-            .or_default()
-            .push(Found {
-                text_start: fragment.text_start,
-                text: text.clone(),
-                line: line.id,
-                visible,
-                piece,
-            });
+        self.found.entry(fragment.node_id).or_default().push(Found {
+            text_start: fragment.text_start,
+            text: text.clone(),
+            line: line.id,
+            visible,
+            piece,
+        });
     }
 }
 
@@ -257,7 +254,11 @@ impl Piece {
     pub fn tab_length(&self, style: &ComputedStyle, glyph: usize) -> usize {
         let start = self.edge(glyph);
         let space = (self.edge(glyph + 1) - start).abs();
-        let from = if self.is_vertical() { 0.0 } else { self.line[0] };
+        let from = if self.is_vertical() {
+            0.0
+        } else {
+            self.line[0]
+        };
         crate::text_range::tab_spaces(style, start - from, space)
     }
 

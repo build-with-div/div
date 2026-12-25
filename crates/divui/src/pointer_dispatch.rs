@@ -123,6 +123,11 @@ impl Document {
         if !input.x.is_finite() || !input.y.is_finite() {
             return Err(Error::InvalidArgument("pointer coordinates must be finite"));
         }
+        // A running drag takes the mouse: its moves are drag steps and its
+        // release drops (drag_drop.rs).
+        if input.pointer_type == PointerType::Mouse && self.drag_active() {
+            return self.dispatch_during_drag(&input);
+        }
         if self.popup_pointer(&input)? {
             return Ok(());
         }
@@ -221,7 +226,25 @@ impl Document {
                 prevented |= mouse.default_prevented();
                 // Focus is `mousedown`'s default action: a cancelled or
                 // suppressed `mousedown` leaves it (sample-canvas gap 16).
-                if input.kind == PointerInputKind::Down && !mouse.default_prevented() {
+                let drag_source = match (input.kind, step.changed) {
+                    (PointerInputKind::Down, Some(MouseButton::Main))
+                        if step.first_down && !mouse.default_prevented() =>
+                    {
+                        self.draggable_source(self.surviving_target(&path)?)?
+                    }
+                    _ => None,
+                };
+                if let Some(source) = drag_source {
+                    // A press on a draggable element focuses but selects no
+                    // text: moving it drags (drag_drop.rs). A control in it
+                    // that uses the press itself keeps it.
+                    let point = (step.x, step.y);
+                    self.press_focus(self.surviving_target(&path)?, step.x, step.y)?;
+                    let pressed = self.surviving_target(&path)?;
+                    if !self.press_native_control(pressed, point, step.modifiers)? {
+                        self.arm_drag(source, point, step.buttons);
+                    }
+                } else if input.kind == PointerInputKind::Down && !mouse.default_prevented() {
                     self.press_focus(self.surviving_target(&path)?, step.x, step.y)?;
                     self.press_page_text(
                         self.surviving_target(&path)?,
@@ -241,16 +264,23 @@ impl Document {
         }
         match input.kind {
             PointerInputKind::Move => {
+                if step.mouse_like() && self.maybe_start_drag(step.x, step.y, step.modifiers)? {
+                    self.release_text()?;
+                    self.release_page_text()?;
+                    return Ok(());
+                }
                 self.drag_text(step.x, step.y)?;
                 self.drag_page_text(step.x, step.y)?;
                 self.drag_list_box(step.y)?;
             }
             PointerInputKind::Up if step.changed == Some(MouseButton::Main) => {
+                self.disarm_drag();
                 self.release_text()?;
                 self.release_native_control()?;
                 self.release_page_text()?;
             }
             PointerInputKind::Cancel => {
+                self.disarm_drag();
                 self.release_text()?;
                 self.release_page_text()?;
             }
@@ -275,6 +305,69 @@ impl Document {
         }
         let target = self.surviving_target(&path)?;
         self.finish_pointer(&step, input.kind, Some(target), &update)
+    }
+
+    /// A mouse input while a drag runs: a move is a drag step, the last
+    /// button's release drops, a cancel cancels, and leaving the window
+    /// leaves the element the drag was over.
+    fn dispatch_during_drag(&self, input: &PointerInput) -> Result<(), Error> {
+        if input.kind == PointerInputKind::Leave {
+            return self.drag_left_window();
+        }
+        let step = self.record_pointer_input(input)?;
+        match input.kind {
+            PointerInputKind::Move => self.drag_step(step.x, step.y, step.buttons, step.modifiers),
+            PointerInputKind::Up if step.last_up => {
+                self.drag_step_if_moved(step.x, step.y, step.buttons, step.modifiers)?;
+                self.forget_mouse_after_drag()?;
+                self.end_drag(false)
+            }
+            PointerInputKind::Cancel => {
+                self.forget_mouse_after_drag()?;
+                self.end_drag(true)
+            }
+            _ => Ok(()),
+        }
+    }
+
+    /// The drag's pointer is cancelled for the page: `pointercancel` at the
+    /// source, its point and buttons zero as pinned Chromium 147 sends it,
+    /// and no boundary event.
+    pub(crate) fn cancel_mouse_for_drag(&self, source: NodeHandle) -> Result<(), Error> {
+        let step = Step {
+            id: PointerId::MOUSE,
+            pointer_type: PointerType::Mouse,
+            is_primary: true,
+            buttons: Buttons::NONE,
+            changed: None,
+            first_down: false,
+            last_up: false,
+            x: 0.0,
+            y: 0.0,
+            modifiers: Modifiers::NONE,
+            pressure: None,
+            detail: 0,
+        };
+        let cancel = self.pointer_event(&step, "pointercancel", source, None, true)?;
+        self.dispatch_to(source, &cancel)?;
+        self.with_engine_mut(|engine| {
+            engine.forget_pointer(PointerId::MOUSE.engine());
+            Ok(())
+        })
+    }
+
+    /// The drag ended: the mouse starts again with no button held.
+    fn forget_mouse_after_drag(&self) -> Result<(), Error> {
+        self.inner
+            .pointers
+            .try_borrow_mut()
+            .map_err(|_| Error::ReentrantMutation)?
+            .pointers
+            .remove(&PointerId::MOUSE);
+        self.with_engine_mut(|engine| {
+            engine.forget_pointer(PointerId::MOUSE.engine());
+            Ok(())
+        })
     }
 
     /// Whether `node` is live and connected. A removed node's handle is stale.

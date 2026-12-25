@@ -307,12 +307,14 @@ struct Frame {
     edge: Color,
     smooth: bool,
     disabled: bool,
+    /// The CSS `zoom` at the control, which scales the edge and the corners.
+    zoom: f32,
 }
 
 impl Frame {
     fn draw(&self, canvas: &Canvas, doc: &Document, bounds: Rect, opacity: f32) {
-        let line = line_width(doc);
-        let radius = doc.zoomed(2.0);
+        let line = (line_width(doc) * self.zoom).floor().max(1.0);
+        let radius = doc.zoomed(2.0) * self.zoom;
         let middle = bounds.with_inset((line / 2.0, line / 2.0));
         if middle.is_empty() {
             return;
@@ -333,6 +335,7 @@ impl Frame {
 fn button_frame(doc: &Document, node: NodeId) -> Frame {
     let face = button_color(doc, node);
     Frame {
+        zoom: doc.element_zoom(node) as f32,
         face,
         // A dark button has no edge of its own colour.
         edge: if dark(doc, node) {
@@ -508,6 +511,7 @@ pub(super) fn paint_frame(
                 _ => edge_color(doc, node),
             };
             Frame {
+                zoom: doc.element_zoom(node) as f32,
                 face: field_color(doc, node),
                 edge,
                 smooth: false,
@@ -859,15 +863,22 @@ fn paint_plain_meter(
         let colors = [edge, light, middle, middle, edge].map(color);
         let mut paint = Paint::default();
         paint.set_dither(true);
-        paint.set_shader(gradient_shader::linear_with_interpolation(
+        let stops = [0.0, 0.2, 0.45, 0.55, 1.0];
+        let gradient = skia_safe::gradient::Gradient::new(
+            skia_safe::gradient::Colors::new(
+                &colors,
+                Some(stops.as_slice()),
+                skia_safe::TileMode::Clamp,
+                None,
+            ),
+            skia_safe::gradient::Interpolation::default(),
+        );
+        paint.set_shader(skia_safe::gradient::shaders::linear_gradient(
             (
                 Point::new(rect.left, rect.top),
                 Point::new(rect.left, rect.bottom),
             ),
-            (colors.as_slice(), None),
-            [0.0, 0.2, 0.45, 0.55, 1.0].as_slice(),
-            skia_safe::TileMode::Clamp,
-            gradient_shader::Interpolation::default(),
+            &gradient,
             None,
         ));
         canvas.draw_rect(rect, &paint);

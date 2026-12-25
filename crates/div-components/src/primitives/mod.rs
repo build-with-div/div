@@ -23,6 +23,7 @@ pub mod dialog;
 pub(crate) mod form_input;
 pub mod hover_card;
 pub mod id;
+pub(crate) mod dismiss;
 pub mod keys;
 pub mod menu;
 pub mod menubar;

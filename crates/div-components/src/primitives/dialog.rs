@@ -187,9 +187,18 @@ impl DialogState {
         // until its caller closes it. A keydown that is cancelled never
         // becomes a close request, so cancelling it leaves the decision to
         // the state.
+        // An open popover or hover card inside takes Escape first, as the
+        // topmost layer ([`super::dismiss`]).
         let state = self.clone();
+        let weak = content.downgrade();
         listen(&content, "keydown", move |event| {
-            if Key::of(event) == Some(Key::Escape) && !event.default_prevented() {
+            if Key::of(event) != Some(Key::Escape) || event.default_prevented() {
+                return;
+            }
+            let layered = weak
+                .upgrade()
+                .is_some_and(|content| super::dismiss::has_open_layer_within(&content));
+            if !layered {
                 event.prevent_default();
                 state.set_open(false);
             }
