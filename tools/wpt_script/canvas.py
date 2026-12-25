@@ -608,8 +608,12 @@ def main() -> int:
         print(summary(lines))
         return 0
     if args.summary is not None:
-        lines = (tsv_rows(read_records(Path(args.summary))) if args.summary
-                 else EXPECTED.read_text(encoding="utf-8").splitlines())
+        if args.summary == "with-resources":
+            lines = EXPECTED.with_name("canvas-with-resources.tsv").read_text(
+                encoding="utf-8").splitlines()
+        else:
+            lines = (tsv_rows(read_records(Path(args.summary))) if args.summary
+                     else EXPECTED.read_text(encoding="utf-8").splitlines())
         print(summary(lines))
         return 0
     if not args.wpt_root or not args.acorn:

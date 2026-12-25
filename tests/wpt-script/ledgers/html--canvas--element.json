@@ -1629,6 +1629,7 @@
    "test": "canvas::conformance_requirements::page_2d_conformance_requirements_drawings",
    "baseline": null,
    "resources": [
+    "html/canvas/element/conformance-requirements/yellow.png",
     "images/yellow.png"
    ],
    "test_expectations": []
@@ -1742,6 +1743,7 @@
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_animated_gif",
    "baseline": null,
    "resources": [
+    "html/canvas/element/drawing-images-to-the-canvas/anim-gr.gif",
     "images/anim-gr.gif",
     "images/green-100x50.png"
    ],
@@ -1817,6 +1819,7 @@
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_incomplete_emptysrc",
    "baseline": null,
    "resources": [
+    "html/canvas/element/drawing-images-to-the-canvas/red.png",
     "images/green-100x50.png",
     "images/red.png"
    ],
@@ -1828,6 +1831,8 @@
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_incomplete_immediate",
    "baseline": null,
    "resources": [
+    "html/canvas/element/drawing-images-to-the-canvas/red.png",
+    "html/canvas/element/images/red.png",
     "images/green-100x50.png",
     "images/red.png"
    ],
@@ -1849,6 +1854,9 @@
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_incomplete_reload",
    "baseline": null,
    "resources": [
+    "html/canvas/element/drawing-images-to-the-canvas/red.png",
+    "html/canvas/element/drawing-images-to-the-canvas/yellow.png",
+    "html/canvas/element/images/red.png",
     "images/green-100x50.png",
     "images/red.png",
     "images/yellow.png"
@@ -1861,6 +1869,7 @@
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_incomplete_removedsrc",
    "baseline": null,
    "resources": [
+    "html/canvas/element/drawing-images-to-the-canvas/red.png",
     "images/green-100x50.png",
     "images/red.png"
    ],
@@ -1907,6 +1916,10 @@
    "group": "drawing-images-to-the-canvas",
    "test": "canvas::drawing_images_to_the_canvas::page_2d_drawimage_nonexistent",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/drawing-images-to-the-canvas/not-found-at-all.png",
+    "images/not-found-at-all.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4255,6 +4268,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_animated_gif",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/anim-gr.gif",
     "images/anim-gr.gif",
     "images/green-100x50.png"
    ],
@@ -4276,6 +4290,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_basic_image",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/green.png",
     "images/green-100x50.png",
     "images/green.png"
    ],
@@ -4297,6 +4312,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_basic_type",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/green.png",
     "images/green.png"
    ],
    "test_expectations": []
@@ -4314,6 +4330,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_crosscanvas",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/green.png",
     "images/green-100x50.png",
     "images/green.png"
    ],
@@ -4325,6 +4342,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_image_broken",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/broken.png",
     "images/broken.png"
    ],
    "test_expectations": []
@@ -4335,6 +4353,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_image_incomplete_emptysrc",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/red.png",
     "images/red.png"
    ],
    "test_expectations": []
@@ -4345,6 +4364,8 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_image_incomplete_immediate",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/red.png",
+    "html/canvas/element/images/red.png",
     "images/red.png"
    ],
    "test_expectations": []
@@ -4362,6 +4383,9 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_image_incomplete_reload",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/red.png",
+    "html/canvas/element/fill-and-stroke-styles/yellow.png",
+    "html/canvas/element/images/red.png",
     "images/red.png",
     "images/yellow.png"
    ],
@@ -4373,6 +4397,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_image_incomplete_removedsrc",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/red.png",
     "images/red.png"
    ],
    "test_expectations": []
@@ -4382,6 +4407,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_image_nonexistent_but_loading",
    "baseline": null,
+   "resources": [
+    "images/no-such-image-really.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4389,6 +4417,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_image_nonexistent",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/no-such-image-really.png",
+    "images/no-such-image-really.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4410,6 +4442,9 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_image_string",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/images/red.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4425,6 +4460,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_image_zeroheight",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/red-zeroheight.svg",
     "images/red-zeroheight.svg"
    ],
    "test_expectations": []
@@ -4435,6 +4471,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_image_zerowidth",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/red-zerowidth.svg",
     "images/red-zerowidth.svg"
    ],
    "test_expectations": []
@@ -4465,6 +4502,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_modify_image1",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/green.png",
     "images/green-100x50.png",
     "images/green.png",
     "images/red.png"
@@ -4477,6 +4515,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_modify_image2",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/green.png",
     "images/green-100x50.png",
     "images/green.png",
     "images/red.png"
@@ -4489,6 +4528,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_norepeat_basic",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/green.png",
     "images/green-100x50.png",
     "images/green.png"
    ],
@@ -4500,6 +4540,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_norepeat_coord1",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/green.png",
     "images/green-100x50.png",
     "images/green.png"
    ],
@@ -4511,6 +4552,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_norepeat_coord2",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/green.png",
     "images/green-100x50.png",
     "images/green.png"
    ],
@@ -4522,6 +4564,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_norepeat_coord3",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/red.png",
     "images/green-100x50.png",
     "images/red.png"
    ],
@@ -4533,6 +4576,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_norepeat_outside",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/red.png",
     "images/green-100x50.png",
     "images/red.png"
    ],
@@ -4544,6 +4588,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_norepeat_outside_arc",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/red-16x16.png",
     "images/green-100x50.png",
     "images/red-16x16.png"
    ],
@@ -4565,6 +4610,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_orientation_image",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/rrgg-256x256.png",
     "images/green-100x50.png",
     "images/rrgg-256x256.png"
    ],
@@ -4576,6 +4622,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_repeat_basic",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/green-16x16.png",
     "images/green-100x50.png",
     "images/green-16x16.png"
    ],
@@ -4587,6 +4634,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_repeat_coord1",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/rgrg-256x256.png",
     "images/green-100x50.png",
     "images/rgrg-256x256.png"
    ],
@@ -4598,6 +4646,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_repeat_coord2",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/ggrr-256x256.png",
     "images/ggrr-256x256.png",
     "images/green-100x50.png"
    ],
@@ -4609,6 +4658,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_repeat_coord3",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/rgrg-256x256.png",
     "images/green-100x50.png",
     "images/rgrg-256x256.png"
    ],
@@ -4620,6 +4670,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_repeat_outside",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/green-16x16.png",
     "images/green-100x50.png",
     "images/green-16x16.png"
    ],
@@ -4631,6 +4682,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_repeatx_basic",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/green-16x16.png",
     "images/green-100x50.png",
     "images/green-16x16.png"
    ],
@@ -4642,6 +4694,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_repeatx_coord1",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/red-16x16.png",
     "images/green-100x50.png",
     "images/red-16x16.png"
    ],
@@ -4653,6 +4706,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_repeatx_outside",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/red-16x16.png",
     "images/green-100x50.png",
     "images/red-16x16.png"
    ],
@@ -4664,6 +4718,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_repeaty_basic",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/green-16x16.png",
     "images/green-100x50.png",
     "images/green-16x16.png"
    ],
@@ -4675,6 +4730,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_repeaty_coord1",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/red-16x16.png",
     "images/green-100x50.png",
     "images/red-16x16.png"
    ],
@@ -4686,6 +4742,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_paint_repeaty_outside",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/red-16x16.png",
     "images/green-100x50.png",
     "images/red-16x16.png"
    ],
@@ -4704,6 +4761,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_repeat_empty",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/green-1x1.png",
     "images/green-100x50.png",
     "images/green-1x1.png"
    ],
@@ -4749,6 +4807,10 @@
    "group": "fill-and-stroke-styles",
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_svgimage_nonexistent",
    "baseline": null,
+   "resources": [
+    "html/canvas/element/fill-and-stroke-styles/no-such-image-really.png",
+    "images/no-such-image-really.png"
+   ],
    "test_expectations": []
   },
   {
@@ -4757,6 +4819,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_svgimage_zeroheight",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/red-zeroheight.svg",
     "images/red-zeroheight.svg"
    ],
    "test_expectations": []
@@ -4767,6 +4830,7 @@
    "test": "canvas::fill_and_stroke_styles::page_2d_pattern_svgimage_zerowidth",
    "baseline": null,
    "resources": [
+    "html/canvas/element/fill-and-stroke-styles/red-zerowidth.svg",
     "images/red-zerowidth.svg"
    ],
    "test_expectations": []
@@ -7181,6 +7245,7 @@
    "test": "canvas::pixel_manipulation::page_2d_imagedata_create_and_resize",
    "baseline": null,
    "resources": [
+    "html/canvas/element/pixel-manipulation/red.png",
     "images/red.png"
    ],
    "test_expectations": []
@@ -8247,6 +8312,7 @@
    "baseline": null,
    "resources": [
     "html/canvas/element/shadows/2d.shadow.image.alpha.png",
+    "html/canvas/element/shadows/transparent50.png",
     "images/transparent50.png"
    ],
    "test_expectations": []
@@ -8257,6 +8323,7 @@
    "test": "canvas::shadows::page_2d_shadow_image_basic",
    "baseline": null,
    "resources": [
+    "html/canvas/element/shadows/red.png",
     "images/green-100x50.png",
     "images/red.png"
    ],
@@ -8268,6 +8335,7 @@
    "test": "canvas::shadows::page_2d_shadow_image_scale",
    "baseline": null,
    "resources": [
+    "html/canvas/element/shadows/redtransparent.png",
     "images/green-100x50.png",
     "images/redtransparent.png"
    ],
@@ -8279,6 +8347,7 @@
    "test": "canvas::shadows::page_2d_shadow_image_section",
    "baseline": null,
    "resources": [
+    "html/canvas/element/shadows/redtransparent.png",
     "images/green-100x50.png",
     "images/redtransparent.png"
    ],
@@ -8290,6 +8359,7 @@
    "test": "canvas::shadows::page_2d_shadow_image_transparent_1",
    "baseline": null,
    "resources": [
+    "html/canvas/element/shadows/transparent.png",
     "images/green-100x50.png",
     "images/transparent.png"
    ],
@@ -8301,6 +8371,7 @@
    "test": "canvas::shadows::page_2d_shadow_image_transparent_2",
    "baseline": null,
    "resources": [
+    "html/canvas/element/shadows/redtransparent.png",
     "images/green-100x50.png",
     "images/redtransparent.png"
    ],
@@ -8363,6 +8434,7 @@
    "baseline": null,
    "resources": [
     "html/canvas/element/shadows/2d.shadow.pattern.alpha.png",
+    "html/canvas/element/shadows/transparent50.png",
     "images/transparent50.png"
    ],
    "test_expectations": []
@@ -8373,6 +8445,7 @@
    "test": "canvas::shadows::page_2d_shadow_pattern_basic",
    "baseline": null,
    "resources": [
+    "html/canvas/element/shadows/red.png",
     "images/green-100x50.png",
     "images/red.png"
    ],
@@ -8384,6 +8457,7 @@
    "test": "canvas::shadows::page_2d_shadow_pattern_transparent_1",
    "baseline": null,
    "resources": [
+    "html/canvas/element/shadows/transparent.png",
     "images/green-100x50.png",
     "images/transparent.png"
    ],
@@ -8395,6 +8469,7 @@
    "test": "canvas::shadows::page_2d_shadow_pattern_transparent_2",
    "baseline": null,
    "resources": [
+    "html/canvas/element/shadows/redtransparent.png",
     "images/green-100x50.png",
     "images/redtransparent.png"
    ],
