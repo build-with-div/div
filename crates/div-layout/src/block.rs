@@ -309,7 +309,11 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
         })
         .unwrap_or(natural_height);
 
-    let specified_width = if style.width.is_stretch() && !available_width.is_indefinite() {
+    let content_textarea = node.form_control == Some(div_dom::FormControlRole::TextArea)
+        && style.field_sizing == div_style::FieldSizing::Content;
+    let specified_width = if content_textarea && fixed_width && !available_width.is_indefinite() {
+        Some((available_width - inline_edges).clamp_negative_to_zero())
+    } else if style.width.is_stretch() && !available_width.is_indefinite() {
         let margin_adjustment = if fixed_width || available_width != percentage_width {
             // Float-avoidance opportunities are already expanded by the
             // child's margins before reaching replaced layout. Subtracting
@@ -339,7 +343,13 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
             })
         }
     };
-    let specified_height = if style.height.is_stretch() && !available_height.is_indefinite() {
+    let specified_height = if content_textarea
+        && !style.writing_mode.is_horizontal()
+        && fixed_height
+        && !available_height.is_indefinite()
+    {
+        Some((available_height - block_edges).clamp_negative_to_zero())
+    } else if style.height.is_stretch() && !available_height.is_indefinite() {
         let margin_adjustment = if fixed_height {
             LayoutUnit::zero()
         } else {
@@ -568,6 +578,10 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
     }
     content_width = content_width.clamp(min_width, max_width);
     content_height = content_height.clamp(min_height, max_height);
+    crate::field_content_size::fit_textarea_block(
+        doc, node_id, space, specified_width.is_some(), specified_height.is_some(),
+        min_width, max_width, min_height, max_height, &mut content_width, &mut content_height,
+    );
 
     let mut fragment = Fragment::new_box(
         node_id,

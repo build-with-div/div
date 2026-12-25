@@ -55,6 +55,7 @@ pub fn Textarea(
         "textarea",
         &[
             ("display", "flex"),
+            ("field-sizing", "content"),
             // `min-h-16`
             ("min-height", "64px"),
             ("width", "100%"),

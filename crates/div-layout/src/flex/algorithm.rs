@@ -4184,7 +4184,9 @@ fn resolve_cross_size(
         } else {
             (&child_style.min_width, &child_style.max_width)
         };
-        if !cross_min_prop.is_auto()
+        if !(doc.node(item.node_id).form_control == Some(div_dom::FormControlRole::TextArea)
+            && child_style.field_sizing == div_style::FieldSizing::Content)
+            && !cross_min_prop.is_auto()
             && !cross_min_prop.is_none()
             && (!pct_base.is_indefinite()
                 || cross_min_prop.is_fixed()

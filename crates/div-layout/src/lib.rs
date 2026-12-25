@@ -40,6 +40,8 @@ pub mod sticky;
 mod sticky_layout;
 pub mod table;
 pub mod text_control;
+#[doc(hidden)]
+pub mod field_content_size;
 mod transform;
 mod viewport;
 
