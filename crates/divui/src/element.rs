@@ -1078,6 +1078,14 @@ impl Element {
             .map_err(Into::into)
     }
 
+    /// The place of a select's chosen option among its options, or `None` when
+    /// none is chosen. Options may share a value, but not a place.
+    pub fn selected_index(&self) -> Result<Option<usize>, Error> {
+        self.document
+            .with_engine(|engine| engine.selected_index(self.handle))?
+            .map_err(Into::into)
+    }
+
     /// Read the displayed value of a native control, which may differ from its submitted value.
     pub fn control_display_value(&self) -> Result<Option<String>, Error> {
         self.document

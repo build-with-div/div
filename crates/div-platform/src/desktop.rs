@@ -1857,6 +1857,7 @@ fn named_key_name(key: NamedKey) -> &'static str {
         NamedKey::Backspace => "Backspace",
         NamedKey::Delete => "Delete",
         NamedKey::Escape => "Escape",
+        NamedKey::ContextMenu => "ContextMenu",
         _ => "",
     }
 }
@@ -1889,6 +1890,7 @@ fn key_code(key: &Key) -> i32 {
         Key::Named(NamedKey::F10) => 121,
         Key::Named(NamedKey::F11) => 122,
         Key::Named(NamedKey::F12) => 123,
+        Key::Named(NamedKey::ContextMenu) => 93,
         // Character code points collide with the navigation/control codes.
         // Letters and digits keep their conventional codes; other characters
         // carry their identity in key_text and committed text.

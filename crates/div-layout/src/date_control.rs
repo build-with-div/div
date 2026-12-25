@@ -46,7 +46,7 @@ pub fn natural_size(
             let widest = part
                 .candidates()
                 .iter()
-                .map(|text| part_width(font, text))
+                .map(|text| font.width(text))
                 .fold(0.0, f32::max);
             widest + if part.unit.is_some() { padding } else { 0.0 }
         })
@@ -58,5 +58,6 @@ pub fn natural_size(
         ControlPicker::Calendar => 0.0,
         ControlPicker::Clock => doc.zoomed(8.0),
     };
+    // Only the sum is rounded (ua-defaults-v1, case `time-fields`).
     (text.ceil() + gap + button, (line + padding).max(button))
 }

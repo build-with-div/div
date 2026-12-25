@@ -82,6 +82,14 @@ impl Guide {
 }
 
 type PathGuide = Option<Rc<Guide>>;
+type OpacityStack = Rc<[(NodeId, f32)]>;
+
+struct LengthAdjustment {
+    start: usize,
+    end: usize,
+    length: f32,
+    stretch: bool,
+}
 
 #[derive(Clone)]
 struct Character<'a> {
@@ -90,11 +98,14 @@ struct Character<'a> {
     path: PathGuide,
     position: Position,
     collapsible: bool,
+    opacity: OpacityStack,
 }
 
 struct Collect<'a> {
     chars: Vec<Character<'a>>,
     lists: Vec<Lists>,
+    adjustments: Vec<LengthAdjustment>,
+    opacity: OpacityStack,
 }
 
 impl<'a> Collect<'a> {
@@ -115,6 +126,7 @@ impl<'a> Collect<'a> {
                 path: path.clone(),
                 position,
                 collapsible,
+                opacity: self.opacity.clone(),
             });
         }
     }
@@ -125,9 +137,14 @@ pub(super) struct Piece<'a> {
     pub shape: ShapeResult,
     pub transform: Matrix,
     pub cell: Rect,
+    pub opacity: OpacityStack,
 }
 
 struct Run<'a> {
+    start: usize,
+    stretch: f32,
+    gap_after: f32,
+    opacity: OpacityStack,
     owner: Element<'a>,
     shape: ShapeResult,
     position: Position,
@@ -136,6 +153,12 @@ struct Run<'a> {
     descent: f32,
     baseline: f32,
     anchor: f32,
+}
+
+impl Run<'_> {
+    fn width(&self, scale: f32) -> f32 {
+        self.shape.width() / scale * self.stretch
+    }
 }
 
 fn same_path(a: &PathGuide, b: &PathGuide) -> bool {
@@ -209,6 +232,15 @@ impl<'a> Painter<'a> {
         let source = self.source;
         let node = owner.node;
         let context = source.context(node, viewport);
+        let start = result.chars.len();
+        let previous_opacity = result.opacity.clone();
+        let opacity = source.style(node).opacity;
+        // The tree painter already applies the outer text element's opacity.
+        if !result.lists.is_empty() && opacity < 1.0 {
+            let mut layers = previous_opacity.to_vec();
+            layers.push((node, opacity));
+            result.opacity = layers.into();
+        }
         let attr = |name| source.attribute(node, name);
         let xml_preserve = match source
             .doc
@@ -255,6 +287,21 @@ impl<'a> Painter<'a> {
             self.text_characters(result, &child, viewport, guide, xml_preserve);
         }
         result.lists.pop();
+        result.opacity = previous_opacity;
+        let end = result.chars.len();
+        if end > start {
+            if let Some(length) = source.length(node, "textLength") {
+                let length = length.resolve(Axis::Horizontal, &context);
+                if length.is_finite() && length > 0.0 {
+                    result.adjustments.push(LengthAdjustment {
+                        start,
+                        end,
+                        length,
+                        stretch: attr("lengthAdjust") == Some("spacingAndGlyphs"),
+                    });
+                }
+            }
+        }
     }
 
     pub(super) fn layout_text(
@@ -266,6 +313,8 @@ impl<'a> Painter<'a> {
         let mut collect = Collect {
             chars: Vec::new(),
             lists: Vec::new(),
+            adjustments: Vec::new(),
+            opacity: Rc::default(),
         };
         self.text_characters(&mut collect, root, viewport, None, false);
         if collect.chars.last().is_some_and(|c| c.collapsible) {
@@ -285,17 +334,14 @@ impl<'a> Painter<'a> {
                 TextDirection::Ltr
             };
             let mut end = pos + 1;
-            if first.position.rotate.unwrap_or_default() == 0.0 && first.path.is_none() {
-                while let Some(next) = chars.get(end) {
-                    if next.owner.node != first.owner.node
-                        || next.position.moves()
-                        || next.position.rotate.unwrap_or_default() != 0.0
-                        || !same_path(&first.path, &next.path)
-                    {
-                        break;
-                    }
-                    end += 1;
+            while let Some(next) = chars.get(end) {
+                if next.owner.node != first.owner.node
+                    || next.position.moves()
+                    || !same_path(&first.path, &next.path)
+                {
+                    break;
                 }
+                end += 1;
             }
             let text: String = chars[pos..end].iter().map(|c| c.ch).collect();
             let mut description = FontDescription::from_computed_style(style);
@@ -321,18 +367,45 @@ impl<'a> Painter<'a> {
                 _ => 0.0,
             };
             let shape = shaper.shape(&text, &font, direction);
-            runs.push(Run {
+            let make_run = |i: usize, shape| Run {
+                start: i,
+                stretch: 1.0,
+                gap_after: 0.0,
+                opacity: chars[i].opacity.clone(),
                 owner: first.owner,
                 shape,
-                position: first.position,
+                position: chars[i].position,
                 path: first.path.clone(),
                 ascent,
                 descent,
                 baseline,
                 anchor,
-            });
+            };
+            let separate_clusters = first.path.is_some()
+                || chars[pos..end]
+                    .iter()
+                    .any(|c| c.position.rotate.unwrap_or_default() != 0.0)
+                || collect
+                    .adjustments
+                    .iter()
+                    .any(|a| !a.stretch && a.start <= pos && pos < a.end);
+            if separate_clusters && end - pos > 1 && shape.num_characters == end - pos {
+                let mut clusters = (1..shape.num_characters)
+                    .filter(|&i| shape.character_data[i].is_cluster_base)
+                    .chain(std::iter::once(shape.num_characters));
+                let mut i = 0;
+                for j in &mut clusters {
+                    let mut cluster = shape.sub_range(i, j);
+                    cluster.width = cluster.runs.iter().flat_map(|r| &r.advances).sum();
+                    runs.push(make_run(pos + i, cluster));
+                    i = j;
+                }
+            } else {
+                runs.push(make_run(pos, shape));
+            }
             pos = end;
         }
+        adjust_lengths(&mut runs, &collect.adjustments, scale);
         place(runs, scale)
     }
 }
@@ -366,20 +439,30 @@ fn place(runs: Vec<Run<'_>>, scale: f32) -> Vec<Piece<'_>> {
         let start = &chunk[0];
         x = start.position.x.unwrap_or(x);
         y = start.position.y.unwrap_or(y);
-        let advance = chunk
-            .iter()
-            .map(|r| r.shape.width() / scale + r.position.dx.unwrap_or_default())
-            .sum::<f32>();
-        let shift = start.anchor * advance;
+        let mut cursor = 0.0f32;
+        let (mut left, mut right) = (f32::INFINITY, f32::NEG_INFINITY);
+        for run in &chunk {
+            cursor += run.position.dx.unwrap_or_default();
+            left = left.min(cursor);
+            cursor += run.width(scale);
+            right = right.max(cursor);
+            cursor += run.gap_after;
+        }
+        let shift = if start.anchor == 0.0 && !start.shape.direction.is_rtl() {
+            // The ordinary LTR start is the first character's positioned x.
+            0.0
+        } else {
+            left + start.anchor * (right - left) - start.position.dx.unwrap_or_default()
+        };
         for run in chunk {
             x += run.position.dx.unwrap_or_default();
             y += run.position.dy.unwrap_or_default();
-            let width = run.shape.width() / scale;
+            let width = run.width(scale);
             let mut angle = run.position.rotate.unwrap_or_default();
             let (px, py) = if let Some(guide) = &path {
                 let Some((point, tangent)) = guide.at(guide.offset + x - shift + width / 2.0)
                 else {
-                    x += width;
+                    x += width + run.gap_after;
                     continue;
                 };
                 angle += tangent.y.atan2(tangent.x).to_degrees();
@@ -391,16 +474,82 @@ fn place(runs: Vec<Run<'_>>, scale: f32) -> Vec<Piece<'_>> {
             } else {
                 (x - shift, y + run.baseline)
             };
-            x += width;
-            let transform =
-                Matrix::translate(px.into(), py.into()).then_apply(&Matrix::rotate(angle.into()));
+            x += width + run.gap_after;
+            let transform = Matrix::translate(px.into(), py.into())
+                .then_apply(&Matrix::rotate(angle.into()))
+                .then_apply(&Matrix::scale(run.stretch.into(), 1.0));
             result.push(Piece {
                 owner: run.owner,
-                shape: run.shape,
+                opacity: run.opacity,
                 transform,
-                cell: Rect::new(0.0, -run.ascent, width, run.ascent + run.descent),
+                cell: Rect::new(
+                    0.0,
+                    -run.ascent,
+                    run.shape.width() / scale,
+                    run.ascent + run.descent,
+                ),
+                shape: run.shape,
             });
         }
     }
     result
+}
+
+// SVG 2 §11.5: process descendants first. The adjusted descendant is one
+// unit for its parent's spacing adjustment, preserving its internal gaps.
+fn adjust_lengths(runs: &mut [Run<'_>], adjustments: &[LengthAdjustment], scale: f32) {
+    let mut adjusted_to = vec![0; runs.len()];
+    for adjust in adjustments {
+        let start = runs.partition_point(|run| run.start < adjust.start);
+        let end = runs.partition_point(|run| run.start < adjust.end);
+        if start == end {
+            continue;
+        }
+        let width = runs[start..end]
+            .iter()
+            .enumerate()
+            .map(|(i, run)| {
+                run.width(scale)
+                    + run.gap_after
+                    + if i == 0 {
+                        0.0
+                    } else {
+                        run.position.dx.unwrap_or_default()
+                    }
+            })
+            .sum::<f32>();
+        if !width.is_finite() || width <= 0.0 {
+            continue;
+        }
+        if adjust.stretch {
+            let factor = adjust.length / width;
+            if !factor.is_finite() {
+                continue;
+            }
+            for (i, run) in runs[start..end].iter_mut().enumerate() {
+                run.stretch *= factor;
+                run.gap_after *= factor;
+                if i != 0 {
+                    run.position.dx = run.position.dx.map(|dx| dx * factor);
+                }
+            }
+        } else {
+            let mut gaps = Vec::new();
+            let mut i = start;
+            while i < end {
+                i = adjusted_to[i].max(i + 1);
+                if i < end {
+                    gaps.push(i - 1);
+                }
+            }
+            if gaps.is_empty() {
+                continue;
+            }
+            let extra = (adjust.length - width) / gaps.len() as f32;
+            for gap in gaps {
+                runs[gap].gap_after += extra;
+            }
+        }
+        adjusted_to[start] = end;
+    }
 }

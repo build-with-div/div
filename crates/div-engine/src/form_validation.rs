@@ -174,10 +174,19 @@ impl Engine {
         if self.attribute(select, "multiple")?.is_none() {
             let control = &self.controls[&select.index];
             if control.value_dirty || control.default_value.is_some() {
+                // Of options that share the value, the one the user chose.
+                let mut first = None;
                 for &option in &options {
                     if self.option_value(option)? == control.value {
-                        return Ok(vec![option]);
+                        if self.controls.get(&option.index).is_some_and(|it| it.selected) {
+                            return Ok(vec![option]);
+                        }
+                        first = first.or(Some(option));
                     }
+                }
+                // A value that no option has leaves none chosen.
+                if first.is_some() || control.value_dirty {
+                    return Ok(first.into_iter().collect());
                 }
             }
         }
