@@ -9,7 +9,7 @@ fn app(text: &str) -> (TestApp, State) {
     let mut made = None;
     let app = TestApp::new(LogicalSize::new(SIZE.0, SIZE.1)).mount(|| {
         let state = State::new(Theme::Light);
-        let view = application_view(state.clone());
+        let view = application_view(state);
         state.load(text, None);
         made = Some(state);
         view
@@ -48,7 +48,9 @@ fn typing_changes_the_page_and_keeps_what_did_not_change() {
     let title = children(&page)[0].clone();
     app.click(&app.by_id("editor"));
     app.press_with(Modifiers::CTRL, Key::End);
-    app.type_text("\n- [ ] é\n");
+    app.press(Key::Enter);
+    app.type_text("- [ ] é");
+    app.press(Key::Enter);
     assert_eq!(names(&page), ["h1", "p", "ul"]);
     assert!(children(&page)[0].is_same_node(&title).unwrap());
     // Enter went on with the list.

@@ -212,7 +212,7 @@ fn token(language: &Language, source: &str, at: usize) -> (Option<&'static str>,
         // A character, and not a lifetime.
         let mut characters = rest.char_indices().skip(1);
         let end = match characters.next() {
-            Some((_, '\')) => rest[2..]
+            Some((_, '\\')) => rest[2..]
                 .char_indices()
                 .skip(1)
                 .find(|(_, c)| *c == '\'')
@@ -269,7 +269,7 @@ fn string(rest: &str, quote: char) -> usize {
     for (at, character) in rest.char_indices().skip(1) {
         match character {
             _ if escaped => escaped = false,
-            '\' => escaped = true,
+            '\\' => escaped = true,
             '\n' if quote != '`' => return at,
             c if c == quote => return at + c.len_utf8(),
             _ => {}

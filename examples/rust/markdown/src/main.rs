@@ -54,8 +54,8 @@ fn main() -> Result<(), Error> {
         .name("Markdown")
         .window(spec, move || {
             let state = State::new(Theme::System);
-            *shared.borrow_mut() = Some(state.clone());
-            let view = application_view(state.clone());
+            *shared.borrow_mut() = Some(state);
+            let view = application_view(state);
             if let Some(path) = std::env::args_os().nth(1) {
                 files::load(&state, path.into());
             }
@@ -73,7 +73,7 @@ fn main() -> Result<(), Error> {
         let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0)?)?;
         app.mount(|| {
             let state = State::new(theme);
-            let view = application_view(state.clone());
+            let view = application_view(state);
             if let Some(path) = std::env::args_os().nth(1) {
                 files::load(&state, path.into());
             }

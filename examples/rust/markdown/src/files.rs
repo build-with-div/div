@@ -158,7 +158,7 @@ mod dialogs {
             .filter("Markdown", &["md", "markdown", "txt"])
             .filter("All files", &[])
             .pick();
-        let state = state.clone();
+        let state = *state;
         spawn_local(async move {
             match chosen.await {
                 Ok(Some(path)) => load(&state, path),
@@ -175,7 +175,7 @@ mod dialogs {
             .file_name(state.name())
             .filter("Markdown", &["md"])
             .pick();
-        let state = state.clone();
+        let state = *state;
         spawn_local(async move {
             match chosen.await {
                 Ok(Some(path)) => write(&state, path, then),
@@ -195,7 +195,7 @@ mod dialogs {
             .file_name(format!("{title}.html"))
             .filter("Web page", &["html"])
             .pick();
-        let state = state.clone();
+        let state = *state;
         spawn_local(async move {
             state.status.set(match chosen.await {
                 Ok(Some(path)) => match std::fs::write(&path, html) {

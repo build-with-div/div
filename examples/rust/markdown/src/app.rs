@@ -1,13 +1,12 @@
 //! The window: a toolbar, the text on the left, its page on the right, and a
 //! bar with the status.
 
-use std::cell::RefCell;
 use std::ops::Range;
 use std::path::PathBuf;
 use std::rc::Rc;
 
 use div::prelude::*;
-use div::{create_node_ref, stylesheet, EditCommand, NodeRef, RangeSelectionMode};
+use div::{create_node_ref, stylesheet, EditCommand, NodeRef, RangeSelectionMode, Show};
 use div::{ScrollIntoViewOptions, TextDirection, TextUnit};
 
 use crate::edit::{self, Edit};
@@ -45,7 +44,7 @@ pub enum Pending {
     Close,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 pub struct State {
     pub source: Signal<String>,
     /// The text as it is on disk.
@@ -58,11 +57,11 @@ pub struct State {
     panes: Signal<Panes>,
     theme: Signal<Theme>,
     words: Signal<usize>,
-    tasks: Rc<RefCell<Vec<Task>>>,
+    tasks: Signal<Vec<Task>>,
     editor: NodeRef,
     pane: NodeRef,
     ruler: NodeRef,
-    preview: Rc<RefCell<Option<Rc<Preview>>>>,
+    preview: Signal<Option<Rc<Preview>>>,
 }
 
 impl State {
@@ -77,11 +76,11 @@ impl State {
             panes: create_signal(Panes::Split),
             theme: create_signal(theme),
             words: create_signal(0),
-            tasks: Rc::default(),
+            tasks: create_signal(Vec::new()),
             editor: create_node_ref(),
             pane: create_node_ref(),
             ruler: create_node_ref(),
-            preview: Rc::default(),
+            preview: create_signal(None),
         }
     }
 
@@ -123,7 +122,7 @@ impl State {
             if let Some(pane) = self.pane.get() {
                 pane.scroll_to(0.0, 0.0)?;
             }
-            let preview = self.preview.borrow().clone();
+            let preview = self.preview.get_untracked();
             if let Some(preview) = preview {
                 preview.show_again(page(&text).views)?;
             }
@@ -134,11 +133,11 @@ impl State {
     }
 
     fn show(&self, source: &str) {
-        let preview = self.preview.borrow().clone();
+        let preview = self.preview.get_untracked();
         let Some(preview) = preview else { return };
         let page = page(source);
         self.words.set(count_words(&page.views));
-        *self.tasks.borrow_mut() = page.tasks;
+        self.tasks.set(page.tasks);
         self.report(preview.show(page.views));
     }
 
@@ -228,7 +227,7 @@ impl State {
     }
 
     fn toggle(&self, index: usize) -> Result<(), Error> {
-        let task = self.tasks.borrow().get(index).copied();
+        let task = self.tasks.with_untracked(|tasks| tasks.get(index).copied());
         let (Some(task), Some(editor)) = (task, self.editor.get()) else {
             return Ok(());
         };
@@ -272,7 +271,7 @@ impl State {
         else {
             return Ok(());
         };
-        let Some(preview) = self.preview.borrow().clone() else {
+        let Some(preview) = self.preview.get_untracked() else {
             return Ok(());
         };
         let top = editor.scroll_top()?;
@@ -363,17 +362,12 @@ fn choice<T: Copy + PartialEq + 'static>(
     view! { <div class="choices">{options}</div> }
 }
 
-fn toolbar(state: &State) -> ViewNode {
-    let edits = {
-        let state = state.clone();
-        move |edit: fn(&str, Range<usize>) -> Edit| {
-            let state = state.clone();
-            move || {
-                state.edit(|source, at| Some(edit(source, at)));
-            }
+fn toolbar(state: State) -> ViewNode {
+    let edits = move |edit: fn(&str, Range<usize>) -> Edit| {
+        move || {
+            state.edit(|source, at| Some(edit(source, at)));
         }
     };
-    let (new, open, save, export) = (state.clone(), state.clone(), state.clone(), state.clone());
     let panes = [
         ("panes-write", "Write", Panes::Write),
         ("panes-split", "Split", Panes::Split),
@@ -387,71 +381,74 @@ fn toolbar(state: &State) -> ViewNode {
     let bold = view! { <b class="bold">"B"</b> };
     let italic = view! { <i class="italic">"I"</i> };
     let strike = view! { <s class="strike">"S"</s> };
+    let tools = vec![
+        tool("Heading", "heading", icon("M4 3v10M12 3v10M4 8h8"), edits(edit::heading)),
+        tool("Bold (Ctrl+B)", "bold", bold, edits(|s, at| edit::wrap(s, at, "**"))),
+        tool("Italic (Ctrl+I)", "italic", italic, edits(|s, at| edit::wrap(s, at, "*"))),
+        tool("Strikethrough", "strike", strike, edits(|s, at| edit::wrap(s, at, "~~"))),
+        tool("Code (Ctrl+E)", "code", icon("M5.5 4L1.5 8l4 4M10.5 4l4 4l-4 4"),
+            edits(|s, at| edit::wrap(s, at, "`"))),
+        tool("Link (Ctrl+K)", "link",
+            icon("M7 5H5a3 3 0 0 0 0 6h2M9 5h2a3 3 0 0 1 0 6H9M5.5 8h5"), edits(edit::link)),
+        tool("List", "list", icon("M2 4h1M2 8h1M2 12h1M6 4h8M6 8h8M6 12h8"),
+            edits(|s, at| edit::prefix(s, at, "- "))),
+        tool("Numbered list", "numbers", icon("M2 3l1-.5V6M1.8 10.5h1.8L2 13.5h1.8M7 4h7M7 8h7M7 12h7"),
+            edits(|s, at| edit::prefix(s, at, "1. "))),
+        tool("Task list", "task", icon("M2.5 2.5h11v11h-11zM5 8l2 2l4-4"),
+            edits(|s, at| edit::prefix(s, at, "- [ ] "))),
+        tool("Quote", "quote", icon("M2.5 3v10M6 4h8M6 8h8M6 12h5"),
+            edits(|s, at| edit::prefix(s, at, "> "))),
+        tool("Code block", "block", icon("M1.5 2.5h13v11h-13zM4 6l2 2l-2 2M8 10h4"),
+            edits(edit::code_block)),
+    ];
+    let panes = choice(state.panes, &panes);
+    let themes = choice(state.theme, &themes);
     view! {
         <header class="toolbar">
-            <button class="file" id="new" on:click={move |_| files::ask(&new, Pending::New)}>"New"</button>
-            <button class="file" id="open" on:click={move |_| files::ask(&open, Pending::Open)}>"Open"</button>
-            <button class="file" id="save" on:click={move |_| files::save(&save, false, None)}>"Save"</button>
-            <button class="file" id="export" on:click={move |_| files::export(&export)}>"Export HTML"</button>
+            <button class="file" id="new" on:click={move |_| files::ask(&state, Pending::New)}>"New"</button>
+            <button class="file" id="open" on:click={move |_| files::ask(&state, Pending::Open)}>"Open"</button>
+            <button class="file" id="save" on:click={move |_| files::save(&state, false, None)}>"Save"</button>
+            <button class="file" id="export" on:click={move |_| files::export(&state)}>"Export HTML"</button>
             <span class="gap"></span>
-            {tool("Heading", "heading", icon("M4 3v10M12 3v10M4 8h8"), edits(edit::heading))}
-            {tool("Bold (Ctrl+B)", "bold", bold, edits(|s, at| edit::wrap(s, at, "**")))}
-            {tool("Italic (Ctrl+I)", "italic", italic, edits(|s, at| edit::wrap(s, at, "*")))}
-            {tool("Strikethrough", "strike", strike, edits(|s, at| edit::wrap(s, at, "~~")))}
-            {tool("Code (Ctrl+E)", "code", icon("M5.5 4L1.5 8l4 4M10.5 4l4 4l-4 4"),
-                edits(|s, at| edit::wrap(s, at, "`")))}
-            {tool("Link (Ctrl+K)", "link",
-                icon("M7 5H5a3 3 0 0 0 0 6h2M9 5h2a3 3 0 0 1 0 6H9M5.5 8h5"), edits(edit::link))}
-            {tool("List", "list", icon("M2 4h1M2 8h1M2 12h1M6 4h8M6 8h8M6 12h8"),
-                edits(|s, at| edit::prefix(s, at, "- ")))}
-            {tool("Numbered list", "numbers", icon("M2 3l1-.5V6M1.8 10.5h1.8L2 13.5h1.8M7 4h7M7 8h7M7 12h7"),
-                edits(|s, at| edit::prefix(s, at, "1. ")))}
-            {tool("Task list", "task", icon("M2.5 2.5h11v11h-11zM5 8l2 2l4-4"),
-                edits(|s, at| edit::prefix(s, at, "- [ ] ")))}
-            {tool("Quote", "quote", icon("M2.5 3v10M6 4h8M6 8h8M6 12h5"),
-                edits(|s, at| edit::prefix(s, at, "> ")))}
-            {tool("Code block", "block", icon("M1.5 2.5h13v11h-13zM4 6l2 2l-2 2M8 10h4"),
-                edits(edit::code_block))}
+            {tools}
             <span class="space"></span>
-            {choice(state.panes, &panes)}
-            {choice(state.theme, &themes)}
+            {panes}
+            {themes}
         </header>
     }
 }
 
 /// The question about unsaved changes.
-fn question(state: &State) -> ViewNode {
+fn question(state: State) -> ViewNode {
     let pending = state.pending;
-    let (named, save, discard) = (state.clone(), state.clone(), state.clone());
-    view! {
-        <Show when={move || pending.get().is_some()}>
+    Show(
+        move || pending.get().is_some(),
+        || None::<ViewNode>,
+        move || view! {
             <div class="shade">
                 <div class="question" role="alertdialog" id="question">
-                    <h2 class="question-title">{format!("Save the changes to {}?", named.name())}</h2>
+                    <h2 class="question-title">{format!("Save the changes to {}?", state.name())}</h2>
                     <p class="question-text">"They are lost if you don't."</p>
                     <div class="answers">
                         <button class="answer" id="answer-cancel"
                             on:click={move |_| pending.set(None)}>"Cancel"</button>
                         <button class="answer" id="answer-discard" on:click={
-                            let discard = discard.clone();
                             move |_| if let Some(next) = pending.get_untracked() {
-                                files::go_on(&discard, next);
+                                files::go_on(&state, next);
                             }
                         }>"Don't save"</button>
                         <button class="answer first" id="answer-save" on:click={
-                            let save = save.clone();
-                            move |_| files::save(&save, false, pending.get_untracked())
+                            move |_| files::save(&state, false, pending.get_untracked())
                         }>"Save"</button>
                     </div>
                 </div>
             </div>
-        </Show>
-    }
+        },
+    )
 }
 
 /// The keys that work wherever the focus is.
-fn document_keys(state: &State) -> Result<(), Error> {
-    let state = state.clone();
+fn document_keys(state: State) -> Result<(), Error> {
     current_document().on("keydown", move |event| {
         let modifiers = event.modifiers as u32 & !Modifiers::SHIFT.bits();
         if modifiers != Modifiers::CTRL.bits() && modifiers != Modifiers::META.bits() {
@@ -480,7 +477,7 @@ pub fn application_view(state: State) -> ViewNode {
             .expect("adopt the style sheet");
     }
     files::show_pictures(&state).expect("the document takes a provider");
-    document_keys(&state).expect("the document takes a listener");
+    document_keys(state).expect("the document takes a listener");
     let system = system_is_dark().expect("a valid media query");
     let theme = state.theme;
     let dark = move || match theme.get() {
@@ -490,44 +487,43 @@ pub fn application_view(state: State) -> ViewNode {
     };
     let panes = state.panes;
     let article = create_node_ref();
-    let (typed, keys, scrolled, clicked) =
-        (state.clone(), state.clone(), state.clone(), state.clone());
-    let (named, counted, status) = (state.clone(), state.clone(), state.status);
+    let (toolbar, question) = (toolbar(state), question(state));
+    let (editor, ruler, pane) = (state.editor, state.ruler, state.pane);
     let root: ViewNode = view! {
         <main class="app" class:dark={dark()} id="app">
-            {toolbar(&state)}
+            {toolbar}
             <div class="panes" class:only-write={panes.get() == Panes::Write}
                 class:only-read={panes.get() == Panes::Read}>
                 <section class="writing">
-                    <textarea class="editor" id="editor" ref={state.editor} spellcheck="false"
+                    <textarea class="editor" id="editor" ref={editor} spellcheck="false"
                         aria-label="Markdown text"
                         on:input={move |_| {
                             if let Some(Ok(Some(value))) =
-                                typed.editor.get().map(|editor| editor.control_value())
+                                state.editor.get().map(|editor| editor.control_value())
                             {
-                                typed.source.set(value);
+                                state.source.set(value);
                             }
                         }}
-                        on:keydown={move |event| if keys.key(event) { event.prevent_default(); }}
-                        on:scroll={move |_| scrolled.report(scrolled.sync_scroll())}></textarea>
-                    <span class="ruler" ref={state.ruler} aria-hidden="true">{sync::RULER}</span>
+                        on:keydown={move |event| if state.key(event) { event.prevent_default(); }}
+                        on:scroll={move |_| state.report(state.sync_scroll())}></textarea>
+                    <span class="ruler" ref={ruler} aria-hidden="true">{sync::RULER}</span>
                 </section>
-                <section class="reading" id="reading" ref={state.pane}>
+                <section class="reading" id="reading" ref={pane}>
                     <article class="markdown" id="page" ref={article}
-                        on:click={move |event| clicked.report(clicked.click(event))}></article>
+                        on:click={move |event| state.report(state.click(event))}></article>
                 </section>
             </div>
             <footer class="status">
-                <span id="name">{format!("{}{}", named.name(), if named.is_dirty() { " (edited)" } else { "" })}</span>
-                <span id="message" class="message">{status.get()}</span>
-                <span id="count">{counted.source.with(|source| format!(
-                    "{} words, {} lines", counted.words.get(), source.split('\n').count()))}</span>
+                <span id="name">{format!("{}{}", state.name(), if state.is_dirty() { " (edited)" } else { "" })}</span>
+                <span id="message" class="message">{state.status.get()}</span>
+                <span id="count">{state.source.with(|source| format!(
+                    "{} words, {} lines", state.words.get(), source.split('\n').count()))}</span>
             </footer>
-            {question(&state)}
+            {question}
         </main>
     };
     if let Some(page) = article.get() {
-        *state.preview.borrow_mut() = Some(Rc::new(Preview::new(document, page)));
+        state.preview.set(Some(Rc::new(Preview::new(document, page))));
     }
     if let Some(editor) = state.editor.get() {
         state.report(
@@ -536,10 +532,7 @@ pub fn application_view(state: State) -> ViewNode {
                 .with_untracked(|source| editor.set_control_value(source)),
         );
     }
-    {
-        let state = state.clone();
-        create_effect(move || state.source.with(|source| state.show(source)));
-    }
+    create_effect(move || state.source.with(|source| state.show(source)));
     if let Some(window) = div::window::current() {
         create_effect(move || {
             let mark = if state.is_dirty() { "\u{2022} " } else { "" };

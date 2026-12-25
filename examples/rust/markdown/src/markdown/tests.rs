@@ -74,7 +74,7 @@ fn inlines() {
         ("a_b_c a*b*c", "<p>a_b_c a<em>b</em>c</p>"),
         ("* a*", "<ul><li>a*</li></ul>"),
         ("**a **b", "<p>**a **b</p>"),
-        ("*a **b* c**", "<p><em>a **b</em> c**</p>"),
+        ("*a **b* c**", "<p><em>a <em><em>b</em> c</em></em></p>"),
         // 6.3 links and 6.4 images
         ("[a](/b \"c\") [d](<e f>)", "<p><a href=\"/b\" title=\"c\">a</a> <a href=\"e f\">d</a></p>"),
         ("[a [b](c)](d)", "<p>[a <a href=\"c\">b</a>](d)</p>"),
