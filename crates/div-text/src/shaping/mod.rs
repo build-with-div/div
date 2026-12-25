@@ -9,6 +9,7 @@
 //! - `ShapeResult` holds the output: glyph IDs, positions, and metadata.
 
 mod compatible_typefaces;
+mod glyph_typefaces;
 mod harfbuzz;
 #[cfg(test)]
 mod lifetime_tests;

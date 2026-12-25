@@ -14,7 +14,7 @@ use skia_safe::{
 };
 
 use super::description::{font_cache_size, FontDescription};
-use super::instance_key::{FontInstanceKey, FontInstanceQuery, InstanceKeyParts};
+use super::instance_key::{FontInstanceKey, FontInstanceQuery, InstanceKeyParts, InstanceKind};
 use super::platform::{FontPlatformData, ResolvedFontConfiguration};
 use super::source::{FontFaceSourceInfo, FontInstantiation, FontSelectionSource};
 use crate::hyphenation::HyphenationRegistry;
@@ -699,7 +699,8 @@ impl FontCollection {
         description: &FontDescription,
     ) -> Option<Arc<FontPlatformData>> {
         let query = FontInstanceQuery {
-            family: family_name,
+            kind: InstanceKind::Family,
+            name: family_name,
             description,
         };
         let query: &dyn InstanceKeyParts = &query;
@@ -773,7 +774,7 @@ impl FontCollection {
             description,
             selected.2,
         );
-        let key = FontInstanceKey::new(family_name, description);
+        let key = FontInstanceKey::new(InstanceKind::Family, family_name, description);
         insert_instance(&mut state, key, Arc::clone(&data), clock);
         Some(data)
     }
@@ -796,9 +797,9 @@ impl FontCollection {
         text: &str,
         description: &FontDescription,
     ) -> Option<Arc<FontPlatformData>> {
-        let fallback_family = format!("\0fallback:{text}");
         let query = FontInstanceQuery {
-            family: &fallback_family,
+            kind: InstanceKind::FallbackText,
+            name: text,
             description,
         };
         let query: &dyn InstanceKeyParts = &query;
@@ -830,67 +831,93 @@ impl FontCollection {
             .chars()
             .filter(|character| glyph_required(*character))
             .collect();
-        let selected = best_application_fallback(&state.faces, &painted, description)
-            .map(|face| {
-                (
-                    face.typeface.clone(),
-                    Some(face.info.descriptor.clone()),
-                    FontSelectionSource::application(
+        let (family, registration, selected) =
+            best_application_fallback(&state.faces, &painted, description)
+                .map(|face| {
+                    let source = FontSelectionSource::application(
                         Arc::clone(&face.source_info),
                         &face.info.descriptor.family,
                         state.generation,
                         &face.typeface,
-                    ),
-                )
-            })
-            .or_else(|| {
-                let families: &[&str] = match description.variant_emoji {
-                    FontVariantEmoji::Emoji => &["emoji", ""],
-                    FontVariantEmoji::Text => &["sans-serif", ""],
-                    FontVariantEmoji::Normal | FontVariantEmoji::Unicode => &[""],
-                };
-                families.iter().find_map(|family| {
-                    painted.iter().find_map(|codepoint| {
-                        self.system
-                            .0
-                            .match_family_style_character(
-                                family,
-                                requested,
-                                &locales,
-                                *codepoint as i32,
-                            )
-                            .filter(|typeface| {
-                                painted.iter().all(|character| {
-                                    typeface.unichar_to_glyph(*character as i32) != 0
-                                })
-                            })
-                            .map(|typeface| {
-                                let source = FontSelectionSource::installed(
-                                    self.id,
-                                    state.generation,
-                                    family,
-                                    &typeface,
-                                    true,
-                                );
-                                (typeface, None, source)
-                            })
-                    })
+                    );
+                    let descriptor = Some(face.info.descriptor.clone());
+                    (
+                        "",
+                        Some(face.registration_order),
+                        (face.typeface.clone(), descriptor, source),
+                    )
                 })
-            })?;
-        let palette = resolve_palette(
-            &state.palettes,
-            &selected.0,
-            selected.1.as_ref(),
+                .or_else(|| {
+                    let families: &[&str] = match description.variant_emoji {
+                        FontVariantEmoji::Emoji => &["emoji", ""],
+                        FontVariantEmoji::Text => &["sans-serif", ""],
+                        FontVariantEmoji::Normal | FontVariantEmoji::Unicode => &[""],
+                    };
+                    families.iter().find_map(|family| {
+                        painted.iter().find_map(|codepoint| {
+                            self.system
+                                .0
+                                .match_family_style_character(
+                                    family,
+                                    requested,
+                                    &locales,
+                                    *codepoint as i32,
+                                )
+                                .filter(|typeface| {
+                                    painted.iter().all(|character| {
+                                        typeface.unichar_to_glyph(*character as i32) != 0
+                                    })
+                                })
+                                .map(|typeface| {
+                                    let source = FontSelectionSource::installed(
+                                        self.id,
+                                        state.generation,
+                                        family,
+                                        &typeface,
+                                        true,
+                                    );
+                                    (*family, None, (typeface, None, source))
+                                })
+                        })
+                    })
+                })?;
+        let face = FontInstanceQuery {
+            kind: InstanceKind::FallbackFace {
+                typeface: selected.0.unique_id().into(),
+                registration,
+            },
+            name: family,
             description,
-        );
-        let data = make_platform_data(
-            selected.0,
-            selected.1.as_ref(),
-            palette.as_ref(),
-            description,
-            selected.2,
-        );
-        let key = FontInstanceKey::new(&fallback_family, description);
+        };
+        let shared = state
+            .instances
+            .get_mut(&face as &dyn InstanceKeyParts)
+            .map(|cached| {
+                cached.last_used = clock;
+                Arc::clone(&cached.data)
+            });
+        let data = match shared {
+            Some(data) => data,
+            None => {
+                let palette = resolve_palette(
+                    &state.palettes,
+                    &selected.0,
+                    selected.1.as_ref(),
+                    description,
+                );
+                let data = make_platform_data(
+                    selected.0,
+                    selected.1.as_ref(),
+                    palette.as_ref(),
+                    description,
+                    selected.2,
+                );
+                let key = FontInstanceKey::new(face.kind, face.name, description);
+                insert_instance(&mut state, key, Arc::clone(&data), clock);
+                data
+            }
+        };
+        let key = FontInstanceKey::new(InstanceKind::FallbackText, text, description);
         insert_instance(&mut state, key, Arc::clone(&data), clock);
         Some(data)
     }
@@ -2089,6 +2116,41 @@ mod tests {
     }
 
     #[test]
+    fn fallback_faces_are_chosen_per_letter_case_and_shared_between_texts() {
+        // Each text must get the subset face whose range holds it, whichever
+        // was asked for first (CSS Fonts 4, "Character range").
+        for order in [["A", "a", "B", "b"], ["b", "B", "a", "A"]] {
+            let collection = FontCollection::system();
+            for (start, end) in [('0', '9'), ('A', 'Z'), ('a', 'z')] {
+                let mut descriptor = FontFaceDescriptor::new("Split");
+                descriptor.unicode_ranges = vec![FontUnicodeRange {
+                    start: u32::from(start),
+                    end: u32::from(end),
+                }];
+                collection
+                    .register(
+                        Arc::from(include_bytes!("../../fonts/Ahem.ttf").as_slice()),
+                        descriptor,
+                    )
+                    .unwrap();
+            }
+            let family = div_style::FontFamily::Named("Split".to_owned());
+            let mut description = FontDescription::default();
+            description.family = div_style::FontFamilyList::new([family]).unwrap();
+            let fonts: HashMap<&str, _> = order
+                .into_iter()
+                .map(|text| {
+                    let font = collection.fallback_for_text(text, &description);
+                    (text, font.unwrap())
+                })
+                .collect();
+            assert!(!Arc::ptr_eq(&fonts["A"], &fonts["a"]));
+            assert!(Arc::ptr_eq(&fonts["A"], &fonts["B"]));
+            assert!(Arc::ptr_eq(&fonts["a"], &fonts["b"]));
+        }
+    }
+
+    #[test]
     fn deterministic_collection_owns_generic_aliases_explicitly() {
         let collection = FontCollection::deterministic_test();
         let face = collection
@@ -2162,12 +2224,27 @@ mod tests {
         let mut raster = base.clone();
         raster.raster_configuration =
             div_geometry::RasterConfiguration::deterministic_aliased(false);
-        let base = FontInstanceKey::new("family", &base);
-        assert_ne!(base, FontInstanceKey::new("family", &varied));
-        assert_ne!(base, FontInstanceKey::new("family", &palette));
-        assert_ne!(base, FontInstanceKey::new("family", &synthesis));
-        assert_ne!(base, FontInstanceKey::new("family", &scaled));
-        assert_ne!(base, FontInstanceKey::new("family", &raster));
+        let base = FontInstanceKey::new(InstanceKind::Family, "family", &base);
+        assert_ne!(
+            base,
+            FontInstanceKey::new(InstanceKind::Family, "family", &varied)
+        );
+        assert_ne!(
+            base,
+            FontInstanceKey::new(InstanceKind::Family, "family", &palette)
+        );
+        assert_ne!(
+            base,
+            FontInstanceKey::new(InstanceKind::Family, "family", &synthesis)
+        );
+        assert_ne!(
+            base,
+            FontInstanceKey::new(InstanceKind::Family, "family", &scaled)
+        );
+        assert_ne!(
+            base,
+            FontInstanceKey::new(InstanceKind::Family, "family", &raster)
+        );
     }
 
     #[test]

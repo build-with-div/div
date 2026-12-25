@@ -148,10 +148,29 @@ fn hash_apart_from_size<H: Hasher>(description: &FontDescription, state: &mut H)
     }
 }
 
-/// The two parts of a [`FontInstanceKey`], owned or borrowed.
+/// What the name in a [`FontInstanceKey`] is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(super) enum InstanceKind {
+    /// A family name, compared without ASCII case.
+    Family,
+    /// The text a fallback face was looked up for, compared exactly.
+    FallbackText,
+    /// The family a fallback face was found through. Every text that falls
+    /// back to one face shares its font.
+    FallbackFace {
+        /// The selected typeface's Skia id.
+        typeface: u32,
+        /// The registration order of an application face.
+        registration: Option<u64>,
+    },
+}
+
+/// The parts of a [`FontInstanceKey`], owned or borrowed.
 pub(super) trait InstanceKeyParts {
-    /// The family name, compared without ASCII case.
-    fn family(&self) -> &str;
+    /// What the name is.
+    fn kind(&self) -> InstanceKind;
+    /// The name, compared as the kind says.
+    fn name(&self) -> &str;
     /// The description. Its sizes are compared by [`font_cache_key_size`],
     /// since sizes with one key share the font made for the first.
     fn description(&self) -> &FontDescription;
@@ -167,7 +186,13 @@ impl dyn InstanceKeyParts + '_ {
 impl PartialEq for dyn InstanceKeyParts + '_ {
     fn eq(&self, other: &Self) -> bool {
         self.key_size() == other.key_size()
-            && self.family().eq_ignore_ascii_case(other.family())
+            && self.kind() == other.kind()
+            && match self.kind() {
+                InstanceKind::Family => self.name().eq_ignore_ascii_case(other.name()),
+                InstanceKind::FallbackText | InstanceKind::FallbackFace { .. } => {
+                    self.name() == other.name()
+                }
+            }
             && same_apart_from_size(self.description(), other.description())
     }
 }
@@ -176,7 +201,8 @@ impl Eq for dyn InstanceKeyParts + '_ {}
 
 impl Hash for dyn InstanceKeyParts + '_ {
     fn hash<H: Hasher>(&self, state: &mut H) {
-        for byte in self.family().bytes() {
+        self.kind().hash(state);
+        for byte in self.name().bytes() {
             state.write_u8(byte.to_ascii_lowercase());
         }
         self.key_size().hash(state);
@@ -186,13 +212,18 @@ impl Hash for dyn InstanceKeyParts + '_ {
 
 /// A key found by reference.
 pub(super) struct FontInstanceQuery<'a> {
-    pub(super) family: &'a str,
+    pub(super) kind: InstanceKind,
+    pub(super) name: &'a str,
     pub(super) description: &'a FontDescription,
 }
 
 impl InstanceKeyParts for FontInstanceQuery<'_> {
-    fn family(&self) -> &str {
-        self.family
+    fn kind(&self) -> InstanceKind {
+        self.kind
+    }
+
+    fn name(&self) -> &str {
+        self.name
     }
 
     fn description(&self) -> &FontDescription {
@@ -205,22 +236,28 @@ impl InstanceKeyParts for FontInstanceQuery<'_> {
 /// not part of the key.
 #[derive(Clone, Debug)]
 pub(super) struct FontInstanceKey {
-    family: String,
+    kind: InstanceKind,
+    name: String,
     description: FontDescription,
 }
 
 impl FontInstanceKey {
-    pub(super) fn new(family: &str, description: &FontDescription) -> Self {
+    pub(super) fn new(kind: InstanceKind, name: &str, description: &FontDescription) -> Self {
         Self {
-            family: family.to_owned(),
+            kind,
+            name: name.to_owned(),
             description: description.clone(),
         }
     }
 }
 
 impl InstanceKeyParts for FontInstanceKey {
-    fn family(&self) -> &str {
-        &self.family
+    fn kind(&self) -> InstanceKind {
+        self.kind
+    }
+
+    fn name(&self) -> &str {
+        &self.name
     }
 
     fn description(&self) -> &FontDescription {
@@ -353,8 +390,8 @@ mod tests {
             for (j, b) in descriptions.iter().enumerate() {
                 for family in ["Family", "FAMILY", "Other"] {
                     let (left, right) = (
-                        FontInstanceKey::new("Family", a),
-                        FontInstanceKey::new(family, b),
+                        FontInstanceKey::new(InstanceKind::Family, "Family", a),
+                        FontInstanceKey::new(InstanceKind::Family, family, b),
                     );
                     assert_eq!(
                         left == right,
@@ -371,12 +408,17 @@ mod tests {
         let descriptions = varied_descriptions();
         let mut map = HashMap::new();
         for description in &descriptions {
-            map.entry(FontInstanceKey::new("Family", description))
-                .or_insert_with(|| debug_key("Family", description));
+            map.entry(FontInstanceKey::new(
+                InstanceKind::Family,
+                "Family",
+                description,
+            ))
+            .or_insert_with(|| debug_key("Family", description));
         }
         for description in &descriptions {
             let query = FontInstanceQuery {
-                family: "fAMILY",
+                kind: InstanceKind::Family,
+                name: "fAMILY",
                 description,
             };
             let query: &dyn InstanceKeyParts = &query;
