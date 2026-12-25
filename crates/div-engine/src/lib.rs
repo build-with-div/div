@@ -33,6 +33,7 @@ mod scroll_overflow;
 mod selector_match;
 mod svg_presentation;
 mod table_spans;
+mod text_range;
 mod top_layer;
 mod window_focus;
 mod zoom;
