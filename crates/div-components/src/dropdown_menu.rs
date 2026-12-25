@@ -278,9 +278,12 @@ pub(crate) fn menu_sub_trigger(
         theme,
         padding,
         DropdownMenuItemVariant::Default,
-        disabled,
+        // The pinned sub-triggers have neither `data-variant` nor the
+        // items' `data-[disabled]:opacity-50`.
+        false,
         family.sub_trigger_muted_icons,
     );
+    let _ = item.remove_attribute("data-variant");
     if !family.sub_trigger_gap {
         set(&item, &[("gap", "0px")]);
     }

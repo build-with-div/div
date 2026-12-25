@@ -94,8 +94,8 @@ pub fn TooltipContent(
     state.set_placement(side.unwrap_or_default(), side_offset.unwrap_or(0.0));
     let theme = current_theme();
     let content = state.content();
-    // `rounded-md`: the radius less 2px.
-    let radius = format!("{}px", theme.radius - 2.0);
+    // `rounded-md`: calc(var(--radius) * 0.8) in the pinned theme.
+    let radius = format!("{}px", theme.radius * 0.8);
     styled(
         &content,
         "tooltip-content",
