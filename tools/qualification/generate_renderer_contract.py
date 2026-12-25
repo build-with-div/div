@@ -426,9 +426,10 @@ def style_inventory() -> dict[str, object]:
     # Include those consumers after moving snap resolution out of block layout;
     # every previously inventoried author field remains consumed, with thirteen
     # additional native interaction fields and typed text fill color now
-    # covered by the same strict gate.
-    if public_count != 217:
-        raise ValueError(f"expected 217 consumed author fields, found {public_count}")
+    # covered by the same strict gate, and thirty of the SVG properties (all
+    # but `text-anchor` and `dominant-baseline`, which SVG text will read).
+    if public_count != 247:
+        raise ValueError(f"expected 247 consumed author fields, found {public_count}")
     return {
         "schema_version": 1,
         "source": COMPUTED.relative_to(ROOT).as_posix(),

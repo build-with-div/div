@@ -9,6 +9,7 @@ is_first_letter_pseudo,Identifies a generated first-letter box created by style 
 legacy_webkit_box,Records normalized legacy display semantics after the authored display value is consumed.
 legacy_webkit_line_clamp,Records whether normalized line clamping came from the legacy WebKit property.
 list_item_is_flow_root,Caches a layout classification derived from the authored display value.
+original_display,Keeps the display before blockification for the static position of out-of-flow boxes.
 marker_style,Stores the resolved immutable marker pseudo-element snapshot owned by style resolution.
 native_button_text_metrics,Selects platform metrics for engine-generated native button content.
 native_control_text,Marks engine-generated native control text for platform rasterization.

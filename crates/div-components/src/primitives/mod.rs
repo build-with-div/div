@@ -17,9 +17,17 @@ pub mod controllable;
 pub mod dialog;
 pub mod id;
 pub mod keys;
+pub mod menu;
+mod popup;
+pub mod progress;
+pub mod radio_group;
 pub mod roving_focus;
+pub mod select;
 pub mod switch;
 pub mod tabs;
+pub(crate) mod timer;
+pub mod toast;
+pub mod tooltip;
 
 pub use checkbox::{CheckboxOptions, CheckboxState, CheckedState};
 pub use controllable::{Controllable, OnChange};
@@ -29,6 +37,11 @@ pub use dialog::{
     DialogTrigger, DialogTriggerProps,
 };
 pub use keys::{Held, Key};
+pub use menu::{Align, MenuOptions, MenuRadioGroup, MenuState, OnSelect};
+pub use progress::{ProgressOptions, ProgressState, ProgressStatus};
+pub use radio_group::{RadioGroupOptions, RadioGroupState};
 pub use roving_focus::{Direction, ItemOptions, RovingFocusGroup, RovingFocusOptions};
+pub use select::{SelectOptions, SelectState};
 pub use switch::{SwitchOptions, SwitchState};
 pub use tabs::{ActivationMode, TabsOptions, TabsState};
+pub use tooltip::{TooltipOptions, TooltipState};

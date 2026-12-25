@@ -1,17 +1,13 @@
 ---
 title: Selectors and state
-description: Div has no selectors or pseudo-classes on main. How to style pseudo-elements and interaction state today, and what is planned.
+description: Selectors and pseudo-classes come from stylesheets. Pseudo-elements can also be styled from code.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-<Aside type="caution" title="No selectors on main">
-Div has no stylesheets, so there are no selectors, no pseudo-classes
-such as `:hover`, `:focus` or `:checked`, and no class-based styling. Every
-style is set on its element. `class` attributes are stored, and
-`Document::elements_with_class` can find elements by class, but a class
-does not apply any style.
-</Aside>
+Rules in a [stylesheet](/docs/concepts/styling/#stylesheets) select elements
+by type, class and ID, and by state with pseudo-classes such as `:hover` and
+`:focus`. A form of Chrome's cascade orders them.
 
 ## Pseudo-elements
 

@@ -97,6 +97,7 @@ pub enum Close {
 pub struct WindowSpec {
     pub(crate) key: WindowKey,
     pub(crate) title: Option<String>,
+    pub(crate) icon: Option<crate::Image>,
     pub(crate) size: LogicalSize,
     pub(crate) min_size: Option<LogicalSize>,
     pub(crate) max_size: Option<LogicalSize>,
@@ -112,6 +113,7 @@ impl WindowSpec {
         Self {
             key: key.into(),
             title: None,
+            icon: None,
             size: LogicalSize::new(800.0, 600.0),
             min_size: None,
             max_size: None,
@@ -131,6 +133,14 @@ impl WindowSpec {
 
     pub fn title(mut self, title: impl Into<String>) -> Self {
         self.title = Some(title.into());
+        self
+    }
+
+    /// The window's icon instead of the app's ([`AppSpec::icon`]).
+    ///
+    /// [`AppSpec::icon`]: crate::AppSpec::icon
+    pub fn icon(mut self, icon: crate::Image) -> Self {
+        self.icon = Some(icon);
         self
     }
 
@@ -232,6 +242,16 @@ impl WindowHandle {
             }
         });
     }
+
+    /// Change the window's icon, or go back to the system's for `None`. A
+    /// PNG, JPEG or GIF image; does nothing if the window is closed.
+    pub fn set_icon(&self, icon: Option<crate::Image>) {
+        with_registry(|registry| {
+            if let Some(entry) = registry.windows.get(&self.key) {
+                registry.queue.push(Request::SetIcon(entry.id, icon));
+            }
+        });
+    }
 }
 
 /// Open a window showing `view`, or focus the window already open with the
@@ -322,6 +342,7 @@ pub(crate) enum Request {
     Close(u64),
     Focus(u64),
     SetTitle(u64, String),
+    SetIcon(u64, Option<crate::Image>),
     #[cfg(feature = "menu")]
     SetMenu(u64, Vec<div_platform::MenuEntry>),
 }

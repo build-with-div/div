@@ -4357,8 +4357,11 @@ pub(crate) fn block_layout_contents(
             // unresolved inter-sibling margin gap.
             if child_style.position.is_absolutely_positioned() {
                 let static_block = block_offset + margin_strut.sum();
+                let hypothetical_box_is_inline_level_in_flow = child_style
+                    .display_before_blockification()
+                    .is_inline_level();
                 let (static_inline, static_horizontal_edge) =
-                    if child_style.display.is_inline_level()
+                    if hypothetical_box_is_inline_level_in_flow
                         && exclusion_space.has_floats()
                         && space.writing_direction.is_horizontal()
                     {
@@ -7321,7 +7324,10 @@ fn aligned_out_of_flow_static_inline_offset(
     inline_start: LayoutUnit,
     available_inline_size: LayoutUnit,
 ) -> LayoutUnit {
-    if !child_style.display.is_inline_level() {
+    if !child_style
+        .display_before_blockification()
+        .is_inline_level()
+    {
         return inline_start;
     }
     let align_to_end = match parent_style.text_align {

@@ -38,8 +38,12 @@ pub(crate) enum When {
     Hover,
     /// `:focus-visible`
     FocusVisible,
+    /// `:focus`
+    Focus,
     /// `[name="value"]`
     Attribute(&'static str, &'static str),
+    /// `[name]`
+    Present(&'static str),
     /// `:last-child`
     LastChild,
     /// `:has([name="value"])`: a descendant has the attribute.
@@ -171,6 +175,12 @@ impl StateRules {
             simple.extend(conditions.iter().map(|condition| match *condition {
                 When::Hover => SimpleSelector::PseudoClass(PseudoClass::Hover),
                 When::FocusVisible => SimpleSelector::PseudoClass(PseudoClass::FocusVisible),
+                When::Focus => SimpleSelector::PseudoClass(PseudoClass::Focus),
+                When::Present(name) => SimpleSelector::Attribute(AttributeSelector {
+                    name: name.to_owned(),
+                    matcher: AttributeMatcher::Present,
+                    case_insensitive: false,
+                }),
                 When::Attribute(name, value) => attribute(name, value),
                 When::LastChild => SimpleSelector::PseudoClass(PseudoClass::LastChild),
                 When::HasAttribute(name, value) => {
@@ -181,6 +191,7 @@ impl StateRules {
                                 simple: vec![attribute(name, value)],
                             },
                             ancestors: Vec::new(),
+                            pseudo_element: None,
                         },
                     }]))
                 }
@@ -188,6 +199,7 @@ impl StateRules {
             let selector = Selector {
                 subject: Compound { simple },
                 ancestors,
+                pseudo_element: None,
             };
             let style = declarations
                 .iter()
@@ -252,7 +264,22 @@ pub(crate) fn ring(color: Color) -> BoxShadow {
     }
 }
 
-fn declaration(name: &str, value: &str) -> Declaration {
+/// `ring-<spread>` in `color`: `0 0 0 <spread>px`. With
+/// `ring-offset-<width>`, the offset is a ring of the offset color drawn
+/// first: `ring-2 ring-offset-2` is a 2px offset ring under a 4px one.
+pub(crate) fn ring_of(color: Color, spread: f32) -> BoxShadow {
+    BoxShadow {
+        spread_radius: spread,
+        ..ring(color)
+    }
+}
+
+/// `name: value` as a typed declaration.
+///
+/// # Panics
+///
+/// If Div has no such property or the value does not parse.
+pub(crate) fn declaration(name: &str, value: &str) -> Declaration {
     let property = StyleProperty::from_css_name(name)
         .unwrap_or_else(|| panic!("Div has no CSS property `{name}`"));
     let value = parse_literal(property, value)
@@ -284,6 +311,28 @@ impl Adopted {
             }
         }
     }
+}
+
+/// Adopt `sheet` into the current document unless it already has it. `name`
+/// stands for the sheet, as a state class does for its rules.
+pub(crate) fn adopt_once(name: &str, sheet: &StyleSheet) {
+    let document = current_document();
+    let root = document.document_element();
+    if ADOPTED.with(|adopted| adopted.borrow_mut().insert(&root, name)) {
+        document
+            .adopt_stylesheet(sheet)
+            .expect("adopt the component's sheet");
+    }
+}
+
+/// Update `document` and let the transitions this starts end, so that a test
+/// reads the styles a change leads to.
+#[cfg(test)]
+pub(crate) fn settle(document: &div::Document) {
+    document.update_all().unwrap();
+    // Every transition of shadcn's takes 150 ms.
+    document.advance_time_by(150.0).unwrap();
+    document.update_all().unwrap();
 }
 
 thread_local! {
@@ -333,7 +382,7 @@ mod tests {
         document
             .dispatch_key_input(KeyEventType::Up, code, text, None, none)
             .unwrap();
-        document.update_all().unwrap();
+        settle(document);
     }
 
     fn mouse(document: &Document, kinds: &[MouseEventType], x: f32, y: f32) {
@@ -342,7 +391,7 @@ mod tests {
                 .dispatch_mouse_event(*kind, x, y, MouseButton::Main, Modifiers::NONE)
                 .unwrap();
         }
-        document.update_all().unwrap();
+        settle(document);
     }
 
     fn center(element: &Element) -> (f32, f32) {
@@ -425,7 +474,7 @@ mod tests {
         );
 
         button.blur().unwrap();
-        document.update_all().unwrap();
+        settle(&document);
         assert_eq!(style(&button), resting);
         let (x, y) = center(&button);
         mouse(

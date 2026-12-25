@@ -26,8 +26,8 @@ use div_style::{
 };
 
 /// Whether `value` is resolved only when the style is computed: a CSS-wide
-/// keyword or a value with `var()`. The cascade takes these; animations,
-/// presentational hints and run-time writes do not.
+/// keyword or a value with `var()`. The cascade takes these; animations and
+/// presentational hints do not.
 pub(crate) fn is_cascade_value(value: &StyleValue) -> bool {
     matches!(value, StyleValue::Wide(_) | StyleValue::Unparsed(_))
 }

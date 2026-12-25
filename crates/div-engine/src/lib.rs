@@ -5,10 +5,12 @@ mod animation;
 mod animation_timeline;
 mod authored_source;
 mod base_sheets;
+mod blockify;
 mod canvas_element;
 mod client_geometry;
 mod compositor_scene;
 mod control_geometry;
+mod css_animations;
 mod custom_properties;
 mod dialog;
 mod element_dimensions;
@@ -18,6 +20,8 @@ mod foreign_elements;
 mod forms;
 mod hit_geometry;
 mod html_hints;
+mod image;
+pub use image::{image_as_icon, probe_image, ImageFile};
 mod interaction;
 mod keyboard_scroll;
 mod match_media;
@@ -26,13 +30,16 @@ mod offset_metrics;
 mod removed_nodes;
 mod resize_observation;
 mod rule_cascade;
+mod runtime_style;
 mod scroll_button;
 mod scroll_into_view;
 mod scroll_notifications;
 mod scroll_overflow;
 mod selector_match;
+mod svg_presentation;
 mod table_spans;
 mod top_layer;
+mod window_focus;
 mod zoom;
 use rule_cascade::SelectorChange;
 
@@ -62,6 +69,7 @@ pub use animation_timeline::{
     AnimationAttachmentSnapshot, AnimationResolvedTimelineRanges, AnimationTimelineSnapshot,
 };
 
+pub use css_animations::{CssAnimationEvent, CssAnimationEventKind};
 pub use animation::{
     AnimationEvent, AnimationEventKind, AnimationId, AnimationState, AnimationTimeline,
     AnimationTimelineSource, ScrollAnimationId,
@@ -289,6 +297,22 @@ pub struct LifecycleStats {
     pub scenes: u64,
 }
 
+/// Time spent in each phase of [`Engine::update`] since the last
+/// [`Engine::take_phase_times`]: what a frame costs, split by phase.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct PhaseTimes {
+    /// Font synchronisation and pending selector restyles.
+    pub style: std::time::Duration,
+    /// Layout, including relayouts for clamped scroll offsets and snapping.
+    pub layout: std::time::Duration,
+    /// Recording the paint program.
+    pub paint_recording: std::time::Duration,
+    /// Building the retained scene from the recording.
+    pub scene: std::time::Duration,
+    /// Everything else in `update`: hit testing, scroll buttons, animations.
+    pub other: std::time::Duration,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct EngineOptions {
     pub raster_configuration: RasterConfiguration,
@@ -454,6 +478,7 @@ pub struct Engine {
     fragment_rects: HashMap<NodeId, Vec<SceneRect>>,
     fragment_box_worlds: HashMap<NodeId, WorldTransform>,
     focused: Option<NodeHandle>,
+    window_focus: window_focus::WindowFocus,
     /// Active pointer capture: the node each captured pointer's events go
     /// to. Changes only when pending capture is processed.
     pointer_capture: HashMap<u64, NodeHandle>,
@@ -490,6 +515,7 @@ pub struct Engine {
     top_layer: dialog::TopLayer,
     backdrops: top_layer::Backdrops,
     animation_time_ms: f64,
+    css_animations: css_animations::CssAnimations,
     animations: BTreeMap<AnimationId, animation::AnimationInstance>,
     animation_events: Vec<AnimationEvent>,
     scroll_notifications: scroll_notifications::ScrollNotifications,
@@ -502,6 +528,10 @@ pub struct Engine {
     /// `matchMedia()` lists, in creation order.
     match_media_lists: match_media::MatchMediaLists,
     stats: LifecycleStats,
+    phase_times: PhaseTimes,
+    /// Whether `update` measures its phases; off by default, and free when
+    /// off.
+    phase_timing: bool,
     rule_set: rule_cascade::RuleSet,
     /// Interaction or form state changed under rules that read it.
     selector_restyle_pending: bool,
@@ -587,6 +617,7 @@ impl Engine {
             fragment_rects: HashMap::new(),
             fragment_box_worlds: HashMap::new(),
             focused: None,
+            window_focus: Default::default(),
             pointer_capture: HashMap::new(),
             pointers: interaction::PointerStates::default(),
             hover_paths: HashMap::new(),
@@ -608,6 +639,7 @@ impl Engine {
             top_layer: dialog::TopLayer::default(),
             backdrops: top_layer::Backdrops::default(),
             animation_time_ms: 0.0,
+            css_animations: Default::default(),
             animations: BTreeMap::new(),
             animation_events: Vec::new(),
             scroll_notifications: Default::default(),
@@ -618,6 +650,8 @@ impl Engine {
             color_scheme: Default::default(),
             match_media_lists: Default::default(),
             stats: LifecycleStats::default(),
+            phase_times: PhaseTimes::default(),
+            phase_timing: false,
             rule_set: Default::default(),
             selector_restyle_pending: false,
             _thread_affine: PhantomData,
@@ -644,6 +678,15 @@ impl Engine {
     }
     pub fn stats(&self) -> LifecycleStats {
         self.stats
+    }
+    /// Starts or stops measuring the phases of [`Engine::update`].
+    pub fn set_phase_timing(&mut self, on: bool) {
+        self.phase_timing = on;
+    }
+    /// Time per phase of [`Engine::update`] since the last call, while
+    /// [`Engine::set_phase_timing`] is on.
+    pub fn take_phase_times(&mut self) -> PhaseTimes {
+        std::mem::take(&mut self.phase_times)
     }
     pub fn object_counts(&self) -> EngineObjectCounts {
         let font_stats = self.document.font_collection().stats();
@@ -1036,7 +1079,9 @@ impl Engine {
             index
         };
         self.node_slots.insert(node, index);
-        self.handle_for_slot(index)
+        let handle = self.handle_for_slot(index);
+        self.css_animations.note_created(handle);
+        handle
     }
 
     pub fn create_text(&mut self, text: impl Into<String>) -> Result<NodeHandle, EngineError> {
@@ -1059,6 +1104,7 @@ impl Engine {
         }
         self.validate_child_placement(parent, child)?;
         self.document.append_child(parent_node, child_node);
+        self.note_css_subtree(child_node);
         self.relocate_owned_scroll_buttons()?;
         self.refresh_inherited_styles(child_node)?;
         self.reconcile_radio_subtree(child_node)?;
@@ -1218,6 +1264,16 @@ impl Engine {
         before: NodeId,
     ) -> Result<(), EngineError> {
         let former_parent = self.document.node(child_node).parent;
+        if !former_parent.is_none() {
+            let mut moved = Vec::new();
+            self.collect_subtree(child_node, &mut moved);
+            let moved: Vec<_> = moved
+                .iter()
+                .filter_map(|node| self.node_slots.get(node))
+                .map(|index| self.handle_for_slot(*index))
+                .collect();
+            self.forget_css_effects(&moved);
+        }
         self.document.detach(child_node);
         self.remove_radio_subtree(child_node)?;
         if before.is_none() {
@@ -1225,6 +1281,7 @@ impl Engine {
         } else {
             self.document.insert_before(before, child_node);
         }
+        self.note_css_subtree(child_node);
         self.relocate_owned_scroll_buttons()?;
         self.refresh_inherited_styles(child_node)?;
         self.reconcile_radio_subtree(child_node)?;
@@ -1542,6 +1599,7 @@ impl Engine {
                 self.radio_associations.remove(&index);
                 self.semantics.remove(&index);
                 self.forget_dialog_state(index);
+                self.release_css_state(self.handle_for_slot(index));
                 let slot = &mut self.slots[index as usize];
                 slot.node = None;
                 slot.native_source = NativeStyleSource::Defaults(ComputedStyle::initial());
@@ -1671,6 +1729,10 @@ impl Engine {
         let node = self.resolve(handle)?;
         if namespace == AttributeNamespace::None {
             self.note_control_default(handle, name, Some(&value));
+            // The engine keeps the live value in this attribute's place.
+            if name == "value" && self.value_attribute_is_default(handle) {
+                return Ok(());
+            }
         }
         let attributes = &mut self.document.node_mut(node).attributes;
         if attributes.get_ns(namespace, name) == Some(&value) {
@@ -1695,6 +1757,7 @@ impl Engine {
         if name == "style" {
             self.sync_style_attribute(handle, node, Some(&value))?;
         }
+        self.svg_attribute_changed(handle, name, Some(&value))?;
         self.sync_control_attribute(handle, name, &value);
         let table_span = self.sync_table_span_attribute(node, name, Some(&value));
         self.restyle_for_selectors(SelectorChange::Attribute {
@@ -1780,6 +1843,9 @@ impl Engine {
         let node = self.resolve(handle)?;
         if namespace == AttributeNamespace::None {
             self.note_control_default(handle, name, None);
+            if name == "value" && self.value_attribute_is_default(handle) {
+                return Ok(true);
+            }
         }
         let previous = self
             .document
@@ -1800,6 +1866,7 @@ impl Engine {
             if name == "style" {
                 self.sync_style_attribute(handle, node, None)?;
             }
+            self.svg_attribute_changed(handle, name, None)?;
             self.remove_control_attribute(handle, name);
             let table_span = self.sync_table_span_attribute(node, name, None);
             self.restyle_for_selectors(SelectorChange::Attribute {
@@ -1830,12 +1897,6 @@ impl Engine {
         property: StyleProperty,
         value: StyleValue,
     ) -> Result<(), EngineError> {
-        // Run-time writes of CSS-wide keywords and `var()` are RFC 0014
-        // step 5. Until then they come only from `style!`, `stylesheet!`
-        // and the `style` attribute.
-        if let Some(limit) = div_style::runtime_value_limit(&value) {
-            return Err(EngineError::InvalidInput(limit));
-        }
         let node = self.resolve(handle)?;
         let old_transform = (property == StyleProperty::Transform).then(|| {
             div_style::value_from_computed(self.document.node(node).computed_style(), property)
@@ -2420,10 +2481,15 @@ impl Engine {
             StyleValue::Transform(value) => {
                 StyleValue::Transform(div_style::map_transform_lengths(value, &resolve))
             }
+            StyleValue::Renderer(RendererStyleValue::StrokeDasharray(value)) => {
+                StyleValue::Renderer(RendererStyleValue::StrokeDasharray(value.map(resolve)))
+            }
             // A `calc()` line height or size computes once the font, the
             // root font and the viewport are known.
             StyleValue::Math(function)
-                if property == StyleProperty::LineHeight || Self::is_sizing_property(property) =>
+                if property == StyleProperty::LineHeight
+                    || Self::is_sizing_property(property)
+                    || property.is_svg_length() =>
             {
                 let metrics = metrics.unwrap_or(div_style::FontRelativeLengthMetrics {
                     ch: font * 0.5,
@@ -2438,8 +2504,8 @@ impl Engine {
                     ex: metrics.ex,
                     lh: metrics.lh,
                 };
-                if Self::is_sizing_property(property) {
-                    return match function.sizing_length(&resolver) {
+                if Self::is_sizing_property(property) || property.is_svg_length() {
+                    return match function.length_for(property, &resolver) {
                         Some(length) => StyleValue::Length(LengthValue::Computed(length)),
                         None => value.clone(),
                     };
@@ -2506,7 +2572,8 @@ impl Engine {
                         | ReplacedResourceKind::StaticSvg(id)
                         | ReplacedResourceKind::MediaPoster(id)
                         | ReplacedResourceKind::PackagedDocument(id) => Some(id),
-                        ReplacedResourceKind::TransparentCanvas => None,
+                        ReplacedResourceKind::TransparentCanvas
+                        | ReplacedResourceKind::InlineSvg => None,
                         // A canvas slot is only ever the node's own: a forged
                         // or stale id would alias another canvas.
                         ReplacedResourceKind::Canvas(slot) => {
@@ -3165,6 +3232,7 @@ impl Engine {
             ));
         }
         self.animation_time_ms = time_ms;
+        self.start_awaiting_css_effects();
         self.sample_animations()?;
         self.sample_scroll_animations()?;
         if self
@@ -3183,6 +3251,22 @@ impl Engine {
     }
 
     pub fn update(&mut self) -> Result<&SceneSnapshot, EngineError> {
+        if !self.phase_timing {
+            self.update_timed()?;
+            return Ok(self.latest_scene.as_ref().expect("scene assigned"));
+        }
+        let started = std::time::Instant::now();
+        let before = self.phase_times;
+        let result = self.update_timed();
+        let measured = self.phase_times;
+        let phases = (measured.style + measured.layout + measured.paint_recording + measured.scene)
+            .saturating_sub(before.style + before.layout + before.paint_recording + before.scene);
+        self.phase_times.other += started.elapsed().saturating_sub(phases);
+        result?;
+        Ok(self.latest_scene.as_ref().expect("scene assigned"))
+    }
+
+    fn update_timed(&mut self) -> Result<(), EngineError> {
         // Freeze one post-layout progress-timeline snapshot per native barrier.
         // A layout-affecting sample gets a second layout without recursively
         // re-snapshotting a feedback-dependent view timeline in this barrier.
@@ -3194,12 +3278,17 @@ impl Engine {
         if self.dirty.visual() {
             self.update_once()?;
         }
-        Ok(self.latest_scene.as_ref().expect("scene assigned"))
+        Ok(())
     }
 
     fn update_once(&mut self) -> Result<&SceneSnapshot, EngineError> {
+        let phase = self.phase_timing.then(std::time::Instant::now);
         self.synchronize_font_collection()?;
         self.apply_pending_selector_restyle()?;
+        self.update_css_animations()?;
+        if let Some(phase) = phase {
+            self.phase_times.style += phase.elapsed();
+        }
         if !self.dirty.layout && self.dirty.visual() {
             fn source_policy_changed(document: &NativeDocument, fragment: &Fragment) -> bool {
                 fragment
@@ -3243,6 +3332,7 @@ impl Engine {
         let unboxed_svg_content = self.hide_unboxed_svg_content();
         let viewport = self.device_viewport();
         let (width, height) = viewport.logical_size();
+        let phase = self.phase_timing.then(std::time::Instant::now);
         if self.dirty.layout || self.latest_fragment.is_none() {
             self.relocate_owned_scroll_buttons()?;
             self.refresh_native_control_geometry();
@@ -3308,6 +3398,9 @@ impl Engine {
             self.release_nodes_of_replaced_layout();
             self.scroll_buttons.dirty = true;
         }
+        if let Some(phase) = phase {
+            self.phase_times.layout += phase.elapsed();
+        }
         self.refresh_scroll_button_states();
         let fragment = self
             .latest_fragment
@@ -3320,6 +3413,7 @@ impl Engine {
             changes =
                 div_paint::RecordingChanges::Unknown(div_paint::FullRecordReason::Unattributed);
         }
+        let phase = self.phase_timing.then(std::time::Instant::now);
         let recording = if self.layered_paint_capture_enabled {
             self.recording_reuse.forget();
             record_fragment_with_program(&self.document, &fragment, viewport)
@@ -3338,6 +3432,10 @@ impl Engine {
         self.restore_unboxed_svg_content(unboxed_svg_content);
         self.restore_closed_details_content(hidden_details_content);
         let (recording, capture) = recording.map_err(EngineError::Render)?;
+        if let Some(phase) = phase {
+            self.phase_times.paint_recording += phase.elapsed();
+        }
+        let phase = self.phase_timing.then(std::time::Instant::now);
         self.stats.paints += 1;
         let generation = SceneGeneration(self.stats.scenes + 1);
         let damage = vec![SceneRect {
@@ -3360,6 +3458,9 @@ impl Engine {
             other => EngineError::Render(other.to_string()),
         })?;
         self.latest_scene = Some(scene);
+        if let Some(phase) = phase {
+            self.phase_times.scene += phase.elapsed();
+        }
         self.stats.scenes += 1;
         let accessibility = self.dirty.accessibility;
         self.dirty = DirtyState {
@@ -3444,7 +3545,8 @@ impl Engine {
                 if self.is_inert(handle) {
                     continue;
                 }
-                return Ok(Some(handle));
+                let shape = self.svg_descendant_at(entry.node, local_x, local_y);
+                return Ok(Some(shape.unwrap_or(handle)));
             }
         }
         Ok(None)

@@ -6,6 +6,12 @@
 //! language, sizes, spacing, orientation and device scale among them), the
 //! resolved fonts and the collection's registered faces, so a result is
 //! reused only when all of these are the same.
+//!
+//! A result keeps its fonts alive, and a font can be much larger than the
+//! result: one with vertical metrics holds a table of all its glyphs. So the
+//! cache has two bounds, one for the bytes of the results and one for the
+//! number of distinct fonts. Without the second, a text whose size keeps
+//! changing would keep every font it was ever shaped with.
 
 use std::collections::hash_map::DefaultHasher;
 use std::collections::HashMap;
@@ -16,8 +22,13 @@ use super::{ShapeResult, ShapeResultCharacterData, ShapeResultRun, TextDirection
 use crate::font::instance_key::{hash_description, same_description};
 use crate::font::{Font, FontDescription, FontPlatformData};
 
-/// How many bytes of results a collection keeps unless told otherwise.
+/// How many bytes of results a collection keeps unless told otherwise. The
+/// fonts they use are not in this figure; [`MAX_HELD_FONTS`] bounds them.
 pub(crate) const DEFAULT_SHAPE_CACHE_LIMIT: usize = 16 * 1024 * 1024;
+
+/// How many distinct fonts the results may keep alive: as many as the
+/// collection's cache of font instances holds.
+const MAX_HELD_FONTS: usize = 256;
 
 /// What a [`ShapeCache`] holds and how it has been used.
 #[doc(hidden)]
@@ -25,8 +36,10 @@ pub(crate) const DEFAULT_SHAPE_CACHE_LIMIT: usize = 16 * 1024 * 1024;
 pub struct ShapeCacheStats {
     /// Results held.
     pub entries: usize,
-    /// Estimated bytes held.
+    /// Estimated bytes held, without the fonts.
     pub bytes: usize,
+    /// Fonts kept alive, counted once in each generation.
+    pub fonts: usize,
     /// Lookups that found a result.
     pub hits: u64,
     /// Lookups that found none.
@@ -80,6 +93,8 @@ impl FontShapes {
 #[derive(Default)]
 struct Shapes {
     fonts: HashMap<u64, Vec<FontShapes>>,
+    /// Every font the descriptions and the results use, by address.
+    held: HashMap<*const FontPlatformData, Arc<FontPlatformData>>,
     entries: usize,
     bytes: usize,
 }
@@ -92,6 +107,20 @@ impl Shapes {
             .find(|shapes| shapes.is_for(font))
     }
 
+    /// The fonts that keeping `result` would add to the ones held.
+    fn fonts_added_by(&self, font: &Font, result: &ShapeResult) -> Vec<Arc<FontPlatformData>> {
+        let mut added: Vec<Arc<FontPlatformData>> = Vec::new();
+        let used_by_runs = result.runs.iter().map(|run| &run.font_data);
+        for data in font.fallback_list().iter().chain(used_by_runs) {
+            if !self.held.contains_key(&Arc::as_ptr(data))
+                && !added.iter().any(|known| Arc::ptr_eq(known, data))
+            {
+                added.push(Arc::clone(data));
+            }
+        }
+        added
+    }
+
     fn insert(
         &mut self,
         hash: u64,
@@ -99,7 +128,11 @@ impl Shapes {
         direction: TextDirection,
         text: &str,
         result: Arc<ShapeResult>,
+        added_fonts: Vec<Arc<FontPlatformData>>,
     ) {
+        for data in added_fonts {
+            self.held.insert(Arc::as_ptr(&data), data);
+        }
         let cost = result_cost(text, &result);
         let bucket = self.fonts.entry(hash).or_default();
         let index = bucket
@@ -144,8 +177,8 @@ fn result_cost(text: &str, result: &ShapeResult) -> usize {
 }
 
 /// Shaping results in two generations. New and reused results go to the
-/// recent one. When it holds half the limit it becomes the older one and the
-/// previous older one is dropped, so what was not used for a while goes.
+/// recent one. When it holds half of either limit it becomes the older one and
+/// the previous older one is dropped, so what was not used for a while goes.
 pub(crate) struct ShapeCache {
     limit: usize,
     recent: Shapes,
@@ -179,6 +212,7 @@ impl ShapeCache {
         ShapeCacheStats {
             entries: self.recent.entries + self.older.entries,
             bytes: self.recent.bytes + self.older.bytes,
+            fonts: self.recent.held.len() + self.older.held.len(),
             hits: self.hits,
             misses: self.misses,
         }
@@ -227,10 +261,16 @@ impl ShapeCache {
         if result_cost(text, &result) > half / 4 {
             return;
         }
-        if self.recent.bytes >= half {
+        let mut added_fonts = self.recent.fonts_added_by(font, &result);
+        let too_many_fonts = !added_fonts.is_empty()
+            && self.recent.entries > 0
+            && self.recent.held.len() + added_fonts.len() > MAX_HELD_FONTS / 2;
+        if self.recent.bytes >= half || too_many_fonts {
             self.older = std::mem::take(&mut self.recent);
+            added_fonts = self.recent.fonts_added_by(font, &result);
         }
-        self.recent.insert(hash, font, direction, text, result);
+        self.recent
+            .insert(hash, font, direction, text, result, added_fonts);
     }
 }
 
@@ -381,6 +421,44 @@ mod tests {
         let long = "long ".repeat(4_000);
         shaper.shape_shared(&long, &font, TextDirection::Ltr);
         assert_eq!(collection.shape_cache_stats().entries, stats.entries);
+    }
+
+    #[test]
+    fn a_text_whose_size_keeps_changing_does_not_keep_every_font() {
+        use std::sync::Weak;
+
+        const SIZES: usize = 2_000;
+        let collection = FontCollection::system();
+        let shaper = TextShaper::new();
+        let steady = Font::new_in_collection(sans(16.0), Arc::clone(&collection));
+        let used = shaper.shape_shared("used", &steady, TextDirection::Ltr);
+        let mut seen: HashMap<*const FontPlatformData, Weak<FontPlatformData>> = HashMap::new();
+        let mut made = 0;
+        for step in 0..SIZES {
+            let size = 10.0 + step as f32 * 0.02;
+            let font = Font::new_in_collection(sans(size), Arc::clone(&collection));
+            let result = shaper.shape_shared("zoom \u{65e5}\u{672c}", &font, TextDirection::Ltr);
+            for run in &result.runs {
+                let known = seen.get(&Arc::as_ptr(&run.font_data));
+                if known.map_or(true, |known| known.strong_count() == 0) {
+                    made += 1;
+                    seen.insert(Arc::as_ptr(&run.font_data), Arc::downgrade(&run.font_data));
+                }
+            }
+            assert!(collection.shape_cache_stats().fonts <= MAX_HELD_FONTS);
+            // What is used all the time stays.
+            assert!(Arc::ptr_eq(
+                &used,
+                &shaper.shape_shared("used", &steady, TextDirection::Ltr)
+            ));
+        }
+        let alive = seen.values().filter(|font| font.strong_count() > 0).count();
+        println!("{made} fonts made, {alive} alive");
+        // Nearby sizes can share a font, and whether the ideographs come from a
+        // second face depends on the system.
+        assert!(made > 4 * MAX_HELD_FONTS, "{made} fonts made");
+        // The collection keeps up to 256 instances of its own.
+        assert!(alive <= MAX_HELD_FONTS + 256, "{alive} fonts alive");
     }
 
     #[test]

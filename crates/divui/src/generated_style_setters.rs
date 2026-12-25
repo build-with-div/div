@@ -780,4 +780,142 @@ impl Element {
     pub fn set_border_bottom_left_radius_y(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderBottomLeftRadiusY, value.into())
     }
+    pub fn set_fill(&self, value: SvgPaintValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::Fill, StyleValue::Renderer(RendererStyleValue::Fill(value)))
+    }
+    pub fn set_stroke(&self, value: SvgPaintValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::Stroke, StyleValue::Renderer(RendererStyleValue::Stroke(value)))
+    }
+    pub fn set_fill_opacity(&self, value: f32) -> Result<(), Error> {
+        self.set_property(StyleProperty::FillOpacity, StyleValue::Renderer(RendererStyleValue::FillOpacity(value)))
+    }
+    pub fn set_stroke_opacity(&self, value: f32) -> Result<(), Error> {
+        self.set_property(StyleProperty::StrokeOpacity, StyleValue::Renderer(RendererStyleValue::StrokeOpacity(value)))
+    }
+    pub fn set_fill_rule(&self, value: SvgFillRule) -> Result<(), Error> {
+        self.set_property(StyleProperty::FillRule, StyleValue::Renderer(RendererStyleValue::FillRule(value)))
+    }
+    pub fn set_clip_rule(&self, value: SvgFillRule) -> Result<(), Error> {
+        self.set_property(StyleProperty::ClipRule, StyleValue::Renderer(RendererStyleValue::ClipRule(value)))
+    }
+    pub fn set_stroke_width(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::StrokeWidth, value.into())
+    }
+    pub fn set_stroke_linecap(&self, value: SvgLineCap) -> Result<(), Error> {
+        self.set_property(StyleProperty::StrokeLinecap, StyleValue::Renderer(RendererStyleValue::StrokeLinecap(value)))
+    }
+    pub fn set_stroke_linejoin(&self, value: SvgLineJoin) -> Result<(), Error> {
+        self.set_property(StyleProperty::StrokeLinejoin, StyleValue::Renderer(RendererStyleValue::StrokeLinejoin(value)))
+    }
+    pub fn set_stroke_miterlimit(&self, value: f32) -> Result<(), Error> {
+        self.set_property(StyleProperty::StrokeMiterlimit, StyleValue::Renderer(RendererStyleValue::StrokeMiterlimit(value)))
+    }
+    pub fn set_stroke_dasharray(&self, value: SvgDashArray) -> Result<(), Error> {
+        self.set_property(StyleProperty::StrokeDasharray, StyleValue::Renderer(RendererStyleValue::StrokeDasharray(value)))
+    }
+    pub fn set_stroke_dashoffset(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::StrokeDashoffset, value.into())
+    }
+    pub fn set_paint_order(&self, value: SvgPaintOrder) -> Result<(), Error> {
+        self.set_property(StyleProperty::PaintOrder, StyleValue::Renderer(RendererStyleValue::PaintOrder(value)))
+    }
+    pub fn set_vector_effect(&self, value: SvgVectorEffect) -> Result<(), Error> {
+        self.set_property(StyleProperty::VectorEffect, StyleValue::Renderer(RendererStyleValue::VectorEffect(value)))
+    }
+    pub fn set_shape_rendering(&self, value: SvgShapeRendering) -> Result<(), Error> {
+        self.set_property(StyleProperty::ShapeRendering, StyleValue::Renderer(RendererStyleValue::ShapeRendering(value)))
+    }
+    pub fn set_x(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::X, value.into())
+    }
+    pub fn set_y(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::Y, value.into())
+    }
+    pub fn set_cx(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::Cx, value.into())
+    }
+    pub fn set_cy(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::Cy, value.into())
+    }
+    pub fn set_r(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::R, value.into())
+    }
+    pub fn set_rx(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::Rx, value.into())
+    }
+    pub fn set_ry(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::Ry, value.into())
+    }
+    pub fn set_stop_color(&self, value: StyleColor) -> Result<(), Error> {
+        self.set_property(StyleProperty::StopColor, StyleValue::Renderer(RendererStyleValue::StopColor(value)))
+    }
+    pub fn set_stop_opacity(&self, value: f32) -> Result<(), Error> {
+        self.set_property(StyleProperty::StopOpacity, StyleValue::Renderer(RendererStyleValue::StopOpacity(value)))
+    }
+    pub fn set_text_anchor(&self, value: SvgTextAnchor) -> Result<(), Error> {
+        self.set_property(StyleProperty::TextAnchor, StyleValue::Renderer(RendererStyleValue::TextAnchor(value)))
+    }
+    pub fn set_dominant_baseline(&self, value: SvgDominantBaseline) -> Result<(), Error> {
+        self.set_property(StyleProperty::DominantBaseline, StyleValue::Renderer(RendererStyleValue::DominantBaseline(value)))
+    }
+    pub fn set_clip_path(&self, value: SvgReference) -> Result<(), Error> {
+        self.set_property(StyleProperty::ClipPath, StyleValue::Renderer(RendererStyleValue::ClipPath(value)))
+    }
+    pub fn set_mask_image(&self, value: SvgReference) -> Result<(), Error> {
+        self.set_property(StyleProperty::MaskImage, StyleValue::Renderer(RendererStyleValue::MaskImage(value)))
+    }
+    pub fn set_mask_type(&self, value: SvgMaskType) -> Result<(), Error> {
+        self.set_property(StyleProperty::MaskType, StyleValue::Renderer(RendererStyleValue::MaskType(value)))
+    }
+    pub fn set_marker_start(&self, value: SvgReference) -> Result<(), Error> {
+        self.set_property(StyleProperty::MarkerStart, StyleValue::Renderer(RendererStyleValue::MarkerStart(value)))
+    }
+    pub fn set_marker_mid(&self, value: SvgReference) -> Result<(), Error> {
+        self.set_property(StyleProperty::MarkerMid, StyleValue::Renderer(RendererStyleValue::MarkerMid(value)))
+    }
+    pub fn set_marker_end(&self, value: SvgReference) -> Result<(), Error> {
+        self.set_property(StyleProperty::MarkerEnd, StyleValue::Renderer(RendererStyleValue::MarkerEnd(value)))
+    }
+    pub fn set_transition_property(&self, value: AnimationList<TransitionTarget>) -> Result<(), Error> {
+        self.set_property(StyleProperty::TransitionProperty, StyleValue::Renderer(RendererStyleValue::TransitionProperty(value)))
+    }
+    pub fn set_transition_duration(&self, value: AnimationList<AnimationTime>) -> Result<(), Error> {
+        self.set_property(StyleProperty::TransitionDuration, StyleValue::Renderer(RendererStyleValue::TransitionDuration(value)))
+    }
+    pub fn set_transition_timing_function(&self, value: AnimationList<Easing>) -> Result<(), Error> {
+        self.set_property(StyleProperty::TransitionTimingFunction, StyleValue::Renderer(RendererStyleValue::TransitionTimingFunction(value)))
+    }
+    pub fn set_transition_delay(&self, value: AnimationList<AnimationTime>) -> Result<(), Error> {
+        self.set_property(StyleProperty::TransitionDelay, StyleValue::Renderer(RendererStyleValue::TransitionDelay(value)))
+    }
+    pub fn set_transition_behavior(&self, value: AnimationList<TransitionBehavior>) -> Result<(), Error> {
+        self.set_property(StyleProperty::TransitionBehavior, StyleValue::Renderer(RendererStyleValue::TransitionBehavior(value)))
+    }
+    pub fn set_animation_name(&self, value: AnimationList<AnimationName>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationName, StyleValue::Renderer(RendererStyleValue::AnimationName(value)))
+    }
+    pub fn set_animation_duration(&self, value: AnimationList<AnimationTime>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationDuration, StyleValue::Renderer(RendererStyleValue::AnimationDuration(value)))
+    }
+    pub fn set_animation_timing_function(&self, value: AnimationList<Easing>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationTimingFunction, StyleValue::Renderer(RendererStyleValue::AnimationTimingFunction(value)))
+    }
+    pub fn set_animation_delay(&self, value: AnimationList<AnimationTime>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationDelay, StyleValue::Renderer(RendererStyleValue::AnimationDelay(value)))
+    }
+    pub fn set_animation_iteration_count(&self, value: AnimationList<IterationCount>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationIterationCount, StyleValue::Renderer(RendererStyleValue::AnimationIterationCount(value)))
+    }
+    pub fn set_animation_direction(&self, value: AnimationList<PlaybackDirection>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationDirection, StyleValue::Renderer(RendererStyleValue::AnimationDirection(value)))
+    }
+    pub fn set_animation_fill_mode(&self, value: AnimationList<FillMode>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationFillMode, StyleValue::Renderer(RendererStyleValue::AnimationFillMode(value)))
+    }
+    pub fn set_animation_play_state(&self, value: AnimationList<PlayState>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationPlayState, StyleValue::Renderer(RendererStyleValue::AnimationPlayState(value)))
+    }
+    pub fn set_animation_composition(&self, value: AnimationList<CompositeOperation>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationComposition, StyleValue::Renderer(RendererStyleValue::AnimationComposition(value)))
+    }
 }

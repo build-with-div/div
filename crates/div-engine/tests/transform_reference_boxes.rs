@@ -2,6 +2,19 @@ use div_dom::ElementTag;
 use div_engine::{Engine, ViewportMetrics};
 use div_style::{Display, LengthValue, StyleProperty, TransformList, TransformOperation};
 
+#[path = "support/device_pixel_boxes.rs"]
+mod recorded;
+
+fn axis(rect: div_compositor::SceneRect) -> (f32, f32) {
+    (rect.x, rect.width)
+}
+
+/// The recorded x and width.
+fn recorded_axis(scale: f64, step: &str) -> (f32, f32) {
+    let [x, _, width, _] = recorded::bounds(scale, "transforms", step);
+    (x, width)
+}
+
 #[test]
 fn transform_only_updates_refresh_actual_box_geometry_without_relayout_or_idle_work() {
     for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
@@ -35,15 +48,13 @@ fn transform_only_updates_refresh_actual_box_geometry_without_relayout_or_idle_w
         let after = engine.stats();
         assert_eq!(after.layouts, before.layouts);
         let rect = engine.bounds(node).unwrap().unwrap();
-        assert_eq!(rect.x, 50.0);
-        assert_eq!(rect.width, 100.0);
+        assert_eq!(axis(rect), recorded_axis(scale, "half"));
         engine
             .set_property(node, StyleProperty::Width, LengthValue::px(200.0).into())
             .unwrap();
         engine.scene().unwrap();
         let rect = engine.bounds(node).unwrap().unwrap();
-        assert_eq!(rect.x, 100.0);
-        assert_eq!(rect.width, 200.0);
+        assert_eq!(axis(rect), recorded_axis(scale, "half_resized"));
         let settled = engine.stats();
         engine.scene().unwrap();
         assert_eq!(engine.stats().layouts, settled.layouts);
@@ -97,7 +108,8 @@ fn legacy_renderer_mutation_updates_native_source_and_repeated_setter_keeps_zero
             source,
             &TransformList(vec![TransformOperation::Matrix(matrix)])
         );
-        assert_eq!(engine.bounds(node).unwrap().unwrap().x, 30.0);
+        let x = engine.bounds(node).unwrap().unwrap().x;
+        assert_eq!(x, recorded_axis(scale, "matrix").0);
         let settled = engine.stats();
         engine
             .set_renderer_style(node, RendererStyleValue::Transform(matrix))

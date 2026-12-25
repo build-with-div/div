@@ -278,7 +278,7 @@ fn changing_a_decoration_redraws_the_text_inside() {
         let outer = child(&document, "span");
         outer.set_attribute("style", style).unwrap();
         let inner = Element::create(&document, "b").unwrap();
-        inner.set_text_content("\u{a0}\u{a0}\u{a0}\u{a0}").unwrap();
+        inner.create_text_child("\u{a0}\u{a0}\u{a0}\u{a0}").unwrap();
         outer.append_child(&inner).unwrap();
         (document, outer)
     };

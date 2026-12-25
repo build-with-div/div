@@ -25,7 +25,7 @@ use std::path::PathBuf;
 
 use div_style::constructor_tokens::ConstructorTokens;
 use div_style::declaration_block::{BlockDeclaration, BlockTarget};
-use div_style::stylesheet_parser::{class_names, parse_stylesheet, SheetItem, SheetRule};
+use div_style::stylesheet_parser::{class_names, parse_stylesheet, SheetItem, SheetKeyframes, SheetRule};
 use proc_macro2::{Delimiter, Ident, Span, TokenStream, TokenTree};
 use quote::quote;
 use syn::parse::{ParseStream, Parser};
@@ -95,6 +95,11 @@ fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<Token
                 let rule = rule_tokens(rule, &text, &root, &selector_root, &media_root)
                     .map_err(|message| syn::Error::new(span, message))?;
                 quote!(sheet.push(#rule);)
+            }
+            SheetItem::Keyframes(rule) => {
+                let rule = keyframes_tokens(rule, &text, &root, &media_root)
+                    .map_err(|message| syn::Error::new(span, message))?;
+                quote!(sheet.push_layered_keyframes(#rule);)
             }
         });
     }
@@ -189,7 +194,35 @@ fn inline_text(group: &proc_macro2::Group, source: Option<&str>) -> syn::Result<
     Ok(inner)
 }
 
-fn rule_tokens(
+fn keyframes_tokens(
+    rule: &SheetKeyframes,
+    text: &str,
+    root: &TokenStream,
+    media_root: &TokenStream,
+) -> Result<TokenStream, String> {
+    let name = &rule.name;
+    let mut tokens = quote!(#root::KeyframesRule::new(#name));
+    for (offsets, declarations) in &rule.frames {
+        let declarations: Vec<_> = declarations.iter().collect();
+        let style = style_tokens(&declarations, text, root)?;
+        tokens = quote!(#tokens.with_keyframe([#(#offsets),*], #style));
+    }
+    let layer = match &rule.layer {
+        Some(layer) => quote!(::core::option::Option::Some(#layer.into())),
+        None => quote!(::core::option::Option::None),
+    };
+    let media = rule
+        .media
+        .constructor_tokens(media_root)
+        .map_err(|error| error.to_string())?;
+    Ok(quote!(#root::stylesheet::LayeredKeyframes {
+        rule: #tokens,
+        layer: #layer,
+        media: #media,
+    }))
+}
+
+pub(crate) fn rule_tokens(
     rule: &SheetRule,
     text: &str,
     root: &TokenStream,
@@ -303,7 +336,7 @@ fn ident(name: &str) -> Ident {
     }
 }
 
-fn line_column(text: &str, offset: usize) -> (usize, usize) {
+pub(crate) fn line_column(text: &str, offset: usize) -> (usize, usize) {
     let before = &text[..offset.min(text.len())];
     let line = before.matches('\n').count() + 1;
     let column = before

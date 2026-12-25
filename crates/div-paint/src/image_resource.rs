@@ -2281,6 +2281,15 @@ fn rasterize_static_svg(
     Ok(surface.image_snapshot())
 }
 
+/// The natural width, height and `viewBox` size an SVG file states.
+pub(crate) fn svg_natural_size(
+    bytes: &[u8],
+) -> Result<(Option<f32>, Option<f32>, Option<(f32, f32)>), String> {
+    let svg = parse_static_svg(bytes)?;
+    let view_box = svg.view_box.map(|size| (size.width(), size.height()));
+    Ok((svg.width, svg.height, view_box))
+}
+
 fn static_svg_intrinsic_size(svg: &StaticSvg) -> (f32, f32) {
     let view_box_size = svg
         .view_box

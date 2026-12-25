@@ -375,6 +375,8 @@ def rust_output(schema: list[dict[str, str]]) -> bytes:
             "balance": "Balance", "balance-all": "BalanceAll", "auto": "Auto",
         },
         "ColumnSpan": {"none": "None", "all": "All"},
+        "Clear": {"none": "None", "left": "Left", "right": "Right", "both": "Both"},
+        "Float": {"none": "None", "left": "Left", "right": "Right"},
         "ColumnWrap": {"auto": "Auto", "wrap": "Wrap", "nowrap": "NoWrap"},
         "ScrollSnapStrictness": {"mandatory": "Mandatory", "proximity": "Proximity"},
         "ScrollSnapStop": {"normal": "Normal", "always": "Always"},

@@ -27,7 +27,6 @@ Branch `engine/root-and-dialog`, from `next`. Fast-mode record.
   - `css_overflow`: no change.
 - **Named gaps (follow-ups):**
   - non-modal backdrop computed style;
-  - `::backdrop` in style sheets (only the API sets it);
   - top layer under a scrolled viewport is untested;
   - stacking order after removing `open` (d10/d11);
   - offsets when `html`/`body` are positioned;
@@ -50,3 +49,20 @@ Branch `engine/root-and-dialog`, from `next`. Fast-mode record.
 - **Subset `html_dialog`, base 4868b68, head 1b95731** (SUBSET CHECK, NOT A CENSUS RESULT): 62 better, 131 now exact, 6 worse, 1 lost exact, no errors.
   - Five of the six worse are the containing-block family that this change addresses.
   - The sixth is `modal-dialog-backdrop-opacity-ref` at 2x (91736 → 92632), not yet explained.
+- **`::backdrop` in style sheets.**
+  - `div_style::selector::Selector` gains `pseudo_element: Option<PseudoElement>`. Its only variant so far is `Backdrop`.
+  - The `stylesheet!` parser accepts a final `::backdrop`, including on its own (it then originates from any element). Any other pseudo-element is still an error, and so is one inside `:is()`, `:not()`, `:where()` or `:has()`.
+  - A pseudo-element counts as a type selector for specificity.
+  - The engine never matches these rules against elements. Each top-layer element's backdrop cascades them: author normal rules, then important ones, in layer, specificity and order. `set_backdrop_style` comes last, like a `style` attribute.
+  - Gap: `revert` and `revert-layer` aren't rolled back in a backdrop rule.
+  - Tests:
+    - `divui --test backdrop_stylesheet`: 3/3;
+    - `div-style --lib selector_parser`: 8/8;
+    - `div-macros`: all pass;
+    - `cascade_oracle`, `dialog_wpt` and `top_layer_paint` pass;
+    - provenance: 0 errors.
+- **Subset `html_dialog` against `next` 9c7a4d8, head 8d75b4d** (SUBSET CHECK, NOT A CENSUS RESULT): 19 better, 81 now exact, nothing worse.
+  - Against 4868b68 two pages are still worse, and both already differ in `next`:
+    - `fixed-position-child-with-fo-ancestor`: an SVG `foreignObject` ancestor, laid out by a path that `held_by` doesn't cover yet;
+    - `modal-dialog-backdrop-opacity-ref`, which has no dialog.
+- **Fixed and sticky inside the top layer:** `crates/div-paint/src/top_layer.rs` paints each layer's own nodes wherever layout put them. A `position: fixed` child of a modal dialog is held by the root, and is now painted above the backdrop, not with the page. `divui --test top_layer_positioned` passes 2/2: the fixed case failed before, and the sticky case already worked.
