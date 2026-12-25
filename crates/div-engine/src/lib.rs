@@ -1,6 +1,7 @@
 //! Retained, thread-affine Div document engine.
 
 mod accessibility;
+mod subtree_walk;
 mod animation;
 mod animation_timeline;
 mod authored_source;
@@ -3905,26 +3906,6 @@ impl Engine {
             return Err(EngineError::StaleHandle);
         }
         slot.node.ok_or(EngineError::StaleHandle)
-    }
-    fn collect_subtree(&self, node: NodeId, out: &mut Vec<NodeId>) {
-        fn walk(
-            engine: &Engine,
-            node: NodeId,
-            out: &mut Vec<NodeId>,
-            seen: &mut std::collections::HashSet<NodeId>,
-        ) {
-            if !seen.insert(node) {
-                return;
-            }
-            out.push(node);
-            for child in engine.document.children(node) {
-                walk(engine, child, out, seen);
-            }
-            for button in engine.owned_buttons(node) {
-                walk(engine, button, out, seen);
-            }
-        }
-        walk(self, node, out, &mut std::collections::HashSet::new());
     }
     /// Marks a change that is not attributed to a node: the next recording
     /// reuses nothing.

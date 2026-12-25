@@ -323,21 +323,15 @@ impl Document {
 
     /// Where the bytes that `source` names are.
     fn find_image(&self, source: &str) -> Result<Source, Error> {
-        let of_document = Source::is_for_provider(source)
-            .then(|| {
-                let provider = self
-                    .inner
-                    .resource_provider
-                    .try_borrow()
-                    .map_err(|_| Error::ReentrantMutation)?;
-                Ok::<_, Error>(provider.as_ref().and_then(|provider| provider(source)))
-            })
-            .transpose()?
-            .flatten();
-        Ok(match of_document {
-            Some(bytes) => Source::Bytes(bytes),
-            None => Source::of(source),
-        })
+        use crate::resource_provider::ResourceLookup;
+        if Source::is_for_provider(source) {
+            match self.lookup_resource(source)? {
+                ResourceLookup::Provided(bytes) => return Ok(Source::Bytes(bytes)),
+                ResourceLookup::Failed => return Ok(Source::Unknown),
+                ResourceLookup::NotProvided => {}
+            }
+        }
+        Ok(Source::of(source))
     }
 
     fn load_image_later(
