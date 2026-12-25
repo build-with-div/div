@@ -18,22 +18,24 @@
 //!
 //! The `group-*` classes depend only on props, so the parent sets the
 //! values on its parts after mounting them instead of matching selectors.
-//! The image shows only once it is available; see
-//! [`crate::primitives::avatar`].
+//! The fallback shows until the image has loaded, and stays when it cannot
+//! be loaded; see [`crate::primitives::avatar`].
 //!
 //! Not built: `select-none` (Div has no `user-select`); the badge's and the
-//! count's `[&>svg]` icon sizes (lucide icons wait for inline SVG drawing);
-//! Radix's `delayMs` on the fallback. `-space-x-2` is `margin-inline-end`,
+//! count's `[&>svg]` icon sizes (lucide icons wait for inline SVG drawing).
+//! `-space-x-2` is `margin-inline-end`,
 //! set as `margin-right` because Div has no logical margins, so it is right
 //! only in left-to-right text.
 
+use std::path::{Path, PathBuf};
+
 use div::prelude::*;
-use div::typed_style::{AspectRatio, ImageResourceId};
+use div::{AttributeValue, Image};
 
 use crate::css::{element, set, set_box_shadow, set_color};
 use crate::primitives::avatar::{
-    attach_image, descendants_with_slot, show_image_or_fallback, ImageLoadingStatus, FALLBACK_SLOT,
-    IMAGE_SLOT,
+    delay_fallback, descendants_with_slot, follow_image, show_image_or_fallback, show_part,
+    AVATAR_SLOT, FALLBACK_SLOT, IMAGE_SLOT,
 };
 use crate::states::ring;
 use crate::{current_theme, Theme};
@@ -107,8 +109,8 @@ fn background_ring(element: &Element, theme: Theme) {
 }
 
 /// A round avatar of `size` holding an [`AvatarImage`], an
-/// [`AvatarFallback`] and optionally an [`AvatarBadge`]. Once the image is
-/// available the fallback is removed.
+/// [`AvatarFallback`] and optionally an [`AvatarBadge`]. The fallback shows
+/// until the image has loaded.
 #[allow(non_snake_case)]
 #[component]
 pub fn Avatar(
@@ -118,7 +120,7 @@ pub fn Avatar(
     let pixels = size.pixels();
     let avatar = element(
         "span",
-        "avatar",
+        AVATAR_SLOT,
         &[
             ("position", "relative"),
             ("display", "flex"),
@@ -150,32 +152,105 @@ pub fn Avatar(
     ViewNode::Element(avatar)
 }
 
-/// The avatar's picture: an `<img>` showing `source`, a resource registered
-/// with the document (`Document::register_image_resource`). It renders
-/// nothing when the document does not hold `source`, so the fallback shows.
-#[allow(non_snake_case)]
-#[component]
-pub fn AvatarImage(source: ImageResourceId, #[prop(into)] alt: String) -> ViewNode {
-    let image = element("img", IMAGE_SLOT, &[("width", "100%"), ("height", "100%")]);
-    // `aspect-square`. Div's `aspect-ratio` literal takes no `1 / 1`, so the
-    // typed value is set.
-    image
-        .set_aspect_ratio(Some(AspectRatio {
-            ratio: (1.0, 1.0),
-            auto_flag: false,
-        }))
-        .expect("set aspect-ratio");
-    image.set_attribute("alt", &alt).expect("set alt");
-    match attach_image(&image, source) {
-        ImageLoadingStatus::Loaded => ViewNode::Element(image),
-        ImageLoadingStatus::Error => ViewNode::Empty,
+/// Where an [`AvatarImage`] gets its picture.
+#[derive(Clone)]
+pub enum AvatarSource {
+    /// The text of `src`: what the app's resource provider names, or with
+    /// divui's `async` feature a `file:` URL, and with `http` a web address.
+    Src(String),
+    /// A picture in memory, which shows at once.
+    Image(Image),
+    /// A `src` that changes.
+    Signal(Signal<String>),
+}
+
+impl From<&str> for AvatarSource {
+    fn from(src: &str) -> Self {
+        Self::Src(src.to_owned())
     }
 }
 
-/// What the avatar shows without an image, usually initials.
+impl From<String> for AvatarSource {
+    fn from(src: String) -> Self {
+        Self::Src(src)
+    }
+}
+
+/// The file at this path, as `<img src={path}>` takes one.
+impl From<&Path> for AvatarSource {
+    fn from(path: &Path) -> Self {
+        Self::Src(path.attribute_value("src").unwrap_or_default())
+    }
+}
+
+impl From<PathBuf> for AvatarSource {
+    fn from(path: PathBuf) -> Self {
+        Self::from(path.as_path())
+    }
+}
+
+impl From<Image> for AvatarSource {
+    fn from(image: Image) -> Self {
+        Self::Image(image)
+    }
+}
+
+impl From<&Image> for AvatarSource {
+    fn from(image: &Image) -> Self {
+        Self::Image(image.clone())
+    }
+}
+
+impl From<Signal<String>> for AvatarSource {
+    fn from(src: Signal<String>) -> Self {
+        Self::Signal(src)
+    }
+}
+
+/// The avatar's picture, an `<img>`. It loads in the background and shows in
+/// place of the [`AvatarFallback`] once it is there.
 #[allow(non_snake_case)]
 #[component]
-pub fn AvatarFallback(children: Vec<ViewNode>) -> ViewNode {
+pub fn AvatarImage(
+    #[prop(into)] src: AvatarSource,
+    #[prop(default = String::new(), into)] alt: String,
+) -> ViewNode {
+    let image = element(
+        "img",
+        IMAGE_SLOT,
+        &[
+            ("aspect-ratio", "1 / 1"),
+            ("width", "100%"),
+            ("height", "100%"),
+        ],
+    );
+    image.set_attribute("alt", &alt).expect("set alt");
+    follow_image(&image);
+    match src {
+        AvatarSource::Src(src) => image.set_attribute("src", &src).expect("set src"),
+        AvatarSource::Image(picture) => image.set_image(&picture).expect("set src"),
+        AvatarSource::Signal(src) => {
+            let weak = image.downgrade();
+            create_effect(move || {
+                let src = src.get();
+                if let Some(image) = weak.upgrade() {
+                    image.set_attribute("src", &src).expect("set src");
+                    show_part(&image);
+                }
+            });
+        }
+    }
+    ViewNode::Element(image)
+}
+
+/// What the avatar shows without an image, usually initials. With `delay_ms`
+/// it waits that long first, for an image that may load quickly.
+#[allow(non_snake_case)]
+#[component]
+pub fn AvatarFallback(
+    #[prop(default = 0.0)] delay_ms: f64,
+    children: Vec<ViewNode>,
+) -> ViewNode {
     let theme = current_theme();
     let fallback = element(
         "span",
@@ -193,6 +268,9 @@ pub fn AvatarFallback(children: Vec<ViewNode>) -> ViewNode {
     set_color(&fallback, "background-color", theme.muted);
     set_color(&fallback, "color", theme.muted_foreground);
     mount(&fallback, children);
+    if delay_ms > 0.0 {
+        delay_fallback(&fallback, delay_ms);
+    }
     ViewNode::Element(fallback)
 }
 
@@ -317,6 +395,7 @@ mod tests {
     use div::{with_document, Document};
 
     use super::*;
+    use crate::primitives::avatar::{loading_status, ImageLoadingStatus};
     use crate::with_theme;
 
     fn page(theme: Theme, build: impl FnOnce() -> ViewNode) -> Document {
@@ -383,47 +462,99 @@ mod tests {
         assert_eq!(fallback.computed_style().unwrap().font_size, 12.0);
     }
 
-    #[test]
-    fn an_available_image_replaces_the_fallback_and_a_missing_one_does_not() {
-        let document = Document::new(400, 300).unwrap();
-        // A 1x1 opaque pixel in Div's raw RGBA8 transport.
-        let mut bytes = b"OUIR\x01\0\0\0".to_vec();
-        bytes.extend(1_u32.to_le_bytes());
-        bytes.extend(1_u32.to_le_bytes());
-        bytes.extend([200, 100, 50, 255]);
-        let source = document
-            .register_image_resource("avatar.rgba", "image/x-openui-rgba8", "test-pixel", bytes)
-            .unwrap();
-        let missing = ImageResourceId::new(source.0 + 1);
-        with_document(&document, || {
-            let view = view! {
-                <div>
-                    <Avatar size={AvatarSize::Default}>
-                        <AvatarImage source={source} alt={"shadcn"} />
-                        <AvatarFallback>"CN"</AvatarFallback>
-                    </Avatar>
-                    <Avatar size={AvatarSize::Default}>
-                        <AvatarImage source={missing} alt={"nobody"} />
-                        <AvatarFallback>"AB"</AvatarFallback>
-                    </Avatar>
-                </div>
-            };
-            mount_view(&document.body(), view);
-        });
+    /// A 40 by 20 picture.
+    const PICTURE: &[u8] =
+        br#"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><path d="M0 0h9v9z"/></svg>"#;
+
+    /// Which of an avatar's image and fallback have a box.
+    fn shown(document: &Document) -> (bool, bool) {
+        let shows = |name| slot(document, name)[0].bounding_rect().unwrap().is_some();
+        (shows(IMAGE_SLOT), shows(FALLBACK_SLOT))
+    }
+
+    /// Let the events of this turn out, as the event loop does.
+    fn turn(document: &Document) {
+        document.dispatch_pending_events().unwrap();
         document.update_all().unwrap();
-        let avatars = slot(&document, "avatar");
-        let images = descendants_with_slot(&avatars[0], IMAGE_SLOT);
-        assert_eq!(images.len(), 1);
+    }
+
+    #[test]
+    fn an_image_in_memory_shows_at_once_and_fills_the_avatar() {
+        let picture = Image::from_bytes(PICTURE).unwrap();
+        let document = page(Theme::LIGHT, || {
+            view! {
+                <Avatar>
+                    <AvatarImage src={&picture} alt={"shadcn"} />
+                    <AvatarFallback>"CN"</AvatarFallback>
+                </Avatar>
+            }
+        });
+        assert_eq!(shown(&document), (true, false));
+        let image = &slot(&document, IMAGE_SLOT)[0];
         assert_eq!(
-            images[0].get_attribute("alt").unwrap().as_deref(),
+            image.get_attribute("alt").unwrap().as_deref(),
             Some("shadcn")
         );
-        assert!(descendants_with_slot(&avatars[0], FALLBACK_SLOT).is_empty());
-        let (_, _, width, height) = rect(&images[0]);
+        let (_, _, width, height) = rect(image);
         assert_eq!((width, height), (32.0, 32.0), "size-full");
+    }
 
-        assert!(descendants_with_slot(&avatars[1], IMAGE_SLOT).is_empty());
-        assert_eq!(avatars[1].text_content().unwrap(), "AB");
+    #[test]
+    fn the_fallback_shows_until_load_after_error_and_for_a_new_source() {
+        let document = Document::new(400, 300).unwrap();
+        document
+            .set_resource_provider(|name| (name == "cn.svg").then(|| PICTURE.to_vec()))
+            .unwrap();
+        let src = with_document(&document, || {
+            let src = Signal::new(String::from("cn.svg"));
+            let view = view! {
+                <Avatar>
+                    <AvatarImage src={src} alt={"shadcn"} />
+                    <AvatarFallback>"CN"</AvatarFallback>
+                </Avatar>
+            };
+            mount_view(&document.body(), view);
+            src
+        });
+        let image = slot(&document, IMAGE_SLOT)[0].clone();
+        assert_eq!(loading_status(&image).unwrap(), ImageLoadingStatus::Loading);
+        document.update_all().unwrap();
+        turn(&document);
+        assert_eq!(loading_status(&image).unwrap(), ImageLoadingStatus::Loaded);
+        assert_eq!(shown(&document), (true, false));
+
+        with_document(&document, || src.set(String::from("nobody.png")));
+        assert_eq!(loading_status(&image).unwrap(), ImageLoadingStatus::Loading);
+        document.update_all().unwrap();
+        assert_eq!(shown(&document), (false, true), "it starts over");
+        turn(&document);
+        assert_eq!(loading_status(&image).unwrap(), ImageLoadingStatus::Error);
+        assert_eq!(shown(&document), (false, true), "an error keeps it");
+
+        with_document(&document, || src.set(String::from("cn.svg")));
+        document.update_all().unwrap();
+        turn(&document);
+        assert_eq!(shown(&document), (true, false));
+    }
+
+    #[test]
+    fn a_delayed_fallback_waits_for_its_time() {
+        let document = page(Theme::LIGHT, || {
+            view! {
+                <Avatar>
+                    <AvatarImage src={"nobody.png"} />
+                    <AvatarFallback delay_ms={300.0}>"CN"</AvatarFallback>
+                </Avatar>
+            }
+        });
+        let start = document.get_time().unwrap();
+        turn(&document);
+        assert_eq!(shown(&document), (false, false));
+        document.begin_frame(start + 299.0).unwrap();
+        assert_eq!(shown(&document), (false, false));
+        document.begin_frame(start + 301.0).unwrap();
+        document.update_all().unwrap();
+        assert_eq!(shown(&document), (false, true));
     }
 
     #[test]
