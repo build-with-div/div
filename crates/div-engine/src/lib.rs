@@ -3557,10 +3557,9 @@ impl Engine {
                 let (z, phase) = if !child.owns_element_box() {
                     (0, div_paint::paint_order::InFlowPaintPhase::BlockBackground)
                 } else {
-                    let style = &document.node(child.node_id).style;
                     (
-                        style.z_index.unwrap_or(0),
-                        div_paint::paint_order::in_flow_paint_phase(style),
+                        document.node(child.node_id).style.z_index.unwrap_or(0),
+                        div_paint::paint_order::in_flow_paint_phase(child.node_id, document),
                     )
                 };
                 let start = out.len();

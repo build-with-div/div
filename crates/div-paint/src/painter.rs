@@ -47,6 +47,8 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use unicode_segmentation::UnicodeSegmentation;
 
+use crate::paint_order::is_grid_item_with_z_index;
+
 type Canvas = dyn crate::paint_record::PaintCanvas;
 
 fn set_paint_css_color(paint: &mut Paint, color: &Color) {
@@ -9478,20 +9480,6 @@ fn fragment_has_positioned_table_internal_descendant(fragment: &Fragment, doc: &
         (!is_formatting_helper(child) && positioned && style.display.is_table_internal())
             || fragment_has_positioned_table_internal_descendant(child, doc)
     })
-}
-
-/// Whether the box is a grid item with a `z-index`. The item then takes part
-/// in z-axis ordering and is a stacking context, even with `position: static`
-/// (CSS Grid 2, section 6.5).
-fn is_grid_item_with_z_index(node_id: NodeId, doc: &Document) -> bool {
-    if doc.node(node_id).style.z_index.is_none() {
-        return false;
-    }
-    let mut parent_id = doc.node(node_id).parent;
-    while !parent_id.is_none() && doc.node(parent_id).style.display == Display::Contents {
-        parent_id = doc.node(parent_id).parent;
-    }
-    !parent_id.is_none() && doc.node(parent_id).style.display.is_grid()
 }
 
 fn flex_item_interleaves_with_positioned_sibling(node_id: NodeId, doc: &Document) -> bool {
