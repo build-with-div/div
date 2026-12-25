@@ -277,7 +277,7 @@ impl SyntaxType {
                 "dppx",
             ),
             Self::Color => whole(StyleProperty::BackgroundColor),
-            Self::Image => whole(StyleProperty::BackgroundImage).filter(|text| text != "none"),
+            Self::Image => whole(StyleProperty::BackgroundImages).filter(|text| text != "none"),
             Self::Url => match value {
                 ComponentValue::Token(Token::Url(_)) => Some(text.clone()),
                 ComponentValue::Function(name, _) if name.eq_ignore_ascii_case("url") => {

@@ -262,6 +262,42 @@ impl Engine {
                 }
                 nth_matches(i64::from(*step), i64::from(*offset), index)
             }
+            PseudoClass::NthLastChild { step, offset, of } => {
+                if let Some(list) = of {
+                    if !self.match_any_complex(element, list)? {
+                        return Ok(false);
+                    }
+                }
+                let mut index: i64 = 1;
+                for sibling in self.next_element_siblings(element)? {
+                    index += i64::from(match of {
+                        Some(list) => self.match_any_complex(sibling, list)?,
+                        None => true,
+                    });
+                }
+                nth_matches(i64::from(*step), i64::from(*offset), index)
+            }
+            PseudoClass::NthOfType { step, offset } => {
+                let before = self.previous_element_siblings(element)?;
+                let index = 1 + self.count_same_type(element, &before)?;
+                nth_matches(i64::from(*step), i64::from(*offset), index)
+            }
+            PseudoClass::NthLastOfType { step, offset } => {
+                let after = self.next_element_siblings(element)?;
+                let index = 1 + self.count_same_type(element, &after)?;
+                nth_matches(i64::from(*step), i64::from(*offset), index)
+            }
+            PseudoClass::OnlyOfType => {
+                let mut siblings = self.previous_element_siblings(element)?;
+                siblings.extend(self.next_element_siblings(element)?);
+                self.count_same_type(element, &siblings)? == 0
+            }
+            PseudoClass::Link => self.is_link(element),
+            PseudoClass::Visited => false,
+            PseudoClass::Lang(ranges) => match self.element_language(element)? {
+                Some(language) => ranges.iter().any(|range| language_matches(range, &language)),
+                None => false,
+            },
             PseudoClass::Empty => self.is_empty_element(element)?,
             PseudoClass::Root => match self.parent(element)? {
                 Some(parent) => self.element_tag(parent)? == ElementTag::Viewport,
@@ -295,7 +331,16 @@ impl Engine {
             }
             PseudoClass::ReadWrite => self.is_read_write(element)?,
             PseudoClass::Required => self.is_required(element)?,
-            PseudoClass::Invalid => return unsupported("invalid"),
+            PseudoClass::Optional => {
+                let form_control = self.input_type(element)?.is_some()
+                    || matches!(
+                        self.element_tag(element)?,
+                        ElementTag::Select | ElementTag::TextArea
+                    );
+                form_control && !self.is_required(element)?
+            }
+            PseudoClass::Valid => self.constraint_validity(element)? == Some(true),
+            PseudoClass::Invalid => self.constraint_validity(element)? == Some(false),
             // HTML's `:open`: a `details` or `dialog` with `open`. Div's
             // `select` has no picker that opens.
             PseudoClass::Open => {
@@ -322,6 +367,66 @@ impl Engine {
             }
         }
         Ok(false)
+    }
+
+    /// How many of `others` have `element`'s expanded name.
+    fn count_same_type(
+        &self,
+        element: NodeHandle,
+        others: &[NodeHandle],
+    ) -> Result<i64, EngineError> {
+        let name = |handle: NodeHandle| -> Result<_, EngineError> {
+            let data = self.document.node(self.resolve(handle)?);
+            Ok((data.namespace, data.local_name()))
+        };
+        let wanted = name(element)?;
+        let mut count = 0;
+        for &other in others {
+            count += i64::from(name(other)? == wanted);
+        }
+        Ok(count)
+    }
+
+    /// The nearest `lang` attribute (HTML, "the lang and xml:lang
+    /// attributes"). `None` when no ancestor has one.
+    fn element_language(&self, element: NodeHandle) -> Result<Option<String>, EngineError> {
+        let mut current = Some(element);
+        while let Some(handle) = current {
+            for name in ["xml:lang", "lang"] {
+                if let Some(value) = self.attribute(handle, name)? {
+                    return Ok(Some(value.to_owned()));
+                }
+            }
+            current = self.parent_element(handle)?;
+        }
+        Ok(None)
+    }
+
+    /// Whether a control, or a form or fieldset with its controls, satisfies
+    /// its constraints. `None` for an element that neither `:valid` nor
+    /// `:invalid` matches (HTML, "pseudo-classes").
+    fn constraint_validity(&self, element: NodeHandle) -> Result<Option<bool>, EngineError> {
+        if !self.is_html_element(element)? {
+            return Ok(None);
+        }
+        match self.element_tag(element)? {
+            ElementTag::Form => Ok(Some(self.invalid_controls(element)?.is_empty())),
+            ElementTag::Fieldset => {
+                for descendant in self.descendant_elements(element)? {
+                    if self.control(descendant).is_some()
+                        && self.will_validate(descendant)?
+                        && !self.validity(descendant)?.valid()
+                    {
+                        return Ok(Some(false));
+                    }
+                }
+                Ok(Some(true))
+            }
+            _ if self.control(element).is_some() && self.will_validate(element)? => {
+                Ok(Some(self.validity(element)?.valid()))
+            }
+            _ => Ok(None),
+        }
     }
 
     /// `:has()`: some element in the relation each relative selector's
@@ -730,8 +835,33 @@ fn can_be_disabled(tag: ElementTag) -> bool {
     )
 }
 
-fn unsupported(name: &'static str) -> MatchResult {
-    Err(SelectorMatchError::UnsupportedPseudoClass(name))
+/// Extended filtering of RFC 4647, as Selectors 4 uses it for `:lang()`.
+fn language_matches(range: &str, language: &str) -> bool {
+    if range.is_empty() || language.is_empty() {
+        return range.is_empty() && language.is_empty();
+    }
+    let mut tags = language.split('-');
+    let mut ranges = range.split('-');
+    let (first, tag) = (ranges.next().unwrap_or(""), tags.next().unwrap_or(""));
+    if first != "*" && !first.eq_ignore_ascii_case(tag) {
+        return false;
+    }
+    'ranges: for wanted in ranges {
+        if wanted == "*" {
+            continue;
+        }
+        for tag in tags.by_ref() {
+            if tag.eq_ignore_ascii_case(wanted) {
+                continue 'ranges;
+            }
+            // A singleton starts an extension, which is not skipped.
+            if tag.len() == 1 {
+                return false;
+            }
+        }
+        return false;
+    }
+    true
 }
 
 /// Whether the 1-based `index` is `step × n + offset` for some n ≥ 0.
