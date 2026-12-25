@@ -374,12 +374,16 @@ struct HitClip {
     clip_y: bool,
     radii: [(f32, f32); 4],
     structural_projection: Option<div_layout::AuthoredProjection>,
+    /// A `clip-path` reference, in the same coordinates.
+    region: Option<div_paint::BoxClipRegion>,
 }
 
 impl HitClip {
     fn contains(&self, x: f32, y: f32) -> bool {
         let (x, y) = self.world_to_local.project_point(x, y);
-        if self.clip_x && self.clip_y {
+        if let Some(region) = &self.region {
+            region.contains(x, y)
+        } else if self.clip_x && self.clip_y {
             rounded_rect_contains(x, y, self.width, self.height, self.radii)
         } else {
             (!self.clip_x || (x >= 0.0 && x < self.width))
@@ -3838,8 +3842,31 @@ impl Engine {
                             clip_y: true,
                             radii: [(0.0, 0.0); 4],
                             structural_projection: None,
+                            region: None,
                         });
                     }
+                }
+                let region = (owns_box && style.clip_path != div_style::SvgReference::None)
+                    .then(|| {
+                        div_paint::BoxClipRegion::of(
+                            document,
+                            fragment.node_id,
+                            box_width,
+                            box_height,
+                        )
+                    })
+                    .flatten();
+                if let Some((region, inverse)) = region.zip(box_world.inverse()) {
+                    own_clips.push(HitClip {
+                        world_to_local: inverse,
+                        width: box_width,
+                        height: box_height,
+                        clip_x: true,
+                        clip_y: true,
+                        radii: [(0.0, 0.0); 4],
+                        structural_projection: None,
+                        region: Some(region),
+                    });
                 }
                 let pointer_eligible = subtree_hittable
                     && owns_box
@@ -3896,6 +3923,7 @@ impl Engine {
                             clip_y: axes.1,
                             radii,
                             structural_projection: structural_projection.clone(),
+                            region: None,
                         });
                     }
                 };

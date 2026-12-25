@@ -37,8 +37,14 @@ fn px(value: f32, zoom: f64) -> f32 {
 /// A border, outline or column-rule width as whole device pixels: rounded
 /// down, but at least one device pixel when it was more than zero (CSS Values
 /// 4, "snap a length as a border width").
-fn snapped_width(value: i32, zoom: f64) -> i32 {
-    let device = (f64::from(value) * zoom) as f32;
+///
+/// `fraction` is the width before it was rounded to CSS pixels; it counts
+/// only while `value` is still what it was rounded to.
+fn snapped_width(value: i32, fraction: Option<f32>, zoom: f64) -> i32 {
+    let width = fraction
+        .filter(|width| crate::border_literal::snap_line_width(*width) == value)
+        .map_or(f64::from(value), f64::from);
+    let device = (width * zoom) as f32;
     if device > 0.0 && device < 1.0 {
         1
     } else {
@@ -337,6 +343,7 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         border_right_width,
         border_bottom_width,
         border_left_width,
+        line_width_fractions,
         outline_width,
         outline_offset,
         border_top_left_radius,
@@ -661,17 +668,20 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
     ] {
         *value = px(*value, zoom);
     }
-    for value in [
+    for (value, fraction) in [
         border_top_width,
         border_right_width,
         border_bottom_width,
         border_left_width,
         outline_width,
         column_rule_width,
-        outline_offset,
-    ] {
-        *value = snapped_width(*value, zoom);
+    ]
+    .into_iter()
+    .zip(line_width_fractions)
+    {
+        *value = snapped_width(*value, fraction.take(), zoom);
     }
+    *outline_offset = snapped_width(*outline_offset, None, zoom);
     for value in [row_gap, column_gap, column_width, column_height]
         .into_iter()
         .flatten()

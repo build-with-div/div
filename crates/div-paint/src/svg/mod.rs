@@ -7,6 +7,7 @@
 //! its own transform carries the document's zoom.
 
 mod bounds;
+mod boxes;
 mod hit;
 mod references;
 mod style;
@@ -27,6 +28,8 @@ use div_svg::viewport::{parse_view_box, view_box_transform, NestedViewport};
 use div_svg::Rect;
 use skia_safe::{Canvas, Color4f, Rect as SkRect, M44};
 
+pub use boxes::BoxClipRegion;
+pub(crate) use boxes::{BoxClip, BoxMask};
 pub use hit::svg_element_at;
 use style::{
     color4f, fill_rule, paint_order, shape_rendering, stroke_style, Props, Source, Viewport,

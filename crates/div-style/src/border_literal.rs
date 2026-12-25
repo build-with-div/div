@@ -8,16 +8,26 @@ use crate::{LengthValue, StyleProperty, StyleValue};
 /// Whether the property is a `<line-width>`: `<length [0,∞]>`, `thin`,
 /// `medium` or `thick`.
 pub(crate) fn is_line_width(property: StyleProperty) -> bool {
+    line_width_index(property).is_some()
+}
+
+/// The property's place in `ComputedStyleFields::line_width_fractions`.
+pub(crate) fn line_width_index(property: StyleProperty) -> Option<usize> {
     use StyleProperty as P;
-    matches!(
-        property,
-        P::BorderTopWidth
-            | P::BorderRightWidth
-            | P::BorderBottomWidth
-            | P::BorderLeftWidth
-            | P::OutlineWidth
-            | P::ColumnRuleWidth
-    )
+    Some(match property {
+        P::BorderTopWidth => 0,
+        P::BorderRightWidth => 1,
+        P::BorderBottomWidth => 2,
+        P::BorderLeftWidth => 3,
+        P::OutlineWidth => 4,
+        P::ColumnRuleWidth => 5,
+        _ => return None,
+    })
+}
+
+/// What `line_width_fractions` keeps of a width: nothing when it is whole.
+pub(crate) fn line_width_fraction(width: f32) -> Option<f32> {
+    (width.fract() != 0.0).then_some(width)
 }
 
 /// The value of a longhand this file owns, or `None` for other properties.

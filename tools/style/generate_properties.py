@@ -86,6 +86,11 @@ CHROMIUM_147_TYPOGRAPHY = frozenset(
 )
 
 
+# The order of `ComputedStyleFields::line_width_fractions`.
+LINE_WIDTHS = ("BorderTopWidth", "BorderRightWidth", "BorderBottomWidth", "BorderLeftWidth",
+               "OutlineWidth", "ColumnRuleWidth")
+
+
 def computed_fields() -> dict[str, str]:
     text = COMPUTED.read_text()
     start = text.index("pub struct ComputedStyleFields {")
@@ -111,6 +116,14 @@ def canonical_group_fields(schema: list[dict[str, str]]) -> dict[str, list[str]]
     groups = {row["rust_name"]: field_names(row) for row in schema}
     groups["BackgroundColor"] += ["background_current_color"]
     groups["Transform"] += ["native_transform", "transform_matrix"]
+    # `clip-path` and `mask-image` have a field for references and one for the
+    # typed values; a declaration of one resets the other.
+    groups["ClipPath"] += ["clip_path_inset"]
+    groups["ClipPathInset"] += ["clip_path"]
+    groups["MaskImage"] += ["mask_layers"]
+    groups["MaskLayers"] += ["mask_image"]
+    for index, name in enumerate(LINE_WIDTHS):
+        groups[name] += [f"line_width_fractions[{index}]"]
     corners = ["BorderTopLeftRadius", "BorderTopRightRadius", "BorderBottomRightRadius", "BorderBottomLeftRadius"]
     for index, name in enumerate(corners):
         groups[name] += [f"border_radius_percent[{index}]", f"border_radius_lengths[{index}]"]
@@ -155,6 +168,7 @@ def canonical_rows(schema: list[dict[str, str]]) -> list[dict[str, str]]:
             radius_arrays = {"border_radius_percent", "border_radius_lengths"}
             allowed = {f"{name}[{i}]{suffix}" for name in radius_arrays for i in range(4) for suffix in ("", ".0", ".1")}
             allowed |= {f"{name}.{axis}" for name in radius_numeric for axis in range(2)}
+            allowed |= {f"line_width_fractions[{index}]" for index in range(len(LINE_WIDTHS))}
             if ("[" in field or "." in field) and field not in allowed:
                 raise SystemExit("invalid canonical component projection: " + field)
     return parsed
