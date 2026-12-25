@@ -1114,8 +1114,13 @@ mod tests {
     /// Let the open and close animations end: the longest, the sheet's
     /// opening, takes 500 ms.
     fn end_motion(document: &Document) {
-        document.advance_time_by(500.0).unwrap();
         document.update_all().unwrap();
+        let start = document.get_time().unwrap();
+        for frame in 1..=32 {
+            document
+                .begin_frame(start + 16.0 * f64::from(frame))
+                .unwrap();
+        }
     }
 
     /// The whole gallery: the sidebar lists every component, and choosing
@@ -1239,6 +1244,7 @@ mod tests {
         let item = first_slot(&document.body(), "dropdown-menu-item").expect("an open menu");
         assert_eq!(item.text_content().unwrap(), "Profile⇧⌘P");
         click(&document, &item);
+        end_motion(&document);
         assert!(first_slot(&document.body(), "dropdown-menu-content").is_none());
         let text = document.body().text_content().unwrap();
         assert!(text.contains("Chosen: Profile"), "{text:?}");
@@ -1257,6 +1263,7 @@ mod tests {
         let email = slot_with_text(&document.body(), "dropdown-menu-item", "Email")
             .expect("an open submenu");
         click(&document, &email);
+        end_motion(&document);
         assert!(first_slot(&document.body(), "dropdown-menu-content").is_none());
         assert!(first_slot(&document.body(), "dropdown-menu-sub-content").is_none());
         let text = document.body().text_content().unwrap();
@@ -1275,6 +1282,7 @@ mod tests {
         let item = first_slot(&document.body(), "select-item").expect("an open list");
         assert!(item.has_focus().unwrap(), "the first option takes focus");
         key(&document, div::Key::Enter);
+        end_motion(&document);
         assert!(first_slot(&document.body(), "select-content").is_none());
         assert_eq!(trigger.text_content().unwrap(), "Light");
     }

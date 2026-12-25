@@ -286,8 +286,18 @@ impl PopoverState {
         } else if !open {
             self.stop_following_scroll();
             if showing {
-                // Focus returns to where it was before it showed.
-                let _ = content.hide_popover();
+                // A styled content animates out first; a light dismiss has
+                // hidden it already. Focus returns to where it was before
+                // it showed.
+                let state = self.clone();
+                let weak = content.downgrade();
+                super::presence::after_exit(&content, move || {
+                    if state.popover.open.try_get() != Some(true) {
+                        if let Some(content) = weak.upgrade() {
+                            let _ = content.hide_popover();
+                        }
+                    }
+                });
             }
         }
     }

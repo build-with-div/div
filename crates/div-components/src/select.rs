@@ -266,6 +266,9 @@ pub fn SelectContent(
     set_border_color(&content, theme.border);
     set_color(&content, "background-color", theme.popover);
     set_color(&content, "color", theme.popover_foreground);
+    // `data-[state=open]:animate-in fade-in-0 zoom-in-95`, the side's
+    // `slide-in-from-*-2`, and the closing `fade-out-0 zoom-out-95`.
+    crate::motion::animate(&content, crate::motion::Motion::Popup);
     // `shadow-md`.
     set_box_shadow(
         &content,
@@ -550,6 +553,11 @@ mod tests {
             self.document.update_all().unwrap();
         }
 
+        /// Lets the open and close animations end.
+        fn settle(&self) {
+            crate::test_support::end_motion(&self.document);
+        }
+
         fn click_at(&self, element: &Element) {
             let rect = element.bounding_rect().unwrap().expect("a box");
             let (x, y) = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
@@ -620,6 +628,7 @@ mod tests {
         page.press(Key::End);
         page.press(Key::Enter);
         assert!(!page.is_open());
+        page.settle();
         assert!(page.listbox().is_none());
         assert_eq!(page.focused(), "trigger");
         assert_eq!(page.state.value().as_deref(), Some("system"));
@@ -685,6 +694,7 @@ mod tests {
         page.click_at(&page.trigger);
         assert!(page.is_open());
         assert_eq!(page.focused(), "Dark", "the chosen option takes focus");
+        page.settle();
         let listbox = page.listbox().unwrap();
         let anchor = page.trigger.bounding_rect().unwrap().unwrap();
         let rect = listbox.bounding_rect().unwrap().unwrap();
@@ -970,6 +980,7 @@ mod tests {
             state: with_document(&document, || SelectState::new(SelectOptions::default())),
         };
         page.click_at(&trigger);
+        page.settle();
         let listbox = page.listbox().expect("an open list");
         let content = find(&document.body(), &|element| {
             attr(element, "data-slot").as_deref() == Some("dialog-content")
@@ -1012,6 +1023,7 @@ mod tests {
         );
         page.click_at(&page.trigger);
         assert_eq!(page.focused(), "Dark");
+        page.settle();
         let listbox = page.listbox().unwrap();
         assert_eq!(
             attr(&listbox, "data-side"),
@@ -1038,7 +1050,10 @@ mod tests {
         assert!(list.width >= trigger.width, "it covers the trigger");
         page.click_at(&page.option("System"));
         assert_eq!(page.shown(), "System");
+        // The closing list still covers the trigger until its exit ends.
+        page.settle();
         page.click_at(&page.trigger);
+        page.settle();
         let system = page.option("System").bounding_rect().unwrap().unwrap();
         assert!(
             ((system.y + system.height / 2.0) - (trigger.y + trigger.height / 2.0)).abs() < 0.5,
@@ -1055,6 +1070,7 @@ mod tests {
             "250px 200px",
         );
         page.click_at(&page.trigger);
+        page.settle();
         let trigger = page.trigger.bounding_rect().unwrap().unwrap();
         let light = page.option("Light").bounding_rect().unwrap().unwrap();
         assert!(((light.y + light.height / 2.0) - (trigger.y + trigger.height / 2.0)).abs() < 0.5);
@@ -1074,6 +1090,7 @@ mod tests {
             "10px 200px",
         );
         page.click_at(&page.trigger);
+        page.settle();
         let listbox = page.listbox().unwrap();
         assert_eq!(attr(&listbox, "data-side").as_deref(), Some("bottom"));
         let trigger = page.trigger.bounding_rect().unwrap().unwrap();

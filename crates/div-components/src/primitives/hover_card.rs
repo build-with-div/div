@@ -232,7 +232,16 @@ impl HoverCardState {
                 self.place();
             }
         } else if !open && showing {
-            let _ = content.hide_popover();
+            // A styled content animates out first.
+            let state = self.clone();
+            let weak = content.downgrade();
+            super::presence::after_exit(&content, move || {
+                if state.card.open.try_get() != Some(true) {
+                    if let Some(content) = weak.upgrade() {
+                        let _ = content.hide_popover();
+                    }
+                }
+            });
         }
     }
 }
