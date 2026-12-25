@@ -17,6 +17,10 @@ const CONTENT: &str =
     include_str!("../../../tests/fidelity/fixtures/content-sized-items-v1/chromium-linux.json");
 const CONTENT_GAPS: &str =
     include_str!("../../../tests/fidelity/fixtures/content-sized-items-v1/div-gaps.json");
+const COLUMNS: &str =
+    include_str!("../../../tests/fidelity/fixtures/multicol-sizes-v1/chromium-linux.json");
+const COLUMN_GAPS: &str =
+    include_str!("../../../tests/fidelity/fixtures/multicol-sizes-v1/div-gaps.json");
 const INTRINSIC: &str =
     include_str!("../../../tests/fidelity/fixtures/grid-intrinsic-v1/chromium-linux.json");
 const RATIOS: &str =
@@ -93,6 +97,7 @@ fn layout(tree: &Value) -> Vec<[f64; 4]> {
 /// The cases of an oracle whose boxes are not Chromium's. `GRID_CASE` selects
 /// and prints cases.
 fn different(oracle: &str) -> Vec<String> {
+    let columns = std::ptr::eq(oracle, COLUMNS);
     let oracle: Value = serde_json::from_str(oracle).unwrap();
     let only = std::env::var("GRID_CASE").ok();
     // Another recording of the capture scripts, to look at new cases.
@@ -118,8 +123,21 @@ fn different(oracle: &str) -> Vec<String> {
             let moved = rects[1..].iter().map(|[x, y, w, h]| [*x, y - top, *w, *h]);
             moved.collect()
         };
+        // Of a multi-column container only its own size counts, and of a grid
+        // with one the place of the box beside it: not how its columns fill.
+        // Other recordings have cases with these names too.
+        let second = |rects: &[[f64; 4]]| {
+            let [x, y, width, height] = rects[1];
+            match name.split('-').next().filter(|_| columns) {
+                Some("baseline") => Some([x, y]),
+                Some("size") if name.contains("horizontal") => Some([width, 0.0]),
+                Some("size") => Some([height, 0.0]),
+                _ => None,
+            }
+        };
         let same = |actual: &Vec<[f64; 4]>| {
             *actual == expected
+                || second(actual).is_some() && second(actual) == second(&expected)
                 || name == "subgrid-inline-grid" && relative(actual) == relative(&expected)
         };
         if actual.as_ref().is_ok_and(same) {
@@ -167,9 +185,19 @@ fn intrinsic_columns_match_chromium() {
 /// `content-sized-items-v1` fixture). `div-gaps.json` names what differs.
 #[test]
 fn content_sized_items_match_chromium() {
-    let gaps: std::collections::BTreeMap<String, String> =
-        serde_json::from_str(CONTENT_GAPS).unwrap();
-    let different: std::collections::BTreeSet<String> = different(CONTENT).into_iter().collect();
+    differ_as_named(CONTENT, CONTENT_GAPS);
+}
+
+/// The intrinsic sizes and the baselines of multi-column boxes, and blocks
+/// with vertical lines (the `multicol-sizes-v1` fixture).
+#[test]
+fn multicol_boxes_match_chromium() {
+    differ_as_named(COLUMNS, COLUMN_GAPS);
+}
+
+fn differ_as_named(oracle: &str, gaps: &str) {
+    let gaps: std::collections::BTreeMap<String, String> = serde_json::from_str(gaps).unwrap();
+    let different: std::collections::BTreeSet<String> = different(oracle).into_iter().collect();
     if std::env::var_os("GRID_CASE").is_none() {
         assert_eq!(
             different,

@@ -429,7 +429,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "engine gap: a flex column with `height: 100%` in an auto-height block lays out 0px tall (CSS 2 10.5 makes it auto), so the list collapses; reported to the engine lane"]
     fn the_list_takes_its_content_height_and_the_separator_spans_its_margins() {
         let (driver, _) = page();
         let body = driver.document.body();

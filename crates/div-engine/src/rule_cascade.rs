@@ -62,7 +62,9 @@ use std::collections::{BTreeMap, HashMap};
 
 use div_dom::{Namespace, NodeId};
 use div_style::container_query::ContainerQuery;
-use div_style::media_query::{ColorScheme, MediaQueryListData, MediaValues};
+use div_style::media_query::{
+    ColorScheme, HoverCapability, MediaQueryListData, MediaValues, PointerAccuracy,
+};
 use div_style::registered_property::PropertyRegistration;
 use div_style::selector::{
     Combinator, Compound, PseudoClass, PseudoElement, Selector, SimpleSelector, Specificity,
@@ -1411,15 +1413,21 @@ impl Engine {
 
     /// What media queries are evaluated against: the viewport in CSS pixels,
     /// the device scale factor, the color scheme and the reduced-motion
-    /// preference, with a desktop mouse until the platform reports other
-    /// input devices (RFC 0014).
+    /// preference, and whether the platform reports a desktop mouse.
     pub(crate) fn media_values(&self) -> MediaValues {
         let (width, height) = self.viewport.logical_size();
-        MediaValues {
-            color_scheme: self.color_scheme,
-            reduced_motion: self.reduced_motion,
-            ..MediaValues::screen(width, height, self.viewport.device_scale_factor())
+        let mut values = MediaValues::screen(width, height, self.viewport.device_scale_factor());
+        values.color_scheme = self.color_scheme;
+        values.reduced_motion = self.reduced_motion;
+        if !self.document.mouse_available() {
+            values.hover = HoverCapability::None;
+            values.pointer = PointerAccuracy::None;
+            values.any_hover = false;
+            values.any_hover_none = true;
+            values.any_pointer_fine = false;
+            values.any_pointer_none = true;
         }
+        values
     }
 
     /// An input of media queries changed. If any rule's result flipped, the

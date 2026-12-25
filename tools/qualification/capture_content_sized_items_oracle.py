@@ -6,7 +6,8 @@ width or limit, items that hold a box whose width follows from their height
 through a ratio, canvases with percentages in automatic rows, canvases with
 keywords and limits in blocks, boxes with a percentage height in containers of
 automatic height, and absolutely positioned boxes with percentage padding or
-vertical lines. Inline blocks stand for words, because fonts differ between
+vertical lines, and flex containers as wide as items with limits, margins and
+padding. Inline blocks stand for words, because fonts differ between
 systems.
 
     python3 tools/qualification/capture_content_sized_items_oracle.py --chrome <pinned chrome>
@@ -394,6 +395,63 @@ for name, style in {
             *([["width: 50%; height: 50%"]] * (1 if name == "both" else 3)),
         ],
     )
+
+# What limits of flex items make of the width of their container.
+LIMITS = {
+    "none": "",
+    "min": "min-width: 100px",
+    "max": "max-width: 50px",
+    "both": "min-width: 100px; max-width: 60px",
+    "min-percent": "min-width: 50%",
+    "max-percent": "max-width: 50%",
+    "min-min": "min-width: min-content",
+    "min-max": "min-width: max-content",
+    "min-fit": "min-width: fit-content",
+    "max-min": "max-width: min-content",
+    "max-max": "max-width: max-content",
+    "max-fit": "max-width: fit-content",
+    "width-min": "width: min-content",
+    "width-max": "width: max-content",
+    "width-fit": "width: fit-content",
+    "width": "width: 60px",
+    "width-min-max": "width: 60px; min-width: max-content",
+    "basis-0": "flex: 1 1 0px; min-width: 0",
+    "basis-0-min": "flex: 1 1 0px; min-width: 100px",
+    "basis-70": "flex-basis: 70px",
+    "zero": "min-width: 0",
+    "calc": "min-width: calc(10px + 5%)",
+}
+EDGES = {
+    "plain": "",
+    "margin": "margin: 0 10px",
+    "padding": "padding: 0 10px; border: 0 solid; border-width: 0 3px",
+    "border-box": "padding: 0 10px; box-sizing: border-box",
+    "negative": "margin: 0 -15px",
+}
+for container, outer in {
+    "float": "display: flex; float: left",
+    "inline": "display: inline-flex; vertical-align: top",
+    "minimum": "display: flex; width: min-content",
+    "wrap": "display: flex; float: left; flex-wrap: wrap",
+    "column": "display: flex; float: left; flex-direction: column",
+    "narrow": "display: flex; width: 50px",
+    "wide": "display: flex; width: 200px",
+}.items():
+    for limit, style in LIMITS.items():
+        for edge, edges in EDGES.items():
+            if edge != "plain" and container not in ("float", "minimum", "column"):
+                continue
+            add(
+                f"flex-limit-{container}-{limit}-{edge}",
+                [
+                    "width: 400px; line-height: 0",
+                    [
+                        outer,
+                        [f"{style}; {edges}", [WORD], [WORD]],
+                        ["width: 5px; height: 10px; flex: none"],
+                    ],
+                ],
+            )
 
 if __name__ == "__main__":
     raise SystemExit(grids.main())

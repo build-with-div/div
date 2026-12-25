@@ -110,15 +110,27 @@ fn slider_keyboard_sets_aria_value() {
     assert_eq!(attr(&thumb, "aria-valuenow").as_deref(), Some("6"));
     key(&doc, "End");
     assert_eq!(attr(&thumb, "aria-valuenow").as_deref(), Some("10"));
-    let tree = doc.accessibility_update().unwrap();
-    let slider = tree
-        .nodes
-        .iter()
-        .map(|(_, node)| node)
-        .find(|node| node.role() == div::AccessibilityRole::Slider)
+    // WAI-ARIA 1.2 slider/aria-valuetext and Core-AAM 1.2 range mappings:
+    // the numeric range is present even when the author supplies spoken text.
+    let check_value = |text| {
+        let tree = doc.accessibility_update().unwrap();
+        let slider = tree
+            .nodes
+            .iter()
+            .map(|(_, node)| node)
+            .find(|node| node.role() == div::AccessibilityRole::Slider)
+            .unwrap();
+        assert_eq!(slider.label(), Some("Volume"));
+        assert_eq!(slider.numeric_value(), Some(10.0));
+        assert_eq!(slider.min_numeric_value(), Some(0.0));
+        assert_eq!(slider.max_numeric_value(), Some(10.0));
+        assert_eq!(slider.value(), text);
+    };
+    check_value(None);
+    thumb
+        .set_attribute("aria-valuetext", "Maximum volume")
         .unwrap();
-    assert_eq!(slider.label(), Some("Volume"));
-    assert_eq!(slider.value(), Some("10"));
+    check_value(Some("Maximum volume"));
 }
 
 #[test]
@@ -177,6 +189,20 @@ mod slider_gallery;
 mod toggle_gallery;
 #[path = "../../../examples/rust/components-gallery/src/toggle_group.rs"]
 mod toggle_group_gallery;
+
+/// The gallery's layout helper, which its Toggle section calls.
+pub(crate) fn row(children: Vec<ViewNode>) -> ViewNode {
+    view! {
+        <div
+            style:display="flex"
+            style:flex-wrap="wrap"
+            style:align-items="center"
+            style:gap="8px"
+        >
+            {children}
+        </div>
+    }
+}
 
 #[test]
 fn gallery_handoff_mounts() {

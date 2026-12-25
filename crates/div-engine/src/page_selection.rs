@@ -114,7 +114,7 @@ fn autoscroll_step(at: f32, start: f32, size: f32) -> f64 {
 }
 
 impl Engine {
-    fn page_point(&self, (node, offset): Place) -> Option<PagePoint> {
+    pub(crate) fn page_point(&self, (node, offset): Place) -> Option<PagePoint> {
         let index = self.node_slots.get(&node)?;
         Some(PagePoint {
             node: self.handle_for_slot(*index),
@@ -250,6 +250,10 @@ impl Engine {
     /// `user-select` in effect on a node, and the outermost element that is
     /// selected only as a whole with it.
     pub(crate) fn effective_user_select(&self, node: NodeId) -> (UserSelect, Option<NodeId>) {
+        // Inert content can't be selected (form-extras-v1, `inert`).
+        if self.node_has_inert_attribute(node) {
+            return (UserSelect::None, None);
+        }
         let mut effective = None;
         let mut whole = None;
         let mut current = node;

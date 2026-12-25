@@ -69,6 +69,12 @@ fn number(value: Option<&str>) -> Option<f64> {
 }
 
 /// A count or index written as a positive whole number.
+fn clamp_range(now: f64, min: Option<f64>, max: Option<f64>) -> f64 {
+    let now = min.map_or(now, |min| now.max(min));
+    max.filter(|max| min.is_none_or(|min| min <= *max))
+        .map_or(now, |max| now.min(max))
+}
+
 fn count(value: Option<&str>) -> Option<usize> {
     value?.trim().parse().ok().filter(|value| *value > 0)
 }
@@ -642,8 +648,7 @@ impl Semantics<'_> {
             if let Some(text) = self.aria(node, "aria-valuetext") {
                 result.set_value(text);
             }
-        }
-        if let Some(value) = self.text_value(node, role) {
+        } else if let Some(value) = self.text_value(node, role) {
             result.set_value(value);
         }
         let hint = control
@@ -855,50 +860,7 @@ impl Semantics<'_> {
     }
 
     pub fn range(&self, node: DomNodeId, role: Role) -> Option<Range> {
-        let control = self.control(node);
-        match self.native_control(node) {
-            Some(FormControlRole::Range) => {
-                let control = control?;
-                return Some(Range {
-                    now: Some(control.value.parse().unwrap_or(control.min)),
-                    min: Some(control.min),
-                    max: Some(control.max),
-                    step: Some(control.step),
-                });
-            }
-            Some(FormControlRole::Progress) => {
-                let max = number(self.attribute(node, "max"))
-                    .filter(|max| *max > 0.0)
-                    .unwrap_or(1.0);
-                return Some(Range {
-                    now: number(self.attribute(node, "value")).map(|now| now.clamp(0.0, max)),
-                    min: Some(0.0),
-                    max: Some(max),
-                    step: None,
-                });
-            }
-            Some(FormControlRole::Meter) => {
-                let min = number(self.attribute(node, "min")).unwrap_or(0.0);
-                let max = number(self.attribute(node, "max")).unwrap_or(1.0).max(min);
-                let now = number(self.attribute(node, "value")).unwrap_or(0.0);
-                return Some(Range {
-                    now: Some(now.clamp(min, max)),
-                    min: Some(min),
-                    max: Some(max),
-                    step: None,
-                });
-            }
-            Some(FormControlRole::TextInput) if role == Role::SpinButton => {
-                return Some(Range {
-                    now: number(control.map(|control| control.value.as_str())),
-                    min: number(self.attribute(node, "min")),
-                    max: number(self.attribute(node, "max")),
-                    step: number(self.attribute(node, "step")),
-                });
-            }
-            _ => {}
-        }
-        let (min, max) = match role {
+        let (default_min, default_max) = match role {
             Role::Slider | Role::ScrollBar | Role::ProgressIndicator | Role::Meter => {
                 (Some(0.0), Some(100.0))
             }
@@ -907,34 +869,81 @@ impl Semantics<'_> {
             Role::SpinButton => (None, None),
             _ => return None,
         };
-        let min = number(self.aria(node, "aria-valuemin")).or(min);
-        let max = number(self.aria(node, "aria-valuemax")).or(max);
-        let middle = || Some((min? + max?) / 2.0);
-        let now = match self.aria(node, "aria-valuenow") {
-            // A value that is no number counts as zero.
-            Some(now) => Some(number(Some(now)).unwrap_or(0.0)),
-            None => match role {
-                Role::Slider | Role::ScrollBar | Role::Splitter => middle(),
-                Role::Meter => Some(0.0),
-                _ => None,
-            },
-        };
-        let now = now.map(|now| {
-            let now = min.map_or(now, |min| now.max(min));
-            max.map_or(now, |max| {
-                if min.is_none_or(|min| min <= max) {
-                    now.min(max)
-                } else {
-                    now
-                }
-            })
+        let min = number(self.aria(node, "aria-valuemin"));
+        let max = number(self.aria(node, "aria-valuemax"));
+        let now = self
+            .aria(node, "aria-valuenow")
+            .map(|now| number(Some(now)).unwrap_or(0.0));
+        if let Some(mut range) = self.native_range(node, role) {
+            // Explicit ARIA values override the corresponding HTML defaults.
+            range.min = min.or(range.min);
+            range.max = max.or(range.max);
+            if let Some(now) = now {
+                range.now = Some(clamp_range(now, range.min, range.max));
+            }
+            return Some(range);
+        }
+        let min = min.or(default_min);
+        let max = max.or(default_max);
+        let now = now.or_else(|| match role {
+            Role::Slider | Role::ScrollBar | Role::Splitter => Some((min? + max?) / 2.0),
+            Role::Meter => Some(0.0),
+            _ => None,
         });
         Some(Range {
-            now,
+            now: now.map(|now| clamp_range(now, min, max)),
             min,
             max,
             step: None,
         })
+    }
+
+    fn native_range(&self, node: DomNodeId, role: Role) -> Option<Range> {
+        let control = self.control(node);
+        match (self.native_control(node), role) {
+            (Some(FormControlRole::Range), Role::Slider) => {
+                let control = control?;
+                Some(Range {
+                    now: Some(control.value.parse().unwrap_or(control.min)),
+                    min: Some(control.min),
+                    max: Some(control.max),
+                    step: Some(control.step),
+                })
+            }
+            (Some(FormControlRole::Progress), Role::ProgressIndicator) => {
+                let max = number(self.attribute(node, "max"))
+                    .filter(|max| *max > 0.0)
+                    .unwrap_or(1.0);
+                Some(Range {
+                    now: number(self.attribute(node, "value")).map(|now| now.clamp(0.0, max)),
+                    min: Some(0.0),
+                    max: Some(max),
+                    step: None,
+                })
+            }
+            (Some(FormControlRole::Meter), Role::Meter) => {
+                let min = number(self.attribute(node, "min")).unwrap_or(0.0);
+                let max = number(self.attribute(node, "max")).unwrap_or(1.0).max(min);
+                let now = number(self.attribute(node, "value")).unwrap_or(0.0);
+                Some(Range {
+                    now: Some(now.clamp(min, max)),
+                    min: Some(min),
+                    max: Some(max),
+                    step: None,
+                })
+            }
+            (Some(FormControlRole::TextInput), Role::SpinButton)
+                if self.input_type(node).as_deref() == Some("number") =>
+            {
+                Some(Range {
+                    now: number(control.map(|control| control.value.as_str())),
+                    min: number(self.attribute(node, "min")),
+                    max: number(self.attribute(node, "max")),
+                    step: number(self.attribute(node, "step")),
+                })
+            }
+            _ => None,
+        }
     }
 
     fn set_live_region(&self, node: DomNodeId, role: Role, result: &mut Node) {
