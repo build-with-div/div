@@ -22,6 +22,7 @@
 
 mod affine;
 mod context;
+mod filter;
 mod image;
 mod image_data;
 mod math;

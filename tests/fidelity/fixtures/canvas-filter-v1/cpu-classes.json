@@ -1,0 +1,9 @@
+{
+ "description": "The RCPPS fingerprint of each CPU class. No canvas of this fixture is known to differ between them.",
+ "fingerprint": "tools/canvas/rcpps_fingerprint.rs",
+ "classes": {
+  "5fc0454d9f4c2325": "intel",
+  "f7ba415b37cf2325": "amd"
+ },
+ "canvases": []
+}

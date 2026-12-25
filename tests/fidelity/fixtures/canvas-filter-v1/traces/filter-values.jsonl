@@ -1,0 +1,244 @@
+{"canvas":"c","width":10,"height":10}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"none"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"NONE"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":""}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":" "}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"inherit"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"initial"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"unset"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"revert"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"blur(5px)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"BLUR(5PX)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"  blur( 5px )  "}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"blur()"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"blur(-1px)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"blur(5)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"blur(0)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"blur(5%)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"blur(1em)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"blur(0.1in)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"blur(calc(1px + 2px))"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"blur(5px 5px)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"brightness(50%)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"brightness(1.5)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"brightness()"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"brightness(-1)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"brightness(1px)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"contrast(200%) blur(2px)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"blur(1px),blur(2px)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"blur(1px) junk"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"none blur(1px)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"blur(5px)blur(2px)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"/**/blur(5px)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"blur(/* a */5px)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"blur(5px);"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"blur(5px) !important"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"drop-shadow(1px 2px)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"drop-shadow(1px 2px 3px red)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"drop-shadow(red 1px 2px 3px)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"drop-shadow(1px 2px 3px 4px red)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"drop-shadow(inset 1px 2px)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"drop-shadow(1px)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"drop-shadow(1px 2px -3px)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"drop-shadow(1px 2px currentcolor)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"drop-shadow()"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"drop-shadow(1px 2px rgba(0, 0, 0, 0.5))"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"drop-shadow(1px red 2px)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"hue-rotate(90deg)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"hue-rotate(90)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"hue-rotate(0)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"hue-rotate(0.25turn)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"hue-rotate(100grad)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"hue-rotate(1rad)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"hue-rotate()"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"hue-rotate(-90deg)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"invert(2)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"opacity(50%)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"opacity(-1)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"opacity(7)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"saturate(3)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"sepia(100%)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"grayscale(1)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"saturate(calc(1 + 1))"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"grayscale"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"unknown(1)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"blur(5px"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"blur 5px"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"url(#f)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"url(x.svg#f) blur(1px)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"url("}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"blur(1rem)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"blur(1ex)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"blur(2vw)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"drop-shadow(1px 2px 3px currentColor)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"Drop-Shadow(1PX 2px Red)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"sepia(50%)sepia(2)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"opacity(0)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"contrast(0%)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"blur(1e1px)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"opacity(90%)"}
+{"canvas":"c","set":"filter","value":"hue-rotate(-0.5turn) invert(.5)"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","set":"filter","value":"blur(2px)"}
+{"canvas":"c","call":"save","args":[]}
+{"canvas":"c","set":"filter","value":"none"}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","call":"restore","args":[]}
+{"canvas":"c","get":"filter"}
+{"canvas":"c","call":"reset","args":[]}
+{"canvas":"c","get":"filter"}

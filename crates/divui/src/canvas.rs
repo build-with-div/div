@@ -451,6 +451,18 @@ impl CanvasRenderingContext2d {
         self.with_current_color(color, |context| context.set_shadow_color(color));
     }
 
+    /// `filter`: the last valid value set, `none` at first.
+    pub fn filter(&self) -> String {
+        self.with("none".to_owned(), |context| context.filter().to_owned())
+    }
+
+    /// Sets `filter` to `none` or a list of CSS filter functions; any other
+    /// string is ignored. `currentcolor` in `drop-shadow()` resolves as in
+    /// [`Self::set_fill_style`]; `em` resolves against the current `font`.
+    pub fn set_filter(&self, value: &str) {
+        self.with_current_color(value, |context| context.set_filter(value));
+    }
+
     /// Runs `f` after giving the context the canvas element's computed
     /// `color`, which only a value naming `currentcolor` needs (reading it
     /// flushes style).
