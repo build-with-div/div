@@ -631,12 +631,46 @@ fn layout_out_of_flow_child(doc: &dyn LayoutDocument, candidate: &OutOfFlowCandi
     // These resolve to the element's intrinsic block size (border-box).
     // Bare fit-content is content-sized (like max-content clamped to available space),
     // NOT constraint-equation-sized like auto. This ensures margin:auto centering works.
+    //
+    // For a non-replaced box with horizontal lines, the min-content and
+    // max-content block sizes are the block size its content takes at its
+    // used inline size (CSS Sizing 3 §5.2), so lay it out at that width with
+    // an indefinite block size. Measured at another width, wrapped lines
+    // would not count.
+    let content_block_size = |intrinsic_size: LayoutUnit| {
+        if !axes.child.is_horizontal() || doc.node(candidate.node_id).replaced.is_some() {
+            return intrinsic_size;
+        }
+        let used_width = apply_min_max_inline(
+            doc,
+            candidate.node_id,
+            style,
+            cb_width,
+            cb_height,
+            resolved_width_raw,
+            &border,
+            &padding,
+            style.width.is_auto() || style.width.is_stretch(),
+        );
+        let space = axes.child_constraint_space(
+            PhysicalSize::new(used_width, div_geometry::INDEFINITE_SIZE),
+            PhysicalSize::new(
+                (used_width - border_padding_h).clamp_negative_to_zero(),
+                div_geometry::INDEFINITE_SIZE,
+            ),
+            true,
+            false,
+        );
+        block_layout_with_layout(doc, candidate.node_id, &space)
+            .size
+            .height
+    };
     let (resolved_top, resolved_height_raw, resolved_margin_top, resolved_margin_bottom) =
         if style.height.is_min_content() || style.height.is_max_content() {
             let known_bb_height = if style.height.is_min_content() {
-                intrinsic.min_content_block_size
+                content_block_size(intrinsic.min_content_block_size)
             } else {
-                intrinsic.max_content_block_size
+                content_block_size(intrinsic.max_content_block_size)
             };
             resolve_vertical_with_known_height(
                 style,
@@ -654,7 +688,7 @@ fn layout_out_of_flow_child(doc: &dyn LayoutDocument, candidate: &OutOfFlowCandi
             // Bare fit-content keyword: use max-content size as the known height.
             // This differs from auto because fit-content doesn't use the constraint
             // equation even when both top+bottom are specified.
-            let known_bb_height = intrinsic.max_content_block_size;
+            let known_bb_height = content_block_size(intrinsic.max_content_block_size);
             resolve_vertical_with_known_height(
                 style,
                 cb_width,
