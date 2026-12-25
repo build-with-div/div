@@ -112,13 +112,13 @@ impl Engine {
                 } else {
                     self.document.node(parent_node).computed_style().clone()
                 };
-                let root_font = if node == self.document.root() {
+                let root_font = if node == self.rem_root() {
                     initial.font_size
-                } else if let Some(position) = staged.get(&self.document.root()) {
+                } else if let Some(position) = staged.get(&self.rem_root()) {
                     updates[*position].style.font_size
                 } else {
                     self.document
-                        .node(self.document.root())
+                        .node(self.rem_root())
                         .computed_style()
                         .font_size
                 };
@@ -137,7 +137,7 @@ impl Engine {
                     &parent,
                     root_font,
                     viewport,
-                    node == self.document.root(),
+                    node == self.rem_root(),
                 )?;
                 // Animations rank below `!important` declarations.
                 let font_effects: Vec<_> = self
@@ -164,7 +164,7 @@ impl Engine {
                         &parent,
                         root_font,
                         viewport,
-                        node == self.document.root(),
+                        node == self.rem_root(),
                     )?
                 };
                 for (property, value) in self
@@ -181,7 +181,17 @@ impl Engine {
                 }
                 style.resolve_current_color_dependencies();
                 self.adjust_native_control_style(index, node, &mut style);
-                let pseudo_root_font = if node == self.document.root() {
+                // CSS Overflow 3: `visible` or `clip` beside a scrolling value
+                // computes to `auto` or `hidden`, so `getComputedStyle` reports
+                // the pair layout uses.
+                let (overflow_x, overflow_y) = div_layout::computed_overflow_pair(&style);
+                if (overflow_x, overflow_y) != (style.overflow_x, style.overflow_y) {
+                    style.update_derived(|fields| {
+                        fields.overflow_x = overflow_x;
+                        fields.overflow_y = overflow_y;
+                    });
+                }
+                let pseudo_root_font = if node == self.rem_root() {
                     style.font_size
                 } else {
                     root_font
@@ -348,11 +358,11 @@ impl Engine {
         } else {
             self.document.node(parent_node).computed_style().clone()
         };
-        let root_font = if node == self.document.root() {
+        let root_font = if node == self.rem_root() {
             initial.font_size
         } else {
             self.document
-                .node(self.document.root())
+                .node(self.rem_root())
                 .computed_style()
                 .font_size
         };
@@ -370,7 +380,7 @@ impl Engine {
             &parent,
             root_font,
             self.css_viewport(),
-            node == self.document.root(),
+            node == self.rem_root(),
         )
     }
 

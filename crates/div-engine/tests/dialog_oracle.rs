@@ -73,55 +73,23 @@ const MOVED_FOCUS_STEPS: &[(&str, usize)] = &[
     ("move_ancestor_insert_before", 3),
 ];
 
-/// Chromium sends a press that no element takes, outside a modal dialog
-/// whose `open` was removed, to `html`; the engine's hit test reports no
-/// target.
-const ROOT_PRESS: &str = "fidelity S6c: the document root takes the points no element takes";
+/// A modal dialog taller than the viewport scrolls. Chromium widens its
+/// shrink-to-fit box by the vertical scrollbar it gets; Div fits the
+/// content first and puts the scrollbar inside, so the box is 15px
+/// narrower and sits 7.5px further right.
+const SCROLLBAR_FIT: &str =
+    "layout: an absolutely positioned shrink-to-fit box widens for its auto scrollbar";
 
-/// The step of each scenario whose input events are pending on
-/// [`ROOT_PRESS`], with the events Div reports there today, as `(type,
-/// target)`: a press and release that hit nothing, and so no click. The
-/// test fails when they match Chromium, and when they change in any other
-/// way.
-const ROOT_PRESS_STEPS: &[(&str, usize, &[(&str, &str)])] = &[(
-    "remove_open_attribute",
-    3,
-    &[("mousedown", "none"), ("mouseup", "none")],
-)];
-
-/// The UA `max-width` and `max-height` of a modal dialog,
-/// `calc(100% - 6px - 2em)`: Div's lengths cannot hold a percentage less a
-/// font-relative length, and RFC 0015's sheet leaves them out until they
-/// can.
-const CALC: &str = "engine 0.2 PR 2: calc() in width, height, min-* and max-*, with em and %";
-
-/// Geometry records whose box that `max-width` or `max-height` limits, as
-/// `(viewport width, dialog, modal)`, and the fields that therefore differ.
-/// A tall dialog is clamped and scrolls, which changes its width and both
-/// margins; a wide one fills the viewport either way, so only its height
-/// and top margin differ.
-const LIMITED: &[((u64, &str, bool), &[&str])] = &[
-    ((480, "dTall", true), TALL),
-    ((800, "dTall", true), TALL),
-    ((480, "dWide", true), WIDE),
-    ((375, "dWide", true), WIDE),
+/// The geometry records [`SCROLLBAR_FIT`] changes, and their fields. A
+/// match fails the test.
+const SCROLLBAR_FIT_FIELDS: &[((u64, &str, bool), &[&str])] = &[
+    ((480, "dTall", true), &["rect", "client", "marginLeft"]),
+    ((800, "dTall", true), &["rect", "client", "marginLeft"]),
 ];
-const TALL: &[&str] = &["rect", "client", "marginTop", "marginLeft"];
-const WIDE: &[&str] = &["rect", "client", "marginTop"];
 
-/// The owner of a geometry field still pending, if it is.
-fn geometry_pending(width: u64, dialog: &str, modal: bool, field: &str) -> Option<&'static str> {
-    if modal && matches!(field, "maxWidth" | "maxHeight") {
-        return Some(CALC);
-    }
-    let limited = LIMITED
-        .iter()
-        .find(|(record, _)| *record == (width, dialog, modal));
-    if limited.is_some_and(|(_, fields)| fields.contains(&field)) {
-        return Some(CALC);
-    }
-    None
-}
+/// A non-modal dialog has no `::backdrop` box; Chromium still reports a
+/// computed style for the pseudo-element there, and Div reports none.
+const NON_MODAL_BACKDROP: &str = "engine: computed style of a backdrop that is not rendered";
 
 /// Events `divui` dispatches, a pending field of every scenario.
 const EVENTS_OWNER: &str = "RFC 0015 PR 5: the divui dialog events";
@@ -458,6 +426,14 @@ impl Page {
         let max = |length: Length| {
             if length.is_none() {
                 json!("none")
+            } else if length.is_calculated() {
+                let offset = length.calc_offset();
+                let sign = if offset < 0.0 { '-' } else { '+' };
+                json!(format!(
+                    "calc({}% {sign} {}px)",
+                    length.value(),
+                    offset.abs()
+                ))
             } else {
                 json!(format!("{length:?}"))
             }
@@ -632,27 +608,6 @@ fn the_replayed_scenarios_match_chromium() {
                 actual["active"] = Value::Null;
                 wanted["active"] = Value::Null;
             }
-            if let Some((_, _, pinned)) = ROOT_PRESS_STEPS
-                .iter()
-                .find(|(scenario, step, _)| scenario == name && *step == index)
-            {
-                let pinned: Vec<Value> = pinned
-                    .iter()
-                    .map(|(kind, target)| json!({"type": kind, "target": target}))
-                    .collect();
-                if actual["events"] == wanted["events"] {
-                    failures.push(format!(
-                        "{name} step {index}: the press targets match; they are no longer pending on {ROOT_PRESS}"
-                    ));
-                } else if actual["events"] != json!(pinned) {
-                    failures.push(format!(
-                        "{name} step {index}: the press events changed while pending on {ROOT_PRESS}: {}",
-                        actual["events"]
-                    ));
-                }
-                actual["events"] = Value::Null;
-                wanted["events"] = Value::Null;
-            }
             if actual != wanted {
                 failures.push(format!(
                     "{name} step {index} {input:?}:\n  div:      {actual}\n  chromium: {wanted}"
@@ -674,6 +629,7 @@ fn the_geometry_and_computed_style_match_chromium_field_by_field() {
     let oracle = oracle();
     let mut failures = Vec::new();
     let mut pending = 0;
+    let mut scrollbar_fit = 0;
     let records = oracle["geometry"].as_array().unwrap();
     assert_eq!(records.len(), 15);
     for record in records {
@@ -700,23 +656,85 @@ fn the_geometry_and_computed_style_match_chromium_field_by_field() {
                 failures.push(format!("{width} {name} modal={modal}: Div has no {field}"));
                 continue;
             };
-            let same = same_numbers(value, expected);
-            match geometry_pending(width, name, modal, field) {
-                Some(owner) if same => failures.push(format!(
-                    "{width} {name} modal={modal}: {field} matches; it is no longer pending on {owner}"
+            let gap = SCROLLBAR_FIT_FIELDS.iter().any(|(key, fields)| {
+                *key == (width, name, modal) && fields.contains(&field.as_str())
+            });
+            match (gap, same_numbers(value, expected)) {
+                (true, true) => failures.push(format!(
+                    "{width} {name} modal={modal}: {field} matches; it is no longer pending on {SCROLLBAR_FIT}"
                 )),
-                Some(_) => pending += 1,
-                None if !same => failures.push(format!(
+                (true, false) => scrollbar_fit += 1,
+                (false, false) => failures.push(format!(
                     "{width} {name} modal={modal}: {field}: div {value}, chromium {expected}"
                 )),
-                None => {}
+                (false, true) => {}
             }
+        }
+        match page.engine.backdrop_style(dialog).unwrap() {
+            Some(backdrop) => {
+                let actual = backdrop_fields(&backdrop);
+                for (field, expected) in record["backdrop"].as_object().unwrap() {
+                    if actual.get(field) != Some(expected) {
+                        failures.push(format!(
+                            "{width} {name} modal={modal}: ::backdrop {field}: div {:?}, chromium {expected}",
+                            actual.get(field)
+                        ));
+                    }
+                }
+            }
+            None if modal => {
+                failures.push(format!("{width} {name}: the modal dialog has no backdrop"))
+            }
+            None => pending += 1,
         }
     }
     assert!(failures.is_empty(), "\n{}", failures.join("\n"));
-    // Nine modal records with two calc fields, and the limited boxes.
-    let limited: usize = LIMITED.iter().map(|(_, fields)| fields.len()).sum();
-    assert_eq!(pending, 9 * 2 + limited);
+    // The six non-modal records, pending on NON_MODAL_BACKDROP.
+    assert_eq!(pending, 6, "{NON_MODAL_BACKDROP}");
+    assert_eq!(scrollbar_fit, 6, "{SCROLLBAR_FIT}");
+}
+
+/// An 8-bit alpha as CSSOM serializes it (CSS Color 4): two decimals when
+/// they map back to the same byte, else three.
+fn css_alpha(alpha: f32) -> f32 {
+    let byte = (alpha * 255.0).round();
+    let two = (byte / 255.0 * 100.0).round() / 100.0;
+    if (two * 255.0).round() == byte {
+        two
+    } else {
+        (byte / 255.0 * 1000.0).round() / 1000.0
+    }
+}
+
+/// A `::backdrop`'s computed style in the capture's fields.
+fn backdrop_fields(style: &div_style::ComputedStyle) -> serde_json::Map<String, Value> {
+    let inset = |length: Length| {
+        if length.is_auto() {
+            "auto".to_string()
+        } else {
+            css_px(length.value())
+        }
+    };
+    let color = style.background_color;
+    let byte = |channel: f32| (channel * 255.0).round() as u8;
+    let mut fields = serde_json::Map::new();
+    fields.insert("position".into(), json!(keyword(&style.position)));
+    fields.insert("display".into(), json!(keyword(&style.display)));
+    fields.insert("top".into(), json!(inset(style.top)));
+    fields.insert("right".into(), json!(inset(style.right)));
+    fields.insert("bottom".into(), json!(inset(style.bottom)));
+    fields.insert("left".into(), json!(inset(style.left)));
+    fields.insert(
+        "backgroundColor".into(),
+        json!(format!(
+            "rgba({}, {}, {}, {})",
+            byte(color.r),
+            byte(color.g),
+            byte(color.b),
+            css_alpha(color.a)
+        )),
+    );
+    fields
 }
 
 /// Equal JSON, comparing numbers by value (`105` and `105.0`).

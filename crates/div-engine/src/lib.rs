@@ -28,6 +28,7 @@ mod scroll_notifications;
 mod scroll_overflow;
 mod selector_match;
 mod table_spans;
+mod top_layer;
 mod zoom;
 use rule_cascade::SelectorChange;
 
@@ -478,6 +479,7 @@ pub struct Engine {
     focus_before_modal: Option<NodeHandle>,
     /// The top layer and its dialogs (`dialog.rs`).
     top_layer: dialog::TopLayer,
+    backdrops: top_layer::Backdrops,
     animation_time_ms: f64,
     animations: BTreeMap<AnimationId, animation::AnimationInstance>,
     animation_events: Vec<AnimationEvent>,
@@ -593,6 +595,7 @@ impl Engine {
             modal_root: None,
             focus_before_modal: None,
             top_layer: dialog::TopLayer::default(),
+            backdrops: top_layer::Backdrops::default(),
             animation_time_ms: 0.0,
             animations: BTreeMap::new(),
             animation_events: Vec::new(),
@@ -2619,7 +2622,7 @@ impl Engine {
             &declarations_to_resolve,
             &origin,
             self.document
-                .node(self.document.root())
+                .node(self.rem_root())
                 .computed_style()
                 .font_size,
             viewport,
@@ -3210,6 +3213,7 @@ impl Engine {
                 .ok_or_else(|| EngineError::Render("missing initial scene".into()));
         }
         let hidden_details_content = self.hide_closed_details_content();
+        self.sync_top_layer_to_document()?;
         let unboxed_svg_content = self.hide_unboxed_svg_content();
         let viewport = self.device_viewport();
         let (width, height) = viewport.logical_size();
@@ -3392,16 +3396,28 @@ impl Engine {
             if rounded_rect_contains(local_x, local_y, entry.width, entry.height, [(0.0, 0.0); 4])
                 && entry.clips.iter().all(|clip| clip.contains(x, y))
             {
+                let Some(&index) = self.node_slots.get(&entry.node) else {
+                    continue;
+                };
+                let handle = self.handle_for_slot(index);
+                // Below the root element's box the canvas is still the root
+                // element's: a press there, or one that only inert content
+                // is under, targets `<html>`. The dialog-v1 capture records
+                // it (`remove_open_attribute`).
+                if entry.node == self.document.root() {
+                    let html = self
+                        .document
+                        .document_element()
+                        .and_then(|html| self.node_slots.get(&html))
+                        .map(|&html| self.handle_for_slot(html));
+                    return Ok(Some(html.unwrap_or(handle)));
+                }
                 // Inert content is not hit: the press goes to what is under
                 // it (RFC 0015, Proposal 4).
-                if let Some(index) = self.node_slots.get(&entry.node) {
-                    if self.is_inert(self.handle_for_slot(*index)) {
-                        continue;
-                    }
+                if self.is_inert(handle) {
+                    continue;
                 }
-                if let Some(index) = self.node_slots.get(&entry.node) {
-                    return Ok(Some(self.handle_for_slot(*index)));
-                }
+                return Ok(Some(handle));
             }
         }
         Ok(None)
@@ -3856,7 +3872,7 @@ impl Engine {
             &mut rects,
             &mut box_worlds,
         );
-        self.hit_test = entries;
+        self.hit_test = self.order_top_layer_hits(entries);
         self.fragment_rects = rects;
         // Client quads use Chromium's source-box/container mapping, while
         // physical hit entries and their clips keep the actual fragment matrix.

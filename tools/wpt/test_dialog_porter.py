@@ -279,10 +279,34 @@ class DialogPorterTests(unittest.TestCase):
         self.assertNotIn("color", {name for name, _ in author})
         self.assertNotIn("Color::from_rgba8(255, 0, 0", rust.split("create_dialog")[1])
 
-    def test_dropped_backdrop_rules_are_noted(self):
+    def test_backdrop_rules_reach_the_modal_dialogs_backdrop(self):
+        parser = self.parse(
+            "<body><style>::backdrop { display: none }"
+            " #m::backdrop { background: green; top: 10px !important }"
+            " dialog:modal::backdrop { top: 20px }"
+            " #o::backdrop { width: 5px }</style>"
+            "<dialog id=m></dialog><dialog id=o></dialog></body>",
+            ir(show_modal("m"), show("o")),
+        )
+        modal = next(node for node in parser.root.children if node.attrs.get("id") == "m")
+        declarations, unported = parser.root.backdrop_declarations[id(modal)]
+        self.assertEqual(
+            declarations,
+            # Lowest priority first: the important `top` comes last and wins.
+            [("display", "none"), ("background-color", "green"), ("top", "10px")],
+        )
+        self.assertEqual(unported, [])
+        self.assertEqual(len(parser.root.backdrop_declarations), 1)
+
+    def test_uncarried_backdrop_rules_are_noted(self):
         with tempfile.TemporaryDirectory() as directory:
             path = pathlib.Path(directory) / "case.html"
-            for css, expected in [("dialog::backdrop { background: red }", True), ("", False)]:
+            for css, expected in [
+                ("dialog:first-child::backdrop { background: red }", True),
+                ("dialog::backdrop { background: var(--x) }", True),
+                ("dialog::backdrop { background: red }", False),
+                ("", False),
+            ]:
                 path.write_text(
                     f"<body><style>{css}</style><dialog id=d>x</dialog>"
                     "<script>d.showModal()</script></body>",

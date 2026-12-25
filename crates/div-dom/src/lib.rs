@@ -10,6 +10,7 @@
 
 mod attributes;
 mod namespace;
+mod top_layer;
 mod tree;
 
 pub use attributes::{Attribute, Attributes};
@@ -17,6 +18,7 @@ pub use namespace::{
     attribute_name_parts, element_name_parts, is_valid_element_name, AttributeNamespace, NameError,
     Namespace,
 };
+pub use top_layer::{backdrop_rect, TopLayerBox};
 
 pub use tree::{
     CanvasFrame, CanvasSlotId, ContainerQueryProperty, ContainerQueryRule, Document, ElementTag,

@@ -743,6 +743,18 @@ impl Document {
             .is_ok_and(|root| handle == root)
     }
 
+    /// The viewport, which an event's target can name, stands for the
+    /// document: it takes no children, attributes, classes or style.
+    pub(crate) fn refuse_viewport(&self, handle: NodeHandle) -> Result<(), Error> {
+        if self.is_hidden_viewport(handle) {
+            return Err(div_engine::EngineError::InvalidInput(
+                "the viewport stands for the document and takes no children, attributes or style",
+            )
+            .into());
+        }
+        Ok(())
+    }
+
     /// Replacing an element's children with text removes them, so the
     /// document element (whose child is `body`) and the viewport (whose
     /// child is `html`, and which an event's target can name) refuse it.

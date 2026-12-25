@@ -22,21 +22,7 @@ const ORACLE: &str =
 
 /// The values Div does not match yet, as `case/element/field`, with their
 /// owners.
-const KNOWN_DIFFERENCES: &[(&str, &[&str])] = &[
-    // Engine, `offset_metrics.rs`: the engine gives the document element the
-    // viewport's offset size (640x360), where Chromium gives `html`'s own
-    // border box, as tall as its content.
-    (
-        "html-offset-size (engine)",
-        &[
-            "block-100/html/offset",
-            "block-1000/html/offset",
-            "body-margin-0/html/offset",
-            "empty/html/offset",
-            "p-block-20/html/offset",
-        ],
-    ),
-];
+const KNOWN_DIFFERENCES: &[(&str, &[&str])] = &[];
 
 /// The recorded fields this test does not compare, with the reason.
 const NOT_COMPARED: &[(&str, &str)] = &[
@@ -235,16 +221,10 @@ fn the_document_is_made_with_html_and_body() {
     assert!(body.parent().unwrap().unwrap().is_same_node(&html).unwrap());
 }
 
-/// Gap `empty-space-target`: a press on the viewport below `html`'s box hits
-/// the viewport, so its events target the document and `html`'s listeners do
-/// not hear them. CSSOM View's `elementsFromPoint` ends with the root
-/// element, and Chromium targets `html` there; no oracle records the press
-/// yet (pointer-events-v1's `html` and `body` fill the viewport). The
-/// document's node that such an event names cannot have its children
-/// replaced either, which would remove `html`. When the gap closes, `html`
-/// hears the press and this test fails.
+/// Below `html`'s box the canvas is still the root element's: a press there
+/// targets `html` and bubbles to the document.
 #[test]
-fn gap_empty_space_presses_target_the_document() {
+fn empty_space_presses_target_html() {
     let document = Document::new(640, 360).unwrap();
     let html = document.document_element();
     let heard = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
@@ -252,34 +232,77 @@ fn gap_empty_space_presses_target_the_document() {
     let html_listener = html
         .on("pointerdown", move |_| html_log.borrow_mut().push("html"))
         .unwrap();
-    let target = std::rc::Rc::new(std::cell::RefCell::new(None));
-    let document_target = target.clone();
     let document_log = heard.clone();
     let document_listener = document
-        .on("pointerdown", move |event| {
-            document_log.borrow_mut().push("document");
-            *document_target.borrow_mut() = event.target();
+        .on("pointerdown", move |_| {
+            document_log.borrow_mut().push("document")
         })
         .unwrap();
     document
         .dispatch_pointer_input(PointerInput::mouse(PointerInputKind::Down, 320.0, 200.0))
         .unwrap();
-    assert_eq!(*heard.borrow(), ["document"]);
-    assert!(!document
+    assert_eq!(*heard.borrow(), ["html", "document"]);
+    assert!(document
         .hit_test(320.0, 200.0)
         .unwrap()
         .unwrap()
         .is_same_node(&html)
         .unwrap());
-    let viewport = target.borrow_mut().take().unwrap();
+    html_listener.remove().unwrap();
+    document_listener.remove().unwrap();
+}
+
+/// A press outside a modal dialog lands on its `::backdrop` and targets the
+/// dialog. Once `open` is removed the dialog has no box and content outside
+/// it is still inert, so the press targets `html`. The dialog-v1 capture
+/// records both (`click_inert`, `remove_open_attribute`).
+#[test]
+fn presses_outside_a_modal_dialog_target_its_backdrop_then_html() {
+    let document = Document::new(640, 360).unwrap();
+    let html = document.document_element();
+    let outside = Element::create(&document, "div").unwrap();
+    outside.set_attribute("style", "height: 300px").unwrap();
+    document.body().append_child(&outside).unwrap();
+    let dialog = Element::create(&document, "dialog").unwrap();
+    document.body().append_child(&dialog).unwrap();
+    dialog.show_modal().unwrap();
+    let hit = |x, y| document.hit_test(x, y).unwrap().unwrap();
+    assert!(hit(5.0, 100.0).is_same_node(&dialog).unwrap());
+    assert!(hit(5.0, 350.0).is_same_node(&dialog).unwrap());
+    dialog.remove_attribute("open").unwrap();
+    assert!(hit(5.0, 100.0).is_same_node(&html).unwrap());
+    assert!(hit(5.0, 350.0).is_same_node(&html).unwrap());
+}
+
+/// The node a document listener's events name as their current target is
+/// the viewport, which stands for the document: it refuses children,
+/// attributes, classes and style.
+#[test]
+fn the_viewport_refuses_children_attributes_and_style() {
+    let document = Document::new(640, 360).unwrap();
+    let html = document.document_element();
+    let current = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let seen = current.clone();
+    let listener = document
+        .on("pointerdown", move |event| {
+            *seen.borrow_mut() = event.current_target();
+        })
+        .unwrap();
+    document
+        .dispatch_pointer_input(PointerInput::mouse(PointerInputKind::Down, 320.0, 200.0))
+        .unwrap();
+    let viewport = current.borrow_mut().take().unwrap();
     assert_eq!(viewport.local_name().unwrap(), None);
+    let child = Element::create(&document, "div").unwrap();
+    assert!(viewport.append_child(&child).is_err());
+    assert!(viewport.set_attribute("style", "color: red").is_err());
+    assert!(viewport.add_class("x").is_err());
+    assert!(viewport.apply_style(&div::style! { color: red }).is_err());
     assert!(viewport.set_text("text").is_err());
     assert!(viewport.remove_all_children().is_err());
     assert!(viewport.clone_subtree().is_err());
     assert!(html.parent().unwrap().is_none());
-    assert!(html.is_connected().unwrap());
-    html_listener.remove().unwrap();
-    document_listener.remove().unwrap();
+    listener.remove().unwrap();
 }
 
 /// CSSOM View's `offsetParent` walks an element's ancestors and stops at

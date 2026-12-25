@@ -18,10 +18,12 @@
 //!   column, and the left and top come from the first one;
 //! - every value rounds its layout unit half up, also when negative.
 //!
-//! Div's root element is the viewport and stands for both of the browser's
-//! `<html>` and `<body>`: it has no offset parent, and offsets from it start
-//! at its border edge, as offsets from `<body>` start at the initial
-//! containing block.
+//! The engine's root node is the viewport, above `<html>`. It has no offset
+//! parent, its size is the viewport's, and offsets from it start at the
+//! initial containing block's origin. An element whose offset parent would
+//! be the viewport is measured from there: divui reports `<body>` as that
+//! offset parent (CSSOM View), and no offset parent for `<html>` and
+//! `<body>`, whose sizes are their own border boxes.
 
 use crate::{Engine, EngineError, NodeHandle};
 use div_dom::{ElementTag, NodeId};
@@ -111,7 +113,8 @@ impl Engine {
     /// Resolve pending style and layout, then measure `handle`'s offset
     /// parent and offset dimensions. A detached element, an element without a
     /// layout box (`display: none` or `contents`, or inside one) and the root
-    /// return no parent; the root's size is the viewport's.
+    /// return no parent; the viewport's size is the viewport's, and
+    /// `<html>`'s is its own border box.
     pub fn offset_metrics(&mut self, handle: NodeHandle) -> Result<OffsetMetrics, EngineError> {
         let node = self.resolve(handle)?;
         if !self.node_is_connected(node) {
@@ -126,7 +129,7 @@ impl Engine {
             return OffsetMetrics::default();
         };
         let root = self.document.root();
-        if node == root || Some(node) == self.document.document_element() {
+        if node == root {
             return OffsetMetrics {
                 parent: None,
                 left: 0,

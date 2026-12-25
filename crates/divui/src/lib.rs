@@ -105,6 +105,7 @@ pub use animation_timeline::AnimationTimelineBinding;
 mod media_query_list;
 pub use media_query_list::{MediaQueryList, MediaQueryListEvent};
 
+mod backdrop;
 pub mod canvas;
 pub mod click_count;
 mod dialog_element;

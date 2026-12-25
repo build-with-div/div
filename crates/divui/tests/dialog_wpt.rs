@@ -1461,8 +1461,9 @@ fn ancestors_of_a_modal_dialog_are_inert() {
     )
     .unwrap();
     let dialog = page.add(&div, "dialog", "dialog");
-    // `dialog::backdrop { display: none }`: divui draws no backdrop yet
-    // (RFC 0015 PR 4).
+    dialog
+        .set_backdrop_style(&div::style! { display: none })
+        .unwrap();
     dialog
         .set_attribute(
             "style",
