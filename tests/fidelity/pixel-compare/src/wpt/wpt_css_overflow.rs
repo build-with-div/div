@@ -269581,7 +269581,6 @@ fn css_overflow_line_clamp_webkit_line_clamp_bug_1926732_crash(
         n4,
         RendererStyleValue::ListStylePosition(ListStylePosition::Inside),
     );
-    doc.set_style(n4, RendererStyleValue::PaddingLeft(Length::px(17.0)));
     doc.set_style(
         n4,
         RendererStyleValue::LineHeight(LineHeight::Length(doc.computed_style(n4).font_size)),

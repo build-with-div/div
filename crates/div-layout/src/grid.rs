@@ -941,6 +941,12 @@ fn grid_item_min_contribution(
         border_box + margin
     } else if minimum.is_auto()
         && ((preferred.is_percent() || preferred.length_type() == LengthType::Calculated)
+            // A replaced item with a percentage maximum is compressible
+            // whatever its width (CSS Sizing 3, section 5.2.2).
+            || (columns
+                && doc.node(node_id).replaced.is_some()
+                && (style.max_width.is_percent()
+                    || style.max_width.length_type() == LengthType::Calculated))
             || (preferred.is_auto()
                 && if columns {
                     style.max_width.is_percent()
@@ -2120,7 +2126,16 @@ fn layout_grid_child(
         } else {
             crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(doc, child_id)
         };
-        if child_style.aspect_ratio.is_none() || !child_logical.sizes.block_size.is_auto() {
+        // A replaced item with a natural ratio alone fills its area (CSS 2.2,
+        // section 10.3.2), although its intrinsic contributions are zero.
+        let ratio_only = doc.node(child_id).replaced.is_some_and(|content| {
+            content.intrinsic_ratio.is_some()
+                && content.intrinsic_width.is_none()
+                && content.intrinsic_height.is_none()
+        });
+        if !ratio_only
+            && (child_style.aspect_ratio.is_none() || !child_logical.sizes.block_size.is_auto())
+        {
             available_inline = crate::intrinsic_sizing::shrink_to_fit_inline_size(
                 intrinsic.min,
                 intrinsic.max,

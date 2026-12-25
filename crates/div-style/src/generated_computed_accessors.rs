@@ -370,6 +370,10 @@ impl ComputedStyle {
         &self.fields.custom_properties
     }
     #[inline]
+    pub fn decorations(&self) -> &crate::TextDecorations {
+        &self.fields.decorations
+    }
+    #[inline]
     pub fn device_scale_factor(&self) -> &f64 {
         &self.fields.device_scale_factor
     }
@@ -488,6 +492,10 @@ impl ComputedStyle {
     #[inline]
     pub fn font_size_adjust(&self) -> &FontSizeAdjust {
         &self.fields.font_size_adjust
+    }
+    #[inline]
+    pub fn font_size_basis(&self) -> &crate::FontSizeBasis {
+        &self.fields.font_size_basis
     }
     #[inline]
     pub fn font_smoothing(&self) -> &FontSmoothing {
@@ -786,6 +794,10 @@ impl ComputedStyle {
         &self.fields.native_control_text
     }
     #[inline]
+    pub fn native_frame(&self) -> &bool {
+        &self.fields.native_frame
+    }
+    #[inline]
     pub fn native_transform(&self) -> &Option<crate::TransformList> {
         &self.fields.native_transform
     }
@@ -812,6 +824,10 @@ impl ComputedStyle {
     #[inline]
     pub fn orphans(&self) -> &u32 {
         &self.fields.orphans
+    }
+    #[inline]
+    pub fn outline_auto(&self) -> &bool {
+        &self.fields.outline_auto
     }
     #[inline]
     pub fn outline_color(&self) -> &StyleColor {

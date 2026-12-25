@@ -413,7 +413,7 @@ impl Engine {
             }));
         }
         let Some(ReplacedContent {
-            resource: ReplacedResourceKind::Image(id),
+            resource: ReplacedResourceKind::Image(id) | ReplacedResourceKind::StaticSvg(id),
             ..
         }) = self.document.node(node).replaced
         else {
@@ -445,11 +445,15 @@ impl Engine {
             return Ok(CanvasSource::Image(image.clone()));
         }
         let image = if resource.mime_type == "image/svg+xml" {
-            div_paint::image_resource::svg_resource_picture(&self.document, id)
-                .ok()
-                .and_then(|(picture, width, height)| {
-                    CanvasImage::from_picture(picture, width, height)
-                })
+            match div_paint::image_resource::svg_resource_picture(&self.document, id) {
+                // A picture with no width or no height is usable but bad:
+                // nothing is drawn and `createPattern` gives null.
+                Ok((_, width, height)) if width <= 0.0 || height <= 0.0 => {
+                    return Ok(CanvasSource::Empty);
+                }
+                Ok((picture, width, height)) => CanvasImage::from_picture(picture, width, height),
+                Err(_) => None,
+            }
         } else {
             CanvasImage::decode(&resource.bytes)
         };

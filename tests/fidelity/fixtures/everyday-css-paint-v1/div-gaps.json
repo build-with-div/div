@@ -1,6 +1,4 @@
 [
- {"reason": "an SVG image draws its shapes as rectangles until the SVG painter draws images",
-  "frames": {"url-svg": [62, 218], "url-svg-sized": [66, 204]}},
  {"reason": "a layer turned in 3D: other coverage at its edges",
   "frames": {"scene-cube": [334, 59], "scene-perspective": [111, 71], "scene-child-z": [40, 12]}},
  {"reason": "the joints of borders with different styles",

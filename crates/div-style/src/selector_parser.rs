@@ -19,6 +19,9 @@ use crate::selector::{
 pub struct SelectorError {
     pub message: String,
     pub source: Range<usize>,
+    /// The selector is CSS that Div does not implement, not a mistake: a
+    /// browser keeps it.
+    pub unsupported: bool,
 }
 
 /// Parse a selector list.
@@ -37,9 +40,88 @@ pub fn parse_selector_list(
         position: 0,
         parent,
         in_has: false,
+        forgiving: false,
     };
     parser.selector_list()
 }
+
+/// Parse a selector list as a browser does: `:is()` and `:where()` drop the
+/// arguments they cannot read, and a selector of the list that is CSS Div
+/// does not implement is left out alone, since the rule stays valid. The
+/// errors say what was left out of the list.
+pub fn parse_selector_list_forgiving(
+    text: &str,
+    parent: Option<&[Selector]>,
+) -> Result<(Vec<Selector>, Vec<SelectorError>), SelectorError> {
+    let mut selectors = Vec::new();
+    let mut dropped = Vec::new();
+    for range in split_commas(text) {
+        let mut parser = Parser {
+            text: &text[..range.end],
+            offset: 0,
+            position: range.start,
+            parent,
+            in_has: false,
+            forgiving: true,
+        };
+        match parser.selector_list() {
+            Ok(list) => selectors.extend(list),
+            Err(error) if error.unsupported => dropped.push(error),
+            Err(error) => return Err(error),
+        }
+    }
+    Ok((selectors, dropped))
+}
+
+/// The stretches between the commas outside strings, escapes and brackets.
+fn split_commas(text: &str) -> Vec<Range<usize>> {
+    let bytes = text.as_bytes();
+    let (mut out, mut start, mut depth, mut index) = (Vec::new(), 0, 0usize, 0);
+    let mut quote = None;
+    while index < bytes.len() {
+        let byte = bytes[index];
+        match (quote, byte) {
+            (_, b'\\') => index += 1,
+            (Some(open), _) => {
+                if byte == open {
+                    quote = None;
+                }
+            }
+            (None, b'"' | b'\'') => quote = Some(byte),
+            (None, b'(' | b'[') => depth += 1,
+            (None, b')' | b']') => depth = depth.saturating_sub(1),
+            (None, b',') if depth == 0 => {
+                out.push(start..index);
+                start = index + 1;
+            }
+            _ => {}
+        }
+        index += 1;
+    }
+    out.push(start..text.len());
+    out
+}
+
+/// Pseudo-classes of Selectors 4, HTML and the other CSS specifications that
+/// Div does not implement.
+const KNOWN_PSEUDO_CLASSES: &[&str] = &[
+    "active-view-transition", "active-view-transition-type", "autofill", "buffering", "default", "defined", "dir",
+    "fullscreen", "host", "host-context", "in-range", "muted", "out-of-range", "paused",
+    "picture-in-picture", "playing", "seeking", "stalled", "state", "target", "target-current",
+    "user-invalid", "user-valid", "volume-locked", "xr-overlay",
+];
+
+/// Pseudo-elements of CSS Pseudo-Elements 4 and later specifications that
+/// Div does not implement. A name that starts with `-webkit-` is valid too
+/// (Selectors 4, appendix on legacy syntax).
+const KNOWN_PSEUDO_ELEMENTS: &[&str] = &[
+    "after", "backdrop", "before", "checkmark", "column", "cue", "details-content",
+    "file-selector-button", "first-letter", "first-line", "grammar-error", "highlight", "marker",
+    "part", "picker", "picker-icon", "placeholder", "scroll-button", "scroll-marker",
+    "scroll-marker-group", "search-text", "selection", "slotted", "spelling-error", "target-text",
+    "view-transition", "view-transition-group", "view-transition-image-pair",
+    "view-transition-new", "view-transition-old",
+];
 
 #[derive(Clone, Copy)]
 struct Parser<'a> {
@@ -49,6 +131,8 @@ struct Parser<'a> {
     position: usize,
     parent: Option<&'a [Selector]>,
     in_has: bool,
+    /// `:is()` and `:where()` drop arguments they cannot read.
+    forgiving: bool,
 }
 
 /// A complex selector as written, left to right, before it is stored right
@@ -70,6 +154,20 @@ impl<'a> Parser<'a> {
         Err(SelectorError {
             message: message.into(),
             source: self.offset + range.start..self.offset + range.end,
+            unsupported: false,
+        })
+    }
+
+    /// An error for CSS that Div does not implement, when `known`.
+    fn unsupported<T>(
+        &self,
+        message: impl Into<String>,
+        range: Range<usize>,
+        known: bool,
+    ) -> Result<T, SelectorError> {
+        self.error(message, range).map_err(|error| SelectorError {
+            unsupported: known,
+            ..error
         })
     }
 
@@ -426,9 +524,15 @@ impl<'a> Parser<'a> {
         if let Some(pseudo) = PseudoElement::from_css_name(&name) {
             return Ok(pseudo);
         }
-        self.error(
+        let lower = name.to_ascii_lowercase();
+        let known = lower.starts_with("-webkit-") || KNOWN_PSEUDO_ELEMENTS.contains(&lower.as_str());
+        if known && self.peek() == Some('(') {
+            self.position = self.matching_paren()? + 1;
+        }
+        self.unsupported(
             format!("pseudo-elements are not supported (`::{name}`)"),
             start..self.position,
+            known,
         )
     }
 
@@ -466,12 +570,22 @@ impl<'a> Parser<'a> {
                 "last-child" => PseudoClass::LastChild,
                 "only-child" => PseudoClass::OnlyChild,
                 "empty" => PseudoClass::Empty,
-                "root" => PseudoClass::Root,
+                // Outside `@scope`, `:scope` is the root element.
+                "root" | "scope" => PseudoClass::Root,
+                "first-of-type" => PseudoClass::NthOfType { step: 0, offset: 1 },
+                "last-of-type" => PseudoClass::NthLastOfType { step: 0, offset: 1 },
+                "only-of-type" => PseudoClass::OnlyOfType,
+                "link" | "any-link" | "-webkit-any-link" => PseudoClass::Link,
+                "visited" => PseudoClass::Visited,
+                "optional" => PseudoClass::Optional,
+                "valid" => PseudoClass::Valid,
                 _ => {
-                    return self.error(
+                    let known = KNOWN_PSEUDO_CLASSES.contains(&name.as_str());
+                    return self.unsupported(
                         format!("unsupported pseudo-class `:{name}`"),
                         start..self.position,
-                    )
+                        known,
+                    );
                 }
             };
             return Ok((SimpleSelector::PseudoClass(pseudo), false));
@@ -484,6 +598,7 @@ impl<'a> Parser<'a> {
             position: open + 1,
             parent: self.parent,
             in_has: self.in_has,
+            forgiving: self.forgiving,
         };
         self.position = close + 1;
         let range = start..self.position;
@@ -507,10 +622,59 @@ impl<'a> Parser<'a> {
                 let (list, nesting) = inner.relative_list(range.clone())?;
                 (PseudoClass::Has(list), nesting)
             }
-            "nth-child" => inner.nth_child(range.clone())?,
-            _ => return self.error(format!("unsupported pseudo-class `:{name}()`"), range),
+            "nth-child" => inner.nth_child(&name, range.clone())?,
+            "nth-last-child" => match inner.nth_child(&name, range.clone())? {
+                (PseudoClass::NthChild { step, offset, of }, nesting) => {
+                    (PseudoClass::NthLastChild { step, offset, of }, nesting)
+                }
+                other => other,
+            },
+            "nth-of-type" | "nth-last-of-type" => {
+                let formula = &inner.text[inner.position..];
+                let Some((step, offset)) = parse_an_plus_b(formula) else {
+                    return self.error(
+                        format!("invalid `:{name}()` argument `{}`", formula.trim()),
+                        range,
+                    );
+                };
+                let pseudo = if name == "nth-of-type" {
+                    PseudoClass::NthOfType { step, offset }
+                } else {
+                    PseudoClass::NthLastOfType { step, offset }
+                };
+                (pseudo, false)
+            }
+            "lang" => (PseudoClass::Lang(inner.languages(range.clone())?), false),
+            _ => {
+                let known = KNOWN_PSEUDO_CLASSES.contains(&name.as_str());
+                return self.unsupported(
+                    format!("unsupported pseudo-class `:{name}()`"),
+                    range,
+                    known,
+                );
+            }
         };
         Ok((SimpleSelector::PseudoClass(pseudo), nesting))
+    }
+
+    /// The language ranges of `:lang()`: identifiers and strings.
+    fn languages(mut self, range: Range<usize>) -> Result<Vec<String>, SelectorError> {
+        let mut out = Vec::new();
+        loop {
+            self.skip_whitespace()?;
+            let name = match self.peek() {
+                Some(quote @ ('"' | '\'')) => self.string(quote)?,
+                _ if self.starts_ident() => self.ident()?,
+                _ => return self.error("`:lang()` needs languages, such as `en`", range),
+            };
+            out.push(name);
+            self.skip_whitespace()?;
+            match self.bump() {
+                None => return Ok(out),
+                Some(',') => {}
+                Some(_) => return self.error("`:lang()` needs languages, such as `en`", range),
+            }
+        }
     }
 
     /// The selector list argument of `:is()`, `:where()` or `:not()`, and
@@ -520,6 +684,23 @@ impl<'a> Parser<'a> {
         name: &str,
         range: Range<usize>,
     ) -> Result<(Vec<Selector>, bool), SelectorError> {
+        if self.forgiving && matches!(name, "is" | "where") {
+            let start = self.position;
+            let (mut selectors, mut nesting) = (Vec::new(), false);
+            for part in split_commas(&self.text[start..]) {
+                let one = Parser {
+                    text: &self.text[..start + part.end],
+                    position: start + part.start,
+                    ..self
+                };
+                // The `not` form of this function reads one argument.
+                if let Ok((list, nested)) = one.argument_list("not", range.clone()) {
+                    selectors.extend(list);
+                    nesting |= nested;
+                }
+            }
+            return Ok((selectors, nesting));
+        }
         self.skip_whitespace()?;
         if self.peek().is_none() {
             return self.error(format!("`:{name}()` needs a selector"), range);
@@ -621,7 +802,11 @@ impl<'a> Parser<'a> {
     }
 
     /// `An+B` and `An+B of S`, and whether `S` contains `&`.
-    fn nth_child(mut self, range: Range<usize>) -> Result<(PseudoClass, bool), SelectorError> {
+    fn nth_child(
+        mut self,
+        name: &str,
+        range: Range<usize>,
+    ) -> Result<(PseudoClass, bool), SelectorError> {
         let rest = &self.text[self.position..];
         let (formula, of) = match find_of(rest) {
             Some((formula_end, of_start)) => (&rest[..formula_end], Some(self.position + of_start)),
@@ -629,7 +814,7 @@ impl<'a> Parser<'a> {
         };
         let Some((step, offset)) = parse_an_plus_b(formula) else {
             return self.error(
-                format!("invalid `:nth-child()` argument `{}`", formula.trim()),
+                format!("invalid `:{name}()` argument `{}`", formula.trim()),
                 range,
             );
         };
@@ -637,7 +822,7 @@ impl<'a> Parser<'a> {
             None => (None, false),
             Some(of_start) => {
                 self.position = of_start;
-                let (list, nesting) = self.argument_list("nth-child", range)?;
+                let (list, nesting) = self.argument_list(name, range)?;
                 (Some(list), nesting)
             }
         };
@@ -1043,8 +1228,8 @@ mod tests {
         assert!(error("p::target-text").contains("pseudo-elements"));
         assert!(error("p:selection").contains("unsupported pseudo-class"));
         assert!(error("p:marker").contains("unsupported pseudo-class"));
-        assert!(error("a:visited").contains("unsupported pseudo-class `:visited`"));
-        assert!(error(":nth-of-type(2)").contains("unsupported"));
+        assert!(error("a:target").contains("unsupported pseudo-class `:target`"));
+        assert!(error(":nth-of-type(2 of a)").contains("invalid `:nth-of-type()`"));
         assert!(error("svg|a").contains("namespaces"));
         assert!(error("&.a").contains("nested rule"));
         assert!(error("> a").contains("combinator"));
@@ -1055,5 +1240,21 @@ mod tests {
         assert!(error("[x=]").contains("attribute value"));
         assert!(error("[x=y s]").contains("flag `s`"));
         assert!(error(".1a").contains("class name"));
+    }
+
+    // Selectors 4, sections 4.2 and 16: `:is()` takes a forgiving list, a
+    // plain list and `:not()` do not.
+    #[test]
+    fn a_forgiving_list_drops_what_it_cannot_read() {
+        let read = |text: &str| parse_selector_list_forgiving(text, None);
+        let (list, dropped) = read(".a:is(.b, :nonsense, 1), .c").unwrap();
+        assert_eq!(list, parse_selector_list(".a:is(.b), .c", None).unwrap());
+        assert!(dropped.is_empty());
+        assert!(read(".a, :nonsense").is_err());
+        assert!(read(".a:not(:nonsense)").is_err());
+        // Valid CSS that Div lacks leaves the rest of the rule alone.
+        let (list, dropped) = read(".a, .b::-webkit-scrollbar, .c:target").unwrap();
+        assert_eq!(list.len(), 1);
+        assert_eq!(dropped.len(), 2);
     }
 }

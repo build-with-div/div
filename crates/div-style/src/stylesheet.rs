@@ -6,6 +6,7 @@
 //! declarations that match an element as CSS Cascade 5 orders them: origin
 //! and importance, then layer, then specificity, then order of appearance.
 
+use crate::container_query::ContainerQuery;
 use crate::media_query::MediaQueryListData;
 use crate::selector::Selector;
 use crate::Style;
@@ -69,6 +70,7 @@ pub struct StyleRule {
     important: Style,
     layer: Option<String>,
     media: Vec<MediaQueryListData>,
+    containers: Vec<ContainerQuery>,
 }
 
 impl StyleRule {
@@ -80,6 +82,7 @@ impl StyleRule {
             important: Style::default(),
             layer: None,
             media: Vec::new(),
+            containers: Vec::new(),
         }
     }
 
@@ -92,7 +95,8 @@ impl StyleRule {
     /// Put the rule in the named cascade layer. Layers are ordered by their
     /// first appearance among the adopted sheets of the same origin. Rules
     /// outside every layer rank above all layered rules, and below them for
-    /// `!important`. Dotted names are not split into sublayers yet.
+    /// `!important`. A dotted name is a sublayer's: `a.b` is the layer `b`
+    /// in the layer `a`.
     pub fn in_layer(mut self, layer: impl Into<String>) -> Self {
         self.layer = Some(layer.into());
         self
@@ -103,6 +107,13 @@ impl StyleRule {
     /// every list matches.
     pub fn with_media(mut self, media: MediaQueryListData) -> Self {
         self.media.push(media);
+        self
+    }
+
+    /// Apply the rule only while `query` matches, as `@container` does. Each
+    /// call adds a condition, and each finds its own container.
+    pub fn with_container(mut self, query: ContainerQuery) -> Self {
+        self.containers.push(query);
         self
     }
 
@@ -126,6 +137,11 @@ impl StyleRule {
     pub fn media(&self) -> &[MediaQueryListData] {
         &self.media
     }
+
+    /// The container conditions the rule applies under, outermost first.
+    pub fn containers(&self) -> &[ContainerQuery] {
+        &self.containers
+    }
 }
 
 /// An ordered list of rules from one origin.
@@ -133,9 +149,22 @@ impl StyleRule {
 pub struct StyleSheet {
     origin: CascadeOrigin,
     layers: Vec<String>,
+    /// The places that declare a layer, as an index into `layers` and the
+    /// media queries around it. One whose queries don't match does not count
+    /// for the order.
+    layer_order: Vec<(usize, Vec<MediaQueryListData>)>,
     rules: Vec<StyleRule>,
     keyframes: Vec<LayeredKeyframes>,
     font_faces: Vec<LayeredFontFace>,
+    properties: Vec<LayeredProperty>,
+}
+
+/// An `@property` rule of a sheet, with the layer and media queries it is in.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LayeredProperty {
+    pub rule: crate::registered_property::PropertyRegistration,
+    pub layer: Option<String>,
+    pub media: Vec<MediaQueryListData>,
 }
 
 /// An `@font-face` rule of a sheet, with the layer and media queries it is in.
@@ -159,9 +188,11 @@ impl StyleSheet {
         Self {
             origin,
             layers: Vec::new(),
+            layer_order: Vec::new(),
             rules: Vec::new(),
             keyframes: Vec::new(),
             font_faces: Vec::new(),
+            properties: Vec::new(),
         }
     }
 
@@ -178,7 +209,7 @@ impl StyleSheet {
     /// Append an `@keyframes` rule inside `@layer` or `@media`.
     pub fn push_layered_keyframes(&mut self, keyframes: LayeredKeyframes) {
         if let Some(layer) = &keyframes.layer {
-            self.declare_layers([layer.clone()]);
+            self.declare_layers_in([layer.clone()], &keyframes.media);
         }
         self.keyframes.push(keyframes);
     }
@@ -202,7 +233,7 @@ impl StyleSheet {
     /// Append an `@font-face` rule inside `@layer` or `@media`.
     pub fn push_layered_font_face(&mut self, font_face: LayeredFontFace) {
         if let Some(layer) = &font_face.layer {
-            self.declare_layers([layer.clone()]);
+            self.declare_layers_in([layer.clone()], &font_face.media);
         }
         self.font_faces.push(font_face);
     }
@@ -218,20 +249,60 @@ impl StyleSheet {
         I: IntoIterator<Item = S>,
         S: Into<String>,
     {
+        self.declare_layers_in(names, &[]);
+    }
+
+    /// Declare layers inside `@media`: they count for the order of layers
+    /// only while every list of `media` matches.
+    pub fn declare_layers_in<I, S>(&mut self, names: I, media: &[MediaQueryListData])
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
         for name in names {
             let name = name.into();
-            if !self.layers.contains(&name) {
-                self.layers.push(name);
+            let index = match self.layers.iter().position(|layer| *layer == name) {
+                Some(index) => index,
+                None => {
+                    self.layers.push(name);
+                    self.layers.len() - 1
+                }
+            };
+            let known = self
+                .layer_order
+                .iter()
+                .any(|(layer, under)| *layer == index && (under.is_empty() || under == media));
+            if !known {
+                self.layer_order.push((index, media.to_vec()));
             }
         }
+    }
+
+    /// The places that declare a layer, in order: an index into
+    /// [`StyleSheet::layers`] and the media queries around it.
+    #[doc(hidden)]
+    pub fn layer_order(&self) -> &[(usize, Vec<MediaQueryListData>)] {
+        &self.layer_order
+    }
+
+    /// Append an `@property` rule. Of the rules for one name, the last in
+    /// cascade order is used.
+    pub fn push_property(&mut self, property: LayeredProperty) {
+        if let Some(layer) = &property.layer {
+            self.declare_layers_in([layer.clone()], &property.media);
+        }
+        self.properties.push(property);
+    }
+
+    /// The sheet's `@property` rules, in order.
+    pub fn properties(&self) -> &[LayeredProperty] {
+        &self.properties
     }
 
     /// Append a rule. Its layer, if new, is declared at this point.
     pub fn push(&mut self, rule: StyleRule) {
         if let Some(layer) = rule.layer() {
-            if !self.layers.iter().any(|name| name == layer) {
-                self.layers.push(layer.to_owned());
-            }
+            self.declare_layers_in([layer.to_owned()], rule.media());
         }
         self.rules.push(rule);
     }

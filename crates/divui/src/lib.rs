@@ -276,6 +276,7 @@ pub use div_engine::{
     Validity, ViewportAuthority, ViewportMetrics, ViewportMetricsError,
 };
 pub use div_engine::{StyleSheetError, StyleSheetId};
+pub use div_style::stylesheet::StyleSheet;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows")

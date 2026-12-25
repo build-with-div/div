@@ -8,6 +8,7 @@ use div_wpt_script::runtime::*;
 #[rustfmt::skip]
 fn page_2d_video_invalid() {
     let rt = Rt::new(Some("Canvas test: 2d.video.invalid"));
+    rt.set_page_path("html/canvas/element/video/2d.video.invalid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);

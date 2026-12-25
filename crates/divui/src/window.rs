@@ -103,6 +103,7 @@ pub struct WindowSpec {
     pub(crate) max_size: Option<LogicalSize>,
     pub(crate) resizable: bool,
     pub(crate) decorations: bool,
+    pub(crate) style_preset: Option<crate::StylePreset>,
     pub(crate) on_close_requested: Option<Rc<dyn Fn() -> Close>>,
 }
 
@@ -118,8 +119,16 @@ impl WindowSpec {
             max_size: None,
             resizable: true,
             decorations: true,
+            style_preset: None,
             on_close_requested: None,
         }
+    }
+
+    /// The window's starting style, instead of the app's
+    /// ([`AppSpec::style_preset`](crate::AppSpec::style_preset)).
+    pub fn style_preset(mut self, preset: crate::StylePreset) -> Self {
+        self.style_preset = Some(preset);
+        self
     }
 
     pub fn title(mut self, title: impl Into<String>) -> Self {

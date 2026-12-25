@@ -11,7 +11,7 @@ impl Engine {
     pub fn image_source(&self, handle: NodeHandle) -> Option<&str> {
         let node = self.resolve(handle).ok()?;
         match self.document.node(node).replaced?.resource {
-            ReplacedResourceKind::Image(id) => self
+            ReplacedResourceKind::Image(id) | ReplacedResourceKind::StaticSvg(id) => self
                 .document
                 .image_resource(id)
                 .map(|image| image.source.as_str()),
@@ -55,7 +55,11 @@ impl Engine {
         self.document.set_replaced_content(
             node,
             image.map(|(resource, file)| ReplacedContent {
-                resource: ReplacedResourceKind::Image(resource),
+                resource: if file.mime_type == "image/svg+xml" {
+                    ReplacedResourceKind::StaticSvg(resource)
+                } else {
+                    ReplacedResourceKind::Image(resource)
+                },
                 intrinsic_width: file.width,
                 intrinsic_height: file.height,
                 intrinsic_ratio: file.ratio,

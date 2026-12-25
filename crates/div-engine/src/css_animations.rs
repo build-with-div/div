@@ -480,6 +480,7 @@ impl Engine {
     pub fn flush_style(&mut self) -> Result<(), EngineError> {
         self.synchronize_font_collection()?;
         self.apply_pending_selector_restyle()?;
+        self.settle_container_queries()?;
         self.update_css_animations()
     }
 
@@ -957,7 +958,8 @@ impl Engine {
                 .computed_style()
                 .font_size
         };
-        debug_assert_eq!(self.resolve(handle).ok(), Some(node));
+        let resolved = self.resolve(handle).ok();
+        debug_assert_eq!(resolved, Some(node));
         let mut properties: BTreeMap<u16, Vec<CssKeyframe>> = BTreeMap::new();
         for (offsets, declarations) in &rule.frames {
             let mut computed = self.resolve_native_declarations(

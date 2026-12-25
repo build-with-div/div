@@ -8,6 +8,7 @@ use div_wpt_script::runtime::*;
 #[rustfmt::skip]
 fn page_2d_line_cap_butt() {
     let rt = Rt::new(Some("Canvas test: 2d.line.cap.butt"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.cap.butt.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -77,6 +78,7 @@ fn page_2d_line_cap_butt() {
 #[rustfmt::skip]
 fn page_2d_line_cap_closed() {
     let rt = Rt::new(Some("Canvas test: 2d.line.cap.closed"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.cap.closed.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -133,6 +135,7 @@ fn page_2d_line_cap_closed() {
 #[rustfmt::skip]
 fn page_2d_line_cap_invalid() {
     let rt = Rt::new(Some("Canvas test: 2d.line.cap.invalid"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.cap.invalid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -188,6 +191,7 @@ fn page_2d_line_cap_invalid() {
 #[rustfmt::skip]
 fn page_2d_line_cap_open() {
     let rt = Rt::new(Some("Canvas test: 2d.line.cap.open"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.cap.open.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -244,6 +248,7 @@ fn page_2d_line_cap_open() {
 #[rustfmt::skip]
 fn page_2d_line_cap_round() {
     let rt = Rt::new(Some("Canvas test: 2d.line.cap.round"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.cap.round.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -323,6 +328,7 @@ fn page_2d_line_cap_round() {
 #[rustfmt::skip]
 fn page_2d_line_cap_square() {
     let rt = Rt::new(Some("Canvas test: 2d.line.cap.square"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.cap.square.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -392,6 +398,7 @@ fn page_2d_line_cap_square() {
 #[rustfmt::skip]
 fn page_2d_line_cap_valid() {
     let rt = Rt::new(Some("Canvas test: 2d.line.cap.valid"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.cap.valid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -433,6 +440,7 @@ fn page_2d_line_cap_valid() {
 #[rustfmt::skip]
 fn page_2d_line_cross() {
     let rt = Rt::new(Some("Canvas test: 2d.line.cross"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.cross.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -485,6 +493,7 @@ fn page_2d_line_cross() {
 #[rustfmt::skip]
 fn page_2d_line_defaults() {
     let rt = Rt::new(Some("Canvas test: 2d.line.defaults"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.defaults.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -523,6 +532,7 @@ fn page_2d_line_defaults() {
 #[rustfmt::skip]
 fn page_2d_line_fill_noop() {
     let rt = Rt::new(Some("Canvas test: 2d.line.fill.noop"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.fill.noop.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -569,6 +579,7 @@ fn page_2d_line_fill_noop() {
 #[rustfmt::skip]
 fn page_2d_line_invalid_strokestyle() {
     let rt = Rt::new(Some("Canvas test: 2d.line.invalid.strokestyle"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.invalid.strokestyle.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -617,6 +628,7 @@ fn page_2d_line_invalid_strokestyle() {
 #[rustfmt::skip]
 fn page_2d_line_join_bevel() {
     let rt = Rt::new(Some("Canvas test: 2d.line.join.bevel"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.join.bevel.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -700,6 +712,7 @@ fn page_2d_line_join_bevel() {
 #[rustfmt::skip]
 fn page_2d_line_join_closed() {
     let rt = Rt::new(Some("Canvas test: 2d.line.join.closed"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.join.closed.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -755,6 +768,7 @@ fn page_2d_line_join_closed() {
 #[rustfmt::skip]
 fn page_2d_line_join_invalid() {
     let rt = Rt::new(Some("Canvas test: 2d.line.join.invalid"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.join.invalid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -810,6 +824,7 @@ fn page_2d_line_join_invalid() {
 #[rustfmt::skip]
 fn page_2d_line_join_miter() {
     let rt = Rt::new(Some("Canvas test: 2d.line.join.miter"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.join.miter.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -883,6 +898,7 @@ fn page_2d_line_join_miter() {
 #[rustfmt::skip]
 fn page_2d_line_join_open() {
     let rt = Rt::new(Some("Canvas test: 2d.line.join.open"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.join.open.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -938,6 +954,7 @@ fn page_2d_line_join_open() {
 #[rustfmt::skip]
 fn page_2d_line_join_parallel() {
     let rt = Rt::new(Some("Canvas test: 2d.line.join.parallel"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.join.parallel.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -991,6 +1008,7 @@ fn page_2d_line_join_parallel() {
 #[rustfmt::skip]
 fn page_2d_line_join_round() {
     let rt = Rt::new(Some("Canvas test: 2d.line.join.round"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.join.round.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1072,6 +1090,7 @@ fn page_2d_line_join_round() {
 #[rustfmt::skip]
 fn page_2d_line_join_valid() {
     let rt = Rt::new(Some("Canvas test: 2d.line.join.valid"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.join.valid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1113,6 +1132,7 @@ fn page_2d_line_join_valid() {
 #[rustfmt::skip]
 fn page_2d_line_miter_acute() {
     let rt = Rt::new(Some("Canvas test: 2d.line.miter.acute"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.miter.acute.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1174,6 +1194,7 @@ fn page_2d_line_miter_acute() {
 #[rustfmt::skip]
 fn page_2d_line_miter_exceeded() {
     let rt = Rt::new(Some("Canvas test: 2d.line.miter.exceeded"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.miter.exceeded.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1228,6 +1249,7 @@ fn page_2d_line_miter_exceeded() {
 #[rustfmt::skip]
 fn page_2d_line_miter_invalid() {
     let rt = Rt::new(Some("Canvas test: 2d.line.miter.invalid"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.miter.invalid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1289,6 +1311,7 @@ fn page_2d_line_miter_invalid() {
 #[rustfmt::skip]
 fn page_2d_line_miter_lineedge() {
     let rt = Rt::new(Some("Canvas test: 2d.line.miter.lineedge"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.miter.lineedge.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1340,6 +1363,7 @@ fn page_2d_line_miter_lineedge() {
 #[rustfmt::skip]
 fn page_2d_line_miter_obtuse() {
     let rt = Rt::new(Some("Canvas test: 2d.line.miter.obtuse"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.miter.obtuse.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1401,6 +1425,7 @@ fn page_2d_line_miter_obtuse() {
 #[rustfmt::skip]
 fn page_2d_line_miter_rightangle() {
     let rt = Rt::new(Some("Canvas test: 2d.line.miter.rightangle"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.miter.rightangle.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1455,6 +1480,7 @@ fn page_2d_line_miter_rightangle() {
 #[rustfmt::skip]
 fn page_2d_line_miter_valid() {
     let rt = Rt::new(Some("Canvas test: 2d.line.miter.valid"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.miter.valid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1498,6 +1524,7 @@ fn page_2d_line_miter_valid() {
 #[rustfmt::skip]
 fn page_2d_line_miter_within() {
     let rt = Rt::new(Some("Canvas test: 2d.line.miter.within"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.miter.within.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1552,6 +1579,7 @@ fn page_2d_line_miter_within() {
 #[rustfmt::skip]
 fn page_2d_line_union() {
     let rt = Rt::new(Some("Canvas test: 2d.line.union"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.union.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1607,6 +1635,7 @@ fn page_2d_line_union() {
 #[rustfmt::skip]
 fn page_2d_line_width_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.line.width.basic"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.width.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1677,6 +1706,7 @@ fn page_2d_line_width_basic() {
 #[rustfmt::skip]
 fn page_2d_line_width_invalid() {
     let rt = Rt::new(Some("Canvas test: 2d.line.width.invalid"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.width.invalid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1738,6 +1768,7 @@ fn page_2d_line_width_invalid() {
 #[rustfmt::skip]
 fn page_2d_line_width_scaledefault() {
     let rt = Rt::new(Some("Canvas test: 2d.line.width.scaledefault"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.width.scaledefault.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1789,6 +1820,7 @@ fn page_2d_line_width_scaledefault() {
 #[rustfmt::skip]
 fn page_2d_line_width_transformed() {
     let rt = Rt::new(Some("Canvas test: 2d.line.width.transformed"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.width.transformed.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1865,6 +1897,7 @@ fn page_2d_line_width_transformed() {
 #[rustfmt::skip]
 fn page_2d_line_width_valid() {
     let rt = Rt::new(Some("Canvas test: 2d.line.width.valid"));
+    rt.set_page_path("html/canvas/element/line-styles/2d.line.width.valid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);

@@ -8,6 +8,7 @@ use div_wpt_script::runtime::*;
 #[rustfmt::skip]
 fn page_2d_state_saverestore_bitmap() {
     let rt = Rt::new(Some("Canvas test: 2d.state.saverestore.bitmap"));
+    rt.set_page_path("html/canvas/element/the-canvas-state/2d.state.saverestore.bitmap.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -54,6 +55,7 @@ fn page_2d_state_saverestore_bitmap() {
 #[rustfmt::skip]
 fn page_2d_state_saverestore_clip_2() {
     let rt = Rt::new(Some("Canvas test: 2d.state.saverestore.clip.2"));
+    rt.set_page_path("html/canvas/element/the-canvas-state/2d.state.saverestore.clip.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -103,6 +105,7 @@ fn page_2d_state_saverestore_clip_2() {
 #[rustfmt::skip]
 fn page_2d_state_saverestore_clip() {
     let rt = Rt::new(Some("Canvas test: 2d.state.saverestore.clip"));
+    rt.set_page_path("html/canvas/element/the-canvas-state/2d.state.saverestore.clip.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -151,6 +154,7 @@ fn page_2d_state_saverestore_clip() {
 #[rustfmt::skip]
 fn page_2d_state_saverestore_fillstyle() {
     let rt = Rt::new(Some("Canvas test: 2d.state.saverestore.fillStyle"));
+    rt.set_page_path("html/canvas/element/the-canvas-state/2d.state.saverestore.fillStyle.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -234,6 +238,7 @@ fn page_2d_state_saverestore_fillstyle() {
 #[rustfmt::skip]
 fn page_2d_state_saverestore_font() {
     let rt = Rt::new(Some("Canvas test: 2d.state.saverestore.font"));
+    rt.set_page_path("html/canvas/element/the-canvas-state/2d.state.saverestore.font.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -317,6 +322,7 @@ fn page_2d_state_saverestore_font() {
 #[rustfmt::skip]
 fn page_2d_state_saverestore_globalalpha() {
     let rt = Rt::new(Some("Canvas test: 2d.state.saverestore.globalAlpha"));
+    rt.set_page_path("html/canvas/element/the-canvas-state/2d.state.saverestore.globalAlpha.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -400,6 +406,7 @@ fn page_2d_state_saverestore_globalalpha() {
 #[rustfmt::skip]
 fn page_2d_state_saverestore_globalcompositeoperation() {
     let rt = Rt::new(Some("Canvas test: 2d.state.saverestore.globalCompositeOperation"));
+    rt.set_page_path("html/canvas/element/the-canvas-state/2d.state.saverestore.globalCompositeOperation.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -483,6 +490,7 @@ fn page_2d_state_saverestore_globalcompositeoperation() {
 #[rustfmt::skip]
 fn page_2d_state_saverestore_linecap() {
     let rt = Rt::new(Some("Canvas test: 2d.state.saverestore.lineCap"));
+    rt.set_page_path("html/canvas/element/the-canvas-state/2d.state.saverestore.lineCap.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -566,6 +574,7 @@ fn page_2d_state_saverestore_linecap() {
 #[rustfmt::skip]
 fn page_2d_state_saverestore_linejoin() {
     let rt = Rt::new(Some("Canvas test: 2d.state.saverestore.lineJoin"));
+    rt.set_page_path("html/canvas/element/the-canvas-state/2d.state.saverestore.lineJoin.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -649,6 +658,7 @@ fn page_2d_state_saverestore_linejoin() {
 #[rustfmt::skip]
 fn page_2d_state_saverestore_linewidth() {
     let rt = Rt::new(Some("Canvas test: 2d.state.saverestore.lineWidth"));
+    rt.set_page_path("html/canvas/element/the-canvas-state/2d.state.saverestore.lineWidth.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -732,6 +742,7 @@ fn page_2d_state_saverestore_linewidth() {
 #[rustfmt::skip]
 fn page_2d_state_saverestore_miterlimit() {
     let rt = Rt::new(Some("Canvas test: 2d.state.saverestore.miterLimit"));
+    rt.set_page_path("html/canvas/element/the-canvas-state/2d.state.saverestore.miterLimit.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -815,6 +826,7 @@ fn page_2d_state_saverestore_miterlimit() {
 #[rustfmt::skip]
 fn page_2d_state_saverestore_path() {
     let rt = Rt::new(Some("Canvas test: 2d.state.saverestore.path"));
+    rt.set_page_path("html/canvas/element/the-canvas-state/2d.state.saverestore.path.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -862,6 +874,7 @@ fn page_2d_state_saverestore_path() {
 #[rustfmt::skip]
 fn page_2d_state_saverestore_shadowblur() {
     let rt = Rt::new(Some("Canvas test: 2d.state.saverestore.shadowBlur"));
+    rt.set_page_path("html/canvas/element/the-canvas-state/2d.state.saverestore.shadowBlur.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -945,6 +958,7 @@ fn page_2d_state_saverestore_shadowblur() {
 #[rustfmt::skip]
 fn page_2d_state_saverestore_shadowcolor() {
     let rt = Rt::new(Some("Canvas test: 2d.state.saverestore.shadowColor"));
+    rt.set_page_path("html/canvas/element/the-canvas-state/2d.state.saverestore.shadowColor.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -1028,6 +1042,7 @@ fn page_2d_state_saverestore_shadowcolor() {
 #[rustfmt::skip]
 fn page_2d_state_saverestore_shadowoffsetx() {
     let rt = Rt::new(Some("Canvas test: 2d.state.saverestore.shadowOffsetX"));
+    rt.set_page_path("html/canvas/element/the-canvas-state/2d.state.saverestore.shadowOffsetX.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -1111,6 +1126,7 @@ fn page_2d_state_saverestore_shadowoffsetx() {
 #[rustfmt::skip]
 fn page_2d_state_saverestore_shadowoffsety() {
     let rt = Rt::new(Some("Canvas test: 2d.state.saverestore.shadowOffsetY"));
+    rt.set_page_path("html/canvas/element/the-canvas-state/2d.state.saverestore.shadowOffsetY.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -1194,6 +1210,7 @@ fn page_2d_state_saverestore_shadowoffsety() {
 #[rustfmt::skip]
 fn page_2d_state_saverestore_stack() {
     let rt = Rt::new(Some("Canvas test: 2d.state.saverestore.stack"));
+    rt.set_page_path("html/canvas/element/the-canvas-state/2d.state.saverestore.stack.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1239,6 +1256,7 @@ fn page_2d_state_saverestore_stack() {
 #[rustfmt::skip]
 fn page_2d_state_saverestore_stackdepth() {
     let rt = Rt::new(Some("Canvas test: 2d.state.saverestore.stackdepth"));
+    rt.set_page_path("html/canvas/element/the-canvas-state/2d.state.saverestore.stackdepth.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1303,6 +1321,7 @@ fn page_2d_state_saverestore_stackdepth() {
 #[rustfmt::skip]
 fn page_2d_state_saverestore_strokestyle() {
     let rt = Rt::new(Some("Canvas test: 2d.state.saverestore.strokeStyle"));
+    rt.set_page_path("html/canvas/element/the-canvas-state/2d.state.saverestore.strokeStyle.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -1386,6 +1405,7 @@ fn page_2d_state_saverestore_strokestyle() {
 #[rustfmt::skip]
 fn page_2d_state_saverestore_textalign() {
     let rt = Rt::new(Some("Canvas test: 2d.state.saverestore.textAlign"));
+    rt.set_page_path("html/canvas/element/the-canvas-state/2d.state.saverestore.textAlign.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -1469,6 +1489,7 @@ fn page_2d_state_saverestore_textalign() {
 #[rustfmt::skip]
 fn page_2d_state_saverestore_textbaseline() {
     let rt = Rt::new(Some("Canvas test: 2d.state.saverestore.textBaseline"));
+    rt.set_page_path("html/canvas/element/the-canvas-state/2d.state.saverestore.textBaseline.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -1552,6 +1573,7 @@ fn page_2d_state_saverestore_textbaseline() {
 #[rustfmt::skip]
 fn page_2d_state_saverestore_transformation() {
     let rt = Rt::new(Some("Canvas test: 2d.state.saverestore.transformation"));
+    rt.set_page_path("html/canvas/element/the-canvas-state/2d.state.saverestore.transformation.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1599,6 +1621,7 @@ fn page_2d_state_saverestore_transformation() {
 #[rustfmt::skip]
 fn page_2d_state_saverestore_underflow() {
     let rt = Rt::new(Some("Canvas test: 2d.state.saverestore.underflow"));
+    rt.set_page_path("html/canvas/element/the-canvas-state/2d.state.saverestore.underflow.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
