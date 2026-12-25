@@ -24,6 +24,7 @@ mod render;
 mod source_layer_program;
 mod surface_program;
 pub mod text_painter;
+mod top_layer;
 
 pub use canvas_frame::canvas_frame;
 pub use content_layer::RecordedContentLayer;

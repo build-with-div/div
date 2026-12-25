@@ -58,7 +58,11 @@ fn set_paint_css_color(paint: &mut Paint, color: &Color) {
     set_paint_css_color_with_alpha(paint, color, 1.0);
 }
 
-fn set_paint_css_color_with_alpha(paint: &mut Paint, color: &Color, alpha_multiplier: f32) {
+pub(crate) fn set_paint_css_color_with_alpha(
+    paint: &mut Paint,
+    color: &Color,
+    alpha_multiplier: f32,
+) {
     // Blink carries CSS colors through PaintFlags as SkColor4f. Converting to
     // packed SkColor first changes premultiplication rounding at antialiased
     // edges, even when the authored channels came from 8-bit CSS syntax.
@@ -1113,6 +1117,9 @@ fn paint_fragment_tracked(
         doc,
     );
     let _opacity_scope = canvas.opacity_scope();
+    if crate::top_layer::is_deferred(fragment.node_id) {
+        return;
+    }
     if fragment.is_hidden_for_paint
         || fragment
             .table_part
@@ -17689,7 +17696,7 @@ fn generated_image_resample_size(
     }
 }
 
-fn paint_background_layers(
+pub(crate) fn paint_background_layers(
     canvas: &Canvas,
     doc: &Document,
     fragment: Option<&Fragment>,

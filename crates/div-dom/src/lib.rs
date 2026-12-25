@@ -9,9 +9,11 @@
 //! that the layout algorithm traverses.
 
 mod attributes;
+mod top_layer;
 mod tree;
 
 pub use attributes::Attributes;
+pub use top_layer::TopLayerBox;
 
 pub use tree::{
     CanvasFrame, CanvasSlotId, ContainerQueryProperty, ContainerQueryRule, Document, ElementTag,

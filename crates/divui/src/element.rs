@@ -159,6 +159,7 @@ impl Element {
         if !Rc::ptr_eq(&self.document.inner, &child.document.inner) {
             return Err(div_engine::EngineError::WrongDocument.into());
         }
+        self.document.refuse_viewport(self.handle)?;
         self.document
             .append_element_child(self.handle, child.handle)
     }
@@ -185,6 +186,7 @@ impl Element {
         {
             return Err(div_engine::EngineError::WrongDocument.into());
         }
+        self.document.refuse_viewport(self.handle)?;
         self.document
             .insert_element_before(self.handle, child.handle, before.handle)
     }
@@ -312,6 +314,7 @@ impl Element {
     }
 
     pub fn set_property(&self, property: StyleProperty, value: StyleValue) -> Result<(), Error> {
+        self.document.refuse_viewport(self.handle)?;
         self.document
             .with_engine_mut(|engine| engine.set_property(self.handle, property, value))
     }
@@ -380,6 +383,7 @@ impl Element {
     /// naming the kind of its first such declaration, and nothing is
     /// applied.
     pub fn apply_style(&self, style: &Style) -> Result<(), Error> {
+        self.document.refuse_viewport(self.handle)?;
         // Check before writing: the transaction does not roll back.
         if let Some(limit) = div_style::runtime_style_limit(style) {
             return Err(Error::Engine(div_engine::EngineError::InvalidInput(limit)));
@@ -639,6 +643,7 @@ impl Element {
     }
 
     pub fn set_attribute(&self, name: &str, value: &str) -> Result<(), Error> {
+        self.document.refuse_viewport(self.handle)?;
         self.document
             .set_element_attribute(self.handle, name, value)
     }
@@ -763,6 +768,7 @@ impl Element {
 
     /// Add a class token, returning whether the attribute changed.
     pub fn add_class(&self, class: &str) -> Result<bool, Error> {
+        self.document.refuse_viewport(self.handle)?;
         validate_class_token(class)?;
         let classes = self.get_attribute("class")?.unwrap_or_default();
         let mut tokens: Vec<_> = class_tokens(&classes).collect();

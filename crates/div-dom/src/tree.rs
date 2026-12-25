@@ -463,6 +463,7 @@ pub struct Document {
     raster_configuration: RasterConfiguration,
     device_scale_factor: f64,
     platform_accent_color: Option<Color>,
+    pub(crate) top_layer: Vec<crate::top_layer::TopLayerBox>,
 }
 
 /// Chromium's default form-control accent when the platform supplies none.
@@ -500,6 +501,7 @@ impl Document {
             raster_configuration,
             device_scale_factor,
             platform_accent_color: None,
+            top_layer: Vec::new(),
         };
         let root_id = doc.create_node(ElementTag::Viewport);
         doc.root = root_id;

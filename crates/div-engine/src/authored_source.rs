@@ -181,6 +181,16 @@ impl Engine {
                 }
                 style.resolve_current_color_dependencies();
                 self.adjust_native_control_style(index, node, &mut style);
+                // CSS Overflow 3: `visible` or `clip` beside a scrolling value
+                // computes to `auto` or `hidden`, so `getComputedStyle` reports
+                // the pair layout uses.
+                let (overflow_x, overflow_y) = div_layout::computed_overflow_pair(&style);
+                if (overflow_x, overflow_y) != (style.overflow_x, style.overflow_y) {
+                    style.update_derived(|fields| {
+                        fields.overflow_x = overflow_x;
+                        fields.overflow_y = overflow_y;
+                    });
+                }
                 let pseudo_root_font = if node == self.document.root() {
                     style.font_size
                 } else {

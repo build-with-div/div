@@ -392,6 +392,28 @@ impl Document {
             .is_some_and(|pointer| pointer.suppress_mouse))
     }
 
+    /// The nearest common inclusive ancestor of `a` and `b`, or `b` when
+    /// they share none.
+    fn common_ancestor(&self, a: NodeHandle, b: NodeHandle) -> Result<NodeHandle, Error> {
+        self.with_engine(|engine| {
+            let mut ancestors = Vec::new();
+            let mut node = Some(a);
+            while let Some(current) = node {
+                ancestors.push(current);
+                node = engine.parent(current)?;
+            }
+            let mut node = Some(b);
+            while let Some(current) = node {
+                if ancestors.contains(&current) {
+                    return Ok(current);
+                }
+                node = engine.parent(current)?;
+            }
+            Ok::<_, div_engine::EngineError>(b)
+        })?
+        .map_err(Into::into)
+    }
+
     /// The release's capture end, clicks and rehover, and a lifted touch's
     /// leave and tap.
     fn finish_pointer(
@@ -418,10 +440,14 @@ impl Document {
                 // Chromium sends no click once the pressed element has left
                 // the document (`MouseEventManager::HandleRemoveSubtree`).
                 if self.is_in_document(pressed)? {
-                    // Which element `click` targets is I2's: a mouse release
-                    // clicks the released node, or the pressed one when they
-                    // match and it can be activated.
-                    let click_target = update.activation.unwrap_or(target);
+                    // A mouse release clicks the pressed element when they
+                    // match and it can be activated; otherwise the nearest
+                    // common inclusive ancestor of the press and release
+                    // targets (UI Events, `click`).
+                    let click_target = match update.activation {
+                        Some(activation) => activation,
+                        None => self.common_ancestor(pressed, target)?,
+                    };
                     self.dispatch_release_clicks(step, button, click_target)?;
                 }
             }
