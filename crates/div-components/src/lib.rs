@@ -29,6 +29,7 @@ mod alert;
 mod alert_dialog;
 mod avatar;
 mod badge;
+mod bool_prop;
 mod button;
 mod card;
 mod checkbox;
@@ -65,6 +66,7 @@ mod table;
 mod tabs;
 #[cfg(test)]
 mod test_support;
+mod text_field;
 mod text_limits;
 mod textarea;
 mod theme;
@@ -90,6 +92,7 @@ pub use avatar::{
     AvatarProps, AvatarSize, AvatarSource,
 };
 pub use badge::{Badge, BadgeProps, BadgeVariant};
+pub use bool_prop::BoolProp;
 pub use button::{Button, ButtonProps, ButtonSize, ButtonVariant};
 pub use card::{
     Card, CardAction, CardActionProps, CardContent, CardContentProps, CardDescription,

@@ -25,6 +25,7 @@ use std::rc::Rc;
 
 use div::prelude::*;
 
+use crate::bool_prop::BoolProp;
 use crate::css::{element, set, set_color};
 use crate::current_theme;
 use crate::label::label_element;
@@ -204,6 +205,7 @@ struct FieldParts {
     id: String,
     name: String,
     validate: Option<Validate>,
+    disabled: BoolProp,
     error: Signal<Option<String>>,
     /// Whether the field has a description for `aria-describedby`.
     described: Signal<bool>,
@@ -299,19 +301,22 @@ pub(crate) fn field_name() -> Option<String> {
         .filter(|name| !name.is_empty())
 }
 
+/// Whether the field around a control is disabled.
+pub(crate) fn field_disabled() -> BoolProp {
+    use_context::<FieldState>().map_or_else(BoolProp::default, |field| field.field.disabled.clone())
+}
+
 /// Connect a control to the [`Field`] around it, if there is one. `native` is
 /// the control that the form reads, when `control` is a button in front of
 /// it. `always_invalid` is the control's own `invalid` prop.
-pub(crate) fn connect(control: &Element, native: Option<&Element>, always_invalid: bool) {
+pub(crate) fn connect(control: &Element, native: Option<&Element>, always_invalid: BoolProp) {
     let set_attribute = |name: &str, value: &str| {
         control
             .set_attribute(name, value)
             .unwrap_or_else(|error| panic!("set {name}: {error}"));
     };
-    if always_invalid {
-        set_attribute("aria-invalid", "true");
-    }
     let Some(state) = use_context::<FieldState>() else {
+        always_invalid.attributes(control, INVALID);
         return;
     };
     let is_radio = control
@@ -329,21 +334,12 @@ pub(crate) fn connect(control: &Element, native: Option<&Element>, always_invali
         }
         *state.field.control.borrow_mut() = Some(native.unwrap_or(control).downgrade());
     }
-    if !always_invalid {
-        let weak = control.downgrade();
-        create_effect(move || {
-            let invalid = state.field.error.get().is_some();
-            let Some(control) = weak.upgrade() else {
-                return;
-            };
-            if invalid {
-                let _ = control.set_attribute("aria-invalid", "true");
-            } else {
-                let _ = control.remove_attribute("aria-invalid");
-            }
-        });
-    }
+    always_invalid
+        .or((move || state.field.error.get().is_some()).into())
+        .attributes(control, INVALID);
 }
+
+const INVALID: &[(&str, &str)] = &[("aria-invalid", "true")];
 
 /// Connect a group of controls, such as a radio group's root: the field's
 /// label names it and its description and error describe it.
@@ -370,12 +366,14 @@ pub enum FieldOrientation {
 
 /// One control with its label, description and error. `name` is the name its
 /// value is sent under, and `validate` a check of the application's own.
+/// While `disabled` is true the control is too, and the label is faded.
 #[allow(non_snake_case)]
 #[component]
 pub fn Field(
     #[prop(optional, into)] name: String,
     #[prop(optional, into)] validate: Option<Validate>,
     #[prop(optional)] orientation: FieldOrientation,
+    #[prop(optional, into)] disabled: BoolProp,
     children: Children,
 ) -> ViewNode {
     let root = element(
@@ -400,6 +398,7 @@ pub fn Field(
             id: unique_id("field"),
             name,
             validate,
+            disabled: disabled.clone(),
             error: create_signal(None),
             described: create_signal(false),
             control: RefCell::new(None),
@@ -415,6 +414,7 @@ pub fn Field(
                 .retain(|field| !Rc::ptr_eq(&field.field, &own.field));
         });
     }
+    disabled.attributes(&root, &[("data-disabled", "true")]);
     let (own, weak) = (state.clone(), root.downgrade());
     create_effect(move || {
         let invalid = own.field.error.get().is_some();

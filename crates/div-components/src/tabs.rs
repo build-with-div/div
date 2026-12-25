@@ -23,6 +23,7 @@
 use div::prelude::*;
 use div::typed_style::{Length, RendererStyleValue, StyleProperty};
 
+use crate::bool_prop::BoolProp;
 use crate::css::{
     black_shadow, set, set_border, set_color, set_transition, set_typed, styled, with_opacity,
 };
@@ -118,7 +119,7 @@ pub fn TabsList(
 pub fn TabsTrigger(
     #[prop(optional, into)] state: Option<TabsState>,
     value: &'static str,
-    disabled: bool,
+    #[prop(optional, into)] disabled: BoolProp,
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let state = part_state(state, "TabsTrigger");
@@ -168,9 +169,6 @@ pub fn TabsTrigger(
             &[("width", "100%"), ("justify-content", "flex-start")],
         );
     }
-    if disabled {
-        set(&trigger, &[("pointer-events", "none"), ("opacity", "0.5")]);
-    }
 
     // The colors, border color and shadow are the state class's: the
     // base rule, `hover:text-foreground`, the `focus-visible:` ring and
@@ -205,6 +203,9 @@ pub fn TabsTrigger(
                 .set("outline-style", "solid")
                 .set("outline-width", "1")
                 .set("outline-color", theme.ring)
+        })
+        .rule(&[When::Disabled], |rule| {
+            rule.set("pointer-events", "none").set("opacity", "0.5")
         })
         .rule(&[active], |rule| {
             let rule = rule.set("color", theme.foreground).shadow(shadow_sm);

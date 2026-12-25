@@ -18,6 +18,7 @@ use div::prelude::{create_effect, current_document, Element, Signal};
 use super::controllable::{Controllable, OnChange};
 use super::form_input::FormInput;
 use super::roving_focus::{listen, set_attribute};
+use crate::bool_prop::{BoolProp, Disabled, DISABLED};
 
 /// How a [`SwitchState`] starts. Radix's `Switch` props.
 #[derive(Clone)]
@@ -59,7 +60,7 @@ impl Default for SwitchOptions {
 
 struct Switch {
     checked: Controllable<bool>,
-    disabled: bool,
+    disabled: Disabled,
     required: bool,
     name: Option<String>,
     form: Option<String>,
@@ -87,7 +88,7 @@ impl SwitchState {
         Self {
             switch: Rc::new(Switch {
                 checked,
-                disabled: options.disabled,
+                disabled: Disabled::new(options.disabled),
                 required: options.required,
                 name: options.name,
                 form: options.form,
@@ -108,9 +109,16 @@ impl SwitchState {
         self.switch.checked.set(!self.switch.checked.get());
     }
 
-    /// Return whether this switch blocks interaction.
+    /// Return whether this switch blocks interaction. Inside an effect, the
+    /// effect reruns when that changes.
     pub fn disabled(&self) -> bool {
-        self.switch.disabled
+        self.switch.disabled.get()
+    }
+
+    /// Block interaction while `disabled` is true, or the option is, for as
+    /// long as the component that calls this is there.
+    pub fn disable_while(&self, disabled: impl Into<BoolProp>) {
+        self.switch.disabled.add(disabled.into());
     }
 
     /// Radix's `Switch` root (its `SwitchTrigger`): a `button` with
@@ -122,10 +130,7 @@ impl SwitchState {
         if self.switch.required {
             set_attribute(&root, "aria-required", "true");
         }
-        if self.switch.disabled {
-            set_attribute(&root, "data-disabled", "");
-            set_attribute(&root, "disabled", "");
-        }
+        self.switch.disabled.prop().attributes(&root, DISABLED);
         set_attribute(&root, "value", &self.switch.value);
 
         let state = self.clone();
@@ -146,7 +151,7 @@ impl SwitchState {
         // the handler checks.
         let state = self.clone();
         listen(&root, "click", move |_| {
-            if !state.switch.disabled {
+            if !state.switch.disabled.get_untracked() {
                 state.toggle();
             }
         });
@@ -168,7 +173,7 @@ impl SwitchState {
             name,
             form: own.form.as_deref(),
             required: own.required,
-            disabled: own.disabled,
+            disabled: own.disabled.prop(),
         };
         let state = self.clone();
         let checked = move || state.is_checked();
@@ -180,9 +185,10 @@ impl SwitchState {
     /// Radix's `SwitchThumb`: a `span` with the root's `data-state`.
     pub fn thumb(&self) -> Element {
         let thumb = create("span");
-        if self.switch.disabled {
-            set_attribute(&thumb, "data-disabled", "");
-        }
+        self.switch
+            .disabled
+            .prop()
+            .attributes(&thumb, &[("data-disabled", "")]);
         let state = self.clone();
         let weak = thumb.downgrade();
         create_effect(move || {

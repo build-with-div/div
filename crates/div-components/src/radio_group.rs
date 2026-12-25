@@ -27,6 +27,7 @@
 
 use div::prelude::*;
 
+use crate::bool_prop::BoolProp;
 use crate::css::{black_shadow, set, set_border, set_color, set_transition, styled, with_opacity};
 use crate::current_theme;
 use crate::primitives::RadioGroupState;
@@ -48,9 +49,15 @@ fn part_state(state: Option<RadioGroupState>) -> RadioGroupState {
 /// A shadcn/ui radio group. `state` holds which item is checked; see
 /// [`RadioGroupState`]. It provides the state to the items in `children`,
 /// which may be nested in other elements (each item beside its label).
+/// `disabled` disables every item, as the state's option does.
 #[allow(non_snake_case)]
 #[component]
-pub fn RadioGroup(state: RadioGroupState, children: Children) -> ViewNode {
+pub fn RadioGroup(
+    state: RadioGroupState,
+    #[prop(optional, into)] disabled: BoolProp,
+    children: Children,
+) -> ViewNode {
+    state.disable_while(disabled.or(crate::form::field_disabled()));
     let root = state.root();
     styled(
         &root,
@@ -67,20 +74,20 @@ pub fn RadioGroup(state: RadioGroupState, children: Children) -> ViewNode {
 
 /// The radio button of the item `value`. It must be inside a [`RadioGroup`]
 /// unless it is given `state`. `disabled` disables this item (the group's
-/// `disabled` option disables all of them); `invalid` sets
+/// `disabled` disables all of them); `invalid` sets
 /// `aria-invalid="true"`; `id` lets a `<label for>` name it.
 #[allow(non_snake_case)]
 #[component]
 pub fn RadioGroupItem(
     #[prop(optional, into)] state: Option<RadioGroupState>,
     value: &'static str,
-    disabled: bool,
-    #[prop(optional)] invalid: bool,
+    #[prop(optional, into)] disabled: BoolProp,
+    #[prop(optional, into)] invalid: BoolProp,
     #[prop(optional, into)] id: String,
 ) -> ViewNode {
     let state = part_state(state);
     let theme = current_theme();
-    let item = state.item(value, disabled);
+    let item = state.item(value, disabled.clone());
     styled(
         &item,
         "radio-group-item",
@@ -123,6 +130,9 @@ pub fn RadioGroupItem(
             rule.border_color(theme.ring)
                 .shadow(vec![ring(translucent(theme.ring, 0.5)), shadow.clone()])
         })
+        .rule(&[When::Disabled], |rule| {
+            rule.set("cursor", "not-allowed").set("opacity", "0.5")
+        })
         .rule(&[invalid_state], |rule| {
             rule.border_color(theme.destructive)
         })
@@ -134,9 +144,6 @@ pub fn RadioGroupItem(
             &format!("div-radio-group-item-{}", theme_name(theme)),
         );
     set_transition(&item, "color, box-shadow");
-    if disabled || state.disabled() {
-        set(&item, &[("cursor", "not-allowed"), ("opacity", "0.5")]);
-    }
 
     state.indicator(&item, value, |indicator| {
         styled(

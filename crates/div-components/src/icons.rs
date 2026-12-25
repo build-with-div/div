@@ -105,6 +105,15 @@ impl Icon {
 /// `icon` as an element `size` CSS pixels square, hidden from assistive
 /// technology.
 pub(crate) fn icon_element(icon: Icon, size: f32) -> Element {
+    let svg = unsized_icon(icon);
+    let size = format!("{size}px");
+    set(&svg, &[("width", &size), ("height", &size)]);
+    svg
+}
+
+/// `icon` as Lucide renders it, with its size in the `width` and `height`
+/// attributes, which any style rule outranks.
+fn unsized_icon(icon: Icon) -> Element {
     let shapes = icon
         .shapes()
         .iter()
@@ -125,7 +134,6 @@ pub(crate) fn icon_element(icon: Icon, size: f32) -> Element {
     let ViewNode::Element(svg) = view else {
         unreachable!("an svg view is an element")
     };
-    let size = format!("{size}px");
     set(
         &svg,
         &[
@@ -135,8 +143,6 @@ pub(crate) fn icon_element(icon: Icon, size: f32) -> Element {
             ("display", "block"),
             ("vertical-align", "middle"),
             ("flex-shrink", "0"),
-            ("width", &size),
-            ("height", &size),
         ],
     );
     set_border(&svg, "0");
@@ -192,12 +198,25 @@ pub(crate) fn item_indicator(
         .apply(item, &format!("div-indicator-{attribute}"));
 }
 
-/// A Lucide icon in the text color, `size` CSS pixels square (16, shadcn's
-/// usual `size-4`, by default): pass one to [`crate::Alert`] or a button.
+/// A Lucide icon in the text color, `size` CSS pixels square: pass one to
+/// [`crate::Alert`] or a button. Without `size` it is 16 pixels square
+/// (shadcn's usual `size-4`), or as large as the [`Button`](crate::Button)
+/// around it makes it.
 #[allow(non_snake_case)]
 #[component]
-pub fn LucideIcon(icon: Icon, #[prop(default = 16.0)] size: f32) -> ViewNode {
-    ViewNode::Element(icon_element(icon, size))
+pub fn LucideIcon(icon: Icon, #[prop(optional, into)] size: Option<f32>) -> ViewNode {
+    let svg = unsized_icon(icon);
+    if let Some(size) = size {
+        // A size of its own, as a `size-*` class is in shadcn's selectors.
+        svg.add_class(&format!("size-[{size}px]"))
+            .expect("add the size class");
+    }
+    let pixels = size.unwrap_or(16.0).to_string();
+    for name in ["width", "height"] {
+        svg.set_attribute(name, &pixels)
+            .unwrap_or_else(|error| panic!("set {name}: {error}"));
+    }
+    ViewNode::Element(svg)
 }
 
 #[cfg(test)]

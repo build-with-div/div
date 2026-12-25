@@ -36,7 +36,8 @@ HEIGHT = 300
 PROPERTIES = [
     "background-color", "border-top-color", "border-top-width", "box-shadow", "color", "cursor",
     "font-size", "height", "line-height", "opacity", "padding-left", "padding-right", "padding-top",
-    "pointer-events", "text-decoration-line", "width", "column-gap", "flex-shrink",
+    "pointer-events", "text-decoration-line", "width", "column-gap", "flex-shrink", "outline-style",
+    "outline-width", "outline-color",
 ]
 
 # Tailwind utilities that `reference.css` lacks, one rule each, as Tailwind

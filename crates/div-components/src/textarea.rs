@@ -14,22 +14,22 @@
 //! text color is set from the theme, which is what `inherit` gives on a
 //! page whose text is `--foreground`.
 //!
-//! As for [`crate::Input`], `md:text-sm` is always applied (Div has no
-//! media queries for inline styles) and `aria-invalid` is a prop. The
-//! border color and shadow, which `:focus-visible` and `aria-invalid`
-//! change, are style rules on a state class ([`crate::states`]).
-//!
-use div::prelude::*;
-use div::typed_style::{Declaration, PseudoStyleTarget, Style, StyleProperty, StyleValue};
+//! As for [`crate::Input`], what the states change and the placeholder are
+//! style rules on a state class ([`crate::states`]), and the text size is a
+//! rule with a media query ([`crate::text_field`]).
 
-use crate::css::{black_shadow, element, set, set_border, set_color, set_transition, with_opacity};
+use div::prelude::*;
+
+use crate::bool_prop::BoolProp;
+use crate::css::{black_shadow, element, set_border, set_color, set_transition, with_opacity};
 use crate::current_theme;
-use crate::states::{ring, theme_name, translucent, StateRules, When};
+use crate::states::{ring, theme_name, translucent, StateRules, Target, When};
 
 /// A shadcn/ui textarea. `placeholder` is shown while it is empty;
 /// `default_value` is its initial text; `rows` sets the `rows` attribute
 /// (HTML's default is 2). `invalid` sets `aria-invalid="true"`, which
-/// shadcn styles with the destructive color.
+/// shadcn styles with the destructive color. `disabled` and `invalid` can
+/// follow a signal: see [`BoolProp`].
 ///
 /// For a form: `name` is the name the value is sent under, or the name of the
 /// [`Field`](crate::Field) around it; `required` and `min_length` are
@@ -40,8 +40,8 @@ pub fn Textarea(
     #[prop(optional, into)] placeholder: Option<&'static str>,
     #[prop(optional, into)] default_value: Option<&'static str>,
     #[prop(optional, into)] rows: Option<u32>,
-    #[prop(optional)] disabled: bool,
-    #[prop(optional)] invalid: bool,
+    #[prop(optional, into)] disabled: BoolProp,
+    #[prop(optional, into)] invalid: BoolProp,
     #[prop(optional, into)] id: String,
     #[prop(optional, into)] name: String,
     #[prop(optional)] required: bool,
@@ -61,9 +61,6 @@ pub fn Textarea(
             ("width", "100%"),
             ("border-radius", &radius),
             ("padding", "8px 12px"),
-            // `md:text-sm`: 0.875rem with line-height calc(1.25 / 0.875).
-            ("font-size", "14px"),
-            ("line-height", "calc(1.25 / 0.875)"),
             ("outline-style", "none"),
         ],
     );
@@ -80,7 +77,6 @@ pub fn Textarea(
     for (name, value) in [
         ("placeholder", placeholder),
         ("rows", rows.as_deref()),
-        ("disabled", disabled.then_some("")),
         ("id", Some(id.as_str()).filter(|id| !id.is_empty())),
         ("name", name.as_deref()),
         ("required", required.then_some("")),
@@ -97,6 +93,10 @@ pub fn Textarea(
             .set_text(value)
             .expect("set textarea default value");
     }
+    disabled
+        .or(crate::form::field_disabled())
+        .attributes(&textarea, &[("disabled", "")]);
+    crate::text_field::size_text(&textarea);
     set_color(&textarea, "color", theme.foreground);
     // `bg-transparent`, and `dark:bg-input/30`.
     let background = if theme.dark {
@@ -106,23 +106,6 @@ pub fn Textarea(
     };
     set_color(&textarea, "background-color", background);
     set_border(&textarea, "1");
-    if disabled {
-        // `disabled:cursor-not-allowed disabled:opacity-50`: the prop is
-        // the only source of `disabled`, so the values are set with it.
-        set(&textarea, &[("cursor", "not-allowed"), ("opacity", "0.5")]);
-    }
-
-    // `placeholder:text-muted-foreground`
-    let placeholder_style: Style = [Declaration {
-        property: StyleProperty::Color,
-        value: StyleValue::Color(theme.muted_foreground.color()),
-    }]
-    .into_iter()
-    .collect();
-    textarea
-        .set_pseudo_style(PseudoStyleTarget::Placeholder, &placeholder_style)
-        .expect("set the placeholder style");
-
     // `border-input` and `shadow-xs`, then the `focus-visible:` border and
     // ring, then `aria-invalid:border-destructive
     // aria-invalid:ring-destructive/20` (`dark:` /40), in Tailwind's order:
@@ -139,11 +122,17 @@ pub fn Textarea(
             rule.border_color(theme.ring)
                 .shadow(vec![ring(translucent(theme.ring, 0.5)), shadow.clone()])
         })
+        .rule(&[When::Disabled], |rule| {
+            rule.set("cursor", "not-allowed").set("opacity", "0.5")
+        })
         .rule(&[invalid_state], |rule| {
             rule.border_color(theme.destructive)
         })
         .rule(&[invalid_state, When::FocusVisible], |rule| {
             rule.shadow(vec![ring(invalid_ring), shadow.clone()])
+        })
+        .rule_on(Target::Placeholder, &[], |rule| {
+            rule.set("color", theme.muted_foreground)
         })
         .apply(&textarea, &format!("div-textarea-{}", theme_name(theme)));
     set_transition(&textarea, "color, box-shadow");

@@ -12,33 +12,24 @@
 //! no `inherit`; the text color is set from the theme, which is what
 //! `inherit` gives on a page whose text is `--foreground`.
 //!
-//! Interims, until the stylesheet cascade reaches components (RFC 0003,
-//! request 6):
+//! What the states change, the placeholder and the selection are style rules
+//! on a state class ([`crate::states`]), and the text size is a rule with a
+//! media query ([`crate::text_field`]).
 //!
-//! - `md:text-sm` is a media query. Div has no media queries for inline
-//!   styles, so the input always has the 14px text of viewports 768px and
-//!   wider; below that Chromium gives `text-base` (16px).
-//! - `aria-invalid` is a prop.
-//!
-//! The border color and shadow, which `:focus-visible` and `aria-invalid`
-//! change, are style rules on a state class ([`crate::states`]).
-//!
-//! Not built: the `selection:` colors
-//! (Div has no `::selection` style); the `file:` styles of a file input's
-//! button.
+//! Not built: the `file:` styles of a file input's button.
 
 use div::prelude::*;
-use div::typed_style::{Declaration, PseudoStyleTarget, Style, StyleProperty, StyleValue};
 
-use crate::css::{black_shadow, element, set, set_border, set_color, set_transition, with_opacity};
+use crate::bool_prop::BoolProp;
+use crate::css::{black_shadow, element, set_border, set_color, set_transition, with_opacity};
 use crate::current_theme;
-use crate::states::{ring, theme_name, translucent, StateRules, When};
+use crate::states::{ring, theme_name, translucent, StateRules, Target, When};
 
 /// A shadcn/ui input of `input_type` (`"text"`, `"email"`, `"password"`
 /// and the other text types). `default_value` is its initial value (the
 /// `value` attribute); `placeholder` is shown while it is empty. `invalid`
 /// sets `aria-invalid="true"`, which shadcn styles with the destructive
-/// color.
+/// color. `disabled` and `invalid` can follow a signal: see [`BoolProp`].
 ///
 /// For a form: `name` is the name the value is sent under, or the name of the
 /// [`Field`](crate::Field) around it; `required` and `min_length` are
@@ -49,8 +40,8 @@ pub fn Input(
     input_type: &'static str,
     #[prop(optional, into)] placeholder: Option<&'static str>,
     #[prop(optional, into)] default_value: Option<&'static str>,
-    #[prop(optional)] disabled: bool,
-    #[prop(optional)] invalid: bool,
+    #[prop(optional, into)] disabled: BoolProp,
+    #[prop(optional, into)] invalid: BoolProp,
     #[prop(optional, into)] id: String,
     #[prop(optional, into)] name: String,
     #[prop(optional)] required: bool,
@@ -68,10 +59,6 @@ pub fn Input(
             ("min-width", "0px"),
             ("border-radius", &radius),
             ("padding", "4px 12px"),
-            // `md:text-sm`: 0.875rem with line-height calc(1.25 / 0.875) (see
-            // the module documentation).
-            ("font-size", "14px"),
-            ("line-height", "calc(1.25 / 0.875)"),
             ("outline-style", "none"),
         ],
     );
@@ -88,7 +75,6 @@ pub fn Input(
         ("type", Some(input_type)),
         ("placeholder", placeholder),
         ("value", default_value),
-        ("disabled", disabled.then_some("")),
         ("id", Some(id.as_str()).filter(|id| !id.is_empty())),
         ("name", name.as_deref()),
         ("required", required.then_some("")),
@@ -100,6 +86,10 @@ pub fn Input(
                 .unwrap_or_else(|error| panic!("set {name}: {error}"));
         }
     }
+    disabled
+        .or(crate::form::field_disabled())
+        .attributes(&input, &[("disabled", "")]);
+    crate::text_field::size_text(&input);
     set_color(&input, "color", theme.foreground);
     // `bg-transparent`, and `dark:bg-input/30`.
     let background = if theme.dark {
@@ -109,28 +99,6 @@ pub fn Input(
     };
     set_color(&input, "background-color", background);
     set_border(&input, "1");
-    if disabled {
-        set(
-            &input,
-            &[
-                ("pointer-events", "none"),
-                ("cursor", "not-allowed"),
-                ("opacity", "0.5"),
-            ],
-        );
-    }
-
-    // `placeholder:text-muted-foreground`
-    let placeholder_style: Style = [Declaration {
-        property: StyleProperty::Color,
-        value: StyleValue::Color(theme.muted_foreground.color()),
-    }]
-    .into_iter()
-    .collect();
-    input
-        .set_pseudo_style(PseudoStyleTarget::Placeholder, &placeholder_style)
-        .expect("set the placeholder style");
-
     // `border-input` and `shadow-xs`, then `focus-visible:border-ring
     // focus-visible:ring-[3px] focus-visible:ring-ring/50`, then
     // `aria-invalid:border-destructive aria-invalid:ring-destructive/20`
@@ -148,11 +116,23 @@ pub fn Input(
             rule.border_color(theme.ring)
                 .shadow(vec![ring(translucent(theme.ring, 0.5)), shadow.clone()])
         })
+        .rule(&[When::Disabled], |rule| {
+            rule.set("pointer-events", "none")
+                .set("cursor", "not-allowed")
+                .set("opacity", "0.5")
+        })
         .rule(&[invalid_state], |rule| {
             rule.border_color(theme.destructive)
         })
         .rule(&[invalid_state, When::FocusVisible], |rule| {
             rule.shadow(vec![ring(invalid_ring), shadow.clone()])
+        })
+        .rule_on(Target::Selection, &[], |rule| {
+            rule.set("background-color", theme.primary)
+                .set("color", theme.primary_foreground)
+        })
+        .rule_on(Target::Placeholder, &[], |rule| {
+            rule.set("color", theme.muted_foreground)
         })
         .apply(&input, &format!("div-input-{}", theme_name(theme)));
     set_transition(&input, "color, box-shadow");

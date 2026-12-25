@@ -2,16 +2,23 @@
 
 use div::prelude::*;
 
+use crate::bool_prop::BoolProp;
 use crate::css::{black_shadow, set, set_border, set_color, styled};
 use crate::primitives::slider::SliderState;
 use crate::states::{ring_of, theme_name, translucent, StateRules, When};
 use crate::{current_theme, Orientation};
 
 /// A slider. Supply accessible `labels` in thumb order; the number of values in `state`
-/// at construction determines the number of thumbs.
+/// at construction determines the number of thumbs. `disabled` disables it, as the state's
+/// option does.
 #[allow(non_snake_case)]
 #[component]
-pub fn Slider(state: SliderState, labels: Vec<String>) -> ViewNode {
+pub fn Slider(
+    state: SliderState,
+    labels: Vec<String>,
+    #[prop(optional, into)] disabled: BoolProp,
+) -> ViewNode {
+    state.disable_while(disabled.or(crate::form::field_disabled()));
     let theme = current_theme();
     let root = state.root();
     let track = state.track();
@@ -51,9 +58,9 @@ pub fn Slider(state: SliderState, labels: Vec<String>) -> ViewNode {
         set(&track, &[("height", "6px"), ("width", "100%")]);
         set(&range, &[("height", "100%"), ("top", "0px")]);
     }
-    if state.disabled() {
-        set(&root, &[("opacity", "0.5")]);
-    }
+    StateRules::default()
+        .rule(&[When::Present("data-disabled")], |r| r.set("opacity", "0.5"))
+        .apply(&root, "div-slider");
     track.append_child(&range).expect("attach range");
     root.append_child(&track).expect("attach track");
     let values = state.value();
@@ -101,10 +108,10 @@ pub fn Slider(state: SliderState, labels: Vec<String>) -> ViewNode {
             .rule(&[When::Hover], |r| {
                 r.shadow(vec![focus.clone(), shadow.clone()])
             })
+            .rule(&[When::Present("data-disabled")], |r| {
+                r.set("pointer-events", "none")
+            })
             .apply(&thumb, &format!("div-slider-thumb-{}", theme_name(theme)));
-        if state.disabled() {
-            set(&thumb, &[("pointer-events", "none")]);
-        }
         root.append_child(&thumb).expect("attach thumb");
     }
     ViewNode::Element(root)

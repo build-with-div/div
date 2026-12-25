@@ -13,6 +13,7 @@
 
 use div::prelude::*;
 
+use crate::bool_prop::BoolProp;
 use crate::dropdown_menu::{
     menu_checkbox_item, menu_content, menu_group, menu_item, menu_label, menu_radio_group,
     menu_radio_item, menu_separator, menu_shortcut, menu_sub_content, menu_sub_trigger, part_state,
@@ -83,7 +84,7 @@ pub fn ContextMenuContent(children: Vec<ViewNode>) -> ViewNode {
 pub fn ContextMenuItem(
     #[prop(optional)] variant: DropdownMenuItemVariant,
     #[prop(optional)] inset: bool,
-    #[prop(optional)] disabled: bool,
+    #[prop(optional, into)] disabled: BoolProp,
     #[prop(optional, into)] on_select: OnSelect,
     children: Vec<ViewNode>,
 ) -> ViewNode {
@@ -97,7 +98,7 @@ pub fn ContextMenuCheckboxItem(
     #[prop(optional)] default_checked: bool,
     #[prop(optional, into)] checked: Option<Signal<bool>>,
     #[prop(optional, into)] on_checked_change: Option<OnChange<bool>>,
-    #[prop(optional)] disabled: bool,
+    #[prop(optional, into)] disabled: BoolProp,
     #[prop(optional, into)] on_select: OnSelect,
     children: Vec<ViewNode>,
 ) -> ViewNode {
@@ -129,7 +130,7 @@ pub fn ContextMenuRadioGroup(
 #[component]
 pub fn ContextMenuRadioItem(
     #[prop(into)] value: String,
-    #[prop(optional)] disabled: bool,
+    #[prop(optional, into)] disabled: BoolProp,
     #[prop(optional, into)] on_select: OnSelect,
     children: Vec<ViewNode>,
 ) -> ViewNode {
@@ -187,7 +188,7 @@ pub fn ContextMenuSub(
 #[component]
 pub fn ContextMenuSubTrigger(
     #[prop(optional)] inset: bool,
-    #[prop(optional)] disabled: bool,
+    #[prop(optional, into)] disabled: BoolProp,
     children: Vec<ViewNode>,
 ) -> ViewNode {
     menu_sub_trigger(FAMILY, inset, disabled, children)

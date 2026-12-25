@@ -75,6 +75,7 @@ use super::id::unique_id;
 use super::keys::{Held, Key};
 use super::popup::{Popup, Side};
 use super::roving_focus::{is_primary_press, listen, same, set_attribute};
+use crate::bool_prop::BoolProp;
 use crate::css::set;
 
 pub use super::popup::Align;
@@ -138,7 +139,7 @@ struct Grace {
 
 struct Item {
     element: WeakElement,
-    disabled: bool,
+    disabled: BoolProp,
     action: Rc<dyn Fn()>,
     /// The submenu this item opens, for a submenu's trigger.
     submenu: Option<Weak<Menu>>,
@@ -494,7 +495,8 @@ impl MenuState {
 
     /// A submenu's trigger: a `role="menuitem"` of the parent menu that
     /// opens this submenu. Call it on the state [`Self::sub`] returned.
-    pub fn sub_trigger(&self, disabled: bool) -> Element {
+    pub fn sub_trigger(&self, disabled: impl Into<BoolProp>) -> Element {
+        let disabled = disabled.into();
         let parent = self
             .menu
             .parent
@@ -507,18 +509,16 @@ impl MenuState {
         let sub = self.clone();
         parent.register_item(
             &item,
-            disabled,
+            disabled.clone(),
             Rc::new(move || sub.open_sub(Entry::First)),
             Some(Rc::downgrade(&self.menu)),
         );
-        if !disabled {
-            let sub = self.clone();
-            listen(&item, "pointermove", move |_| {
-                if !sub.is_open() {
-                    sub.open_sub(Entry::Stay);
-                }
-            });
-        }
+        let sub = self.clone();
+        listen(&item, "pointermove", move |_| {
+            if !disabled.get_untracked() && !sub.is_open() {
+                sub.open_sub(Entry::Stay);
+            }
+        });
         item
     }
 
@@ -682,10 +682,10 @@ impl MenuState {
 
     /// A `role="menuitem"` that runs `on_select` and closes the menu when
     /// chosen.
-    pub fn item(&self, disabled: bool, on_select: Option<OnSelect>) -> Element {
+    pub fn item(&self, disabled: impl Into<BoolProp>, on_select: Option<OnSelect>) -> Element {
         let item = create("div");
         set_attribute(&item, "role", "menuitem");
-        self.register(&item, disabled, on_select, Rc::new(|| {}));
+        self.register(&item, disabled.into(), on_select, Rc::new(|| {}));
         item
     }
 
@@ -693,7 +693,7 @@ impl MenuState {
     pub fn checkbox_item(
         &self,
         checked: Controllable<bool>,
-        disabled: bool,
+        disabled: impl Into<BoolProp>,
         on_select: Option<OnSelect>,
     ) -> Element {
         let item = create("div");
@@ -709,7 +709,7 @@ impl MenuState {
         });
         self.register(
             &item,
-            disabled,
+            disabled.into(),
             on_select,
             Rc::new(move || checked.set(!checked.get())),
         );
@@ -728,7 +728,7 @@ impl MenuState {
         &self,
         group: &MenuRadioGroup,
         value: &str,
-        disabled: bool,
+        disabled: impl Into<BoolProp>,
         on_select: Option<OnSelect>,
     ) -> Element {
         let item = create("div");
@@ -745,7 +745,7 @@ impl MenuState {
         let (group, value) = (group.clone(), value.to_owned());
         self.register(
             &item,
-            disabled,
+            disabled.into(),
             on_select,
             Rc::new(move || group.value.set(value.clone())),
         );
@@ -770,7 +770,7 @@ impl MenuState {
     fn register(
         &self,
         item: &Element,
-        disabled: bool,
+        disabled: BoolProp,
         on_select: Option<OnSelect>,
         action: Rc<dyn Fn()>,
     ) {
@@ -789,25 +789,23 @@ impl MenuState {
     fn register_item(
         &self,
         item: &Element,
-        disabled: bool,
+        disabled: BoolProp,
         action: Rc<dyn Fn()>,
         submenu: Option<Weak<Menu>>,
     ) {
         set_attribute(item, "tabindex", "-1");
-        if disabled {
-            set_attribute(item, "aria-disabled", "true");
-            set_attribute(item, "data-disabled", "");
-        }
+        disabled.attributes(item, &[("aria-disabled", "true"), ("data-disabled", "")]);
         let opens = submenu.clone();
         self.menu.items.borrow_mut().push(Item {
             element: item.downgrade(),
-            disabled,
+            disabled: disabled.clone(),
             action: action.clone(),
             submenu,
         });
         let state = self.clone();
         let weak = item.downgrade();
         let is_trigger = opens.is_some();
+        let blocked = disabled.clone();
         listen(item, "pointermove", move |event| {
             let Some(item) = weak.upgrade() else {
                 return;
@@ -820,7 +818,7 @@ impl MenuState {
             } else {
                 state.close_subs(None);
             }
-            if disabled {
+            if blocked.get_untracked() {
                 state.focus_content();
             } else if !item.has_focus().unwrap_or(false) {
                 let _ = item.focus();
@@ -850,7 +848,7 @@ impl MenuState {
         });
         let state = self.clone();
         listen(item, "click", move |_| {
-            if disabled {
+            if disabled.get_untracked() {
                 return;
             }
             match opens.as_ref().and_then(Weak::upgrade) {
@@ -893,7 +891,7 @@ impl MenuState {
             .items
             .borrow()
             .iter()
-            .filter(|item| !item.disabled)
+            .filter(|item| !item.disabled.get_untracked())
             .filter_map(|item| item.element.upgrade())
             .filter(|item| item.is_connected().unwrap_or(false))
             .collect();
@@ -957,7 +955,7 @@ impl MenuState {
                     .borrow()
                     .iter()
                     .find(|item| {
-                        !item.disabled
+                        !item.disabled.get_untracked()
                             && item
                                 .element
                                 .upgrade()
@@ -1019,7 +1017,7 @@ impl MenuState {
             .items
             .borrow()
             .iter()
-            .filter(|entry| !entry.disabled)
+            .filter(|entry| !entry.disabled.get_untracked())
             .find(|entry| {
                 entry
                     .element
