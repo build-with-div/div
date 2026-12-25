@@ -16,6 +16,7 @@ pub mod fonts;
 mod input;
 mod label;
 pub mod primitives;
+mod progress;
 mod separator;
 mod states;
 mod switch;
@@ -40,6 +41,7 @@ pub use checkbox::{Checkbox, CheckboxProps};
 pub use fonts::register_fonts;
 pub use input::{Input, InputProps};
 pub use label::{Label, LabelProps};
+pub use progress::{Progress, ProgressProps};
 pub use separator::{Orientation, Separator, SeparatorProps};
 pub use switch::{Switch, SwitchProps, SwitchSize};
 pub use table::{

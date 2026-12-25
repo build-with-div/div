@@ -10,6 +10,7 @@
 //! renders `components-gallery.png` headlessly.
 
 mod avatar;
+mod progress;
 mod table;
 mod textarea;
 
@@ -72,6 +73,7 @@ fn panel(theme: Theme, name: &'static str) -> ViewNode {
                 {section("Switch", switches())}
                 {section("Tabs", tabs())}
                 {section("Card and Separator", card())}
+                {section("Progress", progress::section())}
                 {section("Textarea", textarea::section())}
                 {section("Avatar", avatar::section())}
                 {section("Table", table::section())}
@@ -376,6 +378,7 @@ mod tests {
             "avatar-image",
             "avatar-group-count",
             "table",
+            "progress",
         ] {
             assert!(
                 text_slots(&app.document().body()).contains(&slot.to_owned()),
