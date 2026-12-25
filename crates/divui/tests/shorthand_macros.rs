@@ -105,6 +105,8 @@ fn style_constructs_the_longhands_of_every_shorthand() {
         "grid-template: 'a b' 10px 'a c' / 1fr 2fr",
         "grid: auto-flow dense 10px / repeat(2, 1fr)",
         "marker: none",
+        "transition: opacity 1s ease-in 10ms, color 200ms",
+        "animation: spin 1s linear infinite",
     ];
     for shorthand in Shorthand::ALL {
         let name = format!("{}:", shorthand.css_name());

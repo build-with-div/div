@@ -876,6 +876,48 @@ impl Element {
     pub fn set_marker_end(&self, value: SvgReference) -> Result<(), Error> {
         self.set_property(StyleProperty::MarkerEnd, StyleValue::Renderer(RendererStyleValue::MarkerEnd(value)))
     }
+    pub fn set_transition_property(&self, value: AnimationList<TransitionTarget>) -> Result<(), Error> {
+        self.set_property(StyleProperty::TransitionProperty, StyleValue::Renderer(RendererStyleValue::TransitionProperty(value)))
+    }
+    pub fn set_transition_duration(&self, value: AnimationList<AnimationTime>) -> Result<(), Error> {
+        self.set_property(StyleProperty::TransitionDuration, StyleValue::Renderer(RendererStyleValue::TransitionDuration(value)))
+    }
+    pub fn set_transition_timing_function(&self, value: AnimationList<Easing>) -> Result<(), Error> {
+        self.set_property(StyleProperty::TransitionTimingFunction, StyleValue::Renderer(RendererStyleValue::TransitionTimingFunction(value)))
+    }
+    pub fn set_transition_delay(&self, value: AnimationList<AnimationTime>) -> Result<(), Error> {
+        self.set_property(StyleProperty::TransitionDelay, StyleValue::Renderer(RendererStyleValue::TransitionDelay(value)))
+    }
+    pub fn set_transition_behavior(&self, value: AnimationList<TransitionBehavior>) -> Result<(), Error> {
+        self.set_property(StyleProperty::TransitionBehavior, StyleValue::Renderer(RendererStyleValue::TransitionBehavior(value)))
+    }
+    pub fn set_animation_name(&self, value: AnimationList<AnimationName>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationName, StyleValue::Renderer(RendererStyleValue::AnimationName(value)))
+    }
+    pub fn set_animation_duration(&self, value: AnimationList<AnimationTime>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationDuration, StyleValue::Renderer(RendererStyleValue::AnimationDuration(value)))
+    }
+    pub fn set_animation_timing_function(&self, value: AnimationList<Easing>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationTimingFunction, StyleValue::Renderer(RendererStyleValue::AnimationTimingFunction(value)))
+    }
+    pub fn set_animation_delay(&self, value: AnimationList<AnimationTime>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationDelay, StyleValue::Renderer(RendererStyleValue::AnimationDelay(value)))
+    }
+    pub fn set_animation_iteration_count(&self, value: AnimationList<IterationCount>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationIterationCount, StyleValue::Renderer(RendererStyleValue::AnimationIterationCount(value)))
+    }
+    pub fn set_animation_direction(&self, value: AnimationList<PlaybackDirection>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationDirection, StyleValue::Renderer(RendererStyleValue::AnimationDirection(value)))
+    }
+    pub fn set_animation_fill_mode(&self, value: AnimationList<FillMode>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationFillMode, StyleValue::Renderer(RendererStyleValue::AnimationFillMode(value)))
+    }
+    pub fn set_animation_play_state(&self, value: AnimationList<PlayState>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationPlayState, StyleValue::Renderer(RendererStyleValue::AnimationPlayState(value)))
+    }
+    pub fn set_animation_composition(&self, value: AnimationList<CompositeOperation>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationComposition, StyleValue::Renderer(RendererStyleValue::AnimationComposition(value)))
+    }
     pub fn set_background_image(&self, value: Vec<Option<CssImage>>) -> Result<(), Error> {
         self.set_property(StyleProperty::BackgroundImages, StyleValue::Renderer(RendererStyleValue::BackgroundImages(value)))
     }

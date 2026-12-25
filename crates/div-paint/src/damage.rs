@@ -608,10 +608,14 @@ fn neutral_under_transparent(mode: Option<BlendMode>) -> bool {
 /// `rect` grown by what `paint` can add around a draw's geometry, or `None`
 /// when the paint cannot bound it.
 fn paint_bounds(paint: &Paint, rect: Rect) -> Option<Rect> {
-    if paint.mask_filter().is_some() || paint.path_effect().is_some() {
+    if paint.path_effect().is_some() {
         return None;
     }
     let mut rect = rect;
+    if let Some(filter) = paint.mask_filter() {
+        let outset = crate::blur_mask_filters::blur_outset(&filter)?;
+        rect = rect.with_outset((outset, outset));
+    }
     if paint.style() != PaintStyle::Fill {
         let radius = paint.stroke_width().max(1.0) / 2.0;
         let factor = paint.stroke_miter().max(std::f32::consts::SQRT_2);

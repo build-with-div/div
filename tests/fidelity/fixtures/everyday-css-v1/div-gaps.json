@@ -17,14 +17,6 @@
   },
   {
     "kind": "rejected",
-    "reason": "animation shorthands belong to the animation work",
-    "cases": [
-      "animation: none",
-      "transition: none"
-    ]
-  },
-  {
-    "kind": "rejected",
     "reason": "no 3D scene and no other transform box",
     "cases": [
       "backface-visibility: visible",

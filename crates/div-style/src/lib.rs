@@ -20,6 +20,7 @@ mod computed;
 #[doc(hidden)]
 pub mod constructor_tokens;
 mod contextual;
+mod css_animations;
 mod css_math;
 mod css_tokens;
 mod custom_property;
@@ -33,6 +34,7 @@ mod gradient_literal;
 mod grid_shorthands;
 mod hsl_color;
 mod inline_style;
+mod interpolate_css;
 mod layout_systems;
 mod literals_box;
 mod literals_components;
@@ -82,11 +84,13 @@ pub use computed::{
     PositionArea, QuotePair, RadialGradient, RadialGradientShape, RadialGradientSize,
     WebkitBoxOrient,
 };
+pub use css_animations::*;
 pub use custom_property::*;
 pub use div_geometry::Length;
 pub use enums::*;
 pub use font_types::*;
 pub use inline_style::*;
+pub use interpolate_css::*;
 pub use layout_systems::*;
 pub use property::*;
 pub use radius_axes::*;

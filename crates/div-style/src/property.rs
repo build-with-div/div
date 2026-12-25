@@ -4,6 +4,10 @@
 mod grid_literal;
 
 use crate::{
+    AnimationList, AnimationName, AnimationTime, CompositeOperation, Easing, FillMode,
+    IterationCount, PlayState, PlaybackDirection, TransitionBehavior, TransitionTarget,
+};
+use crate::{
     AnimationSnapshot, AspectRatio, BackgroundAttachment, BackgroundClip, BackgroundLayer,
     BlockEllipsis, BorderCollapse, BorderImage, BorderStyle, BoxDecorationBreak, BoxShadow,
     BoxSizing, BreakInside, BreakValue, CaptionSide, Clear, Color, ColumnFill, ColumnSpan,
@@ -2170,6 +2174,7 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
         .or_else(|| crate::literals_box::literal(property, input))
         .or_else(|| crate::border_literal::literal(property, input))
         .or_else(|| crate::literals_misc::literal(property, input))
+        .or_else(|| crate::css_animations::literal(property, input))
         .or_else(|| crate::svg_style::parse(property, input, false))
     {
         return value.ok_or_else(|| invalid(property, input));
@@ -3781,7 +3786,7 @@ mod tests {
         assert_eq!(StyleProperty::ScrollSnapAlignInline as u16, 249);
         assert_eq!(StyleProperty::WebkitTextFillColor as u16, 250);
         assert_eq!(StyleProperty::BorderBottomLeftRadiusY as u16, 258);
-        assert_eq!(PROPERTY_METADATA.len(), 360);
+        assert_eq!(PROPERTY_METADATA.len(), 374);
         assert_eq!(
             PROPERTY_METADATA.last().unwrap().property,
             StyleProperty::WebkitBoxDisplay
@@ -3802,7 +3807,10 @@ mod tests {
             assert_eq!(parsed.dropped.len(), 1, "{name}");
         }
         assert_eq!(StyleProperty::from_u16(0), None);
-        assert_eq!(StyleProperty::from_u16(361), None);
+        assert_eq!(
+            StyleProperty::from_u16(PROPERTY_METADATA.len() as u16 + 1),
+            None
+        );
         assert_eq!(
             StyleProperty::Opacity.metadata().invalidation,
             InvalidationClass::Composite
