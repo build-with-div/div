@@ -32,9 +32,7 @@
 //! not fit in the viewport it is placed as in the popper position.
 //!
 //! The trigger ends in Lucide's chevron and the chosen item shows a check.
-//! Not built: `w-fit` on the trigger (Div's
-//! `fit-content` length is `fit-content(0px)`; a trigger outside a flex or
-//! inline context fills its line unless given `width`); the popper
+//! Not built: the popper
 //! viewport's `h-[var(--radix-select-trigger-height)]`, which its `flex: 1`
 //! overrides in a column content; the scroll buttons;
 //! animations; scrolling an item-aligned list to keep the chosen item
@@ -42,6 +40,7 @@
 
 use div::prelude::*;
 
+use crate::bool_prop::BoolProp;
 use crate::css::{
     black_shadow, set, set_border, set_border_color, set_box_shadow, set_color, set_transition,
     styled, with_opacity,
@@ -83,10 +82,16 @@ fn holding(element: Element, children: Vec<ViewNode>) -> ViewNode {
 }
 
 /// The select root: provides `state` to the parts in `children`. It
-/// renders no element of its own.
+/// renders no element of its own. `disabled` keeps the list closed, as the
+/// state's option does.
 #[allow(non_snake_case)]
 #[component]
-pub fn Select(state: SelectState, children: Children) -> ViewNode {
+pub fn Select(
+    state: SelectState,
+    #[prop(optional, into)] disabled: BoolProp,
+    children: Children,
+) -> ViewNode {
+    state.disable_while(disabled.or(crate::form::field_disabled()));
     provide_context(state);
     ViewNode::Fragment(children.build())
 }
@@ -100,7 +105,7 @@ pub fn Select(state: SelectState, children: Children) -> ViewNode {
 #[component]
 pub fn SelectTrigger(
     #[prop(optional)] size: SelectSize,
-    #[prop(optional)] invalid: bool,
+    #[prop(optional, into)] invalid: BoolProp,
     #[prop(optional, into)] width: String,
     #[prop(optional, into)] id: String,
     children: Vec<ViewNode>,
@@ -151,9 +156,6 @@ pub fn SelectTrigger(
     };
     set(&trigger, &[("width", width)]);
     set_border(&trigger, "1");
-    if state.is_disabled() {
-        set(&trigger, &[("cursor", "not-allowed"), ("opacity", "0.5")]);
-    }
     // Base, `dark:hover:`, `focus-visible:`, `aria-invalid:`, then
     // `data-[placeholder]:`, as in shadcn's sheet.
     let shadow = black_shadow(0.0, 1.0, 2.0, 0.0, 0.05);
@@ -179,6 +181,9 @@ pub fn SelectTrigger(
         .rule(&[When::FocusVisible], |rule| {
             rule.border_color(theme.ring)
                 .shadow(vec![ring(translucent(theme.ring, 0.5)), shadow.clone()])
+        })
+        .rule(&[When::Disabled], |rule| {
+            rule.set("cursor", "not-allowed").set("opacity", "0.5")
         })
         .rule(&[invalid_state], |rule| {
             rule.border_color(theme.destructive)
@@ -353,7 +358,7 @@ pub fn SelectLabel(children: Vec<ViewNode>) -> ViewNode {
 #[component]
 pub fn SelectItem(
     #[prop(into)] value: String,
-    #[prop(optional)] disabled: bool,
+    #[prop(optional, into)] disabled: BoolProp,
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let state = part_state("SelectItem");
@@ -381,14 +386,14 @@ pub fn SelectItem(
             ("user-select", "none"),
         ],
     );
-    if disabled {
-        set(&item, &[("pointer-events", "none"), ("opacity", "0.5")]);
-    }
     StateRules::default()
         .rule(&[], |rule| rule.set("background-color", "transparent"))
         .rule(&[When::Focus], |rule| {
             rule.set("background-color", theme.accent)
                 .set("color", theme.accent_foreground)
+        })
+        .rule(&[When::Present("data-disabled")], |rule| {
+            rule.set("pointer-events", "none").set("opacity", "0.5")
         })
         // `[&_svg:not([class*='text-'])]:text-muted-foreground`: the check
         // too, whose class is only `size-4`.

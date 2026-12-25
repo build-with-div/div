@@ -46,6 +46,7 @@ use super::id::unique_id;
 use super::keys::{Held, Key};
 use super::popup::{Align, Popup};
 use super::roving_focus::{is_primary_press, listen, same, set_attribute};
+use crate::bool_prop::{BoolProp, Disabled, DISABLED};
 
 /// How a [`SelectState`] starts.
 #[derive(Clone, Default)]
@@ -76,13 +77,13 @@ pub struct SelectOptions {
 struct Option_ {
     element: WeakElement,
     value: String,
-    disabled: bool,
+    disabled: BoolProp,
 }
 
 struct Select {
     value: Controllable<Option<String>>,
     open: Controllable<bool>,
-    disabled: bool,
+    disabled: Disabled,
     required: bool,
     name: Option<String>,
     form: Option<String>,
@@ -122,7 +123,7 @@ impl SelectState {
             select: Rc::new(Select {
                 value,
                 open,
-                disabled: options.disabled,
+                disabled: Disabled::new(options.disabled),
                 required: options.required,
                 name: options.name,
                 form: options.form,
@@ -159,15 +160,22 @@ impl SelectState {
 
     /// Ask for the list to open or close, as the user does.
     pub fn set_open(&self, open: bool) {
-        if open && self.select.disabled {
+        if open && self.select.disabled.get_untracked() {
             return;
         }
         self.select.open.set(open);
     }
 
-    /// Whether the select takes no input.
+    /// Whether the select takes no input. Inside an effect, the effect reruns
+    /// when that changes.
     pub fn is_disabled(&self) -> bool {
-        self.select.disabled
+        self.select.disabled.get()
+    }
+
+    /// Take no input while `disabled` is true, or the option is, for as long
+    /// as the component that calls this is there. An open list stays open.
+    pub fn disable_while(&self, disabled: impl Into<BoolProp>) {
+        self.select.disabled.add(disabled.into());
     }
 
     /// The trigger: a `button` with `role="combobox"`.
@@ -180,10 +188,7 @@ impl SelectState {
         if self.select.required {
             set_attribute(&trigger, "aria-required", "true");
         }
-        if self.select.disabled {
-            set_attribute(&trigger, "disabled", "");
-            set_attribute(&trigger, "data-disabled", "");
-        }
+        self.select.disabled.prop().attributes(&trigger, DISABLED);
         *self.select.trigger.borrow_mut() = Some(trigger.downgrade());
         if let Some(popup) = self.select.popup.borrow().as_ref() {
             popup.set_trigger(&trigger);
@@ -205,7 +210,7 @@ impl SelectState {
         });
         let state = self.clone();
         listen(&trigger, "pointerdown", move |event| {
-            if state.select.disabled || !is_primary_press(event) {
+            if state.select.disabled.get_untracked() || !is_primary_press(event) {
                 return;
             }
             if !state.is_open() {
@@ -216,7 +221,7 @@ impl SelectState {
         });
         let state = self.clone();
         listen(&trigger, "keydown", move |event| {
-            if state.select.disabled {
+            if state.select.disabled.get_untracked() {
                 return;
             }
             match Key::of(event) {
@@ -259,7 +264,7 @@ impl SelectState {
             name,
             form: own.form.as_deref(),
             required: own.required,
-            disabled: own.disabled,
+            disabled: own.disabled.prop(),
         };
         let state = self.clone();
         let value = move || state.value();
@@ -401,14 +406,12 @@ impl SelectState {
     }
 
     /// A `role="option"` choosing `value`.
-    pub fn option(&self, value: &str, disabled: bool) -> Element {
+    pub fn option(&self, value: &str, disabled: impl Into<BoolProp>) -> Element {
+        let disabled = disabled.into();
         let option = create("div");
         set_attribute(&option, "role", "option");
         set_attribute(&option, "tabindex", "-1");
-        if disabled {
-            set_attribute(&option, "aria-disabled", "true");
-            set_attribute(&option, "data-disabled", "");
-        }
+        disabled.attributes(&option, &[("aria-disabled", "true"), ("data-disabled", "")]);
         let weak = option.downgrade();
         let state = self.clone();
         let own = value.to_owned();
@@ -422,7 +425,7 @@ impl SelectState {
         self.select.options.borrow_mut().push(Option_ {
             element: option.downgrade(),
             value: value.to_owned(),
-            disabled,
+            disabled: disabled.clone(),
         });
         // Options built again (a reloaded list) must not leave their old
         // entries ahead of the new ones.
@@ -440,11 +443,12 @@ impl SelectState {
         });
         let state = self.clone();
         let weak = option.downgrade();
+        let blocked = disabled.clone();
         listen(&option, "pointermove", move |_| {
             let Some(option) = weak.upgrade() else {
                 return;
             };
-            if disabled {
+            if blocked.get_untracked() {
                 state.focus_content();
             } else if !option.has_focus().unwrap_or(false) {
                 let _ = option.focus();
@@ -455,7 +459,7 @@ impl SelectState {
         let state = self.clone();
         let chosen = value.to_owned();
         listen(&option, "click", move |_| {
-            if !disabled {
+            if !disabled.get_untracked() {
                 state.choose(chosen.clone());
             }
         });
@@ -509,7 +513,7 @@ impl SelectState {
             .options
             .borrow()
             .iter()
-            .filter(|option| !option.disabled)
+            .filter(|option| !option.disabled.get_untracked())
             .filter_map(|option| {
                 option
                     .element

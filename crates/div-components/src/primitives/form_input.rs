@@ -16,6 +16,7 @@ use std::rc::Rc;
 use div::prelude::{create_effect, current_document, untrack, Element, Event};
 
 use super::roving_focus::{listen, set_attribute};
+use crate::bool_prop::BoolProp;
 use crate::css::set;
 
 /// What a form reads from one control.
@@ -26,7 +27,7 @@ pub(crate) struct FormInput<'a> {
     /// The `form` attribute: the id of a form elsewhere in the page.
     pub form: Option<&'a str>,
     pub required: bool,
-    pub disabled: bool,
+    pub disabled: BoolProp,
 }
 
 impl FormInput<'_> {
@@ -46,11 +47,10 @@ impl FormInput<'_> {
                 set_attribute(&input, name, value);
             }
         }
-        for (name, present) in [("required", self.required), ("disabled", self.disabled)] {
-            if present {
-                set_attribute(&input, name, "");
-            }
+        if self.required {
+            set_attribute(&input, "required", "");
         }
+        self.disabled.attributes(&input, &[("disabled", "")]);
         set_attribute(&input, "aria-hidden", "true");
         set_attribute(&input, "tabindex", "-1");
         // Over the control it follows, where it takes no space.
