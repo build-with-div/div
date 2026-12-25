@@ -4,7 +4,7 @@
 //! over the counters of its parent and of its previous sibling, with the
 //! values the element before it in tree order left them at.
 
-use div_style::{ComputedStyle, CounterOperation, Display, GeneratedContentItem};
+use div_style::{ComputedStyle, CounterOperation, Display};
 
 use crate::tree::resolve_generated_items;
 use crate::{Document, ElementTag, NodeId};

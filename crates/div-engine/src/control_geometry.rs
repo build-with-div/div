@@ -267,13 +267,8 @@ impl Engine {
             )
         };
         let (inline, block) = if style.field_sizing == div_style::FieldSizing::Content {
-            let (width, height) = div_layout::field_content_size::measure(
-                &self.document,
-                node,
-                style,
-                role,
-                None,
-            );
+            let (width, height) =
+                div_layout::field_content_size::measure(&self.document, node, style, role, None);
             if role == FormControlRole::TextInput {
                 (width.to_f32(), LayoutUnit::from_f32(line).to_f32())
             } else {

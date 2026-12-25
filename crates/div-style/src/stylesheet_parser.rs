@@ -397,7 +397,7 @@ impl SheetParser<'_> {
         whole: Range<usize>,
         prelude: Range<usize>,
         block: Option<Range<usize>>,
-    
+
         scope: &Scope,
         selectors: Option<&[Selector]>,
     ) {
@@ -555,7 +555,10 @@ impl SheetParser<'_> {
         }
         let parsed = crate::parse_style_attribute(&self.text[source.clone()]);
         for dropped in parsed.dropped {
-            self.error(format!("`{}`: {}", dropped.text, dropped.reason), source.clone());
+            self.error(
+                format!("`{}`: {}", dropped.text, dropped.reason),
+                source.clone(),
+            );
         }
         let block = |target, important| BlockDeclaration {
             target,
@@ -566,10 +569,12 @@ impl SheetParser<'_> {
             .custom
             .into_iter()
             .map(|one| block(BlockTarget::Custom(one.declaration), one.important));
-        let typed = parsed
-            .declarations
-            .into_iter()
-            .map(|one| block(BlockTarget::Property(one.property, one.value), one.important));
+        let typed = parsed.declarations.into_iter().map(|one| {
+            block(
+                BlockTarget::Property(one.property, one.value),
+                one.important,
+            )
+        });
         custom.chain(typed).collect()
     }
 
@@ -851,9 +856,7 @@ impl SheetParser<'_> {
             if let Some(quote_byte) = quote {
                 if byte == b'\\' {
                     index += 1;
-                } else if byte == quote_byte
-                    || (self.browser && matches!(byte, b'\n' | b'\r'))
-                {
+                } else if byte == quote_byte || (self.browser && matches!(byte, b'\n' | b'\r')) {
                     quote = None;
                 }
             } else {

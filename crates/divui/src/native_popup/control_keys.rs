@@ -198,15 +198,16 @@ impl Document {
     }
 
     /// The default of a main button's mousedown: a drop-down opens its list,
-    /// a list box chooses, and a number field's arrows step.
+    /// a list box chooses, and a number field's arrows step. Returns whether
+    /// a control took the press, which then drags nothing.
     pub(crate) fn press_native_control(
         &self,
         target: NodeHandle,
         (x, y): (f32, f32),
         modifiers: Modifiers,
-    ) -> Result<(), Error> {
+    ) -> Result<bool, Error> {
         if !self.target_is_live(target)? {
-            return Ok(());
+            return Ok(false);
         }
         let control = self.with_engine(|engine| {
             let mut node = Some(target);
@@ -221,15 +222,14 @@ impl Document {
         })??;
         if let Some(select) = control {
             if self.with_engine(|engine| engine.is_effectively_disabled(select))?? {
-                return Ok(());
+                return Ok(false);
             }
             if self.with_engine(|engine| engine.is_list_box(select))? {
-                return self.press_list_box(select, y, modifiers);
-            }
-            if !self.closed_by_this_press(select) {
+                self.press_list_box(select, y, modifiers)?;
+            } else if !self.closed_by_this_press(select) {
                 self.open_select(select)?;
             }
-            return Ok(());
+            return Ok(true);
         }
         let half = self.with_engine_mut(|engine| engine.spin_button_at(target, x, y))?;
         if let Some(up) = half {
@@ -243,9 +243,10 @@ impl Document {
                 if changed {
                     self.dispatch_to(target, &Event::keyboard("input", 0, None, Modifiers::NONE))?;
                 }
+                return Ok(true);
             }
         }
-        Ok(())
+        Ok(false)
     }
 
     /// The main button came up: what a press changed is final.

@@ -33,15 +33,19 @@ mod button;
 mod card;
 mod checkbox;
 mod collapsible;
+mod context_menu;
 mod css;
 mod dialog;
 mod dropdown_menu;
 pub mod fonts;
 mod form;
+mod hover_card;
 mod icons;
 mod input;
 mod label;
+mod menubar;
 mod motion;
+mod popover;
 mod preset;
 pub mod primitives;
 mod progress;
@@ -91,6 +95,16 @@ pub use card::{
     CardTitle, CardTitleProps,
 };
 pub use checkbox::{Checkbox, CheckboxProps};
+pub use context_menu::{
+    ContextMenu, ContextMenuCheckboxItem, ContextMenuCheckboxItemProps, ContextMenuContent,
+    ContextMenuContentProps, ContextMenuGroup, ContextMenuGroupProps, ContextMenuItem,
+    ContextMenuItemProps, ContextMenuLabel, ContextMenuLabelProps, ContextMenuProps,
+    ContextMenuRadioGroup, ContextMenuRadioGroupProps, ContextMenuRadioItem,
+    ContextMenuRadioItemProps, ContextMenuSeparator, ContextMenuSeparatorProps,
+    ContextMenuShortcut, ContextMenuShortcutProps, ContextMenuSub, ContextMenuSubContent,
+    ContextMenuSubContentProps, ContextMenuSubProps, ContextMenuSubTrigger,
+    ContextMenuSubTriggerProps, ContextMenuTrigger, ContextMenuTriggerProps,
+};
 pub use dialog::{
     Dialog, DialogClose, DialogCloseProps, DialogContent, DialogContentProps, DialogDescription,
     DialogDescriptionProps, DialogFooter, DialogFooterProps, DialogHeader, DialogHeaderProps,
@@ -112,9 +126,27 @@ pub use form::{
     FieldError, FieldErrorProps, FieldLabel, FieldLabelProps, FieldOrientation, FieldProps, Form,
     FormProps, FormState, Validate,
 };
+pub use hover_card::{
+    HoverCard, HoverCardContent, HoverCardContentProps, HoverCardProps, HoverCardTrigger,
+    HoverCardTriggerProps,
+};
 pub use icons::{Icon, LucideIcon, LucideIconProps};
 pub use input::{Input, InputProps};
 pub use label::{Label, LabelProps};
+pub use popover::{
+    Popover, PopoverContent, PopoverContentProps, PopoverDescription, PopoverDescriptionProps,
+    PopoverHeader, PopoverHeaderProps, PopoverProps, PopoverTitle, PopoverTitleProps,
+    PopoverTrigger, PopoverTriggerProps,
+};
+pub use menubar::{
+    Menubar, MenubarCheckboxItem, MenubarCheckboxItemProps, MenubarContent, MenubarContentProps,
+    MenubarGroup, MenubarGroupProps, MenubarItem, MenubarItemProps, MenubarLabel,
+    MenubarLabelProps, MenubarMenu, MenubarMenuProps, MenubarProps, MenubarRadioGroup,
+    MenubarRadioGroupProps, MenubarRadioItem, MenubarRadioItemProps, MenubarSeparator,
+    MenubarSeparatorProps, MenubarShortcut, MenubarShortcutProps, MenubarSub,
+    MenubarSubContent, MenubarSubContentProps, MenubarSubProps, MenubarSubTrigger,
+    MenubarSubTriggerProps, MenubarTrigger, MenubarTriggerProps,
+};
 pub use preset::PRESET;
 pub use progress::{Progress, ProgressProps};
 pub use radio_group::{RadioGroup, RadioGroupItem, RadioGroupItemProps, RadioGroupProps};

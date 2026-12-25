@@ -180,7 +180,11 @@ fn counting_and_validity_selectors_match() {
     assert_eq!(color(&app, "three"), *GREEN);
     assert_eq!(color(&app, "field"), *BLUE);
     assert_eq!(color(&app, "form"), *BLUE);
-    let field = app.document().elements_with_class("field").unwrap().remove(0);
+    let field = app
+        .document()
+        .elements_with_class("field")
+        .unwrap()
+        .remove(0);
     field.set_control_value("text").unwrap();
     app.render(RenderOptions::default()).unwrap();
     assert_eq!(color(&app, "field"), *GREEN);
@@ -209,7 +213,11 @@ fn a_sheet_read_at_run_time_keeps_what_a_browser_keeps() {
     for class in ["a", "b", "d", "e"] {
         assert_eq!(color(&app, class), *GREEN, "{class}");
     }
-    let places: Vec<_> = report.items.iter().map(|item| (item.line, item.column)).collect();
+    let places: Vec<_> = report
+        .items
+        .iter()
+        .map(|item| (item.line, item.column))
+        .collect();
     assert_eq!(places, [(1, 6), (1, 17), (2, 7), (5, 1)], "{report}");
     assert_eq!(report.unsupported().count(), 1);
     let refused = StyleSheet::parse(FOREIGN).unwrap_err();
@@ -224,7 +232,11 @@ fn a_foreign_sheet_compiles_in_browser_mode() {
         @page { margin: 0 }
     });
     assert_eq!(foreign::DROPPED.len(), 2);
-    assert!(foreign::DROPPED[0].contains("colr"), "{:?}", foreign::DROPPED);
+    assert!(
+        foreign::DROPPED[0].contains("colr"),
+        "{:?}",
+        foreign::DROPPED
+    );
     let app = mounted(600.0, &foreign::SHEET, || view! { <p class="a">"a"</p> });
     assert_eq!(color(&app, "a"), *GREEN);
     assert_eq!(foreign::classes::a.as_str(), "a");

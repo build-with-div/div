@@ -8,12 +8,14 @@
 //! headless parts have no animation and close at once; the styled layer
 //! adds the animation and the wait comes with it.
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use div::prelude::{Element, Event};
 use div::typed_style::Display;
 use div::ListenerHandle;
+
+use super::timer::{after, FrameTimer};
 
 /// Run `done` once `element`'s current animation ends or is cancelled, or
 /// now when it has none. Call it right after the element's state became
@@ -21,21 +23,38 @@ use div::ListenerHandle;
 ///
 /// `done` runs at most once. A caller that may have reopened the part in
 /// the meantime checks its state in `done`: reopening replaces the exit
-/// animation, which cancels it and so runs `done` early.
+/// animation, which cancels it and so runs `done` early. A name alone does
+/// not prove an animation runs (one that ended before keeps its name), so
+/// `done` also runs once the longest named animation's delay and duration
+/// have passed without an event. Call it with a current document.
 pub(crate) fn after_exit(element: &Element, done: impl FnOnce() + 'static) {
-    let names = exit_names(element);
+    let (names, longest_ms) = exit_animations(element);
     if names.is_empty() {
         done();
         return;
     }
-    let done: Rc<RefCell<Option<Box<dyn FnOnce()>>>> = Rc::new(RefCell::new(Some(Box::new(done))));
+    let pending: Rc<RefCell<Option<Box<dyn FnOnce()>>>> =
+        Rc::new(RefCell::new(Some(Box::new(done))));
     let handles: Rc<RefCell<Vec<ListenerHandle>>> = Rc::default();
-    let finished = Rc::new(Cell::new(false));
+    let timer: Rc<RefCell<Option<FrameTimer>>> = Rc::default();
+    let finish = {
+        let (pending, handles, timer) = (pending.clone(), handles.clone(), timer.clone());
+        Rc::new(move || {
+            let Some(done) = pending.borrow_mut().take() else {
+                return;
+            };
+            for handle in handles.borrow_mut().drain(..) {
+                let _ = handle.remove();
+            }
+            if let Some(timer) = timer.borrow_mut().take() {
+                timer.cancel();
+            }
+            done();
+        })
+    };
     for kind in ["animationend", "animationcancel"] {
         let names = names.clone();
-        let done = done.clone();
-        let handles_in = handles.clone();
-        let finished = finished.clone();
+        let finish = finish.clone();
         let target = element.downgrade();
         let handle = element
             .on(kind, move |event: &Event| {
@@ -50,38 +69,48 @@ pub(crate) fn after_exit(element: &Element, done: impl FnOnce() + 'static) {
                 let exit = event
                     .animation_info()
                     .is_some_and(|info| names.contains(&info.animation_name));
-                if !own || !exit || finished.replace(true) {
-                    return;
-                }
-                for handle in handles_in.borrow_mut().drain(..) {
-                    let _ = handle.remove();
-                }
-                if let Some(done) = done.borrow_mut().take() {
-                    done();
+                if own && exit {
+                    finish();
                 }
             })
             .unwrap_or_else(|error| panic!("listen for {kind}: {error}"));
         handles.borrow_mut().push(handle);
     }
+    // One frame over the longest animation, for an end that never comes.
+    let finish_late = finish.clone();
+    *timer.borrow_mut() = Some(after(longest_ms + 17.0, move || finish_late()));
 }
 
-/// The animations `element`'s computed style names, when it is rendered.
-fn exit_names(element: &Element) -> Rc<Vec<String>> {
+/// The animations `element`'s computed style names, when it is rendered,
+/// and the longest delay plus duration among them, in milliseconds.
+fn exit_animations(element: &Element) -> (Rc<Vec<String>>, f64) {
     let rendered = element.is_connected().unwrap_or(false);
-    let style = element.computed_style().ok().filter(|_| rendered);
-    Rc::new(
-        style
-            .filter(|style| style.display != Display::None)
-            .map(|style| {
-                style
-                    .animation_name
-                    .values()
-                    .into_iter()
-                    .filter_map(|name| name.0)
-                    .collect()
-            })
-            .unwrap_or_default(),
-    )
+    let Some(style) = element
+        .computed_style()
+        .ok()
+        .filter(|style| rendered && style.display != Display::None)
+    else {
+        return (Rc::default(), 0.0);
+    };
+    let names: Vec<String> = style
+        .animation_name
+        .values()
+        .into_iter()
+        .filter_map(|name| name.0)
+        .collect();
+    let (durations, delays) = (
+        style.animation_duration.values(),
+        style.animation_delay.values(),
+    );
+    // CSS repeats a shorter list to the number of names.
+    let at = |list: &[div::typed_style::AnimationTime], index: usize| {
+        list.get(index % list.len().max(1))
+            .map_or(0.0, |time| time.0)
+    };
+    let longest = (0..names.len())
+        .map(|index| at(&delays, index).max(0.0) + at(&durations, index))
+        .fold(0.0, f64::max);
+    (Rc::new(names), longest)
 }
 
 #[cfg(test)]
@@ -127,7 +156,9 @@ mod tests {
             .unwrap();
         let done = Rc::new(Cell::new(0));
         let seen = done.clone();
-        after_exit(&element, move || seen.set(seen.get() + 1));
+        with_document(&document, || {
+            after_exit(&element, move || seen.set(seen.get() + 1))
+        });
         document.update_all().unwrap();
         assert_eq!(done.get(), 0, "still running");
         document.advance_time_by(50.0).unwrap();
@@ -148,7 +179,7 @@ mod tests {
             .unwrap();
         let done = Rc::new(Cell::new(false));
         let seen = done.clone();
-        after_exit(&element, move || seen.set(true));
+        with_document(&document, || after_exit(&element, move || seen.set(true)));
         // The child's own animation, shorter than the parent's.
         child
             .animate(
@@ -186,11 +217,41 @@ mod tests {
             .unwrap();
         let done = Rc::new(Cell::new(false));
         let seen = done.clone();
-        after_exit(&element, move || seen.set(true));
+        with_document(&document, || after_exit(&element, move || seen.set(true)));
         document.update_all().unwrap();
         document.advance_time_by(50.0).unwrap();
         assert!(!done.get(), "half way");
         document.advance_time_by(60.0).unwrap();
         assert!(done.get(), "the exit's end");
+    }
+
+    #[test]
+    fn the_longest_named_animation_bounds_the_wait() {
+        let (_document, element) = page();
+        element
+            .add_class(probe::classes::div_presence_probe.as_ref())
+            .unwrap();
+        let (names, longest) = exit_animations(&element);
+        assert_eq!(*names, ["div-presence-probe".to_owned()]);
+        assert_eq!(longest, 100.0);
+    }
+
+    /// A name whose animation ended long ago runs no animation: the wait
+    /// ends after its duration, on the frames that follow.
+    #[test]
+    fn an_ended_animation_does_not_hold_it_forever() {
+        let (document, element) = page();
+        element
+            .add_class(probe::classes::div_presence_probe.as_ref())
+            .unwrap();
+        document.update_all().unwrap();
+        document.begin_frame(500.0).unwrap();
+        let done = Rc::new(Cell::new(false));
+        let seen = done.clone();
+        with_document(&document, || after_exit(&element, move || seen.set(true)));
+        document.begin_frame(550.0).unwrap();
+        assert!(!done.get(), "within its duration");
+        document.begin_frame(700.0).unwrap();
+        assert!(done.get(), "after it");
     }
 }
