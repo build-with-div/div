@@ -4,13 +4,12 @@
  * tests/fidelity/components/reference/pages/reference.css.
  *
  * Left out, each a named gap: rules for parts Div has no selector for
- * (`::before`, `::after`, `::backdrop`, `::placeholder`,
- * `::file-selector-button`, the date, spin button and search parts), `font-feature-settings`, `font-variation-settings`,
+ * (`::file-selector-button`, the date, spin button and search parts), `font-feature-settings`, `font-variation-settings`,
  * `tab-size`, `-webkit-text-size-adjust` and `-webkit-tap-highlight-color`,
  * and the rules for Gecko. */
 
 @layer base {
-  * {
+  *, ::after, ::before, ::backdrop {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
@@ -57,6 +56,10 @@
   }
   :where(select:is([multiple], [size])) optgroup { font-weight: bolder; }
   :where(select:is([multiple], [size])) optgroup option { padding-inline-start: 20px; }
+  ::placeholder {
+    opacity: 1;
+    color: color-mix(in oklab, currentcolor 50%, transparent);
+  }
   textarea { resize: vertical; }
   button, input:where([type="button"], [type="reset"], [type="submit"]) {
     appearance: button;

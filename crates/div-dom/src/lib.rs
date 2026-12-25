@@ -11,6 +11,7 @@
 mod attributes;
 mod browser_control;
 mod list_ordinals;
+mod generated_text;
 mod identity;
 mod image_registry;
 mod namespace;

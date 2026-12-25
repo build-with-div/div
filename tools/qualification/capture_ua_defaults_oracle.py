@@ -372,6 +372,24 @@ line</pre><hr id=hr><blockquote id=quote>Quote</blockquote><figure id=figure><fi
         ("text", text), ("lists", lists), ("table", table), ("forms", forms), ("dark", dark), ("media", media))}
 
 
+def field_cases() -> dict[str, dict]:
+    dates = "".join(f"<p><input type=date id={name} style='font-family:Probe;{style}' {value}><span id={name}-after>x</span>"
+                    for name, style, value in (("empty", "", ""), ("set", "", "value=2026-12-25"), ("bad", "", "value=2026-02-30"),
+                                               ("wide", "width:300px;height:40px", ""), ("big", "font-size:24px", ""),
+                                               ("bare", "border:0;padding:0", ""), ("off", "", "disabled")))
+    # The slashes and digits are the system's, the calendar button is Chromium's.
+    buttons = "".join(f"<div style='position:absolute;left:{40 + 250 * index}px;top:20px'><input type=date id={name} "
+                      f"style='font-family:Probe;color:transparent;{style}'></div>"
+                      for index, (name, style) in enumerate((("plain", ""), ("tall", "width:200px;height:40px"), ("bare", "border:0"))))
+    groups = "".join(f"<select id={name} {attributes} style='font-family:Probe'><optgroup label=Fruit id={name}-one><option id={name}-a>Apple"
+                     f"<option id={name}-b selected>Pear</optgroup><optgroup label=Vegetables id={name}-two disabled><option id={name}-c>Leek"
+                     f"</optgroup></select>" for name, attributes in (("five", "size=5"), ("many", "multiple"), ("drop", "")))
+    quotes = "<p id=p>a <q id=q>b <q id=inner>c</q></q> <span id=after>d</span></p>"
+    return {"date-buttons": {"probe": True, "pixels": True, "html": buttons},
+            "date-fields": {"probe": True, "html": dates}, "list-groups": {"probe": True, "html": groups},
+            "quotes": {"probe": True, "html": f"<div style='font-family:Probe'>{quotes}</div>"}}
+
+
 def dark_cases() -> dict[str, dict]:
     text = """<p id=p>Text <a id=a href="https://example.com/">link</a> <a id=none>no link</a> <mark id=mark>mark</mark></p>
 <hr id=hr><hr id=noshade noshade><table id=table border=1><tr id=tr><td id=td>x</table><table id=plain><tr><td id=cell>x</table>
@@ -392,7 +410,7 @@ def dark_cases() -> dict[str, dict]:
 def all_cases() -> dict[str, dict]:
     if SHEET_CASES:
         return sheet_cases()
-    return {**text_cases(), **line_cases(), **list_cases(), **table_cases(), **form_cases(), **look_cases(), **dark_cases()}
+    return {**text_cases(), **line_cases(), **list_cases(), **table_cases(), **form_cases(), **look_cases(), **dark_cases(), **field_cases()}
 
 
 SCRIPT = """

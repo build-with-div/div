@@ -4,6 +4,12 @@ use super::ua_compare::{gap, Gap};
 
 pub const GAPS: &[Gap] = &[
     gap(
+        "date-fields",
+        "wide-after",
+        "box",
+        "text beside a date field with a height of its own is 1/64 pixel lower",
+    ),
+    gap(
         "dark-look-*",
         "button|submit|lines|tiny|color|swatch",
         "pixels",

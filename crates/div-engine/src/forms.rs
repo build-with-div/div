@@ -204,7 +204,7 @@ impl Engine {
     }
 
     /// The controls that `form` owns, in tree order.
-    fn form_controls(&self, form: NodeHandle) -> Result<Vec<NodeHandle>, EngineError> {
+    pub(crate) fn form_controls(&self, form: NodeHandle) -> Result<Vec<NodeHandle>, EngineError> {
         let mut controls = Vec::new();
         let mut stack = vec![self.tree_root(form)?];
         while let Some(node) = stack.pop() {
@@ -349,14 +349,7 @@ impl Engine {
         }
         for option in options {
             if self.option_selectedness(option)? {
-                let value = match self.attribute(option, "value")? {
-                    Some(value) => value.to_owned(),
-                    None => self
-                        .text_content(option)?
-                        .split_ascii_whitespace()
-                        .collect::<Vec<_>>()
-                        .join(" "),
-                };
+                let value = self.option_value(option)?;
                 return self.set_control_value(select, value);
             }
         }

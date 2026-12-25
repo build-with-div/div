@@ -138,8 +138,16 @@ option {
   padding: 0 2px 1px;
   white-space: nowrap;
 }
-optgroup { display: block; font-weight: bold; white-space: nowrap; }
-optgroup option { padding-left: 20px; font-weight: normal; }
+optgroup { display: block; font-weight: bold; white-space: normal; }
+select:is([multiple], [size]:not([size="0"], [size="1"])) optgroup { white-space: nowrap; }
+optgroup::before {
+  content: attr(label);
+  display: block;
+  min-height: 1.2em;
+  padding: 0 2px 1px;
+}
+optgroup option { font-weight: normal; }
+select:is([multiple], [size]:not([size="0"], [size="1"])) optgroup option { padding-left: 20px; }
 select:is([multiple], [size]:not([size="0"], [size="1"])) option:checked {
   background-color: light-dark(rgb(206, 206, 206), rgb(84, 84, 84));
   color: light-dark(rgb(16, 16, 16), white);

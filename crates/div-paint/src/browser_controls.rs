@@ -854,3 +854,59 @@ pub(super) fn progress_fraction(doc: &Document, node: NodeId) -> Option<f32> {
     doc.attribute(node, "value")?;
     Some((number("value").unwrap_or(0.0) / max).clamp(0.0, 1.0))
 }
+
+/// The parts of a date field, from the start of its content box.
+pub(super) fn paint_date(
+    canvas: &Canvas,
+    doc: &Document,
+    fragment: &Fragment,
+    offset: PhysicalOffset,
+    opacity: f32,
+) {
+    use div_layout::date_control::{date_parts, part_width, PART_PADDING};
+    let node = fragment.node_id;
+    let Some(top) = label_top(doc, fragment) else {
+        return;
+    };
+    let style = label_style(&doc.node(node).style, opacity);
+    let font = doc.resolve_font(crate::text_painter::style_to_font_description(&style));
+    let space = content_box(fragment, offset);
+    let baseline = (offset.top + top).to_f32() + label_line(doc, &style).0;
+    let mut left = space.left;
+    canvas.save();
+    canvas.clip_rect(space, ClipOp::Intersect, true);
+    for part in date_parts(doc.attribute(node, "value")) {
+        let padding = if part.editable {
+            doc.zoomed(PART_PADDING)
+        } else {
+            0.0
+        };
+        left += padding;
+        let shape = shaped(doc, &style, &part.text);
+        crate::text_painter::paint_text_tracked(canvas, &shape, (left, baseline), &style);
+        left += part_width(&font, &part.text) + padding;
+    }
+    canvas.restore();
+}
+
+/// The colour of a calendar button's pixel that is `level` on white: ink of
+/// that strength, light in the dark scheme.
+pub(super) fn picker_color(doc: &Document, node: NodeId, level: u8) -> Color {
+    let ink = if dark(doc, node) { 255 } else { 0 };
+    gray(ink, 255 - level)
+}
+
+/// Where the calendar button's ink starts: a pixel inside its glyph of one em,
+/// which ends the content box and is centred in it.
+pub(super) fn picker_origin(
+    doc: &Document,
+    fragment: &Fragment,
+    offset: PhysicalOffset,
+) -> (f32, f32) {
+    let glyph = doc.node(fragment.node_id).style.font_size;
+    let padding = doc.zoomed(div_layout::date_control::BUTTON_PADDING);
+    let space = content_box(fragment, offset);
+    let left = space.right - padding - glyph + doc.zoomed(1.0);
+    let top = space.top + (space.height() - glyph) / 2.0;
+    (left.round(), top.round())
+}

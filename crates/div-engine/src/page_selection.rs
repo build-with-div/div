@@ -5,7 +5,7 @@
 //! (`text_caret.rs`). The expected ends, texts and scroll offsets are recorded
 //! from Chromium 147 in `tests/fidelity/fixtures/text-selection-v1`.
 
-use crate::page_text::{PageText, Place};
+use crate::page_text::{authored_children, PageText, Place};
 use crate::{Engine, EngineError, InvalidationClass, NodeHandle, SceneRect};
 use div_dom::{ElementTag, NodeId};
 use div_style::{Overflow, UserSelect};
@@ -160,7 +160,7 @@ impl Engine {
                 Some(text) => {
                     crate::interaction::scalar_boundary(text, point.offset.min(text.len()))
                 }
-                None => point.offset.min(self.document.children(node).count()),
+                None => point.offset.min(authored_children(&self.document, node).count()),
             };
             Some(PagePoint { offset, ..point })
         };
@@ -181,7 +181,7 @@ impl Engine {
             let node = self.resolve(point.node)?;
             let valid = match &self.document.node(node).text {
                 Some(text) => text.is_char_boundary(point.offset),
-                None => point.offset <= self.document.children(node).count(),
+                None => point.offset <= authored_children(&self.document, node).count(),
             };
             if !valid {
                 return Err(EngineError::InvalidSelection);

@@ -655,8 +655,6 @@ impl div_platform::PlatformApplication for App {
             .map_err(|error| error.to_string())
     }
 
-
-
     fn is_animating(&self) -> bool {
         self.document.is_animating().unwrap_or(false)
             || self.document.has_animation_frame_callbacks()

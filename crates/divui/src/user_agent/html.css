@@ -131,8 +131,8 @@ bdo[dir] { unicode-bidi: isolate-override; }
 
 iframe { border: 2px inset; }
 
-/* 15.3.4 Phrasing content. Quotes, `ruby`, `br` and `wbr` wait for generated
- * content and their display types in sheets.
+/* 15.3.4 Phrasing content. `ruby`, `br` and `wbr` wait for their display
+ * types in sheets.
  *
  * Chromium 147 gives a link an `outline-offset` of 1px and the focus outline
  * the colour rgb(16, 16, 16), 1px wide (tests/fidelity/fixtures/
@@ -160,6 +160,9 @@ a[href]:active, area[href]:active { color: #FF0000; }
 a[href]:focus-visible { outline-offset: 1; }
 
 rt { font-size: 50%; }
+
+q::before { content: open-quote; }
+q::after { content: close-quote; }
 
 mark { background-color: yellow; color: black; }
 

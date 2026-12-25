@@ -377,3 +377,31 @@
 | 372 | `min-block-size` | `-` | `LengthValue` | `renderer-initial` | false | intrinsic | discrete |
 | 373 | `max-block-size` | `-` | `LengthValue` | `renderer-initial` | false | intrinsic | discrete |
 | 374 | `webkit-box-display` | `webkit_box_display` | `bool` | `renderer-initial` | false | layout | discrete |
+| 375 | `mask-image-layers` | `mask_images` | `Vec<Option<CssImage>>` | `renderer-initial` | false | paint | discrete |
+| 376 | `mask-position` | `mask_positions` | `Vec<(BackgroundPosition, BackgroundPosition)>` | `renderer-initial` | false | paint | discrete |
+| 377 | `mask-size` | `mask_sizes` | `Vec<BackgroundSize>` | `renderer-initial` | false | paint | discrete |
+| 378 | `mask-repeat` | `mask_repeats` | `Vec<(BackgroundRepeat, BackgroundRepeat)>` | `renderer-initial` | false | paint | discrete |
+| 379 | `mask-origin` | `mask_origins` | `Vec<BackgroundClip>` | `renderer-initial` | false | paint | discrete |
+| 380 | `mask-clip` | `mask_clips` | `Vec<BackgroundClip>` | `renderer-initial` | false | paint | discrete |
+| 381 | `mask-composite` | `mask_composites` | `Vec<MaskComposite>` | `renderer-initial` | false | paint | discrete |
+| 382 | `background-blend-mode` | `background_blend_modes` | `Vec<BlendMode>` | `renderer-initial` | false | paint | discrete |
+| 383 | `perspective` | `perspective` | `LengthValue` | `renderer-initial` | false | layout | discrete |
+| 384 | `perspective-origin` | `perspective_origin` | `(Length, Length)` | `renderer-initial` | false | layout | discrete |
+| 385 | `transform-style` | `transform_style` | `TransformStyle` | `renderer-initial` | false | layout | discrete |
+| 386 | `transform-box` | `transform_box` | `TransformBox` | `renderer-initial` | false | layout | discrete |
+| 387 | `backface-visibility` | `backface_visibility` | `BackfaceVisibility` | `renderer-initial` | false | paint | discrete |
+| 388 | `zoom` | `zoom` | `f32` | `renderer-initial` | false | subtree | discrete |
+| 389 | `field-sizing` | `field_sizing` | `FieldSizing` | `renderer-initial` | false | layout | discrete |
+| 390 | `print-color-adjust` | `print_color_adjust` | `PrintColorAdjust` | `renderer-initial` | true | paint | discrete |
+| 391 | `-webkit-text-stroke-width` | `text_stroke_width` | `LengthValue` | `renderer-initial` | true | paint | discrete |
+| 392 | `-webkit-text-stroke-color` | `text_stroke_color` | `StyleColor` | `renderer-initial` | true | paint | discrete |
+| 393 | `scroll-margin-block-start` | `-` | `LengthValue` | `renderer-initial` | false | layout | discrete |
+| 394 | `scroll-margin-block-end` | `-` | `LengthValue` | `renderer-initial` | false | layout | discrete |
+| 395 | `scroll-margin-inline-start` | `-` | `LengthValue` | `renderer-initial` | false | layout | discrete |
+| 396 | `scroll-margin-inline-end` | `-` | `LengthValue` | `renderer-initial` | false | layout | discrete |
+| 397 | `scroll-padding-block-start` | `-` | `LengthValue` | `renderer-initial` | false | layout | discrete |
+| 398 | `scroll-padding-block-end` | `-` | `LengthValue` | `renderer-initial` | false | layout | discrete |
+| 399 | `scroll-padding-inline-start` | `-` | `LengthValue` | `renderer-initial` | false | layout | discrete |
+| 400 | `scroll-padding-inline-end` | `-` | `LengthValue` | `renderer-initial` | false | layout | discrete |
+| 401 | `overscroll-behavior-inline` | `-` | `OverscrollBehavior` | `renderer-initial` | false | paint | discrete |
+| 402 | `overscroll-behavior-block` | `-` | `OverscrollBehavior` | `renderer-initial` | false | paint | discrete |

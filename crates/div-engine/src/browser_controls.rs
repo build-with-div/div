@@ -257,9 +257,21 @@ impl Engine {
                     if self.option_selectedness(option)? {
                         label.clone_from(&text);
                     }
-                    choices.push(text);
+                    // The list indents a group's options by four spaces, for
+                    // which the field keeps room.
+                    let parent = self.document.node(self.resolve(option)?).parent;
+                    let grouped = self.document.node(parent).tag == ElementTag::OptGroup;
+                    choices.push(if grouped {
+                        format!("\u{a0}\u{a0}\u{a0}\u{a0}{text}")
+                    } else {
+                        text
+                    });
                 }
                 (Some(label), choices)
+            }
+            FormControlRole::DateInput => {
+                let parts = div_layout::date_control::date_parts(self.attribute(handle, "value")?);
+                (Some(parts.map(|part| part.text).concat()), Vec::new())
             }
             FormControlRole::FileInput => (Some("No file chosen".to_owned()), Vec::new()),
             _ => (None, Vec::new()),
@@ -307,6 +319,9 @@ impl Engine {
                 } else {
                     (text, line)
                 }
+            }
+            FormControlRole::DateInput => {
+                div_layout::date_control::natural_size(&self.document, node, &font, line)
             }
             // A file field is as wide as 34 digits and as high as its button.
             FormControlRole::FileInput => (

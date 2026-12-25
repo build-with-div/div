@@ -80,33 +80,13 @@ const HELD_ELSEWHERE: &[&str] = &[
     "border-image-width",
     "contain-intrinsic-block-size",
     "contain-intrinsic-inline-size",
-    "mask-clip",
-    "mask-composite",
-    "mask-image",
     "mask-mode",
-    "mask-origin",
-    "mask-position",
-    "mask-repeat",
-    "mask-size",
     "-webkit-mask-position-x",
     "-webkit-mask-position-y",
     "overflow-block",
     "overflow-inline",
-    "overscroll-behavior-block",
-    "overscroll-behavior-inline",
-    "scroll-margin-block-end",
-    "scroll-margin-block-start",
-    "scroll-margin-inline-end",
-    "scroll-margin-inline-start",
-    "scroll-padding-block-end",
-    "scroll-padding-block-start",
-    "scroll-padding-inline-end",
-    "scroll-padding-inline-start",
     // The same as `text-decoration-line`.
     "-webkit-text-decorations-in-effect",
-    // The element's colour; the cases with a stroke are gaps of their own.
-    "-webkit-text-stroke",
-    "-webkit-text-stroke-color",
 ];
 
 fn json(text: &str) -> serde_json::Value {
@@ -232,6 +212,14 @@ fn values(style: &ComputedStyle) -> Vec<(StyleProperty, String)> {
             if property == StyleProperty::BackgroundImages {
                 value = layers(style);
             }
+            if let Some((_, initial)) = MASK_LAYERS.iter().find(|row| row.0 == metadata.css_name) {
+                // As long as the list of images, like those of the
+                // background; no case here has more than one mask.
+                value = value.replace(&format!("[{initial}]"), "[]");
+            }
+            if property == StyleProperty::ClipPath {
+                value = spaced_path(&value);
+            }
             (property, value)
         })
         .collect()
@@ -241,6 +229,7 @@ fn values(style: &ComputedStyle) -> Vec<(StyleProperty, String)> {
 /// images: Chromium cuts a longer one and repeats a shorter one.
 const LAYERS: &[&str] = &[
     "background-attachment-layers",
+    "background-blend-mode",
     "background-clip-layers",
     "background-image",
     "background-origin",
@@ -249,6 +238,34 @@ const LAYERS: &[&str] = &[
     "background-repeat",
     "background-size",
 ];
+
+/// The lists of a mask's layers and their initial values.
+const MASK_LAYERS: &[(&str, &str)] = &[
+    ("mask-clip", "BorderBox"),
+    ("mask-composite", "Add"),
+    ("mask-origin", "BorderBox"),
+    ("mask-position", "(Percent(0.0), Percent(0.0))"),
+    ("mask-repeat", "(Repeat, Repeat)"),
+    ("mask-size", "Auto"),
+];
+
+/// A value with the data of a `path()` as Chromium writes it: a space around
+/// each letter.
+fn spaced_path(value: &str) -> String {
+    let Some((before, rest)) = value.split_once("data: \"") else {
+        return value.to_owned();
+    };
+    let (data, after) = rest.split_once('"').unwrap();
+    let data: String = data
+        .chars()
+        .flat_map(|c| match c {
+            c if c.is_ascii_alphabetic() => vec![' ', c, ' '],
+            c => vec![c],
+        })
+        .collect();
+    let data: Vec<_> = data.split_whitespace().collect();
+    format!("{before}data: \"{}\"{after}", data.join(" "))
+}
 
 fn layers(style: &ComputedStyle) -> String {
     fn nth<T: std::fmt::Debug>(list: &[T], index: usize, initial: &str) -> String {
@@ -260,7 +277,7 @@ fn layers(style: &ComputedStyle) -> String {
     (0..style.background_images().len().max(1))
         .map(|index| {
             format!(
-                "{} at {} {}, size {}, repeat {}, origin {}, clip {}, attachment {}; ",
+                "{} at {} {}, size {}, repeat {}, origin {}, clip {}, attachment {}, blend {}; ",
                 nth(style.background_images(), index, "None"),
                 nth(style.background_position_x(), index, "Percent(0.0)"),
                 nth(style.background_position_y(), index, "Percent(0.0)"),
@@ -269,6 +286,7 @@ fn layers(style: &ComputedStyle) -> String {
                 nth(style.background_origins(), index, "PaddingBox"),
                 nth(style.background_clips(), index, "BorderBox"),
                 nth(style.background_attachments(), index, "Scroll"),
+                nth(style.background_blend_modes(), index, "Normal"),
             )
         })
         .collect()
@@ -308,12 +326,9 @@ fn difference(
         let value = value.as_str().unwrap();
         // A computed value no shorthand can write is empty; the longhands
         // have it.
-        let blends =
-            name == "background-blend-mode" && value.split(", ").any(|mode| mode != "normal");
         if value.is_empty()
             || SHORTHANDS.contains(&&**name)
             || HELD_ELSEWHERE.contains(&&**name)
-            || name == "background-blend-mode" && !blends
             || name.starts_with("-webkit-") && expected.contains_key(&name["-webkit-".len()..])
         {
             continue;

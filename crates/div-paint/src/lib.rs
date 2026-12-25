@@ -19,6 +19,7 @@ pub mod emphasis_painter;
 mod focus_ring;
 pub mod image_probe;
 pub mod image_resource;
+mod layer_blending;
 mod layered_program;
 mod list_marker;
 mod outline;

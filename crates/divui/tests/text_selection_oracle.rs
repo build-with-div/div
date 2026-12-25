@@ -434,3 +434,48 @@ fn script_selects_and_clears() {
     page.element("a").remove().unwrap();
     assert_eq!(selection.selection_type().unwrap(), SelectionType::None);
 }
+
+stylesheet!(generated {
+    #p::before { content: "aa " }
+    #p::after { content: " zz" }
+});
+
+/// The box of a pseudo-element is no child in the DOM, so a selection's
+/// child index passes over it (DOM, "boundary point").
+#[test]
+fn offsets_do_not_count_generated_boxes() {
+    let spec = json!([{ "id": "p", "tag": "div", "style": "", "children": [
+        "one",
+        { "id": "b", "tag": "b", "style": "", "children": ["two"] },
+    ]}]);
+    let page = Page::new(&spec, Some(&generated::SHEET), None);
+    let selection = page.document.selection();
+    let p = page.element("p");
+    selection.set_base_and_extent(&p, 0, &p, 1).unwrap();
+    assert_eq!(selection.text().unwrap(), "one");
+    selection.set_base_and_extent(&p, 1, &p, 2).unwrap();
+    assert_eq!(selection.text().unwrap(), "two");
+    assert!(selection.set_base_and_extent(&p, 0, &p, 3).is_err());
+    selection.select_all_children(&p).unwrap();
+    assert_eq!(selection.text().unwrap(), "onetwo");
+}
+
+/// Two turns that cancel out in one 3D scene leave the text where it was
+/// (CSS Transforms 2, "3D rendering contexts"), and a drag finds it there.
+#[test]
+fn a_drag_selects_text_in_a_3d_scene() {
+    let spec = json!([{
+        "id": "scene", "tag": "div",
+        "style": "width:200px;height:20px;transform-style:preserve-3d;transform:rotateY(60deg)",
+        "children": [{
+            "id": "face", "tag": "div",
+            "style": "width:200px;height:20px;transform:rotateY(-60deg)",
+            "children": ["one two"],
+        }],
+    }]);
+    let page = Page::new(&spec, None, None);
+    page.step(&json!(["down", 82.0, 10.0, 1, 0, "left"]));
+    page.step(&json!(["move", 138.0, 10.0, 0]));
+    page.step(&json!(["up", 138.0, 10.0, 1, 0, "left"]));
+    assert_eq!(page.document.selection().text().unwrap(), "two");
+}
