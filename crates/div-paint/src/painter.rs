@@ -17237,7 +17237,7 @@ fn paint_css_image_tile(
                     Some(&tile_matrix),
                 ));
             } else if gradient.color_space == GradientColorSpace::Srgb
-                && !crate::effects::has_translucent_stop(&gradient.stops, &style.color)
+                && !crate::effects::has_mixed_alpha(&gradient.stops, &style.color)
             {
                 let colors = hinted_stops.as_ref().map_or_else(
                     || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
@@ -17355,7 +17355,7 @@ fn paint_css_image_tile(
                         Some(&tile_matrix),
                     ));
                 } else if gradient.color_space == GradientColorSpace::Srgb
-                    && !crate::effects::has_translucent_stop(&gradient.stops, &style.color)
+                    && !crate::effects::has_mixed_alpha(&gradient.stops, &style.color)
                 {
                     let colors = hinted_stops.as_ref().map_or_else(
                         || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
@@ -17409,7 +17409,7 @@ fn paint_css_image_tile(
                     Some(&local_matrix),
                 ));
             } else if gradient.color_space == GradientColorSpace::Srgb
-                && !crate::effects::has_translucent_stop(&gradient.stops, &style.color)
+                && !crate::effects::has_mixed_alpha(&gradient.stops, &style.color)
             {
                 let colors = hinted_stops.as_ref().map_or_else(
                     || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
@@ -17501,7 +17501,7 @@ fn paint_css_image_tile(
                     Some(&matrix),
                 ));
             } else if gradient.color_space == GradientColorSpace::Srgb
-                && !crate::effects::has_translucent_stop(&gradient.stops, &style.color)
+                && !crate::effects::has_mixed_alpha(&gradient.stops, &style.color)
             {
                 let colors = hinted_stops.as_ref().map_or_else(
                     || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
