@@ -549,7 +549,7 @@ fn bucket_key(selector: &Selector) -> Option<(u8, &str)> {
 /// earlier origins, and `revert-layer` to `layer_base`, the earlier layers
 /// of its origin. Fields neither holds keep the native source, which plays
 /// the user-agent origin's part for engine defaults.
-fn fold(
+pub(crate) fn fold(
     declarations: &AuthoredStyleDeclarations,
     out: &mut AuthoredStyleDeclarations,
     origin_base: &AuthoredStyleDeclarations,
@@ -1496,55 +1496,6 @@ impl Engine {
         Ok(matched)
     }
 
-    /// The author declarations of the `::backdrop` rules for `handle`'s
-    /// element, lowest priority first: normal ones by layer, specificity and
-    /// order, then important ones. `revert` and `revert-layer` are not
-    /// rolled back here.
-    pub(crate) fn backdrop_rule_declarations(
-        &self,
-        handle: NodeHandle,
-    ) -> Result<Vec<AuthoredStyleDeclarations>, EngineError> {
-        self.pseudo_rule_declarations(handle, PseudoElement::Backdrop)
-    }
-
-    /// The same for the rules of any pseudo-element.
-    pub(crate) fn pseudo_rule_declarations(
-        &self,
-        handle: NodeHandle,
-        pseudo: PseudoElement,
-    ) -> Result<Vec<AuthoredStyleDeclarations>, EngineError> {
-        if self.rule_set.is_empty() {
-            return Ok(Vec::new());
-        }
-        let rules = &self.rule_set;
-        let matched = self.matched_rules(handle, Some(pseudo))?;
-        let mut out = Vec::new();
-        for important in [false, true] {
-            let mut list: Vec<&Matched> = matched
-                .iter()
-                .filter(|m| rules.sheets[m.sheet as usize].origin == CascadeOrigin::Author)
-                .collect();
-            list.sort_by_key(|m| {
-                let rule = &rules.sheets[m.sheet as usize].rules[m.rule as usize];
-                (
-                    rules.layer_rank(m.sheet, rule, important),
-                    m.specificity,
-                    m.sheet,
-                    m.rule,
-                )
-            });
-            for m in list {
-                let rule = &rules.sheets[m.sheet as usize].rules[m.rule as usize];
-                out.push(if important {
-                    rule.important.clone()
-                } else {
-                    rule.normal.clone()
-                });
-            }
-        }
-        Ok(out)
-    }
-
     /// Whether some rule matches this pseudo-element of `handle`'s element.
     pub(crate) fn matches_pseudo_element(
         &self,
@@ -1556,7 +1507,8 @@ impl Engine {
 
     /// `base`, then what the rules for this pseudo-element of `handle`'s
     /// element declare, with `declared` between the normal and the important
-    /// declarations. `None` when no rule matches.
+    /// declarations. `revert` goes back to `base`, the user agent's. `None`
+    /// when no rule matches.
     pub(crate) fn pseudo_element_declarations(
         &self,
         handle: NodeHandle,
@@ -1570,7 +1522,7 @@ impl Engine {
             return Ok(None);
         }
         let none = AuthoredStyleDeclarations::default();
-        let mut out = base;
+        let mut out = base.clone();
         for important in [false, true] {
             // The user agent's rules come first, and last when important.
             matched.sort_by_key(|m| {
@@ -1591,10 +1543,10 @@ impl Engine {
                 } else {
                     &rule.normal
                 };
-                fold(declarations, &mut out, &none, &none)?;
+                fold(declarations, &mut out, &base, &none)?;
             }
             if let (Some(declared), false) = (declared, important) {
-                fold(declared, &mut out, &none, &none)?;
+                fold(declared, &mut out, &base, &none)?;
             }
         }
         Ok(Some(out))
