@@ -26,6 +26,7 @@ pub mod multicol;
 pub mod new_formatting_context;
 pub mod out_of_flow;
 mod pass_cache;
+mod perspective;
 pub mod relative;
 mod resolved_table_borders;
 pub mod ruby;
@@ -35,6 +36,7 @@ pub mod size_constraints;
 pub mod sticky;
 mod sticky_layout;
 pub mod table;
+pub mod text_control;
 mod transform;
 mod viewport;
 

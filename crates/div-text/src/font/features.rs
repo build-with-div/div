@@ -68,7 +68,7 @@ pub fn to_skia_features(
 ///
 /// Features are added in a fixed order matching the CSS specification's
 /// resolution order:
-///   1. `font-variant-ligatures`
+///   1. `font-variant-ligatures`, then what `letter-spacing` implies
 ///   2. `font-variant-caps`
 ///   3. `font-variant-numeric`
 ///   4. `font-variant-east-asian`
@@ -84,6 +84,13 @@ pub fn collect_font_features(desc: &FontDescription) -> Vec<FontFeature> {
         FontKerning::None => features.push(off(b"kern")),
     }
     add_ligature_features(&desc.variant_ligatures, &mut features);
+    // Letters that are spaced apart do not join into optional ligatures (CSS
+    // Text 3, section 8.2). As captured in `text-spacing-v1`, that holds even
+    // for `common-ligatures`; only `font-feature-settings` brings them back.
+    if desc.letter_spacing != 0.0 {
+        features.push(off(b"liga"));
+        features.push(off(b"clig"));
+    }
     add_caps_features(desc.variant_caps, &mut features);
     add_numeric_features(&desc.variant_numeric, &mut features);
     add_east_asian_features(&desc.variant_east_asian, &mut features);

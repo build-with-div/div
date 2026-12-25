@@ -19,7 +19,7 @@
 //! state class ([`crate::states`]); `aria-invalid` is the item's `invalid`
 //! prop and `disabled` its `disabled` prop or the group's.
 //!
-//! Not built: `transition-[color,box-shadow]`. Lucide's circle is an inline
+//! Lucide's circle is an inline
 //! `<svg>` holding one `<circle>`; Div creates the `svg` element, a replaced
 //! box, but draws no SVG shapes yet (RFC 0009), so the indicator's box is
 //! laid out and its filled circle is not drawn. `aspect-square` is left out:
@@ -27,7 +27,7 @@
 
 use div::prelude::*;
 
-use crate::css::{black_shadow, set, set_border, set_color, styled, with_opacity};
+use crate::css::{black_shadow, set, set_border, set_color, set_transition, styled, with_opacity};
 use crate::current_theme;
 use crate::primitives::RadioGroupState;
 use crate::states::{ring, theme_name, translucent, StateRules, When};
@@ -57,6 +57,7 @@ pub fn RadioGroup(state: RadioGroupState, children: Children) -> ViewNode {
         "radio-group",
         &[("display", "grid"), ("gap", "12px")],
     );
+    crate::form::connect_group(&root);
     provide_context(state);
     for child in children.build() {
         mount_view(&root, child);
@@ -75,7 +76,7 @@ pub fn RadioGroupItem(
     value: &'static str,
     disabled: bool,
     #[prop(optional)] invalid: bool,
-    #[prop(optional, into)] id: Option<String>,
+    #[prop(optional, into)] id: String,
 ) -> ViewNode {
     let state = part_state(state);
     let theme = current_theme();
@@ -95,12 +96,8 @@ pub fn RadioGroupItem(
     );
     item.set_native_appearance(false)
         .expect("authored button appearance");
-    if invalid {
-        item.set_attribute("aria-invalid", "true")
-            .expect("set aria-invalid");
-    }
-    if let Some(id) = &id {
-        item.set_id(id).expect("set the item id");
+    if !id.is_empty() {
+        item.set_id(&id).expect("set the item id");
     }
     set_border(&item, "1");
     // `text-primary`; preflight's `bg-transparent` for buttons, or
@@ -134,8 +131,9 @@ pub fn RadioGroupItem(
         })
         .apply(
             &item,
-            &format!("div-radio-group-item-{}", theme_name(theme.dark)),
+            &format!("div-radio-group-item-{}", theme_name(theme)),
         );
+    set_transition(&item, "color, box-shadow");
     if disabled || state.disabled() {
         set(&item, &[("cursor", "not-allowed"), ("opacity", "0.5")]);
     }
@@ -156,51 +154,25 @@ pub fn RadioGroupItem(
             .expect("attach the circle icon");
     });
 
-    ViewNode::Element(item)
+    let input = state.form_input(&item, value, disabled, crate::form::field_name().as_deref());
+    crate::form::connect(&item, input.as_ref(), invalid);
+    crate::css::with_form_input(item, input)
 }
 
-/// Lucide's `CircleIcon` (`lucide-react`): an `svg` 24 units square, stroked
-/// in `currentColor` at width 2, holding the circle `cx=12 cy=12 r=10`, with
-/// `absolute top-1/2 left-1/2 size-2 -translate-x-1/2 -translate-y-1/2
-/// fill-primary`. The circle is not built and `fill-primary` is not set:
-/// Div's DOM has no SVG shapes yet (RFC 0009).
+/// Lucide's `CircleIcon` with `absolute top-1/2 left-1/2 size-2
+/// -translate-x-1/2 -translate-y-1/2 fill-primary`.
 fn circle_icon() -> Element {
-    let svg = Element::create(&current_document(), "svg").expect("create an svg");
-    for (name, value) in [
-        ("xmlns", "http://www.w3.org/2000/svg"),
-        ("width", "24"),
-        ("height", "24"),
-        ("viewBox", "0 0 24 24"),
-        ("fill", "none"),
-        ("stroke", "currentColor"),
-        ("stroke-width", "2"),
-        ("stroke-linecap", "round"),
-        ("stroke-linejoin", "round"),
-        ("aria-hidden", "true"),
-    ] {
-        svg.set_attribute(name, value)
-            .unwrap_or_else(|error| panic!("set {name}: {error}"));
-    }
-    // Preflight: `box-sizing: border-box; margin: 0; padding: 0; border: 0
-    // solid` and, for `svg`, `display: block; vertical-align: middle`; then
-    // the icon's classes (`size-2` is 8px).
+    let svg = crate::icons::icon_element(crate::icons::Icon::Circle, 8.0);
     set(
         &svg,
         &[
-            ("box-sizing", "border-box"),
-            ("margin", "0"),
-            ("padding", "0"),
-            ("display", "block"),
-            ("vertical-align", "middle"),
             ("position", "absolute"),
             ("top", "50%"),
             ("left", "50%"),
-            ("width", "8px"),
-            ("height", "8px"),
             ("transform", "translate(-50%, -50%)"),
         ],
     );
-    set_border(&svg, "0");
+    set_color(&svg, "fill", current_theme().primary);
     svg
 }
 
@@ -214,7 +186,7 @@ mod tests {
     use div::{KeyEventType, Modifiers, MouseButton, MouseEventType};
 
     use crate::primitives::{Key, RadioGroupOptions, RadioGroupState};
-    use crate::states::translucent;
+    use crate::states::{settle, translucent};
     use crate::Theme;
     use crate::{with_theme, RadioGroup, RadioGroupItem, RadioGroupItemProps, RadioGroupProps};
 
@@ -268,7 +240,7 @@ mod tests {
         document
             .dispatch_key_input(KeyEventType::Up, code, text, None, Modifiers::NONE)
             .unwrap();
-        document.update_all().unwrap();
+        settle(document);
     }
 
     fn click(document: &Document, element: &Element) {
@@ -283,7 +255,7 @@ mod tests {
                 .dispatch_mouse_event(kind, x, y, MouseButton::Main, Modifiers::NONE)
                 .unwrap();
         }
-        document.update_all().unwrap();
+        settle(document);
     }
 
     fn focused(document: &Document, element: &Element) -> bool {
@@ -419,7 +391,7 @@ mod tests {
             "the caller has not updated the value"
         );
         value.set(Some("c".to_owned()));
-        document.update_all().unwrap();
+        settle(&document);
         assert!(is_checked(&items[2]));
         assert!(!is_checked(&items[0]));
     }
@@ -480,6 +452,27 @@ mod tests {
         assert_eq!(
             style.box_shadow[0].color,
             translucent(Theme::DARK.destructive, 0.4)
+        );
+    }
+
+    /// The checked item's dot is Lucide's circle, 8px, centred in the
+    /// item, as a button centres its content.
+    #[test]
+    fn the_checked_item_draws_a_centred_dot() {
+        let (document, items) = page(Theme::LIGHT, RadioGroupOptions::default(), false);
+        click(&document, &items[0]);
+        let item = items[0].bounding_rect().unwrap().expect("a box");
+        let indicator = items[0].first_child().unwrap().expect("the indicator");
+        let svg = indicator.first_child().unwrap().expect("the dot");
+        assert_eq!(svg.local_name().unwrap().as_deref(), Some("svg"));
+        let dot = svg.bounding_rect().unwrap().expect("a box");
+        assert_eq!((dot.width, dot.height), (8.0, 8.0));
+        let centre = |rect: &div::Rect| (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+        assert_eq!(
+            centre(&dot),
+            centre(&item),
+            "indicator {:?}",
+            indicator.bounding_rect()
         );
     }
 }

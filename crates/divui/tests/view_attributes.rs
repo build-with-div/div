@@ -7,7 +7,7 @@
 //! flag" and "dirty checkedness flag".
 
 use div::prelude::*;
-use div::typed_style::{Color, Length, LengthValue};
+use div::typed_style::{Color, Length, LengthValue, Visibility};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -150,6 +150,59 @@ fn a_value_without_signals_is_read_once() {
     assert_eq!(reads.get(), 1);
     // Its effect is gone, and with it what the closure held.
     assert_eq!(Rc::strong_count(&reads), 1);
+}
+
+/// A method of the user's own type can read a signal, whatever its name is.
+#[test]
+fn a_method_that_reads_a_signal_is_followed() {
+    #[derive(Clone, Copy)]
+    struct Cart {
+        items: Signal<Vec<i32>>,
+    }
+    impl Cart {
+        fn is_empty(&self) -> bool {
+            self.items.get().is_empty()
+        }
+        fn len(&self) -> usize {
+            self.items.get().len()
+        }
+        fn is_some(&self) -> bool {
+            !self.is_empty()
+        }
+        fn is_none(&self) -> bool {
+            self.is_empty()
+        }
+    }
+    let cart = Cart {
+        items: create_signal(Vec::new()),
+    };
+    let (_app, element) = mounted(|| {
+        view! {
+            <p
+                class:empty={cart.is_empty()}
+                data-len={cart.len()}
+                data-some={cart.is_some()}
+                data-none={cart.is_none()}
+                style:display={if cart.is_empty() { Display::None } else { Display::Block }}
+            />
+        }
+    });
+    let read = || {
+        (
+            ["class", "data-len", "data-some", "data-none"].map(|name| attribute(&element, name)),
+            element.computed_style().unwrap().display,
+        )
+    };
+    let before = read();
+    assert_eq!(before.0[0].as_deref(), Some("empty"));
+    assert_eq!(before.1, Display::None);
+    cart.items.set(vec![1]);
+    let after = read();
+    assert_ne!(after.0[0].as_deref(), Some("empty"));
+    assert_eq!(after.1, Display::Block);
+    for index in 1..4 {
+        assert_ne!(before.0[index], after.0[index], "{index}");
+    }
 }
 
 #[test]
@@ -381,6 +434,32 @@ fn styles_take_typed_values_text_and_options() {
     tint.set(None);
     let style = item.computed_style().unwrap();
     assert_eq!(*style.background_color(), Color::TRANSPARENT);
+}
+
+/// An inset, and a property whose value is a list, take text that follows a
+/// signal as every other property does.
+#[test]
+fn insets_and_lists_take_text_too() {
+    let left = create_signal(10);
+    let (_app, item) = mounted(|| {
+        view! {
+            <div
+                style:position="absolute"
+                style:left={format!("{}px", left.get())}
+                style:top={LengthValue::px(4.0)}
+                style:grid-template-columns={"10px 20px"}
+                style:visibility={if left.get() > 20 { "hidden" } else { "visible" }}
+            />
+        }
+    });
+    let place = || {
+        let style = item.computed_style().unwrap();
+        (*style.left(), *style.top(), *style.visibility())
+    };
+    let px = Length::px;
+    assert_eq!(place(), (px(10.0), px(4.0), Visibility::Visible));
+    left.set(25);
+    assert_eq!(place(), (px(25.0), px(4.0), Visibility::Hidden));
 }
 
 #[test]

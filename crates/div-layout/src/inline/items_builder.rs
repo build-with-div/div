@@ -291,6 +291,17 @@ impl InlineItemsData {
     /// text range and associated style.
     pub fn shape_text(&mut self) {
         let shaper = TextShaper::new();
+        // Letter spacing leaves joined scripts alone, and which script a
+        // digit or a space belongs to depends on the text around its item.
+        let letter_spaced = self.items.iter().any(|item| {
+            item.item_type == InlineItemType::Text
+                && self.styles[item.style_index].letter_spacing != 0.0
+        });
+        let cursive = if letter_spaced {
+            div_text::shaping::cursive_ranges(&self.text)
+        } else {
+            Vec::new()
+        };
         for item in &mut self.items {
             if item.item_type == InlineItemType::Text && !item.text_range.is_empty() {
                 let text = &self.text[item.text_range.clone()];
@@ -308,6 +319,21 @@ impl InlineItemsData {
                 } else {
                     TextDirection::Ltr
                 };
+                if style.letter_spacing != 0.0 && (!cursive.is_empty() || !text.is_ascii()) {
+                    let range = &item.text_range;
+                    let cursive: Vec<_> = cursive
+                        .iter()
+                        .map(|c| c.start.max(range.start)..c.end.min(range.end))
+                        .filter(|c| c.start < c.end)
+                        .map(|c| c.start - range.start..c.end - range.start)
+                        .collect();
+                    if cursive != div_text::shaping::cursive_ranges(text) {
+                        let shape =
+                            shaper.shape_with_cursive_ranges(text, &font, direction, &cursive);
+                        item.shape_result = Some(std::sync::Arc::new(shape));
+                        continue;
+                    }
+                }
                 item.shape_result = Some(shaper.shape_shared(text, &font, direction));
             }
         }
@@ -1040,7 +1066,8 @@ impl<'a> InlineItemsBuilder<'a> {
                 self.oof_children.push(OofPlaceholder {
                     node_id: child_id,
                     item_index: self.items.len(),
-                    inline_containing_block: self.inline_containing_block_for(&node.style),
+                    inline_containing_block: self
+                        .inline_containing_block_for(child_id, &node.style),
                 });
             } else if node.style.float != Float::None {
                 let (inline_ancestor, inline_ancestor_text_offset) = self
@@ -1387,7 +1414,15 @@ impl<'a> InlineItemsBuilder<'a> {
     /// Find the nearest open inline box that establishes the relevant
     /// containing block. Relative positioning captures absolute descendants;
     /// fixed descendants pass through it until a transform/filter boundary.
-    fn inline_containing_block_for(&self, style: &ComputedStyle) -> Option<NodeId> {
+    /// No inline box holds a top-layer box.
+    fn inline_containing_block_for(
+        &self,
+        node_id: NodeId,
+        style: &ComputedStyle,
+    ) -> Option<NodeId> {
+        if crate::out_of_flow::is_in_top_layer(self.doc, node_id) {
+            return None;
+        }
         self.positioned_inline_stack
             .iter()
             .rev()

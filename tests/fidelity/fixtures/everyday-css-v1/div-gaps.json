@@ -1,0 +1,138 @@
+[
+  {
+    "kind": "rejected",
+    "reason": "not read yet",
+    "cases": [
+      "position-area: none",
+      "position-area: top",
+      "speak: none",
+      "text-align: -webkit-center"
+    ]
+  },
+  {
+    "kind": "rejected",
+    "reason": "no reference to an SVG filter by a name in the page",
+    "cases": [
+      "filter: url(#a)"
+    ]
+  },
+  {
+    "kind": "rejected",
+    "reason": "no prefixed gradient syntax",
+    "cases": [
+      "background-image: -webkit-linear-gradient(left, red, blue)"
+    ]
+  },
+  {
+    "kind": "accepted",
+    "reason": "Div takes a bare integer here: its own components and user-agent sheet still write one",
+    "cases": [
+      "border-top-width: 1",
+      "outline-offset: 2"
+    ]
+  },
+  {
+    "kind": "rejected",
+    "reason": "flow-relative keywords of `float` and `clear`",
+    "cases": [
+      "clear: inline-start",
+      "clear: inline-end",
+      "float: inline-start",
+      "float: inline-end"
+    ]
+  },
+  {
+    "kind": "rejected",
+    "reason": "floats around circles by side and ellipses",
+    "cases": [
+      "shape-outside: circle()",
+      "shape-outside: ellipse(10px 20px)"
+    ]
+  },
+  {
+    "kind": "computed",
+    "reason": "the value is read, but Div keeps no value that differs from the initial one",
+    "cases": [
+      "color-scheme: foo",
+      "quotes: none"
+    ]
+  },
+  {
+    "kind": "rejected",
+    "reason": "no scroll-state containers",
+    "cases": [
+      "container-type: scroll-state",
+      "container-type: inline-size scroll-state"
+    ]
+  },
+  {
+    "kind": "computed",
+    "reason": "`content: none` stays apart from `normal` on an element",
+    "cases": [
+      "content: none"
+    ]
+  },
+  {
+    "kind": "computed",
+    "reason": "`contain-intrinsic-size` does not become `auto` with it",
+    "cases": [
+      "content-visibility: auto"
+    ]
+  },
+  {
+    "kind": "rejected",
+    "reason": "no ruby or math layout from a style attribute",
+    "cases": [
+      "display: ruby",
+      "display: math"
+    ]
+  },
+  {
+    "kind": "computed",
+    "reason": "Div keeps the written order; Chromium sorts the list",
+    "cases": [
+      "font-feature-settings: \"tnum\" 1, \"ss01\" 0"
+    ]
+  },
+  {
+    "kind": "rejected",
+    "reason": "counter styles in list markers belong to the user-agent lists work",
+    "cases": [
+      "list-style-type: circle",
+      "list-style-type: square",
+      "list-style-type: decimal",
+      "list-style-type: decimal-leading-zero",
+      "list-style-type: lower-alpha",
+      "list-style-type: upper-alpha",
+      "list-style-type: lower-roman",
+      "list-style-type: upper-roman",
+      "list-style-type: lower-greek",
+      "list-style-type: lower-latin",
+      "list-style-type: upper-latin",
+      "list-style-type: \"- \"",
+      "list-style-type: foo"
+    ]
+  },
+  {
+    "kind": "computed",
+    "reason": "one value of the prefixed name stands for both axes in Chromium",
+    "cases": [
+      "-webkit-background-size: 10px"
+    ]
+  },
+  {
+    "kind": "computed",
+    "reason": "Div keeps `attr()`; Chromium's computed value has the attribute's text",
+    "cases": [
+      "content: attr(title)"
+    ]
+  },
+  {
+    "kind": "computed",
+    "reason": "Chromium leaves the initial width of outlines and column rules out of `zoom`",
+    "cases": [
+      "zoom: 2",
+      "zoom: 50%"
+    ]
+  }
+]

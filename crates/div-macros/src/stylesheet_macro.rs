@@ -13,6 +13,9 @@
 //! - `stylesheet!(pub cards { .card { padding: 8px } })`. The CSS text is
 //!   the macro call's own source text, read as `style!` reads its block.
 //!
+//! The files that `@font-face` rules name become part of the program; see
+//! `font_face_tokens`.
+//!
 //! Either form defines a module `cards` holding the sheet, as
 //! `cards::SHEET: LazyLock<StyleSheet>`, and `cards::classes`, with one
 //! `ClassId` constant per class the selectors use, so a misspelt class name
@@ -25,12 +28,15 @@ use std::path::PathBuf;
 
 use div_style::constructor_tokens::ConstructorTokens;
 use div_style::declaration_block::{BlockDeclaration, BlockTarget};
-use div_style::stylesheet_parser::{class_names, parse_stylesheet, SheetItem, SheetRule};
+use div_style::stylesheet_parser::{
+    class_names, parse_stylesheet, SheetItem, SheetKeyframes, SheetRule,
+};
 use proc_macro2::{Delimiter, Ident, Span, TokenStream, TokenTree};
 use quote::quote;
 use syn::parse::{ParseStream, Parser};
 use syn::{LitStr, Token, Visibility};
 
+use crate::font_face_tokens::font_face_tokens;
 use crate::style_macro::{macro_body, strip_line_comments};
 use crate::view::{property_tokens, typed_value_tokens};
 
@@ -49,9 +55,10 @@ pub(crate) fn expand(input: TokenStream, source: Option<String>) -> TokenStream 
 
 fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<TokenStream> {
     let (vis, name, body) = parse_header.parse2(input)?;
-    let (text, span, origin, rebuild) = match body {
+    let (text, span, origin, rebuild, folder) = match body {
         Body::File(path) => {
             let (text, full_path) = read_sheet(&path)?;
+            let folder = full_path.parent().map(PathBuf::from).unwrap_or_default();
             let full = full_path.to_string_lossy().into_owned();
             let rebuild = quote!(
                 const _: &[u8] = ::core::include_bytes!(#full);
@@ -61,11 +68,14 @@ fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<Token
                 path.span(),
                 format!("{}", path.value()),
                 Some(rebuild),
+                folder,
             )
         }
         Body::Inline(group) => {
             let text = inline_text(&group, source.as_deref())?;
-            (text, group.span(), String::from("the sheet"), None)
+            let folder = std::env::var_os("CARGO_MANIFEST_DIR").unwrap_or_default();
+            let origin = String::from("the sheet");
+            (text, group.span(), origin, None, PathBuf::from(folder))
         }
     };
     let items = parse_stylesheet(&text).map_err(|errors| {
@@ -95,6 +105,16 @@ fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<Token
                 let rule = rule_tokens(rule, &text, &root, &selector_root, &media_root)
                     .map_err(|message| syn::Error::new(span, message))?;
                 quote!(sheet.push(#rule);)
+            }
+            SheetItem::Keyframes(rule) => {
+                let rule = keyframes_tokens(rule, &text, &root, &media_root)
+                    .map_err(|message| syn::Error::new(span, message))?;
+                quote!(sheet.push_layered_keyframes(#rule);)
+            }
+            SheetItem::FontFace(face) => {
+                let face = font_face_tokens(face, &folder, &root, &media_root)
+                    .map_err(|message| syn::Error::new(span, format!("{origin}: {message}")))?;
+                quote!(sheet.push_layered_font_face(#face);)
             }
         });
     }
@@ -187,6 +207,34 @@ fn inline_text(group: &proc_macro2::Group, source: Option<&str>) -> syn::Result<
         return Err(unreadable());
     }
     Ok(inner)
+}
+
+fn keyframes_tokens(
+    rule: &SheetKeyframes,
+    text: &str,
+    root: &TokenStream,
+    media_root: &TokenStream,
+) -> Result<TokenStream, String> {
+    let name = &rule.name;
+    let mut tokens = quote!(#root::KeyframesRule::new(#name));
+    for (offsets, declarations) in &rule.frames {
+        let declarations: Vec<_> = declarations.iter().collect();
+        let style = style_tokens(&declarations, text, root)?;
+        tokens = quote!(#tokens.with_keyframe([#(#offsets),*], #style));
+    }
+    let layer = match &rule.layer {
+        Some(layer) => quote!(::core::option::Option::Some(#layer.into())),
+        None => quote!(::core::option::Option::None),
+    };
+    let media = rule
+        .media
+        .constructor_tokens(media_root)
+        .map_err(|error| error.to_string())?;
+    Ok(quote!(#root::stylesheet::LayeredKeyframes {
+        rule: #tokens,
+        layer: #layer,
+        media: #media,
+    }))
 }
 
 pub(crate) fn rule_tokens(

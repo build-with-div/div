@@ -3,7 +3,7 @@
 //! Upstream file (Chromium 147.0.7727.50, BSD-3-Clause):
 //! `third_party/blink/renderer/modules/canvas/canvas2d/canvas_rendering_context_2d_state.cc`.
 
-use super::{parse_canvas_color, serialize_canvas_color, CanvasRenderingContext2D};
+use super::{serialize_canvas_color, CanvasRenderingContext2D};
 use crate::shadow::Shadow;
 
 impl CanvasRenderingContext2D {
@@ -14,7 +14,7 @@ impl CanvasRenderingContext2D {
 
     /// Sets `shadowColor`; a string that is not a colour is ignored.
     pub fn set_shadow_color(&mut self, color: &str) {
-        if let Some(color) = parse_canvas_color(color) {
+        if let Some(color) = self.parse_style_color(color) {
             self.state_mut().shadow.color = color;
         }
     }

@@ -25,7 +25,6 @@
 //!   textarea keeps the height of its `rows` (two by default) and does not
 //!   grow with its text. With `min-h-16` the two agree until the text needs
 //!   more than two lines.
-//! - `transition-[color,box-shadow]`.
 //! - The default value is given as the `value` attribute, which is where
 //!   Div reads a textarea's default value; HTML takes it from the element's
 //!   text content.
@@ -33,7 +32,7 @@
 use div::prelude::*;
 use div::typed_style::{Declaration, PseudoStyleTarget, Style, StyleProperty, StyleValue};
 
-use crate::css::{black_shadow, element, set, set_border, set_color, with_opacity};
+use crate::css::{black_shadow, element, set, set_border, set_color, set_transition, with_opacity};
 use crate::current_theme;
 use crate::states::{ring, theme_name, translucent, StateRules, When};
 
@@ -42,16 +41,21 @@ use crate::states::{ring, theme_name, translucent, StateRules, When};
 /// (HTML's default is 2). `invalid` sets `aria-invalid="true"`, which
 /// shadcn styles with the destructive color.
 ///
-/// Every prop is required in `view!`, which does not fill omitted optional
-/// props yet (RFC 0003, request 3).
+/// For a form: `name` is the name the value is sent under, or the name of the
+/// [`Field`](crate::Field) around it; `required` and `min_length` are
+/// checked when the form is submitted; `id` lets a `<label for>` name it.
 #[allow(non_snake_case)]
 #[component]
 pub fn Textarea(
-    placeholder: Option<&'static str>,
-    default_value: Option<&'static str>,
-    rows: Option<u32>,
-    disabled: bool,
-    invalid: bool,
+    #[prop(optional, into)] placeholder: Option<&'static str>,
+    #[prop(optional, into)] default_value: Option<&'static str>,
+    #[prop(optional, into)] rows: Option<u32>,
+    #[prop(optional)] disabled: bool,
+    #[prop(optional)] invalid: bool,
+    #[prop(optional, into)] id: String,
+    #[prop(optional, into)] name: String,
+    #[prop(optional)] required: bool,
+    #[prop(optional, into)] min_length: Option<u32>,
 ) -> ViewNode {
     let theme = current_theme();
     // `rounded-md`: calc(var(--radius) * 0.8).
@@ -77,13 +81,20 @@ pub fn Textarea(
     textarea
         .set_native_appearance(false)
         .expect("authored textarea appearance");
+    let name = Some(name)
+        .filter(|name| !name.is_empty())
+        .or_else(crate::form::field_name);
+    let min_length = min_length.map(|length| length.to_string());
     let rows = rows.map(|rows| rows.to_string());
     for (name, value) in [
         ("placeholder", placeholder),
         ("value", default_value),
         ("rows", rows.as_deref()),
-        ("aria-invalid", invalid.then_some("true")),
         ("disabled", disabled.then_some("")),
+        ("id", Some(id.as_str()).filter(|id| !id.is_empty())),
+        ("name", name.as_deref()),
+        ("required", required.then_some("")),
+        ("minlength", min_length.as_deref()),
     ] {
         if let Some(value) = value {
             textarea
@@ -139,11 +150,10 @@ pub fn Textarea(
         .rule(&[invalid_state, When::FocusVisible], |rule| {
             rule.shadow(vec![ring(invalid_ring), shadow.clone()])
         })
-        .apply(
-            &textarea,
-            &format!("div-textarea-{}", theme_name(theme.dark)),
-        );
+        .apply(&textarea, &format!("div-textarea-{}", theme_name(theme)));
+    set_transition(&textarea, "color, box-shadow");
 
+    crate::form::connect(&textarea, None, invalid);
     ViewNode::Element(textarea)
 }
 
@@ -154,7 +164,7 @@ mod tests {
     use div::{KeyEventType, Modifiers};
 
     use crate::primitives::Key;
-    use crate::states::translucent;
+    use crate::states::{settle, translucent};
     use crate::{with_theme, Textarea, TextareaProps, Theme};
 
     fn page(theme: Theme, disabled: bool, invalid: bool) -> (Document, Element) {
@@ -194,7 +204,7 @@ mod tests {
         document
             .dispatch_key_input(KeyEventType::Up, code, text, None, Modifiers::NONE)
             .unwrap();
-        document.update_all().unwrap();
+        settle(document);
     }
 
     fn is_focused(document: &Document, element: &Element) -> bool {
@@ -241,7 +251,7 @@ mod tests {
             translucent(Theme::LIGHT.ring, 0.5)
         );
         textarea.blur().unwrap();
-        document.update_all().unwrap();
+        settle(&document);
         assert_eq!(textarea.computed_style().unwrap().box_shadow.len(), 1);
     }
 
