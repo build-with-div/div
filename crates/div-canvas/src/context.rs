@@ -7,12 +7,17 @@
 //! the same Skia calls in the same order, so the pixels are those of the
 //! playback. Where the playback is not a plain Skia call (`DrawArcOp`), it is
 //! ported from `cc/paint/paint_op.cc` (Chromium BSD).
+//!
+//! The `<canvas>` element's part of the context (snapshot, reset, alpha
+//! `false` and the resource provider's lifetime) also follows
+//! `core/html/canvas/html_canvas_element.cc` (Apple BSD) and
+//! `modules/canvas/canvas2d/canvas_rendering_context_2d.cc` (Apple BSD).
 
 use div_style::Color;
 use skia_safe::{
     canvas::SaveLayerRec, path_utils, AlphaType, BlendMode, Canvas, ClipOp, ColorType, IRect,
-    ImageInfo, Matrix, Paint, PaintStyle, Path, PathBuilder, PathFillType, PixelGeometry, Rect,
-    Surface, SurfaceProps, SurfacePropsFlags, M44,
+    Image, ImageInfo, Matrix, Paint, PaintStyle, Path, PathBuilder, PathFillType, PixelGeometry,
+    Rect, Surface, SurfaceProps, SurfacePropsFlags, M44,
 };
 
 use std::sync::Arc;
@@ -23,6 +28,7 @@ use div_text::{FontCollection, TextShaper};
 use crate::affine::AffineTransform;
 use crate::math::{clamp_non_finite_to_zero, clamp_to_f32, float_nearly_equal, PI_FLOAT};
 use crate::path::{CanvasPath, RoundRectRadius};
+use crate::shadow::{Shadow, ShadowPass};
 use crate::shape_cache::ShapeCaches;
 use crate::state::{composite_name, parse_composite, CanvasState, LineCap, LineJoin, PaintType};
 use crate::style::{CanvasGradient, CanvasStyle, CanvasStyleValue};
@@ -53,11 +59,43 @@ impl FillRule {
     }
 }
 
+/// `CanvasRenderingContext2DState::ImageType`: whether a draw paints an image,
+/// and if so whether it is opaque.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ImageType {
+    None,
+    Opaque,
+    NonOpaque,
+}
+
+/// An immutable image of a canvas's bitmap at one moment (RFC 0008 §5). The
+/// surface's snapshot is copy-on-write, so later draws do not change it.
+#[derive(Clone)]
+pub struct CanvasSnapshot {
+    image: Image,
+}
+
+impl CanvasSnapshot {
+    /// The bitmap. Its alpha type is opaque for an `alpha: false` canvas.
+    pub fn image(&self) -> &Image {
+        &self.image
+    }
+}
+
 /// A `CanvasRenderingContext2D` over its own raster backing store.
 pub struct CanvasRenderingContext2D {
     surface: Surface,
     width: i32,
     height: i32,
+    /// Changes whenever the bitmap may have changed.
+    content_version: u64,
+    /// `CanvasContextCreationAttributes.alpha`.
+    alpha: bool,
+    /// Blink's resource provider exists: it is created by the first draw,
+    /// clear or `putImageData`, kept across a same-size reset and dropped by a
+    /// size change. Without it there is no snapshot, and `getImageData` reads
+    /// zeros even on an `alpha: false` canvas.
+    has_backing: bool,
     states: Vec<CanvasState>,
     path: CanvasPath,
     /// The fonts text resolves against (a document's `FontFaceSet` and the
@@ -69,10 +107,16 @@ pub struct CanvasRenderingContext2D {
     /// The canvas's origin-clean flag (RFC 0008 §5). Every source is local
     /// until H1 lands, so nothing clears it yet.
     origin_clean: bool,
+    /// What `em` and `%` (the canvas element's computed font size) and `rem`
+    /// (the root element's) resolve against in `font`; 10px each without a
+    /// computed style.
+    font_size_base: (f32, f32),
 }
 
+mod image_methods;
 mod path2d_methods;
 mod readback;
+mod shadow_methods;
 mod text_methods;
 
 type Bounds = (f32, f32, f32, f32);
@@ -101,6 +145,47 @@ fn platform_raster_configuration() -> RasterConfiguration {
     }
 }
 
+/// The raster backing store. A canvas with a zero dimension has no pixels,
+/// but its context still works, so it draws into one hidden pixel that no
+/// read or snapshot reaches.
+fn raster_surface(
+    raster: &RasterConfiguration,
+    width: i32,
+    height: i32,
+    alpha: bool,
+) -> Option<Surface> {
+    if width < 0 || height < 0 {
+        return None;
+    }
+    // `CanvasResourceProvider::GetSkSurfaceProps` for a canvas with alpha:
+    // `LegacyDisplayGlobals::ComputeSurfaceProps(false)`, unknown pixel
+    // geometry (no LCD text) with the display's text contrast and gamma.
+    // KNOWN GAP: Blink allows LCD text on an `alpha: false` canvas. Div keeps
+    // these props there, so text on such a canvas is unmeasured.
+    let props = SurfaceProps::new_with_text_properties(
+        SurfacePropsFlags::default(),
+        PixelGeometry::Unknown,
+        raster.contrast(),
+        raster.gamma(),
+    );
+    // The software `CanvasResourceProviderSharedImage` uses the context's
+    // alpha type.
+    let alpha_type = if alpha {
+        AlphaType::Premul
+    } else {
+        AlphaType::Opaque
+    };
+    let info = ImageInfo::new_n32((width.max(1), height.max(1)), alpha_type, None);
+    let mut surface = skia_safe::surfaces::raster(&info, None, Some(&props))?;
+    if !alpha {
+        // `ClearAtCreation`.
+        surface.canvas().clear(OPAQUE_BLACK);
+    }
+    Some(surface)
+}
+
+const OPAQUE_BLACK: skia_safe::Color4f = skia_safe::Color4f::new(0.0, 0.0, 0.0, 1.0);
+
 impl CanvasRenderingContext2D {
     /// A transparent `width`×`height` canvas (N32, premultiplied, as Blink's
     /// software canvas resource). Returns `None` for a size Skia rejects.
@@ -111,24 +196,28 @@ impl CanvasRenderingContext2D {
     /// [`Self::new`] with text resolved against `fonts`, which several
     /// canvases may share as a document's canvases share its fonts.
     pub fn with_fonts(width: i32, height: i32, fonts: Arc<FontCollection>) -> Option<Self> {
+        Self::with_fonts_and_alpha(width, height, fonts, true)
+    }
+
+    /// [`Self::with_fonts`] with the `alpha` creation attribute. With `false`
+    /// the bitmap is opaque and starts black.
+    pub fn with_fonts_and_alpha(
+        width: i32,
+        height: i32,
+        fonts: Arc<FontCollection>,
+        alpha: bool,
+    ) -> Option<Self> {
         // SkGraphics::Init before this Skia user exists (see div-text).
         div_text::initialize_skia();
         let raster = platform_raster_configuration();
-        // `CanvasResourceProvider::GetSkSurfaceProps` for a canvas with alpha:
-        // `LegacyDisplayGlobals::ComputeSurfaceProps(false)`, unknown pixel
-        // geometry (no LCD text) with the display's text contrast and gamma.
-        let props = SurfaceProps::new_with_text_properties(
-            SurfacePropsFlags::default(),
-            PixelGeometry::Unknown,
-            raster.contrast(),
-            raster.gamma(),
-        );
-        let info = ImageInfo::new_n32_premul((width, height), None);
-        let surface = skia_safe::surfaces::raster(&info, None, Some(&props))?;
+        let surface = raster_surface(&raster, width, height, alpha)?;
         Some(Self {
             surface,
             width,
             height,
+            content_version: 0,
+            alpha,
+            has_backing: false,
             states: vec![CanvasState::default()],
             path: CanvasPath::new(),
             fonts,
@@ -136,6 +225,7 @@ impl CanvasRenderingContext2D {
             shape_caches: ShapeCaches::new(),
             raster,
             origin_clean: true,
+            font_size_base: (10.0, 10.0),
         })
     }
 
@@ -150,6 +240,74 @@ impl CanvasRenderingContext2D {
 
     pub fn height(&self) -> i32 {
         self.height
+    }
+
+    /// An immutable image of the bitmap as it is now, or `None` before
+    /// anything has created Blink's resource provider
+    /// (`PaintRenderingResultsToSnapshot`).
+    pub fn snapshot(&mut self) -> Option<CanvasSnapshot> {
+        self.has_backing.then(|| CanvasSnapshot {
+            image: self.surface.image_snapshot(),
+        })
+    }
+
+    /// A value that changes whenever the bitmap may have changed.
+    pub fn content_version(&self) -> u64 {
+        self.content_version
+    }
+
+    /// The 2D context's part of the HTML Standard's "set bitmap dimensions":
+    /// reset the rendering context to its default state and give it a blank
+    /// `width`×`height` output bitmap. Returns `false`, changing nothing, for
+    /// a size Skia rejects.
+    pub fn set_bitmap_dimensions(&mut self, width: i32, height: i32) -> bool {
+        let Some(surface) = raster_surface(&self.raster, width, height, self.alpha) else {
+            return false;
+        };
+        if (width, height) != (self.width, self.height) {
+            // `SizeChanged` drops the resource provider.
+            self.has_backing = false;
+        }
+        self.surface = surface;
+        self.width = width;
+        self.height = height;
+        self.states = vec![CanvasState::default()];
+        self.path = CanvasPath::new();
+        self.origin_clean = true;
+        self.mark_drawn();
+        true
+    }
+
+    fn mark_drawn(&mut self) {
+        self.content_version = self.content_version.wrapping_add(1);
+    }
+
+    /// `GetOrCreateResourceProvider`, which fails for an empty canvas.
+    fn ensure_backing(&mut self) {
+        if !self.has_backing && self.width > 0 && self.height > 0 {
+            self.has_backing = true;
+            self.mark_drawn();
+        }
+    }
+
+    /// `ResetAlphaIfNeeded`.
+    fn reset_alpha_if_needed(&mut self, mode: BlendMode, bounds: Option<Bounds>) {
+        if self.alpha || !blend_mode_doesnt_preserve_opaque_destination_alpha(mode) {
+            return;
+        }
+        let canvas = self.canvas();
+        let Some(mut alpha_bounds) = canvas.local_clip_bounds() else {
+            return;
+        };
+        if let Some((x, y, width, height)) = bounds {
+            // `SkRect::intersect` leaves the rect unchanged when they miss.
+            alpha_bounds.intersect(Rect::from_xywh(x, y, width, height));
+        }
+        let mut paint = Paint::default();
+        paint.set_blend_mode(BlendMode::DstOver);
+        paint.set_color(skia_safe::Color::BLACK);
+        paint.set_style(PaintStyle::Fill);
+        canvas.draw_rect(alpha_bounds, &paint);
     }
 
     fn state(&self) -> &CanvasState {
@@ -592,42 +750,125 @@ impl CanvasRenderingContext2D {
 
     // ---- Drawing -------------------------------------------------------
 
-    /// `Draw` → `DrawInternal` without shadows or filters.
+    /// `Draw` → `DrawInternal` without filters, for a fill or stroke style
+    /// (a pattern is a non-opaque image).
     fn draw(&mut self, bounds: Bounds, paint_type: PaintType, draw: impl Fn(&Canvas, &Paint)) {
+        let state = self.state();
+        let style = match paint_type {
+            PaintType::Fill => &state.fill_style,
+            PaintType::Stroke => &state.stroke_style,
+            PaintType::Image => unreachable!("an image draw names its image type"),
+        };
+        let image_type = if matches!(style, CanvasStyle::Pattern(_)) {
+            ImageType::NonOpaque
+        } else {
+            ImageType::None
+        };
+        self.draw_typed(bounds, paint_type, image_type, draw);
+    }
+
+    /// `Draw` → `DrawInternal` without filters. A shadow of a non-opaque image
+    /// (a `drawImage` source or a pattern) is a drop-shadow image filter, not
+    /// the draw looper: the draw function of `drawImage` applies it, and a
+    /// pattern fill or stroke draws it as its own composited layer.
+    pub(crate) fn draw_typed(
+        &mut self,
+        bounds: Bounds,
+        paint_type: PaintType,
+        image_type: ImageType,
+        draw: impl Fn(&Canvas, &Paint),
+    ) {
         if !self.state().transform_invertible {
             return;
         }
+        // `GetOrCreatePaintCanvas`.
+        self.ensure_backing();
         let Some(clip_bounds) = self.canvas().device_clip_bounds() else {
             return;
         };
         let state = self.state().clone();
         let composite = state.composite;
-        if is_full_canvas_composite_mode(composite) {
+        let shadow = state.shadow;
+        let draws_shadow = shadow.should_draw();
+        // `ShouldUseDropShadowPaintFilter`.
+        let shadow_filter_layer =
+            draws_shadow && image_type == ImageType::NonOpaque && paint_type != PaintType::Image;
+        let shadow_filter_image =
+            image_type == ImageType::NonOpaque && paint_type == PaintType::Image;
+        if requires_composited_draw(composite, draws_shadow) || shadow_filter_layer {
             // CompositedDraw: a layer with the composite mode, drawn into in
-            // source-over.
+            // source-over. With a shadow, the shadow has a layer of its own
+            // first, so each is composited with the mode in turn, as the
+            // drawing model requires.
             let mut foreground = state.paint(paint_type);
             foreground.set_blend_mode(BlendMode::SrcOver);
             let mut composite_paint = Paint::default();
             composite_paint.set_blend_mode(composite);
+            self.mark_drawn();
             let canvas = self.canvas();
             let ctm = canvas.local_to_device();
             canvas.set_matrix(&M44::new_identity());
+            if shadow_filter_layer {
+                // The shadow layer's own filter, in device space; its
+                // foreground is drawn in source-over at full alpha.
+                let mut shadow_layer = Paint::default();
+                shadow_layer.set_image_filter(shadow.image_filter(false));
+                shadow_layer.set_blend_mode(composite);
+                canvas.save_layer(&SaveLayerRec::default().paint(&shadow_layer));
+                canvas.set_matrix(&ctm);
+                draw(canvas, &foreground);
+                canvas.restore();
+            } else if draws_shadow {
+                canvas.save_layer(&SaveLayerRec::default().paint(&composite_paint));
+                canvas.set_matrix(&ctm);
+                if shadow_filter_image {
+                    let mut shadow_paint = foreground.clone();
+                    shadow_paint.set_image_filter(shadow.image_filter(false));
+                    draw(canvas, &shadow_paint);
+                } else {
+                    shadow.draw(canvas, &foreground, ShadowPass::ShadowOnly, &draw);
+                }
+                canvas.restore();
+            }
             canvas.save_layer(&SaveLayerRec::default().paint(&composite_paint));
             canvas.set_matrix(&ctm);
             draw(canvas, &foreground);
             canvas.restore();
             canvas.set_matrix(&ctm);
+            self.reset_alpha_if_needed(composite, None);
         } else if composite == BlendMode::Src {
             let paint = state.paint(paint_type);
+            self.mark_drawn();
+            let clear = if self.alpha {
+                skia_safe::Color4f::new(0.0, 0.0, 0.0, 0.0)
+            } else {
+                OPAQUE_BLACK
+            };
             let canvas = self.canvas();
-            canvas.clear(skia_safe::Color4f::new(0.0, 0.0, 0.0, 0.0));
+            canvas.clear(clear);
             draw(canvas, &paint);
+            self.reset_alpha_if_needed(composite, Some(bounds));
         } else {
-            if compute_dirty_rect(&state.transform, bounds, clip_bounds).is_none() {
+            if compute_dirty_rect(&state.transform, bounds, clip_bounds, &shadow).is_none() {
                 return;
             }
             let paint = state.paint(paint_type);
-            draw(self.canvas(), &paint);
+            self.mark_drawn();
+            if draws_shadow && shadow_filter_image {
+                let mut paint = paint;
+                paint.set_image_filter(shadow.image_filter(true));
+                draw(self.canvas(), &paint);
+            } else if draws_shadow {
+                shadow.draw(
+                    self.canvas(),
+                    &paint,
+                    ShadowPass::ShadowAndForeground,
+                    &draw,
+                );
+            } else {
+                draw(self.canvas(), &paint);
+            }
+            self.reset_alpha_if_needed(composite, Some(bounds));
         }
     }
 
@@ -804,6 +1045,8 @@ impl CanvasRenderingContext2D {
         if !validate_rect(x, y, width, height) {
             return;
         }
+        // `GetOrCreatePaintCanvas`, before the transform check.
+        self.ensure_backing();
         if !self.state().transform_invertible {
             return;
         }
@@ -822,16 +1065,21 @@ impl CanvasRenderingContext2D {
         // when the dirty rect misses the clip.
         let transform = self.state().transform;
         if !rect_contains_transformed_rect(&transform, rect, clip_bounds)
-            && compute_dirty_rect(&transform, rect, clip_bounds).is_none()
+            && compute_dirty_rect(&transform, rect, clip_bounds, &self.state().shadow).is_none()
         {
             return;
         }
-        // GetClearFlags with alpha: kClear, fill, cc::PaintFlags defaults
-        // (no antialiasing).
+        // GetClearFlags: kClear with alpha, else opaque black in source-over;
+        // fill, cc::PaintFlags defaults (no antialiasing).
         let mut paint = Paint::default();
         paint.set_style(PaintStyle::Fill);
-        paint.set_blend_mode(BlendMode::Clear);
+        if self.alpha {
+            paint.set_blend_mode(BlendMode::Clear);
+        } else {
+            paint.set_color(skia_safe::Color::BLACK);
+        }
         let sk = Rect::from_xywh(rect.0, rect.1, rect.2, rect.3);
+        self.mark_drawn();
         self.canvas().draw_rect(sk, &paint);
     }
 
@@ -922,6 +1170,9 @@ impl CanvasRenderingContext2D {
     /// The whole bitmap as unpremultiplied RGBA8888, as `getImageData(0, 0,
     /// width, height)` returns it.
     pub fn image_data(&mut self) -> Vec<u8> {
+        if self.width == 0 || self.height == 0 {
+            return Vec::new();
+        }
         let info = ImageInfo::new(
             (self.width, self.height),
             ColorType::RGBA8888,
@@ -930,12 +1181,47 @@ impl CanvasRenderingContext2D {
         );
         let row_bytes = self.width as usize * 4;
         let mut pixels = vec![0u8; row_bytes * self.height as usize];
-        let ok = self
-            .surface
-            .read_pixels(&info, &mut pixels, row_bytes, (0, 0));
-        assert!(ok, "reading back a raster canvas cannot fail");
+        if self.has_backing {
+            let ok = self
+                .surface
+                .read_pixels(&info, &mut pixels, row_bytes, (0, 0));
+            assert!(ok, "reading back a raster canvas cannot fail");
+        }
         pixels
     }
+}
+
+/// `BlendModeDoesntPreserveOpaqueDestinationAlpha`.
+fn blend_mode_doesnt_preserve_opaque_destination_alpha(mode: BlendMode) -> bool {
+    matches!(
+        mode,
+        BlendMode::Src
+            | BlendMode::SrcIn
+            | BlendMode::DstIn
+            | BlendMode::SrcOut
+            | BlendMode::DstOut
+            | BlendMode::SrcATop
+            | BlendMode::DstATop
+            | BlendMode::Xor
+            | BlendMode::Modulate
+    )
+}
+
+/// Whether a draw goes through a layer: always for the modes that change
+/// pixels outside the shape, and with a shadow for every mode but `copy`,
+/// `source-over`, `source-atop` and `destination-out`. In those three, drawing
+/// the shape over its shadow and compositing the pair once gives the same
+/// pixels as compositing each in turn.
+fn requires_composited_draw(mode: BlendMode, draws_shadow: bool) -> bool {
+    if mode == BlendMode::Src {
+        return false;
+    }
+    is_full_canvas_composite_mode(mode)
+        || (draws_shadow
+            && !matches!(
+                mode,
+                BlendMode::SrcOver | BlendMode::SrcATop | BlendMode::DstOut
+            ))
 }
 
 fn is_full_canvas_composite_mode(mode: BlendMode) -> bool {
@@ -982,8 +1268,15 @@ fn round_out(l: f32, t: f32, r: f32, b: f32) -> IRect {
 
 /// `ComputeDirtyRect` without a shadow: the transformed bounds, rounded out,
 /// intersected with the device clip bounds.
-fn compute_dirty_rect(transform: &AffineTransform, local: Bounds, clip: IRect) -> Option<IRect> {
-    let (x, y, w, h) = transform.map_rect(local);
+/// With a shadow whose colour is not transparent, the bounds also take in the
+/// shadow's offset rectangle grown by its blur.
+fn compute_dirty_rect(
+    transform: &AffineTransform,
+    local: Bounds,
+    clip: IRect,
+    shadow: &Shadow,
+) -> Option<IRect> {
+    let (x, y, w, h) = shadow.inflate_dirty_rect(transform.map_rect(local));
     let dirty = round_out(x, y, x + w, y + h);
     IRect::intersect(&dirty, &clip)
 }

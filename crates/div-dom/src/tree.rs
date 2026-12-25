@@ -4,6 +4,7 @@
 //! how Blink stores nodes — a flat arena with pointer-like indices for
 //! parent, first_child, last_child, next_sibling, prev_sibling.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -16,6 +17,7 @@ use div_style::{
 };
 
 use crate::attributes::Attributes;
+use crate::namespace::{AttributeNamespace, Namespace};
 
 /// Encoded raster or static-SVG bytes owned by a document.
 ///
@@ -40,7 +42,28 @@ pub enum ReplacedResourceKind {
     /// A poster image or hash-pinned decoded first frame for a media element.
     MediaPoster(ImageResourceId),
     PackagedDocument(ImageResourceId),
+    /// A `<canvas>` element's slot in the document's frame table.
+    Canvas(CanvasSlotId),
 }
+
+/// A canvas element's slot in the document's frame table (RFC 0008 §1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct CanvasSlotId(u32);
+
+impl CanvasSlotId {
+    pub const fn new(value: u32) -> Self {
+        Self(value)
+    }
+
+    pub const fn index(self) -> usize {
+        self.0 as usize
+    }
+}
+
+/// The frame a canvas slot currently shows. It is opaque here so that this
+/// crate has no Skia dependency: `div-paint` alone creates and reads one
+/// (RFC 0008 §1).
+pub type CanvasFrame = std::sync::Arc<dyn std::any::Any + Send + Sync>;
 
 #[derive(Debug, Clone, Copy)]
 pub struct ReplacedContent {
@@ -250,7 +273,8 @@ impl ElementTag {
 /// The name is the element's identity for type selectors; [`ElementTag`]
 /// stays its layout and paint kind (RFC 0004, prerequisite 1). Callers
 /// creating HTML elements pass the name in ASCII lowercase, as the HTML
-/// parser produces it; the name is kept exactly as given.
+/// parser produces it; the name is kept exactly as given. SVG and MathML
+/// names keep their case.
 #[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct LocalName(Arc<str>);
 
@@ -291,7 +315,17 @@ pub struct NodeData {
     /// The local name the element was created with, when it differs from
     /// its kind's default. Read it through [`NodeData::local_name`].
     pub created_name: Option<LocalName>,
+    /// The element's namespace. `Html` for every node built without one,
+    /// which includes nodes of the `Svg` kind.
+    pub namespace: Namespace,
+    /// The namespace prefix the element was created with.
+    pub prefix: Option<LocalName>,
+    /// The used style: layout, paint and hit testing read it. Its lengths are
+    /// multiplied by [`Document::zoom`].
     pub style: ComputedStyle,
+    /// The computed style in CSS pixels, kept only where it differs from
+    /// `style`. Read it through [`NodeData::computed_style`].
+    computed: Option<Box<ComputedStyle>>,
 
     /// Identity and originating element for generated boxes. Pseudo boxes
     /// otherwise participate in layout and paint exactly like authored nodes.
@@ -299,12 +333,12 @@ pub struct NodeData {
     pub pseudo_origin: NodeId,
 
     /// The element's attributes in the DOM Standard's attribute-list order:
-    /// selectors, `attr()` and the element APIs read them. Names are
-    /// lowercased by [`Document::set_attribute`] and the engine.
+    /// selectors, `attr()` and the element APIs read them. The engine
+    /// lowercases names on elements in the HTML namespace.
     pub attributes: Attributes,
 
-    /// Current scroll position in CSS pixels. Layout uses it for sticky
-    /// constraints and paint translates scrollable descendants by it.
+    /// Current scroll position in the units of the used style. Layout uses it
+    /// for sticky constraints and paint translates scrollable descendants by it.
     pub scroll_left: f32,
     pub scroll_top: f32,
 
@@ -314,8 +348,12 @@ pub struct NodeData {
     pub table_col_span: u32,
     pub table_row_span: u32,
 
-    /// Optional deterministic intrinsic/replaced element state.
+    /// Optional deterministic intrinsic/replaced element state. Its natural
+    /// size is in the units of `style`.
     pub replaced: Option<ReplacedContent>,
+    /// `replaced` with its natural size in CSS pixels, kept only where it
+    /// differs.
+    natural: Option<ReplacedContent>,
     /// Original encoded HTML for a statically lowered embedded document.
     /// Its generated child viewport supplies layout and paint without a live
     /// browsing context or script runtime.
@@ -364,6 +402,12 @@ pub struct NodeData {
 }
 
 impl NodeData {
+    /// The computed style, in CSS pixels: what the cascade, animations and
+    /// public style reads use.
+    pub fn computed_style(&self) -> &ComputedStyle {
+        self.computed.as_deref().unwrap_or(&self.style)
+    }
+
     fn new(tag: ElementTag) -> Self {
         let mut style = ComputedStyle::initial();
         if matches!(
@@ -386,7 +430,10 @@ impl NodeData {
         Self {
             tag,
             created_name: None,
+            namespace: Namespace::Html,
+            prefix: None,
             style,
+            computed: None,
             pseudo_kind: None,
             pseudo_origin: NodeId::NONE,
             attributes: Attributes::new(),
@@ -395,6 +442,7 @@ impl NodeData {
             table_col_span: 1,
             table_row_span: 1,
             replaced: None,
+            natural: None,
             embedded_document: None,
             embedded_canvas_color: None,
             form_control: None,
@@ -423,6 +471,25 @@ impl NodeData {
             None => self.tag.default_local_name(),
         }
     }
+
+    /// The qualified name `setAttribute`, `getAttribute` and
+    /// `removeAttribute` look for on this element: `name` in ASCII lowercase
+    /// on an element in the HTML namespace, and `name` itself on any other.
+    pub fn attribute_name<'a>(&self, name: &'a str) -> Cow<'a, str> {
+        if self.namespace == Namespace::Html && name.bytes().any(|byte| byte.is_ascii_uppercase()) {
+            Cow::Owned(name.to_ascii_lowercase())
+        } else {
+            Cow::Borrowed(name)
+        }
+    }
+
+    /// The value of the attribute named `name` that has no namespace. The
+    /// `id`, `class` and `lang` that act on an element are such attributes.
+    pub fn plain_attribute(&self, name: &str) -> Option<&str> {
+        self.attributes
+            .get_ns(AttributeNamespace::None, name)
+            .map(String::as_str)
+    }
 }
 
 /// The document tree — an arena of nodes.
@@ -433,13 +500,19 @@ impl NodeData {
 pub struct Document {
     nodes: Vec<NodeData>,
     free_nodes: Vec<u32>,
+    /// Whether each arena entry is in `free_nodes`, by index.
+    released: Vec<bool>,
     root: NodeId,
     image_resources: Vec<EncodedImageResource>,
+    /// Each canvas slot's current frame, indexed by [`CanvasSlotId`].
+    canvas_frames: Vec<Option<CanvasFrame>>,
     legacy_canvas_body: Option<NodeId>,
     font_collection: std::sync::Arc<div_text::FontCollection>,
     raster_configuration: RasterConfiguration,
     device_scale_factor: f64,
+    zoom: f64,
     platform_accent_color: Option<Color>,
+    pub(crate) top_layer: Vec<crate::top_layer::TopLayerBox>,
 }
 
 /// Chromium's default form-control accent when the platform supplies none.
@@ -469,13 +542,17 @@ impl Document {
         let mut doc = Self {
             nodes: Vec::new(),
             free_nodes: Vec::new(),
+            released: Vec::new(),
             root: NodeId::NONE,
             image_resources: Vec::new(),
+            canvas_frames: Vec::new(),
             legacy_canvas_body: None,
             font_collection,
             raster_configuration,
             device_scale_factor,
+            zoom: 1.0,
             platform_accent_color: None,
+            top_layer: Vec::new(),
         };
         let root_id = doc.create_node(ElementTag::Viewport);
         doc.root = root_id;
@@ -485,6 +562,21 @@ impl Document {
             .style
             .set_raster_context(raster_configuration, device_scale_factor);
         doc
+    }
+
+    /// An empty document for boxes laid out apart from the tree, with this
+    /// document's fonts, raster context and zoom.
+    #[doc(hidden)]
+    pub fn detached(&self) -> Self {
+        let mut detached = Self::new_with_raster_configuration(
+            self.font_collection.clone(),
+            self.raster_configuration,
+            self.device_scale_factor,
+        );
+        if self.zoom != 1.0 {
+            detached.set_zoom(self.raster_configuration, self.zoom);
+        }
+        detached
     }
 
     /// Own reflected disabled state, without inheritance from a group.
@@ -562,6 +654,71 @@ impl Document {
         self.device_scale_factor
     }
 
+    /// The root zoom (RFC 0011): device pixels per CSS pixel in the used
+    /// styles, the scroll offsets and everything laid out from them. Sizes
+    /// that no style holds, such as an image's natural size or the thickness
+    /// of a scrollbar, are multiplied by it where they are read.
+    pub fn zoom(&self) -> f64 {
+        self.zoom
+    }
+
+    /// [`Self::zoom`] applied to a CSS pixel size that no style holds.
+    pub fn zoomed(&self, css_pixels: f32) -> f32 {
+        (f64::from(css_pixels) * self.zoom) as f32
+    }
+
+    /// Lay this document out in the device pixels of a display with `zoom`
+    /// device pixels per CSS pixel. Every node's used style is derived again.
+    /// Scroll offsets stay as they are; the caller owns them.
+    #[doc(hidden)]
+    pub fn set_zoom(&mut self, raster_configuration: RasterConfiguration, zoom: f64) {
+        debug_assert!(zoom.is_finite() && zoom > 0.0);
+        let css_pixels = self.zoom == 1.0;
+        self.raster_configuration = raster_configuration.at_display_scale(zoom);
+        self.device_scale_factor = 1.0;
+        self.zoom = zoom;
+        for index in 0..self.nodes.len() {
+            let node = &mut self.nodes[index];
+            let natural = if css_pixels {
+                node.replaced
+            } else {
+                node.natural
+            };
+            let style = match node.computed.take() {
+                Some(style) => *style,
+                None => std::mem::replace(&mut node.style, ComputedStyle::initial()),
+            };
+            let node = NodeId(index as u32);
+            self.install_computed_style(node, style);
+            if natural.is_some() {
+                self.set_replaced_content(node, natural);
+            }
+        }
+    }
+
+    /// Set replaced content measured from the node's used style, whose
+    /// natural size is in the used style's units already.
+    #[doc(hidden)]
+    pub fn set_used_replaced_content(&mut self, node: NodeId, content: Option<ReplacedContent>) {
+        let node = &mut self.nodes[node.index()];
+        node.replaced = content;
+        node.natural = None;
+    }
+
+    /// Set a node's replaced content, whose natural size is in CSS pixels.
+    pub fn set_replaced_content(&mut self, node: NodeId, content: Option<ReplacedContent>) {
+        let zoomed = |size: Option<f32>| size.map(|size| self.zoomed(size));
+        let used = content.map(|content| ReplacedContent {
+            intrinsic_width: zoomed(content.intrinsic_width),
+            intrinsic_height: zoomed(content.intrinsic_height),
+            ..content
+        });
+        let natural = content.filter(|_| self.zoom != 1.0);
+        let node = &mut self.nodes[node.index()];
+        node.replaced = used;
+        node.natural = natural;
+    }
+
     /// Accent of checked native form controls and range progress.
     ///
     /// Chromium's native theme uses the operating system's accent (its
@@ -607,12 +764,9 @@ impl Document {
         value: &StyleValue,
         viewport: (f32, f32),
     ) -> Result<div_style::InvalidationClass, PropertyTypeError> {
-        apply_to_computed(
-            &mut self.nodes[node.index()].style,
-            property,
-            value,
-            viewport,
-        )
+        self.edit_computed_style(node, |style| {
+            apply_to_computed(style, property, value, viewport)
+        })
     }
 
     /// Apply an ordered typed declaration list through the same boundary.
@@ -633,7 +787,52 @@ impl Document {
     #[doc(hidden)]
     pub fn install_resolved_style(&mut self, node: NodeId, mut style: ComputedStyle) {
         style.set_raster_context(self.raster_configuration, self.device_scale_factor);
-        self.nodes[node.index()].style = style;
+        let node = &mut self.nodes[node.index()];
+        node.style = style;
+        node.computed = None;
+    }
+
+    /// Publish a computed style, in CSS pixels, as the node's style. The used
+    /// style is derived from it under the document's zoom.
+    #[doc(hidden)]
+    pub fn install_computed_style(&mut self, node: NodeId, mut style: ComputedStyle) {
+        if self.zoom == 1.0 {
+            self.install_resolved_style(node, style);
+            return;
+        }
+        // The used style is in device pixels, at scale 1; this one still says
+        // which scale it is read at.
+        style.set_raster_context(self.raster_configuration.at_display_scale(1.0), self.zoom);
+        let node = &mut self.nodes[node.index()];
+        node.style = style.zoomed(self.zoom);
+        node.computed = Some(Box::new(style));
+    }
+
+    fn edit_computed_style<R>(
+        &mut self,
+        node: NodeId,
+        edit: impl FnOnce(&mut ComputedStyle) -> R,
+    ) -> R {
+        let node = &mut self.nodes[node.index()];
+        match &mut node.computed {
+            None => edit(&mut node.style),
+            Some(style) => {
+                let result = edit(style);
+                node.style = style.zoomed(self.zoom);
+                result
+            }
+        }
+    }
+
+    /// Update an engine-derived value of the computed style and derive the
+    /// used style again.
+    #[doc(hidden)]
+    pub fn update_computed_style(
+        &mut self,
+        node: NodeId,
+        update: impl FnOnce(&mut div_style::ComputedStyleFields),
+    ) {
+        self.edit_computed_style(node, |style| style.update_derived(update));
     }
 
     /// Update an engine-derived snapshot in place without returning a mutable
@@ -653,7 +852,7 @@ impl Document {
     /// public property ID, but their mutation is still kept inside the DOM.
     #[doc(hidden)]
     pub fn apply_internal_style(&mut self, node: NodeId, value: RendererInternalStyleValue) {
-        value.apply_to(&mut self.nodes[node.index()].style);
+        self.edit_computed_style(node, |style| value.apply_to(style));
     }
 
     pub fn font_collection(&self) -> &std::sync::Arc<div_text::FontCollection> {
@@ -683,15 +882,16 @@ impl Document {
     pub fn create_node(&mut self, tag: ElementTag) -> NodeId {
         let node = if let Some(index) = self.free_nodes.pop() {
             self.nodes[index as usize] = NodeData::new(tag);
+            self.released[index as usize] = false;
             NodeId(index)
         } else {
             let id = NodeId(self.nodes.len() as u32);
             self.nodes.push(NodeData::new(tag));
+            self.released.push(false);
             id
         };
-        self.nodes[node.index()]
-            .style
-            .set_raster_context(self.raster_configuration, self.device_scale_factor);
+        let style = self.nodes[node.index()].style.clone();
+        self.install_computed_style(node, style);
         node
     }
 
@@ -740,8 +940,8 @@ impl Document {
 
     /// Detach a node from its parent while retaining its arena allocation.
     ///
-    /// Arena entries are intentionally never reused here. Higher-level owners
-    /// may layer generation-checked handles over the stable `NodeId` storage.
+    /// The node keeps its `NodeId` and can be attached again. An owner that
+    /// drops it for good calls [`Self::release_detached_node`].
     pub fn detach(&mut self, child: NodeId) -> bool {
         if child == self.root || child.index() >= self.nodes.len() {
             return false;
@@ -773,7 +973,9 @@ impl Document {
     /// This is intentionally explicit: legacy layout builders may retain
     /// stable `NodeId` values and never call it. Generation-checked owners
     /// such as `div-engine` can release an already-invalidated subtree in
-    /// postorder and safely reuse its storage.
+    /// postorder and safely reuse its storage. Returns whether the entry was
+    /// released: the root, an attached node, a node with children and an
+    /// entry that is already free are refused. Takes constant time.
     pub fn release_detached_node(&mut self, node: NodeId) -> bool {
         if node == self.root || node.index() >= self.nodes.len() {
             return false;
@@ -782,9 +984,13 @@ impl Document {
         if !data.parent.is_none() || !data.first_child.is_none() || !data.last_child.is_none() {
             return false;
         }
-        if self.free_nodes.contains(&node.0) {
+        if self.released[node.index()] {
             return false;
         }
+        if self.legacy_canvas_body == Some(node) {
+            self.legacy_canvas_body = None;
+        }
+        self.released[node.index()] = true;
         self.nodes[node.index()] = NodeData::new(ElementTag::Div);
         self.free_nodes.push(node.0);
         true
@@ -912,24 +1118,31 @@ impl Document {
         name: impl Into<String>,
         value: impl Into<String>,
     ) {
+        let name = self.nodes[node.index()]
+            .attribute_name(&name.into())
+            .into_owned();
         self.nodes[node.index()]
             .attributes
-            .insert(name.into().to_ascii_lowercase(), value.into());
+            .insert(name, value.into());
     }
 
     pub fn attribute(&self, node: NodeId, name: &str) -> Option<&str> {
-        self.nodes[node.index()]
-            .attributes
-            .get(&name.to_ascii_lowercase())
+        let node = &self.nodes[node.index()];
+        node.attributes
+            .get(&node.attribute_name(name))
             .map(String::as_str)
     }
 
     /// Resolve counters, quotes and `attr()` and materialize generated text as
     /// normal Text children. Call after the generated pseudo styles are set.
-    pub fn materialize_generated_content(&mut self) {
+    /// Returns the created Text nodes in creation order; they may reuse
+    /// released arena entries.
+    pub fn materialize_generated_content(&mut self) -> Vec<NodeId> {
         let mut counters: HashMap<String, Vec<i32>> = HashMap::new();
         let mut quote_depth = 0usize;
-        self.materialize_subtree(self.root, &mut counters, &mut quote_depth);
+        let mut created = Vec::new();
+        self.materialize_subtree(self.root, &mut counters, &mut quote_depth, &mut created);
+        created
     }
 
     fn materialize_subtree(
@@ -937,6 +1150,7 @@ impl Document {
         node: NodeId,
         counters: &mut HashMap<String, Vec<i32>>,
         quote_depth: &mut usize,
+        created: &mut Vec<NodeId>,
     ) {
         let style = self.nodes[node.index()].style.clone();
         let mut reset_names = Vec::new();
@@ -982,9 +1196,11 @@ impl Document {
                     // must not copy the pseudo box's display, sizing, margin,
                     // float, or positioning declarations (notably when the
                     // pseudo itself is a flex container).
-                    self.nodes[text.index()].style = ComputedStyle::for_pseudo(&style);
+                    let style = ComputedStyle::for_pseudo(self.node(node).computed_style());
+                    self.install_computed_style(text, style);
                     self.nodes[text.index()].text = Some(generated);
                     self.append_child(node, text);
+                    created.push(text);
                 }
             }
         }
@@ -992,7 +1208,7 @@ impl Document {
         // Snapshot because generated text can extend the arena while walking.
         let children: Vec<_> = self.children(node).collect();
         for child in children {
-            self.materialize_subtree(child, counters, quote_depth);
+            self.materialize_subtree(child, counters, quote_depth, created);
         }
         for name in reset_names.into_iter().rev() {
             if let Some(values) = counters.get_mut(&name) {
@@ -1060,13 +1276,6 @@ impl Document {
         self.nodes.len()
     }
 
-    /// Resolve an arena index while an engine adopts nodes created by DOM
-    /// materialization. This does not expose mutable tree storage.
-    #[doc(hidden)]
-    pub fn node_id_at(&self, index: usize) -> Option<NodeId> {
-        (index < self.nodes.len()).then_some(NodeId(index as u32))
-    }
-
     /// Number of arena entries currently available for reuse.
     pub fn reusable_node_count(&self) -> usize {
         self.free_nodes.len()
@@ -1123,14 +1332,77 @@ impl Document {
 
     /// Find the first element exposing a given CSS anchor name.
     ///
-    /// Generated documents retain computed anchor names directly in style;
-    /// the arena order is document order, which supplies deterministic tie
-    /// breaking for the compact anchor-positioning model.
+    /// Generated documents retain computed anchor names directly in style.
+    /// The search follows the tree, so detached nodes never match and the
+    /// first match in tree order wins, whichever arena entries nodes use.
     pub fn find_anchor_named(&self, name: &str) -> Option<NodeId> {
-        self.nodes
+        self.tree_order()
+            .find(|node| self.node(*node).style.anchor_name.as_deref() == Some(name))
+    }
+
+    /// Every node attached to the root, in tree order, starting at the root.
+    fn tree_order(&self) -> impl Iterator<Item = NodeId> + '_ {
+        std::iter::successors(Some(self.root), |node| {
+            let data = self.node(*node);
+            if !data.first_child.is_none() {
+                return Some(data.first_child);
+            }
+            let mut current = *node;
+            while current != self.root {
+                let data = self.node(current);
+                if !data.next_sibling.is_none() {
+                    return Some(data.next_sibling);
+                }
+                current = data.parent;
+            }
+            None
+        })
+    }
+
+    /// Compare two nodes of one tree in tree order: an ancestor precedes its
+    /// descendants, and siblings follow their parent's child order. Arena
+    /// indices say nothing about it, because insertion and reuse of released
+    /// entries give any index to any position.
+    ///
+    /// # Panics
+    /// Panics if the nodes are in different trees.
+    pub fn compare_tree_order(&self, left: NodeId, right: NodeId) -> std::cmp::Ordering {
+        use std::cmp::Ordering;
+
+        let path = |node: NodeId| {
+            let mut path: Vec<_> = std::iter::successors(Some(node), |node| {
+                let parent = self.node(*node).parent;
+                (!parent.is_none()).then_some(parent)
+            })
+            .collect();
+            path.reverse();
+            path
+        };
+        if left == right {
+            return Ordering::Equal;
+        }
+        let (left_path, right_path) = (path(left), path(right));
+        let shared = left_path
             .iter()
-            .position(|node| node.style.anchor_name.as_deref() == Some(name))
-            .map(|index| NodeId(index as u32))
+            .zip(&right_path)
+            .take_while(|(left, right)| left == right)
+            .count();
+        assert!(shared > 0, "compared nodes must share a tree");
+        match (left_path.get(shared), right_path.get(shared)) {
+            (None, _) => Ordering::Less,
+            (_, None) => Ordering::Greater,
+            (Some(left), Some(right)) => {
+                let later = std::iter::successors(Some(*left), |node| {
+                    let next = self.node(*node).next_sibling;
+                    (!next.is_none()).then_some(next)
+                });
+                if later.skip(1).any(|node| node == *right) {
+                    Ordering::Less
+                } else {
+                    Ordering::Greater
+                }
+            }
+        }
     }
 
     /// Register deterministic encoded image bytes and return their stable
@@ -1171,6 +1443,27 @@ impl Document {
     #[inline]
     pub fn image_resource_count(&self) -> usize {
         self.image_resources.len()
+    }
+
+    /// Set the frame a canvas slot shows.
+    pub fn set_canvas_frame(&mut self, slot: CanvasSlotId, frame: CanvasFrame) {
+        if self.canvas_frames.len() <= slot.index() {
+            self.canvas_frames.resize(slot.index() + 1, None);
+        }
+        self.canvas_frames[slot.index()] = Some(frame);
+    }
+
+    /// The frame a canvas slot shows, if it has one.
+    #[inline]
+    pub fn canvas_frame(&self, slot: CanvasSlotId) -> Option<&CanvasFrame> {
+        self.canvas_frames.get(slot.index())?.as_ref()
+    }
+
+    /// Clear a canvas slot's frame.
+    pub fn clear_canvas_frame(&mut self, slot: CanvasSlotId) {
+        if let Some(frame) = self.canvas_frames.get_mut(slot.index()) {
+            *frame = None;
+        }
     }
 
     /// The direct `<html>` child of the viewport, for root-aware documents.
@@ -1218,7 +1511,9 @@ impl Document {
             // Do not infer a body from an arbitrary first child: ordinary
             // fragment/unit-test documents contain direct div children that
             // must retain normal box-scoped backgrounds.
-            let body = self.legacy_canvas_body?;
+            let body = self
+                .legacy_canvas_body
+                .filter(|body| self.node(*body).parent == self.root)?;
             let style = &self.node(body).style;
             return (!matches!(style.display, Display::None | Display::Contents)
                 && (!style.background_color.is_transparent()
@@ -1552,6 +1847,129 @@ mod tests {
         assert_eq!(document.reusable_node_count(), 0);
         assert_eq!(document.node_count(), 2);
         assert_eq!(document.node(replacement).tag, ElementTag::Span);
+    }
+
+    #[test]
+    fn a_node_is_released_once_and_only_when_detached_and_empty() {
+        let mut document = Document::new();
+        let root = document.root();
+        let parent = document.create_node(ElementTag::Div);
+        let child = document.create_node(ElementTag::Div);
+        document.append_child(root, parent);
+        document.append_child(parent, child);
+        assert!(!document.release_detached_node(root));
+        assert!(!document.release_detached_node(parent));
+        assert!(!document.release_detached_node(child));
+        assert!(document.detach(parent));
+        assert!(!document.release_detached_node(parent));
+        assert!(document.detach(child));
+        assert!(document.release_detached_node(child));
+        assert!(!document.release_detached_node(child));
+        assert!(document.release_detached_node(parent));
+        assert_eq!(document.reusable_node_count(), 2);
+
+        // Once reused, the entry can be released again.
+        let reused = document.create_node(ElementTag::Div);
+        assert_eq!(reused, parent);
+        assert!(document.release_detached_node(reused));
+        assert_eq!(document.reusable_node_count(), 2);
+    }
+
+    /// A document whose first two children were released and created again,
+    /// so that arena order and tree order differ: `[late, early]` in the
+    /// tree has decreasing arena indices.
+    fn reused_document() -> (Document, NodeId, NodeId) {
+        let mut document = Document::new();
+        let root = document.root();
+        let first = document.create_node(ElementTag::Div);
+        let second = document.create_node(ElementTag::Div);
+        assert!(document.release_detached_node(first));
+        assert!(document.release_detached_node(second));
+        let late = document.create_node(ElementTag::Div);
+        let early = document.create_node(ElementTag::Div);
+        document.append_child(root, late);
+        document.append_child(root, early);
+        assert!(late.index() > early.index());
+        (document, late, early)
+    }
+
+    #[test]
+    fn tree_order_does_not_depend_on_arena_order() {
+        use std::cmp::Ordering;
+        let (mut document, late, early) = reused_document();
+        let root = document.root();
+        let inside = document.create_node(ElementTag::Span);
+        document.append_child(late, inside);
+        assert_eq!(
+            document.tree_order().collect::<Vec<_>>(),
+            [root, late, inside, early]
+        );
+        let order = [root, late, inside, early];
+        for (left_index, left) in order.iter().enumerate() {
+            for (right_index, right) in order.iter().enumerate() {
+                assert_eq!(
+                    document.compare_tree_order(*left, *right),
+                    left_index.cmp(&right_index)
+                );
+            }
+        }
+        assert_eq!(document.compare_tree_order(late, early), Ordering::Less);
+    }
+
+    #[test]
+    fn anchors_are_found_in_tree_order_and_only_when_attached() {
+        let (mut document, late, early) = reused_document();
+        for node in [late, early] {
+            document
+                .node_mut(node)
+                .style
+                .update_derived(|style| style.anchor_name = Some("--a".into()));
+        }
+        assert_eq!(document.find_anchor_named("--a"), Some(late));
+        assert!(document.detach(late));
+        assert_eq!(document.find_anchor_named("--a"), Some(early));
+        assert!(document.detach(early));
+        assert_eq!(document.find_anchor_named("--a"), None);
+    }
+
+    #[test]
+    fn generated_text_in_reused_entries_is_reported() {
+        let mut document = Document::new();
+        let root = document.root();
+        let released = document.create_node(ElementTag::Div);
+        let pseudo = document.insert_pseudo_element(root, PseudoElementKind::Before);
+        document.node_mut(pseudo).style.update_derived(|style| {
+            style.content = Some(vec![GeneratedContentItem::String("generated".into())]);
+        });
+        assert!(document.release_detached_node(released));
+        assert_eq!(document.materialize_generated_content(), [released]);
+        assert_eq!(document.node(released).parent, pseudo);
+    }
+
+    #[test]
+    fn a_removed_legacy_canvas_body_no_longer_paints_the_canvas() {
+        let mut document = Document::new();
+        let root = document.root();
+        let body = document.create_node(ElementTag::Div);
+        document.append_child(root, body);
+        document.set_legacy_canvas_body(body);
+        let red = |style: &mut ComputedStyle| {
+            style.update_derived(|style| {
+                style.background_color = Color::from_rgba8(255, 0, 0, 255);
+            });
+        };
+        red(&mut document.node_mut(body).style);
+        assert_eq!(document.canvas_background_source(), Some(body));
+        assert!(document.detach(body));
+        assert_eq!(document.canvas_background_source(), None);
+        assert!(document.release_detached_node(body));
+
+        // An ordinary child that reuses the entry is not the canvas body.
+        let reused = document.create_node(ElementTag::Div);
+        assert_eq!(reused, body);
+        document.append_child(root, reused);
+        red(&mut document.node_mut(reused).style);
+        assert_eq!(document.canvas_background_source(), None);
     }
 
     #[test]

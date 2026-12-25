@@ -38,11 +38,6 @@ const SCALES: [&str; 4] = ["1", "1.25", "1.5", "2"];
 
 // Frames that are not exact: (page, scale, differing pixels).
 //
-// - Above scale 1, every page with text: real-zoom Chromium lays the text
-//   out in device pixels, so its rows land one device pixel away from
-//   Div's, which lays out in CSS px (`no-group` shows the same counts
-//   without any group). The colors match: each frame's LCD-colored pixel
-//   count equals Chromium's. Owner: engine (device-pixel layout, RFC 0011).
 // - `filter-elsewhere`, every scale: both draw the grouped text in
 //   grayscale, as cc decides, but Chromium's grayscale glyph raster for this
 //   text differs from Div's. Every differing pixel is in the text rows; the
@@ -51,19 +46,10 @@ const SCALES: [&str; 4] = ["1", "1.25", "1.5", "2"];
 //   1,100 pixels at 1x, 1.25x and 1.5x without it). Owner: fidelity
 //   (grayscale raster of LCD-configured text).
 const GAPS: &[(&str, &str, usize)] = &[
-    ("on-page", "1.25", 1545),
-    ("on-page", "1.5", 1906),
-    ("on-page", "2", 2690),
-    ("on-box", "1.25", 722),
-    ("on-box", "1.5", 906),
-    ("on-box", "2", 1170),
     ("filter-elsewhere", "1", 1271),
-    ("filter-elsewhere", "1.25", 2021),
-    ("filter-elsewhere", "1.5", 2490),
-    ("filter-elsewhere", "2", 3538),
-    ("no-group", "1.25", 1545),
-    ("no-group", "1.5", 1906),
-    ("no-group", "2", 2690),
+    ("filter-elsewhere", "1.25", 1739),
+    ("filter-elsewhere", "1.5", 2062),
+    ("filter-elsewhere", "2", 2881),
 ];
 
 // (depth, tag, declarations, text) of each box, page by page in spec order.

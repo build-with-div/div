@@ -19,6 +19,7 @@ use skia_safe::{
 };
 
 use crate::context::{parse_canvas_color, serialize_canvas_color};
+use crate::image::{CanvasPattern, FilterQuality};
 use crate::CanvasError;
 
 /// `gfx::ClampFloatGeometry`: NaN becomes 0, and the value is kept within
@@ -262,6 +263,8 @@ pub enum CanvasStyleValue {
     Color(String),
     /// The same gradient object that was assigned.
     Gradient(CanvasGradient),
+    /// The same pattern object that was assigned.
+    Pattern(CanvasPattern),
 }
 
 /// `blink::CanvasStyle`.
@@ -269,6 +272,7 @@ pub enum CanvasStyleValue {
 pub(crate) enum CanvasStyle {
     Color(Color),
     Gradient(CanvasGradient),
+    Pattern(CanvasPattern),
 }
 
 impl CanvasStyle {
@@ -276,6 +280,7 @@ impl CanvasStyle {
         match self {
             Self::Color(color) => CanvasStyleValue::Color(serialize_canvas_color(*color)),
             Self::Gradient(gradient) => CanvasStyleValue::Gradient(gradient.clone()),
+            Self::Pattern(pattern) => CanvasStyleValue::Pattern(pattern.clone()),
         }
     }
 
@@ -286,7 +291,16 @@ impl CanvasStyle {
     /// Blink leaves dither set on its flags after a gradient is replaced by
     /// a colour. Skia ignores dither on a solid colour without a mask or
     /// image filter, and this crate has neither yet.
-    pub fn apply_to_paint(&self, paint: &mut Paint, global_alpha: f32) {
+    ///
+    /// A pattern, like a gradient, draws through a black paint with the
+    /// global alpha; its image is sampled for `quality` under `ctm`.
+    pub fn apply_to_paint(
+        &self,
+        paint: &mut Paint,
+        global_alpha: f32,
+        quality: FilterQuality,
+        ctm: &skia_safe::Matrix,
+    ) {
         match self {
             Self::Color(color) => {
                 paint.set_color4f(
@@ -297,6 +311,10 @@ impl CanvasStyle {
             Self::Gradient(gradient) => {
                 paint.set_shader(gradient.shader());
                 paint.set_dither(true);
+                paint.set_color4f(Color4f::new(0.0, 0.0, 0.0, global_alpha), None);
+            }
+            Self::Pattern(pattern) => {
+                paint.set_shader(pattern.shader(quality, ctm));
                 paint.set_color4f(Color4f::new(0.0, 0.0, 0.0, global_alpha), None);
             }
         }

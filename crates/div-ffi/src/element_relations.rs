@@ -45,5 +45,11 @@ pub extern "C" fn divui_element_parent_v1(
     element_handle: *mut DivUiElement,
     out_parent: *mut *mut DivUiElement,
 ) -> DivUiStatus {
-    query_relation(element_handle, out_parent, Engine::parent)
+    // `html` has no parent element (DOM `parentElement`): the viewport above
+    // it stands for the document, as `divui`'s `Element::parent` has it.
+    query_relation(element_handle, out_parent, |engine, node| {
+        Ok(engine
+            .parent(node)?
+            .filter(|&parent| parent != engine.root()))
+    })
 }

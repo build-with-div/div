@@ -1,0 +1,27 @@
+name: Reuse compiled Skia libraries
+description: >-
+  Restores the Skia libraries that earlier runs compiled and puts
+  tools/ci/skia_ninja.py's stand-in for ninja first on PATH. Needs Rust,
+  ninja and Python 3.11. End the job with ./.github/actions/skia-ninja/save.
+inputs:
+  flags:
+    description: >-
+      A short name for the job's Skia flags. It only chooses which archives
+      are downloaded: the stand-in decides by itself what is the same build.
+    required: true
+runs:
+  using: composite
+  steps:
+    # A pull request reads its own caches and main's, a merge queue run main's.
+    - uses: actions/cache/restore@v5
+      with:
+        path: out/skia-ninja/store
+        key: skia-ninja-v1-${{ runner.os }}-${{ inputs.flags }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: skia-ninja-v1-${{ runner.os }}-${{ inputs.flags }}-
+
+    # Weekly and manual runs compile Skia anyway and compare the archives.
+    - shell: bash
+      run: >-
+        ${{ runner.os == 'Windows' && 'python' || 'python3' }}
+        tools/ci/skia_ninja.py install --root out/skia-ninja
+        ${{ contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name) && '--audit' || '' }}

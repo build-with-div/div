@@ -1,0 +1,14 @@
+{"fontFace":"CanvasSans","file":"DejaVuSans.ttf","weight":"400"}
+{"canvas":"c","width":160,"height":70}
+{"canvas":"c","set":"font","value":"20px CanvasSans"}
+{"canvas":"c","set":"shadowColor","value":"rgba(0, 0, 0, 0.6)"}
+{"canvas":"c","set":"shadowBlur","value":2}
+{"canvas":"c","set":"shadowOffsetX","value":3}
+{"canvas":"c","set":"shadowOffsetY","value":3}
+{"canvas":"c","set":"fillStyle","value":"#c30"}
+{"canvas":"c","call":"fillText","args":["Shadow",8,28]}
+{"canvas":"c","set":"strokeStyle","value":"#036"}
+{"canvas":"c","set":"shadowColor","value":"rgba(0, 100, 0, 0.8)"}
+{"canvas":"c","set":"shadowBlur","value":0}
+{"canvas":"c","set":"shadowOffsetX","value":-2}
+{"canvas":"c","call":"strokeText","args":["Text",90,55]}

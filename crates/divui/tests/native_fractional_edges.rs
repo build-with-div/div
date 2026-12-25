@@ -28,30 +28,8 @@ const WIDTH: f64 = 120.0;
 const HEIGHT: f64 = 80.0;
 const SCALES: [&str; 4] = ["1", "1.25", "1.5", "2"];
 
-// Frames that are not exact: (page, scale, differing pixels).
-//
-// Every page at 1.25 and 1.5. The edges at CSS x 45 and y 21 fall on device
-// 56.25 and 26.25 at 1.25x (67.5 and 31.5 at 1.5x). Chromium ends and
-// starts them on whole device pixels (56 and 26; 68 and 32). Div lays out in
-// CSS px and rasterizes the fractional edge with partial coverage, and in
-// `single`, `abutting` and `multicol` every differing pixel is one of those
-// anti-aliased edge pixels. In `caption` and `overflow`, 31 (1.25x) and 37
-// (1.5x) more pixels are fully painted in Div and white in Chromium: Div
-// draws the box whole under a fragmentainer clip snapped outward to device
-// pixels. Owner: layout in device pixels and edge snapping (engine,
-// RFC 0011).
-const GAPS: &[(&str, &str, usize)] = &[
-    ("single", "1.25", 113),
-    ("single", "1.5", 135),
-    ("abutting", "1.25", 224),
-    ("abutting", "1.5", 209),
-    ("multicol", "1.25", 224),
-    ("multicol", "1.5", 209),
-    ("caption", "1.25", 169),
-    ("caption", "1.5", 172),
-    ("overflow", "1.25", 194),
-    ("overflow", "1.5", 172),
-];
+// Frames that are not exact: (page, scale, differing pixels). None.
+const GAPS: &[(&str, &str, usize)] = &[];
 
 // (depth, tag, declarations) of each box, page by page in spec order.
 type Boxes = Vec<(usize, &'static str, &'static str)>;

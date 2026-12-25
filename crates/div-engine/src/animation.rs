@@ -234,6 +234,9 @@ pub(crate) struct AnimationInstance {
     // A rebound inactive browser clock has GetDuration's100s normalization
     // even without geometry. Its held time rescales on the first active tick.
     rebound_duration_seconds: Option<f64>,
+    /// Clock seconds per public second: a scroll or view timeline's clock
+    /// counts device pixels, the public one CSS pixels (RFC 0011).
+    clock_scale: f64,
     // The old document adapter stores a numeric anchor while paused/held.
     // Keep logical presence and the authoritative held-start independently so
     // setTimeline cannot confuse a paused hold with a finished start+hold.
@@ -521,6 +524,7 @@ impl AnimationInstance {
             }
             instance.timeline_snapshot = Some(next);
             instance.rebound_duration_seconds = None;
+            instance.clock_scale = next.zoom;
             if instance.normalized_timing_dirty || geometry_changed {
                 instance.normalize_progress_timing();
             }
@@ -557,8 +561,10 @@ impl AnimationInstance {
             self.normalized_boundary_alignment = (false, false);
             self.normalized_timing_dirty = false;
             self.rebound_duration_seconds = None;
-        } else if self.timeline_snapshot.is_some() {
+            self.clock_scale = 1.0;
+        } else if let Some(snapshot) = self.timeline_snapshot {
             self.rebound_duration_seconds = None;
+            self.clock_scale = snapshot.zoom;
             self.normalize_progress_timing();
         } else if let Some((options, seconds)) =
             self.timeline.inactive_browser_timing(&self.options)
@@ -568,6 +574,7 @@ impl AnimationInstance {
             self.normalized_boundary_alignment = (false, false);
             self.normalized_timing_dirty = false;
             self.rebound_duration_seconds = Some(100.0);
+            self.clock_scale = 1.0;
         } else {
             // Oriented pixel ranges are the existing native extension. Their
             // no-geometry context stays authored until a physical cover exists.
@@ -619,8 +626,9 @@ impl AnimationInstance {
 #[derive(Clone)]
 pub(crate) struct ScrollAnimationInstance {
     pub target: NodeHandle,
-    from: (f64, f64),
-    to: (f64, f64),
+    /// Both offsets are in the layout's device pixels.
+    pub(crate) from: (f64, f64),
+    pub(crate) to: (f64, f64),
     start_time_ms: f64,
     duration_ms: f64,
     easing: div_style::Easing,
@@ -640,6 +648,19 @@ impl Engine {
                 "smooth-scroll coordinates must be finite",
             ));
         }
+        let (x, y) = (self.device_px(x), self.device_px(y));
+        self.smooth_scroll_to_device(target, x, y, duration_ms, easing)
+    }
+
+    /// [`Self::smooth_scroll_to`] with an offset in device pixels.
+    pub(crate) fn smooth_scroll_to_device(
+        &mut self,
+        target: NodeHandle,
+        x: f64,
+        y: f64,
+        duration_ms: f64,
+        easing: div_style::Easing,
+    ) -> Result<ScrollAnimationId, EngineError> {
         validate_scroll_animation_timing(duration_ms, &easing)?;
         let node = self.resolve(target)?;
         let clamped = self.clamp_scroll_offset(target, x, y)?;
@@ -774,7 +795,7 @@ impl Engine {
         }
         options.validate().map_err(EngineError::from)?;
         initial_local_time(&options)?;
-        let from = value_from_computed(&self.document.node(node).style, property);
+        let from = value_from_computed(self.document.node(node).computed_style(), property);
         let keyframes =
             PropertyKeyframes::typed(property, Keyframes::from_values(from, to.clone()))
                 .map_err(EngineError::from)?;
@@ -889,6 +910,11 @@ impl Engine {
                 timeline,
                 timeline_snapshot,
                 rebound_duration_seconds: None,
+                clock_scale: if timeline.is_document() {
+                    1.0
+                } else {
+                    self.document.zoom()
+                },
                 document_start_time_seconds,
                 auto_align_start_time: true,
                 pending_progress_seek: None,
@@ -1054,7 +1080,8 @@ impl Engine {
                 "animation seek time must be finite",
             ));
         }
-        self.seek_animation_seconds(id, current_time_ms / 1000.0)
+        let scale = self.animation_instance(id)?.clock_scale;
+        self.seek_animation_seconds(id, current_time_ms / 1000.0 * scale)
     }
 
     fn seek_animation_seconds(
@@ -1558,7 +1585,7 @@ impl Engine {
             target: instance.target,
             property: instance.keyframes.property(),
             play_state: instance.options.play_state,
-            current_time_ms: current_time_seconds * 1000.0,
+            current_time_ms: current_time_seconds * 1000.0 / instance.clock_scale,
             iteration: sample.iteration,
             phase: sample.phase,
             finished: instance.ended,
@@ -1965,7 +1992,7 @@ impl Engine {
                 target: snapshot.target,
                 property: snapshot.keyframes.property(),
                 kind,
-                elapsed_time_ms: elapsed_time_seconds * 1000.0,
+                elapsed_time_ms: elapsed_time_seconds * 1000.0 / snapshot.clock_scale,
                 iteration: sample.iteration,
             });
         }
@@ -2058,6 +2085,7 @@ impl Engine {
             )
             .max(0.0)
             * 1000.0
+            / instance.clock_scale
     }
 
     /// Fold active effects in creation order against the current unanimated

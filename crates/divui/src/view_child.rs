@@ -24,6 +24,7 @@
 //! - Any other expression is evaluated by value on each run.
 
 use std::cell::Cell;
+use std::rc::Rc;
 
 use crate::{Element, IntoView, ViewNode};
 
@@ -125,8 +126,10 @@ pub trait __ChildText {
 }
 
 impl<F: Fn() -> Text + 'static> __ChildText for &Child<F> {
+    #[track_caller]
     fn __into_view(&self) -> ViewNode {
         let evaluate = self.take();
+        let created_at = std::panic::Location::caller();
         ViewNode::MountFn(Box::new(move |parent: &Element| {
             let text_node = parent
                 .create_text_child(&evaluate().0)
@@ -137,11 +140,12 @@ impl<F: Fn() -> Text + 'static> __ChildText for &Child<F> {
             crate::on_cleanup(move || {
                 let _ = text_node.remove();
             });
-            crate::create_effect(move || {
+            let update = move || {
                 if let Some(node) = text_weak.upgrade() {
                     node.set_data(&evaluate().0).expect("update dynamic text");
                 }
-            });
+            };
+            crate::runtime::create_computation(Rc::new(update), None, created_at);
         }))
     }
 }

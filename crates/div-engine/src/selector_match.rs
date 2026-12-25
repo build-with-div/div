@@ -14,7 +14,7 @@
 //! matched yet; it returns [`SelectorMatchError::UnsupportedPseudoClass`]
 //! rather than a silent non-match.
 
-use div_dom::ElementTag;
+use div_dom::{AttributeNamespace, ElementTag, Namespace};
 use div_style::selector::{
     AttributeMatcher, AttributeSelector, Combinator, Compound, PseudoClass, RelativeSelector,
     Selector, SimpleSelector,
@@ -37,6 +37,19 @@ impl From<EngineError> for SelectorMatchError {
 }
 
 type MatchResult = Result<bool, SelectorMatchError>;
+
+/// Whether the name in a type or attribute selector is the element's or the
+/// attribute's `local` name. The parser lowercases the ASCII letters of
+/// `selector`, as in an HTML document. An HTML element compares it exactly,
+/// so nothing matches a name that kept an uppercase letter there; any other
+/// element ignores ASCII case, so `clippath` matches an SVG `clipPath`.
+fn name_matches(is_html: bool, selector: &str, local: &str) -> bool {
+    if is_html {
+        selector == local
+    } else {
+        selector.eq_ignore_ascii_case(local)
+    }
+}
 
 impl Engine {
     /// Whether `element` matches `selector`.
@@ -70,6 +83,10 @@ impl Engine {
 
     fn is_selector_element(&self, handle: NodeHandle) -> Result<bool, EngineError> {
         Ok(self.is_authored_element(handle)? && self.element_tag(handle)? != ElementTag::Viewport)
+    }
+
+    fn is_html_element(&self, handle: NodeHandle) -> Result<bool, EngineError> {
+        Ok(self.namespace(handle)? == Some(Namespace::Html))
     }
 
     fn match_complex(&self, element: NodeHandle, selector: &Selector) -> MatchResult {
@@ -133,11 +150,15 @@ impl Engine {
         Ok(match simple {
             SimpleSelector::Universal => true,
             SimpleSelector::Tag(name) => {
-                self.local_name(element)?.is_some_and(|local| local == name)
+                let is_html = self.is_html_element(element)?;
+                self.local_name(element)?
+                    .is_some_and(|local| name_matches(is_html, name, local))
             }
-            SimpleSelector::Id(id) => self.attribute(element, "id")? == Some(id.as_str()),
+            SimpleSelector::Id(id) => {
+                self.attribute_ns(element, AttributeNamespace::None, "id")? == Some(id.as_str())
+            }
             SimpleSelector::Class(class) => self
-                .attribute(element, "class")?
+                .attribute_ns(element, AttributeNamespace::None, "class")?
                 .is_some_and(|classes| classes.split(is_html_space).any(|token| token == class)),
             SimpleSelector::Attribute(attribute) => self.match_attribute(element, attribute)?,
             SimpleSelector::PseudoClass(pseudo) => return self.match_pseudo(element, pseudo),
@@ -149,9 +170,18 @@ impl Engine {
         element: NodeHandle,
         selector: &AttributeSelector,
     ) -> Result<bool, EngineError> {
-        let Some(value) = self.attribute(element, &selector.name)? else {
+        let data = self.document.node(self.resolve(element)?);
+        let is_html = data.namespace == Namespace::Html;
+        // The first attribute whose name matches decides, even when an SVG
+        // element has both `viewBox` and `viewbox`. The parser takes no
+        // namespace, so an attribute with one, as `xlink:href`, never matches.
+        let Some(attribute) = data.attributes.entries().iter().find(|attribute| {
+            attribute.namespace() == AttributeNamespace::None
+                && name_matches(is_html, &selector.name, attribute.local_name())
+        }) else {
             return Ok(false);
         };
+        let value = attribute.value();
         let insensitive =
             selector.case_insensitive || is_legacy_case_insensitive_attribute(&selector.name);
         let equal = |a: &str, b: &str| {
@@ -258,14 +288,18 @@ impl Engine {
             PseudoClass::Checked => self.is_checked(element)?,
             PseudoClass::Indeterminate => self.is_indeterminate(element)?,
             PseudoClass::PlaceholderShown => self.is_placeholder_shown(element)?,
-            PseudoClass::ReadOnly => !self.is_read_write(element)?,
+            PseudoClass::ReadOnly => {
+                self.is_html_element(element)? && !self.is_read_write(element)?
+            }
             PseudoClass::ReadWrite => self.is_read_write(element)?,
             PseudoClass::Required => self.is_required(element)?,
             PseudoClass::Invalid => return unsupported("invalid"),
             // HTML's `:open`: a `details` or `dialog` with `open`. Div's
             // `select` has no picker that opens.
             PseudoClass::Open => {
-                (self.element_tag(element)? == ElementTag::Details || self.is_dialog(element)?)
+                self.is_html_element(element)?
+                    && (self.element_tag(element)? == ElementTag::Details
+                        || self.is_dialog(element)?)
                     && self.attribute(element, "open")?.is_some()
             }
             // A modal dialog (`dialog.rs`). The modal root of
@@ -465,7 +499,10 @@ impl Engine {
 /// `HTMLOptionElement` and `HTMLProgressElement`.
 impl Engine {
     /// The input's type in lowercase; a missing or unknown type is `text`.
-    fn input_type(&self, element: NodeHandle) -> Result<Option<&'static str>, EngineError> {
+    pub(crate) fn input_type(
+        &self,
+        element: NodeHandle,
+    ) -> Result<Option<&'static str>, EngineError> {
         if self.element_tag(element)? != ElementTag::Input {
             return Ok(None);
         }
@@ -570,7 +607,7 @@ impl Engine {
     /// selectedness setting algorithm leaves it: in a single select the last
     /// option with `selected` wins, and with none, a select whose display
     /// size is 1 selects its first option that is not disabled.
-    fn option_selectedness(&self, option: NodeHandle) -> Result<bool, EngineError> {
+    pub(crate) fn option_selectedness(&self, option: NodeHandle) -> Result<bool, EngineError> {
         let flagged = |node: NodeHandle| self.control(node).is_some_and(|control| control.selected);
         let Some(select) = self.option_select(option)? else {
             return Ok(flagged(option));
@@ -616,7 +653,10 @@ impl Engine {
 
     /// HTML's list of options: option children, and the option children of
     /// optgroup children, in tree order.
-    fn list_of_options(&self, select: NodeHandle) -> Result<Vec<NodeHandle>, EngineError> {
+    pub(crate) fn list_of_options(
+        &self,
+        select: NodeHandle,
+    ) -> Result<Vec<NodeHandle>, EngineError> {
         let mut options = Vec::new();
         for child in self.children(select)? {
             match self.element_tag(child)? {
@@ -662,7 +702,7 @@ const INPUT_TYPES: &[&str] = &[
 ];
 
 /// Blink's `TextFieldInputType` subclasses.
-const TEXT_FIELD_TYPES: &[&str] = &[
+pub(crate) const TEXT_FIELD_TYPES: &[&str] = &[
     "text", "search", "email", "password", "tel", "url", "number",
 ];
 

@@ -290,7 +290,56 @@ pub(crate) fn layout_out_of_flow_children_with_layout(
 }
 
 /// Layout a single out-of-flow child.
+/// Whether `container` holds the out-of-flow box `candidate` it would
+/// capture. A top-layer box's containing block is the viewport's (CSS
+/// Position 4, "Top Layer"), whatever its ancestors establish, so only the
+/// root holds it.
+pub(crate) fn held_by(doc: &dyn LayoutDocument, container: NodeId, candidate: NodeId) -> bool {
+    container == doc.root() || !doc.source_document().is_in_top_layer(candidate)
+}
+
 fn layout_out_of_flow_child(doc: &dyn LayoutDocument, candidate: &OutOfFlowCandidate) -> Fragment {
+    let fragment = layout_out_of_flow_child_with_gutter(doc, candidate, LayoutUnit::zero());
+    let gutter = auto_scrollbar_width(doc, candidate, &fragment);
+    if gutter > LayoutUnit::zero() {
+        layout_out_of_flow_child_with_gutter(doc, candidate, gutter)
+    } else {
+        fragment
+    }
+}
+
+/// The width an auto scrollbar took inside a shrink-to-fit box, or zero.
+///
+/// Intrinsic sizes count only fixed scrollbars: an auto one is found by
+/// laying the box out. A box whose width comes from its content then grows
+/// by that scrollbar rather than losing it from its content, as pinned
+/// Chromium 147 does for a tall modal `dialog` (`width: fit-content`).
+/// Horizontal writing modes only.
+fn auto_scrollbar_width(
+    doc: &dyn LayoutDocument,
+    candidate: &OutOfFlowCandidate,
+    fragment: &Fragment,
+) -> LayoutUnit {
+    let style = &candidate.style;
+    let content_sized = style.width.is_auto() || style.width.is_content_or_intrinsic();
+    if !content_sized || !style.writing_mode.is_horizontal() {
+        return LayoutUnit::zero();
+    }
+    let Some(scrollbars) = fragment.element_scrollbars else {
+        return LayoutUnit::zero();
+    };
+    let fixed = crate::scrollbars::intrinsic_insets(doc, candidate.node_id);
+    (scrollbars.insets.left + scrollbars.insets.right - fixed.left - fixed.right)
+        .clamp_negative_to_zero()
+}
+
+/// [`layout_out_of_flow_child`] with `gutter` added to the box's
+/// intrinsic widths.
+fn layout_out_of_flow_child_with_gutter(
+    doc: &dyn LayoutDocument,
+    candidate: &OutOfFlowCandidate,
+    gutter: LayoutUnit,
+) -> Fragment {
     let style = &candidate.style;
     let axes = OutOfFlowAxisMapping::for_candidate(doc, candidate);
     let cb_width = candidate.containing_block_size.width;
@@ -494,6 +543,8 @@ fn layout_out_of_flow_child(doc: &dyn LayoutDocument, candidate: &OutOfFlowCandi
             intrinsic.max_content_inline_size,
         )
     };
+    let (intrinsic_width_min, intrinsic_width_max) =
+        (intrinsic_width_min + gutter, intrinsic_width_max + gutter);
     let shrink_to_fit_max = (intrinsic_width_max - border_padding_h).clamp_negative_to_zero();
     let shrink_to_fit_min = (intrinsic_width_min - border_padding_h).clamp_negative_to_zero();
 
@@ -631,12 +682,46 @@ fn layout_out_of_flow_child(doc: &dyn LayoutDocument, candidate: &OutOfFlowCandi
     // These resolve to the element's intrinsic block size (border-box).
     // Bare fit-content is content-sized (like max-content clamped to available space),
     // NOT constraint-equation-sized like auto. This ensures margin:auto centering works.
+    //
+    // For a non-replaced box with horizontal lines, the min-content and
+    // max-content block sizes are the block size its content takes at its
+    // used inline size (CSS Sizing 3 §5.2), so lay it out at that width with
+    // an indefinite block size. Measured at another width, wrapped lines
+    // would not count.
+    let content_block_size = |intrinsic_size: LayoutUnit| {
+        if !axes.child.is_horizontal() || doc.node(candidate.node_id).replaced.is_some() {
+            return intrinsic_size;
+        }
+        let used_width = apply_min_max_inline(
+            doc,
+            candidate.node_id,
+            style,
+            cb_width,
+            cb_height,
+            resolved_width_raw,
+            &border,
+            &padding,
+            style.width.is_auto() || style.width.is_stretch(),
+        );
+        let space = axes.child_constraint_space(
+            PhysicalSize::new(used_width, div_geometry::INDEFINITE_SIZE),
+            PhysicalSize::new(
+                (used_width - border_padding_h).clamp_negative_to_zero(),
+                div_geometry::INDEFINITE_SIZE,
+            ),
+            true,
+            false,
+        );
+        block_layout_with_layout(doc, candidate.node_id, &space)
+            .size
+            .height
+    };
     let (resolved_top, resolved_height_raw, resolved_margin_top, resolved_margin_bottom) =
         if style.height.is_min_content() || style.height.is_max_content() {
             let known_bb_height = if style.height.is_min_content() {
-                intrinsic.min_content_block_size
+                content_block_size(intrinsic.min_content_block_size)
             } else {
-                intrinsic.max_content_block_size
+                content_block_size(intrinsic.max_content_block_size)
             };
             resolve_vertical_with_known_height(
                 style,
@@ -654,7 +739,7 @@ fn layout_out_of_flow_child(doc: &dyn LayoutDocument, candidate: &OutOfFlowCandi
             // Bare fit-content keyword: use max-content size as the known height.
             // This differs from auto because fit-content doesn't use the constraint
             // equation even when both top+bottom are specified.
-            let known_bb_height = intrinsic.max_content_block_size;
+            let known_bb_height = content_block_size(intrinsic.max_content_block_size);
             resolve_vertical_with_known_height(
                 style,
                 cb_width,

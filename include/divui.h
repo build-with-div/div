@@ -996,7 +996,16 @@ DivUiStatus divui_app_request_exit(DivUiApp* app);
 
 DivUiStatus divui_document_create(const DivUiDocumentConfig* config, DivUiDocument** out_document);
 DivUiStatus divui_document_destroy(DivUiDocument* document);
+/*
+ * A document is the HTML Standard's: an html element under the viewport,
+ * holding a body element. divui_document_root writes body, where content
+ * goes. divui_document_element writes html, the scrolling element: the
+ * page's overflow, scroll position and client and scroll sizes are its.
+ * Neither element can be moved, removed or cloned, and html refuses text
+ * content, which would remove body. Each call writes an owned handle.
+ */
 DivUiStatus divui_document_root(DivUiDocument* document, DivUiElement** out_root);
+DivUiStatus divui_document_element(DivUiDocument* document, DivUiElement** out_element);
 DivUiStatus divui_document_set_viewport(DivUiDocument* document, const DivUiDocumentConfig* viewport);
 DivUiStatus divui_document_get_viewport(DivUiDocument* document, DivUiViewportMetrics* out_viewport);
 DivUiStatus divui_document_begin_update(DivUiDocument* document);
@@ -1382,7 +1391,8 @@ DivUiStatus divui_event_properties_v1(const DivUiEvent* event,
  * are required; output remains unchanged on error. Safe in native callbacks. */
 DivUiStatus divui_element_associated_form_v1(DivUiElement* element, DivUiElement** out_form);
 /* Query the retained parent, including for detached subtrees. A node without
- * a parent returns NULL. Ownership, thread, callback and output rules match
+ * a parent returns NULL, and so does html (divui_document_element): the
+ * viewport above it stands for the document. Ownership, thread, callback and output rules match
  * divui_element_associated_form_v1. No layout, event dispatch or scripts run. */
 DivUiStatus divui_element_parent_v1(DivUiElement* element, DivUiElement** out_parent);
 

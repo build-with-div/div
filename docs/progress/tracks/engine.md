@@ -304,6 +304,17 @@ on Windows and Linux and by a D4 census and coverage pair.
   `gfx::RectF::Union`. A new 96-call trace found one more gap, in `div-text`:
   `word-spacing` is not added to U+00A0. It is listed as a known gap for this
   track. [Record](../canvas-measure-spaces-2026-11-22.md).
+- 23 November 2026: the `<canvas>` element's engine half (C1 step 5a, RFC 0008
+  Amendment 1). On Linux only, against Chromium 147.0.7727.50, 25 of 29 pages
+  are byte-exact at scales 1 and 2, and 9 at all four scales. The Windows run,
+  the census pair and the damage tests are still to come, and 5b owes the RFC
+  §7 element gate. Gaps: `render-pixelated` (no `image-rendering`,
+  `html_canvas_painter.cc`); `opaque-undrawn` and `opaque-undrawn-t`
+  (`HTMLCanvasElement::PaintInternal`, waiting on a decision); `bg-img-t` (a
+  transformed `<img>`'s background edge, engine); 17 pages at 1.25 and 1.5
+  (RFC 0011); LCD text on `alpha: false`, unmeasured
+  (`canvas_resource_provider.cc`).
+  [Record](../canvas-element-2026-11-23.md).
 - 22 November 2026: `div-canvas` gains readback (RFC 0008 §5): `ImageData`,
   `createImageData`, `getImageData` and `putImageData`. Replaying 38 traces
   against Chromium 147.0.7727.50 on Linux, all 258 observations and 74 of 75
@@ -592,6 +603,25 @@ on Windows and Linux and by a D4 census and coverage pair.
   as before, so a hover change still reaches `~`, `+` and `:has()`
   dependents (found in engine review, with two regression tests).
   [Record](../targeted-sampling-b-2026-11-27.md).
+- 27 November 2026: S3/S4 PR 3 (RFC 0014 step 4). Custom properties,
+  `var()` with fallbacks and the CSS-wide keywords work in `style!` and
+  `stylesheet!` blocks, the `style` attribute and pseudo-element
+  styles, and `ComputedStyle::custom_property` reads them as Chromium
+  serializes them. Cycles, values invalid at computed-value time,
+  `revert-layer`, importance and layers, shorthands and `/**/` between
+  merging tokens follow Chromium 147, pinned by the new
+  `custom-properties-v1` oracle: 2,788 values for 62 elements match outside
+  4 named gaps (the `border` shorthand with a comma `rgb()`, and `calc()`
+  over lengths in margins and padding, which waits for calc() PR 2).
+  Run-time writes are step 5 and return `InvalidInput` until then. Rebased
+  onto `main` `087de2b` after #160: `resolve_native_source` now takes
+  `&AuthoredStyleDeclarations` and `snapshot_base_style` passes
+  `&slot.authored`. The patch ID changed, so the census and CSS Grid
+  coverage pair was run again: `f9ac163` against `main` `087de2b` is
+  unchanged at all four profiles (evidence `91520766`), and the touched
+  crates' Linux and Windows suites pass at `f9ac163`. The user approved
+  the public API on 27 November. The WPT `css/css-variables`
+  coverage area is a follow-up PR. [Record](../custom-properties-2026-11-27.md).
 - 29 November 2026: `div_layout::Fragment::inherited_style` is now
   `Option<Arc<ComputedStyle>>`. This breaks code that uses the public
   field's old type. The user approved it (option A) on 29 November,

@@ -3,6 +3,9 @@ use div::{AccessibilityAction, AccessibilityRelation, KeyEventType, MouseEventTy
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+#[path = "../../div-engine/tests/support/device_pixel_boxes.rs"]
+mod recorded;
+
 fn document() -> Document {
     Document::new(320, 240).unwrap()
 }
@@ -1091,20 +1094,20 @@ fn native_geometry_updates_after_scroll_transform_and_detachment() {
         scroller.append_child(&target).unwrap();
         let original = target.client_rects().unwrap();
         assert_eq!(
-            (
+            [
                 original[0].x,
                 original[0].y,
                 original[0].width,
                 original[0].height
-            ),
-            (0.0, 0.0, 120.0, 100.0)
+            ],
+            recorded::bounds(scale, "scrolled", "original")
         );
 
         scroller.scroll_to(20.0, 30.0).unwrap();
         let scrolled = target.bounding_rect().unwrap().unwrap();
         assert_eq!(
-            (scrolled.x, scrolled.y, scrolled.width, scrolled.height),
-            (-20.0, -30.0, 120.0, 100.0)
+            [scrolled.x, scrolled.y, scrolled.width, scrolled.height],
+            recorded::bounds(scale, "scrolled", "scrolled")
         );
         target
             .set_transform(TransformList(vec![TransformOperation::Translate(
@@ -1114,13 +1117,13 @@ fn native_geometry_updates_after_scroll_transform_and_detachment() {
             .unwrap();
         let transformed = target.bounding_rect().unwrap().unwrap();
         assert_eq!(
-            (
+            [
                 transformed.x,
                 transformed.y,
                 transformed.width,
                 transformed.height
-            ),
-            (-5.0, -23.0, 120.0, 100.0)
+            ],
+            recorded::bounds(scale, "scrolled", "transformed")
         );
         assert_eq!((original[0].x, original[0].y), (0.0, 0.0));
 
@@ -2574,32 +2577,52 @@ fn native_integer_dimensions_round_layout_and_preserve_fractional_scroll_metrics
         let content = Element::create(&document, "div").unwrap();
         sized(&content, 200.5, 160.5);
         scroller.append_child(&content).unwrap();
-        assert_eq!(integer_dimensions(&scroller), (86, 66, 201, 161));
-        let raw = scroller.scroll_metrics().unwrap().unwrap();
-        assert_eq!(
+        let dimensions = |step| {
+            let list = recorded::values(scale, "integer", step);
             (
-                raw.client_width,
-                raw.client_height,
-                raw.scroll_width,
-                raw.scroll_height
-            ),
-            (85.5, 65.5, 200.5, 160.5)
-        );
+                list[0] as i32,
+                list[1] as i32,
+                list[2] as i32,
+                list[3] as i32,
+            )
+        };
+        let size = |step| {
+            let [_, _, width, height] = recorded::bounds(scale, "integer", step);
+            (width, height)
+        };
+        assert_eq!(integer_dimensions(&scroller), dimensions("dims"));
+        let raw = scroller.scroll_metrics().unwrap().unwrap();
+        // No web API reports these without rounding, so nothing is recorded
+        // for the scales where a scrollbar isn't 15 CSS pixels.
+        if scale.fract() == 0.0 {
+            assert_eq!(
+                (
+                    raw.client_width,
+                    raw.client_height,
+                    raw.scroll_width,
+                    raw.scroll_height
+                ),
+                (85.5, 65.5, 200.5, 160.5)
+            );
+        }
         assert_eq!(
             (scroller.width().unwrap(), scroller.height().unwrap()),
-            (104.5, 84.5)
+            size("bounds")
         );
         scroller
             .set_transform(TransformList(vec![TransformOperation::Scale(2.0, 3.0)]))
             .unwrap();
         assert_eq!(
             (scroller.width().unwrap(), scroller.height().unwrap()),
-            (209.0, 253.5)
+            size("transformed_bounds")
         );
-        assert_eq!(integer_dimensions(&scroller), (86, 66, 201, 161));
+        assert_eq!(
+            integer_dimensions(&scroller),
+            dimensions("transformed_dims")
+        );
         assert_eq!(scroller.scroll_metrics().unwrap().unwrap(), raw);
         scroller.set_overflow(Overflow::Hidden).unwrap();
-        assert_eq!(integer_dimensions(&scroller), (101, 81, 201, 161));
+        assert_eq!(integer_dimensions(&scroller), dimensions("hidden_dims"));
         assert_eq!(
             scroller.scroll_metrics().unwrap().unwrap().client_width,
             100.5

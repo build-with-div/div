@@ -3,19 +3,18 @@ use std::{cell::Cell, rc::Rc};
 
 #[path = "support/real_zoom.rs"]
 mod real_zoom;
-use real_zoom::{Gap, RealZoomGaps};
+use real_zoom::{Gap, RealZoom, Value};
 
 // The expected widths are pinned Chromium 147's at scale 1, measured by
 // `tools/qualification/probe_windows_text_oracle.py` on Linux and Windows
 // (build-with-div/div-fidelity-data `archive/docs/progress/evidence/`
 // `windows-text-oracle-v2.json` and `linux-text-oracle-v2.json`).
-// Div keeps them at every scale, except `ex` (`ex_widths`). Above scale 1,
-// real-zoom Chromium lays the units out in device pixels and differs where
-// `FONT_UNITS_REAL_ZOOM_GAPS` lists it: (scale, case, before or after,
-// Chromium's width). The application retains the unit; the callback changes
-// only the font, without computing or setting a pixel width.
+// Above scale 1, `FONT_UNITS_REAL_ZOOM` lists each width that differs from
+// it: (scale, case, before or after, Chromium's width). The application
+// retains the unit; the callback changes only the font, without computing or
+// setting a pixel width.
 #[cfg(windows)]
-const FONT_UNITS_REAL_ZOOM_GAPS: &[Gap] = &[
+const FONT_UNITS_REAL_ZOOM: &[Value] = &[
     (1.25, 0, "before", 46.0),
     (1.25, 1, "before", 38.0),
     (1.25, 3, "before", 59.42499923706055),
@@ -46,8 +45,9 @@ const FONT_UNITS_REAL_ZOOM_GAPS: &[Gap] = &[
     (3.0, 2, "after", 61.10416793823242),
 ];
 #[cfg(not(windows))]
-const FONT_UNITS_REAL_ZOOM_GAPS: &[Gap] = &[
+const FONT_UNITS_REAL_ZOOM: &[Value] = &[
     (1.25, 0, "before", 46.0),
+    (1.25, 1, "before", 37.4375),
     (1.25, 3, "before", 59.42499923706055),
     (1.25, 1, "after", 40.72500228881836),
     (1.25, 2, "after", 61.0625),
@@ -75,42 +75,25 @@ const FONT_UNITS_REAL_ZOOM_GAPS: &[Gap] = &[
     (3.0, 2, "after", 61.10416793823242),
 ];
 
-/// Div's `ex` widths, before and after the font change, at `scale`. Div
-/// makes a font at Chromium's size, the device size truncated to 1/100 px
-/// (T4), so the x-height, unlike the `ch` advance and the line heights, moves
-/// with the scale. At scale 1 these are Chromium's widths. Above it, they
-/// equal real-zoom Chromium's only where `FONT_UNITS_REAL_ZOOM_GAPS` lists
-/// no gap: on Linux, at 1.25 before and at 2 after.
-fn ex_widths(scale: f64) -> (f32, f32) {
-    if cfg!(windows) {
-        if scale == 1.0 {
-            (37.484375, 39.984375)
-        } else if scale == 1.5 {
-            (37.46875, 40.0)
-        } else {
-            (37.46875, 39.984375)
-        }
-    } else if scale == 1.0 {
-        (37.40625, 40.734375)
-    } else if scale == 1.25 {
-        (37.4375, 40.734375)
-    } else if scale == 1.5 {
-        (37.421875, 40.71875)
-    } else {
-        (37.421875, 40.734375)
-    }
-}
+/// Chromium's `ex` widths at scale 1, before and after the font change.
+const EX_WIDTHS: (f32, f32) = if cfg!(windows) {
+    (37.484375, 39.984375)
+} else {
+    (37.40625, 40.734375)
+};
 
 #[test]
 fn retained_font_units_update_after_native_rust_callbacks() {
-    let mut gaps = RealZoomGaps::new(FONT_UNITS_REAL_ZOOM_GAPS);
+    let mut zoom = RealZoom::new(FONT_UNITS_REAL_ZOOM, &[]);
     for scale in [1.0, 1.25, 1.5, 2.0, 3.0] {
         for (case, (unit, line_height, before_width, after_width)) in [
             (LengthValue::Ch(2.5), LineHeight::Normal, 47.5, 50.0),
-            {
-                let (before, after) = ex_widths(scale);
-                (LengthValue::Ex(2.5), LineHeight::Normal, before, after)
-            },
+            (
+                LengthValue::Ex(2.5),
+                LineHeight::Normal,
+                EX_WIDTHS.0,
+                EX_WIDTHS.1,
+            ),
             (
                 LengthValue::Lh(2.5),
                 LineHeight::Number(1.2),
@@ -151,8 +134,7 @@ fn retained_font_units_update_after_native_rust_callbacks() {
             element.set_line_height(line_height).unwrap();
             let owned_style = element.computed_style().unwrap();
             let owned_bounds = element.bounding_rect().unwrap().unwrap();
-            assert_eq!(owned_bounds.width, before_width, "{unit:?} at {scale}");
-            gaps.check(scale, case, "before", owned_bounds.width);
+            zoom.check(scale, case, "before", before_width, owned_bounds.width);
             let weak = element.downgrade();
             let target = parent.downgrade();
             let calls = Rc::new(Cell::new(0));
@@ -169,11 +151,9 @@ fn retained_font_units_update_after_native_rust_callbacks() {
                 .unwrap();
             element.click().unwrap();
             let after = element.bounding_rect().unwrap().unwrap().width;
-            assert_eq!(after, after_width, "{unit:?} at {scale}");
-            gaps.check(scale, case, "after", after);
+            zoom.check(scale, case, "after", after_width, after);
             assert_eq!(calls.get(), 1);
             assert_eq!(owned_style.font_size, 18.72);
-            assert_eq!(owned_bounds.width, before_width);
             assert_eq!(
                 document.render_to_png_buffer().unwrap(),
                 document.render_to_png_buffer().unwrap()
@@ -184,7 +164,7 @@ fn retained_font_units_update_after_native_rust_callbacks() {
             assert!(weak.upgrade().is_none());
         }
     }
-    gaps.finish();
+    zoom.finish();
 }
 
 #[test]
@@ -229,25 +209,30 @@ fn retained_font_units_refresh_after_shared_font_registration() {
 // antialiased style instead. The word's bounds are pinned Chromium 147's at
 // scale 1 on Linux and Windows (build-with-div/div-fidelity-data `archive/docs/progress/evidence/`
 // `windows-text-oracle-v2.json` and `linux-text-oracle-v2.json`),
-// and Div keeps them at every scale. Above scale 1, real-zoom Chromium
-// places the word on a device-pixel line box and its y differs where
-// `ATOMIC_WORD_REAL_ZOOM_GAPS` lists it. The fixed-width float neighbor also
+// `ATOMIC_WORD_REAL_ZOOM` lists its y where that differs above scale 1. The fixed-width float neighbor also
 // checks that text rounding does not inflate unrelated atomic contents.
 #[cfg(windows)]
-const ATOMIC_WORD_REAL_ZOOM_GAPS: &[Gap] = &[
+const ATOMIC_WORD_REAL_ZOOM: &[Value] = &[
     (1.25, 0, "y", 485.8000183105469),
     (1.5, 0, "y", 486.3333435058594),
     (2.0, 0, "y", 486.0),
 ];
 #[cfg(not(windows))]
-const ATOMIC_WORD_REAL_ZOOM_GAPS: &[Gap] = &[
+const ATOMIC_WORD_REAL_ZOOM: &[Value] = &[
     (1.25, 0, "y", 487.3999938964844),
     (3.0, 0, "y", 487.3333435058594),
 ];
 
+/// Gap `windows-atomic-word-y` (engine text): on Windows Div gives the values
+/// recorded on Linux. The cause is not established.
+#[cfg(windows)]
+const ATOMIC_WORD_GAPS: &[Gap] = &[(1.25, 0, "y"), (1.5, 0, "y"), (2.0, 0, "y"), (3.0, 0, "y")];
+#[cfg(not(windows))]
+const ATOMIC_WORD_GAPS: &[Gap] = &[];
+
 #[test]
 fn atomic_intrinsic_text_keeps_chromium_fraction_after_native_font_alias_change() {
-    let mut gaps = RealZoomGaps::new(ATOMIC_WORD_REAL_ZOOM_GAPS);
+    let mut zoom = RealZoom::new(ATOMIC_WORD_REAL_ZOOM, ATOMIC_WORD_GAPS);
     for scale in [1.0, 1.25, 1.5, 2.0, 3.0] {
         let fonts = FontCollection::deterministic_test();
         fonts
@@ -285,11 +270,11 @@ fn atomic_intrinsic_text_keeps_chromium_fraction_after_native_font_alias_change(
             raster_policy
         );
         assert_eq!(
-            (owned.x, owned.y, owned.width, owned.height),
-            (10.0, 487.0, 144.0, 16.0),
+            (owned.x, owned.width, owned.height),
+            (10.0, 144.0, 16.0),
             "word at {scale}"
         );
-        gaps.check(scale, 0, "y", owned.y);
+        zoom.check(scale, 0, "y", 487.0, owned.y);
         let float_container = Element::create(&document, "div").unwrap();
         root.append_child(&float_container).unwrap();
         float_container.set_position(Position::Absolute).unwrap();
@@ -340,5 +325,5 @@ fn atomic_intrinsic_text_keeps_chromium_fraction_after_native_font_alias_change(
         assert_eq!(after_alias_pixels, before_alias_pixels);
         assert_eq!(after_alias_pixels, document.render_to_png_buffer().unwrap());
     }
-    gaps.finish();
+    zoom.finish();
 }

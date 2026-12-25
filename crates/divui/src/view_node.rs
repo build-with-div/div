@@ -69,7 +69,9 @@ impl<T: IntoView> IntoView for Option<T> {
 /// Run a component in a reactive scope of its own, nested in the current
 /// scope. `view!` calls every component through this, so the effects,
 /// cleanups and context values the component creates belong to it, and
-/// are disposed with the scope that rendered it. A component rendered with no
+/// are disposed with the scope that rendered it. Children it builds with
+/// [`Children::build`](crate::Children::build) are built in this scope, so
+/// they see what it provides. A component rendered with no
 /// current scope gets a root scope, so `provide_context` works in any
 /// component body.
 #[doc(hidden)]
@@ -84,8 +86,8 @@ pub fn __component<V>(component: impl FnOnce() -> V) -> V {
 /// `view!` calls this for `<Component on:event=handler>`. The listener goes
 /// on the component's root element, or on each top-level element of a
 /// fragment, so events from inside the component bubble to it as they do to
-/// a listener on that element. (`Show`, `For` and `DynChild` render a
-/// `display: contents` container, which receives it.) A view with no element
+/// a listener on that element. (`Show` and `For` render a `display: contents`
+/// container and `DynChild` a `span`, which receives it.) A view with no element
 /// to receive it (only text, nothing, or dynamic text) panics naming the
 /// component, rather than dropping the listener.
 #[doc(hidden)]

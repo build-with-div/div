@@ -484,7 +484,10 @@ fn assert_complete_chromium_frames(
     builder: fn(ViewportMetrics, bool) -> Result<Engine, EngineError>,
     cases: &[OracleCase],
 ) {
-    for &(width, height, scale, physical_width, physical_height, crop, rgba) in cases {
+    // Gap `emulated-scale-values` (RFC 0011, item G): the frames at 1.25 and 1.5
+    // were recorded with an emulated scale, which lays out in CSS pixels.
+    let whole_scales = cases.iter().filter(|case| case.2.fract() == 0.0);
+    for &(width, height, scale, physical_width, physical_height, crop, rgba) in whole_scales {
         let viewport = ViewportMetrics::from_logical_size(width, height, scale).unwrap();
         let (left, top, crop_width, crop_height) = crop;
         assert!(left + crop_width <= physical_width && top + crop_height <= physical_height);

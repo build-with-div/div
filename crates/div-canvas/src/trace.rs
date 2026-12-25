@@ -27,6 +27,15 @@
 //! either attribute that yields a gradient observes it by that name, so an
 //! observation also checks the object's identity.
 //!
+//! `{"image": name, "file": f}` decodes one of the fixture's images
+//! (`images/f`), which [`replay_with_files`]'s loader supplies, as an
+//! `HTMLImageElement` after `decode()`. `{"image": name}` as an argument
+//! passes it, and `{"canvasImage": id}` passes canvas `id` itself, as
+//! `drawImage`'s or `createPattern`'s source. A `createPattern` call may add
+//! `"store": name`, observed as `"CanvasPattern"`; `{"pattern": name}` as
+//! a `fillStyle` or `strokeStyle` value assigns it, a read lists it by name,
+//! and `{"pattern": name, "setTransform": matrix}` sets its transform.
+//!
 //! `Path2D` objects have their own lines; see [`path2d`].
 //!
 //! Numbers that JSON cannot carry are strings: `"NaN"`, `"Infinity"`,
@@ -46,8 +55,8 @@ use div_text::{FontAxisRange, FontCollection, FontFaceDescriptor, FontStyleRange
 use serde_json::{json, Map, Number, Value};
 
 use crate::{
-    CanvasError, CanvasGradient, CanvasRenderingContext2D, CanvasStyleValue, FillRule, ImageData,
-    Path2D, RoundRectRadius, TextMetrics,
+    CanvasError, CanvasGradient, CanvasImage, CanvasPattern, CanvasRenderingContext2D,
+    CanvasStyleValue, FillRule, ImageData, Path2D, RoundRectRadius, TextMetrics,
 };
 
 /// One canvas's final state after a replay.
@@ -128,7 +137,19 @@ pub fn replay_with_fonts(
     trace: &str,
     load: &dyn Fn(&str) -> Option<Vec<u8>>,
 ) -> Result<Replay, TraceError> {
+    replay_with_files(trace, load, &|_| None)
+}
+
+/// Replays `trace`, reading the font files its `fontFace` lines name with
+/// `load_font` and the image files its `image` lines name with `load_image`.
+pub fn replay_with_files(
+    trace: &str,
+    load: &dyn Fn(&str) -> Option<Vec<u8>>,
+    load_image: &dyn Fn(&str) -> Option<Vec<u8>>,
+) -> Result<Replay, TraceError> {
     let fonts = FontCollection::system();
+    let mut pictures: BTreeMap<String, CanvasImage> = BTreeMap::new();
+    let mut patterns: BTreeMap<String, CanvasPattern> = BTreeMap::new();
     let mut canvases: BTreeMap<String, CanvasRenderingContext2D> = BTreeMap::new();
     let mut images: BTreeMap<String, ImageData> = BTreeMap::new();
     let mut gradients: BTreeMap<String, CanvasGradient> = BTreeMap::new();
@@ -148,6 +169,30 @@ pub fn replay_with_fonts(
             serde_json::from_str(line).map_err(|e| err(e.to_string()))?;
         if let Some(family) = entry.get("fontFace").and_then(Value::as_str) {
             add_font_face(&fonts, family, &entry, load).map_err(err)?;
+            continue;
+        }
+        if let Some(picture) = entry.get("image").and_then(Value::as_str) {
+            let file = entry
+                .get("file")
+                .and_then(Value::as_str)
+                .ok_or_else(|| err("image: missing file".into()))?;
+            let bytes =
+                load_image(file).ok_or_else(|| err(format!("image: cannot load {file}")))?;
+            let image = CanvasImage::decode(&bytes)
+                .ok_or_else(|| err(format!("image: {file} does not decode")))?;
+            pictures.insert(picture.to_string(), image);
+            continue;
+        }
+        if let Some(pattern) = entry.get("pattern").and_then(Value::as_str) {
+            let kept = patterns
+                .get(pattern)
+                .ok_or_else(|| err(format!("unknown pattern {pattern}")))?;
+            let init = path2d::matrix_init(entry.get("setTransform").unwrap_or(&Value::Null))
+                .map_err(err)?;
+            if let Err(e) = kept.set_transform(&init) {
+                observations
+                    .push(json!({"pattern": pattern, "call": "setTransform", "throws": e.name()}));
+            }
             continue;
         }
         if let Some(image_name) = entry.get("imageData").and_then(Value::as_str) {
@@ -186,18 +231,27 @@ pub fn replay_with_fonts(
             canvases.insert(id, ctx);
             continue;
         }
+        let args = entry
+            .get("args")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        // A `drawImage` or `createPattern` source, read before the canvas is
+        // borrowed, since it may be the same canvas.
+        let source = match args.first() {
+            Some(first) => image_source(first, &pictures, &mut canvases).map_err(err)?,
+            None => None,
+        };
         let ctx = canvases
             .get_mut(&id)
             .ok_or_else(|| err(format!("unknown canvas {id}")))?;
         if let Some(name) = entry.get("call").and_then(Value::as_str) {
-            let args = entry
-                .get("args")
-                .and_then(Value::as_array)
-                .cloned()
-                .unwrap_or_default();
             let result = match path2d::context_call(ctx, name, &args, &paths).map_err(err)? {
                 Some(result) => result,
-                None => call(ctx, name, &args, &images).map_err(err)?,
+                None => match images_call(ctx, name, &args, source).map_err(err)? {
+                    Some(result) => result,
+                    None => call(ctx, name, &args, &images).map_err(err)?,
+                },
             };
             match result {
                 CallResult::Void => {}
@@ -220,15 +274,22 @@ pub fn replay_with_fonts(
                         gradients.insert(store.to_string(), gradient);
                     }
                 }
+                CallResult::Pattern(pattern) => {
+                    observations
+                        .push(json!({"canvas": id, "call": name, "return": "CanvasPattern"}));
+                    if let Some(store) = entry.get("store").and_then(Value::as_str) {
+                        patterns.insert(store.to_string(), pattern);
+                    }
+                }
                 CallResult::Throw(e) => {
                     observations.push(json!({"canvas": id, "call": name, "throws": e.name()}))
                 }
             }
         } else if let Some(prop) = entry.get("set").and_then(Value::as_str) {
             let value = entry.get("value").cloned().unwrap_or(Value::Null);
-            set(ctx, prop, &value, &gradients).map_err(err)?;
+            set(ctx, prop, &value, &gradients, &patterns).map_err(err)?;
         } else if let Some(prop) = entry.get("get").and_then(Value::as_str) {
-            let value = get(ctx, prop, &gradients).map_err(err)?;
+            let value = get(ctx, prop, &gradients, &patterns).map_err(err)?;
             observations.push(json!({"canvas": id, "get": prop, "value": value}));
         } else {
             return Err(err("line has no call, set or get".into()));
@@ -311,8 +372,19 @@ fn add_color_stop(
 
 /// A `fillStyle` or `strokeStyle` read. A gradient is listed by the name it
 /// was stored under.
-fn style_value(style: CanvasStyleValue, gradients: &BTreeMap<String, CanvasGradient>) -> Value {
+fn style_value(
+    style: CanvasStyleValue,
+    gradients: &BTreeMap<String, CanvasGradient>,
+    patterns: &BTreeMap<String, CanvasPattern>,
+) -> Value {
     match style {
+        CanvasStyleValue::Pattern(pattern) => {
+            let name = patterns
+                .iter()
+                .find(|(_, kept)| **kept == pattern)
+                .map(|(name, _)| name.as_str());
+            json!({"pattern": name})
+        }
         CanvasStyleValue::Gradient(gradient) => {
             let name = gradients
                 .iter()
@@ -322,6 +394,78 @@ fn style_value(style: CanvasStyleValue, gradients: &BTreeMap<String, CanvasGradi
         }
         CanvasStyleValue::Color(color) => json!(color),
     }
+}
+
+/// A `drawImage` or `createPattern` source argument, if `arg` is one.
+fn image_source(
+    arg: &Value,
+    pictures: &BTreeMap<String, CanvasImage>,
+    canvases: &mut BTreeMap<String, CanvasRenderingContext2D>,
+) -> Result<Option<Result<CanvasImage, CanvasError>>, String> {
+    if let Some(name) = arg.get("image").and_then(Value::as_str) {
+        let image = pictures
+            .get(name)
+            .ok_or_else(|| format!("unknown image {name}"))?;
+        return Ok(Some(Ok(image.clone())));
+    }
+    if let Some(id) = arg.get("canvasImage").and_then(Value::as_str) {
+        let canvas = canvases
+            .get_mut(id)
+            .ok_or_else(|| format!("unknown canvas {id}"))?;
+        return Ok(Some(canvas.image_source()));
+    }
+    Ok(None)
+}
+
+/// `drawImage` and `createPattern`, or `None` for another call.
+fn images_call(
+    ctx: &mut CanvasRenderingContext2D,
+    name: &str,
+    args: &[Value],
+    source: Option<Result<CanvasImage, CanvasError>>,
+) -> Result<Option<CallResult>, String> {
+    if name != "drawImage" && name != "createPattern" {
+        return Ok(None);
+    }
+    let source = source.ok_or_else(|| format!("{name}: argument 0 is not an image source"))?;
+    let image = match source {
+        Ok(image) => image,
+        Err(e) => return Ok(Some(CallResult::Throw(e))),
+    };
+    if name == "createPattern" {
+        let repetition = match args.get(1) {
+            Some(Value::String(s)) => s.as_str(),
+            // `null` is the empty string (`[LegacyNullToEmptyString]`).
+            Some(Value::Null) | None => "",
+            Some(other) => return Err(format!("createPattern: bad repetition {other}")),
+        };
+        return Ok(Some(match ctx.create_pattern(&image, repetition) {
+            Ok(pattern) => CallResult::Pattern(pattern),
+            Err(e) => CallResult::Throw(e),
+        }));
+    }
+    let n = |i: usize| -> Result<f64, String> {
+        args.get(i)
+            .and_then(number)
+            .ok_or_else(|| format!("drawImage: argument {i} is not a number"))
+    };
+    match args.len() {
+        3 => ctx.draw_image(&image, n(1)?, n(2)?),
+        5 => ctx.draw_image_scaled(&image, n(1)?, n(2)?, n(3)?, n(4)?),
+        9 => ctx.draw_image_sub(
+            &image,
+            n(1)?,
+            n(2)?,
+            n(3)?,
+            n(4)?,
+            n(5)?,
+            n(6)?,
+            n(7)?,
+            n(8)?,
+        ),
+        other => return Err(format!("drawImage: {other} arguments")),
+    }
+    Ok(Some(CallResult::Void))
 }
 
 /// An `imageData` line's `ImageData`. The outer error is a bad trace line, the
@@ -391,6 +535,7 @@ enum CallResult {
     Return(Value),
     Image(ImageData),
     Gradient(Option<CanvasGradient>),
+    Pattern(CanvasPattern),
     Throw(CanvasError),
 }
 
@@ -664,7 +809,17 @@ fn set(
     prop: &str,
     value: &Value,
     gradients: &BTreeMap<String, CanvasGradient>,
+    patterns: &BTreeMap<String, CanvasPattern>,
 ) -> Result<(), String> {
+    let pattern = || -> Result<Option<&CanvasPattern>, String> {
+        let Some(name) = value.get("pattern") else {
+            return Ok(None);
+        };
+        name.as_str()
+            .and_then(|name| patterns.get(name))
+            .map(Some)
+            .ok_or_else(|| format!("{prop}: unknown pattern {name}"))
+    };
     let num = || number(value).ok_or_else(|| format!("{prop}: value is not a number"));
     let text = || {
         value
@@ -681,14 +836,22 @@ fn set(
             .ok_or_else(|| format!("{prop}: unknown gradient {name}"))
     };
     match prop {
-        "fillStyle" => match gradient()? {
-            Some(gradient) => ctx.set_fill_gradient(gradient),
-            None => ctx.set_fill_style(text()?),
+        "fillStyle" => match (gradient()?, pattern()?) {
+            (Some(gradient), _) => ctx.set_fill_gradient(gradient),
+            (None, Some(pattern)) => ctx.set_fill_pattern(pattern),
+            (None, None) => ctx.set_fill_style(text()?),
         },
-        "strokeStyle" => match gradient()? {
-            Some(gradient) => ctx.set_stroke_gradient(gradient),
-            None => ctx.set_stroke_style(text()?),
+        "strokeStyle" => match (gradient()?, pattern()?) {
+            (Some(gradient), _) => ctx.set_stroke_gradient(gradient),
+            (None, Some(pattern)) => ctx.set_stroke_pattern(pattern),
+            (None, None) => ctx.set_stroke_style(text()?),
         },
+        "imageSmoothingEnabled" => ctx.set_image_smoothing_enabled(
+            value
+                .as_bool()
+                .ok_or_else(|| format!("{prop}: value is not a boolean"))?,
+        ),
+        "imageSmoothingQuality" => ctx.set_image_smoothing_quality(text()?),
         "lineWidth" => ctx.set_line_width(num()?),
         "lineCap" => ctx.set_line_cap(text()?),
         "lineJoin" => ctx.set_line_join(text()?),
@@ -707,6 +870,10 @@ fn set(
         "fontVariantCaps" => ctx.set_font_variant_caps(text()?),
         "textRendering" => ctx.set_text_rendering(text()?),
         "lang" => ctx.set_lang(text()?),
+        "shadowColor" => ctx.set_shadow_color(text()?),
+        "shadowBlur" => ctx.set_shadow_blur(num()?),
+        "shadowOffsetX" => ctx.set_shadow_offset_x(num()?),
+        "shadowOffsetY" => ctx.set_shadow_offset_y(num()?),
         other => return Err(format!("unsupported attribute {other}")),
     }
     Ok(())
@@ -716,10 +883,13 @@ fn get(
     ctx: &CanvasRenderingContext2D,
     prop: &str,
     gradients: &BTreeMap<String, CanvasGradient>,
+    patterns: &BTreeMap<String, CanvasPattern>,
 ) -> Result<Value, String> {
     Ok(match prop {
-        "fillStyle" => style_value(ctx.fill_style(), gradients),
-        "strokeStyle" => style_value(ctx.stroke_style(), gradients),
+        "fillStyle" => style_value(ctx.fill_style(), gradients, patterns),
+        "strokeStyle" => style_value(ctx.stroke_style(), gradients, patterns),
+        "imageSmoothingEnabled" => json!(ctx.image_smoothing_enabled()),
+        "imageSmoothingQuality" => json!(ctx.image_smoothing_quality()),
         "lineWidth" => encode_number(ctx.line_width()),
         "lineCap" => json!(ctx.line_cap()),
         "lineJoin" => json!(ctx.line_join()),
@@ -738,6 +908,10 @@ fn get(
         "fontVariantCaps" => json!(ctx.font_variant_caps()),
         "textRendering" => json!(ctx.text_rendering()),
         "lang" => json!(ctx.lang()),
+        "shadowColor" => json!(ctx.shadow_color()),
+        "shadowBlur" => encode_number(ctx.shadow_blur()),
+        "shadowOffsetX" => encode_number(ctx.shadow_offset_x()),
+        "shadowOffsetY" => encode_number(ctx.shadow_offset_y()),
         other => return Err(format!("unsupported attribute {other}")),
     })
 }

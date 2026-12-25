@@ -36,6 +36,10 @@ const API: &[&str] = &[
     "request_close_prevented",
     "invalid_state",
     "beforetoggle_prevented",
+    // A press on inert content reaches the modal dialog through its
+    // `::backdrop`.
+    "click_inert",
+    "nested",
 ];
 
 /// Replayed by `div-engine/tests/dialog_oracle.rs`; their toggle-family
@@ -57,10 +61,6 @@ const ENGINE: &[&str] = &[
     "move_ancestor_append",
     "move_ancestor_insert_before",
 ];
-
-/// Not replayed: a press on inert content reaches the modal dialog through
-/// its `::backdrop` (RFC 0015 PR 4).
-const BACKDROP: &[&str] = &["click_inert", "nested"];
 
 const INPUT_EVENTS: &[&str] = &["mousedown", "mouseup", "click", "keydown", "keyup"];
 const TOGGLE_EVENTS: &[&str] = &["beforetoggle", "toggle", "cancel", "close"];
@@ -443,7 +443,7 @@ fn the_dialog_api_and_events_match_chromium() {
 }
 
 #[test]
-fn every_scenario_is_replayed_here_or_waits_for_the_backdrop() {
+fn every_scenario_is_replayed_here() {
     let oracle = oracle();
     let mut captured: Vec<&str> = oracle["scenarios"]
         .as_object()
@@ -452,7 +452,7 @@ fn every_scenario_is_replayed_here_or_waits_for_the_backdrop() {
         .map(String::as_str)
         .collect();
     captured.sort_unstable();
-    let mut listed: Vec<&str> = API.iter().chain(ENGINE).chain(BACKDROP).copied().collect();
+    let mut listed: Vec<&str> = API.iter().chain(ENGINE).copied().collect();
     listed.sort_unstable();
     assert_eq!(listed, captured);
 }

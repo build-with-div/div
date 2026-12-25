@@ -17,6 +17,7 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0129 | `third_party/blink/renderer/platform/fonts/shaping/run_segmenter.h` | 147.0.7727.50 | The Chromium Authors | `src/shaping/segmenter.rs` |
 | L0134 | `third_party/blink/renderer/platform/fonts/skia/skia_text_metrics.cc` | 147.0.7727.50 | 2016 The Chromium Authors | `src/shaping/harfbuzz.rs` |
 | L0151 | `third_party/blink/renderer/platform/text/bidi_paragraph.h` | 147.0.7727.50 | The Chromium Authors | `src/bidi/mod.rs` and `src/bidi/paragraph.rs` |
+| L0161 | `third_party/blink/renderer/platform/wtf/text/case_map.cc` | 147.0.7727.50 | The Chromium Authors | `src/transform.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors

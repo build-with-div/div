@@ -8,6 +8,8 @@
 mod animation;
 mod animation_value;
 mod authored_style;
+mod background_literal;
+mod border_literal;
 mod color;
 mod color_function;
 mod computed;
@@ -15,12 +17,16 @@ mod computed;
 #[doc(hidden)]
 pub mod constructor_tokens;
 mod css_tokens;
+mod custom_property;
 #[doc(hidden)]
 pub mod declaration_block;
 mod enums;
+mod font_keywords;
 mod font_types;
 mod inline_style;
 mod layout_systems;
+mod literals_box;
+mod literals_misc;
 pub mod math;
 #[doc(hidden)]
 pub mod media_query;
@@ -30,6 +36,7 @@ pub mod selector;
 #[cfg(feature = "constructor-tokens")]
 #[doc(hidden)]
 pub mod selector_parser;
+mod shorthand;
 pub mod stylesheet;
 #[cfg(feature = "constructor-tokens")]
 #[doc(hidden)]
@@ -37,6 +44,8 @@ pub mod stylesheet_parser;
 mod transform_composition;
 mod transform_literal;
 mod typography;
+mod zoom;
+pub use zoom::zoomed_length;
 
 pub use animation::*;
 pub use animation_value::*;
@@ -51,6 +60,7 @@ pub use computed::{
     PositionArea, QuotePair, RadialGradient, RadialGradientShape, RadialGradientSize,
     WebkitBoxOrient,
 };
+pub use custom_property::*;
 pub use div_geometry::Length;
 pub use enums::*;
 pub use font_types::*;
@@ -58,5 +68,8 @@ pub use inline_style::*;
 pub use layout_systems::*;
 pub use property::*;
 pub use radius_axes::*;
+#[doc(hidden)]
+pub use shorthand::{expand as expand_declaration, longhand as longhand_named};
+pub use shorthand::{Longhands, Shorthand};
 pub use transform_composition::*;
 pub use typography::*;

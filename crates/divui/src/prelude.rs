@@ -10,11 +10,13 @@ pub use crate::app::{
     WindowOptions,
 };
 pub use crate::app_spec::AppSpec;
+pub use crate::children::Children;
 pub use crate::context::{current_document, with_document};
 pub use crate::document::Document;
 pub use crate::element::{Element, WeakElement};
 pub use crate::events::*;
 pub use crate::keyboard::Key;
+pub use crate::node::{Node, NodeType};
 pub use crate::pointer::{
     Buttons, MouseInfo, Point, PointerId, PointerInfo, PointerInput, PointerInputKind, PointerType,
 };
@@ -49,7 +51,7 @@ pub use div_text::{
 };
 
 // Reactive primitives
-pub use crate::effect::{batch, create_effect};
+pub use crate::effect::{batch, create_effect, untrack};
 pub use crate::runtime::{EffectId, ScopeId, SignalId};
 pub use crate::scope::{create_scope, dispose_scope, on_cleanup};
 pub use crate::signal::{create_memo, create_signal, Memo, Signal};

@@ -13,6 +13,7 @@ mod description;
 mod fallback;
 pub mod features;
 mod font;
+pub(crate) mod instance_key;
 mod metrics;
 mod platform;
 mod relative;

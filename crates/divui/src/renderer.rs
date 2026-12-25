@@ -13,8 +13,8 @@ use std::hash::Hash;
 use crate::context::current_document;
 use crate::effect::create_effect;
 use crate::element::{Element, WeakElement};
-use crate::runtime::ScopeId;
-use crate::scope::{create_scope, dispose_scope};
+use crate::runtime::{current_scope, ScopeId};
+use crate::scope::{create_kept_scope, dispose_scope};
 use crate::view_node::{mount_view, IntoView, ViewNode};
 use div_style::{Display, StyleProperty};
 
@@ -39,6 +39,7 @@ use div_style::{Display, StyleProperty};
 ///     move || view! { <p>"Content is visible!"</p> },
 /// )
 /// ```
+#[track_caller]
 pub fn Show<W, F, CF, FV, V>(when: W, fallback: F, children: CF) -> ViewNode
 where
     W: Fn() -> bool + 'static,
@@ -56,6 +57,7 @@ where
     let weak = container.downgrade();
     let scope_cell: Cell<Option<ScopeId>> = Cell::new(None);
     let showing_cell: Cell<Option<bool>> = Cell::new(None);
+    let owner = current_scope();
 
     create_effect(move || {
         let show = when();
@@ -74,7 +76,7 @@ where
         let Some(container_ref) = weak.upgrade() else {
             return;
         };
-        let scope_id = create_scope(|| {
+        let scope_id = create_kept_scope(owner, || {
             container_ref
                 .remove_all_children()
                 .expect("Show: clear prior branch");
@@ -115,6 +117,7 @@ where
 ///     |item| view! { <li>{item}</li> },
 /// )
 /// ```
+#[track_caller]
 pub fn For<T, K, E, KF, CF, V>(each: E, key: KF, children: CF) -> ViewNode
 where
     T: 'static,
@@ -135,6 +138,7 @@ where
     // Ordered state: (key, scope_id, weak wrapper) for each item currently
     // in the DOM.
     let state: RefCell<Vec<(K, ScopeId, WeakElement)>> = RefCell::new(Vec::new());
+    let owner = current_scope();
 
     create_effect(move || {
         let new_data = each();
@@ -163,16 +167,24 @@ where
         }
 
         // Build new state: reuse kept items and create new ones, appending in
-        // order. `append_child` on an already-attached child moves it, which
-        // gives us correct ordering for free.
+        // order. `move_before` with no reference node moves a kept item to the
+        // end and keeps its focus and scroll offsets. It refuses a node of
+        // another tree, so an item the app took out is inserted instead.
         let mut new_state = Vec::with_capacity(new_data.len());
         for (item, k) in new_data.into_iter().zip(new_keys.into_iter()) {
             if let Some((scope_id, element)) = kept.remove(&k) {
-                // Re-use existing element — move to end via append_child.
+                // Re-use existing element — move it to the end.
                 if let Some(element_ref) = element.upgrade() {
-                    container_ref
-                        .append_child(&element_ref)
-                        .expect("For: reorder item");
+                    let parent = element_ref.parent().expect("For: find item");
+                    let in_place = parent.is_some_and(|parent| {
+                        parent.is_same_node(&container_ref).expect("For: find item")
+                    });
+                    if in_place {
+                        container_ref.move_before(&element_ref, None)
+                    } else {
+                        container_ref.append_child(&element_ref)
+                    }
+                    .expect("For: reorder item");
                     new_state.push((k, scope_id, element));
                 }
             } else {
@@ -184,7 +196,7 @@ where
                     .expect("For: set item layout");
                 let wrapper_weak = wrapper.downgrade();
 
-                let scope_id = create_scope(|| {
+                let scope_id = create_kept_scope(owner, || {
                     let view = children(item).into_view();
                     mount_view(&wrapper, view);
                 });
@@ -205,9 +217,11 @@ where
 /// Render a dynamic child that re-renders whenever its reactive
 /// dependencies change.
 ///
-/// This is the primitive that the `view!` macro uses for `{expression}`
-/// children — any expression whose result depends on reactive signals is
-/// wrapped in a `DynChild` so the DOM updates automatically.
+/// `f` runs again whenever a signal it read changes, and its view replaces
+/// the previous one, whose scope is disposed. Use it for a child whose
+/// structure changes. The `view!` macro does not add it: an `{expression}`
+/// child there is either text, which updates in place, or a view that is
+/// built once.
 ///
 /// The container is a `<span>` element to keep inline flow.
 ///
@@ -217,6 +231,7 @@ where
 /// let count = create_signal(0);
 /// DynChild(move || format!("Count is {}", count.get()))
 /// ```
+#[track_caller]
 pub fn DynChild<F, V>(f: F) -> ViewNode
 where
     F: Fn() -> V + 'static,
@@ -226,27 +241,18 @@ where
     let container = Element::create(&doc, "span").expect("DynChild: failed to create container");
 
     let weak = container.downgrade();
-    let scope_cell: Cell<Option<ScopeId>> = Cell::new(None);
 
+    // The content belongs to the run that made it, so it ends before the next.
     create_effect(move || {
-        // Dispose previous content scope.
-        if let Some(old) = scope_cell.get() {
-            dispose_scope(old);
-        }
-
         let Some(container_ref) = weak.upgrade() else {
             return;
         };
-        let scope_id = create_scope(|| {
-            container_ref
-                .remove_all_children()
-                .expect("DynChild: clear prior content");
+        container_ref
+            .remove_all_children()
+            .expect("DynChild: clear prior content");
 
-            let view = f().into_view();
-            mount_view(&container_ref, view);
-        });
-
-        scope_cell.set(Some(scope_id));
+        let view = f().into_view();
+        mount_view(&container_ref, view);
     });
 
     ViewNode::Element(container)
@@ -260,6 +266,7 @@ where
 mod tests {
     use super::*;
     use crate::runtime::reset_runtime;
+    use crate::scope::create_scope;
     use crate::signal::{create_signal, Signal};
     use std::cell::Cell;
     use std::rc::Rc;

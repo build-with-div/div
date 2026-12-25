@@ -2,6 +2,14 @@ use div::prelude::*;
 use div::{AnimationAttachmentSnapshot, AnimationId};
 use std::{cell::RefCell, rc::Rc};
 
+#[path = "../../div-engine/tests/support/device_pixel_boxes.rs"]
+mod recorded;
+
+/// The effect's recorded progress, which is the opacity.
+fn progress(scale: f64, step: &str) -> f32 {
+    recorded::values(scale, "timelines", step)[4] as f32
+}
+
 fn box_(document: &Document, parent: &Element, width: f32, height: f32) -> Element {
     let element = Element::create(document, "div").unwrap();
     element.set_display(Display::Block).unwrap();
@@ -54,7 +62,10 @@ fn native_named_range_mutation_updates_pixels_and_reentrant_callbacks_on_the_sam
             )
             .unwrap();
         source.scroll_to(0.0, 50.0).unwrap();
-        assert_eq!(target.computed_style().unwrap().opacity, 0.5);
+        assert_eq!(
+            target.computed_style().unwrap().opacity,
+            progress(scale, "entry_50")
+        );
         let before = document.render_to_png_buffer().unwrap();
         let owned = snapshot(&document, id);
         assert_eq!(
@@ -90,14 +101,20 @@ fn native_named_range_mutation_updates_pixels_and_reentrant_callbacks_on_the_sam
         assert_ne!(document.render_to_png_buffer().unwrap(), before);
         assert_eq!(owned.resolved.unwrap().attachment.start, 40.0);
         source.scroll_to(0.0, 130.0).unwrap();
-        assert_eq!(target.computed_style().unwrap().opacity, 0.5);
+        assert_eq!(
+            target.computed_style().unwrap().opacity,
+            progress(scale, "exit_130")
+        );
         assert_eq!(document.get_time().unwrap(), 0.0);
         document.pause_animation(id).unwrap();
         let paused = document.render_to_png_buffer().unwrap();
         source.scroll_to(0.0, 170.0).unwrap();
         assert_eq!(document.render_to_png_buffer().unwrap(), paused);
         document.play_animation(id).unwrap();
-        assert_eq!(target.computed_style().unwrap().opacity, 1.0);
+        assert_eq!(
+            target.computed_style().unwrap().opacity,
+            progress(scale, "exit_170")
+        );
         target.remove_event("animationend").unwrap();
     }
 }

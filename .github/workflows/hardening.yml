@@ -3,6 +3,9 @@ name: v0.2 Hardening
 on:
   pull_request:
     branches: [main]
+    # Documentation that no job here reads. No check of this workflow is a
+    # required one, so a pull request can go without it.
+    paths-ignore: ["docs/**/*.md", "*.md"]
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:
@@ -56,6 +59,10 @@ jobs:
   conformance-and-platform:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    env:
+      # Cheaper compiles; docs/CI.md, "Compile settings".
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
       - uses: actions/checkout@v6
       - name: Install toolchain and Linux runtime dependencies
@@ -68,13 +75,11 @@ jobs:
             ninja-build pkg-config python3 weston xvfb libxkbcommon-x11-0 dbus-daemon
           rustup toolchain install 1.94.1 --profile minimal --component rustfmt
           rustup default 1.94.1
-      - uses: actions/cache@v5
+      # Not a cache of the target directory: at 4.7 GB for each pull request
+      # it evicted every other cache (docs/CI.md, "Compiled Skia").
+      - uses: ./.github/actions/skia-ninja
         with:
-          path: |
-            ~/.cargo/git
-            ~/.cargo/registry
-            target
-          key: v02-hardening-${{ runner.os }}-1.94.1-${{ hashFiles('Cargo.lock', '**/Cargo.toml') }}
+          flags: hardening
       - name: Verify scenario and performance schemas
         run: |
           python3 tools/conformance/verify_v02.py
@@ -191,6 +196,11 @@ jobs:
           name: native-c-cpp-window-smokes
           path: ${{ runner.temp }}/native-*.json
           if-no-files-found: ignore
+      - name: Report and keep the compiled Skia libraries
+        if: always()
+        uses: ./.github/actions/skia-ninja/save
+        with:
+          flags: hardening
 
   miri-handles:
     if: github.event_name != 'pull_request'

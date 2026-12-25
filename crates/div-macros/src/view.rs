@@ -10,9 +10,29 @@ use syn::parse::{Parse, ParseStream};
 use syn::{braced, Expr, Ident, LitStr, Token};
 
 fn property(prop: &str, span: Span) -> Result<div_style::StyleProperty, TokenStream> {
-    div_style::StyleProperty::from_css_name(prop).ok_or_else(|| {
-        syn::Error::new(span, format!("unknown Div style property `{prop}`")).to_compile_error()
-    })
+    div_style::longhand_named(prop)
+        .ok_or_else(|| syn::Error::new(span, unknown_property(prop)).to_compile_error())
+}
+
+fn unknown_property(prop: &str) -> String {
+    format!("unknown Div style property `{prop}`")
+}
+
+/// The longhands a static `style:prop="value"` sets, read as `style!` reads
+/// `prop: value`. The element takes typed values only, so CSS-wide keywords
+/// and `var()` are errors until run-time writes take them.
+fn static_style(prop: &str, value: &str) -> Result<div_style::Longhands, String> {
+    let longhands =
+        div_style::expand_declaration(prop, value).ok_or_else(|| unknown_property(prop))??;
+    let limit = longhands
+        .iter()
+        .find_map(|(_, value)| div_style::runtime_value_limit(value));
+    match limit {
+        Some(limit) => Err(format!(
+            "`{value}` in `style:{prop}`: {limit}; `stylesheet!` and the `style` attribute take it"
+        )),
+        None => Ok(longhands),
+    }
 }
 
 /// An expression that builds `value` under `::div::typed_style`.
@@ -21,6 +41,63 @@ pub(crate) fn typed_value_tokens(value: &div_style::StyleValue) -> Result<TokenS
     value
         .constructor_tokens(&quote!(::div::typed_style))
         .map_err(|error| error.to_string())
+}
+
+/// `.with_custom_property(name, value)` for one custom declaration.
+pub(crate) fn custom_declaration_tokens(
+    declaration: &div_style::CustomDeclaration,
+    root: &TokenStream,
+) -> Result<TokenStream, String> {
+    use div_style::constructor_tokens::ConstructorTokens;
+    let name = declaration
+        .name()
+        .constructor_tokens(root)
+        .map_err(|error| error.to_string())?;
+    let value = declaration
+        .value()
+        .constructor_tokens(root)
+        .map_err(|error| error.to_string())?;
+    Ok(quote!(.with_custom_property(#name, #value)))
+}
+
+/// A `Style` with its declarations in source order. The standard
+/// declarations before the first custom one are collected with
+/// `from_iter`; every later declaration is appended with
+/// `.with_declaration(..)` or `.with_custom_property(..)`.
+pub(crate) struct OrderedStyleTokens {
+    leading: Vec<TokenStream>,
+    calls: Vec<TokenStream>,
+}
+
+impl OrderedStyleTokens {
+    pub(crate) fn new() -> Self {
+        Self {
+            leading: Vec::new(),
+            calls: Vec::new(),
+        }
+    }
+
+    /// Add `#root::Declaration { .. }`.
+    pub(crate) fn declaration(&mut self, declaration: TokenStream) {
+        if self.calls.is_empty() {
+            self.leading.push(declaration);
+        } else {
+            self.calls.push(quote!(.with_declaration(#declaration)));
+        }
+    }
+
+    /// Add `.with_custom_property(..)`.
+    pub(crate) fn custom(&mut self, call: TokenStream) {
+        self.calls.push(call);
+    }
+
+    pub(crate) fn finish(self, root: &TokenStream) -> TokenStream {
+        let Self { leading, calls } = self;
+        quote! {
+            <#root::Style as ::core::iter::FromIterator<#root::Declaration>>::from_iter([#(#leading),*])
+                #(#calls)*
+        }
+    }
 }
 
 pub(crate) fn property_tokens(value: div_style::StyleProperty) -> TokenStream {
@@ -540,38 +617,32 @@ fn gen_attr_stmt(attr: &Attr) -> TokenStream {
             }
         }
         Attr::StyleStatic { prop, value, span } => {
-            let property = match property(prop, *span) {
-                Ok(value) => value,
-                Err(error) => return error,
-            };
-            let parsed = match div_style::parse_literal(property, &value.value()) {
-                Ok(parsed) => parsed,
-                Err(error) => {
-                    return syn::Error::new(value.span(), error.to_string()).to_compile_error()
-                }
-            };
-            // The literal is parsed here, once; the element receives the
-            // typed value through its constructors (RFC 0001).
-            let constructed = match typed_value_tokens(&parsed) {
-                Ok(tokens) => tokens,
+            let declarations = match static_style(prop, &value.value()) {
+                Ok(declarations) => declarations,
                 Err(error) => return syn::Error::new(value.span(), error).to_compile_error(),
             };
-            let property = property_tokens(property);
-            quote_spanned! {*span=>
-                __el.set_property(#property, #constructed).expect("set typed style");
+            // The literal is parsed here, once; the element receives the
+            // typed values through their constructors (RFC 0001).
+            let mut statements = TokenStream::new();
+            for (property, parsed) in declarations {
+                let constructed = match typed_value_tokens(&parsed) {
+                    Ok(tokens) => tokens,
+                    Err(error) => return syn::Error::new(value.span(), error).to_compile_error(),
+                };
+                let property = property_tokens(property);
+                statements.extend(quote_spanned! {*span=>
+                    __el.set_property(#property, #constructed).expect("set typed style");
+                });
             }
+            statements
         }
         Attr::StyleDynamic { prop, expr, span } => {
             let property = match property(prop, *span) {
                 Ok(value) => value,
                 Err(error) => return error,
             };
+            let expected = dynamic_type_tokens(property);
             let property = property_tokens(property);
-            let expected =
-                dynamic_type_tokens(match div_style::StyleProperty::from_css_name(prop) {
-                    Some(value) => value,
-                    None => unreachable!(),
-                });
             quote_spanned! {*span=> {
                 let __style_node = __el.downgrade();
                 ::div::create_effect({
@@ -679,6 +750,9 @@ fn gen_component_node(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -> Tok
 /// a compile error here, since the builder would keep the last value. The
 /// props are built in the caller's scope, and the component is then called
 /// through `div::__component`, which runs its body in a scope of its own.
+/// Children are passed as `div::Children`: a `Children` prop builds them when
+/// the component calls `build()`, in the component's scope, and a
+/// `Vec<ViewNode>` prop builds them at its setter, in the caller's.
 ///
 /// `on:` attributes are forwarded to the element the component returns (see
 /// `div::__forward_listener`). Attributes a component cannot take, `style:`
@@ -752,7 +826,10 @@ fn gen_component_call_expr(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -
             return quote! {{ ::std::compile_error!(#message); ::div::ViewNode::Empty }};
         }
         let child_exprs: Vec<_> = children.iter().map(gen_view_node).collect();
-        Some(quote! { .children(::std::vec![#(#child_exprs),*]) })
+        // Built when the component calls `build()`, or, for a
+        // `Vec<ViewNode>` prop, when the setter converts them. The closure
+        // borrows rather than moves, so locals stay usable afterwards.
+        Some(quote! { .children(::div::Children::new(|| ::std::vec![#(#child_exprs),*])) })
     };
 
     // The props are built in the caller's scope; the component body runs in
@@ -781,6 +858,41 @@ mod tests {
     /// Helper: parse a token stream as a ViewBody and assert success.
     fn parse_ok(input: TokenStream) -> ViewBody {
         syn::parse2::<ViewBody>(input).expect("failed to parse view body")
+    }
+
+    #[test]
+    fn static_styles_read_values_as_style_does() {
+        use div_style::StyleProperty as P;
+        for (prop, value) in [
+            ("border", "1PX solid"),
+            ("inset", "1in"),
+            ("list-style-type", "none"),
+            ("grid-row", "1 / 3"),
+        ] {
+            let block =
+                div_style::declaration_block::parse_declaration_block(&format!("{prop}: {value}"))
+                    .unwrap();
+            let block: Vec<_> = block
+                .iter()
+                .map(|one| (one.property().unwrap(), one.value().unwrap().clone()))
+                .collect();
+            assert_eq!(static_style(prop, value), Ok(block), "{prop}: {value}");
+        }
+        assert_eq!(
+            static_style("list-style-type", "none").unwrap()[0].0,
+            P::ListStyleType
+        );
+        for (prop, value, error) in [
+            ("margin", "inherit", "CSS-wide keywords cannot be applied"),
+            ("margin", "var(--x)", "var() cannot be applied"),
+            ("border", "1px solid var(--line)", "var() cannot be applied"),
+            ("color", "inherit", "CSS-wide keywords cannot be applied"),
+            ("align-items", "left", "invalid literal `left`"),
+            ("nonsense", "1", "unknown Div style property `nonsense`"),
+        ] {
+            let found = static_style(prop, value).unwrap_err();
+            assert!(found.contains(error), "{prop}: {value}: {found}");
+        }
     }
 
     #[test]
@@ -1108,10 +1220,12 @@ mod tests {
         let body = parse_ok(quote! { <div style:padding="8px 16px" /> });
         let output = generate(&body).to_string();
         assert!(output.contains("set_property"));
-        assert!(output.contains("StyleProperty :: Padding"));
+        for side in ["Top", "Right", "Bottom", "Left"] {
+            assert!(output.contains(&format!("StyleProperty :: Padding{side} ")));
+        }
         // Parsed once at compile time: the runtime receives constructors.
         assert!(!output.contains("parse_literal"), "{output}");
-        assert!(output.contains("StyleValue :: Edges"), "{output}");
+        assert!(output.contains("StyleValue :: Length"), "{output}");
         assert!(output.contains("Length :: px"), "{output}");
         // 8.0_f32 and 16.0_f32 as bit patterns.
         assert!(output.contains("1090519040u32"), "{output}");
@@ -1222,7 +1336,10 @@ mod tests {
         );
         assert!(output.contains(". label (name)"), "{output}");
         assert!(output.contains(". count (3)"), "{output}");
-        assert!(output.contains(". children (:: std :: vec !"), "{output}");
+        assert!(
+            output.contains(". children (:: div :: Children :: new (|| :: std :: vec !"),
+            "{output}"
+        );
         assert!(output.contains(". __build () ;"), "{output}");
         assert!(
             output.contains(":: div :: __component (move || Badge (__props))"),

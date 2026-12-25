@@ -91,6 +91,7 @@ struct EventState {
     target: RefCell<Option<WeakElement>>,
     current_target: RefCell<Option<WeakElement>>,
     related_target: RefCell<Option<WeakElement>>,
+    submitter: Option<WeakElement>,
 }
 
 impl EventState {
@@ -163,6 +164,17 @@ impl Drop for DispatchScope<'_> {
         self.event.state.dispatching.set(false);
         *self.event.state.current_target.borrow_mut() = None;
         self.event.state.phase.set(None);
+    }
+}
+
+/// Holds the "in passive listener flag" while one listener runs.
+pub(crate) struct PassiveListenerScope<'a> {
+    event: &'a Event,
+}
+
+impl Drop for PassiveListenerScope<'_> {
+    fn drop(&mut self) {
+        self.event.state.in_passive_listener.set(false);
     }
 }
 
@@ -462,6 +474,14 @@ impl Event {
         event
     }
 
+    pub(crate) fn submit(submitter: Option<WeakElement>) -> Self {
+        let mut event = Self::new("submit", true, true);
+        Rc::get_mut(&mut event.state)
+            .expect("new event state")
+            .submitter = submitter;
+        event
+    }
+
     pub(crate) fn set_phase(&self, phase: EventPhase) {
         self.state.phase.set(Some(phase));
         self.state.last_dispatch_phase.set(Some(phase));
@@ -555,6 +575,15 @@ impl Event {
         self.state.related_target.borrow().as_ref()?.upgrade()
     }
 
+    /// The submit button a `submit` event comes from, as the DOM's
+    /// `SubmitEvent.submitter`. `None` when the form was submitted without
+    /// one, by Enter in a form that has no submit button or by
+    /// [`Element::request_submit`] without a submitter, and for other event
+    /// types. Like [`Self::target`], it doesn't keep the element alive.
+    pub fn submitter(&self) -> Option<Element> {
+        self.state.submitter.as_ref()?.upgrade()
+    }
+
     #[cfg(feature = "ffi-integration")]
     #[doc(hidden)]
     pub fn related_node_for_native_facade(&self) -> Option<div_engine::NodeHandle> {
@@ -580,8 +609,11 @@ impl Event {
         }
     }
 
-    pub(crate) fn set_in_passive_listener(&self, passive: bool) {
+    /// Set the "in passive listener flag" for a listener. It is cleared when
+    /// the scope drops, also when the listener fails or panics.
+    pub(crate) fn passive_listener_scope(&self, passive: bool) -> PassiveListenerScope<'_> {
         self.state.in_passive_listener.set(passive);
+        PassiveListenerScope { event: self }
     }
 
     pub fn default_prevented(&self) -> bool {

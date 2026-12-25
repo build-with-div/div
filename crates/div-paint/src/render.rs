@@ -16,8 +16,6 @@ use skia_safe::{
 };
 use std::sync::Arc;
 
-use crate::painter::paint_document_fragments;
-
 // Chromium 147's cc::LayerTreeSettings::max_untiled_layer_size.
 const MAX_UNTILED_LAYER_SIZE: i32 = 512;
 pub(crate) const RASTER_TILE_SIZE_PX: i32 = 256;
@@ -603,6 +601,7 @@ fn record_fragment_impl(
 > {
     crate::initialize_skia();
     crate::painter::reset_picture_paint_state();
+    crate::image_resource::begin_paint();
     div_text::blob_fingerprint::clear_text_blob_fingerprints();
     crate::damage::clear_registered_pictures();
     let width = logical_dimension(viewport.logical_width())?;
@@ -654,11 +653,12 @@ fn record_fragment_impl(
     } else {
         crate::painter::set_paint_viewport_size(width as f32, height as f32);
     }
-    paint_document_fragments(
+    crate::top_layer::paint_page_and_top_layer(
         recording_canvas,
         fragment,
         doc,
-        div_geometry::PhysicalOffset::zero(),
+        width as f32,
+        height as f32,
     );
     drop(lcd_text_layer);
     let viewport_content_layer = crate::painter::take_viewport_content_layer();

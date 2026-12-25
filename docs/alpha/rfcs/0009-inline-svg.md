@@ -268,10 +268,12 @@ not cleared until the script is run on it.
 - **Creation API.** It is shaped like `createElementNS`, for example
   `Element::create_ns(&doc, Namespace::Svg, "clipPath")`. `Element::create`
   stays shaped like `createElement` and creates HTML elements. Two
-  existing calls create SVG elements today: `Element::create(&doc,
-  "svg")` and `create_svg_foreign_object`. Both keep working, as
-  deprecated shorthands for the SVG namespace, until their users move to
-  `create_ns`.
+  existing calls keep working until their users move to `create_ns`:
+  `Element::create(&doc, "svg")` and `create_svg_foreign_object`.
+  *Corrected 25 December 2026:* both create elements in the HTML
+  namespace, as `createElement("svg")` does in Chromium; they are not
+  shorthands for the SVG namespace
+  (`docs/progress/2026-12-25-svg-dom.md`).
 - **`view!` infers the namespace, as the HTML parser does.** Inside an
   `svg` subtree, elements are created in the SVG namespace. Inside
   `foreignObject`, they are HTML again. Names are taken as written. The
@@ -377,9 +379,11 @@ The outer `svg` is a replaced element.
 - **The `<paint>` type.** `none`, `<color>` including `currentColor`,
   `url(#id)` with a fallback, `context-fill` and `context-stroke`. V1
   parses `url()` and paints its fallback until V3.
-- **Selectors (item 0.1).** Type selectors match SVG elements
-  case-sensitively and by namespace, so `clipPath` is not `clippath`.
-  Attribute selectors keep the attribute's case.
+- **Selectors (item 0.1).** *Corrected 25 December 2026:* type and
+  attribute selectors ignore ASCII case on SVG elements, so both
+  `clipPath` and `clippath` match an SVG `clipPath`. This section first
+  expected the opposite; the capture
+  `tests/fidelity/fixtures/element-names-v1` shows what Chromium does.
 - **Custom properties (item 0.5).** `var()` in SVG properties and
   presentation attributes uses the same substitution as everything
   else. There is no SVG-specific path.

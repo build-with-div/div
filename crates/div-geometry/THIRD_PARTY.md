@@ -19,6 +19,9 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0058 | `third_party/blink/renderer/core/layout/geometry/margin_strut.h` | 147.0.7727.50 | The Chromium Authors | `src/margin_strut.rs` |
 | L0059 | `third_party/blink/renderer/core/layout/geometry/physical_rect.h` | 147.0.7727.50 | The Chromium Authors | `src/physical_rect.rs` |
 | L0060 | `third_party/blink/renderer/core/layout/geometry/writing_mode_converter.h` | 147.0.7727.50 | The Chromium Authors | `src/writing_mode.rs` |
+| L0211 | `third_party/blink/renderer/core/layout/min_max_sizes.h` (Cited under its path before it moved; the file is at this path at 147.) | 147.0.7727.50 | The Chromium Authors | `src/min_max_sizes.rs` |
+| L0212 | `third_party/blink/renderer/platform/geometry/physical_offset.h` (Cited under its path before it moved; the file is at this path at 147.) | 147.0.7727.50 | The Chromium Authors | `src/physical_offset.rs` |
+| L0213 | `third_party/blink/renderer/platform/geometry/physical_size.h` (Cited under its path before it moved; the file is at this path at 147.) | 147.0.7727.50 | The Chromium Authors | `src/physical_size.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors

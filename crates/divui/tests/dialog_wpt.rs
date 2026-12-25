@@ -29,8 +29,7 @@
 //! How the pages map onto `divui`:
 //!
 //! - Pages use `StylePreset::BROWSER`, the browser's default style that WPT
-//!   assumes, with the body's 8px margin set on the body until the preset
-//!   gives it.
+//!   assumes, including the body's 8px margin.
 //! - Each subtest builds its page from the upstream markup. Subtests that
 //!   share one upstream page and depend on each other's state run on one
 //!   page, in the upstream order.
@@ -104,12 +103,6 @@ const DIV_D10_ON_TOP: &str = "Div ≠ Chromium: top-layer order after `removeAtt
      only with experimental features enabled; not checked";
 const CHROMIUM_INERT_SHOW_FOCUS: &str = "`show()` on an `inert` dialog moves focus to `body`, \
      where the test expects focus to stay on `#outer-input`";
-
-const DIALOG_SHORT_BOX: &str = "`blessTopLayer` clicks an empty `<button>` added to the dialog \
-     after its `<p>`. Div gives an open `<dialog>` whose block child is followed by inline \
-     content a box too short to hold that content (the dialog is 89px tall here; the button \
-     starts 9px below it), so the click lands outside the dialog, on inert content, and the \
-     page gets no user activation. Owner: engine (the open dialog's block size)";
 
 /// The test `test` reached the point its [`Row::Fails`] row records.
 fn recorded_failure(test: &str) {
@@ -248,16 +241,13 @@ const LEDGER: &[(&str, &str, Row, Chromium)] = &[
     (
         "dialog-cancel-events.html",
         "Test cancel event is fired when the dialog is closed by user close requests",
-        Row::Fails(
-            "escape_fires_cancel_then_close",
-            DIALOG_SHORT_BOX,
-        ),
+        Row::Translated("escape_fires_cancel_then_close"),
         Chromium::DriverDependent,
     ),
     (
         "dialog-cancel-preventDefault.html",
         "Test cancel event with preventDefault on cancel event for dialog element",
-        Row::Fails("cancel_prevent_default_keeps_dialog_open", DIALOG_SHORT_BOX),
+        Row::Translated("cancel_prevent_default_keeps_dialog_open"),
         Chromium::DriverDependent,
     ),
     (
@@ -535,9 +525,6 @@ impl Page {
         // WPT assumes a browser's default style.
         document.set_style_preset(StylePreset::BROWSER).unwrap();
         let body = document.body();
-        // The user agent's `body` margin, which the browser preset does not
-        // give the body yet.
-        body.set_attribute("style", "margin: 8px").unwrap();
         Page {
             document,
             body,
@@ -1462,11 +1449,10 @@ fn removing_the_restored_element_blurs_it() {
 #[test]
 fn ancestors_of_a_modal_dialog_are_inert() {
     let page = Page::new();
-    // `document` and `body` are told apart here: the root stands for the
-    // document, and the page's `body` is an element under it.
-    page.body.set_attribute("style", "margin: 0").unwrap();
+    // The upstream page's `body` is an element inside the document's `body`,
+    // which has the user agent's 8px margin, so the element has none; the
+    // upstream document's listener is on the document's `body`.
     let body = page.add(&page.body, "div", "body");
-    body.set_attribute("style", "margin: 8px").unwrap();
     let div = page.add(&body, "div", "ancestor");
     div.set_attribute(
         "style",
@@ -1475,8 +1461,9 @@ fn ancestors_of_a_modal_dialog_are_inert() {
     )
     .unwrap();
     let dialog = page.add(&div, "dialog", "dialog");
-    // `dialog::backdrop { display: none }`: divui draws no backdrop yet
-    // (RFC 0015 PR 4).
+    dialog
+        .set_backdrop_style(&div::style! { display: none })
+        .unwrap();
     dialog
         .set_attribute(
             "style",

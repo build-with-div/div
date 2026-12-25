@@ -20,7 +20,9 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
   L0004  cc/input/scroll_utils.cc @ 147.0.7727.50
          ported to crates/div-engine/src/scroll_button.rs
   L0005  cc/paint/paint_op.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/context.rs
+         ported to crates/div-canvas/src/context.rs, crates/div-canvas/src/context/image_methods.rs, crates/div-canvas/src/image.rs
+  L0006  cc/paint/paint_shader.cc @ 147.0.7727.50
+         ported to crates/div-canvas/src/image.rs
   L0008  skia/ext/legacy_display_globals.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/context.rs
   L0016  third_party/blink/renderer/core/css/css_math_function_value.cc @ 147.0.7727.50
@@ -116,11 +118,11 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
   L0103  third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/context/readback.rs, crates/div-canvas/src/context/text_methods.rs, crates/div-canvas/src/text.rs
   L0104  third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/context.rs, crates/div-canvas/src/context/path2d_methods.rs
+         ported to crates/div-canvas/src/context.rs, crates/div-canvas/src/context/image_methods.rs, crates/div-canvas/src/context/path2d_methods.rs, crates/div-canvas/src/image.rs
   L0105  third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.h @ 147.0.7727.50
-         ported to crates/div-canvas/src/context.rs
+         ported to crates/div-canvas/src/context.rs, crates/div-canvas/src/shadow.rs
   L0110  third_party/blink/renderer/modules/canvas/canvas2d/canvas_rendering_context_2d_state.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/state.rs, crates/div-canvas/src/text.rs
+         ported to crates/div-canvas/src/context/shadow_methods.rs, crates/div-canvas/src/image.rs, crates/div-canvas/src/shadow.rs, crates/div-canvas/src/state.rs, crates/div-canvas/src/text.rs
   L0113  third_party/blink/renderer/modules/canvas/canvas2d/clip_list.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/context.rs
   L0119  third_party/blink/renderer/platform/fonts/plain_text_node.cc @ 147.0.7727.50
@@ -151,6 +153,8 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
          ported to crates/div-canvas/src/path.rs
   L0151  third_party/blink/renderer/platform/text/bidi_paragraph.h @ 147.0.7727.50
          ported to crates/div-text/src/bidi/mod.rs, crates/div-text/src/bidi/paragraph.rs
+  L0161  third_party/blink/renderer/platform/wtf/text/case_map.cc @ 147.0.7727.50
+         ported to crates/div-text/src/transform.rs
   L0171  ui/gfx/geometry/clamp_float_geometry.h @ 147.0.7727.50
          ported to crates/div-canvas/src/style.rs
   L0172  third_party/blink/renderer/core/paint/box_border_painter.cc @ 147.0.7727.50
@@ -160,11 +164,53 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
   L0175  third_party/blink/renderer/core/layout/column_layout_algorithm.cc @ 147.0.7727.50
          ported to crates/div-layout/src/multicol/mod.rs
   L0179  ui/gfx/geometry/rect_f.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/text.rs
+         ported to crates/div-canvas/src/image.rs, crates/div-canvas/src/shadow.rs, crates/div-canvas/src/text.rs
   L0180  ui/gfx/geometry/size_f.h @ 147.0.7727.50
-         ported to crates/div-canvas/src/text.rs
+         ported to crates/div-canvas/src/image.rs, crates/div-canvas/src/shadow.rs, crates/div-canvas/src/text.rs
   L0182  third_party/blink/renderer/modules/canvas/canvas2d/path_2d.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/path2d.rs
+  L0206  third_party/blink/renderer/core/html/canvas/canvas_rendering_context_host.cc @ 147.0.7727.50
+         ported to crates/div-engine/src/canvas_element.rs
+  L0208  third_party/blink/renderer/core/paint/html_canvas_painter.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/painter.rs
+  L0209  components/viz/service/display/software_renderer.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/painter.rs
+  L0211  third_party/blink/renderer/core/layout/min_max_sizes.h @ 147.0.7727.50
+         ported to crates/div-geometry/src/min_max_sizes.rs
+  L0212  third_party/blink/renderer/platform/geometry/physical_offset.h @ 147.0.7727.50
+         ported to crates/div-geometry/src/physical_offset.rs
+  L0213  third_party/blink/renderer/platform/geometry/physical_size.h @ 147.0.7727.50
+         ported to crates/div-geometry/src/physical_size.rs
+  L0216  third_party/blink/renderer/core/css/resolver/style_cascade.cc @ 147.0.7727.50
+         ported to crates/div-engine/src/authored_source.rs, crates/div-engine/src/custom_properties.rs, crates/div-style/src/custom_property.rs
+  L0217  third_party/blink/renderer/core/css/resolver/style_cascade.h @ 147.0.7727.50
+         ported to crates/div-engine/src/custom_properties.rs, crates/div-style/src/custom_property.rs
+  L0218  third_party/blink/renderer/core/css/css_variable_data.h @ 147.0.7727.50
+         ported to crates/div-style/src/custom_property.rs
+  L0219  third_party/blink/renderer/core/style/style_variables.h @ 147.0.7727.50
+         ported to crates/div-style/src/custom_property.rs
+  L0230  third_party/blink/renderer/modules/canvas/canvas2d/canvas_rendering_context_2d_state.h @ 147.0.7727.50
+         ported to crates/div-canvas/src/shadow.rs
+  L0232  cc/paint/draw_looper.cc @ 147.0.7727.50
+         ported to crates/div-canvas/src/shadow.rs
+  L0233  cc/paint/draw_looper.h @ 147.0.7727.50
+         ported to crates/div-canvas/src/shadow.rs
+  L0234  cc/paint/paint_flags.h @ 147.0.7727.50
+         ported to crates/div-canvas/src/image.rs, crates/div-canvas/src/shadow.rs
+  L0235  ui/gfx/geometry/rect_f.h @ 147.0.7727.50
+         ported to crates/div-canvas/src/image.rs, crates/div-canvas/src/shadow.rs
+  L0245  cc/paint/paint_flags.cc @ 147.0.7727.50
+         ported to crates/div-canvas/src/image.rs
+  L0246  cc/paint/draw_image.cc @ 147.0.7727.50
+         ported to crates/div-canvas/src/image.rs
+  L0247  cc/paint/paint_filter.cc @ 147.0.7727.50
+         ported to crates/div-canvas/src/shadow.rs
+  L0248  cc/tiles/mipmap_util.cc @ 147.0.7727.50
+         ported to crates/div-canvas/src/image.rs
+  L0249  cc/tiles/software_image_decode_cache.cc @ 147.0.7727.50
+         ported to crates/div-canvas/src/image.rs
+  L0250  cc/tiles/software_image_decode_cache_utils.cc @ 147.0.7727.50
+         ported to crates/div-canvas/src/image.rs
 
 Copyright 2015 The Chromium Authors
 
@@ -1047,6 +1093,158 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR
 TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF
 THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
 SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0204  third_party/blink/renderer/core/html/canvas/html_canvas_element.h @ 147.0.7727.50
+         ported to crates/div-engine/src/canvas_element.rs
+
+Copyright (C) 2004, 2006, 2009, 2010 Apple Inc. All rights reserved.
+Copyright (C) 2007 Alp Toker <alp@atoker.com>
+Copyright (C) 2010 Torch Mobile (Beijing) Co. Ltd. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY APPLE COMPUTER, INC. ``AS IS'' AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE COMPUTER, INC. OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
+OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0205  third_party/blink/renderer/core/html/canvas/html_canvas_element.cc @ 147.0.7727.50
+         ported to crates/div-canvas/src/context.rs, crates/div-engine/src/canvas_element.rs, crates/div-paint/src/painter.rs
+
+Copyright (C) 2004, 2006, 2007 Apple Inc. All rights reserved.
+Copyright (C) 2007 Alp Toker <alp@atoker.com>
+Copyright (C) 2010 Torch Mobile (Beijing) Co. Ltd. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY APPLE COMPUTER, INC. ``AS IS'' AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE COMPUTER, INC. OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
+OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0207  third_party/blink/renderer/core/layout/layout_html_canvas.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/painter.rs
+
+Copyright (C) 2004, 2006, 2007 Apple Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY APPLE COMPUTER, INC. ``AS IS'' AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE COMPUTER, INC. OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
+OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0210  third_party/blink/renderer/modules/canvas/canvas2d/canvas_rendering_context_2d.cc @ 147.0.7727.50
+         ported to crates/div-canvas/src/context.rs
+
+Copyright (C) 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012 Apple Inc.
+All rights reserved.
+Copyright (C) 2008, 2010 Nokia Corporation and/or its subsidiary(-ies)
+Copyright (C) 2007 Alp Toker <alp@atoker.com>
+Copyright (C) 2008 Eric Seidel <eric@webkit.org>
+Copyright (C) 2008 Dirk Schulze <krit@webkit.org>
+Copyright (C) 2010 Torch Mobile (Beijing) Co. Ltd. All rights reserved.
+Copyright (C) 2012, 2013 Intel Corporation. All rights reserved.
+Copyright (C) 2013 Adobe Systems Incorporated. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY APPLE COMPUTER, INC. ``AS IS'' AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE COMPUTER, INC. OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
+OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0231  third_party/blink/renderer/platform/graphics/draw_looper_builder.cc @ 147.0.7727.50
+         ported to crates/div-canvas/src/shadow.rs
+
+Copyright (C) 2013 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+    * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+    * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ==============================================================================
 HTML Standard (WHATWG Living Standard)

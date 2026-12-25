@@ -51,6 +51,127 @@ suite, Linux C API tests, and real Rust/C/C++ windows under Xvfb with software
 and Mesa OpenGL presentation. A headless Weston session runs the Rust and
 C/C++ consumers on pure Wayland with software presentation.
 
+## What a pull request runs
+
+The merge queue, `main` and the weekly run always run every job of the CI
+workflow in full, so nothing reaches `main` without them. A pull request's own
+run leaves the heavy jobs that its change is unlikely to break to the queue:
+
+| Changed files | `rust-parity` | `windows-msvc`, `cli-template` |
+| --- | --- | --- |
+| only `docs/**/*.md` or Markdown at the top level | left to the queue | left to the queue |
+| shared code, tools, fixtures | full | left to the queue |
+| platform code, CI, the CLI, dependencies | full | full |
+
+Platform code is `crates/div-platform`, any Rust file with a condition for
+Windows (such as `cfg(windows)` or `feature = "windows"`, before or after the
+change), and any path with `windows` or `win32` in it, such as a Windows
+fixture. CI, the CLI and dependencies are `.github/`, `tools/ci/`,
+`tools/framework/`, `tools/platform/`, `crates/div-cli/`, `Cargo.lock`, every
+`Cargo.toml` and `build.rs`, `.cargo/`, `vendor/`, `tools/skia_prebuilt.py` and
+`tools/ffi/verify_native_window.py`.
+
+All other required checks always run. A job left to the queue still runs, so its
+required check reports a result: after its checkout it asks
+`tools/ci/pr_scope.py`, prints why it stops, and ends within seconds. A green
+check on such a job says nothing about Windows; its notice in the run's summary
+says so. If the decision fails, the job runs in full.
+
+**To run everything on a pull request,** add the label `full-ci` and re-run the
+jobs. Do that when a change could behave differently on Windows without touching
+the files above, for example in text layout or in the C API. A failure that first
+shows in the queue takes the pull request out of it.
+
+A pull request that changes only documentation does not start the hardening
+workflow, which has no required check.
+
+## Compile settings
+
+`rust-parity`, `windows-msvc`, `components-rust` and hardening's
+`conformance-and-platform` set two variables that change the cost of a build, not
+the code it tests:
+
+- `CARGO_INCREMENTAL=0`: a runner never continues an earlier build of this
+  repository's crates.
+- `CARGO_PROFILE_DEV_DEBUG=line-tables-only`: panics and backtraces keep their
+  files and lines, and Windows still writes the PDB that the SDK check packs.
+
+Optimisation levels, debug assertions and overflow checks are Cargo's defaults.
+
+## Compiled Skia
+
+rust-skia's build script compiles Skia from source. Cargo runs that script
+again for every set of features, profile and lockfile, so one job used to
+compile the same Skia three to five times, at 6 to 12 minutes each. Two tools
+prevent that. Both keep the bytes that a from-source build of the same inputs
+produced, because pixel tests are exact, and neither changes a Skia flag.
+
+| Job | Tool | Archives |
+| --- | --- | --- |
+| `rust-parity`, `components-rust` | `tools/ci/skia_ninja.py` | `skia-ninja-v1-Linux-dev-*` |
+| `cli-template (ubuntu-24.04)` | `tools/ci/skia_ninja.py` | `skia-ninja-v1-Linux-app-*` |
+| `cli-template (windows-2025)` | `tools/ci/skia_ninja.py` | `skia-ninja-v1-Windows-app-*` |
+| `conformance-and-platform` (hardening) | `tools/ci/skia_ninja.py` | `skia-ninja-v1-Linux-hardening-*` |
+| `windows-msvc` | `tools/skia_prebuilt.py` | `skia-prebuilt-v1-*` |
+
+**`tools/ci/skia_ninja.py`** puts an executable called `ninja` ahead of the
+real one on PATH. The jobs and the generated apps keep naming `ninja`, and GN
+still writes the build files from their own flags. When rust-skia then runs
+ninja, the stand-in looks for an archive of the same build. It copies the
+libraries from it, or runs the real ninja and stores the result. The Rust
+bindings compile in every build.
+
+An archive is used only if all of this is equal, and none of it is declared by
+hand:
+
+- every ninja file GN wrote, byte for byte, which holds each command with its
+  optimisation level, flags, features and paths. rust-skia adds Cargo's
+  opt-level to Skia's flags on Linux without putting it in its own binary key;
+  here it is part of the identity;
+- the compilers and archivers, by content, version and header search path;
+- the environment variables that change their output;
+- the content of every file the stored build read: about 3,600 sources and
+  headers, the system's included. A runner image that updates one of those
+  headers causes a source build; one that updates anything else does not.
+
+If something differs, or an archive is damaged, Skia compiles from source. The
+last step of each job prints what every Skia build did and why, for example
+`restored in 2 s: ...` or `compiled from source in 390 s, because the closest
+archive differs in: ninja obj/skia.ninja`.
+
+A run saves its archives only when it compiled something new. Those of `main`
+serve every pull request and the merge queue; those of a pull request serve
+that pull request only. The merge queue saves none, because nothing can read
+them once its branch is gone. A cancelled job saves what it had finished, but a
+cancelled compile leaves nothing to save, so a CI run on `main` is not cancelled
+when the next merge arrives.
+
+**The audit.** Once a week, and when started by hand, the CI and hardening
+workflows compile Skia from source even where an archive matches, and fail if
+the two differ. (Windows objects carry the time they were compiled, which the
+comparison leaves out.) This also covers what no compiler cache can see: a new
+header that hides one the stored build read.
+
+**Not cached:** the `target` directory of the hardening job. It took 4.7 GB for
+each pull request, against 10 GB for the whole repository, so the entries
+evicted each other and everything else, and 2 of 30 runs found one.
+
+### Tests without debug assertions
+
+A test of behaviour that only a release build has need not build a release.
+Override the profile of the crate under test:
+
+```bash
+cargo test --locked --package div-dom \
+  --config 'profile.dev.package.div-dom.debug-assertions=false'
+```
+
+This turns `debug_assert!` and `cfg(debug_assertions)` off in that crate and its
+tests, and recompiles only that crate and its dependents. Overflow checks stay
+on unless the override also sets `overflow-checks=false`. Skia comes from the
+`dev` archive. Such a step belongs in `rust-parity`, after "Run parity-relevant
+Rust tests".
+
 ## Scheduled hardening
 
 Weekly/manual jobs use pinned `nightly-2026-09-01` for:
@@ -69,7 +190,7 @@ that result. See the [renderer contract](renderer/contract.md).
 
 ## Release workflow
 
-`.github/workflows/release-v02.yml` is manual/tag-only. For both supported
+`.github/workflows/release.yml` is manual/tag-only. For both supported
 architectures it:
 
 1. verifies source contracts and crates.io package contents;
@@ -89,7 +210,7 @@ crates must be published in the dependency order documented in
 ## Local source checks
 
 ```bash
-cargo fmt --all --check
+python3 tools/ci/check_rust_format.py
 cargo test --workspace --locked
 
 python3 tools/release/build_v02_linux.py --verify-source
@@ -98,9 +219,9 @@ python3 tools/accountability/audit.py
 git diff --check
 ```
 
-Formatting the generated `pixel-compare` registry can exhaust rustfmt's default
-stack because it is intentionally enormous. The generated file is checked by
-its source generator; all handwritten packages remain subject to rustfmt.
+`cargo fmt --all --check` can pass when rustfmt crashes, and it does not reach
+every tracked file. `check_rust_format.py` (Linux only) formats one file at a
+time under a memory limit and accounts for each one it leaves out.
 
 ## Evidence rules
 

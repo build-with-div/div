@@ -526,6 +526,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "canvas-board"
+version = "0.2.0"
+dependencies = [
+ "divui",
+]
+
+[[package]]
 name = "cast"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -651,6 +658,14 @@ checksum = "cfc320937d09e6de266b31b9afb480f197d7a861be86be7cb2ea7e5d1bfffc5e"
 dependencies = [
  "bytes",
  "memchr",
+]
+
+[[package]]
+name = "components-gallery"
+version = "0.2.0"
+dependencies = [
+ "div-components",
+ "divui",
 ]
 
 [[package]]
@@ -912,6 +927,7 @@ name = "div-engine"
 version = "0.2.0"
 dependencies = [
  "accesskit",
+ "div-canvas",
  "div-compositor",
  "div-dom",
  "div-geometry",
@@ -919,6 +935,7 @@ dependencies = [
  "div-paint",
  "div-style",
  "div-text",
+ "png 0.17.16",
  "serde_json",
  "unicode-segmentation",
 ]
@@ -1064,6 +1081,7 @@ dependencies = [
  "async-io",
  "async-task",
  "blocking",
+ "div-canvas",
  "div-compositor",
  "div-dom",
  "div-engine",

@@ -164,13 +164,12 @@ fn lines_and_pages_resolve_against_the_scroller() {
 /// `tests/fidelity/fixtures/wheel-limit-v1/chromium-linux-x11.json`
 /// measured: one 120px notch moves a 100.4px-high client box at 160.3px by
 /// 101px at 1x, and one at 226.6px by 126 device px (100.8 CSS px) at
-/// 1.25x. Div keeps an element's offset in whole CSS pixels, so that is
-/// 101 too; the unsnapped 100.4 would round to 100 in both.
+/// 1.25x. The unsnapped 100.4 would round to 100 at 1x.
 #[test]
 fn the_limit_is_the_client_box_snapped_to_device_pixels() {
     for (scale, spacer, expected) in [
         (1.0, 160.3, 101.0),
-        (1.25, 226.6, 101.0),
+        (1.25, 226.6, f64::from(100.8_f32)),
         (1.0, 160.6, 100.0),
     ] {
         let mut engine =

@@ -215,12 +215,12 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
     let natural_width = if width_is_contained {
         crate::containment::physical_width_fallback(style)
     } else {
-        LayoutUnit::from_f32(replaced.intrinsic_width.unwrap_or(300.0))
+        LayoutUnit::from_f32(replaced.intrinsic_width.unwrap_or(doc.zoomed(300.0)))
     };
     let natural_height = if height_is_contained {
         crate::containment::physical_height_fallback(style)
     } else {
-        LayoutUnit::from_f32(replaced.intrinsic_height.unwrap_or(150.0))
+        LayoutUnit::from_f32(replaced.intrinsic_height.unwrap_or(doc.zoomed(150.0)))
     };
     let intrinsic_ratio = style
         .aspect_ratio
@@ -410,16 +410,16 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
             (false, false, Some((rw, rh))) => {
                 // With no definite containing-block opportunity, fit the
                 // natural ratio into the 300x150 default object rectangle.
-                let default_ratio = 300.0 / 150.0;
-                if rw / rh > default_ratio {
+                let (default_width, default_height) = (doc.zoomed(300.0), doc.zoomed(150.0));
+                if rw / rh > default_width / default_height {
                     (
-                        LayoutUnit::from_f32(300.0),
-                        LayoutUnit::from_f32(300.0 * rh / rw),
+                        LayoutUnit::from_f32(default_width),
+                        LayoutUnit::from_f32(default_width * rh / rw),
                     )
                 } else {
                     (
-                        LayoutUnit::from_f32(150.0 * rw / rh),
-                        LayoutUnit::from_f32(150.0),
+                        LayoutUnit::from_f32(default_height * rw / rh),
+                        LayoutUnit::from_f32(default_height),
                     )
                 }
             }
@@ -689,10 +689,8 @@ fn missing_image_layout(
         } else {
             LayoutUnit::zero()
         };
-        (
-            LayoutUnit::from_i32(16) + alt_width,
-            LayoutUnit::from_i32(16),
-        )
+        let icon = LayoutUnit::from_f32(doc.zoomed(16.0));
+        (icon + alt_width, icon)
     });
     let (content_width, content_height) = specified_width
         .zip(specified_height)
@@ -2016,6 +2014,11 @@ pub(crate) fn block_layout_contents(
         // takes precedence over the authored height for flex/grid stretched
         // items, whose used size is the containing block for descendants.
         (space.available_block_size - border_padding_block).clamp_negative_to_zero()
+    } else if style.height.is_content_or_intrinsic() {
+        // `min-content`, `max-content` and `fit-content` heights depend on
+        // the content, so a percentage height inside resolves against an
+        // indefinite size and behaves as auto (CSS Sizing 3 §5.2.1).
+        div_geometry::INDEFINITE_SIZE
     } else if !style.height.is_auto() && !space.is_initial_block_size_indefinite {
         // A percentage height against an indefinite basis is itself indefinite.
         if style.height.is_percent() && space.percentage_resolution_block_size.is_indefinite() {
@@ -2344,20 +2347,18 @@ pub(crate) fn block_layout_contents(
             // inline content with float-aware per-line available width.
             let mut exclusion_space_inline = initial_exclusion_space(space);
             let inherited_exclusion_space_inline = exclusion_space_inline.clone();
-            let (mut items_data, float_placeholders) = if let Some(children) =
-                virtual_marker_children.as_deref()
-            {
-                crate::inline::items_builder::InlineItemsBuilder::collect_for_children_with_floats(
-                    doc, node_id, children,
-                )
-            } else {
-                crate::inline::items_builder::InlineItemsBuilder::collect_with_floats(doc, node_id)
-            };
+            let collected = crate::inline::collected_items::collect(
+                doc,
+                node_id,
+                virtual_marker_children.as_deref(),
+            );
+            let mut items_data = std::sync::Arc::clone(&collected.items);
+            let float_placeholders = &collected.floats;
             let float_source_positions = crate::inline::algorithm::inline_float_source_positions(
                 doc,
                 node_id,
                 &items_data,
-                &float_placeholders,
+                float_placeholders,
                 child_available_inline,
                 space,
             );
@@ -2437,7 +2438,7 @@ pub(crate) fn block_layout_contents(
             let mut cleared_float_shelf = None;
             let mut discarded_auto_float_line_extent = LayoutUnit::zero();
 
-            for placeholder in &float_placeholders {
+            for placeholder in float_placeholders {
                 let child_id = placeholder.node_id;
                 let child_style = &doc.node(child_id).style;
                 if child_style.display == Display::None {
@@ -2611,8 +2612,9 @@ pub(crate) fn block_layout_contents(
                 } else {
                     div_text::TextDirection::Ltr
                 };
-                items_data.apply_bidi(base_direction);
-                items_data.shape_text();
+                let shaped_items = std::sync::Arc::make_mut(&mut items_data);
+                shaped_items.apply_bidi(base_direction);
+                shaped_items.shape_text();
 
                 // Keep the interrupted IFC as the authority for positioned-inline
                 // containing blocks. The anonymous block reconstruction below
@@ -3127,6 +3129,8 @@ pub(crate) fn block_layout_contents(
                                 } else {
                                     establishes_cb_for_abspos
                                 };
+                                let captures = captures
+                                    && crate::out_of_flow::held_by(doc, node_id, nested.node_id);
                                 if captures {
                                     oof_candidates.push(nested);
                                 } else {
@@ -3141,6 +3145,8 @@ pub(crate) fn block_layout_contents(
                         } else {
                             establishes_cb_for_abspos
                         };
+                        let captures = captures
+                            && crate::out_of_flow::held_by(doc, node_id, candidate.node_id);
                         if captures {
                             oof_candidates.push(candidate);
                         } else {
@@ -3238,6 +3244,8 @@ pub(crate) fn block_layout_contents(
                     } else {
                         establishes_cb_for_abspos || candidate.has_inline_containing_block
                     };
+                    let captures =
+                        captures && crate::out_of_flow::held_by(doc, node_id, candidate.node_id);
                     if captures {
                         oof_candidates.push(candidate);
                     } else {
@@ -3502,6 +3510,7 @@ pub(crate) fn block_layout_contents(
                     } else {
                         establishes_cb_for_abspos
                     };
+                    let captures = captures && crate::out_of_flow::held_by(doc, node_id, child_id);
                     if captures {
                         candidate.containing_block_node = node_id;
                         oof_candidates.push(candidate);
@@ -3612,18 +3621,16 @@ pub(crate) fn block_layout_contents(
                     // collapsible whitespace. Place them before deciding whether
                     // an anonymous line box is needed, so a whitespace-only run
                     // cannot silently discard later floated siblings.
-                    let (inline_run_items, inline_run_floats) =
-                        crate::inline::items_builder::InlineItemsBuilder::collect_for_children_with_floats(
-                            doc,
-                            node_id,
-                            inline_run,
-                        );
+                    let collected =
+                        crate::inline::collected_items::collect(doc, node_id, Some(inline_run));
+                    let inline_run_items = &collected.items;
+                    let inline_run_floats = &collected.floats;
                     let inline_run_float_positions =
                         crate::inline::algorithm::inline_float_source_positions(
                             doc,
                             node_id,
-                            &inline_run_items,
-                            &inline_run_floats,
+                            inline_run_items,
+                            inline_run_floats,
                             child_available_inline,
                             space,
                         );
@@ -3635,7 +3642,7 @@ pub(crate) fn block_layout_contents(
                     // share the same clearance rather than clearing each other.
                     let mut preceding_item_index = 0;
                     let mut clearing_float_floor = LayoutUnit::zero();
-                    for placeholder in &inline_run_floats {
+                    for placeholder in inline_run_floats {
                         for item in inline_run_items
                             .items
                             .iter()
@@ -3736,6 +3743,8 @@ pub(crate) fn block_layout_contents(
                             } else {
                                 establishes_cb_for_abspos || candidate.has_inline_containing_block
                             };
+                            let captures = captures
+                                && crate::out_of_flow::held_by(doc, node_id, candidate.node_id);
                             if captures {
                                 oof_candidates.push(candidate);
                             } else {
@@ -3864,6 +3873,8 @@ pub(crate) fn block_layout_contents(
                         } else {
                             establishes_cb_for_abspos || candidate.has_inline_containing_block
                         };
+                        let captures = captures
+                            && crate::out_of_flow::held_by(doc, node_id, candidate.node_id);
                         if captures {
                             oof_candidates.push(candidate);
                         } else {
@@ -4415,6 +4426,7 @@ pub(crate) fn block_layout_contents(
                 } else {
                     establishes_cb_for_abspos
                 };
+                let captures = captures && crate::out_of_flow::held_by(doc, node_id, child_id);
                 if captures {
                     candidate.containing_block_node = node_id;
                     oof_candidates.push(candidate);
@@ -5425,6 +5437,7 @@ pub(crate) fn block_layout_contents(
                     } else {
                         establishes_cb_for_abspos
                     };
+                    let captures = captures && crate::out_of_flow::held_by(doc, node_id, c.node_id);
                     if captures {
                         c.containing_block_size = physical_cb_size;
                         c.containing_block_border = physical_border.clone();
@@ -6110,6 +6123,8 @@ fn handle_float(
             } else {
                 establishes_cb_for_abspos
             };
+            let captures =
+                captures && crate::out_of_flow::held_by(doc, doc.node(child_id).parent, c.node_id);
             if captures {
                 oof_candidates.push(c);
             } else {
@@ -7168,6 +7183,8 @@ fn layout_block_child(
             } else {
                 establishes_cb_for_abspos
             };
+            let captures =
+                captures && crate::out_of_flow::held_by(doc, doc.node(child_id).parent, c.node_id);
             if captures {
                 oof_candidates.push(c);
             } else {
@@ -39232,6 +39249,7 @@ mod tests {
 
 // Public entry points retain the original native Document signatures.
 pub fn block_layout(doc: &Document, node_id: NodeId, space: &ConstraintSpace) -> Fragment {
+    let _collected_items = crate::inline::collected_items::enter();
     block_layout_with_layout(doc, node_id, space)
 }
 

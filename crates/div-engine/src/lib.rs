@@ -4,18 +4,23 @@ mod accessibility;
 mod animation;
 mod animation_timeline;
 mod authored_source;
+mod canvas_element;
 mod client_geometry;
 mod compositor_scene;
 mod control_geometry;
+mod custom_properties;
 mod dialog;
 mod element_dimensions;
 mod focus_navigation;
+mod foreign_elements;
 mod forms;
 mod hit_geometry;
 mod interaction;
 mod keyboard_scroll;
 mod match_media;
+mod node_tree;
 mod offset_metrics;
+mod removed_nodes;
 mod resize_observation;
 mod rule_cascade;
 mod scroll_button;
@@ -24,13 +29,17 @@ mod scroll_notifications;
 mod scroll_overflow;
 mod selector_match;
 mod table_spans;
+mod top_layer;
+mod zoom;
 use rule_cascade::SelectorChange;
 
 pub use scroll_button::{
     ScrollButtonAvailability, ScrollButtonDirection, ScrollButtonState, ScrollSnapStrictness,
 };
 
+pub use canvas_element::CanvasContextSettings;
 pub use focus_navigation::PressFocus;
+pub use forms::{ClickActivation, EnterKeyAction, ImplicitSubmission};
 pub use keyboard_scroll::ScrollGranularity;
 pub use match_media::MediaQueryListId;
 pub use offset_metrics::OffsetMetrics;
@@ -64,8 +73,8 @@ pub use interaction::{
 use authored_source::NativeStyleSource;
 use div_compositor::{SceneGeneration, SceneRect, SceneSnapshot};
 use div_dom::{
-    Document as NativeDocument, ElementTag, FormControlRole, NodeId, PseudoElementKind,
-    ReplacedContent, ReplacedResourceKind,
+    AttributeNamespace, Document as NativeDocument, ElementTag, FormControlRole, NodeId,
+    PseudoElementKind, ReplacedContent, ReplacedResourceKind,
 };
 pub use div_geometry::{
     RasterBackend, RasterConfiguration, RasterPixelGeometry, TextEdging, TextHinting,
@@ -176,6 +185,10 @@ pub enum EngineError {
     StaleHandle,
     RootRemoval,
     Cycle,
+    /// The tree cannot take this node here (the DOM's
+    /// `HierarchyRequestError`), as [`EngineError::Cycle`] is for a node
+    /// that would contain itself.
+    Hierarchy(&'static str),
     AlreadyAttached,
     DetachedParent,
     InvalidSibling,
@@ -212,6 +225,7 @@ impl std::fmt::Display for EngineError {
             Self::StaleHandle => f.write_str("node handle is stale"),
             Self::RootRemoval => f.write_str("the document root cannot be removed"),
             Self::Cycle => f.write_str("tree mutation would create a cycle"),
+            Self::Hierarchy(message) => f.write_str(message),
             Self::AlreadyAttached => f.write_str("child is already attached"),
             Self::DetachedParent => f.write_str("parent is detached"),
             Self::InvalidSibling => f.write_str("reference node is not a child of the parent"),
@@ -311,6 +325,9 @@ pub struct DirtyGenerations {
 struct Slot {
     generation: u32,
     node: Option<NodeId>,
+    /// `stats.layouts` when the node was created: until it changes, the
+    /// retained layout cannot name the node.
+    created_at_layout: u64,
     native_source: NativeStyleSource,
     authored: AuthoredStyleDeclarations,
     /// Presentational hints, which rank below every author rule.
@@ -421,6 +438,7 @@ pub struct Engine {
     slots: Vec<Slot>,
     free_slots: Vec<u32>,
     node_slots: HashMap<NodeId, u32>,
+    removed_nodes: removed_nodes::RemovedNodes,
     dirty: DirtyState,
     dirty_generations: DirtyGenerations,
     latest_fragment: Option<Arc<Fragment>>,
@@ -451,6 +469,7 @@ pub struct Engine {
     /// The sequential focus navigation starting point (`focus_navigation.rs`).
     focus_start: Option<focus_navigation::FocusStart>,
     controls: HashMap<u32, ControlState>,
+    canvases: canvas_element::CanvasTable,
     scroll_buttons: scroll_button::ScrollButtons,
     radio_associations: HashMap<u32, forms::RadioAssociation>,
     semantics: HashMap<u32, accessibility::SemanticProperties>,
@@ -466,6 +485,7 @@ pub struct Engine {
     focus_before_modal: Option<NodeHandle>,
     /// The top layer and its dialogs (`dialog.rs`).
     top_layer: dialog::TopLayer,
+    backdrops: top_layer::Backdrops,
     animation_time_ms: f64,
     animations: BTreeMap<AnimationId, animation::AnimationInstance>,
     animation_events: Vec<AnimationEvent>,
@@ -514,17 +534,21 @@ impl Engine {
         options: EngineOptions,
     ) -> Result<Self, EngineError> {
         div_paint::initialize_skia();
-        let document = NativeDocument::new_with_raster_configuration(
+        let mut document = NativeDocument::new_with_raster_configuration(
             font_collection,
             options.raster_configuration,
-            viewport.device_scale_factor(),
+            1.0,
         );
+        document.set_zoom(options.raster_configuration, viewport.device_scale_factor());
         let root_node = document.root();
         let font_collection_generation = document.font_collection().generation();
         let root_slot = Slot {
             generation: 1,
             node: Some(root_node),
-            native_source: NativeStyleSource::Defaults(document.node(root_node).style.clone()),
+            created_at_layout: 0,
+            native_source: NativeStyleSource::Defaults(
+                document.node(root_node).computed_style().clone(),
+            ),
             authored: AuthoredStyleDeclarations::default(),
             presentational_hints: AuthoredStyleDeclarations::default(),
             style_attribute: None,
@@ -541,6 +565,7 @@ impl Engine {
             slots: vec![root_slot],
             free_slots: Vec::new(),
             node_slots: HashMap::from([(root_node, 0)]),
+            removed_nodes: Default::default(),
             dirty: DirtyState {
                 layout: true,
                 paint: true,
@@ -567,6 +592,7 @@ impl Engine {
             mouse_press_node: None,
             focus_start: None,
             controls: HashMap::new(),
+            canvases: Default::default(),
             scroll_buttons: scroll_button::ScrollButtons::default(),
             radio_associations: HashMap::new(),
             semantics: HashMap::new(),
@@ -577,6 +603,7 @@ impl Engine {
             modal_root: None,
             focus_before_modal: None,
             top_layer: dialog::TopLayer::default(),
+            backdrops: top_layer::Backdrops::default(),
             animation_time_ms: 0.0,
             animations: BTreeMap::new(),
             animation_events: Vec::new(),
@@ -720,8 +747,9 @@ impl Engine {
         let scale_changed = self.viewport.device_scale_factor() != viewport.device_scale_factor();
         let physical_changed = self.viewport.physical_size() != viewport.physical_size();
         self.viewport = viewport;
-        self.document
-            .set_raster_context(self.raster_configuration, viewport.device_scale_factor());
+        if scale_changed {
+            self.set_document_zoom(viewport.device_scale_factor());
+        }
         if logical_changed || scale_changed {
             self.note_media_change();
             self.evaluate_match_media_lists();
@@ -743,6 +771,8 @@ impl Engine {
             self.dirty_generations.paint += 1;
             self.dirty_generations.compositing += 1;
         } else if physical_changed && !logical_changed {
+            // Above scale 1 the surface's device pixels are the layout's size.
+            self.dirty.layout |= self.document.zoom() != 1.0;
             self.dirty.paint = true;
             self.dirty.compositing = true;
             self.paint_changes.unattributed = true;
@@ -834,6 +864,9 @@ impl Engine {
         let node = self.document.create_node(tag);
         let handle = self.register_native_node(node);
         self.initialize_control(handle, tag);
+        if tag == ElementTag::Canvas {
+            self.initialize_canvas_element(node);
+        }
         self.mark_dirty(InvalidationClass::Subtree);
         Ok(handle)
     }
@@ -957,24 +990,25 @@ impl Engine {
     pub fn create_svg_foreign_object(&mut self) -> Result<NodeHandle, EngineError> {
         let handle = self.create_element(ElementTag::Div)?;
         let node = self.resolve(handle)?;
-        let data = self.document.node_mut(node);
-        data.is_svg_foreign_object = true;
-        data.style.update_derived(|style| {
+        self.document.node_mut(node).is_svg_foreign_object = true;
+        self.document.update_computed_style(node, |style| {
             style.display = Display::Block;
             style.overflow_x = div_style::Overflow::Hidden;
             style.overflow_y = div_style::Overflow::Hidden;
         });
         self.slots[handle.index as usize].native_source =
-            NativeStyleSource::Defaults(data.style.clone());
+            NativeStyleSource::Defaults(self.document.node(node).computed_style().clone());
         Ok(handle)
     }
 
     fn register_native_node(&mut self, node: NodeId) -> NodeHandle {
+        let defaults =
+            NativeStyleSource::Defaults(self.document.node(node).computed_style().clone());
         let index = if let Some(index) = self.free_slots.pop() {
             let slot = &mut self.slots[index as usize];
             slot.node = Some(node);
-            slot.native_source =
-                NativeStyleSource::Defaults(self.document.node(node).style.clone());
+            slot.created_at_layout = self.stats.layouts;
+            slot.native_source = defaults;
             slot.authored = AuthoredStyleDeclarations::default();
             slot.presentational_hints = AuthoredStyleDeclarations::default();
             slot.style_attribute = None;
@@ -987,7 +1021,8 @@ impl Engine {
             self.slots.push(Slot {
                 generation: 1,
                 node: Some(node),
-                native_source: NativeStyleSource::Defaults(self.document.node(node).style.clone()),
+                created_at_layout: self.stats.layouts,
+                native_source: defaults,
                 authored: AuthoredStyleDeclarations::default(),
                 presentational_hints: AuthoredStyleDeclarations::default(),
                 style_attribute: None,
@@ -1159,17 +1194,45 @@ impl Engine {
         self.validate_append_or_move_child(parent, child)?;
         let parent_node = self.resolve(parent)?;
         let child_node = self.resolve(child)?;
-        let former_parent = self.document.node(child_node).parent;
+        self.forget_moved_state(child, child_node);
+        self.place_child(parent_node, child_node, NodeId::NONE)
+    }
+
+    /// What removing a node and inserting it again loses in the browser.
+    fn forget_moved_state(&mut self, child: NodeHandle, child_node: NodeId) {
         self.note_top_layer_move(child);
+        if !self.document.node(child_node).parent.is_none() {
+            self.reset_subtree_scroll(child_node);
+        }
+    }
+
+    /// Put a validated child before `before`, or last when that is
+    /// [`NodeId::NONE`].
+    fn place_child(
+        &mut self,
+        parent_node: NodeId,
+        child_node: NodeId,
+        before: NodeId,
+    ) -> Result<(), EngineError> {
+        let former_parent = self.document.node(child_node).parent;
         self.document.detach(child_node);
         self.remove_radio_subtree(child_node)?;
-        self.document.append_child(parent_node, child_node);
+        if before.is_none() {
+            self.document.append_child(parent_node, child_node);
+        } else {
+            self.document.insert_before(before, child_node);
+        }
         self.relocate_owned_scroll_buttons()?;
         self.refresh_inherited_styles(child_node)?;
         self.reconcile_radio_subtree(child_node)?;
         self.restyle_for_selectors(SelectorChange::Children(parent_node))?;
         if !former_parent.is_none() && former_parent != parent_node {
             self.restyle_for_selectors(SelectorChange::Children(former_parent))?;
+        }
+        if !former_parent.is_none() {
+            // A moved node takes its state along, so the ancestors above
+            // both parents can start or stop matching `:focus-within`.
+            self.note_selector_state_change();
         }
         self.mark_dirty(InvalidationClass::Subtree);
         Ok(())
@@ -1193,24 +1256,8 @@ impl Engine {
         } else {
             before_node
         };
-        let former_parent = self.document.node(child_node).parent;
-        self.note_top_layer_move(child);
-        self.document.detach(child_node);
-        self.remove_radio_subtree(child_node)?;
-        if insertion_point.is_none() {
-            self.document.append_child(parent_node, child_node);
-        } else {
-            self.document.insert_before(insertion_point, child_node);
-        }
-        self.relocate_owned_scroll_buttons()?;
-        self.refresh_inherited_styles(child_node)?;
-        self.reconcile_radio_subtree(child_node)?;
-        self.restyle_for_selectors(SelectorChange::Children(parent_node))?;
-        if !former_parent.is_none() && former_parent != parent_node {
-            self.restyle_for_selectors(SelectorChange::Children(former_parent))?;
-        }
-        self.mark_dirty(InvalidationClass::Subtree);
-        Ok(())
+        self.forget_moved_state(child, child_node);
+        self.place_child(parent_node, child_node, insertion_point)
     }
 
     pub fn parent(&self, handle: NodeHandle) -> Result<Option<NodeHandle>, EngineError> {
@@ -1247,9 +1294,9 @@ impl Engine {
         while let Some((original, parent)) = pending.pop() {
             let node = self.resolve(original)?;
             let mut data = self.document.node(node).clone();
-            if let Some(base) = &self.slots[original.index as usize].animation_base_style {
-                data.style = base.clone();
-            }
+            let base = self.slots[original.index as usize]
+                .animation_base_style
+                .clone();
             if data.pseudo_kind.is_some() {
                 continue;
             }
@@ -1274,7 +1321,12 @@ impl Engine {
             data.attributes.remove("data-divui-focused");
             data.attributes.remove("data-divui-composition-start");
             data.attributes.remove("data-divui-composition-end");
+            let fresh_replaced = self.document.node(duplicate_node).replaced;
             *self.document.node_mut(duplicate_node) = data;
+            if let Some(base) = base {
+                self.document.install_computed_style(duplicate_node, base);
+            }
+            self.finish_canvas_clone(duplicate_node, fresh_replaced);
             self.slots[duplicate.index as usize].native_source =
                 self.slots[original.index as usize].native_source.clone();
             self.slots[duplicate.index as usize].authored = authored;
@@ -1324,7 +1376,7 @@ impl Engine {
         let mut stack = vec![self.document.root()];
         while let Some(node) = stack.pop() {
             let data = self.document.node(node);
-            if data.attributes.get("id").is_some_and(|value| value == id) {
+            if data.plain_attribute("id") == Some(id) {
                 if let Some(index) = self.node_slots.get(&node) {
                     return Some(self.handle_for_slot(*index));
                 }
@@ -1343,8 +1395,9 @@ impl Engine {
         Ok(())
     }
 
-    /// Detach an authored subtree without invalidating its handles or losing
-    /// its state. The caller may edit and reattach it later.
+    /// Detach an authored subtree without invalidating its handles. The caller
+    /// may edit and reattach it later. Attributes, styles and form state stay;
+    /// focus, running animations and the scroll offsets inside it do not.
     pub fn detach(&mut self, handle: NodeHandle) -> Result<(), EngineError> {
         self.validate_owned_scroll_button_move(handle)?;
         let node = self.resolve(handle)?;
@@ -1358,6 +1411,7 @@ impl Engine {
         self.collect_subtree(node, &mut descendants);
         let former_parent = self.document.node(node).parent;
         let former_next = self.document.node(node).next_sibling;
+        self.reset_subtree_scroll(node);
         self.document.detach(node);
         self.relocate_owned_scroll_buttons()?;
         let detached_handles: Vec<_> = descendants
@@ -1462,8 +1516,9 @@ impl Engine {
         }
         let mut descendants = Vec::new();
         self.collect_subtree(node, &mut descendants);
+        self.collect_marker_groups(&mut descendants);
         let former_parent = self.document.node(node).parent;
-        let former_next = self.document.node(node).next_sibling;
+        let former_next = self.next_sibling_outside(node, &descendants);
         self.document.detach(node);
         let removed_handles: Vec<_> = descendants
             .iter()
@@ -1473,8 +1528,13 @@ impl Engine {
         self.clear_subtree_presentation_state(&removed_handles, former_parent, former_next);
         self.forget_scroll_button_handles(&removed_handles);
         self.remove_radio_subtree(node)?;
+        let laid_out: Vec<_> = descendants
+            .iter()
+            .map(|node| self.may_be_laid_out(*node))
+            .collect();
         for node in &descendants {
             if let Some(index) = self.node_slots.remove(node) {
+                self.release_canvas_slot(*node);
                 self.controls.remove(&index);
                 self.radio_associations.remove(&index);
                 self.semantics.remove(&index);
@@ -1492,11 +1552,11 @@ impl Engine {
                 self.free_slots.push(index);
             }
         }
-        for node in descendants.into_iter().rev() {
+        for (node, laid_out) in descendants.into_iter().zip(laid_out).rev() {
             if !self.document.node(node).parent.is_none() {
                 self.document.detach(node);
             }
-            debug_assert!(self.document.release_detached_node(node));
+            self.release_removed_node(node, laid_out);
         }
         self.scene_registry.retire(&removed_handles);
         self.scroll_notifications.retire(&removed_handles);
@@ -1575,40 +1635,68 @@ impl Engine {
         Ok(content)
     }
 
+    /// Set an attribute by its qualified name, as `setAttribute` does. The
+    /// name is lowercased on an element in the HTML namespace and kept as
+    /// written on any other. A new attribute has no namespace;
+    /// [`Engine::set_attribute_ns`] gives one.
     pub fn set_attribute(
         &mut self,
         handle: NodeHandle,
         name: impl Into<String>,
         value: impl Into<String>,
     ) -> Result<(), EngineError> {
+        let data = self.document.node(self.resolve(handle)?);
+        let name = name.into();
+        let name = data.attribute_name(&name);
+        let (namespace, name) = match data.attributes.find(&name) {
+            Some(existing) => (existing.namespace(), existing.local_name().to_owned()),
+            None => (AttributeNamespace::None, name.into_owned()),
+        };
+        self.store_attribute(handle, namespace, None, &name, value.into())
+    }
+
+    /// Set the attribute with this namespace and local name. `prefix` is for
+    /// a new attribute.
+    fn store_attribute(
+        &mut self,
+        handle: NodeHandle,
+        namespace: AttributeNamespace,
+        prefix: Option<&str>,
+        name: &str,
+        value: String,
+    ) -> Result<(), EngineError> {
         let node = self.resolve(handle)?;
-        let name = name.into().to_ascii_lowercase();
-        let value = value.into();
-        if self.document.node(node).attributes.get(&name) == Some(&value) {
+        if namespace == AttributeNamespace::None {
+            self.note_control_default(handle, name, Some(&value));
+        }
+        let attributes = &mut self.document.node_mut(node).attributes;
+        if attributes.get_ns(namespace, name) == Some(&value) {
+            if namespace == AttributeNamespace::None {
+                // Assigning a canvas's current size still resets its bitmap.
+                self.canvas_size_attribute_assigned(node, name);
+            }
             return Ok(());
         }
-        let previous = self.document.attribute(node, &name).map(str::to_owned);
+        let previous = attributes.insert_ns(namespace, prefix, name, value.clone());
+        if namespace != AttributeNamespace::None {
+            return self.namespaced_attribute_changed(handle, namespace, name);
+        }
         let previous_id = (name == "id").then(|| previous.clone()).flatten();
-        self.document
-            .set_attribute(node, name.clone(), value.clone());
+        self.canvas_size_attribute_assigned(node, name);
         if name == "id" {
             self.radio_id_targets_changed(&[previous_id.as_deref().unwrap_or_default(), &value])?;
         }
         if name == "lang" {
-            self.set_property(
-                handle,
-                StyleProperty::Locale,
-                StyleValue::Renderer(RendererStyleValue::Locale(Some(value.clone()))),
-            )?;
+            self.sync_language(handle)?;
         }
         if name == "style" {
             self.sync_style_attribute(handle, node, Some(&value))?;
         }
-        self.sync_control_attribute(handle, &name, &value);
-        let table_span = self.sync_table_span_attribute(node, &name, Some(&value));
+        self.sync_control_attribute(handle, name, &value);
+        let table_span = self.sync_table_span_attribute(node, name, Some(&value));
         self.restyle_for_selectors(SelectorChange::Attribute {
             node,
-            name: &name,
+            name: &name.to_ascii_lowercase(),
             old: previous.as_deref(),
             new: Some(&value),
         })?;
@@ -1618,7 +1706,7 @@ impl Engine {
                 InvalidationClass::Subtree
             } else if name == "disabled" {
                 InvalidationClass::Paint
-            } else if table_span || self.control_attribute_changes_geometry(node, &name) {
+            } else if table_span || self.control_attribute_changes_geometry(node, name) {
                 InvalidationClass::Intrinsic
             } else {
                 InvalidationClass::Accessibility
@@ -1627,6 +1715,9 @@ impl Engine {
         Ok(())
     }
 
+    /// The value of the first attribute with this qualified name, as
+    /// `getAttribute` gives it. The name is lowercased on an element in the
+    /// HTML namespace and compared as written on any other.
     pub fn attribute(&self, handle: NodeHandle, name: &str) -> Result<Option<&str>, EngineError> {
         let node = self.resolve(handle)?;
         Ok(self.document.attribute(node, name))
@@ -1634,7 +1725,9 @@ impl Engine {
 
     /// The element's attributes as `(name, value)` pairs, in the DOM
     /// Standard's attribute-list order: a changed value keeps its place, and
-    /// an attribute removed and set again comes last. Names are lowercase.
+    /// an attribute removed and set again comes last. Names are qualified
+    /// names. [`Engine::set_attribute`] lowercases a name on an HTML element;
+    /// [`Engine::set_attribute_ns`] keeps its case on every element.
     ///
     /// Like [`Engine::attribute`], this needs no layout, reads a detached
     /// node's attributes, gives an empty list for a text node, and fails only
@@ -1658,34 +1751,54 @@ impl Engine {
             .collect())
     }
 
+    /// Remove the first attribute with this qualified name, as
+    /// `removeAttribute` does. Returns whether there was one. The name is
+    /// read as [`Engine::attribute`] reads it.
     pub fn remove_attribute(
         &mut self,
         handle: NodeHandle,
         name: &str,
     ) -> Result<bool, EngineError> {
+        let data = self.document.node(self.resolve(handle)?);
+        let Some(attribute) = data.attributes.find(&data.attribute_name(name)) else {
+            return Ok(false);
+        };
+        let (namespace, name) = (attribute.namespace(), attribute.local_name().to_owned());
+        self.erase_attribute(handle, namespace, &name)
+    }
+
+    /// Remove the attribute with this namespace and local name.
+    fn erase_attribute(
+        &mut self,
+        handle: NodeHandle,
+        namespace: AttributeNamespace,
+        name: &str,
+    ) -> Result<bool, EngineError> {
         let node = self.resolve(handle)?;
+        if namespace == AttributeNamespace::None {
+            self.note_control_default(handle, name, None);
+        }
         let previous = self
             .document
             .node_mut(node)
             .attributes
-            .remove(&name.to_ascii_lowercase());
+            .remove_ns(namespace, name);
         let removed = previous.is_some();
-        if removed {
-            if name.eq_ignore_ascii_case("id") {
+        if removed && namespace != AttributeNamespace::None {
+            self.namespaced_attribute_changed(handle, namespace, name)?;
+        } else if removed {
+            self.canvas_size_attribute_assigned(node, name);
+            if name == "id" {
                 self.radio_id_targets_changed(&[previous.as_deref().unwrap_or_default()])?;
             }
-            if name.eq_ignore_ascii_case("lang") {
-                self.set_property(
-                    handle,
-                    StyleProperty::Locale,
-                    StyleValue::Renderer(RendererStyleValue::Locale(None)),
-                )?;
+            if name == "lang" {
+                self.sync_language(handle)?;
             }
-            if name.eq_ignore_ascii_case("style") {
+            if name == "style" {
                 self.sync_style_attribute(handle, node, None)?;
             }
-            self.remove_control_attribute(handle, &name.to_ascii_lowercase());
-            let table_span = self.sync_table_span_attribute(node, &name.to_ascii_lowercase(), None);
+            self.remove_control_attribute(handle, name);
+            let table_span = self.sync_table_span_attribute(node, name, None);
             self.restyle_for_selectors(SelectorChange::Attribute {
                 node,
                 name: &name.to_ascii_lowercase(),
@@ -1694,15 +1807,11 @@ impl Engine {
             })?;
             self.note_selector_state_change();
             self.mark_dirty(
-                if name.eq_ignore_ascii_case("open")
-                    && self.document.node(node).tag == ElementTag::Details
-                {
+                if name == "open" && self.document.node(node).tag == ElementTag::Details {
                     InvalidationClass::Subtree
-                } else if name.eq_ignore_ascii_case("disabled") {
+                } else if name == "disabled" {
                     InvalidationClass::Paint
-                } else if table_span
-                    || self.control_attribute_changes_geometry(node, &name.to_ascii_lowercase())
-                {
+                } else if table_span || self.control_attribute_changes_geometry(node, name) {
                     InvalidationClass::Intrinsic
                 } else {
                     InvalidationClass::Accessibility
@@ -1718,9 +1827,16 @@ impl Engine {
         property: StyleProperty,
         value: StyleValue,
     ) -> Result<(), EngineError> {
+        // Run-time writes of CSS-wide keywords and `var()` are RFC 0014
+        // step 5. Until then they come only from `style!`, `stylesheet!`
+        // and the `style` attribute.
+        if let Some(limit) = div_style::runtime_value_limit(&value) {
+            return Err(EngineError::InvalidInput(limit));
+        }
         let node = self.resolve(handle)?;
-        let old_transform = (property == StyleProperty::Transform)
-            .then(|| div_style::value_from_computed(&self.document.node(node).style, property));
+        let old_transform = (property == StyleProperty::Transform).then(|| {
+            div_style::value_from_computed(self.document.node(node).computed_style(), property)
+        });
         let Some(candidate) = self.staged_authored_property(handle, property, value)? else {
             return Ok(());
         };
@@ -1731,7 +1847,8 @@ impl Engine {
             return Err(error);
         }
         if old_transform.as_ref().is_some_and(|old| {
-            div_style::value_from_computed(&self.document.node(node).style, property) == *old
+            div_style::value_from_computed(self.document.node(node).computed_style(), property)
+                == *old
         }) {
             return Ok(());
         }
@@ -1754,8 +1871,9 @@ impl Engine {
         if !candidate.remove(property) {
             return Ok(false);
         }
-        let old_transform = (property == StyleProperty::Transform)
-            .then(|| div_style::value_from_computed(&self.document.node(node).style, property));
+        let old_transform = (property == StyleProperty::Transform).then(|| {
+            div_style::value_from_computed(self.document.node(node).computed_style(), property)
+        });
         let previous =
             std::mem::replace(&mut self.slots[handle.index as usize].authored, candidate);
         if let Err(error) = self.refresh_inherited_styles(node) {
@@ -1763,7 +1881,8 @@ impl Engine {
             return Err(error);
         }
         if !old_transform.as_ref().is_some_and(|old| {
-            div_style::value_from_computed(&self.document.node(node).style, property) == *old
+            div_style::value_from_computed(self.document.node(node).computed_style(), property)
+                == *old
         }) {
             self.dirty.hit_test = true;
             self.mark_dirty_node(property.metadata().invalidation, node);
@@ -1805,7 +1924,7 @@ impl Engine {
                     .node(node)
                     .style
                     .has_transform_containing_block(),
-                div_style::value_from_computed(&self.document.node(node).style, property),
+                div_style::value_from_computed(self.document.node(node).computed_style(), property),
             )
         });
         let slot = &self.slots[handle.index as usize];
@@ -1821,15 +1940,12 @@ impl Engine {
             // overflow adjusted from Visible). Retain that input before a later
             // metadata/context change removes the derived adjustment.
             && div_style::value_from_computed(slot.native_source.style(), property) == value
-            && div_style::value_from_computed(&self.document.node(node).style, property) == value
+            && div_style::value_from_computed(self.document.node(node).computed_style(), property) == value
             && self.intrinsic_capture_width_matches(handle.index, &value)
         {
             return Ok(());
         }
-        let viewport = (
-            self.viewport.logical_width() as f32,
-            self.viewport.logical_height() as f32,
-        );
+        let viewport = self.css_viewport();
         let mut source = self.snapshot_base_style(node, handle.index)?;
         apply_to_computed(&mut source, property, &value, viewport)
             .map_err(|_| EngineError::PropertyType { property })?;
@@ -1989,12 +2105,35 @@ impl Engine {
     fn resolve_native_declarations(
         &self,
         mut style: ComputedStyle,
-        declarations: &[AuthoredStyleContribution],
+        declarations: &AuthoredStyleDeclarations,
         parent: &ComputedStyle,
         root_font: f32,
         viewport: (f32, f32),
         is_root: bool,
     ) -> Result<ComputedStyle, EngineError> {
+        // Custom properties and `var()` first (RFC 0014 step 4), then the
+        // CSS-wide keywords, whose fields no other live declaration owns.
+        let (custom, substituted) =
+            custom_properties::substitute(declarations, &parent.custom_properties);
+        style.update_derived(|fields| fields.custom_properties = custom);
+        let substituted = if substituted
+            .iter()
+            .any(|contribution| matches!(contribution.value(), StyleValue::Wide(_)))
+        {
+            let mut typed = Vec::with_capacity(substituted.len());
+            for contribution in substituted.iter() {
+                match contribution.value() {
+                    StyleValue::Wide(keyword) => {
+                        contribution.project_wide(&mut style, *keyword, parent)
+                    }
+                    _ => typed.push(contribution.clone()),
+                }
+            }
+            std::borrow::Cow::Owned(typed)
+        } else {
+            substituted
+        };
+        let declarations: &[AuthoredStyleContribution] = &substituted;
         let parent_font = parent.font_size;
         let parent_metrics = declarations
             .iter()
@@ -2193,12 +2332,7 @@ impl Engine {
                 let mut pseudo = ComputedStyle::for_pseudo(&origin);
                 pseudo.inherit_properties_from(&origin);
                 let pseudo = self.resolve_native_declarations(
-                    pseudo,
-                    canonical.contributions(),
-                    &origin,
-                    root_font,
-                    viewport,
-                    false,
+                    pseudo, &canonical, &origin, root_font, viewport, false,
                 )?;
                 origin.update_derived(|fields| {
                     let destination = match target {
@@ -2332,19 +2466,18 @@ impl Engine {
         style: &ComputedStyle,
     ) -> div_style::FontRelativeLengthMetrics {
         use div_text::{FontRelativeLengthResolver, FontRelativeUnit};
+        // Measured with the font the text is laid out with, in device pixels.
         let mut style = style.clone();
-        style.update_derived(|fields| {
-            fields.raster_configuration = self.raster_configuration;
-            fields.device_scale_factor = self.viewport.device_scale_factor();
-        });
+        style.set_raster_context(self.raster_configuration, 1.0);
         let units = FontRelativeLengthResolver::from_style_in_collection(
-            &style,
+            &style.zoomed(self.document.zoom()),
             self.font_collection().clone(),
         );
+        let unit = |unit| self.css_px(f64::from(units.resolve(1.0, unit))) as f32;
         div_style::FontRelativeLengthMetrics {
-            ch: units.resolve(1.0, FontRelativeUnit::Ch),
-            ex: units.resolve(1.0, FontRelativeUnit::Ex),
-            lh: units.resolve(1.0, FontRelativeUnit::Lh),
+            ch: unit(FontRelativeUnit::Ch),
+            ex: unit(FontRelativeUnit::Ex),
+            lh: unit(FontRelativeUnit::Lh),
         }
     }
 
@@ -2366,16 +2499,25 @@ impl Engine {
                         | ReplacedResourceKind::MediaPoster(id)
                         | ReplacedResourceKind::PackagedDocument(id) => Some(id),
                         ReplacedResourceKind::TransparentCanvas => None,
+                        // A canvas slot is only ever the node's own: a forged
+                        // or stale id would alias another canvas.
+                        ReplacedResourceKind::Canvas(slot) => {
+                            if self.canvas_slot(node) != Some(slot) {
+                                return Err(EngineError::UnknownResource);
+                            }
+                            None
+                        }
                     };
                     if resource.is_some_and(|id| self.document.image_resource(id).is_none()) {
                         return Err(EngineError::UnknownResource);
                     }
                 }
+                self.release_overwritten_canvas_slot(node, value);
                 if let Some(control) = self.controls.get_mut(&handle.index) {
                     control.native_intrinsic_sizing = false;
                     control.intrinsic_capture_scrollbar_width = None;
                 }
-                self.document.node_mut(node).replaced = value;
+                self.document.set_replaced_content(node, value);
             }
             RendererNodeState::TableColumnSpan(value) => {
                 if value == 0 {
@@ -2415,6 +2557,7 @@ impl Engine {
                 if !value.is_finite() {
                     return Err(EngineError::Render("scroll offset must be finite".into()));
                 }
+                let value = self.device_px(f64::from(value)) as f32;
                 if self.document.node(node).scroll_left != value {
                     self.queue_snap_end_axis(handle, 0);
                     self.enqueue_scroll_notification(node);
@@ -2425,6 +2568,7 @@ impl Engine {
                 if !value.is_finite() {
                     return Err(EngineError::Render("scroll offset must be finite".into()));
                 }
+                let value = self.device_px(f64::from(value)) as f32;
                 if self.document.node(node).scroll_top != value {
                     self.queue_snap_end_axis(handle, 1);
                     self.enqueue_scroll_notification(node);
@@ -2454,19 +2598,16 @@ impl Engine {
         let origin = self.resolve(origin)?;
         let node = self.document.insert_pseudo_element(origin, kind);
         let handle = self.register_native_node(node);
+        if kind == PseudoElementKind::ScrollMarkerGroup {
+            self.note_marker_group(origin, node);
+        }
         self.mark_dirty(InvalidationClass::Subtree);
         Ok(handle)
     }
 
     #[doc(hidden)]
     pub fn materialize_generated_content(&mut self) -> Result<(), EngineError> {
-        let first_new = self.document.node_count();
-        self.document.materialize_generated_content();
-        for index in first_new..self.document.node_count() {
-            let node = self
-                .document
-                .node_id_at(index)
-                .ok_or_else(|| EngineError::Render("generated node disappeared".into()))?;
+        for node in self.document.materialize_generated_content() {
             self.register_native_node(node);
         }
         self.mark_dirty(InvalidationClass::Subtree);
@@ -2489,19 +2630,19 @@ impl Engine {
         declarations: &Style,
     ) -> Result<(), EngineError> {
         let node = self.resolve(handle)?;
-        let origin = self.document.node(node).style.clone();
+        let origin = self.document.node(node).computed_style().clone();
         let mut pseudo = ComputedStyle::for_pseudo(&origin);
         pseudo.inherit_properties_from(&origin);
-        let viewport = (
-            self.viewport.logical_width() as f32,
-            self.viewport.logical_height() as f32,
-        );
+        let viewport = self.css_viewport();
         let declarations_to_resolve = Self::canonical_declarations(declarations)?;
         let pseudo = self.resolve_native_declarations(
             pseudo,
-            declarations_to_resolve.contributions(),
+            &declarations_to_resolve,
             &origin,
-            self.document.node(self.document.root()).style.font_size,
+            self.document
+                .node(self.rem_root())
+                .computed_style()
+                .font_size,
             viewport,
             false,
         )?;
@@ -2516,7 +2657,7 @@ impl Engine {
         });
         self.slots[handle.index as usize].authored_pseudo[target as usize] =
             Some(declarations.clone());
-        self.document.install_resolved_style(node, resolved);
+        self.document.install_computed_style(node, resolved);
         self.dirty.hit_test = true;
         self.mark_dirty(InvalidationClass::Subtree);
         Ok(())
@@ -2552,12 +2693,16 @@ impl Engine {
             control.native_intrinsic_sizing = false;
             control.intrinsic_capture_scrollbar_width = None;
         }
-        self.document.node_mut(node).replaced = Some(ReplacedContent {
-            resource: ReplacedResourceKind::Image(resource),
-            intrinsic_width,
-            intrinsic_height,
-            intrinsic_ratio,
-        });
+        self.release_canvas_slot(node);
+        self.document.set_replaced_content(
+            node,
+            Some(ReplacedContent {
+                resource: ReplacedResourceKind::Image(resource),
+                intrinsic_width,
+                intrinsic_height,
+                intrinsic_ratio,
+            }),
+        );
         self.mark_dirty(InvalidationClass::Intrinsic);
         Ok(())
     }
@@ -2572,7 +2717,7 @@ impl Engine {
         let node = self.resolve(handle)?;
         self.document
             .node(node)
-            .style
+            .computed_style()
             .border_radius_axis_length(property)
             .ok_or(EngineError::InvalidInput(
                 "property is not a native radius axis",
@@ -2583,7 +2728,7 @@ impl Engine {
         &self,
         handle: NodeHandle,
     ) -> Result<&div_style::ComputedStyle, EngineError> {
-        Ok(&self.document.node(self.resolve(handle)?).style)
+        Ok(self.document.node(self.resolve(handle)?).computed_style())
     }
 
     pub fn cursor(&self, handle: NodeHandle) -> Result<div_style::Cursor, EngineError> {
@@ -2637,6 +2782,12 @@ impl Engine {
     }
 
     pub fn scroll_offset(&self, handle: NodeHandle) -> Result<(f64, f64), EngineError> {
+        let (x, y) = self.device_scroll_offset(handle)?;
+        Ok((self.css_scroll(x), self.css_scroll(y)))
+    }
+
+    /// The retained scroll offset, in the layout's device pixels.
+    fn device_scroll_offset(&self, handle: NodeHandle) -> Result<(f64, f64), EngineError> {
         let node = self.resolve(handle)?;
         let node = self.document.node(node);
         Ok((node.scroll_left as f64, node.scroll_top as f64))
@@ -2659,10 +2810,10 @@ impl Engine {
         let client = area.client_rect.size;
         let content = area.content_rect.size;
         Ok(Some(ScrollMetrics {
-            client_width: client.width.to_f64(),
-            client_height: client.height.to_f64(),
-            scroll_width: content.width.to_f64(),
-            scroll_height: content.height.to_f64(),
+            client_width: self.css_px(client.width.to_f64()),
+            client_height: self.css_px(client.height.to_f64()),
+            scroll_width: self.css_px(content.width.to_f64()),
+            scroll_height: self.css_px(content.height.to_f64()),
         }))
     }
 
@@ -2670,12 +2821,18 @@ impl Engine {
         if !x.is_finite() || !y.is_finite() {
             return Err(EngineError::Render("scroll offsets must be finite".into()));
         }
+        self.scroll_to_device(handle, self.device_px(x), self.device_px(y))
+    }
+
+    /// [`Self::scroll_to`] with an offset in device pixels.
+    fn scroll_to_device(&mut self, handle: NodeHandle, x: f64, y: f64) -> Result<(), EngineError> {
         self.resolve(handle)?;
         let (x, y) = self.clamp_scroll_offset(handle, x, y)?;
         let (x, y) = self.resolve_native_scroll_endpoint(handle, x, y)?;
         self.scroll_to_resolved(handle, x, y)
     }
 
+    /// Publish a legal offset, in device pixels.
     pub(crate) fn scroll_to_resolved(
         &mut self,
         handle: NodeHandle,
@@ -2750,10 +2907,12 @@ impl Engine {
         }
         self.resolve(handle)?;
         self.update()?;
+        let (dx, dy) = (self.device_px(dx), self.device_px(dy));
         let (x, y) = self.resolve_native_scroll_displacement(handle, dx, dy)?;
         self.scroll_to_resolved(handle, x, y)
     }
 
+    /// The legal offset nearest to one in device pixels.
     fn clamp_scroll_offset(
         &mut self,
         handle: NodeHandle,
@@ -2834,12 +2993,11 @@ impl Engine {
         };
         let user_x = area.overflow_x.is_scrollable();
         let user_y = area.overflow_y.is_scrollable();
-        let scale = self.viewport.device_scale_factor();
         // `PixelSnappedIntRect`: whole device pixels from the rounded start
         // to the rounded end.
         let snapped = |start: f64, size: f64| {
-            let round = |value: f64| (value * scale + 0.5).floor();
-            (round(start + size) - round(start)) / scale
+            let round = |value: f64| (value + 0.5).floor();
+            round(start + size) - round(start)
         };
         let client = (
             snapped(
@@ -2851,10 +3009,11 @@ impl Engine {
                 area.client_rect.height().to_f64(),
             ),
         );
-        let viewport = self.viewport.logical_size();
+        let viewport = self.device_viewport().logical_size();
+        let line = self.device_px(40.0);
         let resolve = |delta: f64, client: f64, viewport: f64| match granularity {
-            WheelGranularity::Pixel => delta.clamp(-client, client),
-            WheelGranularity::Line => (delta * 40.0).clamp(-client, client),
+            WheelGranularity::Pixel => self.device_px(delta).clamp(-client, client),
+            WheelGranularity::Line => (delta * line).clamp(-client, client),
             WheelGranularity::Page if delta == 0.0 => 0.0,
             WheelGranularity::Page => {
                 (delta.abs() * 0.875 * client.min(viewport)).max(1.0) * delta.signum()
@@ -2862,13 +3021,13 @@ impl Engine {
         };
         let delta_x = resolve(delta_x, client.0, viewport.0);
         let delta_y = resolve(delta_y, client.1, viewport.1);
-        let before = self.scroll_offset(handle)?;
-        self.scroll_to(
+        let before = self.device_scroll_offset(handle)?;
+        self.scroll_to_device(
             handle,
             before.0 + if user_x { delta_x } else { 0.0 },
             before.1 + if user_y { delta_y } else { 0.0 },
         )?;
-        Ok(self.scroll_offset(handle)? != before)
+        Ok(self.device_scroll_offset(handle)? != before)
     }
 
     /// Default wheel scrolling from a hit element through its retained box
@@ -3072,8 +3231,10 @@ impl Engine {
                 .ok_or_else(|| EngineError::Render("missing initial scene".into()));
         }
         let hidden_details_content = self.hide_closed_details_content();
-        let width = self.viewport.logical_width();
-        let height = self.viewport.logical_height();
+        self.sync_top_layer_to_document()?;
+        let unboxed_svg_content = self.hide_unboxed_svg_content();
+        let viewport = self.device_viewport();
+        let (width, height) = viewport.logical_size();
         if self.dirty.layout || self.latest_fragment.is_none() {
             self.relocate_owned_scroll_buttons()?;
             self.refresh_native_control_geometry();
@@ -3136,6 +3297,7 @@ impl Engine {
             self.stats.layouts += 1;
             self.rebuild_hit_test(&fragment);
             self.latest_fragment = Some(fragment);
+            self.release_nodes_of_replaced_layout();
             self.scroll_buttons.dirty = true;
         }
         self.refresh_scroll_button_states();
@@ -3152,19 +3314,20 @@ impl Engine {
         }
         let recording = if self.layered_paint_capture_enabled {
             self.recording_reuse.forget();
-            record_fragment_with_program(&self.document, &fragment, self.viewport)
+            record_fragment_with_program(&self.document, &fragment, viewport)
                 .map(|capture| (capture.canonical.clone(), Some(capture)))
         } else {
             div_paint::record_fragment_with_reuse(
                 &self.document,
                 &fragment,
-                self.viewport,
+                viewport,
                 &mut self.recording_reuse,
                 self.stats.layouts,
                 changes,
             )
             .map(|recording| (recording, None))
         };
+        self.restore_unboxed_svg_content(unboxed_svg_content);
         self.restore_closed_details_content(hidden_details_content);
         let (recording, capture) = recording.map_err(EngineError::Render)?;
         self.stats.paints += 1;
@@ -3182,6 +3345,7 @@ impl Engine {
         } else {
             SceneSnapshot::new(generation, recording, fragment, damage)
         }
+        .with_presentation(self.viewport, self.raster_configuration)
         .with_retained_scene(retained)
         .map_err(|error| match error {
             div_compositor::RetainedSceneError::AllocationFailure => EngineError::AllocationFailure,
@@ -3236,6 +3400,7 @@ impl Engine {
     }
 
     pub fn scene(&mut self) -> Result<SceneSnapshot, EngineError> {
+        self.commit_drawn_canvas_frames();
         Ok(self.update()?.clone())
     }
 
@@ -3244,21 +3409,34 @@ impl Engine {
             return Err(EngineError::InvalidInput("hit coordinates must be finite"));
         }
         self.update()?;
+        let (x, y) = self.device_point(x, y);
         for entry in self.hit_test.iter().rev() {
             let (local_x, local_y) = entry.world_to_local.project_point(x, y);
             if rounded_rect_contains(local_x, local_y, entry.width, entry.height, [(0.0, 0.0); 4])
                 && entry.clips.iter().all(|clip| clip.contains(x, y))
             {
+                let Some(&index) = self.node_slots.get(&entry.node) else {
+                    continue;
+                };
+                let handle = self.handle_for_slot(index);
+                // Below the root element's box the canvas is still the root
+                // element's: a press there, or one that only inert content
+                // is under, targets `<html>`. The dialog-v1 capture records
+                // it (`remove_open_attribute`).
+                if entry.node == self.document.root() {
+                    let html = self
+                        .document
+                        .document_element()
+                        .and_then(|html| self.node_slots.get(&html))
+                        .map(|&html| self.handle_for_slot(html));
+                    return Ok(Some(html.unwrap_or(handle)));
+                }
                 // Inert content is not hit: the press goes to what is under
                 // it (RFC 0015, Proposal 4).
-                if let Some(index) = self.node_slots.get(&entry.node) {
-                    if self.is_inert(self.handle_for_slot(*index)) {
-                        continue;
-                    }
+                if self.is_inert(handle) {
+                    continue;
                 }
-                if let Some(index) = self.node_slots.get(&entry.node) {
-                    return Ok(Some(self.handle_for_slot(*index)));
-                }
+                return Ok(Some(handle));
             }
         }
         Ok(None)
@@ -3273,7 +3451,8 @@ impl Engine {
             return Ok(Vec::new());
         }
         self.update()?;
-        Ok(self.fragment_rects.get(&node).cloned().unwrap_or_default())
+        let rects = self.fragment_rects.get(&node).into_iter().flatten();
+        Ok(rects.map(|rect| self.css_rect(*rect)).collect())
     }
 
     /// Bounds of all nonempty border-box fragments. If every fragment is
@@ -3285,7 +3464,7 @@ impl Engine {
             return Ok(None);
         }
         self.update()?;
-        Ok(self.node_bounds(node))
+        Ok(self.node_bounds(node).map(|rect| self.css_rect(rect)))
     }
 
     /// Test connectivity without layout work or focus side effects.
@@ -3331,6 +3510,7 @@ impl Engine {
         false
     }
 
+    /// [`Self::bounds`] in the layout's device pixels.
     fn node_bounds(&self, node: NodeId) -> Option<SceneRect> {
         let rects = self.fragment_rects.get(&node)?;
         let bounds = rects
@@ -3711,7 +3891,7 @@ impl Engine {
             &mut rects,
             &mut box_worlds,
         );
-        self.hit_test = entries;
+        self.hit_test = self.order_top_layer_hits(entries);
         self.fragment_rects = rects;
         // Client quads use Chromium's source-box/container mapping, while
         // physical hit entries and their clips keep the actual fragment matrix.

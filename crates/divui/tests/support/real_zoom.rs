@@ -1,66 +1,67 @@
-//! Chromium values at real zoom that Div does not reproduce yet.
+//! Chromium's values at real zoom.
 //!
 //! Above scale 1 the pinned Chromium oracle runs at real zoom
-//! (`--force-device-scale-factor`, RFC 0010). Blink then lays out in device
-//! pixels, so font-relative lengths and text positions move by fractions of
-//! a CSS pixel with the scale. Div lays out in CSS px at every scale and
-//! keeps its scale-1 value. That value is Chromium's at scale 1 and the one
-//! each test pins at every scale, except where a font metric moves with the
-//! device size Div makes the font at (T4): such a test pins Div's value per
-//! scale.
+//! (`--force-device-scale-factor`, RFC 0010). It lays out in device pixels,
+//! so font-relative lengths and text positions move by fractions of a CSS
+//! pixel with the scale. Div does the same (RFC 0011).
 //!
-//! A test lists each value where real-zoom Chromium differs from Div as a gap:
-//! (scale, case, phase, Chromium's value). For a listed gap, Div's value
-//! must differ from Chromium's; a value with no gap is Chromium's own. Every
-//! gap must be checked, so a fix that matches Chromium, or a gap that no
-//! longer applies, fails until the table is updated. Owner: engine
-//! (device-pixel layout, RFC 0011). The values are in the text-oracle v2
-//! receipts in build-with-div/div-fidelity-data
+//! A test names its scale-1 value and a table of the values that differ from
+//! it at other scales: (scale, case, phase, Chromium's value). The values are
+//! in the text-oracle v2 receipts in build-with-div/div-fidelity-data
 //! (`archive/docs/progress/evidence/{windows,linux}-text-oracle-v2.json`).
 
-pub type Gap = (f64, usize, &'static str, f64);
+pub type Value = (f64, usize, &'static str, f64);
 
-pub struct RealZoomGaps {
+/// A value Div does not match yet: (scale, case, phase). It must differ.
+pub type Gap = (f64, usize, &'static str);
+
+pub struct RealZoom {
+    values: &'static [Value],
+    used: Vec<bool>,
     gaps: &'static [Gap],
-    checked: Vec<bool>,
+    differences: Vec<String>,
 }
 
-impl RealZoomGaps {
-    pub fn new(gaps: &'static [Gap]) -> Self {
-        assert!(
-            gaps.iter().all(|gap| gap.0 != 1.0),
-            "scale 1 has no device-pixel layout gap"
-        );
+impl RealZoom {
+    pub fn new(values: &'static [Value], gaps: &'static [Gap]) -> Self {
+        assert!(values.iter().all(|value| value.0 != 1.0));
         Self {
+            values,
+            used: vec![false; values.len()],
             gaps,
-            checked: vec![false; gaps.len()],
+            differences: Vec::new(),
         }
     }
 
-    /// Record Div's value for `case` and `phase` at `scale`. Div's value is
-    /// already pinned by the caller; this checks that it differs from
-    /// Chromium's wherever a gap is listed.
-    pub fn check(&mut self, scale: f64, case: usize, phase: &str, div: f32) {
-        for (index, gap) in self.gaps.iter().enumerate() {
-            if gap.0 == scale && gap.1 == case && gap.2 == phase {
-                assert_ne!(
-                    f64::from(div),
-                    gap.3,
-                    "case {case} {phase} at {scale} now matches real-zoom Chromium: remove its gap"
-                );
-                self.checked[index] = true;
+    /// Compare Div's value for `case` and `phase` at `scale` with Chromium's.
+    pub fn check(&mut self, scale: f64, case: usize, phase: &str, scale_one: f32, div: f32) {
+        let mut expected = f64::from(scale_one);
+        for (value, used) in self.values.iter().zip(&mut self.used) {
+            if value.0 == scale && value.1 == case && value.2 == phase {
+                expected = value.3;
+                *used = true;
             }
+        }
+        let gap = self
+            .gaps
+            .iter()
+            .any(|gap| gap.0 == scale && gap.1 == case && gap.2 == phase);
+        if gap == (f64::from(div) == expected) {
+            self.differences.push(format!(
+                "case {case} {phase} at {scale}: Div {div}, Chromium {expected}, gap {gap}"
+            ));
         }
     }
 
     pub fn finish(self) {
-        let unchecked: Vec<&Gap> = self
-            .gaps
-            .iter()
-            .zip(&self.checked)
-            .filter(|(_, checked)| !**checked)
-            .map(|(gap, _)| gap)
-            .collect();
-        assert!(unchecked.is_empty(), "gaps never checked: {unchecked:?}");
+        assert!(
+            self.differences.is_empty(),
+            "{}",
+            self.differences.join("\n")
+        );
+        assert!(
+            self.used.iter().all(|used| *used),
+            "a listed value was not checked"
+        );
     }
 }

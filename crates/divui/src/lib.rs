@@ -48,6 +48,7 @@
 //! |------|---------|
 //! | [`Document`] | Native retained document and rendering context |
 //! | [`Element`] | A node in the retained document tree |
+//! | [`Node`] | An element or text node, for walking and editing children with the DOM's rules |
 //! | [`TextNode`] | Native text data that can be created, edited, attached, and moved |
 //! | [`AnimationFrameHandle`] | A callback from [`Document::request_animation_frame`], run at the next frame |
 //! | [`ListenerHandle`] | One event listener from [`Element::on`] or [`Element::on_with`], removable on its own |
@@ -104,12 +105,18 @@ pub use animation_timeline::AnimationTimelineBinding;
 mod media_query_list;
 pub use media_query_list::{MediaQueryList, MediaQueryListEvent};
 
+mod backdrop;
+pub mod canvas;
 pub mod click_count;
 mod dialog_element;
+mod dom_exception;
+pub use dom_exception::DomException;
 pub mod document;
 pub mod element;
+mod element_names;
 pub mod events;
 mod keyboard;
+pub mod node;
 pub mod pointer;
 pub mod scroll_button;
 pub mod style;
@@ -121,6 +128,7 @@ pub mod text_node;
 #[doc(hidden)]
 #[path = "view_child.rs"]
 pub mod __view_child;
+mod children;
 pub mod context;
 pub mod renderer;
 pub mod view_node;
@@ -153,7 +161,7 @@ pub mod prelude;
 
 // ─── Re-exports: reactive primitives ────────────────────────
 
-pub use effect::{batch, create_effect};
+pub use effect::{batch, create_effect, untrack};
 pub use reactive_context::{expect_context, provide_context, use_context};
 #[cfg(feature = "async")]
 pub use resource::{create_resource, Resource};
@@ -165,8 +173,12 @@ pub use signal::{create_memo, create_signal, Memo, Signal};
 
 // ─── Re-exports: DOM wrappers ───────────────────────────────
 
+pub use canvas::{
+    CanvasRenderingContext2d, CanvasRenderingContext2dSettings, FrameLoop, HtmlCanvasElement,
+    PredefinedColorSpace,
+};
 pub use click_count::{ClickCountRule, ClickCounter, ClickInput, DoubleClickSettings, TapCounter};
-pub use div_dom::ElementTag;
+pub use div_dom::{AttributeNamespace, ElementTag, Namespace};
 pub use document::Document;
 pub use element::{Element, WeakElement};
 pub use events::{
@@ -174,6 +186,7 @@ pub use events::{
     Modifiers, MouseButton, MouseEventType, WheelDeltaMode,
 };
 pub use keyboard::Key;
+pub use node::{Node, NodeType};
 pub use pointer::{
     Buttons, MouseInfo, Point, PointerId, PointerInfo, PointerInput, PointerInputKind, PointerType,
 };
@@ -206,6 +219,7 @@ pub use div_text::{
 
 // ─── Re-exports: view system ────────────────────────────────
 
+pub use children::Children;
 pub use context::{current_document, with_document};
 pub use renderer::{DynChild, For, Show};
 #[doc(hidden)]

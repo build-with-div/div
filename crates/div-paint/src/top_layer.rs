@@ -1,0 +1,121 @@
+//! The top layer's paint (CSS Position 4, "Top Layer"; HTML Standard,
+//! "The dialog element" rendering section).
+//!
+//! The page is painted without its top-layer elements. Then each one is
+//! painted in top-layer order, bottom to top: first its `::backdrop`,
+//! which covers the viewport, then the element. Neither is clipped,
+//! made transparent or transformed by the element's ancestors; each is
+//! its own stacking context above everything else on the page.
+
+use crate::paint_record::PaintCanvas;
+use div_dom::{Document, NodeId};
+use div_geometry::PhysicalOffset;
+use div_layout::Fragment;
+use div_style::Visibility;
+use skia_safe::Rect;
+use std::cell::RefCell;
+
+thread_local! {
+    /// The top layer's nodes while the page below it is painted.
+    static DEFERRED: RefCell<Vec<NodeId>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Whether the page pass leaves `node` to the top-layer pass.
+pub(crate) fn is_deferred(node: NodeId) -> bool {
+    DEFERRED.with(|deferred| {
+        let deferred = deferred.borrow();
+        !deferred.is_empty() && deferred.contains(&node)
+    })
+}
+
+/// Clears the deferred nodes when the page pass ends, also on unwind.
+struct PagePass;
+
+impl PagePass {
+    fn start(doc: &Document) -> Self {
+        DEFERRED.with(|deferred| {
+            *deferred.borrow_mut() = doc.top_layer().iter().map(|entry| entry.node).collect();
+        });
+        Self
+    }
+}
+
+impl Drop for PagePass {
+    fn drop(&mut self) {
+        DEFERRED.with(|deferred| deferred.borrow_mut().clear());
+    }
+}
+
+/// Paint the page, then the top layer over it.
+pub(crate) fn paint_page_and_top_layer(
+    canvas: &(dyn PaintCanvas + 'static),
+    fragment: &Fragment,
+    doc: &Document,
+    width: f32,
+    height: f32,
+) {
+    {
+        let _page = PagePass::start(doc);
+        crate::painter::paint_document_fragments(canvas, fragment, doc, PhysicalOffset::zero());
+    }
+    for entry in doc.top_layer() {
+        let Some((element, parent_offset)) =
+            find_fragment(fragment, entry.node, PhysicalOffset::zero())
+        else {
+            continue;
+        };
+        paint_backdrop(canvas, doc, &entry.backdrop, width, height);
+        crate::painter::paint_fragment(canvas, element, doc, parent_offset);
+    }
+}
+
+/// A `::backdrop`, at its box in the viewport.
+fn paint_backdrop(
+    canvas: &(dyn PaintCanvas + 'static),
+    doc: &Document,
+    style: &div_style::ComputedStyle,
+    width: f32,
+    height: f32,
+) {
+    if style.display == div_style::Display::None
+        || style.visibility != Visibility::Visible
+        || style.opacity <= 0.0
+    {
+        return;
+    }
+    let (x, y, box_width, box_height) =
+        div_dom::backdrop_rect(style, width, height, doc.zoom() as f32);
+    let rect = Rect::from_xywh(x, y, box_width, box_height);
+    let layered = style.opacity < 1.0;
+    if layered {
+        canvas.save_layer_opacity_f(style.opacity);
+    }
+    if style.background_color.a > 0.0 {
+        let mut paint = skia_safe::Paint::default();
+        crate::painter::set_paint_css_color_with_alpha(&mut paint, &style.background_color, 1.0);
+        canvas.draw_rect(rect, &paint);
+    }
+    crate::painter::paint_background_layers(canvas, doc, None, style, rect, 1.0, None, false);
+    if layered {
+        canvas.restore();
+    }
+}
+
+/// The first fragment of `node`, with the absolute offset of its parent.
+fn find_fragment(
+    fragment: &Fragment,
+    node: NodeId,
+    parent_offset: PhysicalOffset,
+) -> Option<(&Fragment, PhysicalOffset)> {
+    if fragment.node_id == node {
+        return Some((fragment, parent_offset));
+    }
+    let offset = PhysicalOffset::new(
+        parent_offset.left + fragment.offset.left,
+        parent_offset.top + fragment.offset.top,
+    );
+    fragment
+        .children
+        .iter()
+        .find_map(|child| find_fragment(child, node, offset))
+}

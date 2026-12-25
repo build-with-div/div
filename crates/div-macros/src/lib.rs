@@ -80,6 +80,13 @@ pub fn view(input: TokenStream) -> TokenStream {
 /// nothing is parsed at run time. An unknown property or an invalid value is
 /// a compile error.
 ///
+/// A shorthand such as `margin`, `flex` or `border` expands into its
+/// longhands, and resets those the value does not mention to their initial
+/// values. As in CSS, a later declaration of a longhand wins over an earlier
+/// one, whichever shorthand it came from. `div::typed_style::Shorthand` lists
+/// the shorthands; `tests/fidelity/fixtures/shorthands-v1/div-gaps.json` in
+/// Div's repository lists the values Chrome reads otherwise.
+///
 /// ```ignore
 /// let card = style! { display: flex; justify-content: space-between; padding: 8px 16px };
 /// element.apply_style(&card)?;
@@ -98,7 +105,8 @@ pub fn style(input: TokenStream) -> TokenStream {
 /// CSS style rules compiled to a typed `div::typed_style::stylesheet::StyleSheet`.
 ///
 /// Selectors and values are parsed at compile time, with the same grammar as
-/// `style!`, and emitted as constructors, so nothing is parsed at run time.
+/// `style!` (shorthands included), and emitted as constructors, so nothing is
+/// parsed at run time.
 /// The macro defines a module holding the sheet, as `SHEET`, and a `classes`
 /// module with one `ClassId` per class the selectors use.
 /// An unknown property, an invalid value, an unsupported selector or
@@ -161,6 +169,36 @@ pub fn stylesheet(input: TokenStream) -> TokenStream {
 /// view! { <Card title="Plans" /> }            // subtitle "", level 1
 /// view! { <Card title="Plans" level=2 /> }    // subtitle "", level 2
 /// ```
+///
+/// ## Converting props
+///
+/// `#[prop(into)]` makes the prop's setter take anything that converts into
+/// its type (`impl Into<T>`). With `optional`, a prop of type `Option<T>` is
+/// then given as a plain `T` and is `None` when left out:
+///
+/// ```ignore
+/// #[component]
+/// fn TabsTrigger(value: String, #[prop(optional, into)] state: Option<TabsState>) -> ViewNode {
+///     let state = state.or_else(use_context::<TabsState>);
+///     // ...
+/// }
+///
+/// view! { <TabsTrigger value="a" state={tabs.clone()} /> } // Some(tabs)
+/// view! { <TabsTrigger value="a" /> }                      // None
+/// ```
+///
+/// Other props take exactly their type, so their values are inferred as
+/// before.
+///
+/// ## Children
+///
+/// `view!` passes a component's children as the `children` prop, a
+/// `div::Children` that builds them when the component calls `build()`. A
+/// component that provides context to its children takes
+/// `children: Children` and calls `build()` after `provide_context`; the
+/// macro gives the props struct the lifetime `Children` borrows. A
+/// `children: Vec<ViewNode>` prop takes them built, as before: the
+/// `children` setter always converts, as with `into`.
 ///
 /// `view!` calls a builder the macro generates
 /// (`CardProps::__builder().title(..).__build()`). Leaving out a required

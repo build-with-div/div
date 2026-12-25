@@ -5,7 +5,7 @@ use accesskit::{
     Action, ActionData, ActionRequest, Live, Node, NodeId, Rect, Role, TextPosition, TextSelection,
     Toggled, TreeId, TreeInfo, TreeUpdate,
 };
-use div_dom::{ElementTag, FormControlRole, NodeId as DomNodeId};
+use div_dom::{ElementTag, FormControlRole, Namespace, NodeId as DomNodeId};
 use std::collections::HashMap;
 
 pub use accesskit::{
@@ -430,7 +430,7 @@ impl Engine {
         let page_x = (size.width.to_f32() * 4.0 / 5.0).round().max(1.0) as i32;
         let page_y = (size.height.to_f32() * 4.0 / 5.0).round().max(1.0) as i32;
         let (range_x, range_y) = area.limits();
-        let initial = self.scroll_offset(handle)?;
+        let initial = self.device_scroll_offset(handle)?;
         // ScrollOffsetInt rounds both physical components, ties away from zero.
         let mut x = initial.0.round() as i32;
         let mut y = initial.1.round() as i32;
@@ -585,6 +585,7 @@ impl Engine {
         let is_dialog = self.is_dialog(handle)?;
         let role = authored
             .and_then(|semantic| semantic.role)
+            .or_else(|| foreign_role(data))
             .or_else(|| self.local_name(handle).ok().flatten().and_then(named_role))
             .unwrap_or_else(|| inferred_role(data.tag, control.map(|state| state.role), is_root));
         let mut node = Node::new(role);
@@ -601,6 +602,12 @@ impl Engine {
                     && !self
                         .inert_scope()
                         .is_some_and(|scope| self.is_inclusive_ancestor(*child, scope))
+                {
+                    return false;
+                }
+                if self
+                    .resolve(*child)
+                    .is_ok_and(|node| self.is_unboxed_svg_content(node))
                 {
                     return false;
                 }
@@ -756,12 +763,12 @@ impl Engine {
                 node.add_action(Action::ScrollRight);
             }
             let (x_range, y_range) = area.limits();
-            node.set_scroll_x(data.scroll_left as f64);
-            node.set_scroll_x_min(x_range.0);
-            node.set_scroll_x_max(x_range.1);
-            node.set_scroll_y(data.scroll_top as f64);
-            node.set_scroll_y_min(y_range.0);
-            node.set_scroll_y_max(y_range.1);
+            node.set_scroll_x(self.css_scroll(data.scroll_left as f64));
+            node.set_scroll_x_min(self.css_scroll(x_range.0));
+            node.set_scroll_x_max(self.css_scroll(x_range.1));
+            node.set_scroll_y(self.css_scroll(data.scroll_top as f64));
+            node.set_scroll_y_min(self.css_scroll(y_range.0));
+            node.set_scroll_y_max(self.css_scroll(y_range.1));
         }
         nodes.insert(node_id(handle), node);
 
@@ -804,6 +811,7 @@ impl Engine {
 
     fn accessibility_bounds(&self, dom_id: DomNodeId) -> Option<Rect> {
         self.node_bounds(dom_id).map(|bounds| {
+            let bounds = self.css_rect(bounds);
             Rect::new(
                 bounds.x as f64,
                 bounds.y as f64,
@@ -929,6 +937,16 @@ fn inferred_role(tag: ElementTag, control: Option<FormControlRole>, is_root: boo
         ElementTag::Ruby => Role::Ruby,
         ElementTag::RubyText => Role::RubyAnnotation,
         _ => Role::GenericContainer,
+    }
+}
+
+/// The role of an element outside the HTML namespace. Its local name is no
+/// HTML name, and only `svg` has the role of its kind.
+fn foreign_role(data: &div_dom::NodeData) -> Option<Role> {
+    match data.namespace {
+        Namespace::Html => None,
+        Namespace::Svg if data.local_name() == Some("svg") => Some(Role::SvgRoot),
+        Namespace::Svg | Namespace::MathMl => Some(Role::GenericContainer),
     }
 }
 

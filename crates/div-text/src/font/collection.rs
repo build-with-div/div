@@ -13,10 +13,12 @@ use skia_safe::{
     Font as SkFont, FontArguments, FontMgr, Typeface,
 };
 
-use super::description::{font_cache_key_size, font_cache_size, FontDescription};
+use super::description::{font_cache_size, FontDescription};
+use super::instance_key::{FontInstanceKey, FontInstanceQuery, InstanceKeyParts};
 use super::platform::{FontPlatformData, ResolvedFontConfiguration};
 use super::source::{FontFaceSourceInfo, FontInstantiation, FontSelectionSource};
 use crate::hyphenation::HyphenationRegistry;
+use crate::shaping::{ShapeCache, ShapeCacheStats};
 
 const MAX_FACE_BYTES: usize = 64 * 1024 * 1024;
 const MAX_COLLECTION_BYTES: usize = 256 * 1024 * 1024;
@@ -307,14 +309,6 @@ struct RegisteredPalette {
     descriptor: FontPaletteValuesDescriptor,
 }
 
-#[derive(Hash, Eq, PartialEq, Clone, Debug)]
-struct FontInstanceKey {
-    family: String,
-    /// Collision-free, canonical encoding of every value that can affect
-    /// face selection, instantiation, metrics, or raster policy.
-    description: String,
-}
-
 struct CachedInstance {
     data: Arc<FontPlatformData>,
     last_used: u64,
@@ -329,6 +323,7 @@ struct CollectionState {
     faces: Vec<RegisteredFace>,
     palettes: Vec<RegisteredPalette>,
     instances: HashMap<FontInstanceKey, CachedInstance>,
+    shapes: ShapeCache,
     cache_hits: u64,
     cache_misses: u64,
 }
@@ -380,6 +375,7 @@ impl FontCollection {
                 faces: Vec::new(),
                 palettes: Vec::new(),
                 instances: HashMap::new(),
+                shapes: ShapeCache::new(),
                 cache_hits: 0,
                 cache_misses: 0,
             }),
@@ -653,11 +649,36 @@ impl FontCollection {
     }
 
     pub fn clear_instances(&self) {
-        self.state
+        let mut state = self
+            .state
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .instances
-            .clear();
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        state.instances.clear();
+        state.shapes.clear();
+    }
+
+    /// Use the shaping results kept for the registry's current generation.
+    pub(crate) fn with_shape_cache<T>(
+        &self,
+        use_cache: impl FnOnce(u64, &mut ShapeCache) -> T,
+    ) -> T {
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        use_cache(state.generation, &mut state.shapes)
+    }
+
+    /// Keep at most about `bytes` of shaping results; 0 keeps none. This
+    /// drops the results held now.
+    #[doc(hidden)]
+    pub fn set_shape_cache_limit(&self, bytes: usize) {
+        self.with_shape_cache(|_, cache| cache.set_limit(bytes));
+    }
+
+    #[doc(hidden)]
+    pub fn shape_cache_stats(&self) -> ShapeCacheStats {
+        self.with_shape_cache(|_, cache| cache.stats())
     }
 
     /// Immutable application bytes retained by submitted scenes.
@@ -677,14 +698,18 @@ impl FontCollection {
         family_name: &str,
         description: &FontDescription,
     ) -> Option<Arc<FontPlatformData>> {
-        let key = FontInstanceKey::new(family_name, description);
+        let query = FontInstanceQuery {
+            family: family_name,
+            description,
+        };
+        let query: &dyn InstanceKeyParts = &query;
         let mut state = self
             .state
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         state.clock = state.clock.saturating_add(1);
         let clock = state.clock;
-        if let Some(data) = state.instances.get_mut(&key).map(|cached| {
+        if let Some(data) = state.instances.get_mut(query).map(|cached| {
             cached.last_used = clock;
             Arc::clone(&cached.data)
         }) {
@@ -748,6 +773,7 @@ impl FontCollection {
             description,
             selected.2,
         );
+        let key = FontInstanceKey::new(family_name, description);
         insert_instance(&mut state, key, Arc::clone(&data), clock);
         Some(data)
     }
@@ -770,14 +796,19 @@ impl FontCollection {
         text: &str,
         description: &FontDescription,
     ) -> Option<Arc<FontPlatformData>> {
-        let key = FontInstanceKey::new(&format!("\0fallback:{text}"), description);
+        let fallback_family = format!("\0fallback:{text}");
+        let query = FontInstanceQuery {
+            family: &fallback_family,
+            description,
+        };
+        let query: &dyn InstanceKeyParts = &query;
         let mut state = self
             .state
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         state.clock = state.clock.saturating_add(1);
         let clock = state.clock;
-        if let Some(data) = state.instances.get_mut(&key).map(|cached| {
+        if let Some(data) = state.instances.get_mut(query).map(|cached| {
             cached.last_used = clock;
             Arc::clone(&cached.data)
         }) {
@@ -859,6 +890,7 @@ impl FontCollection {
             description,
             selected.2,
         );
+        let key = FontInstanceKey::new(&fallback_family, description);
         insert_instance(&mut state, key, Arc::clone(&data), clock);
         Some(data)
     }
@@ -881,6 +913,7 @@ impl Default for FontCollection {
                 faces: Vec::new(),
                 palettes: Vec::new(),
                 instances: HashMap::new(),
+                shapes: ShapeCache::new(),
                 cache_hits: 0,
                 cache_misses: 0,
             }),
@@ -889,28 +922,10 @@ impl Default for FontCollection {
     }
 }
 
-impl FontInstanceKey {
-    fn new(family: &str, description: &FontDescription) -> Self {
-        // Chromium finds a font by its truncated device size, so sizes with
-        // one `font_cache_key_size` share the font made for the first.
-        let mut keyed = description.clone();
-        keyed.size = font_cache_key_size(description.size, description.device_scale_factor);
-        // The specified size does not change the font made.
-        keyed.specified_size = keyed.size;
-        Self {
-            family: family.to_ascii_lowercase(),
-            // `FontDescription` is a closed typed structure. Its derived
-            // representation includes enum payloads, float values, ordered
-            // feature/axis lists, locale, palette, synthesis, and harness
-            // policy, unlike the former seven-field cache key.
-            description: format!("{keyed:?}"),
-        }
-    }
-}
-
 fn registry_changed(state: &mut CollectionState) {
     state.generation = state.generation.saturating_add(1);
     state.instances.clear();
+    state.shapes.clear();
 }
 
 fn insert_instance(
@@ -1215,7 +1230,11 @@ fn instantiate_typeface(
         }
     }
     if description.font_optical_sizing == FontOpticalSizing::Auto {
-        axes.insert(u32::from_be_bytes(*b"opsz"), description.size);
+        // One `opsz` unit is one CSS pixel (CSS Fonts 4, "font-optical-sizing"),
+        // also when the size is in the device pixels of a scaled display.
+        let display_scale = description.raster_configuration.display_scale();
+        let css_size = (f64::from(description.size) / display_scale) as f32;
+        axes.insert(u32::from_be_bytes(*b"opsz"), css_size);
     }
     // CSS `font-variation-settings` has precedence over every CSS-derived
     // registered axis, including optical sizing.

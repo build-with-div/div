@@ -6,6 +6,8 @@ use div_style::Color;
 use skia_safe::{dash_path_effect, BlendMode, Paint, PaintCap, PaintJoin, PaintStyle};
 
 use crate::affine::AffineTransform;
+use crate::image::{FilterQuality, ImageSmoothingQuality};
+use crate::shadow::Shadow;
 use crate::style::CanvasStyle;
 use crate::text::TextState;
 
@@ -132,6 +134,8 @@ pub(crate) fn composite_name(mode: BlendMode) -> &'static str {
 pub(crate) enum PaintType {
     Fill,
     Stroke,
+    /// `drawImage`: no style, only the global alpha and composite.
+    Image,
 }
 
 /// One entry of the state stack.
@@ -153,6 +157,9 @@ pub(crate) struct CanvasState {
     pub has_clip: bool,
     pub has_complex_clip: bool,
     pub text: TextState,
+    pub shadow: Shadow,
+    pub image_smoothing_enabled: bool,
+    pub image_smoothing_quality: ImageSmoothingQuality,
 }
 
 impl Default for CanvasState {
@@ -173,25 +180,42 @@ impl Default for CanvasState {
             has_clip: false,
             has_complex_clip: false,
             text: TextState::default(),
+            shadow: Shadow::default(),
+            image_smoothing_enabled: true,
+            image_smoothing_quality: ImageSmoothingQuality::Low,
         }
     }
 }
 
 impl CanvasState {
+    /// The filter quality of image draws and pattern fills, from the
+    /// smoothing attributes (`UpdateFilterQuality`).
+    pub fn filter_quality(&self) -> FilterQuality {
+        FilterQuality::new(self.image_smoothing_enabled, self.image_smoothing_quality)
+    }
+
     /// `GetFlags(paint_type, kDrawForegroundOnly)` as an `SkPaint`.
     pub fn paint(&self, paint_type: PaintType) -> Paint {
         let mut paint = Paint::default();
         paint.set_anti_alias(true);
         paint.set_blend_mode(self.composite);
         let global_alpha = self.global_alpha as f32;
+        let quality = self.filter_quality();
+        let ctm = self.transform.to_sk_matrix();
         match paint_type {
+            PaintType::Image => {
+                paint.set_style(PaintStyle::Fill);
+                paint.set_alpha_f(global_alpha);
+            }
             PaintType::Fill => {
                 paint.set_style(PaintStyle::Fill);
-                self.fill_style.apply_to_paint(&mut paint, global_alpha);
+                self.fill_style
+                    .apply_to_paint(&mut paint, global_alpha, quality, &ctm);
             }
             PaintType::Stroke => {
                 paint.set_style(PaintStyle::Stroke);
-                self.stroke_style.apply_to_paint(&mut paint, global_alpha);
+                self.stroke_style
+                    .apply_to_paint(&mut paint, global_alpha, quality, &ctm);
                 paint.set_stroke_width(self.line_width);
                 paint.set_stroke_cap(self.line_cap.to_skia());
                 paint.set_stroke_join(self.line_join.to_skia());

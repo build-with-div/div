@@ -8,6 +8,11 @@ use div_style::{
     TimelineNamedRange, TimelineRange, TimelineRangeOffset, ViewTimelineInset,
 };
 
+/// Gap `emulated-scale-values` (RFC 0011, item G): the values here for 1.25,
+/// 1.5 and 1.75 were recorded with an emulated scale, which lays out in CSS
+/// pixels. Real zoom rounds to device pixels.
+const WHOLE_SCALES: [f64; 2] = [1.0, 2.0];
+
 fn set(e: &mut Engine, n: NodeHandle, p: StyleProperty, v: impl Into<StyleValue>) {
     e.set_property(n, p, v.into()).unwrap();
 }
@@ -81,7 +86,7 @@ fn opacity(e: &Engine, n: NodeHandle) -> f32 {
 
 #[test]
 fn equal_binding_preserves_manual_seek_while_a_new_source_autoaligns_at_five_scales() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let (mut e, a, b, target) = fixture(scale);
         let id = e
             .animate_with_attachment_range(

@@ -11,6 +11,8 @@ mod accessibility_scroll_info_tests;
 mod accessibility_snapshot;
 #[cfg(test)]
 mod copy_output_tests;
+#[cfg(test)]
+mod document_root_tests;
 mod easing_curve;
 #[cfg(test)]
 mod easing_curve_tests;
@@ -223,7 +225,8 @@ fn new_document(config: &DivUiDocumentConfig) -> Result<Rc<DocumentState>, ApiEr
     let viewport = viewport_metrics(&config.viewport)?;
     let engine = Rc::new(RefCell::new(Engine::new(viewport)?));
     let state = Rc::new(DocumentState {
-        native: div::Document::from_shared_engine(engine.clone()),
+        native: div::Document::from_shared_engine(engine.clone())
+            .map_err(native_app::native_error)?,
         engine,
         update_depth: Cell::new(0),
         listeners: RefCell::new(Vec::new()),
@@ -329,6 +332,15 @@ fn same_document(first: &ElementRef, second: &ElementRef) -> Result<Rc<DocumentS
         ));
     }
     Ok(first_document)
+}
+
+/// The node a scroll call on `element` acts on: the viewport for the
+/// document element, which is the scrolling element, as in `divui`.
+pub(crate) fn scroll_node(state: &DocumentState, node: NodeHandle) -> Result<NodeHandle, ApiError> {
+    state
+        .native
+        .scroll_node_for_native_facade(node)
+        .map_err(native_app::native_error)
 }
 
 fn with_element_mut<T>(
@@ -897,8 +909,24 @@ pub extern "C" fn divui_document_root(
             return Err(invalid("out_root is null"));
         }
         let state = document(document_handle as usize)?;
-        let node = borrow_engine(&state)?.root();
+        let (_, node) = state.native.document_root_for_native_facade();
         write_element_handle(out_root, &state, node)
+    })
+}
+
+// SAFETY CONTRACT: `document` is live and `out_element` is writable.
+#[no_mangle]
+pub extern "C" fn divui_document_element(
+    document_handle: *mut DivUiDocument,
+    out_element: *mut *mut DivUiElement,
+) -> DivUiStatus {
+    ffi(|| {
+        if out_element.is_null() {
+            return Err(invalid("out_element is null"));
+        }
+        let state = document(document_handle as usize)?;
+        let (node, _) = state.native.document_root_for_native_facade();
+        write_element_handle(out_element, &state, node)
     })
 }
 
@@ -1331,6 +1359,14 @@ pub extern "C" fn divui_element_create(
         if out_element.is_null() {
             return Err(invalid("out_element is null"));
         }
+        // A document has one `html` and one `body`, which
+        // `divui_document_element` and `divui_document_root` return; layout
+        // and paint would take another for the document's own.
+        if matches!(tag, 37 | 38) {
+            return Err(invalid(
+                "a document's html and body elements cannot be created",
+            ));
+        }
         let state = document(document_handle as usize)?;
         let node = {
             let mut engine = borrow_engine_mut(&state)?;
@@ -1357,6 +1393,10 @@ pub extern "C" fn divui_element_clone_subtree_v1(
         }
         let source = element(source as usize)?;
         let state = element_document(&source)?;
+        state
+            .native
+            .validate_clone_for_native_facade(source.node)
+            .map_err(native_app::native_error)?;
         let node = borrow_engine_mut(&state)?.clone_subtree(source.node)?;
         write_element_handle(out_clone, &state, node)
     })
@@ -1483,7 +1523,16 @@ pub extern "C" fn divui_element_insert_before(
 // SAFETY CONTRACT: `element` is a live element handle owned by this thread.
 #[no_mangle]
 pub extern "C" fn divui_element_remove(element_handle: *mut DivUiElement) -> DivUiStatus {
-    ffi(|| with_element_mut(element_handle as usize, Engine::remove))
+    ffi(|| {
+        let element = element(element_handle as usize)?;
+        let state = element_document(&element)?;
+        state
+            .native
+            .validate_removal_for_native_facade(element.node)
+            .map_err(native_app::native_error)?;
+        let result = borrow_engine_mut(&state)?.remove(element.node);
+        Ok(result?)
+    })
 }
 
 // SAFETY CONTRACT: `element` is a live node handle owned by this thread.
@@ -1505,7 +1554,16 @@ pub extern "C" fn divui_element_detach(element_handle: *mut DivUiElement) -> Div
 pub extern "C" fn divui_element_remove_all_children(
     element_handle: *mut DivUiElement,
 ) -> DivUiStatus {
-    ffi(|| with_element_mut(element_handle as usize, Engine::remove_children))
+    ffi(|| {
+        let element = element(element_handle as usize)?;
+        let state = element_document(&element)?;
+        state
+            .native
+            .validate_children_removal_for_native_facade(element.node)
+            .map_err(native_app::native_error)?;
+        let result = borrow_engine_mut(&state)?.remove_children(element.node);
+        Ok(result?)
+    })
 }
 
 // SAFETY CONTRACT: `element` is live and `text` is readable for its length.
@@ -1516,9 +1574,14 @@ pub extern "C" fn divui_element_set_text(
 ) -> DivUiStatus {
     ffi(|| {
         let text = utf8(text, "text")?;
-        with_element_mut(element_handle as usize, |engine, node| {
-            engine.set_text_content(node, text)
-        })
+        let element = element(element_handle as usize)?;
+        let state = element_document(&element)?;
+        state
+            .native
+            .validate_text_replacement_for_native_facade(element.node)
+            .map_err(native_app::native_error)?;
+        let result = borrow_engine_mut(&state)?.set_text_content(element.node, text);
+        Ok(result?)
     })
 }
 
@@ -1802,7 +1865,8 @@ pub extern "C" fn divui_element_get_scroll_metrics_v1(
         check_header(struct_size, abi_version, size_of::<DivUiScrollMetricsV1>())?;
         let source = element(element_handle as usize)?;
         let state = element_document(&source)?;
-        let metrics = borrow_engine_mut(&state)?.scroll_metrics(source.node)?;
+        let node = scroll_node(&state, source.node)?;
+        let metrics = borrow_engine_mut(&state)?.scroll_metrics(node)?;
         let output = DivUiScrollMetricsV1 {
             struct_size,
             abi_version,
@@ -1829,9 +1893,11 @@ pub extern "C" fn divui_element_scroll_to(
     y: f64,
 ) -> DivUiStatus {
     ffi(|| {
-        with_element_mut(element_handle as usize, |engine, node| {
-            engine.scroll_to(node, x, y)
-        })
+        let source = element(element_handle as usize)?;
+        let state = element_document(&source)?;
+        let node = scroll_node(&state, source.node)?;
+        let result = borrow_engine_mut(&state)?.scroll_to(node, x, y);
+        Ok(result?)
     })
 }
 
@@ -1912,10 +1978,11 @@ pub extern "C" fn divui_element_get_scroll_offset(
         }
         let source = element(element_handle as usize)?;
         let state = element_document(&source)?;
+        let node = scroll_node(&state, source.node)?;
         let (x, y) = {
             let mut engine = borrow_engine_mut(&state)?;
             engine.update()?;
-            engine.scroll_offset(source.node)?
+            engine.scroll_offset(node)?
         };
         // SAFETY: both pointers are caller-provided writable `double` slots.
         unsafe {
@@ -5183,8 +5250,10 @@ mod tests {
             tail: u64,
         }
         let document = create_document(80, 50);
+        // The document element: its client and scroll sizes are the
+        // viewport's.
         let mut root = ptr::null_mut();
-        assert_eq!(divui_document_root(document, &mut root), DivUiStatus::Ok);
+        assert_eq!(divui_document_element(document, &mut root), DivUiStatus::Ok);
         let mut output = Extended {
             metrics: DivUiScrollMetricsV1 {
                 struct_size: size_of::<Extended>() as u32,

@@ -388,6 +388,11 @@ fn resolve_axis_range(
             start,
             span: end - start,
         }),
+        // An end line before the start line: the two swap (CSS Grid 2, 8.3.1).
+        (Some(start), Some(end), _, _) if end < start => Some(AxisRange {
+            start: end,
+            span: start - end,
+        }),
         (Some(start), _, _, Some(span)) => Some(AxisRange { start, span }),
         (_, Some(end), Some(span), _) => Some(AxisRange {
             start: end.saturating_sub(span),
@@ -2893,6 +2898,7 @@ pub(crate) fn grid_layout_contents(
         } else {
             establishes_cb
         };
+        let captures = captures && crate::out_of_flow::held_by(doc, node_id, candidate.node_id);
         if captures {
             let (static_position, horizontal_edge, vertical_edge, area_offset, area_size) =
                 grid_positioning_geometry(candidate.node_id);
@@ -2923,6 +2929,7 @@ pub(crate) fn grid_layout_contents(
         } else {
             establishes_cb
         };
+        let captures = captures && crate::out_of_flow::held_by(doc, node_id, child_id);
         candidates.push(OutOfFlowCandidate {
             node_id: child_id,
             style: child_style.clone(),

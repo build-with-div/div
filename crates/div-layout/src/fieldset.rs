@@ -358,6 +358,7 @@ fn finish_out_of_flow(
             } else {
                 captures_absolute
             };
+            let captures = captures && crate::out_of_flow::held_by(doc, owner, candidate.node_id);
             if !captures {
                 wrapper.oof_candidates.push(candidate);
                 continue;

@@ -215,6 +215,11 @@ pub struct ControlState {
     future: Vec<String>,
     last_committed_value: String,
     pending_user_edit: bool,
+    /// The authored `value`, which `value` returns to when its form is
+    /// reset. The live value shares the `value` attribute with it.
+    pub(crate) default_value: Option<String>,
+    /// An option's authored `selected`, likewise.
+    pub(crate) default_selected: bool,
 }
 
 impl ControlState {
@@ -258,6 +263,8 @@ impl ControlState {
             future: Vec::new(),
             last_committed_value: String::new(),
             pending_user_edit: false,
+            default_value: None,
+            default_selected: false,
         })
     }
 
@@ -286,6 +293,11 @@ impl ControlState {
         if before != self.value {
             self.pending_user_edit = true;
         }
+    }
+
+    /// A range's value when nothing sets one.
+    fn middle_value(&self) -> String {
+        format_control_number(self.min + (self.max - self.min) / 2.0)
     }
 
     fn note_programmatic_value(&mut self) {
@@ -707,8 +719,10 @@ impl Engine {
             .reveal_fragment(node)
             .map(|fragment| (fragment.border.left.to_f32(), fragment.border.top.to_f32()))
             .unwrap_or_default();
+        let (x, y) = self.device_point(x, y);
         let (local_x, local_y) = inverse.project_point(x, y);
-        Ok((local_x - border_left, local_y - border_top))
+        let css = |value: f32| self.css_px(f64::from(value)) as f32;
+        Ok((css(local_x - border_left), css(local_y - border_top)))
     }
 
     /// The pointer left the window. As in Blink's
@@ -998,6 +1012,47 @@ impl Engine {
         self.sync_selection_attributes(handle);
         self.mark_dirty(div_style::InvalidationClass::Intrinsic);
         Ok(())
+    }
+
+    /// Give a control its default value back, as resetting its form does:
+    /// the authored one, else empty, or a range's midpoint. Any edit in
+    /// progress is over, so no `change` follows for it.
+    pub(crate) fn reset_control_value(&mut self, handle: NodeHandle) -> Result<(), EngineError> {
+        let default = {
+            let control = self
+                .control_state(handle)?
+                .ok_or(EngineError::NotAControl)?;
+            control.default_value.clone()
+        };
+        self.set_control_value(handle, default.clone().unwrap_or_default())?;
+        let control = self
+            .controls
+            .get_mut(&handle.index)
+            .ok_or(EngineError::NotAControl)?;
+        if default.is_none() && control.role == FormControlRole::Range {
+            control.value = control.middle_value();
+        }
+        control.last_committed_value = control.value.clone();
+        control.pending_user_edit = false;
+        if default.is_none() {
+            let node = self.resolve(handle)?;
+            self.write_engine_attribute(node, "value", None);
+        }
+        Ok(())
+    }
+
+    /// Give a checkbox or radio its authored `checked` back.
+    pub(crate) fn reset_checkedness(&mut self, handle: NodeHandle) -> Result<(), EngineError> {
+        let checked = self.attribute(handle, "checked")?.is_some();
+        self.change_checked_state(handle, checked, false)?;
+        Ok(())
+    }
+
+    /// Let the `checked` attribute drive the control again.
+    pub(crate) fn clean_checkedness(&mut self, handle: NodeHandle) {
+        if let Some(control) = self.controls.get_mut(&handle.index) {
+            control.checked_dirty = false;
+        }
     }
 
     /// Commit user text edits before the frontend delivers a native `change`
@@ -1644,20 +1699,29 @@ impl Engine {
         Ok(())
     }
 
+    /// `:hover` covers the elements under a pointer and, for each label among
+    /// them, the label's control.
     pub fn is_hovered(&self, handle: NodeHandle) -> Result<bool, EngineError> {
         self.resolve(handle)?;
-        Ok(self.hover_paths.values().any(|path| path.contains(&handle)))
+        for path in self.hover_paths.values() {
+            if path.contains(&handle) || self.is_labeled_by_any(handle, path)? {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     /// `:active` covers the pressed element and its inclusive ancestors, as
     /// Blink's `Document::UpdateActiveState` sets it on press. The chain is
     /// the pressed element's, so moving the pointer while pressed does not
     /// change it. When the pressed element is removed, the chain starts at
-    /// the removed subtree's former parent.
+    /// the removed subtree's former parent. A label in the chain makes its
+    /// control active too, even a disabled one.
     pub fn is_active(&self, handle: NodeHandle) -> Result<bool, EngineError> {
         self.resolve(handle)?;
         for active in self.active_chains.values() {
-            if self.path_to_root(*active)?.contains(&handle) {
+            let path = self.path_to_root(*active)?;
+            if path.contains(&handle) || self.is_labeled_by_any(handle, &path)? {
                 return Ok(true);
             }
         }
@@ -1719,8 +1783,7 @@ impl Engine {
                     control.intrinsic_capture_scrollbar_width = None;
                 }
                 if control.role == FormControlRole::Range && control.value.is_empty() {
-                    control.value =
-                        format_control_number(control.min + (control.max - control.min) / 2.0);
+                    control.value = control.middle_value();
                 }
                 control.password = value.eq_ignore_ascii_case("password");
                 if let Some(node) = self.slots[handle.index as usize].node {
@@ -1832,6 +1895,7 @@ impl Engine {
             || self.is_disabled(handle)
             || self.document.node(node).style.visibility != div_style::Visibility::Visible
             || !self.is_inside_modal(handle)
+            || self.is_unboxed_svg_content(node)
         {
             return false;
         }
@@ -1959,7 +2023,7 @@ impl Engine {
         Ok(changed)
     }
 
-    fn tree_root(&self, handle: NodeHandle) -> Result<NodeHandle, EngineError> {
+    pub(crate) fn tree_root(&self, handle: NodeHandle) -> Result<NodeHandle, EngineError> {
         self.resolve(handle)?;
         let mut root = handle;
         while let Some(parent) = self.parent(root)? {

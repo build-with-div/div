@@ -195,6 +195,7 @@ impl Engine {
             .map_err(|_| EngineError::InvalidInput("the dialog user agent sheet does not parse"))?;
         self.adopt_style_sheet(&sheet)
             .map_err(|_| EngineError::InvalidInput("the dialog user agent sheet is rejected"))?;
+        self.adopt_top_layer_user_agent_sheet()?;
         self.top_layer.sheet_adopted = true;
         Ok(())
     }

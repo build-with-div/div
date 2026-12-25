@@ -67,20 +67,23 @@ impl Engine {
             return data.style.scrollbar_width;
         };
         let slot = &self.slots[index as usize];
-        let mut style = data.style.clone();
+        let mut style = data.computed_style().clone();
         style.update_derived(|fields| fields.scrollbar_width = source);
-        let viewport = (
-            self.viewport.logical_width() as f32,
-            self.viewport.logical_height() as f32,
-        );
+        let viewport = self.css_viewport();
         let cascaded = self
             .cascaded_declarations(index)
             .map(|cascaded| cascaded.declarations.into_owned())
             .unwrap_or_else(|_| slot.authored.clone());
         for contribution in cascaded.contributions() {
+            // A value with `var()` or a CSS-wide keyword is typed only by the
+            // full cascade, which this scrollbar probe does not run.
             if contribution
                 .fields()
                 .contains(CanonicalStyleField::ScrollbarWidth)
+                && !matches!(
+                    contribution.value(),
+                    div_style::StyleValue::Wide(_) | div_style::StyleValue::Unparsed(_)
+                )
             {
                 contribution
                     .project_resolved(&mut style, contribution.value(), viewport)
@@ -90,9 +93,10 @@ impl Engine {
         let parent = if data.parent.is_none() {
             ComputedStyle::initial()
         } else {
-            self.document.node(data.parent).style.clone()
+            self.document.node(data.parent).computed_style().clone()
         };
-        let root_font = self.document.node(self.document.root()).style.font_size;
+        let root = self.document.node(self.document.root());
+        let root_font = root.computed_style().font_size;
         for (property, value) in
             self.animation_values_for_node(index, &style, &parent, root_font, viewport, false)
         {
@@ -170,11 +174,12 @@ impl Engine {
             .filter_map(|(index, _)| self.slots[*index as usize].node.map(|node| (*index, node)))
             .collect();
         for (index, node) in nodes {
-            let mut style = self.document.node(node).style.clone();
+            let mut style = self.document.node(node).computed_style().clone();
             self.adjust_native_control_style(index, node, &mut style);
-            self.document.install_resolved_style(node, style);
+            self.document.install_computed_style(node, style);
             let metadata = self.native_control_metadata(node);
-            self.document.node_mut(node).replaced = metadata;
+            self.release_overwritten_canvas_slot(node, metadata);
+            self.document.set_used_replaced_content(node, metadata);
         }
     }
 
@@ -192,11 +197,11 @@ impl Engine {
         let metrics = font.font_metrics().copied().unwrap_or_default();
         let normal = div_text::used_line_height(&metrics, &LineHeight::Normal, style.font_size);
         let mut line = div_text::used_line_height(&metrics, &style.line_height, style.font_size);
-        let thickness = match self.intrinsic_scrollbar_width(node) {
-            ScrollbarWidth::Auto => 15.0,
-            ScrollbarWidth::Thin => 10.0,
-            ScrollbarWidth::None => 0.0,
-        };
+        let thickness = div_layout::scrollbar_thickness(
+            self.intrinsic_scrollbar_width(node),
+            self.document.zoom(),
+        )
+        .to_f32();
         let horizontal = style.writing_mode.is_horizontal();
         let (inline, block) = if role == FormControlRole::TextInput {
             // The anonymous single-line editor cannot be shorter than normal.

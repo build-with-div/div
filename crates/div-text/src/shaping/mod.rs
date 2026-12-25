@@ -13,6 +13,7 @@ mod harfbuzz;
 #[cfg(test)]
 mod lifetime_tests;
 mod segmenter;
+mod shape_cache;
 mod shape_result;
 mod shaper;
 mod web_font_outlines;
@@ -20,6 +21,9 @@ mod web_font_outlines;
 pub(crate) use compatible_typefaces::release_compatible_typefaces;
 pub(crate) use harfbuzz::release_parent_fonts;
 pub use segmenter::{RunSegment, RunSegmenter, Script};
+pub(crate) use shape_cache::ShapeCache;
+#[doc(hidden)]
+pub use shape_cache::ShapeCacheStats;
 pub use shape_result::{
     ShapeResult, ShapeResultCharacterData, ShapeResultRun, TextDirection, TextRasterPolicy,
 };
