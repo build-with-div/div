@@ -21,6 +21,7 @@ examples! {
     state = "../../../examples/guides/state.rs",
     forms = "../../../examples/guides/forms.rs",
     lists = "../../../examples/guides/lists.rs",
+    notes = "../../../examples/guides/notes.rs",
     async_work = "../../../examples/guides/async_work.rs",
     canvas = "../../../examples/guides/canvas.rs",
     svg = "../../../examples/guides/svg.rs",
