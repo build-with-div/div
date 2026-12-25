@@ -968,8 +968,15 @@ fn hash_paint(paint: &Paint, h: &mut impl Hasher) {
     }
     paint.color_filter().map(|s| identity(&s)).hash(h);
     paint.image_filter().map(|s| identity(&s)).hash(h);
-    paint.mask_filter().map(|s| identity(&s)).hash(h);
-    paint.path_effect().map(|s| identity(&s)).hash(h);
+    use skia_safe::Flattenable;
+    match paint.mask_filter() {
+        Some(filter) => hash_flattened(filter.serialize(), identity(&filter), h),
+        None => 0u8.hash(h),
+    }
+    match paint.path_effect() {
+        Some(effect) => hash_flattened(effect.serialize(), identity(&effect), h),
+        None => 0u8.hash(h),
+    }
     paint.blender().map(|s| identity(&s)).hash(h);
 }
 
@@ -992,6 +999,19 @@ fn hash_shader(shader: &Shader, h: &mut impl Hasher) {
     }
     2u8.hash(h);
     identity(shader).hash(h);
+}
+
+/// Fingerprints a mask filter or a path effect, which hold no image, by its
+/// serialized form: the painter makes its blurs and dashes again in every
+/// recording. A large one is hashed by its identity.
+fn hash_flattened(data: skia_safe::Data, identity: usize, h: &mut impl Hasher) {
+    if data.len() <= HASHED_SHADER_BYTES {
+        1u8.hash(h);
+        data.as_bytes().hash(h);
+    } else {
+        2u8.hash(h);
+        identity.hash(h);
+    }
 }
 
 /// Whether compositing a layer with `mode` leaves the backdrop unchanged
@@ -1033,6 +1053,28 @@ fn paint_bounds(paint: &Paint, rect: Rect) -> Option<Rect> {
     Some(rect)
 }
 
+/// The bounds of `path` drawn with `paint`, whose path effect (a dash, for
+/// example) Skia applies first: the bounds of the path the effect makes,
+/// grown as `paint` without the effect grows a path.
+fn effect_bounds(paint: &Paint, path: &skia_safe::Path) -> Option<Rect> {
+    let effect = paint.path_effect()?;
+    if effect.needs_ctm() {
+        return None;
+    }
+    let stroke = skia_safe::StrokeRec::from_paint(paint, None, None);
+    let cull = path
+        .bounds()
+        .with_outset((paint.stroke_width() + 1.0, paint.stroke_width() + 1.0));
+    let (made, made_stroke) = effect.filter_path(path, &stroke, cull)?;
+    // An effect that widens the stroke is drawn wider than `paint` says.
+    if made_stroke.width() > stroke.width() {
+        return None;
+    }
+    let mut plain = paint.clone();
+    plain.set_path_effect(None);
+    paint_bounds(&plain, made.compute_bounds())
+}
+
 fn local_bounds(draw: &OwnedDraw) -> Option<Rect> {
     match draw {
         OwnedDraw::Clear(_) | OwnedDraw::Color(..) => None,
@@ -1040,6 +1082,11 @@ fn local_bounds(draw: &OwnedDraw) -> Option<Rect> {
             paint_bounds(paint, rect.sorted())
         }
         OwnedDraw::RoundRect(rect, _, _, paint) => paint_bounds(paint, rect.sorted()),
+        OwnedDraw::Line(a, b, paint) if paint.path_effect().is_some() => {
+            let mut path = skia_safe::PathBuilder::new();
+            path.move_to(*a).line_to(*b);
+            effect_bounds(paint, &path.detach())
+        }
         OwnedDraw::Line(a, b, paint) => paint_bounds(
             paint,
             Rect::new(a.x.min(b.x), a.y.min(b.y), a.x.max(b.x), a.y.max(b.y)),
@@ -1058,6 +1105,8 @@ fn local_bounds(draw: &OwnedDraw) -> Option<Rect> {
         OwnedDraw::Path(path, paint) => path.with_path(|path| {
             if path.is_inverse_fill_type() {
                 None
+            } else if paint.path_effect().is_some() {
+                effect_bounds(paint, path)
             } else {
                 paint_bounds(paint, *path.bounds())
             }
