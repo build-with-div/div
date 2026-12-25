@@ -3262,8 +3262,8 @@ version = "1.70.0"
 spdx = "ISC"
 licence_display = "ISC"
 notice = "tests/fidelity/components/assets/icons/lucide/LICENSE"
-where = "`assets/icons/lucide/` with [LICENSE](../../tests/fidelity/components/assets/icons/lucide/LICENSE)"
-use = "Bundled: the 20 icons the new-york-v4 components import, unmodified. Not drawn by Div yet."
+where = "`assets/icons/lucide/` with [LICENSE](../../tests/fidelity/components/assets/icons/lucide/LICENSE); `tests/fidelity/fixtures/svg-lucide-v1/` and `tests/fidelity/fixtures/svg-paint-v1/`"
+use = "Bundled: the 20 icons the new-york-v4 components import, unmodified. Not drawn by Div yet. The SVG fixtures in `tests/fidelity/fixtures/svg-lucide-v1/` and `tests/fidelity/fixtures/svg-paint-v1/` embed the 20 icons' markup without the `@license` comment in their JSON, and their PNGs are renders of it; the notice is at tests/fidelity/components/assets/icons/lucide/LICENSE."
 crates = ["crates/div-components"]
 
 [[material]]
