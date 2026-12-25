@@ -36,7 +36,7 @@ use div::ListenerHandle;
 use super::controllable::{Controllable, OnChange};
 use super::id::unique_id;
 use super::keys::Key;
-use super::popup::{in_top_layer, top_layer_of};
+use super::popup::top_layer_of;
 use super::roving_focus::{listen, set_attribute};
 use super::timer::{after, FrameTimer};
 use crate::css::set;
@@ -45,31 +45,7 @@ use crate::css::set;
 /// and shadcn's rotated 10px square reaches as far.
 pub const ARROW_HEIGHT: f32 = 5.0;
 
-/// The side of the trigger the content is placed on.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum Side {
-    /// Above the trigger, the default.
-    #[default]
-    Top,
-    /// To the right of the trigger.
-    Right,
-    /// Below the trigger.
-    Bottom,
-    /// To the left of the trigger.
-    Left,
-}
-
-impl Side {
-    /// The `data-side` value.
-    pub fn name(self) -> &'static str {
-        match self {
-            Side::Top => "top",
-            Side::Right => "right",
-            Side::Bottom => "bottom",
-            Side::Left => "left",
-        }
-    }
-}
+pub use super::popup::Side;
 
 /// How a [`TooltipState`] starts.
 #[derive(Clone, Default)]
@@ -506,12 +482,10 @@ impl TooltipState {
         // In a dialog the fixed container's origin is the dialog's: measure
         // it at left 0, top 0.
         let (mut x, mut y) = (placement.x, placement.y);
-        if in_top_layer(container) {
-            set(container, &[("left", "0px"), ("top", "0px")]);
-            if let Ok(Some(origin)) = container.bounding_rect() {
-                x -= origin.x;
-                y -= origin.y;
-            }
+        set(container, &[("left", "0px"), ("top", "0px")]);
+        if let Ok(Some(origin)) = container.bounding_rect() {
+            x -= origin.x;
+            y -= origin.y;
         }
         set(
             container,

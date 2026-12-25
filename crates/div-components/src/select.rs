@@ -801,10 +801,9 @@ mod tests {
         };
         page.click_at(&trigger);
         assert!(page.listbox().is_some(), "the list opens");
-        with_document(&document, || {
-            wrapper.detach().unwrap();
-            div::prelude::dispose_scope(scope);
-        });
+        // Outside any document, as when the app goes away with it open.
+        wrapper.detach().unwrap();
+        div::prelude::dispose_scope(scope);
         assert!(page.listbox().is_none(), "the list went with the select");
         let clicks = std::rc::Rc::new(std::cell::Cell::new(0));
         let button = with_document(&document, || {
