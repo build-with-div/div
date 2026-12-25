@@ -1280,6 +1280,11 @@ mod frame_times {
         }
         rows.push(("hover", frames));
         count!("hover");
+        #[cfg(feature = "testing")]
+        if std::env::args().any(|argument| argument == "--reuse") {
+            let report = document.take_recording_reuse_report().unwrap();
+            println!("hover reuse: {}", &report[..report.len().min(3000)]);
+        }
         frame(&document, &mut time, || {
             mouse(MouseEventType::Move, buttons[0])
         });

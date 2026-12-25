@@ -1465,6 +1465,14 @@ impl Document {
         })
     }
 
+    /// The counts of recording reuse since the last call, as text. For
+    /// measuring recording reuse, which is not on by default.
+    #[cfg(feature = "testing")]
+    #[doc(hidden)]
+    pub fn take_recording_reuse_report(&self) -> Result<String, Error> {
+        self.with_engine_mut(|engine| Ok(format!("{:?}", engine.take_recording_reuse_report())))
+    }
+
     /// Render a frame into a software bitmap, including its size, stride and viewport.
     pub fn render_to_bitmap(&self) -> Result<Bitmap, Error> {
         let scene = self.with_engine_mut(|engine| engine.scene())?;
