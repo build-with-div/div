@@ -2,6 +2,7 @@
 
 mod accessibility;
 mod animation;
+mod animation_store;
 mod animation_timeline;
 mod authored_source;
 mod base_sheets;
@@ -16,6 +17,7 @@ mod control_geometry;
 mod css_animations;
 mod css_images;
 mod custom_properties;
+mod date_fields;
 mod dialog;
 mod element_dimensions;
 mod focus_navigation;
@@ -45,6 +47,7 @@ mod page_layout;
 mod page_selection;
 mod page_text;
 mod popover;
+mod progress_motion;
 mod removed_nodes;
 mod resize_observation;
 mod rule_cascade;
@@ -564,7 +567,7 @@ pub struct Engine {
     css_images: css_images::CssImages,
     animation_time_ms: f64,
     css_animations: css_animations::CssAnimations,
-    animations: BTreeMap<AnimationId, animation::AnimationInstance>,
+    animations: animation_store::AnimationStore,
     animation_events: Vec<AnimationEvent>,
     scroll_notifications: scroll_notifications::ScrollNotifications,
     next_animation_id: u64,
@@ -695,7 +698,7 @@ impl Engine {
             css_images: Default::default(),
             animation_time_ms: 0.0,
             css_animations: Default::default(),
-            animations: BTreeMap::new(),
+            animations: animation_store::AnimationStore::default(),
             animation_events: Vec::new(),
             scroll_notifications: Default::default(),
             next_animation_id: 1,
@@ -2085,10 +2088,7 @@ impl Engine {
         if slot.native_source.is_snapshot()
             && slot.authored.contributions().is_empty()
             && slot.authored_pseudo.iter().all(Option::is_none)
-            && !self
-                .animations
-                .values()
-                .any(|animation| animation.target == handle)
+            && !self.animations.has_target(handle)
             // Derived presentation can equal an explicit renderer input even
             // while its permanent source differs (for example text-area Auto
             // overflow adjusted from Visible). Retain that input before a later
@@ -3443,11 +3443,7 @@ impl Engine {
         self.start_awaiting_css_effects();
         self.sample_animations()?;
         self.sample_scroll_animations()?;
-        if self
-            .animations
-            .values()
-            .any(|instance| !instance.timeline.is_document())
-        {
+        if self.animations.has_progress_timelines() {
             self.update_once()?;
             self.sample_progress_animations_after_layout()?;
         }
@@ -4222,10 +4218,9 @@ impl Engine {
                 let (z, phase) = if keeps_depth || !child.owns_element_box() {
                     (0, div_paint::paint_order::InFlowPaintPhase::BlockBackground)
                 } else {
-                    let style = &document.node(child.node_id).style;
                     (
-                        style.z_index.unwrap_or(0),
-                        div_paint::paint_order::in_flow_paint_phase(style),
+                        document.node(child.node_id).style.z_index.unwrap_or(0),
+                        div_paint::paint_order::in_flow_paint_phase(child.node_id, document),
                     )
                 };
                 let start = out.len();

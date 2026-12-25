@@ -7,7 +7,7 @@
 //!   the menu and focuses the menu itself; Enter and Space toggle it and
 //!   ArrowDown opens it, focusing the first item; ArrowUp opens it focusing
 //!   the last item.
-//! - The content (`role="menu"`) shows in a popup ([`super::popup`]) while
+//! - The content (`role="menu"`) shows in a popup while
 //!   the menu is open: appended to the body in a `position: fixed` wrapper,
 //!   `side_offset` pixels below the trigger, aligned at its start, center or
 //!   end, flipped above it when it fits only there, shifted into the

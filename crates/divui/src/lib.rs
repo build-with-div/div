@@ -78,6 +78,45 @@
 //! | [`with_document`] | Set the render context document |
 //! | [`current_document`] | Access the current render context document |
 
+//! Div does not embed a browser or run JavaScript. Tags such as `iframe`,
+//! `video`, `audio`, `object` and `embed` do not load pages or play media.
+//!
+//! ## Build and mount a styled component
+//!
+//! A document does not require a desktop backend. Adopt styles once, build
+//! the view inside a document context, then mount it in that document:
+//!
+//! ```
+//! use div::prelude::*;
+//! use div::{component, css, style, stylesheet, with_document};
+//!
+//! stylesheet!(theme {
+//!     .heading { color: rgb(37, 99, 235) }
+//! });
+//!
+//! #[component]
+//! fn Heading(title: String) -> ViewNode {
+//!     let space = style!("padding: 8px 16px");
+//!     let local = css!("&:hover { opacity: 0.9 }");
+//!     view! {
+//!         <h1 class="heading" style={space}>
+//!             <span class={local}>{title}</span>
+//!         </h1>
+//!     }
+//! }
+//!
+//! # fn main() -> Result<(), Error> {
+//! let doc = Document::new(360, 180)?;
+//! doc.adopt_stylesheet(&theme::SHEET)?;
+//! let heading = with_document(&doc, || view! { <Heading title="Notes" /> });
+//! div::mount_view(&doc.body(), heading);
+//! assert_eq!(doc.body().text_content()?, "Notes");
+//! # Ok(())
+//! # }
+//! ```
+
+#![deny(missing_docs)]
+
 extern crate self as div;
 
 // ─── Reactive runtime modules ───────────────────────────────
@@ -128,6 +167,7 @@ pub mod canvas;
 ))]
 mod caret_blink;
 pub mod click_count;
+mod date_fields;
 mod dialog_element;
 mod dom_exception;
 mod popover_element;

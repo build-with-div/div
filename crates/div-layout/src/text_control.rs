@@ -27,6 +27,10 @@ use crate::fragment::Fragment;
 use crate::inline::items_builder::style_to_font_description;
 use crate::inline::line_breaker::find_break_opportunities;
 
+#[path = "editor_ellipsis.rs"]
+mod editor_ellipsis;
+pub use editor_ellipsis::editor_ellipsis_boundary;
+
 /// A rectangle in the editor's coordinates.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct EditorRect {

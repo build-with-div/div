@@ -55,6 +55,7 @@ impl App {
 }
 
 impl AppSpec {
+    /// Return the ID used to identify this app to platform services.
     pub fn id(&self) -> &str {
         &self.id
     }
@@ -111,6 +112,7 @@ impl AppSpec {
         self
     }
 
+    /// Set the default presentation backend preference for the app's windows.
     pub fn backend(mut self, backend: BackendPreference) -> Self {
         self.backend = backend;
         self
@@ -130,7 +132,7 @@ impl AppSpec {
     ///
     /// ```no_run
     /// use div::prelude::*;
-    /// use div::{App, StylePreset, WindowSpec};
+    /// use div::{App, StylePreset, window::WindowSpec};
     ///
     /// App::new("dev.example.notes")
     ///     .style_preset(StylePreset::BROWSER)

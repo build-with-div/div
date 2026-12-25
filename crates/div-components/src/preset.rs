@@ -19,7 +19,8 @@ static BASE: [&LazyLock<StyleSheet>; 2] = [&theme_sheet::SHEET, &base_sheet::SHE
 /// ```no_run
 /// use div::prelude::*;
 ///
-/// App::new("Example", || view! { <p class="dark">"Hello"</p> })
-///     .style_preset(div_components::PRESET);
+/// App::new("dev.example.hello")
+///     .style_preset(div_components::PRESET)
+///     .window(WindowSpec::new("main"), || view! { <p class="dark">"Hello"</p> });
 /// ```
 pub const PRESET: StylePreset = StylePreset::BROWSER.with_base(&BASE);

@@ -55,6 +55,7 @@ pub struct RadioGroupOptions {
     /// The arrow keys that move between items, also given as
     /// `aria-orientation`; both axes when `None`, as the APG pattern has it.
     pub orientation: Option<Orientation>,
+    /// The direction used to interpret horizontal navigation keys.
     pub dir: Direction,
     /// Whether moving past the last item wraps to the first (true by
     /// default, as the APG pattern has it).
@@ -167,10 +168,12 @@ impl RadioGroupState {
         self.group.disabled
     }
 
+    /// Return the configured orientation, or `None` when it was left unspecified.
     pub fn orientation(&self) -> Option<Orientation> {
         self.group.orientation
     }
 
+    /// Return the direction used for horizontal navigation.
     pub fn dir(&self) -> Direction {
         self.group.dir
     }
@@ -302,7 +305,7 @@ impl RadioGroupState {
     }
 
     /// The native radio that the form reads for `item`, the item `value`,
-    /// for right after it in the document ([`super::form_input`]). `name`
+    /// for right after it in the document. `name`
     /// stands in for the option. `None` when the form has no use for one: no
     /// name, and not required.
     pub fn form_input(

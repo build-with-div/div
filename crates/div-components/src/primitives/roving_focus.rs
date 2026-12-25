@@ -24,8 +24,10 @@ use crate::Orientation;
 /// Reading direction, as the `dir` attribute.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Direction {
+    /// Left-to-right reading and horizontal navigation.
     #[default]
     Ltr,
+    /// Right-to-left reading and horizontal navigation.
     Rtl,
 }
 
@@ -44,6 +46,7 @@ impl Direction {
 pub struct RovingFocusOptions {
     /// The arrow keys that move focus; both axes when `None`.
     pub orientation: Option<Orientation>,
+    /// Direction used to map the horizontal arrows to navigation order.
     pub dir: Direction,
     /// Whether moving past the last item wraps to the first.
     pub looping: bool,
@@ -100,6 +103,7 @@ impl RovingFocusGroup {
         }
     }
 
+    /// Return the group's orientation, direction and wrapping settings.
     pub fn options(&self) -> RovingFocusOptions {
         self.group.options
     }

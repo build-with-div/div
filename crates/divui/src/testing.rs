@@ -122,10 +122,12 @@ impl TestApp {
         self
     }
 
+    /// Borrow the document under test.
     pub fn document(&self) -> &Document {
         self.app.document()
     }
 
+    /// Mutably borrow the headless app to use its lower-level controls.
     pub fn headless(&mut self) -> &mut HeadlessApp {
         &mut self.app
     }

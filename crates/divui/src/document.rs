@@ -241,6 +241,8 @@ pub struct Document {
 }
 
 impl Document {
+    /// Create a document with the given logical size at scale 1. Returns an error for invalid
+    /// dimensions.
     pub fn new(width: i32, height: i32) -> Result<Self, Error> {
         let width = u32::try_from(width).map_err(|_| Error::InvalidArgument("invalid width"))?;
         let height = u32::try_from(height).map_err(|_| Error::InvalidArgument("invalid height"))?;
@@ -251,6 +253,7 @@ impl Document {
         )?)
     }
 
+    /// Create a document with explicit logical dimensions and device scale.
     pub fn with_viewport_metrics(viewport: ViewportMetrics) -> Result<Self, Error> {
         Self::with_options(viewport, EngineOptions::default())
     }
@@ -261,6 +264,7 @@ impl Document {
         Self::with_font_collection_and_options(viewport, FontCollection::system(), options)
     }
 
+    /// Create a document using the supplied font collection for text measurement and painting.
     pub fn with_font_collection(
         viewport: ViewportMetrics,
         font_collection: std::sync::Arc<FontCollection>,
@@ -525,6 +529,7 @@ impl Document {
         self.dispatch_image_events()?;
         self.start_image_loads()
     }
+    /// Return whether the document has events waiting for a later dispatch turn.
     pub fn has_pending_events(&self) -> Result<bool, Error> {
         Ok(self.inner.selection_tasks.is_pending()?
             || self.with_engine(Engine::page_selection_changed)?
@@ -1143,6 +1148,8 @@ impl Document {
             .collect())
     }
 
+    /// Run an operation with intermediate document updates deferred. This does not roll back
+    /// changes if the operation returns an error.
     pub fn transaction<T>(
         &self,
         operation: impl FnOnce(&Document) -> Result<T, Error>,
@@ -1165,6 +1172,7 @@ impl Document {
         operation(self)
     }
 
+    /// Set the viewport's logical size and scale, invalidating affected layout and media queries.
     pub fn set_viewport(&self, viewport: ViewportMetrics) -> Result<(), Error> {
         self.with_engine_mut(|engine| engine.set_viewport(viewport))?;
         self.note_media_input_change();
@@ -1193,6 +1201,8 @@ impl Document {
             .is_ok_and(|listeners| listeners.report_pending())
     }
 
+    /// Register the bytes and descriptor of an author font face. Returns a handle for later
+    /// inspection or removal.
     pub fn register_font_face(
         &self,
         bytes: impl Into<std::sync::Arc<[u8]>>,
@@ -1201,18 +1211,22 @@ impl Document {
         self.with_engine_mut(|engine| engine.register_font_face(bytes.into(), descriptor))
     }
 
+    /// Remove a registered font face from this document's font collection.
     pub fn unregister_font_face(&self, handle: FontFaceHandle) -> Result<(), Error> {
         self.with_engine_mut(|engine| engine.unregister_font_face(handle))
     }
 
+    /// Inspect the descriptor and source information of a registered face.
     pub fn font_face_info(&self, handle: FontFaceHandle) -> Result<FontFaceInfo, Error> {
         Ok(self.with_engine(|engine| engine.font_face_info(handle))??)
     }
 
+    /// Read statistics for the font collection used by this document.
     pub fn font_collection_stats(&self) -> Result<div_text::FontCollectionStats, Error> {
         self.with_engine(|engine| engine.font_collection().stats())
     }
 
+    /// Register named palette overrides for color fonts, like a CSS `@font-palette-values` rule.
     pub fn register_font_palette_values(
         &self,
         descriptor: FontPaletteValuesDescriptor,
@@ -1220,6 +1234,7 @@ impl Document {
         self.with_engine_mut(|engine| engine.register_font_palette_values(descriptor))
     }
 
+    /// Remove a registered override for a named font palette.
     pub fn unregister_font_palette_values(&self, handle: FontPaletteHandle) -> Result<(), Error> {
         self.with_engine_mut(|engine| engine.unregister_font_palette_values(handle))
     }
@@ -1233,6 +1248,7 @@ impl Document {
         self.with_engine_mut(|engine| engine.register_hyphenation_dictionary(locale, bytes.into()))
     }
 
+    /// Unregister the hyphenation dictionary identified by the given handle.
     pub fn unregister_hyphenation_dictionary(
         &self,
         handle: HyphenationDictionaryHandle,
@@ -1240,20 +1256,25 @@ impl Document {
         self.with_engine_mut(|engine| engine.unregister_hyphenation_dictionary(handle))
     }
 
+    /// Bring computed style and layout up to date with pending document changes.
     pub fn update_all(&self) -> Result<(), Error> {
         self.start_image_loads()?;
         self.with_engine_mut(|engine| engine.update().map(|_| ()))?;
         self.dispatch_animation_events()
     }
 
+    /// Compute an accessibility tree update to send to a platform adapter.
     pub fn accessibility_update(&self) -> Result<AccessibilityTreeUpdate, Error> {
         self.with_engine_mut(Engine::accessibility_update)
     }
 
+    /// Read the setting used to evaluate the `prefers-reduced-motion` media feature.
     pub fn prefers_reduced_motion(&self) -> Result<bool, Error> {
         self.with_engine(Engine::prefers_reduced_motion)
     }
 
+    /// Change the setting used to evaluate `prefers-reduced-motion` and invalidate dependent
+    /// media queries.
     pub fn set_prefers_reduced_motion(&self, reduced: bool) -> Result<(), Error> {
         self.with_engine_mut(|engine| {
             engine.set_prefers_reduced_motion(reduced);
@@ -1429,6 +1450,7 @@ impl Document {
         })
     }
 
+    /// Render a frame into a software bitmap, including its size, stride and viewport.
     pub fn render_to_bitmap(&self) -> Result<Bitmap, Error> {
         let scene = self.with_engine_mut(|engine| engine.scene())?;
         self.dispatch_animation_events()?;
@@ -1447,27 +1469,34 @@ impl Document {
         })
     }
 
+    /// Render a frame as encoded PNG bytes without writing to disk.
     pub fn render_to_png_buffer(&self) -> Result<Vec<u8>, Error> {
         let scene = self.with_engine_mut(|engine| engine.scene())?;
         self.dispatch_animation_events()?;
         Ok(SoftwareCompositor::default().render_png(&scene)?)
     }
 
+    /// Render a PNG to `path`, replacing any existing contents. Rendering and I/O errors are
+    /// returned.
     pub fn render_to_png(&self, path: impl AsRef<std::path::Path>) -> Result<(), Error> {
         std::fs::write(path, self.render_to_png_buffer()?)?;
         Ok(())
     }
 
+    /// Return the element hit at a viewport-relative point in logical pixels, or `None` if there
+    /// is no hit.
     pub fn hit_test(&self, x: f32, y: f32) -> Result<Option<Element>, Error> {
         let handle = self.with_engine_mut(|engine| engine.hit_test(x, y))?;
         Ok(handle.map(|handle| Element::from_handle(self.clone(), handle)))
     }
 
+    /// Set the document's animation time in milliseconds and dispatch animation events.
     pub fn advance_time(&self, time_ms: f64) -> Result<(), Error> {
         self.with_engine_mut(|engine| engine.set_animation_time(time_ms))?;
         self.dispatch_animation_events()
     }
 
+    /// Add a finite delta in milliseconds to the animation clock, then dispatch animation events.
     pub fn advance_time_by(&self, delta_ms: f64) -> Result<(), Error> {
         if !delta_ms.is_finite() {
             return Err(Error::InvalidArgument("animation delta must be finite"));
@@ -1479,15 +1508,18 @@ impl Document {
         self.dispatch_animation_events()
     }
 
+    /// Read the current document animation time in milliseconds.
     pub fn get_time(&self) -> Result<f64, Error> {
         self.with_engine(|engine| engine.animation_time())
     }
 
+    /// Return whether animations or drag autoscroll currently need frames.
     pub fn is_animating(&self) -> Result<bool, Error> {
         // A drag at the edge of a scroller scrolls it a step each frame.
         self.with_engine(|engine| engine.is_animating() || engine.is_autoscrolling())
     }
 
+    /// Read the state of an animation by ID. Returns an error if the ID is unknown.
     pub fn animation_state(&self, animation: AnimationId) -> Result<AnimationState, Error> {
         self.with_engine(|engine| engine.animation_state(animation))?
             .map_err(Into::into)
@@ -1528,6 +1560,7 @@ impl Document {
         self.dispatch_animation_events()
     }
 
+    /// Replace the attachment range that maps the scroll or view timeline onto the animation.
     pub fn set_animation_attachment_range(
         &self,
         animation: AnimationId,
@@ -1537,6 +1570,7 @@ impl Document {
         self.dispatch_animation_events()
     }
 
+    /// Seek a scroll- or view-timeline animation to the supplied progress and dispatch events.
     pub fn seek_animation_progress(
         &self,
         animation: AnimationId,
@@ -1546,16 +1580,19 @@ impl Document {
         self.dispatch_animation_events()
     }
 
+    /// Pause the animation at its current position and dispatch any resulting events.
     pub fn pause_animation(&self, animation: AnimationId) -> Result<(), Error> {
         self.with_engine_mut(|engine| engine.pause_animation(animation))?;
         self.dispatch_animation_events()
     }
 
+    /// Start or resume the animation and dispatch any resulting events.
     pub fn play_animation(&self, animation: AnimationId) -> Result<(), Error> {
         self.with_engine_mut(|engine| engine.play_animation(animation))?;
         self.dispatch_animation_events()
     }
 
+    /// Set an animation's current time and dispatch any resulting events.
     pub fn seek_animation(
         &self,
         animation: AnimationId,
@@ -1565,6 +1602,7 @@ impl Document {
         self.dispatch_animation_events()
     }
 
+    /// Change the animation's playback rate and dispatch any resulting events.
     pub fn set_animation_playback_rate(
         &self,
         animation: AnimationId,
@@ -1576,20 +1614,24 @@ impl Document {
         self.dispatch_animation_events()
     }
 
+    /// Move the animation to its finished state and dispatch resulting events.
     pub fn finish_animation(&self, animation: AnimationId) -> Result<(), Error> {
         self.with_engine_mut(|engine| engine.finish_animation(animation))?;
         self.dispatch_animation_events()
     }
 
+    /// Cancel the animation and dispatch resulting events.
     pub fn cancel_animation(&self, animation: AnimationId) -> Result<(), Error> {
         self.with_engine_mut(|engine| engine.cancel_animation(animation))?;
         self.dispatch_animation_events()
     }
 
+    /// Cancel a smooth scroll by its animation ID.
     pub fn cancel_smooth_scroll(&self, animation: ScrollAnimationId) -> Result<(), Error> {
         self.with_engine_mut(|engine| engine.cancel_smooth_scroll(animation))
     }
 
+    /// Take the animation events retained by this document, leaving the queue empty.
     pub fn drain_animation_events(&self) -> Result<Vec<AnimationEvent>, Error> {
         let mut events = self
             .inner
@@ -1741,6 +1783,8 @@ impl Document {
         )?)
     }
 
+    /// Dispatch a key event using a native key code and optional text. Prefer
+    /// [`Self::dispatch_key`] for named Rust keys.
     pub fn dispatch_key_event(
         &self,
         event_type: KeyEventType,
@@ -1838,6 +1882,9 @@ impl Document {
         // DefaultSpaceEventHandler`): Shift pages back; Ctrl, Alt and Meta
         // do not scroll.
         if let Some(text) = committed {
+            if self.date_field_text(target, text)? {
+                return Ok(());
+            }
             self.dispatch_text_input(text)?;
         }
         if is_space
@@ -1983,6 +2030,9 @@ impl Document {
             return Ok(KeyDefault::Handled);
         }
         if key_code == 9 || key.eq_ignore_ascii_case("tab") {
+            if self.tab_in_date_field(target, !modifiers.contains(Modifiers::SHIFT))? {
+                return Ok(KeyDefault::Handled);
+            }
             return self
                 .advance_focus(if modifiers.contains(Modifiers::SHIFT) {
                     -1
@@ -2005,6 +2055,9 @@ impl Document {
                 "v" => return handled(self.paste_clipboard()),
                 _ => {}
             }
+        }
+        if self.date_field_key(target, key_code, key, modifiers)? {
+            return Ok(KeyDefault::Handled);
         }
         let adjustment = match (key_code, key.to_ascii_lowercase().as_str()) {
             (37 | 38, _) | (_, "arrowleft" | "arrowup") => Some(ControlAdjustment::Previous),
@@ -2165,6 +2218,7 @@ impl Document {
         Ok(())
     }
 
+    /// Return the focused element, or `None` when no element has focus.
     pub fn focused_element(&self) -> Result<Option<Element>, Error> {
         let handle = self.with_engine(|engine| {
             engine
@@ -2174,6 +2228,8 @@ impl Document {
         Ok(handle.map(|handle| Element::from_handle(self.clone(), handle)))
     }
 
+    /// Restrict focus to a subtree, or clear that restriction with `None`. A root from another
+    /// document is an error.
     pub fn set_modal_root(&self, root: Option<&Element>) -> Result<(), Error> {
         if let Some(root) = root {
             if !Rc::ptr_eq(&self.inner, &root.document.inner) {
@@ -2194,6 +2250,7 @@ impl Document {
         self.change_focus(next, FocusOrigin::Keyboard)
     }
 
+    /// Move sequential focus forward (`1`) or backward (`-1`). Other directions are errors.
     pub fn advance_focus(&self, direction: i32) -> Result<(), Error> {
         if direction != -1 && direction != 1 {
             return Err(Error::InvalidArgument("focus direction must be -1 or 1"));
@@ -2202,6 +2259,13 @@ impl Document {
         let next = self.with_engine(|engine| engine.next_focus_target(direction))??;
         if let Some(next) = next {
             self.change_focus(Some(next), FocusOrigin::Keyboard)?;
+            if direction < 0 {
+                // Going backwards starts at a date field's last part.
+                self.with_engine_mut(|engine| match engine.focused() {
+                    Some(focused) => engine.enter_date_field(focused, true),
+                    None => Ok(()),
+                })?;
+            }
         }
         Ok(())
     }
@@ -2234,6 +2298,8 @@ impl Document {
         Ok(())
     }
 
+    /// Register encoded image bytes for elements to use in this document and return its resource
+    /// handle.
     pub fn register_image_resource(
         &self,
         source: impl Into<String>,
@@ -2250,6 +2316,8 @@ impl Document {
         })
     }
 
+    /// Look up image bytes through the resource provider and register them. Returns `None` when
+    /// the provider supplies no bytes.
     pub fn load_image_resource(
         &self,
         source: &str,
@@ -2605,7 +2673,7 @@ impl Document {
         }
     }
 
-    fn notify_control_activation(&self, target: NodeHandle) -> Result<(), Error> {
+    pub(crate) fn notify_control_activation(&self, target: NodeHandle) -> Result<(), Error> {
         if !self.control_target_is_live(target)? {
             return Ok(());
         }

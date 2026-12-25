@@ -56,3 +56,13 @@ pub use select::{SelectOptions, SelectState};
 pub use switch::{SwitchOptions, SwitchState};
 pub use tabs::{ActivationMode, TabsOptions, TabsState};
 pub use tooltip::{TooltipOptions, TooltipState};
+
+pub mod accordion;
+pub mod collapsible;
+mod reveal;
+pub mod slider;
+pub mod toggle;
+pub use accordion::{AccordionItemState, AccordionOptions, AccordionState, AccordionType};
+pub use collapsible::{CollapsibleOptions, CollapsibleState};
+pub use slider::{SliderOptions, SliderState};
+pub use toggle::{ToggleGroupOptions, ToggleGroupState, ToggleOptions, ToggleState};

@@ -815,6 +815,8 @@ def framework_output(schema: list[dict[str, str]]) -> bytes:
     setters = "\n".join(
         "\n".join(
             (
+                f"    /// Set the inline `{row['css_name']}` declaration on this element.",
+                "    /// See [`Self::set_property`] for validation and error handling.",
                 f"    pub fn set_{rust_method(row['css_name'])}(&self, value: {row['rust_type']}) -> Result<(), Error> {{",
                 (
                     f"        self.set_property(StyleProperty::{row['rust_name']}, value.into())"

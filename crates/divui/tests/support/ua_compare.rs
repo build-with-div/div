@@ -149,6 +149,14 @@ fn div_value(style: &ComputedStyle, name: &str) -> Option<String> {
         "caption-side" => kebab(style.caption_side),
         "color" => color(style.color),
         "direction" => kebab(style.direction),
+        "writing-mode" | "-webkit-writing-mode" => kebab(style.writing_mode),
+        "text-orientation" | "-webkit-text-orientation" => kebab(style.text_orientation),
+        "color-scheme" => match (style.color_scheme.light, style.color_scheme.dark) {
+            (false, false) => "normal".to_owned(),
+            (true, false) => "light".to_owned(),
+            (false, true) => "dark".to_owned(),
+            (true, true) => "light dark".to_owned(),
+        },
         "display" => kebab(style.display),
         "float" => kebab(style.float),
         "font-family" => style
@@ -178,7 +186,11 @@ fn div_value(style: &ComputedStyle, name: &str) -> Option<String> {
         "letter-spacing" => format!("{}px", number(style.letter_spacing)),
         "word-spacing" => format!("{}px", number(style.word_spacing)),
         "list-style-position" => kebab(style.list_style_position),
-        "list-style-type" => kebab(style.list_style_type),
+        "list-style-type" => match style.list_style_type {
+            div::typed_style::ListStyleType::String(text) => format!("{:?}", text.as_str()),
+            div::typed_style::ListStyleType::Unknown(name) => name.as_str().to_owned(),
+            kind => kebab(kind),
+        },
         "margin-top" => length(style.margin_top)?,
         "margin-right" => length(style.margin_right)?,
         "margin-bottom" => length(style.margin_bottom)?,
@@ -391,7 +403,9 @@ fn different_pixels(
         }
     }
     (!different.is_empty()).then(|| {
-        let shown = different.len().min(6);
+        // A run of one case shows more of them.
+        let single = std::env::var_os("DIV_UA_CASE").is_some();
+        let shown = different.len().min(if single { 80 } else { 6 });
         let different = format!("{}: {}", different.len(), different[..shown].join(" "));
         (property, different)
     })

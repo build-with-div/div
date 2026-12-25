@@ -5,14 +5,22 @@
 //! box grown by `outline-offset`. A border of one pixel or more on all four
 //! sides moves it one pixel inwards. Its corners follow `border-radius` plus
 //! the offset, and are never sharper than three pixels.
+//!
+//! A second ring of one pixel lies around it, so that it shows on any ground:
+//! white around the outline's colour. Where the element's `color-scheme` is
+//! dark, the ring is white and the one around it dark, whatever the outline's
+//! colour (ua-defaults-v1, cases `look-focus-*` and `dark-look-focus-*`).
 
+use div_dom::{Document, NodeId};
 use div_style::ComputedStyle;
-use skia_safe::{paint::Style, Canvas, Paint, RRect, Rect, Vector};
+use skia_safe::{paint::Style, Canvas, Color, Color4f, Paint, RRect, Rect, Vector};
 
 /// The ring's width in CSS pixels.
 const WIDTH: f32 = 2.0;
 /// The smallest corner radius of the ring's centre line.
 const MIN_RADIUS: f32 = 3.0;
+/// The width of the ring around the ring.
+const EDGE: f32 = 1.0;
 
 /// The ring's centre line for a border box, and its corner radii.
 pub(crate) fn outline(
@@ -28,8 +36,34 @@ pub(crate) fn outline(
     RRect::new_rect_radii(rect, &radii)
 }
 
+/// What a ring needs to know beside the style.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Look {
+    prefers_dark: bool,
+    /// The corners of a control in the browser's own look. Its ring has the
+    /// same ones, however far it stands off.
+    native_radius: Option<f32>,
+}
+
+impl Look {
+    pub(crate) fn of(doc: &Document, node: NodeId) -> Self {
+        Self {
+            prefers_dark: doc.prefers_dark,
+            native_radius: (!node.is_none())
+                .then(|| crate::painter::native_ring_radius(doc, node))
+                .flatten(),
+        }
+    }
+}
+
 /// Draw the focus ring of a box with this border box.
-pub(crate) fn paint_for(canvas: &Canvas, style: &ComputedStyle, border_box: Rect, offset: f32) {
+pub(crate) fn paint_for(
+    canvas: &Canvas,
+    style: &ComputedStyle,
+    border_box: Rect,
+    offset: f32,
+    look: Look,
+) {
     let border = [
         style.effective_border_top(),
         style.effective_border_right(),
@@ -39,12 +73,31 @@ pub(crate) fn paint_for(canvas: &Canvas, style: &ComputedStyle, border_box: Rect
     let has_border = border.iter().all(|width| *width >= 1);
     let radii = style.border_radii_for_box((border_box.width(), border_box.height()));
     let color = style.outline_color.resolve(&style.color);
-    let ring = outline(border_box, radii, offset, has_border);
-    paint(
-        canvas,
-        &ring,
-        skia_safe::Color4f::new(color.r, color.g, color.b, color.a),
-    );
+    let mut ring = outline(border_box, radii, offset, has_border);
+    if let Some(radius) = look.native_radius {
+        let radius = radius.min(border_box.width() / 2.0);
+        ring = RRect::new_rect_xy(ring.rect(), radius, radius);
+    }
+    let (color, edge) = if style.color_scheme.is_dark(look.prefers_dark) {
+        (
+            Color4f::from(Color::WHITE),
+            Color4f::from(Color::from_rgb(16, 16, 16)),
+        )
+    } else {
+        (
+            Color4f::new(color.r, color.g, color.b, color.a),
+            Color4f::from(Color::WHITE),
+        )
+    };
+    paint(canvas, &around(&ring), edge);
+    paint(canvas, &ring, color);
+}
+
+/// The ring around a ring. Its corners are as round, not rounder.
+fn around(ring: &RRect) -> RRect {
+    use skia_safe::rrect::Corner::{LowerLeft, LowerRight, UpperLeft, UpperRight};
+    let radii = [UpperLeft, UpperRight, LowerRight, LowerLeft].map(|corner| ring.radii(corner));
+    RRect::new_rect_radii(ring.rect().with_outset((EDGE, EDGE)), &radii)
 }
 
 /// Draw the ring.

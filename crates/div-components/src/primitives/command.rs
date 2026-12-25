@@ -141,11 +141,14 @@ pub struct CommandState {
 /// A group: `element` (to mount) holds the heading, if any, and `items`,
 /// where its items go.
 pub struct CommandGroup {
+    /// The container element of the command view.
     pub element: Element,
+    /// The element containing the command result items.
     pub items: Element,
 }
 
 impl CommandState {
+    /// Create command state using the given settings.
     pub fn new(options: CommandOptions) -> Self {
         let search = match options.search {
             Some(signal) => Controllable::controlled(signal, options.on_search_change),

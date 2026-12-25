@@ -999,31 +999,34 @@ impl Engine {
                 css: None,
             },
         );
-        // RFC 0006 B: on the document timeline every other effect was already
-        // sampled at this time by the clock or control call that last changed
-        // it, so a start samples only the new effect and restyles its target.
-        // With a restyle pending, every root is restyled instead
-        // (`restyle_pending`).
+        // On document timelines sampling does not require a layout update.
+        // Do not publish a targeted restyle (which itself applies a pending
+        // selector restyle) and then restyle every root as well.
         let pending = self.restyle_pending();
-        let sampled = if !pending
-            && self
-                .animations
-                .values()
-                .all(|instance| instance.timeline.is_document())
-        {
-            #[cfg(debug_assertions)]
-            self.debug_assert_samples_current(id);
-            self.sample_animation_ids(vec![id], None).map(|_| ())
-        } else {
-            self.sample_animations()
-        };
-        let refreshed = sampled.and_then(|()| {
-            if pending {
-                self.recompute_authored_styles()
+        let refreshed = if !self.animations.has_progress_timelines() {
+            let ids = if pending {
+                self.animations.keys().copied().collect()
             } else {
-                self.refresh_inherited_styles(node)
-            }
-        });
+                #[cfg(debug_assertions)]
+                self.debug_assert_samples_current(id);
+                vec![id]
+            };
+            self.sample_animation_ids(ids, None).and_then(|_| {
+                if pending {
+                    self.recompute_authored_styles()
+                } else {
+                    self.refresh_inherited_styles(node)
+                }
+            })
+        } else {
+            self.sample_animations().and_then(|()| {
+                if self.restyle_pending() {
+                    self.recompute_authored_styles()
+                } else {
+                    self.refresh_inherited_styles(node)
+                }
+            })
+        };
         if let Err(error) = refreshed {
             // No callback runs while the Engine is borrowed. Failed source
             // resolution must not leave a returned-error effect or its events.
@@ -1665,6 +1668,7 @@ impl Engine {
 
     pub fn is_animating(&self) -> bool {
         self.css_animations.has_events()
+            || self.has_moving_bar()
             || (!self.reduced_motion && !self.scroll_animations.is_empty())
             || self.animations.values().any(|animation| {
                 // Reduced motion reaches CSS effects as a media query only.
@@ -1691,12 +1695,13 @@ impl Engine {
         self.forget_css_effects(handles);
         self.scroll_animations
             .retain(|_, animation| !handles.contains(&animation.target));
-        let canceled = self
-            .animations
+        let mut canceled = handles
             .iter()
-            .filter(|(_, animation)| handles.contains(&animation.target))
+            .flat_map(|target| self.animations.for_target(*target))
             .map(|(id, animation)| (*id, animation.clone(), self.cancel_elapsed_time(animation)))
             .collect::<Vec<_>>();
+        canceled.sort_unstable_by_key(|(id, ..)| *id);
+        canceled.dedup_by_key(|(id, ..)| *id);
         for (id, instance, elapsed_time_ms) in canceled {
             self.animations.remove(&id);
             if instance.last_phase.is_some() && instance.last_phase != Some(AnimationPhase::After) {
@@ -1720,11 +1725,7 @@ impl Engine {
         &mut self,
         discontinuous: Option<AnimationId>,
     ) -> Result<(), EngineError> {
-        if self
-            .animations
-            .values()
-            .any(|instance| !instance.timeline.is_document())
-        {
+        if self.animations.has_progress_timelines() {
             self.update_once()?;
         }
         self.sample_animations_at_snapshot(false, discontinuous)
@@ -1739,13 +1740,11 @@ impl Engine {
         progress_only: bool,
         discontinuous: Option<AnimationId>,
     ) -> Result<(), EngineError> {
-        let ids = self
-            .animations
-            .iter()
-            .filter_map(|(id, instance)| {
-                (!progress_only || !instance.timeline.is_document()).then_some(*id)
-            })
-            .collect::<Vec<_>>();
+        let ids = if progress_only {
+            self.animations.progress_ids().collect()
+        } else {
+            self.animations.keys().copied().collect()
+        };
         let changed = self.sample_animation_ids(ids, discontinuous)?;
         self.refresh_sampled_targets(&changed)
     }
@@ -1909,11 +1908,7 @@ impl Engine {
                 update.index
             );
             let target = self.handle_for_slot(update.index);
-            if self
-                .animations
-                .values()
-                .any(|instance| instance.target == target)
-            {
+            if self.animations.has_target(target) {
                 if let Some(base) = &self.slots[update.index as usize].animation_base_style {
                     assert!(
                         *base == update.base,
@@ -1930,7 +1925,7 @@ impl Engine {
     /// emit no event.
     #[cfg(debug_assertions)]
     fn debug_assert_samples_current(&self, new: AnimationId) {
-        for (id, instance) in &self.animations {
+        for (id, instance) in self.animations.iter() {
             if *id == new || self.resolve(instance.target).is_err() {
                 continue;
             }
@@ -2189,11 +2184,7 @@ impl Engine {
         }
         // The effects in composite order; `rank` is the place in it.
         let target = self.handle_for_slot(index);
-        let mut effects: Vec<_> = self
-            .animations
-            .iter()
-            .filter(|(_, instance)| instance.target == target)
-            .collect();
+        let mut effects: Vec<_> = self.animations.for_target(target).collect();
         effects.sort_by_key(|(_, instance)| {
             crate::css_animations::CssEffect::composite_order(instance.css)
         });

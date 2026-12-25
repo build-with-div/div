@@ -1247,7 +1247,7 @@ fn materialize_inline_line_child(
             fragment.is_first_for_node = record.is_first;
             fragment.is_last_for_node = record.is_last;
             fragment.is_inline_box_fragment = true;
-            crate::relative::apply_relative_offset(
+            super::line_sides::apply_relative_offset(
                 &mut fragment,
                 style,
                 percentage_base,
@@ -1860,14 +1860,6 @@ pub(crate) fn inline_layout_from_items_with_layout(
         .map(|float| float.text_offset)
         .min();
     let locale = effective_locale(doc, node_id, style);
-    let balanced_width = balanced_wrap_width(
-        working_items_data,
-        available_inline_size,
-        style,
-        space,
-        first_float_text_offset,
-        locale,
-    );
     let mut line_breaker = LineBreaker::new(working_items_data, available_inline_size);
     configure_line_breaker(
         &mut line_breaker,
@@ -1910,6 +1902,45 @@ pub(crate) fn inline_layout_from_items_with_layout(
         text_indent
     };
 
+    let supports_wrap_search = inline_float_placeholders.is_empty()
+        && space.exclusion_space.is_none()
+        && style.line_clamp == div_style::LineClamp::None
+        && space.line_clamp_context.is_none()
+        && first_line_breaker.is_none();
+    let uses_quality_balance = supports_wrap_search
+        && style.text_wrap == div_style::TextWrap::Balance
+        && super::pretty_wrap::has_uniform_text_metrics(working_items_data, style);
+    let wrap_plan = if supports_wrap_search {
+        let first_width = (available_inline_size - text_indent).clamp_negative_to_zero();
+        match style.text_wrap {
+            div_style::TextWrap::Pretty => super::pretty_wrap::pretty(
+                &mut line_breaker,
+                &working_items_data.text,
+                available_inline_size,
+                first_width,
+            ),
+            div_style::TextWrap::Balance if uses_quality_balance => {
+                line_breaker.set_preserve_leading_inline_fragment(false);
+                super::pretty_wrap::balance(&mut line_breaker, available_inline_size, first_width)
+            }
+            _ => None,
+        }
+    } else {
+        None
+    };
+
+    let balanced_width = if uses_quality_balance {
+        None
+    } else {
+        balanced_wrap_width(
+        working_items_data,
+        available_inline_size,
+        style,
+        space,
+        first_float_text_offset,
+        locale,
+        )
+    };
     // Get block's font metrics for the strut.
     let block_font_desc = style_to_font_description(style);
     let block_font =
@@ -1976,7 +2007,10 @@ pub(crate) fn inline_layout_from_items_with_layout(
             &inline_float_reservations,
             &consumed_inline_floats,
         );
-        let wrap_width = (balanced_width
+        let wrap_width = (wrap_plan
+            .as_ref()
+            .and_then(|plan| plan.width(line_fragments.len()))
+            .or(balanced_width)
             .map(|balanced| balanced.min_of(line_available))
             .unwrap_or(line_available)
             - float_reservation)
@@ -2669,7 +2703,7 @@ fn append_positioned_inline_candidates(
                 // back to logical coordinates before the block projection,
                 // so reconstruct that translation once on the retained
                 // logical anchor here.
-                let relative = crate::relative::compute_relative_offset(
+                let relative = super::line_sides::relative_offset(
                     &doc.node(cb_node_id).style,
                     space.percentage_resolution_inline_size,
                     LayoutUnit::zero(),
@@ -4277,7 +4311,7 @@ fn create_line_box(
                 let (block_start_margin, block_end_margin) =
                     if space.writing_direction.is_horizontal() {
                         (&style.margin_top, &style.margin_bottom)
-                    } else if space.writing_direction.is_flipped_blocks() {
+                    } else if super::line_sides::over_is_right(block_style.writing_mode) {
                         (&style.margin_right, &style.margin_left)
                     } else {
                         (&style.margin_left, &style.margin_right)
@@ -4347,6 +4381,9 @@ fn create_line_box(
                                         .first_baseline
                                         .or_else(|| control_edge_baseline(doc, result))
                                 }
+                                .map(|baseline| {
+                                    super::line_sides::from_over(baseline, result, style, space.writing_direction)
+                                })
                             })
                             .map(|baseline| baseline.to_f32())
                     });
@@ -4628,7 +4665,7 @@ fn create_line_box(
                 let style = &items_data.styles[inline_item.style_index];
                 let margins = if space.writing_direction.is_horizontal() {
                     (&style.margin_top, &style.margin_bottom)
-                } else if space.writing_direction.is_flipped_blocks() {
+                } else if super::line_sides::over_is_right(block_style.writing_mode) {
                     (&style.margin_right, &style.margin_left)
                 } else {
                     (&style.margin_left, &style.margin_right)
@@ -4670,7 +4707,6 @@ fn create_line_box(
             space.writing_direction.is_horizontal(),
         )
     };
-
     // Pre-shape hyphen to include its width in alignment calculations.
     let hyphen_shape_data = if line_info.has_forced_hyphen && !line_info.has_ellipsis {
         let last_style = line_info
@@ -5208,7 +5244,7 @@ fn create_line_box(
                 let (block_start_margin, block_end_margin) =
                     if space.writing_direction.is_horizontal() {
                         (&style.margin_top, &style.margin_bottom)
-                    } else if space.writing_direction.is_flipped_blocks() {
+                    } else if super::line_sides::over_is_right(block_style.writing_mode) {
                         (&style.margin_right, &style.margin_left)
                     } else {
                         (&style.margin_left, &style.margin_right)
@@ -5256,6 +5292,9 @@ fn create_line_box(
                                     .first_baseline
                                     .or_else(|| control_edge_baseline(doc, result))
                             }
+                            .map(|baseline| {
+                                super::line_sides::from_over(baseline, result, style, space.writing_direction)
+                            })
                         });
 
                 let atomic_top = match style.vertical_align {
@@ -5264,16 +5303,8 @@ fn create_line_box(
                         margin_top_lu
                     }
                     VerticalAlign::Bottom => {
-                        if space.writing_direction.is_horizontal() {
-                            // Bottom margin edge flush with bottom of a
-                            // horizontal line box.
-                            line_height - item_height - margin_bottom_lu
-                        } else {
-                            // In a vertical line the physical bottom keyword
-                            // addresses the inline-axis end; block-axis
-                            // placement remains at the line's start edge.
-                            margin_top_lu
-                        }
+                        // Bottom margin edge flush with bottom of the line box.
+                        line_height - item_height - margin_bottom_lu
                     }
                     VerticalAlign::Middle => {
                         // Center of margin box at baseline - x_height/2.
@@ -5377,7 +5408,7 @@ fn create_line_box(
                 // relative visual offset after that assignment; otherwise a
                 // positioned image/control loses left/top when it becomes an
                 // atomic inline fragment.
-                crate::relative::apply_relative_offset(
+                super::line_sides::apply_relative_offset(
                     &mut atomic_fragment,
                     style,
                     percentage_base,
@@ -5393,8 +5424,12 @@ fn create_line_box(
                 for mut candidate in std::mem::take(&mut atomic_fragment.oof_candidates) {
                     candidate.static_position.left =
                         candidate.static_position.left + atomic_fragment.offset.left;
-                    candidate.static_position.top =
-                        candidate.static_position.top + atomic_fragment.offset.top;
+                    candidate.static_position.top = candidate.static_position.top
+                        + super::line_sides::final_top(
+                            &atomic_fragment,
+                            line_height,
+                            block_style.writing_mode,
+                        );
                     if candidate.inline_containing_block_node.is_none()
                         && !crate::out_of_flow::is_in_top_layer(doc, candidate.node_id)
                     {
@@ -5615,6 +5650,9 @@ fn create_line_box(
     line_fragment.baseline_offset = baseline.to_f32();
     line_fragment.children = children;
     line_fragment.oof_candidates = line_oof_candidates;
+    if !space.writing_direction.is_horizontal() && super::line_sides::is_mirrored(block_style.writing_mode) {
+        super::line_sides::mirror(&mut line_fragment);
+    }
     if normalize_vertical_rtl {
         normalize_vertical_line_inline_axis(&mut line_fragment, space.writing_direction);
     }

@@ -29,14 +29,6 @@ const ORACLE: &str =
 /// other change to a listed part still fails.
 const KNOWN_DIFFERENCES: &[(&str, &[(&str, &str)])] = &[
     (
-        "a select has no value until one is chosen, where Chromium selects its first option",
-        &[
-            ("enter_in_select/0/controls", r#"{"a":{"value":""}}"#),
-            ("enter_in_select/1/controls", r#"{"a":{"value":""}}"#),
-            ("label_select/0/controls", r#"{"c":{"value":""}}"#),
-        ],
-    ),
-    (
         "a select focused by a click doesn't match :focus-visible",
         &[("label_select/0/focus_visible", r#"[]"#)],
     ),
