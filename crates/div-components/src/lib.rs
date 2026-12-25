@@ -220,3 +220,11 @@ pub use pagination::{
     PaginationPreviousProps, PaginationProps,
 };
 pub use spinner::{Spinner, SpinnerProps};
+
+mod resizable;
+mod scroll_area;
+pub use resizable::{
+    ResizableHandle, ResizableHandleProps, ResizableOptions, ResizablePanel, ResizablePanelGroup,
+    ResizablePanelGroupProps, ResizablePanelProps, ResizableState,
+};
+pub use scroll_area::{ScrollArea, ScrollAreaProps, ScrollAxes};
