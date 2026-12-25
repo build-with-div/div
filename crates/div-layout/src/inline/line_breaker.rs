@@ -84,7 +84,7 @@ enum LineState {
 }
 
 /// Opaque rewind point for [`LineBreaker::checkpoint`]/[`LineBreaker::restore`].
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct LineBreakerCheckpoint {
     current_item: usize,
     current_text_offset: usize,
