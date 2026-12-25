@@ -3866,7 +3866,20 @@ fn compute_replaced_intrinsic_sizes_with_natural_and_border(
                 .unwrap_or(default_width);
             (w, h)
         }
-        (false, false) => (default_width, default_height),
+        // An authored ratio replaces the natural one of the default size.
+        (false, false) => (
+            default_width,
+            effective_ratio
+                .filter(|_| {
+                    default_width > LayoutUnit::zero()
+                        && style
+                            .aspect_ratio
+                            .as_ref()
+                            .is_some_and(|ratio| !ratio.auto_flag)
+                })
+                .map(|(ratio_w, ratio_h)| apply_aspect_ratio(default_width, ratio_w, ratio_h))
+                .unwrap_or(default_height),
+        ),
     };
 
     // Add border + padding.

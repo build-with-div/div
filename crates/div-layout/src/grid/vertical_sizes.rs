@@ -51,7 +51,8 @@ fn fixed_border_box(style: &ComputedStyle, length: &Length, edges: LayoutUnit) -
     })
 }
 
-fn content_sizes(doc: &dyn LayoutDocument, node: NodeId) -> Sizes {
+/// The border-box sizes in the inline axis that the content of `node` gives.
+pub(super) fn content_sizes(doc: &dyn LayoutDocument, node: NodeId) -> Sizes {
     if doc.node(node).style.display.is_grid() {
         let sizes = compute_grid_intrinsic_sizes_with_layout(doc, node);
         return (sizes.min_content_inline_size, sizes.max_content_inline_size);

@@ -622,10 +622,28 @@ fn layout_out_of_flow_child_with_gutter(
                 - resolve_length(&style.top, cb_height, zero, zero)
                 - resolve_length(&style.bottom, cb_height, zero, zero)
         };
+        let margins = resolve_margins(style, cb_width).inline_sum();
+        let definite_width = if style.width.is_auto() {
+            (!style.left.is_auto() && !style.right.is_auto()).then(|| {
+                let insets = resolve_length(&style.left, cb_width, zero, zero)
+                    + resolve_length(&style.right, cb_width, zero, zero);
+                (cb_width - insets - margins).clamp_negative_to_zero()
+            })
+        } else {
+            let width = resolve_length(&style.width, cb_width, div_geometry::INDEFINITE_SIZE, div_geometry::INDEFINITE_SIZE);
+            (!width.is_indefinite()).then(|| {
+                if style.box_sizing == div_style::BoxSizing::BorderBox {
+                    width
+                } else {
+                    width + border_padding_h
+                }
+            })
+        };
         crate::vertical_out_of_flow::vertical_fit_content_size(
             doc,
             candidate.node_id,
             between_insets - resolve_margins(style, cb_width).block_sum(),
+            definite_width,
             candidate.containing_block_size,
         )
     });

@@ -23,6 +23,7 @@ use super::fragmentation::fragmented_inline_content_extent;
 use super::item_layout::layout_grid_child;
 use super::place_items;
 use super::placement::{collect_grid_children, item_placements, GridItem};
+use super::ratio::{contribution_stretches, OwnArea};
 use super::self_alignment::item_alignment;
 use super::sizing::{size_tracks, Axis, SizingConstraint};
 use super::subgrid::{
@@ -220,7 +221,15 @@ impl<'a> Grid<'a> {
     /// Whether the columns depend on the sizes of the rows: an item with a
     /// perpendicular writing mode has the rows as its inline measure.
     pub(super) fn columns_need_rows(&self) -> bool {
-        self.items.iter().any(|item| !self.is_parallel(item.node_id))
+        self.items.iter().any(|item| {
+            let node = item.node_id;
+            !self.is_parallel(node)
+                || super::ratio::depends_on_area(
+                    self.doc,
+                    node,
+                    contribution_stretches(self.doc, node, self.style, self.direction, false),
+                )
+        })
     }
 
     /// Size the tracks of one axis. `other` holds the tracks of the other one
@@ -466,6 +475,12 @@ impl<'a> Grid<'a> {
                 (min + margins, min + margins, max + margins)
             }
         });
+        let own_area = self.own_area(item, columns, other, area_inline);
+        let (base_content, min_content, max_content) =
+            match super::ratio::inline_contribution(self.doc, node, own_area) {
+                Some((min, max)) => (min + margins, min + margins, max + margins),
+                None => (base_content, min_content, max_content),
+            };
         let (floor, minimum) = self.minimum(node, columns, area_inline, margins);
         let (start, span) = if columns {
             (item.column_start, item.column_span)
@@ -500,6 +515,41 @@ impl<'a> Grid<'a> {
             max_content,
             baseline,
             nested: false,
+        }
+    }
+
+    /// The area of an item in its own axes, as far as the tracks along its
+    /// block axis, `other`, have sizes.
+    fn own_area(
+        &self,
+        item: &GridItem,
+        columns: bool,
+        other: Option<SizedAxis<'_>>,
+        area_inline: LayoutUnit,
+    ) -> OwnArea {
+        let node = item.node_id;
+        let block = other.map(|sized| {
+            let (start, span) = if columns {
+                (item.row_start, item.row_span)
+            } else {
+                (item.column_start, item.column_span)
+            };
+            sized.positions.area(start, span).1
+        });
+        let margins = self.margins(node, area_inline);
+        let margins = if columns {
+            margins.block_sum()
+        } else {
+            margins.inline_sum()
+        };
+        let stretches =
+            contribution_stretches(self.doc, node, self.style, self.direction, !columns);
+        OwnArea {
+            inline: INDEFINITE_SIZE,
+            block: block.unwrap_or(INDEFINITE_SIZE),
+            stretched_block: block
+                .filter(|_| stretches)
+                .map(|size| (size - margins).clamp_negative_to_zero()),
         }
     }
 

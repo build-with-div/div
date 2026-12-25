@@ -12,6 +12,7 @@ use crate::fragment::Fragment;
 use crate::layout_context::LayoutDocument;
 
 use super::container::{constrained_item_size, is_replaced_box, layout_parallel_child};
+use super::ratio::{used_inline_size, InlineSpace, OwnArea};
 use super::self_alignment::item_alignment;
 use super::subgrid::{subgridded_axes, with_subgrid, SubgridSpace};
 
@@ -25,6 +26,9 @@ pub(super) struct ItemSpace {
     pub(super) align: ItemPosition,
     pub(super) stretch_inline: bool,
     pub(super) stretch_block: bool,
+    /// `justify-self` and `align-self` are `normal` on a box with a preferred
+    /// ratio: it fills the axis if no size in the other one is definite.
+    fills: (bool, bool),
 }
 
 /// Which margins of an item are `auto`: inline start and end, block start and
@@ -68,7 +72,10 @@ impl ItemSpace {
                 (area - margins).clamp_negative_to_zero()
             }
         };
-        let normal_uses_start = is_replaced_box(doc, node) || style.aspect_ratio.is_some();
+        // A form control stretches like any other box, also where its content
+        // is laid out as a replaced one.
+        let is_replaced = is_replaced_box(doc, node) && doc.node(node).form_control.is_none();
+        let normal_uses_start = is_replaced || style.aspect_ratio.is_some();
         let justify = item_alignment(style, container, direction, true, normal_uses_start);
         let align = item_alignment(style, container, direction, false, normal_uses_start);
         let (inline_size, block_size) = if direction.is_horizontal() {
@@ -77,6 +84,17 @@ impl ItemSpace {
             (&style.height, &style.width)
         };
         let automatic = auto_margins(style, direction);
+        let fills = |columns: bool, margins: [bool; 2]| {
+            !is_replaced
+                && style.aspect_ratio.is_some()
+                && margins == [false, false]
+                && item_alignment(style, container, direction, columns, false)
+                    == ItemPosition::Stretch
+        };
+        let fills = (
+            fills(true, [automatic[0], automatic[1]]),
+            fills(false, [automatic[2], automatic[3]]),
+        );
         let parallel = style.writing_mode.is_horizontal() == direction.is_horizontal();
         let own = subgridded_axes(doc, node);
         let subgridded = if parallel { own } else { (own.1, own.0) };
@@ -86,6 +104,7 @@ impl ItemSpace {
             available_block: available(area.1, margins.block_sum()),
             justify,
             align,
+            fills,
             // A subgrid always fills its area in the axes it takes from the
             // grid (section 9).
             stretch_inline: subgridded.0
@@ -130,6 +149,38 @@ pub(super) fn layout_grid_child(
     } else {
         item.available_block
     };
+    let parallel = style.writing_mode.is_horizontal() == direction.is_horizontal();
+    let (own_area, inline_space, stretches) = if parallel {
+        (
+            OwnArea {
+                inline: area.0,
+                block: area.1,
+                stretched_block: stretch_block.then_some(item.available_block),
+            },
+            (item.available_inline, item.fills.0),
+            stretch_inline,
+        )
+    } else {
+        (
+            OwnArea {
+                inline: area.1,
+                block: area.0,
+                stretched_block: stretch_inline.then_some(item.available_inline),
+            },
+            (item.available_block, item.fills.1),
+            stretch_block,
+        )
+    };
+    let from_ratio = if stretches {
+        None
+    } else {
+        let space = if inline_space.1 {
+            InlineSpace::Fill(inline_space.0)
+        } else {
+            InlineSpace::Fit(inline_space.0)
+        };
+        used_inline_size(doc, node, own_area, space)
+    };
     with_subgrid(node, subgrid.as_ref(), || {
         if style.writing_mode.is_horizontal() == direction.is_horizontal() {
             return layout_parallel_child(
@@ -143,6 +194,7 @@ pub(super) fn layout_grid_child(
                 stretch_inline,
                 stretch_block,
                 subgrid.as_ref(),
+                (own_area, from_ratio),
             );
         }
         // A perpendicular item: its inline axis is the grid's block axis.
@@ -154,7 +206,10 @@ pub(super) fn layout_grid_child(
         } else {
             &style.height
         };
-        if !stretch_block && inline_size.is_auto() && doc.node(node).replaced.is_none() {
+        if let Some(size) = from_ratio {
+            own_inline = size;
+            fixed_inline = true;
+        } else if !stretch_block && inline_size.is_auto() && doc.node(node).replaced.is_none() {
             let (min, max) = if own_direction.is_horizontal() {
                 let sizes =
                     crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(doc, node);

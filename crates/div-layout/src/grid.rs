@@ -30,6 +30,7 @@ mod fragmentation;
 mod item_layout;
 mod lines;
 mod placement;
+mod ratio;
 mod self_alignment;
 mod sizing;
 mod solver;
@@ -524,7 +525,17 @@ pub(crate) fn grid_layout_contents(
     // The columns may have been sized for perpendicular items before the rows
     // had a size. Size both once more (CSS Grid 2, section 12.1).
     if grid.columns_need_rows() && fixed_rows.is_none() && inherited_columns.is_none() {
-        let positions = TrackPositions::new(&grid.rows.tracks, LayoutUnit::zero(), row_gap);
+        let (initial, between) = if preliminary_block.is_indefinite() || inherited_rows.is_some() {
+            (LayoutUnit::zero(), LayoutUnit::zero())
+        } else {
+            align_tracks_in_container(
+                content_position(style.align_content, writing_direction, false),
+                preliminary_block,
+                &mut grid.rows.tracks,
+                row_gap,
+            )
+        };
+        let positions = TrackPositions::new(&grid.rows.tracks, initial, row_gap + between);
         for track in &mut grid.columns.tracks {
             track.reset(content_inline);
         }
@@ -1067,22 +1078,35 @@ pub(crate) fn compute_grid_intrinsic_sizes_with_layout(
         &style.row_gap,
         subgrid.as_ref().and_then(|subgrid| subgrid.rows.as_ref()),
     );
+    let block_space = definite_sizes(
+        [sizes.block_size, sizes.min_block_size, sizes.max_block_size],
+        INDEFINITE_SIZE,
+        bp_block,
+        logical_scrollbars.block_sum(),
+        style.box_sizing,
+    );
     let mut grid = Grid::new(
         doc,
         node_id,
         style,
         AxisSpace {
-            // The intrinsic size replaces the preferred size.
-            repeat: definite_sizes(
-                [
-                    &Length::auto(),
-                    sizes.min_inline_size,
-                    sizes.max_inline_size,
-                ],
-                INDEFINITE_SIZE,
+            repeat: self::ratio::repeat_space(
+                style,
+                // The intrinsic size replaces the preferred size.
+                definite_sizes(
+                    [
+                        &Length::auto(),
+                        sizes.min_inline_size,
+                        sizes.max_inline_size,
+                    ],
+                    INDEFINITE_SIZE,
+                    bp_inline,
+                    logical_scrollbars.inline_sum(),
+                    style.box_sizing,
+                ),
+                block_space,
                 bp_inline,
-                logical_scrollbars.inline_sum(),
-                style.box_sizing,
+                bp_block,
             ),
             axis: Axis {
                 gap: column_gap,
@@ -1090,13 +1114,7 @@ pub(crate) fn compute_grid_intrinsic_sizes_with_layout(
             },
         },
         AxisSpace {
-            repeat: definite_sizes(
-                [sizes.block_size, sizes.min_block_size, sizes.max_block_size],
-                INDEFINITE_SIZE,
-                bp_block,
-                logical_scrollbars.block_sum(),
-                style.box_sizing,
-            ),
+            repeat: block_space,
             axis: Axis {
                 gap: row_gap,
                 percentage_base: INDEFINITE_SIZE,
@@ -1120,6 +1138,39 @@ pub(crate) fn compute_grid_intrinsic_sizes_with_layout(
         });
         let kept = (grid.columns.tracks.clone(), grid.rows.tracks.clone());
         grid.size_axis(columns, other, constraint, &mut measure);
+        if columns && other.is_none() && grid.columns_need_rows() {
+            // The rows get sizes in these columns, and the columns are sized
+            // once more with them (CSS Grid 2, section 12.1).
+            let positions =
+                TrackPositions::new(&grid.columns.tracks, LayoutUnit::zero(), column_gap);
+            let sized = SizedAxis {
+                positions: &positions,
+                baselines: &no_baselines,
+            };
+            let block_size = if block_space.available.is_indefinite() {
+                SizingConstraint::Indefinite
+            } else {
+                SizingConstraint::Definite(block_space.available)
+            };
+            grid.size_axis(false, Some(sized), block_size, &mut measure);
+            let (initial, between) = if block_space.available.is_indefinite() {
+                (LayoutUnit::zero(), LayoutUnit::zero())
+            } else {
+                align_tracks_in_container(
+                    content_position(style.align_content, writing_direction, false),
+                    block_space.available,
+                    &mut grid.rows.tracks,
+                    row_gap,
+                )
+            };
+            let positions = TrackPositions::new(&grid.rows.tracks, initial, row_gap + between);
+            grid.columns.tracks.clone_from(&kept.0);
+            let sized = SizedAxis {
+                positions: &positions,
+                baselines: &no_baselines,
+            };
+            grid.size_axis(true, Some(sized), constraint, &mut measure);
+        }
         let (tracks, gap) = if columns {
             (&grid.columns.tracks, column_gap)
         } else {

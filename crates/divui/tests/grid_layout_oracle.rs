@@ -13,14 +13,27 @@ const GRIDS: &str =
     include_str!("../../../tests/fidelity/fixtures/grid-layout-v1/chromium-linux.json");
 const POSITIONED: &str =
     include_str!("../../../tests/fidelity/fixtures/positioned-alignment-v1/chromium-linux.json");
+const RATIOS: &str =
+    include_str!("../../../tests/fidelity/fixtures/grid-ratio-v1/chromium-linux.json");
 
 /// Chromium's grids have 10,000,000 lines on each side, and Div's 1,000,000.
 const BEYOND_THE_LINE_LIMIT: [&str; 3] = ["implicit-far-0", "implicit-far-3", "implicit-far-4"];
 
 fn append(document: &Document, parent: &Element, tree: &Value, boxes: &mut Vec<Element>) {
     let tree = tree.as_array().unwrap();
-    let element = Element::create(document, "div").unwrap();
-    for declaration in tree[0].as_str().unwrap().split(';') {
+    let mut declarations = tree[0].as_str().unwrap();
+    let canvas = declarations
+        .strip_prefix("canvas ")
+        .and_then(|rest| rest.split_once(';'));
+    let element = Element::create(document, if canvas.is_some() { "canvas" } else { "div" });
+    let element = element.unwrap();
+    if let Some((size, rest)) = canvas {
+        let (width, height) = size.split_once('x').unwrap();
+        element.set_attribute("width", width).unwrap();
+        element.set_attribute("height", height).unwrap();
+        declarations = rest;
+    }
+    for declaration in declarations.split(';') {
         let Some((name, value)) = declaration.split_once(':') else {
             assert!(declaration.trim().is_empty(), "{declaration}");
             continue;
@@ -119,4 +132,11 @@ fn grids_match_chromium() {
 #[test]
 fn positioned_boxes_align_like_chromium() {
     assert!(different(POSITIONED).is_empty());
+}
+
+/// Items with an aspect ratio, canvases and items that hold one, in rows and
+/// columns of fixed and automatic size (the `grid-ratio-v1` fixture).
+#[test]
+fn items_with_a_ratio_match_chromium() {
+    assert!(different(RATIOS).is_empty());
 }

@@ -391,9 +391,7 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
             height,
         ),
         (None, None) => match (has_natural_width, has_natural_height, intrinsic_ratio) {
-            (true, _, Some((rw, rh)))
-                if ratio_uses_border_box
-                    && (inline_edges > LayoutUnit::zero() || block_edges > LayoutUnit::zero()) =>
+            (true, _, Some((rw, rh))) if has_authored_ratio =>
             {
                 (natural_width, height_from_width(natural_width, rw, rh))
             }
@@ -548,8 +546,19 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
     // CSS 2.1 §10.3.2/§10.6.2: min/max constraints on an auto-sized
     // replaced box preserve its used aspect ratio whenever the constraints
     // are compatible. Two independently authored dimensions instead clamp
-    // independently, because the preferred ratio is not controlling them.
-    if intrinsic_ratio.is_some() && !(specified_width.is_some() && specified_height.is_some()) {
+    // independently, because the preferred ratio is not controlling them. One
+    // authored dimension is clamped first, and the other one follows from it.
+    if let Some((ratio_width, ratio_height)) = intrinsic_ratio
+        .filter(|_| specified_width.is_some() != specified_height.is_some())
+    {
+        if specified_width.is_some() {
+            content_width = content_width.clamp(min_width, max_width);
+            content_height = height_from_width(content_width, ratio_width, ratio_height);
+        } else {
+            content_height = content_height.clamp(min_height, max_height);
+            content_width = width_from_height(content_height, ratio_width, ratio_height);
+        }
+    } else if intrinsic_ratio.is_some() && specified_width.is_none() {
         let width = content_width.to_f32();
         let height = content_height.to_f32();
         let mut downscale = 1.0_f32;

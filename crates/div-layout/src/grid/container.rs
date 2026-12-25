@@ -45,6 +45,7 @@ pub(super) fn layout_parallel_child(
     stretch_inline: bool,
     stretch_block: bool,
     subgrid: Option<&Arc<SubgridSpace>>,
+    ratio: (super::ratio::OwnArea, Option<LayoutUnit>),
 ) -> Fragment {
     let child_style = &doc.node(child_id).style;
     let mut available_inline = if doc.node(child_id).tag == ElementTag::Text && !stretch_inline {
@@ -56,26 +57,32 @@ pub(super) fn layout_parallel_child(
     };
     let child_logical = crate::ResolvedLogicalBox::from_style(child_style);
     let auto_inline_fit = !stretch_inline && child_logical.sizes.inline_size.is_auto();
-    if auto_inline_fit && doc.node(child_id).tag != ElementTag::Text {
-        let vertical = !child_style.writing_mode.is_horizontal();
-        // An auto-sized Grid item which is not stretched is fit-content in
-        // the inline axis.  When its block size is definite, that measure
-        // participates in intrinsic sizing first so percentage-height and
-        // aspect-ratio descendants can transfer a width back to the item.
-        let intrinsic = if vertical {
-            let (min, max) = super::vertical_sizes::vertical_inline_sizes(doc, child_id);
-            div_geometry::MinMaxSizes::new(min, max)
-        } else if !available_block.is_indefinite()
+    let (area, from_ratio) = ratio;
+    if let Some(size) = from_ratio {
+        available_inline = size;
+    } else if auto_inline_fit && doc.node(child_id).tag != ElementTag::Text {
+        // An item of automatic size that isn't stretched is as wide as its
+        // content, which can depend on the block size of the item.
+        let intrinsic = if let Some(sizes) = super::ratio::holder_sizes(doc, child_id, area) {
+            sizes
+        } else if !child_style.writing_mode.is_horizontal() {
+            super::vertical_sizes::vertical_inline_sizes(doc, child_id)
+        } else if doc.node(child_id).replaced.is_some()
+            && !available_block.is_indefinite()
             && (stretch_block || !child_logical.sizes.block_size.is_auto())
         {
-            crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_block_size_with_layout(
-                doc,
-                child_id,
-                available_block,
-                percentage_inline,
-            )
+            let sizes =
+                crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_block_size_with_layout(
+                    doc,
+                    child_id,
+                    available_block,
+                    percentage_inline,
+                );
+            (sizes.min, sizes.max)
         } else {
-            crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(doc, child_id)
+            let sizes =
+                crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(doc, child_id);
+            (sizes.min, sizes.max)
         };
         // A replaced item with a natural ratio alone fills its area (CSS 2.2,
         // section 10.3.2), although its intrinsic contributions are zero.
@@ -84,37 +91,16 @@ pub(super) fn layout_parallel_child(
                 && content.intrinsic_width.is_none()
                 && content.intrinsic_height.is_none()
         });
-        if !ratio_only
-            && (child_style.aspect_ratio.is_none() || !child_logical.sizes.block_size.is_auto())
-        {
+        if !ratio_only {
             available_inline = crate::intrinsic_sizing::shrink_to_fit_inline_size(
-                intrinsic.min,
-                intrinsic.max,
+                intrinsic.0,
+                intrinsic.1,
                 available_inline,
             );
         }
-        if stretch_block || !child_logical.sizes.block_size.is_auto() {
-            if let Some(ratio) = &child_style.aspect_ratio {
-                if ratio.ratio.0 > 0.0 && ratio.ratio.1 > 0.0 {
-                    // A stretched opposite axis is a definite size for the
-                    // preferred-ratio transfer.  This transfer happens
-                    // before fit-content clamping and may overflow a narrow
-                    // grid area (for example a 1:1 item in a 50x100 area).
-                    available_inline = if child_logical.writing_direction.is_horizontal() {
-                        LayoutUnit::from_f32(
-                            available_block.to_f32() * ratio.ratio.0 / ratio.ratio.1,
-                        )
-                    } else {
-                        LayoutUnit::from_f32(
-                            available_block.to_f32() * ratio.ratio.1 / ratio.ratio.0,
-                        )
-                    };
-                }
-            }
-        }
     }
     let subgridded = subgrid.is_some_and(|subgrid| subgrid.columns.is_some());
-    if (stretch_inline || auto_inline_fit) && !subgridded && doc.node(child_id).tag != ElementTag::Text {
+    if from_ratio.is_none() && (stretch_inline || auto_inline_fit) && !subgridded && doc.node(child_id).tag != ElementTag::Text {
         available_inline = constrained_item_size(
             child_style,
             parent_space.writing_direction,
