@@ -94,6 +94,99 @@ pub(crate) fn property_tokens(value: div_style::StyleProperty) -> TokenStream {
     quote! { ::div::typed_style::StyleProperty::#variant }
 }
 
+/// The types of property values that become a `StyleValue` by themselves. A
+/// property of another type takes CSS text and whole `StyleValue`s.
+const CONVERTED: &[&str] = &[
+    "BlockEllipsis",
+    "Border",
+    "Color",
+    "ContentAlignment",
+    "CornerRadii",
+    "Cursor",
+    "Direction",
+    "Display",
+    "FlexDirection",
+    "FlexWrap",
+    "FontFamilyList",
+    "FontKerning",
+    "FontLanguageOverride",
+    "FontOpticalSizing",
+    "FontPalette",
+    "FontShorthand",
+    "FontSizeAdjust",
+    "FontSmoothing",
+    "FontStretch",
+    "FontStyleEnum",
+    "FontSynthesis",
+    "FontSynthesisShorthand",
+    "FontVariantAlternates",
+    "FontVariantCaps",
+    "FontVariantEastAsian",
+    "FontVariantEmoji",
+    "FontVariantLigatures",
+    "FontVariantNumeric",
+    "FontVariantPosition",
+    "FontVariantShorthand",
+    "FontVariationList",
+    "FontWeight",
+    "Gap",
+    "HangingPunctuation",
+    "HyphenateCharacter",
+    "HyphenationLimits",
+    "Hyphens",
+    "InitialLetterValue",
+    "ItemAlignment",
+    "LengthValue",
+    "LineBreak",
+    "LineClamp",
+    "LineHeight",
+    "ListStyleType",
+    "OpenTypeFeatureList",
+    "Overflow",
+    "OverflowWrap",
+    "PointerEvents",
+    "Position",
+    "RubyAlign",
+    "RubyOverhang",
+    "RubyPosition",
+    "StyleColor",
+    "TabSize",
+    "TextAlign",
+    "TextAlignLast",
+    "TextAutospace",
+    "TextBoxEdge",
+    "TextBoxShorthand",
+    "TextBoxTrim",
+    "TextCombineUpright",
+    "TextDecorationLine",
+    "TextDecorationShorthand",
+    "TextDecorationSkipInk",
+    "TextDecorationStyle",
+    "TextDecorationThickness",
+    "TextEmphasisPosition",
+    "TextEmphasisShorthand",
+    "TextEmphasisStyle",
+    "TextJustify",
+    "TextOrientation",
+    "TextOverflow",
+    "TextRendering",
+    "TextShadowList",
+    "TextSizeAdjust",
+    "TextSpacingTrim",
+    "TextTransform",
+    "TextUnderlinePosition",
+    "TextWrapMode",
+    "TextWrapShorthand",
+    "TextWrapStyle",
+    "TransformList",
+    "UnicodeBidi",
+    "VerticalAlign",
+    "WhiteSpaceCollapse",
+    "WhiteSpaceShorthand",
+    "WordBreak",
+    "WritingMode",
+];
+
 pub(crate) fn dynamic_type_tokens(value: div_style::StyleProperty) -> TokenStream {
     match value.metadata().rust_type {
         "f32" => quote!(f32),
@@ -101,10 +194,13 @@ pub(crate) fn dynamic_type_tokens(value: div_style::StyleProperty) -> TokenStrea
         "Edges<LengthValue>" => {
             quote!(::div::typed_style::Edges<::div::typed_style::LengthValue>)
         }
-        name => {
+        // The insets keep a `Length`, but take any `LengthValue`.
+        "Length" => quote!(::div::typed_style::LengthValue),
+        name if CONVERTED.contains(&name) => {
             let ty = format_ident!("{name}");
             quote!(::div::typed_style::#ty)
         }
+        _ => quote!(::div::typed_style::StyleValue),
     }
 }
 

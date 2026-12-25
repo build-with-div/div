@@ -8,6 +8,7 @@ use div_wpt_script::runtime::*;
 #[rustfmt::skip]
 fn page_2d_canvas_context_exists() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.context.exists"));
+    rt.set_page_path("html/canvas/element/canvas-context/2d.canvas.context.exists.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -44,6 +45,7 @@ fn page_2d_canvas_context_exists() {
 #[rustfmt::skip]
 fn page_2d_canvas_context_extraargs_cache() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.context.extraargs.cache"));
+    rt.set_page_path("html/canvas/element/canvas-context/2d.canvas.context.extraargs.cache.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -85,6 +87,7 @@ fn page_2d_canvas_context_extraargs_cache() {
 #[rustfmt::skip]
 fn page_2d_canvas_context_extraargs_create() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.context.extraargs.create"));
+    rt.set_page_path("html/canvas/element/canvas-context/2d.canvas.context.extraargs.create.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -126,6 +129,7 @@ fn page_2d_canvas_context_extraargs_create() {
 #[rustfmt::skip]
 fn page_2d_canvas_context_invalid_args() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.context.invalid.args"));
+    rt.set_page_path("html/canvas/element/canvas-context/2d.canvas.context.invalid.args.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -173,6 +177,7 @@ fn page_2d_canvas_context_invalid_args() {
 #[rustfmt::skip]
 fn page_2d_canvas_context_prototype() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.context.prototype"));
+    rt.set_page_path("html/canvas/element/canvas-context/2d.canvas.context.prototype.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -210,6 +215,7 @@ fn page_2d_canvas_context_prototype() {
 #[rustfmt::skip]
 fn page_2d_canvas_context_shared() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.context.shared"));
+    rt.set_page_path("html/canvas/element/canvas-context/2d.canvas.context.shared.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -255,6 +261,7 @@ fn page_2d_canvas_context_shared() {
 #[rustfmt::skip]
 fn page_2d_canvas_context_type_exists() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.context.type.exists"));
+    rt.set_page_path("html/canvas/element/canvas-context/2d.canvas.context.type.exists.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -293,6 +300,7 @@ fn page_2d_canvas_context_type_exists() {
 #[rustfmt::skip]
 fn page_2d_canvas_context_type_extend() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.context.type.extend"));
+    rt.set_page_path("html/canvas/element/canvas-context/2d.canvas.context.type.extend.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -347,6 +355,7 @@ fn page_2d_canvas_context_type_extend() {
 #[rustfmt::skip]
 fn page_2d_canvas_context_type_prototype() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.context.type.prototype"));
+    rt.set_page_path("html/canvas/element/canvas-context/2d.canvas.context.type.prototype.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -394,6 +403,7 @@ fn page_2d_canvas_context_type_prototype() {
 #[rustfmt::skip]
 fn page_2d_canvas_context_type_replace() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.context.type.replace"));
+    rt.set_page_path("html/canvas/element/canvas-context/2d.canvas.context.type.replace.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -450,6 +460,7 @@ fn page_2d_canvas_context_type_replace() {
 #[rustfmt::skip]
 fn page_2d_canvas_context_unique() {
     let rt = Rt::new(Some("Canvas test: 2d.canvas.context.unique"));
+    rt.set_page_path("html/canvas/element/canvas-context/2d.canvas.context.unique.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);

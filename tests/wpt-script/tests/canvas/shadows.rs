@@ -8,6 +8,7 @@ use div_wpt_script::runtime::*;
 #[rustfmt::skip]
 fn page_2d_shadow_alpha_1() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.alpha.1"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.alpha.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -53,6 +54,7 @@ fn page_2d_shadow_alpha_1() {
 #[rustfmt::skip]
 fn page_2d_shadow_alpha_2() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.alpha.2"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.alpha.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -98,6 +100,7 @@ fn page_2d_shadow_alpha_2() {
 #[rustfmt::skip]
 fn page_2d_shadow_alpha_3() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.alpha.3"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.alpha.3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -145,6 +148,7 @@ fn page_2d_shadow_alpha_3() {
 #[rustfmt::skip]
 fn page_2d_shadow_alpha_4() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.alpha.4"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.alpha.4.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -192,6 +196,7 @@ fn page_2d_shadow_alpha_4() {
 #[rustfmt::skip]
 fn page_2d_shadow_alpha_5() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.alpha.5"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.alpha.5.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -238,6 +243,7 @@ fn page_2d_shadow_alpha_5() {
 #[rustfmt::skip]
 fn page_2d_shadow_attributes_shadowblur_initial() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.attributes.shadowBlur.initial"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.attributes.shadowBlur.initial.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -273,6 +279,7 @@ fn page_2d_shadow_attributes_shadowblur_initial() {
 #[rustfmt::skip]
 fn page_2d_shadow_attributes_shadowblur_invalid() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.attributes.shadowBlur.invalid"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.attributes.shadowBlur.invalid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -328,6 +335,7 @@ fn page_2d_shadow_attributes_shadowblur_invalid() {
 #[rustfmt::skip]
 fn page_2d_shadow_attributes_shadowblur_valid() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.attributes.shadowBlur.valid"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.attributes.shadowBlur.valid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -370,6 +378,7 @@ fn page_2d_shadow_attributes_shadowblur_valid() {
 #[rustfmt::skip]
 fn page_2d_shadow_attributes_shadowcolor_current_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.attributes.shadowColor.current.basic"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.attributes.shadowColor.current.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -408,6 +417,7 @@ fn page_2d_shadow_attributes_shadowcolor_current_basic() {
 #[rustfmt::skip]
 fn page_2d_shadow_attributes_shadowcolor_current_changed() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.attributes.shadowColor.current.changed"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.attributes.shadowColor.current.changed.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -447,6 +457,7 @@ fn page_2d_shadow_attributes_shadowcolor_current_changed() {
 #[rustfmt::skip]
 fn page_2d_shadow_attributes_shadowcolor_current_removed() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.attributes.shadowColor.current.removed"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.attributes.shadowColor.current.removed.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -488,6 +499,7 @@ fn page_2d_shadow_attributes_shadowcolor_current_removed() {
 #[rustfmt::skip]
 fn page_2d_shadow_attributes_shadowcolor_initial() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.attributes.shadowColor.initial"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.attributes.shadowColor.initial.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -523,6 +535,7 @@ fn page_2d_shadow_attributes_shadowcolor_initial() {
 #[rustfmt::skip]
 fn page_2d_shadow_attributes_shadowcolor_invalid() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.attributes.shadowColor.invalid"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.attributes.shadowColor.invalid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -569,6 +582,7 @@ fn page_2d_shadow_attributes_shadowcolor_invalid() {
 #[rustfmt::skip]
 fn page_2d_shadow_attributes_shadowcolor_valid() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.attributes.shadowColor.valid"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.attributes.shadowColor.valid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -607,6 +621,7 @@ fn page_2d_shadow_attributes_shadowcolor_valid() {
 #[rustfmt::skip]
 fn page_2d_shadow_attributes_shadowoffset_initial() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.attributes.shadowOffset.initial"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.attributes.shadowOffset.initial.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -643,6 +658,7 @@ fn page_2d_shadow_attributes_shadowoffset_initial() {
 #[rustfmt::skip]
 fn page_2d_shadow_attributes_shadowoffset_invalid() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.attributes.shadowOffset.invalid"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.attributes.shadowOffset.invalid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -713,6 +729,7 @@ fn page_2d_shadow_attributes_shadowoffset_invalid() {
 #[rustfmt::skip]
 fn page_2d_shadow_attributes_shadowoffset_valid() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.attributes.shadowOffset.valid"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.attributes.shadowOffset.valid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -767,6 +784,7 @@ fn page_2d_shadow_attributes_shadowoffset_valid() {
 #[rustfmt::skip]
 fn page_2d_shadow_canvas_alpha() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.canvas.alpha"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.canvas.alpha.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -820,6 +838,7 @@ fn page_2d_shadow_canvas_alpha() {
 #[rustfmt::skip]
 fn page_2d_shadow_canvas_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.canvas.basic"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.canvas.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -873,6 +892,7 @@ fn page_2d_shadow_canvas_basic() {
 #[rustfmt::skip]
 fn page_2d_shadow_canvas_transparent_1() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.canvas.transparent.1"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.canvas.transparent.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -924,6 +944,7 @@ fn page_2d_shadow_canvas_transparent_1() {
 #[rustfmt::skip]
 fn page_2d_shadow_canvas_transparent_2() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.canvas.transparent.2"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.canvas.transparent.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -983,6 +1004,7 @@ fn page_2d_shadow_canvas_transparent_2() {
 #[rustfmt::skip]
 fn page_2d_shadow_clip_1() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.clip.1"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.clip.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1036,6 +1058,7 @@ fn page_2d_shadow_clip_1() {
 #[rustfmt::skip]
 fn page_2d_shadow_clip_2() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.clip.2"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.clip.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1089,6 +1112,7 @@ fn page_2d_shadow_clip_2() {
 #[rustfmt::skip]
 fn page_2d_shadow_clip_3() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.clip.3"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.clip.3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1143,6 +1167,7 @@ fn page_2d_shadow_clip_3() {
 #[rustfmt::skip]
 fn page_2d_shadow_composite_1() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.composite.1"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.composite.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1190,6 +1215,7 @@ fn page_2d_shadow_composite_1() {
 #[rustfmt::skip]
 fn page_2d_shadow_composite_2() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.composite.2"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.composite.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1237,6 +1263,7 @@ fn page_2d_shadow_composite_2() {
 #[rustfmt::skip]
 fn page_2d_shadow_composite_3() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.composite.3"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.composite.3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1285,6 +1312,7 @@ fn page_2d_shadow_composite_3() {
 #[rustfmt::skip]
 fn page_2d_shadow_enable_blur() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.enable.blur"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.enable.blur.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1330,6 +1358,7 @@ fn page_2d_shadow_enable_blur() {
 #[rustfmt::skip]
 fn page_2d_shadow_enable_off_1() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.enable.off.1"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.enable.off.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1373,6 +1402,7 @@ fn page_2d_shadow_enable_off_1() {
 #[rustfmt::skip]
 fn page_2d_shadow_enable_off_2() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.enable.off.2"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.enable.off.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1417,6 +1447,7 @@ fn page_2d_shadow_enable_off_2() {
 #[rustfmt::skip]
 fn page_2d_shadow_enable_x() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.enable.x"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.enable.x.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1462,6 +1493,7 @@ fn page_2d_shadow_enable_x() {
 #[rustfmt::skip]
 fn page_2d_shadow_enable_y() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.enable.y"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.enable.y.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1507,6 +1539,7 @@ fn page_2d_shadow_enable_y() {
 #[rustfmt::skip]
 fn page_2d_shadow_gradient_alpha() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.gradient.alpha"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.gradient.alpha.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1557,6 +1590,7 @@ fn page_2d_shadow_gradient_alpha() {
 #[rustfmt::skip]
 fn page_2d_shadow_gradient_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.gradient.basic"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.gradient.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1607,6 +1641,7 @@ fn page_2d_shadow_gradient_basic() {
 #[rustfmt::skip]
 fn page_2d_shadow_gradient_transparent_1() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.gradient.transparent.1"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.gradient.transparent.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1657,6 +1692,7 @@ fn page_2d_shadow_gradient_transparent_1() {
 #[rustfmt::skip]
 fn page_2d_shadow_gradient_transparent_2() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.gradient.transparent.2"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.gradient.transparent.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1713,6 +1749,7 @@ fn page_2d_shadow_gradient_transparent_2() {
 #[rustfmt::skip]
 fn page_2d_shadow_image_alpha() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.image.alpha"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.image.alpha.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1761,6 +1798,7 @@ fn page_2d_shadow_image_alpha() {
 #[rustfmt::skip]
 fn page_2d_shadow_image_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.image.basic"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.image.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1809,6 +1847,7 @@ fn page_2d_shadow_image_basic() {
 #[rustfmt::skip]
 fn page_2d_shadow_image_scale() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.image.scale"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.image.scale.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1859,6 +1898,7 @@ fn page_2d_shadow_image_scale() {
 #[rustfmt::skip]
 fn page_2d_shadow_image_section() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.image.section"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.image.section.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1909,6 +1949,7 @@ fn page_2d_shadow_image_section() {
 #[rustfmt::skip]
 fn page_2d_shadow_image_transparent_1() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.image.transparent.1"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.image.transparent.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1957,6 +1998,7 @@ fn page_2d_shadow_image_transparent_1() {
 #[rustfmt::skip]
 fn page_2d_shadow_image_transparent_2() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.image.transparent.2"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.image.transparent.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2011,6 +2053,7 @@ fn page_2d_shadow_image_transparent_2() {
 #[rustfmt::skip]
 fn page_2d_shadow_offset_negativex() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.offset.negativeX"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.offset.negativeX.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2058,6 +2101,7 @@ fn page_2d_shadow_offset_negativex() {
 #[rustfmt::skip]
 fn page_2d_shadow_offset_negativey() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.offset.negativeY"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.offset.negativeY.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2105,6 +2149,7 @@ fn page_2d_shadow_offset_negativey() {
 #[rustfmt::skip]
 fn page_2d_shadow_offset_positivex() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.offset.positiveX"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.offset.positiveX.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2152,6 +2197,7 @@ fn page_2d_shadow_offset_positivex() {
 #[rustfmt::skip]
 fn page_2d_shadow_offset_positivey() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.offset.positiveY"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.offset.positiveY.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2199,6 +2245,7 @@ fn page_2d_shadow_offset_positivey() {
 #[rustfmt::skip]
 fn page_2d_shadow_outside() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.outside"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.outside.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2254,6 +2301,7 @@ fn page_2d_shadow_outside() {
 #[rustfmt::skip]
 fn page_2d_shadow_pattern_alpha() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.pattern.alpha"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.pattern.alpha.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2305,6 +2353,7 @@ fn page_2d_shadow_pattern_alpha() {
 #[rustfmt::skip]
 fn page_2d_shadow_pattern_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.pattern.basic"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.pattern.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2356,6 +2405,7 @@ fn page_2d_shadow_pattern_basic() {
 #[rustfmt::skip]
 fn page_2d_shadow_pattern_transparent_1() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.pattern.transparent.1"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.pattern.transparent.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2407,6 +2457,7 @@ fn page_2d_shadow_pattern_transparent_1() {
 #[rustfmt::skip]
 fn page_2d_shadow_pattern_transparent_2() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.pattern.transparent.2"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.pattern.transparent.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2462,6 +2513,7 @@ fn page_2d_shadow_pattern_transparent_2() {
 #[rustfmt::skip]
 fn page_2d_shadow_stroke_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.stroke.basic"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.stroke.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2514,6 +2566,7 @@ fn page_2d_shadow_stroke_basic() {
 #[rustfmt::skip]
 fn page_2d_shadow_stroke_cap_1() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.stroke.cap.1"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.stroke.cap.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2569,6 +2622,7 @@ fn page_2d_shadow_stroke_cap_1() {
 #[rustfmt::skip]
 fn page_2d_shadow_stroke_cap_2() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.stroke.cap.2"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.stroke.cap.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2622,6 +2676,7 @@ fn page_2d_shadow_stroke_cap_2() {
 #[rustfmt::skip]
 fn page_2d_shadow_stroke_join_1() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.stroke.join.1"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.stroke.join.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2677,6 +2732,7 @@ fn page_2d_shadow_stroke_join_1() {
 #[rustfmt::skip]
 fn page_2d_shadow_stroke_join_2() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.stroke.join.2"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.stroke.join.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2734,6 +2790,7 @@ fn page_2d_shadow_stroke_join_2() {
 #[rustfmt::skip]
 fn page_2d_shadow_stroke_join_3() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.stroke.join.3"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.stroke.join.3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2790,6 +2847,7 @@ fn page_2d_shadow_stroke_join_3() {
 #[rustfmt::skip]
 fn page_2d_shadow_transform_1() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.transform.1"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.transform.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2836,6 +2894,7 @@ fn page_2d_shadow_transform_1() {
 #[rustfmt::skip]
 fn page_2d_shadow_transform_2() {
     let rt = Rt::new(Some("Canvas test: 2d.shadow.transform.2"));
+    rt.set_page_path("html/canvas/element/shadows/2d.shadow.transform.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);

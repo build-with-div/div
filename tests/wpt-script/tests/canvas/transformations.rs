@@ -8,6 +8,7 @@ use div_wpt_script::runtime::*;
 #[rustfmt::skip]
 fn page_2d_transformation_order() {
     let rt = Rt::new(Some("Canvas test: 2d.transformation.order"));
+    rt.set_page_path("html/canvas/element/transformations/2d.transformation.order.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -54,6 +55,7 @@ fn page_2d_transformation_order() {
 #[rustfmt::skip]
 fn page_2d_transformation_rotate_direction() {
     let rt = Rt::new(Some("Canvas test: 2d.transformation.rotate.direction"));
+    rt.set_page_path("html/canvas/element/transformations/2d.transformation.rotate.direction.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -99,6 +101,7 @@ fn page_2d_transformation_rotate_direction() {
 #[rustfmt::skip]
 fn page_2d_transformation_rotate_nonfinite() {
     let rt = Rt::new(Some("Canvas test: 2d.transformation.rotate.nonfinite"));
+    rt.set_page_path("html/canvas/element/transformations/2d.transformation.rotate.nonfinite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -147,6 +150,7 @@ fn page_2d_transformation_rotate_nonfinite() {
 #[rustfmt::skip]
 fn page_2d_transformation_rotate_radians() {
     let rt = Rt::new(Some("Canvas test: 2d.transformation.rotate.radians"));
+    rt.set_page_path("html/canvas/element/transformations/2d.transformation.rotate.radians.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -192,6 +196,7 @@ fn page_2d_transformation_rotate_radians() {
 #[rustfmt::skip]
 fn page_2d_transformation_rotate_wrap() {
     let rt = Rt::new(Some("Canvas test: 2d.transformation.rotate.wrap"));
+    rt.set_page_path("html/canvas/element/transformations/2d.transformation.rotate.wrap.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -239,6 +244,7 @@ fn page_2d_transformation_rotate_wrap() {
 #[rustfmt::skip]
 fn page_2d_transformation_rotate_wrapnegative() {
     let rt = Rt::new(Some("Canvas test: 2d.transformation.rotate.wrapnegative"));
+    rt.set_page_path("html/canvas/element/transformations/2d.transformation.rotate.wrapnegative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -286,6 +292,7 @@ fn page_2d_transformation_rotate_wrapnegative() {
 #[rustfmt::skip]
 fn page_2d_transformation_rotate_zero() {
     let rt = Rt::new(Some("Canvas test: 2d.transformation.rotate.zero"));
+    rt.set_page_path("html/canvas/element/transformations/2d.transformation.rotate.zero.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -331,6 +338,7 @@ fn page_2d_transformation_rotate_zero() {
 #[rustfmt::skip]
 fn page_2d_transformation_scale_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.transformation.scale.basic"));
+    rt.set_page_path("html/canvas/element/transformations/2d.transformation.scale.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -376,6 +384,7 @@ fn page_2d_transformation_scale_basic() {
 #[rustfmt::skip]
 fn page_2d_transformation_scale_large() {
     let rt = Rt::new(Some("Canvas test: 2d.transformation.scale.large"));
+    rt.set_page_path("html/canvas/element/transformations/2d.transformation.scale.large.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -423,6 +432,7 @@ fn page_2d_transformation_scale_large() {
 #[rustfmt::skip]
 fn page_2d_transformation_scale_multiple() {
     let rt = Rt::new(Some("Canvas test: 2d.transformation.scale.multiple"));
+    rt.set_page_path("html/canvas/element/transformations/2d.transformation.scale.multiple.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -469,6 +479,7 @@ fn page_2d_transformation_scale_multiple() {
 #[rustfmt::skip]
 fn page_2d_transformation_scale_negative() {
     let rt = Rt::new(Some("Canvas test: 2d.transformation.scale.negative"));
+    rt.set_page_path("html/canvas/element/transformations/2d.transformation.scale.negative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -522,6 +533,7 @@ fn page_2d_transformation_scale_negative() {
 #[rustfmt::skip]
 fn page_2d_transformation_scale_nonfinite() {
     let rt = Rt::new(Some("Canvas test: 2d.transformation.scale.nonfinite"));
+    rt.set_page_path("html/canvas/element/transformations/2d.transformation.scale.nonfinite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -574,6 +586,7 @@ fn page_2d_transformation_scale_nonfinite() {
 #[rustfmt::skip]
 fn page_2d_transformation_scale_zero() {
     let rt = Rt::new(Some("Canvas test: 2d.transformation.scale.zero"));
+    rt.set_page_path("html/canvas/element/transformations/2d.transformation.scale.zero.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -628,6 +641,7 @@ fn page_2d_transformation_scale_zero() {
 #[rustfmt::skip]
 fn page_2d_transformation_settransform_multiple() {
     let rt = Rt::new(Some("Canvas test: 2d.transformation.setTransform.multiple"));
+    rt.set_page_path("html/canvas/element/transformations/2d.transformation.setTransform.multiple.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -674,6 +688,7 @@ fn page_2d_transformation_settransform_multiple() {
 #[rustfmt::skip]
 fn page_2d_transformation_settransform_nonfinite() {
     let rt = Rt::new(Some("Canvas test: 2d.transformation.setTransform.nonfinite"));
+    rt.set_page_path("html/canvas/element/transformations/2d.transformation.setTransform.nonfinite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -794,6 +809,7 @@ fn page_2d_transformation_settransform_nonfinite() {
 #[rustfmt::skip]
 fn page_2d_transformation_settransform_skewed() {
     let rt = Rt::new(Some("Canvas test: 2d.transformation.setTransform.skewed"));
+    rt.set_page_path("html/canvas/element/transformations/2d.transformation.setTransform.skewed.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -863,6 +879,7 @@ fn page_2d_transformation_settransform_skewed() {
 #[rustfmt::skip]
 fn page_2d_transformation_transform_identity() {
     let rt = Rt::new(Some("Canvas test: 2d.transformation.transform.identity"));
+    rt.set_page_path("html/canvas/element/transformations/2d.transformation.transform.identity.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -908,6 +925,7 @@ fn page_2d_transformation_transform_identity() {
 #[rustfmt::skip]
 fn page_2d_transformation_transform_multiply() {
     let rt = Rt::new(Some("Canvas test: 2d.transformation.transform.multiply"));
+    rt.set_page_path("html/canvas/element/transformations/2d.transformation.transform.multiply.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -954,6 +972,7 @@ fn page_2d_transformation_transform_multiply() {
 #[rustfmt::skip]
 fn page_2d_transformation_transform_nonfinite() {
     let rt = Rt::new(Some("Canvas test: 2d.transformation.transform.nonfinite"));
+    rt.set_page_path("html/canvas/element/transformations/2d.transformation.transform.nonfinite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1074,6 +1093,7 @@ fn page_2d_transformation_transform_nonfinite() {
 #[rustfmt::skip]
 fn page_2d_transformation_transform_skewed() {
     let rt = Rt::new(Some("Canvas test: 2d.transformation.transform.skewed"));
+    rt.set_page_path("html/canvas/element/transformations/2d.transformation.transform.skewed.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1144,6 +1164,7 @@ fn page_2d_transformation_transform_skewed() {
 #[rustfmt::skip]
 fn page_2d_transformation_translate_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.transformation.translate.basic"));
+    rt.set_page_path("html/canvas/element/transformations/2d.transformation.translate.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1189,6 +1210,7 @@ fn page_2d_transformation_translate_basic() {
 #[rustfmt::skip]
 fn page_2d_transformation_translate_nonfinite() {
     let rt = Rt::new(Some("Canvas test: 2d.transformation.translate.nonfinite"));
+    rt.set_page_path("html/canvas/element/transformations/2d.transformation.translate.nonfinite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);

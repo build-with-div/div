@@ -876,25 +876,31 @@ pub(crate) fn flex_layout_contents(
         || style.has_layout_containment()
         || doc.anonymous_fixed_container(node_id);
 
+    let hold = |c: &mut crate::out_of_flow::OutOfFlowCandidate| {
+        let captures = if c.style.position == div_style::Position::Fixed {
+            captures_fixed
+        } else {
+            establishes_cb_for_abspos
+        };
+        if !captures || !crate::out_of_flow::held_by(doc, node_id, c.node_id) {
+            return false;
+        }
+        c.containing_block_size = cb_size;
+        c.containing_block_offset =
+            PhysicalOffset::new(scrollbar_insets.left, scrollbar_insets.top);
+        c.containing_block_border = border.clone();
+        c.containing_block_direction = style.direction;
+        c.containing_block_node = node_id;
+        true
+    };
+
     // Collect bubbled OOF candidates from flex item fragments.
     for child_frag in &mut fragment.children {
         let bubbled = std::mem::take(&mut child_frag.oof_candidates);
         for mut c in bubbled {
             c.static_position.left = c.static_position.left + child_frag.offset.left;
             c.static_position.top = c.static_position.top + child_frag.offset.top;
-            let captures = if c.style.position == div_style::Position::Fixed {
-                captures_fixed
-            } else {
-                establishes_cb_for_abspos
-            };
-            let captures = captures && crate::out_of_flow::held_by(doc, node_id, c.node_id);
-            if captures {
-                c.containing_block_size = cb_size;
-                c.containing_block_offset =
-                    PhysicalOffset::new(scrollbar_insets.left, scrollbar_insets.top);
-                c.containing_block_border = border.clone();
-                c.containing_block_direction = style.direction;
-                c.containing_block_node = node_id;
+            if hold(&mut c) {
                 oof_candidates.push(c);
             } else {
                 bubbled_oof_candidates.push(c);
@@ -938,14 +944,7 @@ pub(crate) fn flex_layout_contents(
                 has_inline_containing_block: false,
                 inline_containing_block_node: None,
             };
-            let captures = if child_style.position == div_style::Position::Fixed {
-                captures_fixed
-            } else {
-                establishes_cb_for_abspos
-            };
-            let captures = captures && crate::out_of_flow::held_by(doc, node_id, child_id);
-            if captures {
-                candidate.containing_block_node = node_id;
+            if hold(&mut candidate) {
                 oof_candidates.push(candidate);
             } else {
                 bubbled_oof_candidates.push(candidate);
@@ -953,8 +952,12 @@ pub(crate) fn flex_layout_contents(
         }
     }
     if !oof_candidates.is_empty() {
-        let oof_fragments =
-            crate::out_of_flow::layout_out_of_flow_children_with_layout(doc, &oof_candidates);
+        let oof_fragments = crate::out_of_flow::layout_held_children(
+            doc,
+            oof_candidates,
+            &mut bubbled_oof_candidates,
+            hold,
+        );
         fragment.children.extend(oof_fragments);
     }
     fragment.oof_candidates = bubbled_oof_candidates;

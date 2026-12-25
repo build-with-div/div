@@ -21,7 +21,7 @@
 //! The image shows only once it is available; see
 //! [`crate::primitives::avatar`].
 //!
-//! Not built: `select-none` of the badge; the badge's and the
+//! Not built: the badge's and the
 //! count's `[&>svg]` icon sizes (lucide icons wait for inline SVG drawing);
 //! Radix's `delayMs` on the fallback. `-space-x-2` is `margin-inline-end`,
 //! set as `margin-right` because Div has no logical margins, so it is right
@@ -218,6 +218,7 @@ pub fn AvatarBadge(#[prop(default = Vec::new())] children: Vec<ViewNode>) -> Vie
             // The default avatar's `size-2.5`; an `Avatar` sets its own.
             ("width", AvatarSize::Default.badge_pixels()),
             ("height", AvatarSize::Default.badge_pixels()),
+            ("user-select", "none"),
         ],
     );
     set_color(&badge, "background-color", theme.primary);

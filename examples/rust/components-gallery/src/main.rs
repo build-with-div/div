@@ -448,6 +448,17 @@ pub(crate) fn field(label: &'static str, input: ViewNode) -> ViewNode {
     }
 }
 
+/// A field that fills its container's width, as in shadcn's Dialog and
+/// Sheet examples.
+pub(crate) fn wide_field(label: &'static str, input: ViewNode) -> ViewNode {
+    view! {
+        <div style:display="flex" style:flex-direction="column" style:gap="6px">
+            <Label>{label}</Label>
+            {input}
+        </div>
+    }
+}
+
 fn inputs() -> ViewNode {
     row(vec![
         field(

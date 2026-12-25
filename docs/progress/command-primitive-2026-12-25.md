@@ -1,0 +1,29 @@
+# Headless Command (components, 25 December 2026)
+
+- **What this is:** `primitives/command.rs` (`CommandState`), the behaviour behind shadcn/ui's `Command` (cmdk). It follows the APG combobox pattern with a list that always shows, and cmdk 1's public behaviour. Behaviour only: no look, no styled parts and no gallery section until the pinned shadcn files are recorded.
+- **Parts and ARIA:**
+  - the input is a `combobox` with `aria-expanded`, `aria-controls`, `aria-autocomplete="list"` and `aria-activedescendant`;
+  - the list is a `listbox` named "Suggestions" unless the caller names it;
+  - items are `option`s with `aria-selected`, `data-selected`, `data-value`, `aria-disabled` and `data-disabled`;
+  - groups have a hidden heading that labels their `role="group"`;
+  - there is a separator and an empty element;
+  - every part has cmdk's attributes for shadcn's selectors.
+- **Filtering:**
+  - an item stays while its value or a keyword matches: Div's own `default_score` or the caller's `filter`;
+  - while searching, items are ordered by score inside their group and groups by their best item;
+  - separators hide, groups with nothing left hide, and the empty element shows when nothing is left;
+  - clearing the search restores the first order;
+  - `should_filter: false` leaves filtering to the caller.
+- **Active row:**
+  - the first item left becomes active after each search;
+  - ArrowUp, ArrowDown, Home and End move over enabled items only, stopping at the ends unless `looping`, and scroll the item into view;
+  - the pointer activates an item; Enter or a click chooses it, and its `on_select` gets the value.
+- **Not built:**
+  - cmdk's Ctrl+N/J/P/K bindings and its Alt and Meta arrow bindings;
+  - `forceMount` and a loading element;
+  - cmdk's own scorer.
+- **Tests:** ten, through the public API.
+- **Verification:**
+  - `div.py cargo --windows gallery-nav test -p div-components --lib`: 175 passed, 1 ignored (the link focus gap);
+  - `test -p components-gallery`: 9 passed.
+- **Needs census:** no.

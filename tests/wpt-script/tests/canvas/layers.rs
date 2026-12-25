@@ -8,6 +8,7 @@ use div_wpt_script::runtime::*;
 #[rustfmt::skip]
 fn page_2d_layer_beginlayer_options_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.layer.beginLayer-options.tentative"));
+    rt.set_page_path("html/canvas/element/layers/2d.layer.beginLayer-options.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -93,6 +94,7 @@ fn page_2d_layer_beginlayer_options_tentative() {
 #[rustfmt::skip]
 fn page_2d_layer_ctm_gettransform() {
     let rt = Rt::new(Some("Canvas test: 2d.layer.ctm.getTransform"));
+    rt.set_page_path("html/canvas/element/layers/2d.layer.ctm.getTransform.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -135,6 +137,7 @@ fn page_2d_layer_ctm_gettransform() {
 #[rustfmt::skip]
 fn page_2d_layer_exceptions_are_no_op_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.layer.exceptions-are-no-op.tentative"));
+    rt.set_page_path("html/canvas/element/layers/2d.layer.exceptions-are-no-op.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -176,6 +179,7 @@ fn page_2d_layer_exceptions_are_no_op_tentative() {
 #[rustfmt::skip]
 fn page_2d_layer_invalid_calls_beginlayer_reset_endlayer() {
     let rt = Rt::new(Some("Canvas test: 2d.layer.invalid-calls.beginLayer-reset-endLayer"));
+    rt.set_page_path("html/canvas/element/layers/2d.layer.invalid-calls.beginLayer-reset-endLayer.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -217,6 +221,7 @@ fn page_2d_layer_invalid_calls_beginlayer_reset_endlayer() {
 #[rustfmt::skip]
 fn page_2d_layer_invalid_calls_beginlayer_restore() {
     let rt = Rt::new(Some("Canvas test: 2d.layer.invalid-calls.beginLayer-restore"));
+    rt.set_page_path("html/canvas/element/layers/2d.layer.invalid-calls.beginLayer-restore.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -257,6 +262,7 @@ fn page_2d_layer_invalid_calls_beginlayer_restore() {
 #[rustfmt::skip]
 fn page_2d_layer_invalid_calls_beginlayer_save_endlayer() {
     let rt = Rt::new(Some("Canvas test: 2d.layer.invalid-calls.beginLayer-save-endLayer"));
+    rt.set_page_path("html/canvas/element/layers/2d.layer.invalid-calls.beginLayer-save-endLayer.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -298,6 +304,7 @@ fn page_2d_layer_invalid_calls_beginlayer_save_endlayer() {
 #[rustfmt::skip]
 fn page_2d_layer_invalid_calls_endlayer() {
     let rt = Rt::new(Some("Canvas test: 2d.layer.invalid-calls.endLayer"));
+    rt.set_page_path("html/canvas/element/layers/2d.layer.invalid-calls.endLayer.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -337,6 +344,7 @@ fn page_2d_layer_invalid_calls_endlayer() {
 #[rustfmt::skip]
 fn page_2d_layer_invalid_calls_save_beginlayer_restore() {
     let rt = Rt::new(Some("Canvas test: 2d.layer.invalid-calls.save-beginLayer-restore"));
+    rt.set_page_path("html/canvas/element/layers/2d.layer.invalid-calls.save-beginLayer-restore.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -378,6 +386,7 @@ fn page_2d_layer_invalid_calls_save_beginlayer_restore() {
 #[rustfmt::skip]
 fn page_2d_layer_invalid_calls_save_endlayer() {
     let rt = Rt::new(Some("Canvas test: 2d.layer.invalid-calls.save-endLayer"));
+    rt.set_page_path("html/canvas/element/layers/2d.layer.invalid-calls.save-endLayer.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -418,6 +427,7 @@ fn page_2d_layer_invalid_calls_save_endlayer() {
 #[rustfmt::skip]
 fn page_2d_layer_layer_rendering_state_reset_in_layer() {
     let rt = Rt::new(Some("Canvas test: 2d.layer.layer-rendering-state-reset-in-layer"));
+    rt.set_page_path("html/canvas/element/layers/2d.layer.layer-rendering-state-reset-in-layer.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -483,6 +493,7 @@ fn page_2d_layer_layer_rendering_state_reset_in_layer() {
 #[rustfmt::skip]
 fn page_2d_layer_malformed_operations_with_promises() {
     let rt = Rt::new(Some("Canvas test: 2d.layer.malformed-operations-with-promises"));
+    rt.set_page_path("html/canvas/element/layers/2d.layer.malformed-operations-with-promises.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -549,6 +560,7 @@ fn page_2d_layer_malformed_operations_with_promises() {
 #[rustfmt::skip]
 fn page_2d_layer_malformed_operations() {
     let rt = Rt::new(Some("Canvas test: 2d.layer.malformed-operations"));
+    rt.set_page_path("html/canvas/element/layers/2d.layer.malformed-operations.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -658,6 +670,7 @@ fn page_2d_layer_malformed_operations() {
 #[rustfmt::skip]
 fn page_2d_layer_valid_calls_beginlayer_endlayer() {
     let rt = Rt::new(Some("Canvas test: 2d.layer.valid-calls.beginLayer-endLayer"));
+    rt.set_page_path("html/canvas/element/layers/2d.layer.valid-calls.beginLayer-endLayer.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -695,6 +708,7 @@ fn page_2d_layer_valid_calls_beginlayer_endlayer() {
 #[rustfmt::skip]
 fn page_2d_layer_valid_calls_beginlayer_save() {
     let rt = Rt::new(Some("Canvas test: 2d.layer.valid-calls.beginLayer-save"));
+    rt.set_page_path("html/canvas/element/layers/2d.layer.valid-calls.beginLayer-save.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -732,6 +746,7 @@ fn page_2d_layer_valid_calls_beginlayer_save() {
 #[rustfmt::skip]
 fn page_2d_layer_valid_calls_beginlayer() {
     let rt = Rt::new(Some("Canvas test: 2d.layer.valid-calls.beginLayer"));
+    rt.set_page_path("html/canvas/element/layers/2d.layer.valid-calls.beginLayer.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -768,6 +783,7 @@ fn page_2d_layer_valid_calls_beginlayer() {
 #[rustfmt::skip]
 fn page_2d_layer_valid_calls_restore() {
     let rt = Rt::new(Some("Canvas test: 2d.layer.valid-calls.restore"));
+    rt.set_page_path("html/canvas/element/layers/2d.layer.valid-calls.restore.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -804,6 +820,7 @@ fn page_2d_layer_valid_calls_restore() {
 #[rustfmt::skip]
 fn page_2d_layer_valid_calls_save_beginlayer() {
     let rt = Rt::new(Some("Canvas test: 2d.layer.valid-calls.save-beginLayer"));
+    rt.set_page_path("html/canvas/element/layers/2d.layer.valid-calls.save-beginLayer.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -841,6 +858,7 @@ fn page_2d_layer_valid_calls_save_beginlayer() {
 #[rustfmt::skip]
 fn page_2d_layer_valid_calls_save() {
     let rt = Rt::new(Some("Canvas test: 2d.layer.valid-calls.save"));
+    rt.set_page_path("html/canvas/element/layers/2d.layer.valid-calls.save.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -877,6 +895,7 @@ fn page_2d_layer_valid_calls_save() {
 #[rustfmt::skip]
 fn page_2d_layer_valid_calls_save_reset_restore() {
     let rt = Rt::new(Some("Canvas test: 2d.layer.valid-calls.save_reset_restore"));
+    rt.set_page_path("html/canvas/element/layers/2d.layer.valid-calls.save_reset_restore.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -915,6 +934,7 @@ fn page_2d_layer_valid_calls_save_reset_restore() {
 #[rustfmt::skip]
 fn page_2d_layer_valid_calls_save_restore() {
     let rt = Rt::new(Some("Canvas test: 2d.layer.valid-calls.save_restore"));
+    rt.set_page_path("html/canvas/element/layers/2d.layer.valid-calls.save_restore.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);

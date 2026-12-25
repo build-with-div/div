@@ -17,6 +17,18 @@ fn pixel(bitmap: &Bitmap, x: usize, y: usize) -> [u8; 4] {
     bitmap.pixels()[offset..offset + 4].try_into().unwrap()
 }
 
+/// The colour pinned Chromium draws at (150, 150) in a scene of
+/// `tools/qualification/capture_backdrop_pixels_oracle.py`.
+fn recorded(scene: &str) -> [u8; 3] {
+    const ORACLE: &str =
+        include_str!("../../../tests/fidelity/fixtures/backdrop-pixels-v1/chromium-linux.json");
+    let oracle: serde_json::Value = serde_json::from_str(ORACLE).unwrap();
+    [0, 1, 2].map(|index| {
+        let channel = &oracle["rgba_at_150_150"][scene][index];
+        channel.as_u64().unwrap().try_into().unwrap()
+    })
+}
+
 fn modal(document: &Document, class: Option<&str>) -> Element {
     let dialog = Element::create(document, "dialog").unwrap();
     dialog
@@ -79,10 +91,9 @@ fn a_backdrop_rule_styles_the_backdrop_not_the_element() {
     let bitmap = document.render_to_bitmap().unwrap();
     let mut channels = pixel(&bitmap, 150, 150)[..3].to_vec();
     channels.sort_unstable();
-    // Half-transparent blue over the white page.
-    assert!((127..=128).contains(&channels[0]), "{channels:?}");
-    assert!((127..=128).contains(&channels[1]), "{channels:?}");
-    assert_eq!(channels[2], 255, "{channels:?}");
+    // Half-transparent blue over the white page. Blue is the largest
+    // channel, and the other two are equal.
+    assert_eq!(channels, recorded("half_blue_over_white"));
 }
 
 #[test]

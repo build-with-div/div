@@ -99,6 +99,7 @@ impl Engine {
             || self.controls.contains_key(&handle.index)
             || self.element_tag(handle) == Ok(ElementTag::Summary)
             || self.is_dialog(handle).unwrap_or(false)
+            || self.is_link(handle)
     }
 
     /// In the sequential focus order.

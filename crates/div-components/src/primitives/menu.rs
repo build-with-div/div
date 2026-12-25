@@ -42,6 +42,22 @@
 //!   between the leaving point and the submenu's box are ignored (the
 //!   pointer grace area).
 //!
+//! - Context menus ([`MenuState::attach_context_trigger`]): the same menu
+//!   opened from an area instead of a button, as shadcn/ui's
+//!   `ContextMenu`. A `contextmenu` event on the area (a secondary click)
+//!   opens it at the pointer, focusing the menu; Shift+F10 and the context
+//!   menu key on the area or anything focused in it open it at the centre
+//!   of the focused element's border box, focusing the first item; Shift+F10
+//!   on its keydown and the menu key on its keyup, as pinned Chrome 147 on
+//!   Windows does. It goes to the
+//!   right of the point (2px away), its top at the point, flipped left or
+//!   up when it fits only there and shifted into the viewport. The area
+//!   gets only `data-state` (it is not a button, so no `aria-expanded`);
+//!   a press anywhere outside the menu closes it, and a secondary click
+//!   on the area then opens it again at the new point (its `contextmenu`
+//!   goes to the element under the release, as in Chrome); closing returns
+//!   focus to where it was before it opened.
+//!
 //! Not built: the `loop` option (arrows always wrap, as the task's APG
 //! reading asks), a non-modal menu, right-to-left placement, side choices
 //! other than below for the root menu (with the flip above).
@@ -148,6 +164,15 @@ struct Menu {
     /// The pointer's last position over a submenu's trigger: where the
     /// grace area starts (a `pointerleave` reports the new position).
     last_point: Cell<Option<(f32, f32)>>,
+    /// Whether the trigger is a context menu's area.
+    context: Cell<bool>,
+    /// Whether the page takes no pointer input while the menu shows.
+    modal: Cell<bool>,
+    /// Whether the next close skips returning focus to the trigger.
+    quiet_close: Cell<bool>,
+    /// Called with `true` for ArrowRight and `false` for ArrowLeft when
+    /// the arrow leaves the menu sideways (a menubar's menu).
+    across: RefCell<Option<Rc<dyn Fn(bool)>>>,
 }
 
 /// The state of one dropdown menu, shared by its parts. Clones share it.
@@ -210,6 +235,10 @@ impl MenuState {
                 subs: RefCell::new(Vec::new()),
                 grace: RefCell::new(None),
                 last_point: Cell::new(None),
+                context: Cell::new(false),
+                modal: Cell::new(true),
+                quiet_close: Cell::new(false),
+                across: RefCell::new(None),
             }),
         }
     }
@@ -313,6 +342,140 @@ impl MenuState {
             state.menu.entry.set(entry);
             state.set_open(true);
         });
+    }
+
+    /// Make `area` open the menu as a context menu: on a secondary click at
+    /// the pointer, and on Shift+F10 or the context menu key. Its side and
+    /// placement become those of shadcn/ui's `ContextMenu`: right of the
+    /// point, aligned at the start, 2px away. A `disabled` area opens
+    /// nothing.
+    pub fn attach_context_trigger(&self, area: &Element, disabled: bool) {
+        self.menu.context.set(true);
+        self.menu.side.set((Side::Right, 0.0));
+        self.menu.placement.set((Align::Start, 2.0));
+        *self.menu.trigger.borrow_mut() = Some(area.downgrade());
+        if let Some(popup) = self.menu.popup.borrow().as_ref() {
+            self.configure_context_popup(popup, area);
+        }
+        if let Some(content) = self.content_element() {
+            let _ = content.remove_attribute("aria-labelledby");
+        }
+        let state = self.clone();
+        let weak = area.downgrade();
+        create_effect(move || {
+            let open = state.is_open();
+            if let Some(area) = weak.upgrade() {
+                set_attribute(&area, "data-state", state_name(open));
+            }
+        });
+        if disabled {
+            set_attribute(area, "data-disabled", "");
+            return;
+        }
+        let state = self.clone();
+        listen(area, "contextmenu", move |event| {
+            event.prevent_default();
+            if let Some(point) = pointer_point(event) {
+                state.open_at(point, Entry::Content);
+            }
+        });
+        let state = self.clone();
+        // As pinned Chrome 147 on Windows: Shift+F10 opens on its keydown,
+        // the context menu key on its keyup.
+        for kind in ["keydown", "keyup"] {
+            let state = self.clone();
+            listen(area, kind, move |event| {
+                let held = Held::of(event);
+                let asks = match (Key::of(event), event.event_type.as_str()) {
+                    (Some(Key::F10), "keydown") => {
+                        held.shift && !held.ctrl && !held.alt && !held.meta
+                    }
+                    (Some(Key::ContextMenu), "keyup") => true,
+                    _ => false,
+                };
+                if !asks || state.is_open() {
+                    return;
+                }
+                event.prevent_default();
+                let Some(target) = event.target() else {
+                    return;
+                };
+                let Ok(Some(rect)) = target.bounding_rect() else {
+                    return;
+                };
+                // Chrome's point for a focused element: the centre of its
+                // border box.
+                let point = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+                state.open_at(point, Entry::First);
+            });
+        }
+    }
+
+    /// Make the menu non-modal ([`Popup::set_modal`]), as a menubar's.
+    pub(crate) fn set_modal(&self, modal: bool) {
+        self.menu.modal.set(modal);
+        if let Some(popup) = self.menu.popup.borrow().as_ref() {
+            popup.set_modal(modal);
+        }
+    }
+
+    /// Call `across` when ArrowRight or ArrowLeft leaves the menu sideways:
+    /// ArrowLeft in this menu, ArrowRight on an item that opens no submenu
+    /// (here or in a submenu).
+    pub(crate) fn on_across(&self, across: impl Fn(bool) + 'static) {
+        *self.menu.across.borrow_mut() = Some(Rc::new(across));
+    }
+
+    /// Whether `other` is this menu's state.
+    pub(crate) fn same_as(&self, other: &MenuState) -> bool {
+        Rc::ptr_eq(&self.menu, &other.menu)
+    }
+
+    /// Open the menu as a key does: focusing the first item, or the last
+    /// for `first == false`.
+    pub(crate) fn open_from_keyboard(&self, first: bool) {
+        self.menu
+            .entry
+            .set(if first { Entry::First } else { Entry::Last });
+        self.set_open(true);
+    }
+
+    /// Open the menu as the pointer does, focusing the menu.
+    pub(crate) fn open_from_pointer(&self) {
+        self.menu.entry.set(Entry::Content);
+        self.set_open(true);
+    }
+
+    /// Close the menu without moving focus back to its trigger, when
+    /// another menu takes over.
+    pub(crate) fn close_without_focus(&self) {
+        if self.is_still_open() {
+            // The close consumes the flag.
+            self.menu.quiet_close.set(true);
+            self.set_open(false);
+        }
+    }
+
+    /// Open the context menu at `point`, or move it there if open.
+    fn open_at(&self, point: (f32, f32), entry: Entry) {
+        if let Some(popup) = self.menu.popup.borrow().as_ref() {
+            popup.set_point(Some(point));
+            if popup.is_shown() {
+                popup.place();
+                return;
+            }
+        }
+        self.menu.entry.set(entry);
+        self.set_open(true);
+    }
+
+    fn configure_context_popup(&self, popup: &Popup, area: &Element) {
+        popup.set_trigger(area);
+        popup.detach_trigger();
+        let (side, align_offset) = self.menu.side.get();
+        popup.set_side(side, align_offset);
+        let (align, side_offset) = self.menu.placement.get();
+        popup.set_placement(align, side_offset);
     }
 
     /// Take `trigger` as the element that opens the menu: its ARIA
@@ -466,7 +629,9 @@ impl MenuState {
         set_attribute(&content, "id", &self.menu.content_id);
         set_attribute(&content, "role", "menu");
         set_attribute(&content, "aria-orientation", "vertical");
-        set_attribute(&content, "aria-labelledby", &self.menu.trigger_id.borrow());
+        if !self.menu.context.get() {
+            set_attribute(&content, "aria-labelledby", &self.menu.trigger_id.borrow());
+        }
         set_attribute(&content, "tabindex", "-1");
         set_attribute(&content, "data-state", "closed");
         set(&content, &[("outline-style", "none")]);
@@ -478,6 +643,12 @@ impl MenuState {
         }
         let (side, align_offset) = self.menu.side.get();
         popup.set_side(side, align_offset);
+        if self.menu.context.get() {
+            if let Some(area) = self.trigger_element() {
+                self.configure_context_popup(&popup, &area);
+            }
+        }
+        popup.set_modal(self.menu.modal.get());
         *self.menu.popup.borrow_mut() = Some(popup);
         *self.menu.content.borrow_mut() = Some(content.clone());
 
@@ -515,7 +686,7 @@ impl MenuState {
 
     /// Whether the popup is open, false once its signal is gone: for frame
     /// callbacks that may outlive the component.
-    fn is_still_open(&self) -> bool {
+    pub(crate) fn is_still_open(&self) -> bool {
         self.menu.open.try_get().unwrap_or(false)
     }
 
@@ -758,10 +929,24 @@ impl MenuState {
                 self.set_open(false);
                 return;
             }
+            Some(Key::ArrowLeft) => {
+                let across = self.menu.across.borrow().clone();
+                if let Some(across) = across {
+                    event.prevent_default();
+                    across(false);
+                }
+                return;
+            }
             Some(Key::ArrowRight) => {
                 if let Some(sub) = target.as_ref().and_then(|target| self.submenu_of(target)) {
                     event.prevent_default();
                     sub.open_sub(Entry::First);
+                } else {
+                    let across = self.root().menu.across.borrow().clone();
+                    if let Some(across) = across {
+                        event.prevent_default();
+                        across(true);
+                    }
                 }
                 return;
             }
@@ -939,7 +1124,7 @@ impl MenuState {
                 Some(parent) => popup.show_nested(&parent),
                 None => {
                     let state = self.clone();
-                    popup.show(move || state.set_open(false));
+                    popup.show(move |_| state.set_open(false));
                 }
             }
             match self.menu.entry.replace(Entry::Content) {
@@ -965,7 +1150,9 @@ impl MenuState {
                 .ok()
                 .flatten()
                 .is_some_and(|focused| popup.wrapper().contains(&focused).unwrap_or(false));
-            if self.menu.parent.is_none() || holds_focus {
+            if self.menu.quiet_close.replace(false) {
+                popup.dispose();
+            } else if self.menu.parent.is_none() || holds_focus {
                 popup.hide();
             } else {
                 popup.dispose();
@@ -1031,5 +1218,224 @@ fn checked_name(checked: bool) -> &'static str {
         "checked"
     } else {
         "unchecked"
+    }
+}
+
+#[cfg(test)]
+mod context_tests {
+    use div::prelude::{with_document, Document, Element};
+    use div::{Modifiers, MouseEventType};
+
+    use super::*;
+    use crate::primitives::popover::tests::Driver;
+
+    struct Page {
+        driver: Driver,
+        state: MenuState,
+        area: Element,
+        button: Element,
+        content: Element,
+        items: Vec<Element>,
+    }
+
+    /// An 800 by 600 window with a 600 by 400 area at 20, 20 holding a
+    /// button, and a context menu of three 120 by 30 items on the area.
+    fn page(disabled: bool) -> Page {
+        page_with(disabled, "margin: 20px; width: 600px; height: 400px")
+    }
+
+    fn page_with(disabled: bool, area_style: &str) -> Page {
+        let document = Document::new(800, 600).unwrap();
+        let (state, area, button, content, items) = with_document(&document, || {
+            let state = MenuState::new(MenuOptions::default());
+            let area = create("div");
+            area.set_attribute("style", area_style).unwrap();
+            let button = create("button");
+            button.set_text("Focus me").unwrap();
+            area.append_child(&button).unwrap();
+            state.attach_context_trigger(&area, disabled);
+            let content = state.content();
+            let items: Vec<Element> = ["Back", "Forward", "Reload"]
+                .iter()
+                .map(|text| {
+                    let item = state.item(false, None);
+                    item.set_attribute("style", "width: 120px; height: 30px")
+                        .unwrap();
+                    item.set_text(text).unwrap();
+                    content.append_child(&item).unwrap();
+                    item
+                })
+                .collect();
+            document.body().set_attribute("style", "margin: 0").unwrap();
+            document.body().append_child(&area).unwrap();
+            // The popup holds the content: it is not mounted.
+            (state, area, button, content, items)
+        });
+        let mut driver = Driver::new(document);
+        driver.frames(32.0);
+        Page {
+            driver,
+            state,
+            area,
+            button,
+            content,
+            items,
+        }
+    }
+
+    fn origin(element: &Element) -> (f32, f32) {
+        let rect = element.bounding_rect().unwrap().expect("a box");
+        (rect.x, rect.y)
+    }
+
+    fn focused_is(page: &Page, element: &Element) -> bool {
+        page.driver
+            .focused()
+            .is_some_and(|focused| focused.is_same_node(element).unwrap())
+    }
+
+    #[test]
+    fn a_secondary_click_opens_it_at_the_pointer() {
+        let page = page(false);
+        assert_eq!(
+            page.area.get_attribute("data-state").unwrap().as_deref(),
+            Some("closed")
+        );
+        page.driver.right_click_at(100.0, 120.0);
+        assert!(page.state.is_open());
+        assert_eq!(
+            origin(&page.content),
+            (102.0, 120.0),
+            "2px right of the point"
+        );
+        assert!(focused_is(&page, &page.content), "the menu takes focus");
+        assert_eq!(
+            page.area.get_attribute("data-state").unwrap().as_deref(),
+            Some("open")
+        );
+        assert_eq!(
+            page.area.get_attribute("aria-expanded").unwrap(),
+            None,
+            "not a button"
+        );
+        assert_eq!(page.area.get_attribute("aria-haspopup").unwrap(), None);
+        assert_eq!(page.content.get_attribute("aria-labelledby").unwrap(), None);
+        assert_eq!(
+            page.content.get_attribute("role").unwrap().as_deref(),
+            Some("menu")
+        );
+    }
+
+    #[test]
+    fn it_flips_left_and_shifts_up_at_the_window_edge() {
+        let page = page_with(false, "width: 800px; height: 600px");
+        page.driver.right_click_at(600.0, 410.0);
+        let rect = page.content.bounding_rect().unwrap().unwrap();
+        assert_eq!(
+            (rect.x, rect.y),
+            (602.0, 410.0),
+            "room on the right and below"
+        );
+        page.driver.press(Key::Escape);
+        page.driver.right_click_at(750.0, 590.0);
+        let rect = page.content.bounding_rect().unwrap().unwrap();
+        assert_eq!(
+            page.content.get_attribute("data-side").unwrap().as_deref(),
+            Some("left")
+        );
+        assert_eq!(
+            rect.x + rect.width,
+            748.0,
+            "flipped to the left of the point"
+        );
+        assert_eq!(
+            rect.y + rect.height,
+            600.0,
+            "shifted up into the window: {rect:?}"
+        );
+    }
+
+    #[test]
+    fn shift_f10_and_the_menu_key_open_it_from_the_focused_element() {
+        let page = page(false);
+        page.button.focus().unwrap();
+        page.driver.press(Key::F10);
+        assert!(!page.state.is_open(), "F10 alone opens nothing");
+        page.driver.press_held(Key::F10, Modifiers::SHIFT);
+        assert!(page.state.is_open());
+        let button = page.button.bounding_rect().unwrap().unwrap();
+        assert_eq!(
+            origin(&page.content),
+            (
+                button.x + button.width / 2.0 + 2.0,
+                button.y + button.height / 2.0
+            ),
+            "at the centre of the focused element's border box, as Chrome"
+        );
+        assert!(
+            focused_is(&page, &page.items[0]),
+            "the first item takes focus"
+        );
+        page.driver.press(Key::Escape);
+        assert!(!page.state.is_open());
+        assert!(
+            focused_is(&page, &page.button),
+            "focus returns where it was"
+        );
+        let menu_key = |kind| {
+            page.driver
+                .document
+                .dispatch_key_input(kind, Key::ContextMenu.code(), None, None, Modifiers::NONE)
+                .unwrap();
+            page.driver.document.update_all().unwrap();
+        };
+        menu_key(div::KeyEventType::Down);
+        assert!(
+            !page.state.is_open(),
+            "the context menu key waits for its keyup"
+        );
+        menu_key(div::KeyEventType::Up);
+        assert!(page.state.is_open(), "the context menu key");
+        page.driver.press(Key::ArrowDown);
+        assert!(focused_is(&page, &page.items[1]), "it is the same menu");
+        page.driver.press(Key::Enter);
+        assert!(!page.state.is_open(), "choosing closes it");
+        assert!(focused_is(&page, &page.button));
+    }
+
+    #[test]
+    fn a_press_outside_closes_it_and_a_second_secondary_click_moves_it() {
+        let page = page(false);
+        page.driver.right_click_at(100.0, 120.0);
+        page.driver.right_click_at(300.0, 200.0);
+        assert!(page.state.is_open(), "opened again");
+        assert_eq!(origin(&page.content), (302.0, 200.0), "at the new point");
+        page.driver.mouse(
+            &[
+                MouseEventType::Move,
+                MouseEventType::Down,
+                MouseEventType::Up,
+            ],
+            400.0,
+            300.0,
+        );
+        assert!(
+            !page.state.is_open(),
+            "a press on the area is outside the menu"
+        );
+    }
+
+    #[test]
+    fn a_disabled_area_opens_nothing() {
+        let page = page(true);
+        page.driver.right_click_at(100.0, 120.0);
+        assert!(!page.state.is_open());
+        page.button.focus().unwrap();
+        page.driver.press_held(Key::F10, Modifiers::SHIFT);
+        assert!(!page.state.is_open());
+        assert_eq!(
+            page.area.get_attribute("data-disabled").unwrap().as_deref(),
+            Some("")
+        );
     }
 }

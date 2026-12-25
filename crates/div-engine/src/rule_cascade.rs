@@ -14,7 +14,9 @@
 //! 3. author normal rules;
 //! 4. the `style` attribute's normal declarations, then the element's own
 //!    declarations (`view!`'s `style:` and the typed setters), which rank
-//!    with the `style` attribute and override it;
+//!    with the `style` attribute and override it. A write or removal of one
+//!    also takes the property out of the attribute's declarations, important
+//!    ones included, because a page has one block for both;
 //! 5. author `!important` rules;
 //! 6. the `style` attribute's `!important` declarations;
 //! 7. user-agent `!important` rules.
@@ -549,7 +551,7 @@ fn bucket_key(selector: &Selector) -> Option<(u8, &str)> {
 /// earlier origins, and `revert-layer` to `layer_base`, the earlier layers
 /// of its origin. Fields neither holds keep the native source, which plays
 /// the user-agent origin's part for engine defaults.
-fn fold(
+pub(crate) fn fold(
     declarations: &AuthoredStyleDeclarations,
     out: &mut AuthoredStyleDeclarations,
     origin_base: &AuthoredStyleDeclarations,
@@ -811,6 +813,34 @@ pub(crate) struct StyleAttribute {
     normal: AuthoredStyleDeclarations,
     important: AuthoredStyleDeclarations,
     dropped: Vec<DroppedDeclaration>,
+    /// A setter took declarations out, so the attribute's text says more than
+    /// what applies. Assigning the same text again is then a change.
+    rewritten: bool,
+}
+
+impl StyleAttribute {
+    /// Take the declarations of `properties` and `custom` out, of either
+    /// importance. Returns whether there were any.
+    fn remove(&mut self, properties: &[StyleProperty], custom: &[&str]) -> bool {
+        let mut removed = false;
+        for block in [&mut self.normal, &mut self.important] {
+            for &property in properties {
+                removed |= block.remove(property);
+            }
+            for name in custom {
+                removed |= block.remove_custom(name);
+            }
+        }
+        self.rewritten |= removed;
+        removed
+    }
+}
+
+/// The element's own declarations and its `style` attribute's, as they were
+/// before [`Engine::replace_inline_block`].
+pub(crate) struct PreviousInlineBlock {
+    authored: AuthoredStyleDeclarations,
+    attribute: Option<Option<Box<StyleAttribute>>>,
 }
 
 /// An element's cascaded declarations, and the fields `!important`
@@ -1020,6 +1050,57 @@ impl Engine {
         self.dirty.hit_test = true;
         self.mark_dirty(InvalidationClass::Subtree);
         Ok(())
+    }
+
+    /// The `style` attribute without the declarations of `properties` and
+    /// `custom`, or `None` if it has none of them. `setProperty` and
+    /// `removeProperty` edit the block the attribute was parsed into: a new
+    /// value replaces an `!important` one too.
+    pub(crate) fn style_attribute_without(
+        &self,
+        handle: NodeHandle,
+        properties: &[StyleProperty],
+        custom: &[&str],
+    ) -> Option<Box<StyleAttribute>> {
+        let attribute = self.slots[handle.index as usize].style_attribute.as_ref()?;
+        let mut candidate = attribute.clone();
+        candidate.remove(properties, custom).then_some(candidate)
+    }
+
+    /// Store the element's own declarations and, if a write edited it, its
+    /// `style` attribute's.
+    pub(crate) fn replace_inline_block(
+        &mut self,
+        handle: NodeHandle,
+        authored: AuthoredStyleDeclarations,
+        attribute: Option<Box<StyleAttribute>>,
+    ) -> PreviousInlineBlock {
+        let slot = &mut self.slots[handle.index as usize];
+        PreviousInlineBlock {
+            authored: std::mem::replace(&mut slot.authored, authored),
+            attribute: attribute.map(|edited| slot.style_attribute.replace(edited)),
+        }
+    }
+
+    pub(crate) fn restore_inline_block(
+        &mut self,
+        handle: NodeHandle,
+        previous: PreviousInlineBlock,
+    ) {
+        let slot = &mut self.slots[handle.index as usize];
+        slot.authored = previous.authored;
+        if let Some(attribute) = previous.attribute {
+            slot.style_attribute = attribute;
+        }
+    }
+
+    /// Whether setters took declarations out of the `style` attribute since
+    /// its text was assigned.
+    pub(crate) fn style_attribute_is_rewritten(&self, handle: NodeHandle) -> bool {
+        self.slots[handle.index as usize]
+            .style_attribute
+            .as_ref()
+            .is_some_and(|attribute| attribute.rewritten)
     }
 
     /// The declarations the element's `style` attribute dropped, in source
@@ -1496,55 +1577,6 @@ impl Engine {
         Ok(matched)
     }
 
-    /// The author declarations of the `::backdrop` rules for `handle`'s
-    /// element, lowest priority first: normal ones by layer, specificity and
-    /// order, then important ones. `revert` and `revert-layer` are not
-    /// rolled back here.
-    pub(crate) fn backdrop_rule_declarations(
-        &self,
-        handle: NodeHandle,
-    ) -> Result<Vec<AuthoredStyleDeclarations>, EngineError> {
-        self.pseudo_rule_declarations(handle, PseudoElement::Backdrop)
-    }
-
-    /// The same for the rules of any pseudo-element.
-    pub(crate) fn pseudo_rule_declarations(
-        &self,
-        handle: NodeHandle,
-        pseudo: PseudoElement,
-    ) -> Result<Vec<AuthoredStyleDeclarations>, EngineError> {
-        if self.rule_set.is_empty() {
-            return Ok(Vec::new());
-        }
-        let rules = &self.rule_set;
-        let matched = self.matched_rules(handle, Some(pseudo))?;
-        let mut out = Vec::new();
-        for important in [false, true] {
-            let mut list: Vec<&Matched> = matched
-                .iter()
-                .filter(|m| rules.sheets[m.sheet as usize].origin == CascadeOrigin::Author)
-                .collect();
-            list.sort_by_key(|m| {
-                let rule = &rules.sheets[m.sheet as usize].rules[m.rule as usize];
-                (
-                    rules.layer_rank(m.sheet, rule, important),
-                    m.specificity,
-                    m.sheet,
-                    m.rule,
-                )
-            });
-            for m in list {
-                let rule = &rules.sheets[m.sheet as usize].rules[m.rule as usize];
-                out.push(if important {
-                    rule.important.clone()
-                } else {
-                    rule.normal.clone()
-                });
-            }
-        }
-        Ok(out)
-    }
-
     /// Whether some rule matches this pseudo-element of `handle`'s element.
     pub(crate) fn matches_pseudo_element(
         &self,
@@ -1556,7 +1588,8 @@ impl Engine {
 
     /// `base`, then what the rules for this pseudo-element of `handle`'s
     /// element declare, with `declared` between the normal and the important
-    /// declarations. `None` when no rule matches.
+    /// declarations. `revert` goes back to `base`, the user agent's. `None`
+    /// when no rule matches.
     pub(crate) fn pseudo_element_declarations(
         &self,
         handle: NodeHandle,
@@ -1570,7 +1603,7 @@ impl Engine {
             return Ok(None);
         }
         let none = AuthoredStyleDeclarations::default();
-        let mut out = base;
+        let mut out = base.clone();
         for important in [false, true] {
             // The user agent's rules come first, and last when important.
             matched.sort_by_key(|m| {
@@ -1591,10 +1624,10 @@ impl Engine {
                 } else {
                     &rule.normal
                 };
-                fold(declarations, &mut out, &none, &none)?;
+                fold(declarations, &mut out, &base, &none)?;
             }
             if let (Some(declared), false) = (declared, important) {
-                fold(declared, &mut out, &none, &none)?;
+                fold(declared, &mut out, &base, &none)?;
             }
         }
         Ok(Some(out))

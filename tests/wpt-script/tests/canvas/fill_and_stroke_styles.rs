@@ -8,6 +8,7 @@ use div_wpt_script::runtime::*;
 #[rustfmt::skip]
 fn page_2d_fillstyle_csshsl() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.CSSHSL"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.CSSHSL.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -66,6 +67,7 @@ fn page_2d_fillstyle_csshsl() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_cssrgb() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.CSSRGB"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.CSSRGB.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -132,6 +134,7 @@ fn page_2d_fillstyle_cssrgb() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_colorobject() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.colorObject"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colorObject.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -189,6 +192,7 @@ fn page_2d_fillstyle_colorobject() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_colorobject_transparency() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.colorObject.transparency"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colorObject.transparency.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -243,6 +247,7 @@ fn page_2d_fillstyle_colorobject_transparency() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_colormix_currentcolor() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.colormix.currentcolor"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.currentcolor.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -283,6 +288,7 @@ fn page_2d_fillstyle_colormix_currentcolor() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_colormix() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.colormix"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -322,6 +328,7 @@ fn page_2d_fillstyle_colormix() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_default() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.default"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.default.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -357,6 +364,7 @@ fn page_2d_fillstyle_default() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_get_halftransparent() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.get.halftransparent"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.get.halftransparent.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -393,6 +401,7 @@ fn page_2d_fillstyle_get_halftransparent() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_get_semitransparent() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.get.semitransparent"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.get.semitransparent.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -429,6 +438,7 @@ fn page_2d_fillstyle_get_semitransparent() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_get_solid() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.get.solid"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.get.solid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -465,6 +475,7 @@ fn page_2d_fillstyle_get_solid() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_get_transparent() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.get.transparent"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.get.transparent.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -501,6 +512,7 @@ fn page_2d_fillstyle_get_transparent() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_invalidstring() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.invalidstring"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.invalidstring.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -545,6 +557,7 @@ fn page_2d_fillstyle_invalidstring() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_invalidtype() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.invalidtype"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.invalidtype.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -589,6 +602,7 @@ fn page_2d_fillstyle_invalidtype() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_hsl_1() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-hsl-1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -631,6 +645,7 @@ fn page_2d_fillstyle_parse_css_color_4_hsl_1() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_hsl_2() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-hsl-2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -673,6 +688,7 @@ fn page_2d_fillstyle_parse_css_color_4_hsl_2() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_hsl_3() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-hsl-3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -715,6 +731,7 @@ fn page_2d_fillstyle_parse_css_color_4_hsl_3() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_hsl_4() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-hsl-4"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-4.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -757,6 +774,7 @@ fn page_2d_fillstyle_parse_css_color_4_hsl_4() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_hsl_5() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-hsl-5"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-5.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -799,6 +817,7 @@ fn page_2d_fillstyle_parse_css_color_4_hsl_5() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_hsl_6() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-hsl-6"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-6.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -841,6 +860,7 @@ fn page_2d_fillstyle_parse_css_color_4_hsl_6() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_hsl_7() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-hsl-7"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-7.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -883,6 +903,7 @@ fn page_2d_fillstyle_parse_css_color_4_hsl_7() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_hsl_8() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-hsl-8"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-8.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -925,6 +946,7 @@ fn page_2d_fillstyle_parse_css_color_4_hsl_8() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_hsl_9() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-hsl-9"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-9.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -967,6 +989,7 @@ fn page_2d_fillstyle_parse_css_color_4_hsl_9() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_hsla_1() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-hsla-1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsla-1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1009,6 +1032,7 @@ fn page_2d_fillstyle_parse_css_color_4_hsla_1() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_hsla_2() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-hsla-2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsla-2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1051,6 +1075,7 @@ fn page_2d_fillstyle_parse_css_color_4_hsla_2() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_hsla_3() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-hsla-3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsla-3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1093,6 +1118,7 @@ fn page_2d_fillstyle_parse_css_color_4_hsla_3() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_hsla_4() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-hsla-4"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsla-4.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1135,6 +1161,7 @@ fn page_2d_fillstyle_parse_css_color_4_hsla_4() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_hsla_5() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-hsla-5"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsla-5.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1177,6 +1204,7 @@ fn page_2d_fillstyle_parse_css_color_4_hsla_5() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_hsla_6() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-hsla-6"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsla-6.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1219,6 +1247,7 @@ fn page_2d_fillstyle_parse_css_color_4_hsla_6() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_hsla_7() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-hsla-7"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsla-7.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1261,6 +1290,7 @@ fn page_2d_fillstyle_parse_css_color_4_hsla_7() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_hsla_8() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-hsla-8"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsla-8.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1303,6 +1333,7 @@ fn page_2d_fillstyle_parse_css_color_4_hsla_8() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_hsla_9() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-hsla-9"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsla-9.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1345,6 +1376,7 @@ fn page_2d_fillstyle_parse_css_color_4_hsla_9() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_rgb_1() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-rgb-1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-rgb-1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1387,6 +1419,7 @@ fn page_2d_fillstyle_parse_css_color_4_rgb_1() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_rgb_2() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-rgb-2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-rgb-2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1429,6 +1462,7 @@ fn page_2d_fillstyle_parse_css_color_4_rgb_2() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_rgb_3() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-rgb-3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-rgb-3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1471,6 +1505,7 @@ fn page_2d_fillstyle_parse_css_color_4_rgb_3() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_rgb_4() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-rgb-4"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-rgb-4.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1513,6 +1548,7 @@ fn page_2d_fillstyle_parse_css_color_4_rgb_4() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_rgb_5() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-rgb-5"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-rgb-5.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1555,6 +1591,7 @@ fn page_2d_fillstyle_parse_css_color_4_rgb_5() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_rgb_6() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-rgb-6"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-rgb-6.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1597,6 +1634,7 @@ fn page_2d_fillstyle_parse_css_color_4_rgb_6() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_rgba_1() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-rgba-1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-rgba-1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1639,6 +1677,7 @@ fn page_2d_fillstyle_parse_css_color_4_rgba_1() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_rgba_2() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-rgba-2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-rgba-2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1681,6 +1720,7 @@ fn page_2d_fillstyle_parse_css_color_4_rgba_2() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_rgba_3() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-rgba-3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-rgba-3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1723,6 +1763,7 @@ fn page_2d_fillstyle_parse_css_color_4_rgba_3() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_rgba_4() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-rgba-4"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-rgba-4.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1765,6 +1806,7 @@ fn page_2d_fillstyle_parse_css_color_4_rgba_4() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_rgba_5() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-rgba-5"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-rgba-5.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1807,6 +1849,7 @@ fn page_2d_fillstyle_parse_css_color_4_rgba_5() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_css_color_4_rgba_6() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.css-color-4-rgba-6"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-rgba-6.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1849,6 +1892,7 @@ fn page_2d_fillstyle_parse_css_color_4_rgba_6() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_current_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.current.basic"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.current.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1893,6 +1937,7 @@ fn page_2d_fillstyle_parse_current_basic() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_current_changed() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.current.changed"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.current.changed.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1938,6 +1983,7 @@ fn page_2d_fillstyle_parse_current_changed() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_current_removed() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.current.removed"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.current.removed.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1991,6 +2037,7 @@ fn page_2d_fillstyle_parse_current_removed() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_hex3() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.hex3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hex3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2033,6 +2080,7 @@ fn page_2d_fillstyle_parse_hex3() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_hex4() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.hex4"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hex4.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2075,6 +2123,7 @@ fn page_2d_fillstyle_parse_hex4() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_hex6() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.hex6"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hex6.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2117,6 +2166,7 @@ fn page_2d_fillstyle_parse_hex6() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_hex8() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.hex8"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hex8.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2159,6 +2209,7 @@ fn page_2d_fillstyle_parse_hex8() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_hsl_1() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.hsl-1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2201,6 +2252,7 @@ fn page_2d_fillstyle_parse_hsl_1() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_hsl_2() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.hsl-2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2243,6 +2295,7 @@ fn page_2d_fillstyle_parse_hsl_2() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_hsl_3() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.hsl-3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2285,6 +2338,7 @@ fn page_2d_fillstyle_parse_hsl_3() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_hsl_4() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.hsl-4"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-4.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2327,6 +2381,7 @@ fn page_2d_fillstyle_parse_hsl_4() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_hsl_5() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.hsl-5"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-5.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2369,6 +2424,7 @@ fn page_2d_fillstyle_parse_hsl_5() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_hsl_6() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.hsl-6"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-6.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2411,6 +2467,7 @@ fn page_2d_fillstyle_parse_hsl_6() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_hsl_clamp_negative_saturation() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.hsl-clamp-negative-saturation"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-clamp-negative-saturation.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2453,6 +2510,7 @@ fn page_2d_fillstyle_parse_hsl_clamp_negative_saturation() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_hsla_1() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.hsla-1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2495,6 +2553,7 @@ fn page_2d_fillstyle_parse_hsla_1() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_hsla_2() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.hsla-2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2537,6 +2596,7 @@ fn page_2d_fillstyle_parse_hsla_2() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_hsla_clamp_alpha_1() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.hsla-clamp-alpha-1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-alpha-1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2579,6 +2639,7 @@ fn page_2d_fillstyle_parse_hsla_clamp_alpha_1() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_hsla_clamp_alpha_2() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.hsla-clamp-alpha-2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-alpha-2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2621,6 +2682,7 @@ fn page_2d_fillstyle_parse_hsla_clamp_alpha_2() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_hsla_clamp_negative_saturation() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.hsla-clamp-negative-saturation"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-negative-saturation.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2663,6 +2725,7 @@ fn page_2d_fillstyle_parse_hsla_clamp_negative_saturation() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_html4() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.html4"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.html4.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2705,6 +2768,7 @@ fn page_2d_fillstyle_parse_html4() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_css_color_4_hsl_1() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.css-color-4-hsl-1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.css-color-4-hsl-1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2760,6 +2824,7 @@ fn page_2d_fillstyle_parse_invalid_css_color_4_hsl_1() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_css_color_4_hsl_2() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.css-color-4-hsl-2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.css-color-4-hsl-2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2815,6 +2880,7 @@ fn page_2d_fillstyle_parse_invalid_css_color_4_hsl_2() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_css_color_4_hsl_3() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.css-color-4-hsl-3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.css-color-4-hsl-3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2870,6 +2936,7 @@ fn page_2d_fillstyle_parse_invalid_css_color_4_hsl_3() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_css_color_4_hsl_4() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.css-color-4-hsl-4"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.css-color-4-hsl-4.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2925,6 +2992,7 @@ fn page_2d_fillstyle_parse_invalid_css_color_4_hsl_4() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_css_color_4_hsl_5() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.css-color-4-hsl-5"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.css-color-4-hsl-5.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2980,6 +3048,7 @@ fn page_2d_fillstyle_parse_invalid_css_color_4_hsl_5() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_css_color_4_hsl_6() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.css-color-4-hsl-6"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.css-color-4-hsl-6.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3035,6 +3104,7 @@ fn page_2d_fillstyle_parse_invalid_css_color_4_hsl_6() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_css_color_4_hsl_7() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.css-color-4-hsl-7"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.css-color-4-hsl-7.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3090,6 +3160,7 @@ fn page_2d_fillstyle_parse_invalid_css_color_4_hsl_7() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_css_color_4_hsla_1() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.css-color-4-hsla-1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.css-color-4-hsla-1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3145,6 +3216,7 @@ fn page_2d_fillstyle_parse_invalid_css_color_4_hsla_1() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_css_color_4_hsla_2() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.css-color-4-hsla-2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.css-color-4-hsla-2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3200,6 +3272,7 @@ fn page_2d_fillstyle_parse_invalid_css_color_4_hsla_2() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_css_color_4_hsla_3() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.css-color-4-hsla-3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.css-color-4-hsla-3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3255,6 +3328,7 @@ fn page_2d_fillstyle_parse_invalid_css_color_4_hsla_3() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_css_color_4_rgb_1() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.css-color-4-rgb-1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.css-color-4-rgb-1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3310,6 +3384,7 @@ fn page_2d_fillstyle_parse_invalid_css_color_4_rgb_1() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_css_color_4_rgb_2() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.css-color-4-rgb-2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.css-color-4-rgb-2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3365,6 +3440,7 @@ fn page_2d_fillstyle_parse_invalid_css_color_4_rgb_2() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_css_color_4_rgb_3() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.css-color-4-rgb-3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.css-color-4-rgb-3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3420,6 +3496,7 @@ fn page_2d_fillstyle_parse_invalid_css_color_4_rgb_3() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_css_color_4_rgb_4() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.css-color-4-rgb-4"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.css-color-4-rgb-4.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3475,6 +3552,7 @@ fn page_2d_fillstyle_parse_invalid_css_color_4_rgb_4() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_css_color_4_rgb_5() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.css-color-4-rgb-5"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.css-color-4-rgb-5.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3530,6 +3608,7 @@ fn page_2d_fillstyle_parse_invalid_css_color_4_rgb_5() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_css_color_4_rgb_6() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.css-color-4-rgb-6"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.css-color-4-rgb-6.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3585,6 +3664,7 @@ fn page_2d_fillstyle_parse_invalid_css_color_4_rgb_6() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_css_color_4_rgb_7() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.css-color-4-rgb-7"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.css-color-4-rgb-7.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3640,6 +3720,7 @@ fn page_2d_fillstyle_parse_invalid_css_color_4_rgb_7() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_css_color_4_rgba_1() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.css-color-4-rgba-1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.css-color-4-rgba-1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3695,6 +3776,7 @@ fn page_2d_fillstyle_parse_invalid_css_color_4_rgba_1() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_css_color_4_rgba_2() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.css-color-4-rgba-2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.css-color-4-rgba-2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3750,6 +3832,7 @@ fn page_2d_fillstyle_parse_invalid_css_color_4_rgba_2() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_css_color_4_rgba_3() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.css-color-4-rgba-3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.css-color-4-rgba-3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3805,6 +3888,7 @@ fn page_2d_fillstyle_parse_invalid_css_color_4_rgba_3() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_hex1() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.hex1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.hex1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3860,6 +3944,7 @@ fn page_2d_fillstyle_parse_invalid_hex1() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_hex2() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.hex2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.hex2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3915,6 +4000,7 @@ fn page_2d_fillstyle_parse_invalid_hex2() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_hex3() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.hex3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.hex3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3970,6 +4056,7 @@ fn page_2d_fillstyle_parse_invalid_hex3() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_hex4() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.hex4"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.hex4.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4025,6 +4112,7 @@ fn page_2d_fillstyle_parse_invalid_hex4() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_hex5() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.hex5"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.hex5.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4080,6 +4168,7 @@ fn page_2d_fillstyle_parse_invalid_hex5() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_hex6() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.hex6"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.hex6.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4135,6 +4224,7 @@ fn page_2d_fillstyle_parse_invalid_hex6() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_hex7() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.hex7"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.hex7.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4190,6 +4280,7 @@ fn page_2d_fillstyle_parse_invalid_hex7() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_hex8() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.hex8"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.hex8.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4245,6 +4336,7 @@ fn page_2d_fillstyle_parse_invalid_hex8() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_hsl_1() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.hsl-1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.hsl-1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4300,6 +4392,7 @@ fn page_2d_fillstyle_parse_invalid_hsl_1() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_hsl_2() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.hsl-2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.hsl-2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4355,6 +4448,7 @@ fn page_2d_fillstyle_parse_invalid_hsl_2() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_hsl_3() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.hsl-3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.hsl-3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4410,6 +4504,7 @@ fn page_2d_fillstyle_parse_invalid_hsl_3() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_hsl_4() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.hsl-4"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.hsl-4.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4465,6 +4560,7 @@ fn page_2d_fillstyle_parse_invalid_hsl_4() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_hsl_5() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.hsl-5"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.hsl-5.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4520,6 +4616,7 @@ fn page_2d_fillstyle_parse_invalid_hsl_5() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_hsl_6() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.hsl-6"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.hsl-6.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4575,6 +4672,7 @@ fn page_2d_fillstyle_parse_invalid_hsl_6() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_hsla_1() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.hsla-1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.hsla-1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4630,6 +4728,7 @@ fn page_2d_fillstyle_parse_invalid_hsla_1() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_hsla_2() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.hsla-2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.hsla-2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4685,6 +4784,7 @@ fn page_2d_fillstyle_parse_invalid_hsla_2() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_hsla_3() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.hsla-3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.hsla-3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4740,6 +4840,7 @@ fn page_2d_fillstyle_parse_invalid_hsla_3() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_name_1() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.name-1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.name-1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4795,6 +4896,7 @@ fn page_2d_fillstyle_parse_invalid_name_1() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_name_2() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.name-2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.name-2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4850,6 +4952,7 @@ fn page_2d_fillstyle_parse_invalid_name_2() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_name_3() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.name-3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.name-3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4905,6 +5008,7 @@ fn page_2d_fillstyle_parse_invalid_name_3() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_name_4() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.name-4"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.name-4.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4960,6 +5064,7 @@ fn page_2d_fillstyle_parse_invalid_name_4() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_name_5() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.name-5"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.name-5.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5015,6 +5120,7 @@ fn page_2d_fillstyle_parse_invalid_name_5() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_rgb_1() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.rgb-1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.rgb-1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5070,6 +5176,7 @@ fn page_2d_fillstyle_parse_invalid_rgb_1() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_rgb_2() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.rgb-2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.rgb-2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5125,6 +5232,7 @@ fn page_2d_fillstyle_parse_invalid_rgb_2() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_rgb_3() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.rgb-3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.rgb-3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5180,6 +5288,7 @@ fn page_2d_fillstyle_parse_invalid_rgb_3() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_rgba_1() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.rgba-1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.rgba-1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5235,6 +5344,7 @@ fn page_2d_fillstyle_parse_invalid_rgba_1() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_rgba_2() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.rgba-2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.rgba-2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5290,6 +5400,7 @@ fn page_2d_fillstyle_parse_invalid_rgba_2() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_rgba_3() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.rgba-3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.rgba-3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5345,6 +5456,7 @@ fn page_2d_fillstyle_parse_invalid_rgba_3() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_rgba_4() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.rgba-4"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.rgba-4.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5400,6 +5512,7 @@ fn page_2d_fillstyle_parse_invalid_rgba_4() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_invalid_rgba_5() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.invalid.rgba-5"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.rgba-5.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5455,6 +5568,7 @@ fn page_2d_fillstyle_parse_invalid_rgba_5() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_rgb_clamp_1() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.rgb-clamp-1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5499,6 +5613,7 @@ fn page_2d_fillstyle_parse_rgb_clamp_1() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_rgb_clamp_2() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.rgb-clamp-2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5543,6 +5658,7 @@ fn page_2d_fillstyle_parse_rgb_clamp_2() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_rgb_clamp_3() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.rgb-clamp-3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5587,6 +5703,7 @@ fn page_2d_fillstyle_parse_rgb_clamp_3() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_rgb_clamp_4() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.rgb-clamp-4"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-4.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5631,6 +5748,7 @@ fn page_2d_fillstyle_parse_rgb_clamp_4() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_rgb_clamp_5() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.rgb-clamp-5"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-5.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5675,6 +5793,7 @@ fn page_2d_fillstyle_parse_rgb_clamp_5() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_rgb_eof() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.rgb-eof"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-eof.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5717,6 +5836,7 @@ fn page_2d_fillstyle_parse_rgb_eof() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_rgb_num() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.rgb-num"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-num.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5759,6 +5879,7 @@ fn page_2d_fillstyle_parse_rgb_num() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_rgb_percent() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.rgb-percent"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-percent.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5803,6 +5924,7 @@ fn page_2d_fillstyle_parse_rgb_percent() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_rgba_clamp_1() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.rgba-clamp-1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-clamp-1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5845,6 +5967,7 @@ fn page_2d_fillstyle_parse_rgba_clamp_1() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_rgba_clamp_2() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.rgba-clamp-2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-clamp-2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5887,6 +6010,7 @@ fn page_2d_fillstyle_parse_rgba_clamp_2() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_rgba_eof() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.rgba-eof"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-eof.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5929,6 +6053,7 @@ fn page_2d_fillstyle_parse_rgba_eof() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_rgba_num_1() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.rgba-num-1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-num-1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -5971,6 +6096,7 @@ fn page_2d_fillstyle_parse_rgba_num_1() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_rgba_num_2() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.rgba-num-2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-num-2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6013,6 +6139,7 @@ fn page_2d_fillstyle_parse_rgba_num_2() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_rgba_percent() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.rgba-percent"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-percent.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6055,6 +6182,7 @@ fn page_2d_fillstyle_parse_rgba_percent() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_rgba_solid_1() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.rgba-solid-1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-solid-1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6097,6 +6225,7 @@ fn page_2d_fillstyle_parse_rgba_solid_1() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_rgba_solid_2() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.rgba-solid-2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-solid-2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6139,6 +6268,7 @@ fn page_2d_fillstyle_parse_rgba_solid_2() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_rgba_solid_3() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.rgba-solid-3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-solid-3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6181,6 +6311,7 @@ fn page_2d_fillstyle_parse_rgba_solid_3() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_rgba_solid_4() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.rgba-solid-4"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-solid-4.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6223,6 +6354,7 @@ fn page_2d_fillstyle_parse_rgba_solid_4() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_svg_1() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.svg-1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.svg-1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6265,6 +6397,7 @@ fn page_2d_fillstyle_parse_svg_1() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_svg_2() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.svg-2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.svg-2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6307,6 +6440,7 @@ fn page_2d_fillstyle_parse_svg_2() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_system() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.system"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.system.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6344,6 +6478,7 @@ fn page_2d_fillstyle_parse_system() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_transparent_1() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.transparent-1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.transparent-1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6386,6 +6521,7 @@ fn page_2d_fillstyle_parse_transparent_1() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_parse_transparent_2() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.parse.transparent-2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.transparent-2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6428,6 +6564,7 @@ fn page_2d_fillstyle_parse_transparent_2() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_relativecolor_currentcolor() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.relativecolor.currentcolor"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.relativecolor.currentcolor.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6468,6 +6605,7 @@ fn page_2d_fillstyle_relativecolor_currentcolor() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_relativecolor() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.relativecolor"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.relativecolor.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6507,6 +6645,7 @@ fn page_2d_fillstyle_relativecolor() {
 #[rustfmt::skip]
 fn page_2d_fillstyle_tostringfunctioncallback() {
     let rt = Rt::new(Some("Canvas test: 2d.fillStyle.toStringFunctionCallback"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.fillStyle.toStringFunctionCallback.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6574,6 +6713,7 @@ fn page_2d_fillstyle_tostringfunctioncallback() {
 #[rustfmt::skip]
 fn page_2d_gradient_colormix() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.colormix"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.colormix.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6618,6 +6758,7 @@ fn page_2d_gradient_colormix() {
 #[rustfmt::skip]
 fn page_2d_gradient_conic_invalid_inputs() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.conic.invalid.inputs"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.conic.invalid.inputs.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6723,6 +6864,7 @@ fn page_2d_gradient_conic_invalid_inputs() {
 #[rustfmt::skip]
 fn page_2d_gradient_conic_negative_rotation() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.conic.negative.rotation"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.conic.negative.rotation.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6772,6 +6914,7 @@ fn page_2d_gradient_conic_negative_rotation() {
 #[rustfmt::skip]
 fn page_2d_gradient_conic_positive_rotation() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.conic.positive.rotation"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.conic.positive.rotation.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6821,6 +6964,7 @@ fn page_2d_gradient_conic_positive_rotation() {
 #[rustfmt::skip]
 fn page_2d_gradient_empty() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.empty"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.empty.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6866,6 +7010,7 @@ fn page_2d_gradient_empty() {
 #[rustfmt::skip]
 fn page_2d_gradient_interpolate_alpha() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.interpolate.alpha"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.interpolate.alpha.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6915,6 +7060,7 @@ fn page_2d_gradient_interpolate_alpha() {
 #[rustfmt::skip]
 fn page_2d_gradient_interpolate_color() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.interpolate.color"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.interpolate.color.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -6962,6 +7108,7 @@ fn page_2d_gradient_interpolate_color() {
 #[rustfmt::skip]
 fn page_2d_gradient_interpolate_coloralpha() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.interpolate.coloralpha"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.interpolate.coloralpha.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7009,6 +7156,7 @@ fn page_2d_gradient_interpolate_coloralpha() {
 #[rustfmt::skip]
 fn page_2d_gradient_interpolate_multiple() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.interpolate.multiple"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.interpolate.multiple.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7058,6 +7206,7 @@ fn page_2d_gradient_interpolate_multiple() {
 #[rustfmt::skip]
 fn page_2d_gradient_interpolate_outside() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.interpolate.outside"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.interpolate.outside.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7107,6 +7256,7 @@ fn page_2d_gradient_interpolate_outside() {
 #[rustfmt::skip]
 fn page_2d_gradient_interpolate_overlap() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.interpolate.overlap"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.interpolate.overlap.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7172,6 +7322,7 @@ fn page_2d_gradient_interpolate_overlap() {
 #[rustfmt::skip]
 fn page_2d_gradient_interpolate_overlap2() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.interpolate.overlap2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.interpolate.overlap2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7246,6 +7397,7 @@ fn page_2d_gradient_interpolate_overlap2() {
 #[rustfmt::skip]
 fn page_2d_gradient_interpolate_solid() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.interpolate.solid"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.interpolate.solid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7291,6 +7443,7 @@ fn page_2d_gradient_interpolate_solid() {
 #[rustfmt::skip]
 fn page_2d_gradient_interpolate_vertical() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.interpolate.vertical"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.interpolate.vertical.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7338,6 +7491,7 @@ fn page_2d_gradient_interpolate_vertical() {
 #[rustfmt::skip]
 fn page_2d_gradient_interpolate_zerosize_fill() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.interpolate.zerosize.fill"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.interpolate.zerosize.fill.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7386,6 +7540,7 @@ fn page_2d_gradient_interpolate_zerosize_fill() {
 #[rustfmt::skip]
 fn page_2d_gradient_interpolate_zerosize_fillrect() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.interpolate.zerosize.fillRect"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.interpolate.zerosize.fillRect.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7433,6 +7588,7 @@ fn page_2d_gradient_interpolate_zerosize_fillrect() {
 #[rustfmt::skip]
 fn page_2d_gradient_interpolate_zerosize_filltext() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.interpolate.zerosize.fillText"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.interpolate.zerosize.fillText.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7481,6 +7637,7 @@ fn page_2d_gradient_interpolate_zerosize_filltext() {
 #[rustfmt::skip]
 fn page_2d_gradient_interpolate_zerosize_stroke() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.interpolate.zerosize.stroke"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.interpolate.zerosize.stroke.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7537,6 +7694,7 @@ fn page_2d_gradient_interpolate_zerosize_stroke() {
 #[rustfmt::skip]
 fn page_2d_gradient_interpolate_zerosize_strokerect() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.interpolate.zerosize.strokeRect"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.interpolate.zerosize.strokeRect.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7592,6 +7750,7 @@ fn page_2d_gradient_interpolate_zerosize_strokerect() {
 #[rustfmt::skip]
 fn page_2d_gradient_interpolate_zerosize_stroketext() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.interpolate.zerosize.strokeText"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.interpolate.zerosize.strokeText.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7640,6 +7799,7 @@ fn page_2d_gradient_interpolate_zerosize_stroketext() {
 #[rustfmt::skip]
 fn page_2d_gradient_linear_nonfinite() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.linear.nonfinite"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.linear.nonfinite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7769,6 +7929,7 @@ fn page_2d_gradient_linear_nonfinite() {
 #[rustfmt::skip]
 fn page_2d_gradient_linear_transform_1() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.linear.transform.1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.linear.transform.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7820,6 +7981,7 @@ fn page_2d_gradient_linear_transform_1() {
 #[rustfmt::skip]
 fn page_2d_gradient_linear_transform_2() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.linear.transform.2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.linear.transform.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7872,6 +8034,7 @@ fn page_2d_gradient_linear_transform_2() {
 #[rustfmt::skip]
 fn page_2d_gradient_linear_transform_3() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.linear.transform.3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.linear.transform.3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7924,6 +8087,7 @@ fn page_2d_gradient_linear_transform_3() {
 #[rustfmt::skip]
 fn page_2d_gradient_object_compare() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.object.compare"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.object.compare.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -7965,6 +8129,7 @@ fn page_2d_gradient_object_compare() {
 #[rustfmt::skip]
 fn page_2d_gradient_object_crosscanvas() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.object.crosscanvas"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.object.crosscanvas.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8012,6 +8177,7 @@ fn page_2d_gradient_object_crosscanvas() {
 #[rustfmt::skip]
 fn page_2d_gradient_object_current() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.object.current"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.object.current.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8060,6 +8226,7 @@ fn page_2d_gradient_object_current() {
 #[rustfmt::skip]
 fn page_2d_gradient_object_invalidcolor() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.object.invalidcolor"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.object.invalidcolor.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8145,6 +8312,7 @@ fn page_2d_gradient_object_invalidcolor() {
 #[rustfmt::skip]
 fn page_2d_gradient_object_invalidoffset() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.object.invalidoffset"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.object.invalidoffset.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8201,6 +8369,7 @@ fn page_2d_gradient_object_invalidoffset() {
 #[rustfmt::skip]
 fn page_2d_gradient_object_return() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.object.return"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.object.return.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8245,6 +8414,7 @@ fn page_2d_gradient_object_return() {
 #[rustfmt::skip]
 fn page_2d_gradient_object_type() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.object.type"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.object.type.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8284,6 +8454,7 @@ fn page_2d_gradient_object_type() {
 #[rustfmt::skip]
 fn page_2d_gradient_object_update() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.object.update"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.object.update.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8332,6 +8503,7 @@ fn page_2d_gradient_object_update() {
 #[rustfmt::skip]
 fn page_2d_gradient_radial_cone_behind() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.radial.cone.behind"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.cone.behind.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8387,6 +8559,7 @@ fn page_2d_gradient_radial_cone_behind() {
 #[rustfmt::skip]
 fn page_2d_gradient_radial_cone_beside() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.radial.cone.beside"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.cone.beside.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8442,6 +8615,7 @@ fn page_2d_gradient_radial_cone_beside() {
 #[rustfmt::skip]
 fn page_2d_gradient_radial_cone_bottom() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.radial.cone.bottom"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.cone.bottom.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8497,6 +8671,7 @@ fn page_2d_gradient_radial_cone_bottom() {
 #[rustfmt::skip]
 fn page_2d_gradient_radial_cone_cylinder() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.radial.cone.cylinder"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.cone.cylinder.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8552,6 +8727,7 @@ fn page_2d_gradient_radial_cone_cylinder() {
 #[rustfmt::skip]
 fn page_2d_gradient_radial_cone_front() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.radial.cone.front"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.cone.front.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8607,6 +8783,7 @@ fn page_2d_gradient_radial_cone_front() {
 #[rustfmt::skip]
 fn page_2d_gradient_radial_cone_shape1() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.radial.cone.shape1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.cone.shape1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8670,6 +8847,7 @@ fn page_2d_gradient_radial_cone_shape1() {
 #[rustfmt::skip]
 fn page_2d_gradient_radial_cone_shape2() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.radial.cone.shape2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.cone.shape2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8733,6 +8911,7 @@ fn page_2d_gradient_radial_cone_shape2() {
 #[rustfmt::skip]
 fn page_2d_gradient_radial_cone_top() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.radial.cone.top"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.cone.top.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8788,6 +8967,7 @@ fn page_2d_gradient_radial_cone_top() {
 #[rustfmt::skip]
 fn page_2d_gradient_radial_equal() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.radial.equal"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.equal.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8843,6 +9023,7 @@ fn page_2d_gradient_radial_equal() {
 #[rustfmt::skip]
 fn page_2d_gradient_radial_inside1() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.radial.inside1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.inside1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8898,6 +9079,7 @@ fn page_2d_gradient_radial_inside1() {
 #[rustfmt::skip]
 fn page_2d_gradient_radial_inside2() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.radial.inside2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.inside2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -8953,6 +9135,7 @@ fn page_2d_gradient_radial_inside2() {
 #[rustfmt::skip]
 fn page_2d_gradient_radial_inside3() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.radial.inside3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.inside3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9009,6 +9192,7 @@ fn page_2d_gradient_radial_inside3() {
 #[rustfmt::skip]
 fn page_2d_gradient_radial_negative() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.radial.negative"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.negative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9056,6 +9240,7 @@ fn page_2d_gradient_radial_negative() {
 #[rustfmt::skip]
 fn page_2d_gradient_radial_nonfinite() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.radial.nonfinite"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.nonfinite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9393,6 +9578,7 @@ fn page_2d_gradient_radial_nonfinite() {
 #[rustfmt::skip]
 fn page_2d_gradient_radial_outside1() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.radial.outside1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.outside1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9448,6 +9634,7 @@ fn page_2d_gradient_radial_outside1() {
 #[rustfmt::skip]
 fn page_2d_gradient_radial_outside2() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.radial.outside2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.outside2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9503,6 +9690,7 @@ fn page_2d_gradient_radial_outside2() {
 #[rustfmt::skip]
 fn page_2d_gradient_radial_outside3() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.radial.outside3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.outside3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9559,6 +9747,7 @@ fn page_2d_gradient_radial_outside3() {
 #[rustfmt::skip]
 fn page_2d_gradient_radial_touch1() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.radial.touch1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.touch1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9614,6 +9803,7 @@ fn page_2d_gradient_radial_touch1() {
 #[rustfmt::skip]
 fn page_2d_gradient_radial_touch2() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.radial.touch2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.touch2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9671,6 +9861,7 @@ fn page_2d_gradient_radial_touch2() {
 #[rustfmt::skip]
 fn page_2d_gradient_radial_touch3() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.radial.touch3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.touch3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9726,6 +9917,7 @@ fn page_2d_gradient_radial_touch3() {
 #[rustfmt::skip]
 fn page_2d_gradient_radial_transform_1() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.radial.transform.1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.transform.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9778,6 +9970,7 @@ fn page_2d_gradient_radial_transform_1() {
 #[rustfmt::skip]
 fn page_2d_gradient_radial_transform_2() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.radial.transform.2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.transform.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9831,6 +10024,7 @@ fn page_2d_gradient_radial_transform_2() {
 #[rustfmt::skip]
 fn page_2d_gradient_radial_transform_3() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.radial.transform.3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.transform.3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9884,6 +10078,7 @@ fn page_2d_gradient_radial_transform_3() {
 #[rustfmt::skip]
 fn page_2d_gradient_relativecolor() {
     let rt = Rt::new(Some("Canvas test: 2d.gradient.relativecolor"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.gradient.relativecolor.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9928,6 +10123,7 @@ fn page_2d_gradient_relativecolor() {
 #[rustfmt::skip]
 fn page_2d_pattern_animated_gif() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.animated.gif"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.animated.gif.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -9982,6 +10178,7 @@ fn page_2d_pattern_animated_gif() {
 #[rustfmt::skip]
 fn page_2d_pattern_basic_canvas() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.basic.canvas"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.basic.canvas.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10043,6 +10240,7 @@ fn page_2d_pattern_basic_canvas() {
 #[rustfmt::skip]
 fn page_2d_pattern_basic_image() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.basic.image"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.basic.image.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10094,6 +10292,7 @@ fn page_2d_pattern_basic_image() {
 #[rustfmt::skip]
 fn page_2d_pattern_basic_nocontext() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.basic.nocontext"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.basic.nocontext.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10147,6 +10346,7 @@ fn page_2d_pattern_basic_nocontext() {
 #[rustfmt::skip]
 fn page_2d_pattern_basic_type() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.basic.type"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.basic.type.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10189,6 +10389,7 @@ fn page_2d_pattern_basic_type() {
 #[rustfmt::skip]
 fn page_2d_pattern_basic_zerocanvas() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.basic.zerocanvas"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.basic.zerocanvas.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10247,6 +10448,7 @@ fn page_2d_pattern_basic_zerocanvas() {
 #[rustfmt::skip]
 fn page_2d_pattern_crosscanvas() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.crosscanvas"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.crosscanvas.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10295,6 +10497,7 @@ fn page_2d_pattern_crosscanvas() {
 #[rustfmt::skip]
 fn page_2d_pattern_image_broken() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.image.broken"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.image.broken.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10336,6 +10539,7 @@ fn page_2d_pattern_image_broken() {
 #[rustfmt::skip]
 fn page_2d_pattern_image_incomplete_emptysrc() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.image.incomplete.emptysrc"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.image.incomplete.emptysrc.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10375,6 +10579,7 @@ fn page_2d_pattern_image_incomplete_emptysrc() {
 #[rustfmt::skip]
 fn page_2d_pattern_image_incomplete_immediate() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.image.incomplete.immediate"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.image.incomplete.immediate.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10414,6 +10619,7 @@ fn page_2d_pattern_image_incomplete_immediate() {
 #[rustfmt::skip]
 fn page_2d_pattern_image_incomplete_nosrc() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.image.incomplete.nosrc"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.image.incomplete.nosrc.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10451,6 +10657,7 @@ fn page_2d_pattern_image_incomplete_nosrc() {
 #[rustfmt::skip]
 fn page_2d_pattern_image_incomplete_reload() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.image.incomplete.reload"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.image.incomplete.reload.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10491,6 +10698,7 @@ fn page_2d_pattern_image_incomplete_reload() {
 #[rustfmt::skip]
 fn page_2d_pattern_image_incomplete_removedsrc() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.image.incomplete.removedsrc"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.image.incomplete.removedsrc.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10530,6 +10738,7 @@ fn page_2d_pattern_image_incomplete_removedsrc() {
 #[rustfmt::skip]
 fn page_2d_pattern_image_nonexistent_but_loading() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.image.nonexistent-but-loading"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.image.nonexistent-but-loading.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10571,6 +10780,7 @@ fn page_2d_pattern_image_nonexistent_but_loading() {
 #[rustfmt::skip]
 fn page_2d_pattern_image_nonexistent() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.image.nonexistent"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.image.nonexistent.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10612,6 +10822,7 @@ fn page_2d_pattern_image_nonexistent() {
 #[rustfmt::skip]
 fn page_2d_pattern_image_nosrc() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.image.nosrc"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.image.nosrc.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10651,6 +10862,7 @@ fn page_2d_pattern_image_nosrc() {
 #[rustfmt::skip]
 fn page_2d_pattern_image_null() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.image.null"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.image.null.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10691,6 +10903,7 @@ fn page_2d_pattern_image_null() {
 #[rustfmt::skip]
 fn page_2d_pattern_image_string() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.image.string"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.image.string.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10731,6 +10944,7 @@ fn page_2d_pattern_image_string() {
 #[rustfmt::skip]
 fn page_2d_pattern_image_undefined() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.image.undefined"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.image.undefined.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10771,6 +10985,7 @@ fn page_2d_pattern_image_undefined() {
 #[rustfmt::skip]
 fn page_2d_pattern_image_zeroheight() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.image.zeroheight"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.image.zeroheight.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10809,6 +11024,7 @@ fn page_2d_pattern_image_zeroheight() {
 #[rustfmt::skip]
 fn page_2d_pattern_image_zerowidth() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.image.zerowidth"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.image.zerowidth.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10847,6 +11063,7 @@ fn page_2d_pattern_image_zerowidth() {
 #[rustfmt::skip]
 fn page_2d_pattern_modify_canvas1() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.modify.canvas1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.modify.canvas1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10903,6 +11120,7 @@ fn page_2d_pattern_modify_canvas1() {
 #[rustfmt::skip]
 fn page_2d_pattern_modify_canvas2() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.modify.canvas2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.modify.canvas2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -10963,6 +11181,7 @@ fn page_2d_pattern_modify_canvas2() {
 #[rustfmt::skip]
 fn page_2d_pattern_modify_image1() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.modify.image1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.modify.image1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -11017,6 +11236,7 @@ fn page_2d_pattern_modify_image1() {
 #[rustfmt::skip]
 fn page_2d_pattern_modify_image2() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.modify.image2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.modify.image2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -11075,6 +11295,7 @@ fn page_2d_pattern_modify_image2() {
 #[rustfmt::skip]
 fn page_2d_pattern_paint_norepeat_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.paint.norepeat.basic"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.paint.norepeat.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -11126,6 +11347,7 @@ fn page_2d_pattern_paint_norepeat_basic() {
 #[rustfmt::skip]
 fn page_2d_pattern_paint_norepeat_coord1() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.paint.norepeat.coord1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.paint.norepeat.coord1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -11180,6 +11402,7 @@ fn page_2d_pattern_paint_norepeat_coord1() {
 #[rustfmt::skip]
 fn page_2d_pattern_paint_norepeat_coord2() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.paint.norepeat.coord2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.paint.norepeat.coord2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -11234,6 +11457,7 @@ fn page_2d_pattern_paint_norepeat_coord2() {
 #[rustfmt::skip]
 fn page_2d_pattern_paint_norepeat_coord3() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.paint.norepeat.coord3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.paint.norepeat.coord3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -11288,6 +11512,7 @@ fn page_2d_pattern_paint_norepeat_coord3() {
 #[rustfmt::skip]
 fn page_2d_pattern_paint_norepeat_outside() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.paint.norepeat.outside"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.paint.norepeat.outside.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -11344,6 +11569,7 @@ fn page_2d_pattern_paint_norepeat_outside() {
 #[rustfmt::skip]
 fn page_2d_pattern_paint_norepeat_outside_arc() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.paint.norepeat.outside_arc"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.paint.norepeat.outside_arc.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -11402,6 +11628,7 @@ fn page_2d_pattern_paint_norepeat_outside_arc() {
 #[rustfmt::skip]
 fn page_2d_pattern_paint_orientation_canvas() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.paint.orientation.canvas"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.paint.orientation.canvas.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -11463,6 +11690,7 @@ fn page_2d_pattern_paint_orientation_canvas() {
 #[rustfmt::skip]
 fn page_2d_pattern_paint_orientation_image() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.paint.orientation.image"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.paint.orientation.image.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -11520,6 +11748,7 @@ fn page_2d_pattern_paint_orientation_image() {
 #[rustfmt::skip]
 fn page_2d_pattern_paint_repeat_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.paint.repeat.basic"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.paint.repeat.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -11571,6 +11800,7 @@ fn page_2d_pattern_paint_repeat_basic() {
 #[rustfmt::skip]
 fn page_2d_pattern_paint_repeat_coord1() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.paint.repeat.coord1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.paint.repeat.coord1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -11623,6 +11853,7 @@ fn page_2d_pattern_paint_repeat_coord1() {
 #[rustfmt::skip]
 fn page_2d_pattern_paint_repeat_coord2() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.paint.repeat.coord2"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.paint.repeat.coord2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -11672,6 +11903,7 @@ fn page_2d_pattern_paint_repeat_coord2() {
 #[rustfmt::skip]
 fn page_2d_pattern_paint_repeat_coord3() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.paint.repeat.coord3"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.paint.repeat.coord3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -11723,6 +11955,7 @@ fn page_2d_pattern_paint_repeat_coord3() {
 #[rustfmt::skip]
 fn page_2d_pattern_paint_repeat_outside() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.paint.repeat.outside"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.paint.repeat.outside.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -11775,6 +12008,7 @@ fn page_2d_pattern_paint_repeat_outside() {
 #[rustfmt::skip]
 fn page_2d_pattern_paint_repeatx_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.paint.repeatx.basic"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.paint.repeatx.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -11828,6 +12062,7 @@ fn page_2d_pattern_paint_repeatx_basic() {
 #[rustfmt::skip]
 fn page_2d_pattern_paint_repeatx_coord1() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.paint.repeatx.coord1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.paint.repeatx.coord1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -11884,6 +12119,7 @@ fn page_2d_pattern_paint_repeatx_coord1() {
 #[rustfmt::skip]
 fn page_2d_pattern_paint_repeatx_outside() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.paint.repeatx.outside"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.paint.repeatx.outside.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -11937,6 +12173,7 @@ fn page_2d_pattern_paint_repeatx_outside() {
 #[rustfmt::skip]
 fn page_2d_pattern_paint_repeaty_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.paint.repeaty.basic"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.paint.repeaty.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -11990,6 +12227,7 @@ fn page_2d_pattern_paint_repeaty_basic() {
 #[rustfmt::skip]
 fn page_2d_pattern_paint_repeaty_coord1() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.paint.repeaty.coord1"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.paint.repeaty.coord1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -12046,6 +12284,7 @@ fn page_2d_pattern_paint_repeaty_coord1() {
 #[rustfmt::skip]
 fn page_2d_pattern_paint_repeaty_outside() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.paint.repeaty.outside"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.paint.repeaty.outside.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -12099,6 +12338,7 @@ fn page_2d_pattern_paint_repeaty_outside() {
 #[rustfmt::skip]
 fn page_2d_pattern_repeat_case() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.repeat.case"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.repeat.case.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -12137,6 +12377,7 @@ fn page_2d_pattern_repeat_case() {
 #[rustfmt::skip]
 fn page_2d_pattern_repeat_empty() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.repeat.empty"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.repeat.empty.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -12188,6 +12429,7 @@ fn page_2d_pattern_repeat_empty() {
 #[rustfmt::skip]
 fn page_2d_pattern_repeat_null() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.repeat.null"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.repeat.null.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -12223,6 +12465,7 @@ fn page_2d_pattern_repeat_null() {
 #[rustfmt::skip]
 fn page_2d_pattern_repeat_nullsuffix() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.repeat.nullsuffix"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.repeat.nullsuffix.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -12261,6 +12504,7 @@ fn page_2d_pattern_repeat_nullsuffix() {
 #[rustfmt::skip]
 fn page_2d_pattern_repeat_undefined() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.repeat.undefined"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.repeat.undefined.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -12299,6 +12543,7 @@ fn page_2d_pattern_repeat_undefined() {
 #[rustfmt::skip]
 fn page_2d_pattern_repeat_unrecognised() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.repeat.unrecognised"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.repeat.unrecognised.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -12337,6 +12582,7 @@ fn page_2d_pattern_repeat_unrecognised() {
 #[rustfmt::skip]
 fn page_2d_pattern_repeat_unrecognisednull() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.repeat.unrecognisednull"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.repeat.unrecognisednull.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -12375,6 +12621,7 @@ fn page_2d_pattern_repeat_unrecognisednull() {
 #[rustfmt::skip]
 fn page_2d_pattern_svgimage_nonexistent() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.svgimage.nonexistent"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.svgimage.nonexistent.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -12417,6 +12664,7 @@ fn page_2d_pattern_svgimage_nonexistent() {
 #[rustfmt::skip]
 fn page_2d_pattern_svgimage_zeroheight() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.svgimage.zeroheight"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.svgimage.zeroheight.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -12456,6 +12704,7 @@ fn page_2d_pattern_svgimage_zeroheight() {
 #[rustfmt::skip]
 fn page_2d_pattern_svgimage_zerowidth() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.svgimage.zerowidth"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.svgimage.zerowidth.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -12495,6 +12744,7 @@ fn page_2d_pattern_svgimage_zerowidth() {
 #[rustfmt::skip]
 fn page_2d_pattern_transform_identity() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.transform.identity"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.transform.identity.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -12549,6 +12799,7 @@ fn page_2d_pattern_transform_identity() {
 #[rustfmt::skip]
 fn page_2d_pattern_transform_infinity() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.transform.infinity"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.transform.infinity.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -12603,6 +12854,7 @@ fn page_2d_pattern_transform_infinity() {
 #[rustfmt::skip]
 fn page_2d_pattern_transform_invalid() {
     let rt = Rt::new(Some("Canvas test: 2d.pattern.transform.invalid"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.pattern.transform.invalid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -12647,6 +12899,7 @@ fn page_2d_pattern_transform_invalid() {
 #[rustfmt::skip]
 fn page_2d_strokestyle_colorobject() {
     let rt = Rt::new(Some("Canvas test: 2d.strokeStyle.colorObject"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.strokeStyle.colorObject.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -12705,6 +12958,7 @@ fn page_2d_strokestyle_colorobject() {
 #[rustfmt::skip]
 fn page_2d_strokestyle_colorobject_transparency() {
     let rt = Rt::new(Some("Canvas test: 2d.strokeStyle.colorObject.transparency"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.strokeStyle.colorObject.transparency.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -12759,6 +13013,7 @@ fn page_2d_strokestyle_colorobject_transparency() {
 #[rustfmt::skip]
 fn page_2d_strokestyle_colormix() {
     let rt = Rt::new(Some("Canvas test: 2d.strokeStyle.colormix"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.strokeStyle.colormix.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -12798,6 +13053,7 @@ fn page_2d_strokestyle_colormix() {
 #[rustfmt::skip]
 fn page_2d_strokestyle_default() {
     let rt = Rt::new(Some("Canvas test: 2d.strokeStyle.default"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.strokeStyle.default.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -12833,6 +13089,7 @@ fn page_2d_strokestyle_default() {
 #[rustfmt::skip]
 fn page_2d_strokestyle_relativecolor() {
     let rt = Rt::new(Some("Canvas test: 2d.strokeStyle.relativecolor"));
+    rt.set_page_path("html/canvas/element/fill-and-stroke-styles/2d.strokeStyle.relativecolor.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);

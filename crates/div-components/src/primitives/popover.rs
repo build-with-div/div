@@ -387,9 +387,32 @@ pub(crate) mod tests {
             );
         }
 
+        /// A secondary click (press and release) at `x`, `y`.
+        pub(crate) fn right_click_at(&self, x: f32, y: f32) {
+            for kind in [
+                MouseEventType::Move,
+                MouseEventType::Down,
+                MouseEventType::Up,
+            ] {
+                let button = if kind == MouseEventType::Move {
+                    MouseButton::Main
+                } else {
+                    MouseButton::Secondary
+                };
+                self.document
+                    .dispatch_mouse_event(kind, x, y, button, Modifiers::NONE)
+                    .unwrap();
+            }
+            self.document.update_all().unwrap();
+        }
+
         pub(crate) fn press(&self, key: Key) {
+            self.press_held(key, Modifiers::NONE);
+        }
+
+        pub(crate) fn press_held(&self, key: Key, held: Modifiers) {
             let (code, text) = (key.code(), key.text());
-            let none = Modifiers::NONE;
+            let none = held;
             self.document
                 .dispatch_key_input(KeyEventType::Down, code, text, text, none)
                 .unwrap();
