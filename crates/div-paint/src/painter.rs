@@ -328,7 +328,7 @@ impl BackgroundEffectScope {
                     && !style.has_compositing_effect()
                     && style.filter_blur == 0.0
                     && style.filter_grayscale == 0.0
-                    && style.mask_layers.is_empty()
+                    && !style.has_mask()
                     && !(CONTENT_BACKGROUND_DEVICE_SPACE.with(|space| space.get())
                         && style.has_border_radius())
                     && !style_has_transform(style),
@@ -1006,6 +1006,8 @@ fn helper_paint_style(fragment: &Fragment, style: &ComputedStyle) -> Option<Comp
             adjusted.filter_grayscale = 0.0;
             adjusted.clip_path_inset = None;
             adjusted.mask_layers.clear();
+            adjusted.clip_path = div_style::SvgReference::None;
+            adjusted.mask_image = div_style::SvgReference::None;
             adjusted.position = Position::Static;
             adjusted.z_index = None;
             adjusted.float = div_style::Float::None;
@@ -1977,6 +1979,17 @@ fn paint_fragment_contents(
         effect_box,
         &normalized_border_radii(style, &effect_box),
     );
+    let box_clip = fragment
+        .owns_element_box()
+        .then(|| crate::svg::BoxClip::begin(canvas, doc, fragment, abs_offset))
+        .flatten();
+    if box_clip.is_some() {
+        crate::paint_program::record_fragment_property(
+            canvas.raw_tracking_target(),
+            fragment,
+            crate::PaintPropertyDecision::ClipPath,
+        );
+    }
     let has_clip_path = fragment.owns_element_box() && style.clip_path_inset.is_some();
     if let Some(inset) = style.clip_path_inset.as_ref().filter(|_| has_clip_path) {
         crate::paint_program::record_fragment_property(
@@ -2055,6 +2068,17 @@ fn paint_fragment_contents(
             crate::PaintPropertyDecision::Filter,
         );
         canvas.save_layer_owned(None, Some(paint), SaveLayerFlags::empty());
+    }
+    let box_mask = fragment
+        .owns_element_box()
+        .then(|| crate::svg::BoxMask::begin(canvas, doc, fragment, abs_offset))
+        .flatten();
+    if box_mask.is_some() {
+        crate::paint_program::record_fragment_property(
+            canvas.raw_tracking_target(),
+            fragment,
+            crate::PaintPropertyDecision::Mask,
+        );
     }
     let needs_mask_layer = fragment.owns_element_box() && !style.mask_layers.is_empty();
     if needs_mask_layer {
@@ -2436,11 +2460,17 @@ fn paint_fragment_contents(
     if needs_layer {
         canvas.restore();
     }
+    if let Some(mask) = box_mask {
+        mask.end(canvas);
+    }
     if has_filter_layer {
         canvas.restore();
     }
     if has_clip_path {
         canvas.restore();
+    }
+    if let Some(clip) = box_clip {
+        clip.end(canvas);
     }
     crate::effects::end(canvas, &effects);
     if has_composited_layer {
@@ -8547,8 +8577,8 @@ fn paint_children_with_stacking_order(
                 && !style.has_compositing_effect()
                 && style.filter_blur == 0.0
                 && style.filter_grayscale == 0.0
-                && style.clip_path_inset.is_none()
-                && style.mask_layers.is_empty()
+                && !style.has_clip_path()
+                && !style.has_mask()
                 && !style.has_border_radius()
                 && style.overflow_x == Overflow::Visible
                 && style.overflow_y == Overflow::Visible
@@ -8796,8 +8826,8 @@ fn table_part_has_layer(fragment: &Fragment, doc: &Document) -> bool {
         || style.has_compositing_effect()
         || style.filter_blur > 0.0
         || style.filter_grayscale > 0.0
-        || style.clip_path_inset.is_some()
-        || !style.mask_layers.is_empty()
+        || style.has_clip_path()
+        || style.has_mask()
 }
 
 fn prepaint_collapsed_table_backgrounds(
@@ -9002,7 +9032,7 @@ fn prepaint_in_flow_block_decorations(
             || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
-            || style.clip_path_inset.is_some()
+            || style.has_clip_path()
             || style.visibility != Visibility::Visible
             || style.opacity < 1.0
             // Preserve the qualified deterministic-font path. Outside it,
@@ -9011,7 +9041,7 @@ fn prepaint_in_flow_block_decorations(
             || (!qualified_text_profile
                 && (style.display.is_flex()
                     || style.display.is_grid()
-                    || !style.mask_layers.is_empty()
+                    || style.has_mask()
                     || style.has_paint_containment()
                     || !earlier_inline_ink_reaches_block(
                         children,
@@ -9360,8 +9390,8 @@ fn collect_shared_column_decorations<'a>(
             && !style.has_compositing_effect()
             && style.filter_blur <= 0.0
             && style.filter_grayscale <= 0.0
-            && style.clip_path_inset.is_none()
-            && style.mask_layers.is_empty()
+            && !style.has_clip_path()
+            && !style.has_mask()
             && !HOIST_SKIP.with(|fragments| fragments.borrow().contains(&pointer))
             && !PREPAINTED_BOX_DECORATIONS.with(|fragments| fragments.borrow().contains(&pointer));
         if eligible {
@@ -9392,8 +9422,8 @@ fn collect_shared_column_decorations<'a>(
             || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
-            || style.clip_path_inset.is_some()
-            || !style.mask_layers.is_empty()
+            || style.has_clip_path()
+            || style.has_mask()
             || style.has_paint_containment()
             || (has_authored_overflow_clip && !can_retain_authored_overflow_clip)
             || style.display.is_flex()
@@ -10000,6 +10030,7 @@ fn stacking_entry_pointer(entry: &StackingEntry<'_>) -> Option<usize> {
 ///   - Positioned elements with an explicit z-index value
 ///   - Elements with opacity < 1 (composited via save_layer in paint_fragment)
 ///   - Elements with a transform, including identity-valued transforms
+///   - Elements with a clip-path or a mask (CSS Masking 1)
 fn is_fragment_stacking_context(fragment: &Fragment, doc: &Document) -> bool {
     use div_style::Position;
     if is_formatting_helper(fragment) {
@@ -10020,6 +10051,8 @@ fn is_fragment_stacking_context(fragment: &Fragment, doc: &Document) -> bool {
         || style.opacity < 1.0
         || style.has_paint_containment()
         || style.establishes_transform_containing_block
+        || style.has_clip_path()
+        || style.has_mask()
 }
 
 /// Walk an in-flow fragment subtree, collecting zero-or-positive stacking
@@ -10315,8 +10348,8 @@ fn fragmented_positioned_phase_is_simple(fragment: &Fragment, doc: &Document) ->
         && !style.has_compositing_effect()
         && style.filter_blur <= 0.0
         && style.filter_grayscale <= 0.0
-        && style.clip_path_inset.is_none()
-        && style.mask_layers.is_empty()
+        && !style.has_clip_path()
+        && !style.has_mask()
         && !style.has_paint_containment()
         && !style.has_border_radius()
         && style.box_decoration_break != div_style::BoxDecorationBreak::Clone
@@ -10697,8 +10730,8 @@ fn collect_fragmented_positioned_phase<'a>(
             || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
-            || style.clip_path_inset.is_some()
-            || !style.mask_layers.is_empty()
+            || style.has_clip_path()
+            || style.has_mask()
             || style.has_paint_containment()
             || style.has_border_radius()
             || style.overflow_x != Overflow::Visible
@@ -10846,8 +10879,8 @@ fn collect_authored_source_projection_transforms<'a>(
             || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
-            || style.clip_path_inset.is_some()
-            || !style.mask_layers.is_empty()
+            || style.has_clip_path()
+            || style.has_mask()
             || style_has_transform(style)
             || style.position != div_style::Position::Static
         {
@@ -11699,7 +11732,7 @@ fn scan_layer_lcd_text_contents(
             || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
-            || !style.mask_layers.is_empty()
+            || style.has_mask()
         {
             contents.has_save_layer = true;
         }
@@ -20396,8 +20429,8 @@ fn collapsed_cell_background_clip<'a>(
             || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
-            || style.clip_path_inset.is_some()
-            || !style.mask_layers.is_empty()
+            || style.has_clip_path()
+            || style.has_mask()
             || style.overflow_x != Overflow::Visible
             || style.overflow_y != Overflow::Visible;
         source = doc.node(source).parent;
@@ -20908,8 +20941,8 @@ fn opaque_in_flow_child_covers_inner_border_box(fragment: &Fragment, doc: &Docum
             || style_has_transform(child_style)
             || child_style.has_compositing_effect()
             || child_style.filter_blur > 0.0
-            || child_style.clip_path_inset.is_some()
-            || !child_style.mask_layers.is_empty()
+            || child_style.has_clip_path()
+            || child_style.has_mask()
             || child_style.background_attachment == BackgroundAttachment::Local
             || child_style.background_clip != BackgroundClip::BorderBox
             || (child_style.has_border_radius() && !child.ignore_border_radius)

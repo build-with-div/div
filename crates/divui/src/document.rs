@@ -1363,6 +1363,22 @@ impl Document {
         })
     }
 
+    /// Replays unchanged recordings from the previous frame, or records every
+    /// frame anew. For tests of recording reuse, which is not on by default.
+    #[cfg(feature = "testing")]
+    #[doc(hidden)]
+    pub fn set_recording_reuse(&self, reuse: bool) -> Result<(), Error> {
+        let mode = if reuse {
+            div_engine::RecordingReuseMode::On
+        } else {
+            div_engine::RecordingReuseMode::Off
+        };
+        self.with_engine_mut(|engine| {
+            engine.set_recording_reuse_mode(mode);
+            Ok(())
+        })
+    }
+
     pub fn render_to_bitmap(&self) -> Result<Bitmap, Error> {
         let scene = self.with_engine_mut(|engine| engine.scene())?;
         self.dispatch_animation_events()?;
