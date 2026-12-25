@@ -1294,9 +1294,14 @@ impl Element {
     /// and the signals it reads subscribe no effect, even when an effect
     /// caused the event. It runs with no current scope:
     /// [`use_context`](crate::use_context) returns `None`, so read context in
-    /// the component's body and move the value in. An effect created in the
-    /// callback runs until its document is gone, unless it is created inside
-    /// a [`create_scope`](crate::create_scope) that is disposed.
+    /// the component's body and move the value in.
+    ///
+    /// What the callback creates belongs to no scope either. Build a view with
+    /// dynamic text (`{signal.get()}`) inside a
+    /// [`create_scope`](crate::create_scope), and dispose that scope when the
+    /// view goes away: outside a scope, the text keeps its document in memory
+    /// after the window closes. An effect created outside a scope runs until
+    /// its document is gone.
     pub fn on<F>(&self, event_type: &str, callback: F) -> Result<ListenerHandle, Error>
     where
         F: Fn(&Event) + 'static,

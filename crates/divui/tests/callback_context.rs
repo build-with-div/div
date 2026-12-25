@@ -317,6 +317,84 @@ fn a_panicking_listener_leaves_nothing_set() {
     );
 }
 
+/// A focusable element of `document` with a `focus` listener that uses no
+/// signal, and the number of times the listener ran.
+fn counting_focus(document: &Document) -> (Element, Rc<Cell<u32>>) {
+    let input = appended(document, "input");
+    let calls = Rc::new(Cell::new(0));
+    let (counter, own) = (calls.clone(), document.body().downgrade());
+    input
+        .on("focus", move |_| {
+            let body = current_document().body();
+            assert!(body.is_same_node(&own.upgrade().unwrap()).unwrap());
+            counter.set(counter.get() + 1);
+        })
+        .unwrap();
+    (input, calls)
+}
+
+#[test]
+fn a_listener_runs_when_a_scope_cleanup_causes_the_event() {
+    let document = document();
+    let (input, calls) = counting_focus(&document);
+    let scope = create_scope(|| on_cleanup(move || input.focus().unwrap()));
+    dispose_scope(scope);
+    assert_eq!(calls.get(), 1);
+}
+
+#[test]
+fn a_listener_runs_when_closing_a_show_gives_the_focus_back() {
+    let document = document();
+    let (trigger, calls) = counting_focus(&document);
+    let open = create_signal(true);
+    with_document(&document, || {
+        let dialog = move || {
+            let trigger = trigger.clone();
+            on_cleanup(move || trigger.focus().unwrap());
+            "dialog"
+        };
+        let view = view! { <div>{Show(move || open.get(), || "closed", dialog)}</div> };
+        mount_view(&document.body(), view);
+    });
+    assert_eq!(calls.get(), 0);
+    open.set(false);
+    assert_eq!(calls.get(), 1);
+}
+
+#[test]
+fn a_listener_runs_when_a_signal_update_causes_the_event() {
+    let document = document();
+    let (input, calls) = counting_focus(&document);
+    let list = create_signal(vec![1]);
+    list.update(|list| {
+        list.push(2);
+        input.focus().unwrap();
+    });
+    assert_eq!(calls.get(), 1);
+    assert_eq!(list.get(), [1, 2]);
+}
+
+#[test]
+fn a_view_made_in_a_disposed_scope_does_not_keep_its_document_alive() {
+    let text = create_signal(1);
+    let body = {
+        let document = document();
+        let node = appended(&document, "div");
+        let made = Rc::new(Cell::new(None));
+        let scope = made.clone();
+        node.on("custom", move |_| {
+            scope.set(Some(create_scope(|| {
+                mount_view(&current_document().body(), view! { <p>{text.get()}</p> });
+            })));
+        })
+        .unwrap();
+        fire(&document, &node, &custom());
+        dispose_scope(made.take().unwrap());
+        document.body().downgrade()
+    };
+    assert!(body.upgrade().is_none());
+}
+
 // ─── Media query changes ───────────────────────────────────────
 
 #[test]

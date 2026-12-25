@@ -29,6 +29,12 @@ In each of them:
 The caller's document, effect and scope are restored afterwards, also when the
 callback panics. The code is `run_callback` and `unowned` in `context.rs`.
 
+A scope cleanup or a `Signal::update` closure can cause an event too, for
+example when a closing dialog gives the focus back. Both run while the runtime
+is borrowed, so its effect and scope can't be set aside. The listener then runs
+with its document current and nothing else changed; no signal can be read there
+in any case (see the gaps).
+
 The event's "in passive listener flag" is now cleared by a guard. An error
 returned by a C handler already cleared it; a panicking listener did not, and
 a later `prevent_default` on that event was ignored.
@@ -46,8 +52,12 @@ scopes or a current document. The passive flag follows the DOM Standard, "To
 inner invoke": the flag is set before a passive listener's callback and unset
 after it, also when the callback throws.
 
-`crates/divui/tests/callback_context.rs` has 14 tests. With the sources of
-`main` in place of this change, 13 fail; the other one,
+`crates/divui/tests/callback_context.rs` has 18 tests. Three run a focus
+listener from a scope cleanup, from a `Show` that closes and from a
+`Signal::update` closure; they fail if `unowned` insists on borrowing the
+runtime. One checks that a view built in a listener, in a scope that is
+disposed, doesn't keep its document alive. Of the other 14, 13 fail with the
+sources of `main` in place of this change; the last,
 `an_effect_made_in_a_listener_tracks_its_own_reads`, guards against
 suppressing too much.
 
@@ -56,12 +66,17 @@ suppressing too much.
 Windows, MSVC:
 
 - `cargo test -p divui --features async,http,testing --test callback_context`:
-  14 passed.
-- `cargo test -p divui --features async,http,testing`: 523 passed. 10
-  are ignored, none of them new: nine documentation examples and one cost
-  measurement run by hand.
-- `cargo test -p div-components`: 22 passed.
+  18 passed.
+- The same command for the 12 other targets on listeners, effects, scopes,
+  focus, dialogs, media queries, resize observers, tasks and view children: 71
+  passed.
+- `cargo test -p div-components --lib primitives`: 17 passed.
 - `cargo test -p div-ffi`: 151 passed.
+- The whole suites ran before the last commit, which makes `unowned` accept a
+  borrowed runtime, and were not repeated after it:
+  `cargo test -p divui --features async,http,testing` with 523 passed and 10
+  ignored, none of them new (nine documentation examples and one cost
+  measurement run by hand), and `cargo test -p div-components` with 22 passed.
 - `cargo doc -p divui --no-deps --features async,http,testing`: the links in
   the changed comments resolve.
 
@@ -74,9 +89,22 @@ style, layout, text and paint are untouched.
   `App::on_platform_event` handlers still run with no document current, so
   `view!` panics in them. They run from the event loop, outside effects and
   scopes. Owner: the framework track (`app_spec.rs`, `window.rs`, `app.rs`).
-- `request_animation_frame` and `ResizeObserver` callbacks don't clear the
-  current scope. It matters only if a frame is run by hand inside a component
-  or a `create_scope`. Owner: the framework track.
+- `request_animation_frame` and `ResizeObserver` callbacks and
+  `Document::on_error` handlers don't clear the current scope. It matters only
+  if a frame is run by hand inside a component or a `create_scope`. Owner: the
+  framework track.
 - An effect created in a callback belongs to no scope: it runs until its
   document is gone, unless it is created in a `create_scope` that is disposed.
   This is how listeners run from the event loop behaved before.
+- A view with dynamic text (`{signal.get()}`) built in a callback outside a
+  `create_scope` keeps its document in memory for the rest of the program. With
+  no current scope, `on_cleanup` never frees its closure, and the text's
+  closure holds the text node, which holds the document. The cause is older,
+  but `view!` in a listener now makes it easy to reach. Until it is fixed,
+  build such a view in a `create_scope` and dispose that; the documentation of
+  `Element::on` says so. Owner: the framework track (`scope.rs`,
+  `view_child.rs`).
+- A listener that a scope cleanup or a `Signal::update` closure causes to run
+  still panics if it uses a signal or creates an effect, as before, because
+  the runtime is borrowed. Owner: the framework track (`runtime.rs`,
+  `signal.rs`).

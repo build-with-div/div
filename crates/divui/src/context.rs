@@ -44,6 +44,11 @@ pub(crate) fn run_callback<R>(document: &Document, callback: impl FnOnce() -> R)
 /// that effect, and what the listener creates must not be disposed with that
 /// component. The effect and the scope are restored afterwards, also when
 /// `operation` panics.
+///
+/// Scope cleanups and [`Signal::update`](crate::Signal::update) closures run
+/// while the runtime is borrowed, and they can cause an event too. Nothing can
+/// subscribe, or be created in a scope, until that borrow ends, so `operation`
+/// then runs as it is.
 pub(crate) fn unowned<R>(operation: impl FnOnce() -> R) -> R {
     struct Restore(Option<ScopeId>);
     impl Drop for Restore {
@@ -52,7 +57,14 @@ pub(crate) fn unowned<R>(operation: impl FnOnce() -> R) -> R {
             RUNTIME.with(|rt| rt.borrow_mut().current_scope = scope);
         }
     }
-    let _restore = Restore(RUNTIME.with(|rt| rt.borrow_mut().current_scope.take()));
+    let scope = RUNTIME.with(|rt| {
+        let mut rt = rt.try_borrow_mut().ok()?;
+        Some(rt.current_scope.take())
+    });
+    let Some(scope) = scope else {
+        return operation();
+    };
+    let _restore = Restore(scope);
     untracked(operation)
 }
 
