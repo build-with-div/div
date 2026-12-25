@@ -30907,8 +30907,7 @@ mod tests {
             &doc,
             &children,
             &mut [],
-            &mut entries,
-            false
+            &mut entries
         ));
         entries.sort_by_key(|&(z, order, _)| (z, order));
         assert_eq!(
@@ -30940,8 +30939,7 @@ mod tests {
             &doc,
             &retained,
             &mut [],
-            &mut entries,
-            false
+            &mut entries
         ));
         entries.sort_by_key(|&(z, order, _)| (z, order));
         assert_eq!(
@@ -30952,8 +30950,10 @@ mod tests {
             [detached_b, detached_a]
         );
 
-        // Flex's producer already supplied its order-modified item ordinal.
-        // The retained array wins over a different current raw sibling list.
+        // The items of a flex container follow their `order`, not the list of
+        // siblings, in which `b` is the first one.
+        doc.update_resolved_style(doc.root(), |style| style.display = Display::Flex);
+        doc.update_resolved_style(b, |style| style.order = 1);
         let retained = [Fragment::new_box(a, size), Fragment::new_box(b, size)];
         let mut entries = vec![
             (0, 1, StackingEntry::Direct(1)),
@@ -30963,8 +30963,7 @@ mod tests {
             &doc,
             &retained,
             &mut [],
-            &mut entries,
-            true
+            &mut entries
         ));
         entries.sort_by_key(|&(z, order, _)| (z, order));
         assert_eq!(
