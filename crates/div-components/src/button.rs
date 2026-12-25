@@ -251,7 +251,7 @@ pub(crate) fn style_button(
         })
         .apply(
             &button,
-            &format!("div-button-{}-{}", variant.name(), theme_name(theme.dark)),
+            &format!("div-button-{}-{}", variant.name(), theme_name(theme)),
         );
     set_transition(&button, "all");
 

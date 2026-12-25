@@ -81,6 +81,14 @@ pub(crate) fn line(shorthand: Shorthand, parts: &[Part]) -> Result<Longhands, St
     any_order(shorthand, shorthand.longhands(), parts)
 }
 
+/// The same for the two sides of `border-block` or `border-inline`.
+pub(crate) fn two_lines(shorthand: Shorthand, parts: &[Part]) -> Result<Longhands, String> {
+    let (start, end) = shorthand.longhands().split_at(3);
+    let mut declarations = any_order(shorthand, start, parts)?;
+    declarations.extend(any_order(shorthand, end, parts)?);
+    Ok(declarations)
+}
+
 /// The same for all four sides. `border` also resets `border-image`, and, in
 /// Chrome only and unlike the four sides, takes one `,` after each part.
 pub(crate) fn border(shorthand: Shorthand, parts: &[Part]) -> Result<Longhands, String> {

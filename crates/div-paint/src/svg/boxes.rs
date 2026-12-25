@@ -155,11 +155,7 @@ impl BoxMask {
         } else {
             SkRect::new_empty()
         };
-        canvas.clip_rect(
-            space.to_canvas.map_rect(area).0,
-            ClipOp::Intersect,
-            true,
-        );
+        canvas.clip_rect(space.to_canvas.map_rect(area).0, ClipOp::Intersect, true);
         canvas.save_layer(&SaveLayerRec::default());
         Some(Self { mask, space })
     }
@@ -191,10 +187,14 @@ impl BoxClipRegion {
     pub fn of(doc: &Document, node: NodeId, width: f32, height: f32) -> Option<Self> {
         let zoom = doc.zoom() as f32;
         let reference_box = Rect::new(0.0, 0.0, width / zoom, height / zoom);
-        let clip = clip_of(doc, node, Viewport {
-            width: reference_box.width,
-            height: reference_box.height,
-        })?;
+        let clip = clip_of(
+            doc,
+            node,
+            Viewport {
+                width: reference_box.width,
+                height: reference_box.height,
+            },
+        )?;
         let path = clip.path_based_clip(reference_box)?;
         Some(Self {
             path: path.with_transform(&skia_safe::Matrix::scale((zoom, zoom))),

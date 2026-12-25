@@ -31,7 +31,9 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use div::prelude::{create_effect, current_document, Element, Event, Signal, WeakElement};
+use div::prelude::{
+    create_effect, current_document, on_cleanup, Element, Event, Signal, WeakElement,
+};
 
 use super::collection::sort_in_tree_order;
 use super::controllable::{Controllable, OnChange};
@@ -264,7 +266,29 @@ impl SelectState {
             let open = state.is_open();
             state.sync(open);
         });
+        // The popup lives on the body, outside the component: take it away
+        // with the component, even while open.
+        let state = self.clone();
+        on_cleanup(move || {
+            if let Some(popup) = state.select.popup.borrow().clone() {
+                popup.dispose();
+            }
+        });
         content
+    }
+
+    /// Place the open list again, as a page scroll does.
+    #[cfg(test)]
+    pub(crate) fn place_popup(&self) {
+        if let Some(popup) = self.select.popup.borrow().clone() {
+            popup.place();
+        }
+    }
+
+    /// Whether the popup is open, false once its signal is gone: for frame
+    /// callbacks that may outlive the component.
+    fn is_still_open(&self) -> bool {
+        self.select.open.try_get().unwrap_or(false)
     }
 
     /// Run `hook` with the list and the trigger's box before each
@@ -299,6 +323,20 @@ impl SelectState {
             value: value.to_owned(),
             disabled,
         });
+        // Options built again (a reloaded list) must not leave their old
+        // entries ahead of the new ones.
+        let state = self.clone();
+        let mine = option.downgrade();
+        on_cleanup(move || {
+            let mine = mine.upgrade();
+            state.select.options.borrow_mut().retain(|entry| {
+                match (entry.element.upgrade(), &mine) {
+                    (Some(element), Some(mine)) => !element.is_same_node(mine).unwrap_or(false),
+                    (Some(_), None) => true,
+                    (None, _) => false,
+                }
+            });
+        });
         let state = self.clone();
         let weak = option.downgrade();
         listen(&option, "pointermove", move |_| {
@@ -331,9 +369,12 @@ impl SelectState {
         }
     }
 
+    /// Close the list, then take `value`: a change that removes the
+    /// select (say, a theme switch that rebuilds the view) leaves nothing
+    /// open.
     fn choose(&self, value: String) {
-        self.set_value(Some(value));
         self.set_open(false);
+        self.set_value(Some(value));
     }
 
     fn option_text(&self, value: &str) -> Option<String> {
@@ -341,8 +382,8 @@ impl SelectState {
             .options
             .borrow()
             .iter()
-            .find(|option| option.value == value)
-            .and_then(|option| option.element.upgrade())
+            .filter(|option| option.value == value)
+            .find_map(|option| option.element.upgrade())
             .and_then(|element| element.text_content().ok())
     }
 
@@ -497,7 +538,7 @@ impl SelectState {
                 // the document.
                 let state = self.clone();
                 current_document().request_animation_frame(move |_| {
-                    if state.is_open() {
+                    if state.is_still_open() {
                         state.sync(true);
                     }
                 });

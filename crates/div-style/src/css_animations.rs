@@ -8,8 +8,8 @@
 
 use crate::shorthand::{parts, Longhands, Part, Shorthand};
 use crate::{
-    CompositeOperation, Easing, FillMode, IterationCount, PercentageLinearStop,
-    PlayState, PlaybackDirection, RendererStyleValue as R, StepPosition, Style, StyleProperty as P,
+    CompositeOperation, Easing, FillMode, IterationCount, PercentageLinearStop, PlayState,
+    PlaybackDirection, RendererStyleValue as R, StepPosition, Style, StyleProperty as P,
     StyleValue,
 };
 use std::sync::Arc;
@@ -563,7 +563,10 @@ fn transition_target(part: &Part) -> Option<TransitionTarget> {
 /// The comma-separated groups of a value; `None` when one is empty.
 fn layers<'a>(parts: &'a [Part<'a>]) -> Option<Vec<&'a [Part<'a>]>> {
     let layers: Vec<&[Part]> = parts.split(|part| part.is(",")).collect();
-    layers.iter().all(|layer| !layer.is_empty()).then_some(layers)
+    layers
+        .iter()
+        .all(|layer| !layer.is_empty())
+        .then_some(layers)
 }
 
 fn list<T: AnimationListItem>(
@@ -588,16 +591,12 @@ pub(crate) fn literal(property: P, input: &str) -> Option<Option<StyleValue>> {
         P::TransitionProperty => list(input, transition_target)
             .filter(|list| list.count() == 1 || !list.values().contains(&TransitionTarget::None))
             .map(R::TransitionProperty),
-        P::TransitionDuration => {
-            list(input, |part| duration(part.text)).map(R::TransitionDuration)
-        }
+        P::TransitionDuration => list(input, |part| duration(part.text)).map(R::TransitionDuration),
         P::TransitionDelay => list(input, |part| time(part.text)).map(R::TransitionDelay),
         P::TransitionTimingFunction => {
             list(input, |part| parse_easing(part.text)).map(R::TransitionTimingFunction)
         }
-        P::TransitionBehavior => {
-            list(input, |part| behavior(part.text)).map(R::TransitionBehavior)
-        }
+        P::TransitionBehavior => list(input, |part| behavior(part.text)).map(R::TransitionBehavior),
         P::AnimationName => list(input, keyframes_name).map(R::AnimationName),
         P::AnimationDuration => list(input, |part| {
             // Without a scroll timeline `auto` is no time (CSS Animations 2).
@@ -760,7 +759,10 @@ pub(crate) fn animation(shorthand: Shorthand, parts: &[Part]) -> Result<Longhand
         states.push(state.unwrap_or(PlayState::Running));
     }
     Ok(vec![
-        renderer(P::AnimationName, R::AnimationName(AnimationList::new(names))),
+        renderer(
+            P::AnimationName,
+            R::AnimationName(AnimationList::new(names)),
+        ),
         renderer(
             P::AnimationDuration,
             R::AnimationDuration(collapsed(durations)),

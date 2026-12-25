@@ -14,6 +14,7 @@ pub fn in_flow_paint_phase(style: &ComputedStyle) -> InFlowPaintPhase {
     if style.position != Position::Static
         || style.opacity < 1.0
         || style.transform != Transform2D::IDENTITY
+        || style.has_compositing_effect()
         || style.filter_blur > 0.0
         || style.filter_grayscale > 0.0
         || style.has_clip_path()

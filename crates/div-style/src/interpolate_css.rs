@@ -5,8 +5,8 @@
 
 use crate::{
     AnimationColor, BoxShadow, CompositedStyleValue, InterpolationKind, LengthValue,
-    RendererStyleValue as R, StyleColor, StyleProperty as P, StyleValue, SvgPaintValue, TextShadow, TextShadowList,
-    TypographyValue, Visibility,
+    RendererStyleValue as R, StyleColor, StyleProperty as P, StyleValue, SvgPaintValue, TextShadow,
+    TextShadowList, TypographyValue, Visibility,
 };
 use div_geometry::Length;
 
@@ -151,16 +151,12 @@ pub fn interpolate_compound(
             StyleValue::Renderer(R::Visibility(from)),
             StyleValue::Renderer(R::Visibility(to)),
         ) => renderer(R::Visibility(visibility(*from, *to, progress)?)),
-        (
-            P::Fill,
-            StyleValue::Renderer(R::Fill(from)),
-            StyleValue::Renderer(R::Fill(to)),
-        ) => renderer(R::Fill(svg_paint(from, to, progress)?)),
-        (
-            P::Stroke,
-            StyleValue::Renderer(R::Stroke(from)),
-            StyleValue::Renderer(R::Stroke(to)),
-        ) => renderer(R::Stroke(svg_paint(from, to, progress)?)),
+        (P::Fill, StyleValue::Renderer(R::Fill(from)), StyleValue::Renderer(R::Fill(to))) => {
+            renderer(R::Fill(svg_paint(from, to, progress)?))
+        }
+        (P::Stroke, StyleValue::Renderer(R::Stroke(from)), StyleValue::Renderer(R::Stroke(to))) => {
+            renderer(R::Stroke(svg_paint(from, to, progress)?))
+        }
         _ => None,
     }
 }

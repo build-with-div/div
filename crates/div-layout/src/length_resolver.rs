@@ -50,7 +50,7 @@ pub fn resolve_length(
 /// A `Calculated` length against `basis`: Blink's
 /// `CalculationValue::Evaluate`, pixels plus percent / 100 of the basis.
 pub(crate) fn calc_value(length: &Length, basis: f32) -> f32 {
-    let value = length.value() / 100.0 * basis + length.calc_offset();
+    let value = length.calculated(basis);
     if length.is_non_negative_calc() && value < 0.0 {
         0.0
     } else {

@@ -10,8 +10,7 @@ use div::{Document, Element, EngineOptions, Namespace, RasterConfiguration, View
 use serde_json::Value;
 
 fn directory() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../tests/fidelity/fixtures/style-fixes-v1")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fidelity/fixtures/style-fixes-v1")
 }
 
 fn fixture() -> Value {
@@ -150,7 +149,10 @@ fn references_clip_and_mask_boxes_as_in_chromium() {
             })
             .collect();
         if GAPS.contains(&page) {
-            assert!(!different.is_empty(), "{name}: a gap that closed leaves GAPS");
+            assert!(
+                !different.is_empty(),
+                "{name}: a gap that closed leaves GAPS"
+            );
         } else if let Some(first) = different.first() {
             failures.push(format!("{name}: {} pixels, {first:?}", different.len()));
         }

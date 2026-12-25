@@ -340,7 +340,7 @@ fn minimum_length(length: &div_geometry::Length, extent: f64) -> f64 {
     } else if length.is_percent() {
         basis * length.value() / 100.0
     } else if length.is_calculated() {
-        length.calc_offset() + length.value() / 100.0 * basis
+        length.calculated(basis)
     } else {
         0.0
     };
@@ -381,17 +381,17 @@ impl Engine {
         value: LengthValue,
     ) -> div_geometry::Length {
         let style = self.document.node(reference).computed_style();
-        let root_style = self.document.node(self.document.root()).computed_style();
+        let root_font = self.root_font_size();
         let viewport = self.css_viewport();
         if value.depends_on_font_metrics() {
             value.resolve_with_font_metrics(
                 viewport,
                 style.font_size,
-                root_style.font_size,
+                root_font,
                 self.native_font_length_metrics(style),
             )
         } else {
-            value.resolve(viewport, style.font_size, root_style.font_size)
+            value.resolve(viewport, style.font_size, root_font)
         }
     }
 
