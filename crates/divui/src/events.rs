@@ -71,6 +71,18 @@ impl InputEventInfo {
     }
 }
 
+/// What a CSS transition or animation event is about, as the DOM's
+/// `TransitionEvent` and `AnimationEvent` report it.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct AnimationEventInfo {
+    /// The `@keyframes` name; empty for a transition.
+    pub animation_name: String,
+    /// The transition's CSS property; empty for an animation.
+    pub property_name: String,
+    /// The time the effect has run, in seconds, without its delay.
+    pub elapsed_time: f64,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EventPhase {
     Capture,
@@ -83,6 +95,7 @@ struct EventState {
     bubbles: bool,
     cancelable: bool,
     input_info: Option<InputEventInfo>,
+    animation_info: Option<AnimationEventInfo>,
     mouse_info: Option<crate::pointer::MouseInfo>,
     pointer_info: Option<crate::pointer::PointerInfo>,
     timestamp_ns: u64,
@@ -393,9 +406,6 @@ impl Event {
         event
     }
 
-    /// Immutable native editing intent and nullable data.
-    /// Returns None for events without a typed editing operation. The owned
-    /// metadata remains unchanged in saved clones after dispatch or teardown.
     /// The web's `MouseEvent` data of a mouse, pointer, `click`,
     /// `auxclick` or `contextmenu` event from a pointing device.
     pub fn mouse_info(&self) -> Option<&crate::pointer::MouseInfo> {
@@ -456,6 +466,34 @@ impl Event {
         event
     }
 
+    /// A CSS transition's or animation's data, for its events only.
+    pub fn animation_info(&self) -> Option<&AnimationEventInfo> {
+        self.state.animation_info.as_ref()
+    }
+
+    /// A CSS transition or animation event. Chromium 147 lets every one
+    /// bubble and be canceled (`css-animations-v1`).
+    pub(crate) fn css_animation(event: &div_engine::CssAnimationEvent) -> Self {
+        let event_type = event.kind.event_type();
+        let mut out = Self::new(event_type, true, true);
+        let (animation_name, property_name) = if event.kind.is_transition() {
+            (String::new(), event.name.clone())
+        } else {
+            (event.name.clone(), String::new())
+        };
+        Rc::get_mut(&mut out.state)
+            .expect("a new event has one owner")
+            .animation_info = Some(AnimationEventInfo {
+            animation_name,
+            property_name,
+            elapsed_time: event.elapsed_time,
+        });
+        out
+    }
+
+    /// Immutable native editing intent and nullable data.
+    /// Returns None for events without a typed editing operation. The owned
+    /// metadata remains unchanged in saved clones after dispatch or teardown.
     pub fn input_info(&self) -> Option<&InputEventInfo> {
         self.state.input_info.as_ref()
     }

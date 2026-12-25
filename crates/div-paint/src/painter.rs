@@ -170,6 +170,9 @@ thread_local! {
     static CONTENT_BACKGROUND_DEVICE_SPACE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static CONTENT_BACKGROUND_EFFECT: std::cell::Cell<(f32, bool)> = const { std::cell::Cell::new((1.0, true)) };
     static VIEWPORT_CONTENT_LAYER: RefCell<Option<crate::RecordedContentLayer>> = const { RefCell::new(None) };
+    /// The root scroller's translation while its scrolling contents paint,
+    /// which a box fixed to the viewport cancels.
+    static VIEWPORT_SCROLL_TRANSLATION: std::cell::Cell<Option<(f32, f32)>> = const { std::cell::Cell::new(None) };
     static BROKEN_IMAGE: RefCell<Option<Image>> = const { RefCell::new(None) };
     static BROKEN_IMAGE_HIGH_RES: RefCell<Option<Image>> = const { RefCell::new(None) };
     static RASTERIZING_PROMOTED_TRANSFORM: RefCell<bool> = const { RefCell::new(false) };
@@ -1127,6 +1130,21 @@ fn paint_fragment_tracked(
     doc: &Document,
     offset: PhysicalOffset,
 ) {
+    // A box fixed to the viewport doesn't move with the root scroller (CSS
+    // Position 3 §3.2): undo the scrolling contents' translation for it and
+    // its descendants.
+    if let Some((x, y)) = VIEWPORT_SCROLL_TRANSLATION
+        .with(std::cell::Cell::get)
+        .filter(|_| fragment.ignores_root_scroll(doc))
+    {
+        VIEWPORT_SCROLL_TRANSLATION.with(|translation| translation.set(None));
+        canvas.save();
+        canvas.translate((-x, -y));
+        paint_fragment_tracked(canvas, fragment, doc, offset);
+        canvas.restore();
+        VIEWPORT_SCROLL_TRANSLATION.with(|translation| translation.set(Some((x, y))));
+        return;
+    }
     let program_owner = crate::paint_program::PaintOwnerScope::fragment(
         canvas.raw_tracking_target(),
         fragment,
@@ -2231,6 +2249,8 @@ fn paint_fragment_contents(
         );
         let background_recording = BackgroundRecordingScope::new();
         paint_scrolling_canvas_background(layer_canvas, doc, fragment, bounds);
+        let outer_scroll_translation = VIEWPORT_SCROLL_TRANSLATION
+            .with(|translation| translation.replace(Some(scroll_translation)));
         paint_children_with_stacking_order(
             layer_canvas,
             &fragment.children,
@@ -2240,6 +2260,7 @@ fn paint_fragment_contents(
             style.display.is_flex() && fragmented_flex_has_internal_four_way_junction(fragment),
             Some(fragment),
         );
+        VIEWPORT_SCROLL_TRANSLATION.with(|translation| translation.set(outer_scroll_translation));
         let annotations = background_recording.annotations();
         let paint_record = paint_recording.snapshot();
         let paint_program = program_scope.as_ref().map(|scope| {
@@ -19406,9 +19427,11 @@ fn paint_box_shadows(
 
         if shadow.blur_radius > 0.0 {
             let sigma = css_shadow_blur_sigma(shadow.blur_radius);
-            if let Some(filter) =
-                skia_safe::MaskFilter::blur(skia_safe::BlurStyle::Normal, sigma, true)
-            {
+            if let Some(filter) = crate::blur_mask_filters::blur_mask_filter(
+                skia_safe::BlurStyle::Normal,
+                sigma,
+                true,
+            ) {
                 paint.set_mask_filter(filter);
             }
         }

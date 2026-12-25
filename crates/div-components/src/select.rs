@@ -26,8 +26,8 @@
 //! side offset here: the list is drawn at the same place, but its room in
 //! the viewport is measured from the moved edge.
 //!
-//! Not built: the lucide icons (the trigger's chevron, the item's check),
-//! which wait for inline SVG drawing; `w-fit` on the trigger (Div's
+//! The trigger ends in Lucide's chevron and the chosen item shows a check.
+//! Not built: `w-fit` on the trigger (Div's
 //! `fit-content` length is `fit-content(0px)`; a trigger outside a flex or
 //! inline context fills its line unless given `width`); the popper
 //! viewport's `h-[var(--radix-select-trigger-height)]`, which its `flex: 1`
@@ -41,6 +41,7 @@ use crate::css::{
     with_opacity,
 };
 use crate::current_theme;
+use crate::icons::{icon_element, item_indicator, Icon};
 use crate::primitives::select::SelectState;
 use crate::states::{ring, theme_name, translucent, StateRules, When};
 
@@ -181,7 +182,12 @@ pub fn SelectTrigger(
             &trigger,
             &format!("div-select-trigger-{}", theme_name(theme.dark)),
         );
-    holding(trigger, children)
+    let view = holding(trigger.clone(), children);
+    // `<ChevronDownIcon className="size-4 opacity-50" />` after the value.
+    let chevron = icon_element(Icon::ChevronDown, 16.0);
+    set(&chevron, &[("opacity", "0.5"), ("pointer-events", "none")]);
+    trigger.append_child(&chevron).expect("attach the chevron");
+    view
 }
 
 /// The chosen option's text, else `placeholder`.
@@ -348,6 +354,9 @@ pub fn SelectItem(
             &item,
             &format!("div-select-item-{}", theme_name(theme.dark)),
         );
+    // `<span className="absolute right-2 flex size-3.5 items-center
+    // justify-center"><ItemIndicator><CheckIcon className="size-4" />`.
+    item_indicator(&item, true, Icon::Check, 16.0, false, "aria-selected");
     holding(item, children)
 }
 
