@@ -23,9 +23,13 @@ use std::rc::{Rc, Weak};
 
 pub use div_canvas::{
     CanvasDirection, CanvasFontKerning, CanvasFontStretch, CanvasFontVariantCaps, CanvasGradient,
-    CanvasStyleValue, CanvasTextRendering, DomMatrix2DInit, FillRule as CanvasFillRule, ImageData,
-    Path2D, RoundRectRadius, TextAlign, TextBaseline, TextMetrics,
+    CanvasImage, CanvasPattern, CanvasStyleValue, CanvasTextRendering, DomMatrix2DInit,
+    FillRule as CanvasFillRule, ImageData, Path2D, PatternRepetition, RoundRectRadius, TextAlign,
+    TextBaseline, TextMetrics,
 };
+
+mod image;
+pub use image::CanvasImageSource;
 
 use crate::document::DocumentInner;
 use crate::element::WeakElement;

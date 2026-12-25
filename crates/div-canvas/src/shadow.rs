@@ -14,10 +14,13 @@
 
 use div_style::Color;
 use skia_safe::{
-    color_filters, BlendMode, BlurStyle, Canvas, Color4f, ColorSpace, MaskFilter, Paint,
+    color_filters, image_filters, BlendMode, BlurStyle, Canvas, Color4f, ColorSpace, ImageFilter,
+    MaskFilter, Paint,
 };
 
 use crate::math::clamp_to_f32;
+
+const NO_CROP: image_filters::CropRect = image_filters::CropRect::NO_CROP_RECT;
 
 /// One state entry's shadow. Each value is stored in single precision, as the
 /// attributes read back.
@@ -117,6 +120,37 @@ impl Shadow {
             let save = canvas.save();
             draw(canvas, paint);
             canvas.restore_to_count(save);
+        }
+    }
+
+    /// The drop-shadow image filter that casts this shadow from a non-opaque
+    /// image: the shadow alone, or with the image over it (`foreground`). The
+    /// offset and blur are in the layer's device pixels, and the colour is
+    /// rounded to 8 bits a channel (`DropShadowPaintFilter`, `cc/paint/paint_filter.cc`).
+    pub fn image_filter(&self, foreground: bool) -> Option<ImageFilter> {
+        let sigma = self.sigma();
+        let color = Color4f::from(
+            Color4f::new(self.color.r, self.color.g, self.color.b, self.color.a).to_color(),
+        );
+        let offset = (self.offset_x, self.offset_y);
+        if foreground {
+            image_filters::drop_shadow(
+                offset,
+                (sigma, sigma),
+                color,
+                None::<ColorSpace>,
+                None::<ImageFilter>,
+                NO_CROP,
+            )
+        } else {
+            image_filters::drop_shadow_only(
+                offset,
+                (sigma, sigma),
+                color,
+                None::<ColorSpace>,
+                None::<ImageFilter>,
+                NO_CROP,
+            )
         }
     }
 

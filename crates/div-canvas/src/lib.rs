@@ -16,11 +16,13 @@
 //! attributes, `fillText`, `strokeText` and `measureText`, shaped and
 //! rasterized by div-text. Readback adds `ImageData`, `createImageData`,
 //! `getImageData` and `putImageData`. Gradients add `CanvasGradient` and its
-//! linear, radial and conic constructors as fill and stroke styles. Patterns,
-//! images, shadows and filters come in later steps of RFC 0008's migration.
+//! linear, radial and conic constructors as fill and stroke styles. Shadows
+//! follow, then `drawImage`, image smoothing and `CanvasPattern`. Filters come
+//! in a later step of RFC 0008's migration.
 
 mod affine;
 mod context;
+mod image;
 mod image_data;
 mod math;
 mod path;
@@ -34,6 +36,7 @@ pub mod trace;
 
 pub use affine::AffineTransform;
 pub use context::{CanvasRenderingContext2D, CanvasSnapshot, FillRule};
+pub use image::{CanvasImage, CanvasPattern, ImageSmoothingQuality, PatternRepetition};
 pub use image_data::ImageData;
 pub use path::{CanvasPath, RoundRectRadius};
 pub use path2d::{DomMatrix2DInit, Path2D};

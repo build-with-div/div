@@ -26,7 +26,7 @@ A trace's `fontFace` lines name fonts in `crates/div-text/fonts`; the page
 loads them as `FontFace` objects from the embedded bytes. Text is rasterized
 as Div's text oracles are: on Linux with the real-font Fontconfig profile and
 Chromium's FreeType typeface path, on Windows after checking the RFC 0012
-text text raster pin (ClearType on, RGB).
+text raster pin (ClearType on, RGB).
 
 An `image` line names a PNG in the fixture's `images` directory; the page
 loads it into an `Image` from a data URL and waits for `decode()`.
@@ -97,6 +97,7 @@ async (lines) => {
     if (a !== null && typeof a === "object") {
       if ("imageData" in a) return images.get(a.imageData);
       if ("gradient" in a) return gradients.get(a.gradient);
+      if ("pattern" in a) return patterns.get(a.pattern);
       if ("path2d" in a) return paths.get(a.path2d);
       if ("canvasImage" in a) return contexts.get(a.canvasImage).canvas;
       if ("image" in a) return pictures.get(a.image);
@@ -117,6 +118,10 @@ async (lines) => {
       for (const [name, g] of gradients) if (g === v) return {gradient: name};
       return {gradient: null};
     }
+    if (v instanceof CanvasPattern) {
+      for (const [name, p] of patterns) if (p === v) return {pattern: name};
+      return {pattern: null};
+    }
     return enc(v);
   };
   const contexts = new Map();
@@ -124,6 +129,7 @@ async (lines) => {
   const gradients = new Map();
   const paths = new Map();
   const pictures = new Map();
+  const patterns = new Map();
   const order = [];
   const observations = [];
   // Faces a previous replay added.
@@ -173,6 +179,14 @@ async (lines) => {
       }
       continue;
     }
+    if ("pattern" in e) {
+      try {
+        patterns.get(e.pattern).setTransform(arg(e.setTransform));
+      } catch (err) {
+        observations.push({pattern: e.pattern, call: "setTransform", throws: err.name});
+      }
+      continue;
+    }
     if ("gradient" in e) {
       try {
         gradients.get(e.gradient).addColorStop(num(e.addColorStop[0]), e.addColorStop[1]);
@@ -208,6 +222,9 @@ async (lines) => {
         } else if (r instanceof CanvasGradient) {
           observations.push({canvas: e.canvas, call: e.call, return: "CanvasGradient"});
           if ("store" in e) gradients.set(e.store, r);
+        } else if (r instanceof CanvasPattern) {
+          observations.push({canvas: e.canvas, call: e.call, return: "CanvasPattern"});
+          if ("store" in e) patterns.set(e.store, r);
         } else if (r !== undefined) {
           observations.push({canvas: e.canvas, call: e.call,
                              return: Array.isArray(r) ? r.map(enc) : enc(r)});
