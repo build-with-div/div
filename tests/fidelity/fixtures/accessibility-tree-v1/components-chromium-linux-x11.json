@@ -1,7 +1,7 @@
 {
  "chromium": "147.0.7727.50",
  "chromeSha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
- "casesSha256": "72d74734a5820b8456fa07b7355b187118eb4d617d2e9ac45fd14dc467260e51",
+ "casesSha256": "0501ba116464d6b93b981940356590268cb5c313336043c160da0f86bbfa5e96",
  "trees": {
   "accordion": [
    {
@@ -191,23 +191,23 @@
   "alert_dialog_open": [
    {
     "role": "alertdialog",
-    "id": "div-dialog-content-11",
+    "id": "div-dialog-content-1",
     "name": "Are you absolutely sure?",
     "description": "This action cannot be undone. This will permanently delete your account from our servers.",
     "properties": {
      "describedby": [
-      "div-dialog-description-13"
+      "div-dialog-description-3"
      ],
      "focusable": true,
      "labelledby": [
-      "div-dialog-title-12"
+      "div-dialog-title-2"
      ],
      "modal": true
     },
     "children": [
      {
       "role": "heading",
-      "id": "div-dialog-title-12",
+      "id": "div-dialog-title-2",
       "name": "Are you absolutely sure?",
       "properties": {
        "level": 2
@@ -221,7 +221,7 @@
      },
      {
       "role": "paragraph",
-      "id": "div-dialog-description-13",
+      "id": "div-dialog-description-3",
       "name": "",
       "children": [
        {
@@ -526,23 +526,23 @@
   "dialog_open": [
    {
     "role": "dialog",
-    "id": "div-dialog-content-24",
+    "id": "div-dialog-content-1",
     "name": "Edit profile",
     "description": "Make changes to your profile here. Click save when you're done.",
     "properties": {
      "describedby": [
-      "div-dialog-description-26"
+      "div-dialog-description-3"
      ],
      "focusable": true,
      "labelledby": [
-      "div-dialog-title-25"
+      "div-dialog-title-2"
      ],
      "modal": true
     },
     "children": [
      {
       "role": "heading",
-      "id": "div-dialog-title-25",
+      "id": "div-dialog-title-2",
       "name": "Edit profile",
       "properties": {
        "level": 2
@@ -556,7 +556,7 @@
      },
      {
       "role": "paragraph",
-      "id": "div-dialog-description-26",
+      "id": "div-dialog-description-3",
       "name": "",
       "children": [
        {
@@ -698,7 +698,7 @@
   "dropdown_menu": [
    {
     "role": "button",
-    "id": "div-menu-trigger-31",
+    "id": "div-menu-trigger-1",
     "name": "Open",
     "properties": {
      "expanded": false,
@@ -715,7 +715,7 @@
    },
    {
     "role": "button",
-    "id": "div-menu-trigger-35",
+    "id": "div-menu-trigger-2",
     "name": "Aligned at the end",
     "properties": {
      "expanded": false,
@@ -750,11 +750,11 @@
   "dropdown_menu_open": [
    {
     "role": "button",
-    "id": "div-menu-trigger-37",
+    "id": "div-menu-trigger-1",
     "name": "Open",
     "properties": {
      "controls": [
-      "div-menu-content-36"
+      "div-menu-content-2"
      ],
      "expanded": true,
      "focusable": true,
@@ -770,7 +770,7 @@
    },
    {
     "role": "button",
-    "id": "div-menu-trigger-41",
+    "id": "div-menu-trigger-3",
     "name": "Aligned at the end",
     "properties": {
      "expanded": false,
@@ -803,13 +803,13 @@
    },
    {
     "role": "menu",
-    "id": "div-menu-content-36",
+    "id": "div-menu-content-2",
     "name": "Open",
     "properties": {
      "focusable": true,
      "focused": true,
      "labelledby": [
-      "div-menu-trigger-37"
+      "div-menu-trigger-1"
      ],
      "orientation": "vertical"
     },
@@ -885,7 +885,7 @@
        },
        {
         "role": "menuitem",
-        "id": "div-menu-trigger-39",
+        "id": "div-menu-trigger-4",
         "name": "Invite users",
         "properties": {
          "expanded": false,
@@ -1033,7 +1033,7 @@
     "children": [
      {
       "role": "LabelText",
-      "id": "div-field-45-label",
+      "id": "div-field-1-label",
       "name": "",
       "children": [
        {
@@ -1044,18 +1044,18 @@
      },
      {
       "role": "textbox",
-      "id": "div-field-45",
+      "id": "div-field-1",
       "name": "Username",
       "description": "Your public name.",
       "properties": {
        "describedby": [
-        "div-field-45-description"
+        "div-field-1-description"
        ],
        "editable": "plaintext",
        "focusable": true,
        "invalid": "false",
        "labelledby": [
-        "div-field-45-label"
+        "div-field-1-label"
        ],
        "multiline": false,
        "readonly": false,
@@ -1074,7 +1074,7 @@
      },
      {
       "role": "paragraph",
-      "id": "div-field-45-description",
+      "id": "div-field-1-description",
       "name": "",
       "children": [
        {
@@ -1091,7 +1091,7 @@
     "children": [
      {
       "role": "LabelText",
-      "id": "div-field-46-label",
+      "id": "div-field-2-label",
       "name": "",
       "children": [
        {
@@ -1102,7 +1102,7 @@
      },
      {
       "role": "combobox",
-      "id": "div-field-46",
+      "id": "div-field-2",
       "name": "Role",
       "value": "Choose",
       "properties": {
@@ -1111,7 +1111,7 @@
        "hasPopup": "listbox",
        "invalid": "false",
        "labelledby": [
-        "div-field-46-label"
+        "div-field-2-label"
        ],
        "required": true
       },
@@ -1130,7 +1130,7 @@
     "children": [
      {
       "role": "LabelText",
-      "id": "div-field-47-label",
+      "id": "div-field-4-label",
       "name": "",
       "children": [
        {
@@ -1145,14 +1145,14 @@
       "properties": {
        "focusable": true,
        "labelledby": [
-        "div-field-47-label"
+        "div-field-4-label"
        ],
        "required": true
       },
       "children": [
        {
         "role": "radio",
-        "id": "div-notify-44-all",
+        "id": "div-notify-5-all",
         "name": "Everything",
         "properties": {
          "checked": "false",
@@ -1175,7 +1175,7 @@
        },
        {
         "role": "radio",
-        "id": "div-notify-44-none",
+        "id": "div-notify-5-none",
         "name": "Nothing",
         "properties": {
          "checked": "false",
@@ -1206,20 +1206,20 @@
     "children": [
      {
       "role": "checkbox",
-      "id": "div-field-52",
+      "id": "div-field-6",
       "name": "Accept the terms",
       "properties": {
        "checked": "false",
        "focusable": true,
        "invalid": "false",
        "labelledby": [
-        "div-field-52-label"
+        "div-field-6-label"
        ]
       }
      },
      {
       "role": "LabelText",
-      "id": "div-field-52-label",
+      "id": "div-field-6-label",
       "name": "",
       "children": [
        {
@@ -1282,7 +1282,7 @@
         "children": [
          {
           "role": "button",
-          "id": "div-nav-trigger-54",
+          "id": "div-nav-trigger-1",
           "name": "Products",
           "properties": {
            "expanded": false,
@@ -1655,7 +1655,7 @@
     "value": 50,
     "properties": {
      "controls": [
-      "div-resizable-primary-71"
+      "div-resizable-primary-1"
      ],
      "focusable": true,
      "orientation": "vertical",
@@ -1784,7 +1784,7 @@
     "value": "Theme",
     "properties": {
      "controls": [
-      "div-select-content-77"
+      "div-select-content-1"
      ],
      "expanded": true,
      "focusable": true,
@@ -1873,7 +1873,7 @@
    },
    {
     "role": "listbox",
-    "id": "div-select-content-77",
+    "id": "div-select-content-1",
     "name": "",
     "properties": {
      "focusable": true,
@@ -1997,7 +1997,7 @@
   "sidebar": [
    {
     "role": "complementary",
-    "id": "div-sidebar-97",
+    "id": "div-sidebar-2",
     "name": "Workspace navigation",
     "children": [
      {
@@ -2075,7 +2075,7 @@
       "name": "Toggle Sidebar",
       "properties": {
        "controls": [
-        "div-sidebar-97"
+        "div-sidebar-2"
        ],
        "expanded": true,
        "focusable": true,
@@ -2601,11 +2601,11 @@
     "children": [
      {
       "role": "tab",
-      "id": "div-tabs-99-trigger-account",
+      "id": "div-tabs-1-trigger-account",
       "name": "Account",
       "properties": {
        "controls": [
-        "div-tabs-99-content-account"
+        "div-tabs-1-content-account"
        ],
        "focusable": true,
        "invalid": "false",
@@ -2620,7 +2620,7 @@
      },
      {
       "role": "tab",
-      "id": "div-tabs-99-trigger-password",
+      "id": "div-tabs-1-trigger-password",
       "name": "Password",
       "properties": {
        "focusable": true,
@@ -2636,7 +2636,7 @@
      },
      {
       "role": "tab",
-      "id": "div-tabs-99-trigger-billing",
+      "id": "div-tabs-1-trigger-billing",
       "name": "Billing",
       "properties": {
        "disabled": true,
@@ -2654,12 +2654,12 @@
    },
    {
     "role": "tabpanel",
-    "id": "div-tabs-99-content-account",
+    "id": "div-tabs-1-content-account",
     "name": "Account",
     "properties": {
      "focusable": true,
      "labelledby": [
-      "div-tabs-99-trigger-account"
+      "div-tabs-1-trigger-account"
      ]
     },
     "children": [

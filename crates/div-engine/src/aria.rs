@@ -491,11 +491,22 @@ impl<'a> Semantics<'a> {
                 _ => inferred_role(data.tag, data.form_control, false),
             },
             "select" if self.is_list_select(node) => Role::ListBox,
-            "caption" if self.descendants(node).is_empty() => Role::GenericContainer,
+            "caption"
+                if self
+                    .descendants(node)
+                    .iter()
+                    .all(|node| self.is_empty_text(*node)) =>
+            {
+                Role::GenericContainer
+            }
             "summary" if self.details_of(node).is_none() => Role::GenericContainer,
             _ => named_role(name)
                 .unwrap_or_else(|| inferred_role(data.tag, data.form_control, false)),
         }
+    }
+
+    fn is_empty_text(&self, node: DomNodeId) -> bool {
+        self.document.node(node).tag == ElementTag::Text && !self.texts.contains_key(&node)
     }
 
     /// A `select` that shows its options as a list, not in a popup.
