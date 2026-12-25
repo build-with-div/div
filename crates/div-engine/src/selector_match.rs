@@ -118,13 +118,13 @@ impl Engine {
                 }
                 Ok(false)
             }
-            Combinator::NextSibling => match self.previous_element_siblings(element)?.first() {
-                Some(&sibling) => Ok(self.match_compound(sibling, compound)?
+            Combinator::NextSibling => match self.sibling_place(element)?.before().next() {
+                Some(sibling) => Ok(self.match_compound(sibling, compound)?
                     && self.match_leftwards(sibling, further)?),
                 None => Ok(false),
             },
             Combinator::SubsequentSibling => {
-                for sibling in self.previous_element_siblings(element)? {
+                for sibling in self.sibling_place(element)?.before() {
                     if self.match_compound(sibling, compound)?
                         && self.match_leftwards(sibling, further)?
                     {
@@ -237,11 +237,11 @@ impl Engine {
             }
             PseudoClass::Not(list) => !self.match_any_complex(element, list)?,
             PseudoClass::Has(list) => self.match_has(element, list)?,
-            PseudoClass::FirstChild => self.previous_element_siblings(element)?.is_empty(),
-            PseudoClass::LastChild => self.next_element_siblings(element)?.is_empty(),
+            PseudoClass::FirstChild => self.sibling_place(element)?.before().len() == 0,
+            PseudoClass::LastChild => self.sibling_place(element)?.after().len() == 0,
             PseudoClass::OnlyChild => {
-                self.previous_element_siblings(element)?.is_empty()
-                    && self.next_element_siblings(element)?.is_empty()
+                let place = self.sibling_place(element)?;
+                place.before().len() == 0 && place.after().len() == 0
             }
             PseudoClass::NthChild { step, offset, of } => {
                 if let Some(list) = of {
@@ -249,16 +249,8 @@ impl Engine {
                         return Ok(false);
                     }
                 }
-                let mut index: i64 = 1;
-                for sibling in self.previous_element_siblings(element)? {
-                    let counts = match of {
-                        Some(list) => self.match_any_complex(sibling, list)?,
-                        None => true,
-                    };
-                    if counts {
-                        index += 1;
-                    }
-                }
+                let place = self.sibling_place(element)?;
+                let index = 1 + self.count_matching(place.before(), of.as_deref())?;
                 nth_matches(i64::from(*step), i64::from(*offset), index)
             }
             PseudoClass::NthLastChild { step, offset, of } => {
@@ -267,29 +259,20 @@ impl Engine {
                         return Ok(false);
                     }
                 }
-                let mut index: i64 = 1;
-                for sibling in self.next_element_siblings(element)? {
-                    index += i64::from(match of {
-                        Some(list) => self.match_any_complex(sibling, list)?,
-                        None => true,
-                    });
-                }
+                let place = self.sibling_place(element)?;
+                let index = 1 + self.count_matching(place.after(), of.as_deref())?;
                 nth_matches(i64::from(*step), i64::from(*offset), index)
             }
             PseudoClass::NthOfType { step, offset } => {
-                let before = self.previous_element_siblings(element)?;
-                let index = 1 + self.count_same_type(element, &before)?;
-                nth_matches(i64::from(*step), i64::from(*offset), index)
+                let (before, _) = self.siblings_of_type(&self.sibling_place(element)?)?;
+                nth_matches(i64::from(*step), i64::from(*offset), 1 + before as i64)
             }
             PseudoClass::NthLastOfType { step, offset } => {
-                let after = self.next_element_siblings(element)?;
-                let index = 1 + self.count_same_type(element, &after)?;
-                nth_matches(i64::from(*step), i64::from(*offset), index)
+                let (_, after) = self.siblings_of_type(&self.sibling_place(element)?)?;
+                nth_matches(i64::from(*step), i64::from(*offset), 1 + after as i64)
             }
             PseudoClass::OnlyOfType => {
-                let mut siblings = self.previous_element_siblings(element)?;
-                siblings.extend(self.next_element_siblings(element)?);
-                self.count_same_type(element, &siblings)? == 0
+                self.siblings_of_type(&self.sibling_place(element)?)? == (0, 0)
             }
             PseudoClass::Link => self.is_link(element),
             PseudoClass::Visited => false,
@@ -371,20 +354,18 @@ impl Engine {
         Ok(false)
     }
 
-    /// How many of `others` have `element`'s expanded name.
-    fn count_same_type(
+    /// How many of `siblings` match the `of` list, or all of them without one.
+    fn count_matching(
         &self,
-        element: NodeHandle,
-        others: &[NodeHandle],
-    ) -> Result<i64, EngineError> {
-        let name = |handle: NodeHandle| -> Result<_, EngineError> {
-            let data = self.document.node(self.resolve(handle)?);
-            Ok((data.namespace, data.local_name()))
+        siblings: impl ExactSizeIterator<Item = NodeHandle>,
+        of: Option<&[Selector]>,
+    ) -> Result<i64, SelectorMatchError> {
+        let Some(list) = of else {
+            return Ok(siblings.len() as i64);
         };
-        let wanted = name(element)?;
         let mut count = 0;
-        for &other in others {
-            count += i64::from(name(other)? == wanted);
+        for sibling in siblings {
+            count += i64::from(self.match_any_complex(sibling, list)?);
         }
         Ok(count)
     }
@@ -537,7 +518,7 @@ impl Engine {
         Ok(ancestors)
     }
 
-    fn child_elements(&self, element: NodeHandle) -> Result<Vec<NodeHandle>, EngineError> {
+    pub(crate) fn child_elements(&self, element: NodeHandle) -> Result<Vec<NodeHandle>, EngineError> {
         let mut children = Vec::new();
         for child in self.children(element)? {
             if self.is_selector_element(child)? {

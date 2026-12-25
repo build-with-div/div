@@ -1639,7 +1639,7 @@ fn flex_box_children(doc: &dyn LayoutDocument, parent_id: NodeId) -> Vec<NodeId>
     flatten_flex_box_children(doc, parent_id, &mut flattened);
     let mut children = Vec::new();
     let mut in_anonymous_text_run = false;
-    for child_id in flattened {
+    for (index, child_id) in flattened.iter().copied().enumerate() {
         let child_style = &doc.node(child_id).style;
         if child_style.display == div_style::Display::None {
             continue;
@@ -1661,15 +1661,10 @@ fn flex_box_children(doc: &dyn LayoutDocument, parent_id: NodeId) -> Vec<NodeId>
             // CSS Flexbox §4 discards an anonymous item containing only
             // whitespace, including under white-space:pre.
             if !in_anonymous_text_run && doc.node(child_id).tag == ElementTag::Text {
-                let whitespace_only = anonymous_flex_text_run(doc, child_id).iter().all(|id| {
-                    let node = doc.node(*id);
-                    node.tag == ElementTag::Text
-                        && node.text.as_deref().is_none_or(|text| {
-                            text.chars()
-                                .all(|ch| matches!(ch, ' ' | '\t' | '\n' | '\r' | '\u{000C}'))
-                        })
+                let run = flattened[index..].iter().copied().take_while(|id| {
+                    matches!(doc.node(*id).tag, ElementTag::Text | ElementTag::Break)
                 });
-                if !whitespace_only {
+                if !is_blank_text_run(doc, run) {
                     children.push(child_id);
                 }
             }
@@ -1683,6 +1678,22 @@ fn flex_box_children(doc: &dyn LayoutDocument, parent_id: NodeId) -> Vec<NodeId>
         children.push(child_id);
     }
     children
+}
+
+/// Whether a run of text and `<br>` holds only white space, or nothing: it
+/// is no flex item then (CSS Flexbox 1 §4), whatever its `white-space`.
+pub(crate) fn is_blank_text_run(
+    doc: &dyn LayoutDocument,
+    mut run: impl Iterator<Item = NodeId>,
+) -> bool {
+    run.all(|id| {
+        let node = doc.node(id);
+        node.tag == ElementTag::Text
+            && node.text.as_deref().is_none_or(|text| {
+                text.chars()
+                    .all(|ch| matches!(ch, ' ' | '\t' | '\n' | '\r' | '\u{000C}'))
+            })
+    })
 }
 
 fn flatten_flex_box_children(

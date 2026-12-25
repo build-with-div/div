@@ -76,6 +76,7 @@ mod select_input;
 mod select_keys;
 mod selected_paint;
 mod selector_match;
+mod sibling_index;
 mod svg_presentation;
 mod table_spans;
 mod text_caret;
@@ -555,6 +556,9 @@ pub struct Engine {
     pointers: interaction::PointerStates,
     text_entry: text_caret::TextPress,
     page_selection: page_selection::PageSelectionState,
+    /// The restyles that edits of children wait with while several run as one.
+    child_edits: Option<rule_cascade::ChildEdits>,
+    sibling_index: sibling_index::SiblingIndex,
     hover_paths: HashMap<u64, Vec<NodeHandle>>,
     /// Each pressed pointer's press target, which a release activates.
     /// Removing it drops the entry, so that release clicks nothing.
@@ -700,6 +704,8 @@ impl Engine {
             pointers: interaction::PointerStates::default(),
             text_entry: Default::default(),
             page_selection: Default::default(),
+            child_edits: None,
+            sibling_index: Default::default(),
             hover_paths: HashMap::new(),
             active_pointers: HashMap::new(),
             active_chains: HashMap::new(),
@@ -1216,12 +1222,16 @@ impl Engine {
         }
         self.validate_child_placement(parent, child)?;
         self.document.append_child(parent_node, child_node);
+        self.move_selection_for_insertion(child_node);
         self.note_css_subtree(child_node);
         self.relocate_owned_scroll_buttons()?;
         self.refresh_inherited_styles(child_node)?;
         self.reconcile_radio_subtree(child_node)?;
         if restyle_parent {
-            self.restyle_for_selectors(SelectorChange::Children(parent_node))?;
+            self.restyle_for_selectors(SelectorChange::Children {
+                parent: parent_node,
+                placed: Some(child_node),
+            })?;
         }
         self.text_children_changed(parent_node)?;
         self.mark_dirty(InvalidationClass::Subtree);
@@ -1390,6 +1400,7 @@ impl Engine {
                 .collect();
             self.forget_css_effects(&moved);
         }
+        self.move_selection_for_removal(child_node);
         self.document.detach(child_node);
         self.remove_radio_subtree(child_node)?;
         if before.is_none() {
@@ -1397,13 +1408,25 @@ impl Engine {
         } else {
             self.document.insert_before(before, child_node);
         }
+        self.move_selection_for_insertion(child_node);
         self.note_css_subtree(child_node);
         self.relocate_owned_scroll_buttons()?;
-        self.refresh_inherited_styles(child_node)?;
+        // Among its siblings a child inherits what it did, and matches what
+        // it did unless a selector reads its place.
+        let new_parent = former_parent != parent_node;
+        if new_parent {
+            self.refresh_inherited_styles(child_node)?;
+        }
         self.reconcile_radio_subtree(child_node)?;
-        self.restyle_for_selectors(SelectorChange::Children(parent_node))?;
+        self.restyle_for_selectors(SelectorChange::Children {
+            parent: parent_node,
+            placed: new_parent.then_some(child_node),
+        })?;
         if !former_parent.is_none() && former_parent != parent_node {
-            self.restyle_for_selectors(SelectorChange::Children(former_parent))?;
+            self.restyle_for_selectors(SelectorChange::Children {
+                parent: former_parent,
+                placed: None,
+            })?;
         }
         if !former_parent.is_none() {
             // A moved node takes its state along, so the ancestors above
@@ -1601,6 +1624,7 @@ impl Engine {
         let former_parent = self.document.node(node).parent;
         let former_next = self.document.node(node).next_sibling;
         self.reset_subtree_scroll(node);
+        self.move_selection_for_removal(node);
         self.document.detach(node);
         self.text_children_changed(former_parent)?;
         self.relocate_owned_scroll_buttons()?;
@@ -1612,7 +1636,10 @@ impl Engine {
         self.clear_subtree_presentation_state(&detached_handles, former_parent, former_next);
         self.refresh_inherited_styles(node)?;
         self.remove_radio_subtree(node)?;
-        self.restyle_for_selectors(SelectorChange::Children(former_parent))?;
+        self.restyle_for_selectors(SelectorChange::Children {
+            parent: former_parent,
+            placed: None,
+        })?;
         self.note_selector_state_change();
         self.mark_dirty(InvalidationClass::Subtree);
         Ok(())
@@ -1714,6 +1741,7 @@ impl Engine {
         self.collect_marker_groups(&mut descendants);
         let former_parent = self.document.node(node).parent;
         let former_next = self.next_sibling_outside(node, &descendants);
+        self.move_selection_for_removal(node);
         self.document.detach(node);
         let removed_handles: Vec<_> = descendants
             .iter()
@@ -1758,7 +1786,10 @@ impl Engine {
         self.scroll_notifications.retire(&removed_handles);
         if !former_parent.is_none() {
             if restyle_parent {
-                self.restyle_for_selectors(SelectorChange::Children(former_parent))?;
+                self.restyle_for_selectors(SelectorChange::Children {
+                    parent: former_parent,
+                    placed: None,
+                })?;
             }
             self.text_children_changed(former_parent)?;
         }
@@ -1779,8 +1810,18 @@ impl Engine {
         if self.document.node(node).text.as_deref() == Some(text.as_str()) {
             return Ok(());
         }
+        let was_empty = self.document.node(node).text.as_deref().is_none_or(str::is_empty);
+        let is_empty = text.is_empty();
         self.document.node_mut(node).text = Some(text);
-        self.text_children_changed(self.document.node(node).parent)?;
+        self.reset_selection_in_text(handle);
+        let parent = self.document.node(node).parent;
+        if was_empty != is_empty && !parent.is_none() && self.rule_set.flags.empty {
+            self.restyle_for_selectors(SelectorChange::Children {
+                parent,
+                placed: Some(node),
+            })?;
+        }
+        self.text_children_changed(parent)?;
         self.mark_dirty(InvalidationClass::Intrinsic);
         Ok(())
     }
@@ -1820,7 +1861,10 @@ impl Engine {
                 let result = self.replace_text_child(handle, node, *old, text);
                 // A failed replacement can leave a genuinely empty parent.
                 if result.is_err() {
-                    self.restyle_for_selectors(SelectorChange::Children(node))?;
+                    self.restyle_for_selectors(SelectorChange::Children {
+                        parent: node,
+                        placed: None,
+                    })?;
                 }
                 return result;
             }

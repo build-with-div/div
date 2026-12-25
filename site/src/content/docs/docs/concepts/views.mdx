@@ -120,8 +120,9 @@ view! {
 | `Show` | `when`, `fallback`, `children`, in that order | When `when` changes |
 | `DynChild` | a closure returning a view | The whole subtree, when its signals change |
 
-Each wraps its content in a `display: contents` box, so it does not affect
-layout. For text that depends on a condition, an `if` or `match` inside
+What they show goes straight into the parent, with no element around it, so
+`ul > li`, `:first-child` and `li + li` match in CSS as they do on the web.
+For text that depends on a condition, an `if` or `match` inside
 `{…}` is simpler: `{if done.get() { "Done" } else { "Pending" }}`.
 
 [Events and state](/docs/concepts/events-and-state/) has a full
