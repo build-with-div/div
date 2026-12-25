@@ -8,7 +8,7 @@ use super::contribution::Contribution;
 use super::template::Track;
 use super::track_sizing::{
     distribute_flexible_tracks, distribute_space_to_growable_tracks, expand_flexible_tracks_to_content,
-    flexible_share, initial_growth_limits, resolve_intrinsic_growth_limits, max_sizing, grow_base_sizes_to_limits,
+    initial_growth_limits, resolve_intrinsic_growth_limits, max_sizing, grow_base_sizes_to_limits,
     sort_by_growth_potential, MaxSizing,
 };
 
@@ -130,6 +130,11 @@ fn raise_base_sizes(
         BaseStep::LimitedMaxContent,
         BaseStep::MaxContentMinimum,
     ] {
+        // What an item adds to a flexible track of a grid that is as large as
+        // its max-content size comes from the size of `1fr` alone.
+        if flexible && step == BaseStep::LimitedMaxContent {
+            continue;
+        }
         let mut planned = vec![LayoutUnit::zero(); tracks.len()];
         for item in group {
             let raised: Vec<usize> = (item.start..item.end)
@@ -143,20 +148,10 @@ fn raise_base_sizes(
             }
             let limited = |size| item.limited(size, tracks, axis.gap, axis.percentage_base);
             let contribution = match step {
-                BaseStep::Minimum
-                    if matches!(
-                        constraint,
-                        SizingConstraint::Definite(_) | SizingConstraint::Indefinite
-                    ) =>
-                {
-                    item.minimum(tracks, axis.gap, axis.percentage_base)
-                }
-                // Chromium 147 keeps a definite minimum size here, where the
-                // specification has the limited min-content contribution.
-                BaseStep::Minimum if item.has_definite_minimum() => {
-                    item.minimum(tracks, axis.gap, axis.percentage_base)
-                }
-                BaseStep::Minimum => limited(item.base_content),
+                // Chromium 147 has the minimum contribution also in a grid
+                // that is sized by its content, where the specification has
+                // the limited min-content contribution.
+                BaseStep::Minimum => item.minimum(tracks, axis.gap, axis.percentage_base),
                 BaseStep::ContentMinimum => item.base_content,
                 BaseStep::LimitedMaxContent => limited(item.max_content),
                 BaseStep::MaxContentMinimum => item.max_content,
@@ -184,16 +179,21 @@ fn raise_base_sizes(
     }
 }
 
-/// Share `extra` among flexible tracks by their factors.
+/// Share `extra` among flexible tracks by their factors, each time from what
+/// is left, so that the shares add up to `extra`.
 fn share_by_factor(tracks: &[Track], raised: &[usize], extra: LayoutUnit) -> Vec<LayoutUnit> {
     let mut increases = vec![LayoutUnit::zero(); tracks.len()];
-    let factors: f32 = raised.iter().map(|index| tracks[*index].flexible).sum();
-    let mut carry = 0.0;
-    for &index in raised {
-        increases[index] = flexible_share(
-            extra.to_f32() / factors * tracks[index].flexible,
-            &mut carry,
-        );
+    let mut factors: f32 = raised.iter().map(|index| tracks[*index].flexible).sum();
+    let mut left = extra;
+    for (position, &index) in raised.iter().enumerate() {
+        let factor = tracks[index].flexible;
+        increases[index] = if position + 1 == raised.len() {
+            left
+        } else {
+            LayoutUnit::from_f32(left.to_f32() * factor / factors)
+        };
+        left = left - increases[index];
+        factors -= factor;
     }
     increases
 }

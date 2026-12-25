@@ -4989,6 +4989,24 @@ class WptHtmlParser(HTMLParser):
         self.root.html_pseudo_styles = self.html_pseudo_styles
 
 
+def _linked_stylesheet_path(html_dir: str, href: str) -> str | None:
+    """The file of a linked stylesheet. A path that starts with a slash is
+    relative to the root of the WPT checkout, which is above the page. The
+    harness supplies the fonts, so their stylesheets are left out."""
+    href = href.split('?')[0].split('#')[0]
+    if not href.startswith('/'):
+        path = os.path.join(html_dir, href)
+        return path if os.path.isfile(path) else None
+    if href.startswith(('//', '/fonts/')):
+        return None
+    folder = Path(html_dir).resolve()
+    for parent in (folder, *folder.parents):
+        path = parent / href.lstrip('/')
+        if path.is_file():
+            return str(path)
+    return None
+
+
 def _parse_wpt_markup(
     content: str,
     html_dir: str,
@@ -5009,8 +5027,8 @@ def _parse_wpt_markup(
 
     # Resolve and load external stylesheets
     for href in parser.external_stylesheet_hrefs:
-        css_path = os.path.join(parser.html_dir, href)
-        if os.path.isfile(css_path):
+        css_path = _linked_stylesheet_path(parser.html_dir, href)
+        if css_path:
             with open(css_path, 'r', encoding='utf-8-sig', errors='replace') as f:
                 css_text = f.read()
             rules = parse_simple_css_rules(css_text)
@@ -13995,20 +14013,23 @@ def generate_html_template(
             if style_attr:
                 style_blocks.append(f"<style>html {{{style_attr.group(1)}}}</style>")
 
-    # Inline external stylesheets referenced by <link rel="stylesheet">
+    # Inline external stylesheets referenced by <link rel="stylesheet">, in
+    # their order and before the page's own ones.
+    linked_sheets = 0
     for m in re.finditer(
         r'<link[^>]*rel=["\']?stylesheet["\']?[^>]*>', markup_content, re.IGNORECASE
     ):
         href_match = re.search(r'href=["\']([^"\']+)["\']', m.group(0))
         if href_match:
             href = href_match.group(1)
-            css_path = os.path.join(html_dir, href)
-            if os.path.isfile(css_path):
+            css_path = _linked_stylesheet_path(html_dir, href)
+            if css_path:
                 with open(css_path, 'r', encoding='utf-8-sig', errors='replace') as f:
                     css_text = f.read()
                 # Strip -webkit- prefixed duplicates to keep styles clean
                 css_text = re.sub(r'\s*-webkit-[a-z-]+:\s*[^;]+;\n?', '', css_text)
-                style_blocks.insert(0, f'<style>{css_text}</style>')
+                style_blocks.insert(linked_sheets, f'<style>{css_text}</style>')
+                linked_sheets += 1
 
     style_prefix = '\n'.join(style_blocks)
 

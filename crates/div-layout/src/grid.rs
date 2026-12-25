@@ -524,7 +524,8 @@ pub(crate) fn grid_layout_contents(
             let sizes = grid.rows.tracks.iter().map(|track| track.base).collect();
             return (axis.baselines(edges(false)), sizes);
         }
-        measure.set_definite_block(!block_size.is_indefinite());
+        // The height that the rows gave the grid is no basis for percentages.
+        measure.set_definite_block(!preliminary_block.is_indefinite());
         let constraint = if block_size.is_indefinite() {
             SizingConstraint::Indefinite
         } else {

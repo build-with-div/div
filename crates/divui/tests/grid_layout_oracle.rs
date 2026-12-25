@@ -13,6 +13,8 @@ const GRIDS: &str =
     include_str!("../../../tests/fidelity/fixtures/grid-layout-v1/chromium-linux.json");
 const POSITIONED: &str =
     include_str!("../../../tests/fidelity/fixtures/positioned-alignment-v1/chromium-linux.json");
+const INTRINSIC: &str =
+    include_str!("../../../tests/fidelity/fixtures/grid-intrinsic-v1/chromium-linux.json");
 const RATIOS: &str =
     include_str!("../../../tests/fidelity/fixtures/grid-ratio-v1/chromium-linux.json");
 
@@ -139,4 +141,11 @@ fn positioned_boxes_align_like_chromium() {
 #[test]
 fn items_with_a_ratio_match_chromium() {
     assert!(different(RATIOS).is_empty());
+}
+
+/// Columns of grids that are as wide as their content (the
+/// `grid-intrinsic-v1` fixture).
+#[test]
+fn intrinsic_columns_match_chromium() {
+    assert!(different(INTRINSIC).is_empty());
 }

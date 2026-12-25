@@ -76,10 +76,6 @@ impl Contribution {
         }
     }
 
-    pub(super) fn has_definite_minimum(&self) -> bool {
-        matches!(self.minimum, Minimum::Definite(_))
-    }
-
     pub(super) fn span(&self) -> usize {
         self.end - self.start
     }
