@@ -78,9 +78,15 @@ impl Engine {
             .map(|cascaded| cascaded.declarations.into_owned())
             .unwrap_or_else(|_| slot.authored.clone());
         for contribution in cascaded.contributions() {
+            // A value with `var()` or a CSS-wide keyword is typed only by the
+            // full cascade, which this scrollbar probe does not run.
             if contribution
                 .fields()
                 .contains(CanonicalStyleField::ScrollbarWidth)
+                && !matches!(
+                    contribution.value(),
+                    div_style::StyleValue::Wide(_) | div_style::StyleValue::Unparsed(_)
+                )
             {
                 contribution
                     .project_resolved(&mut style, contribution.value(), viewport)
@@ -174,6 +180,7 @@ impl Engine {
             self.adjust_native_control_style(index, node, &mut style);
             self.document.install_resolved_style(node, style);
             let metadata = self.native_control_metadata(node);
+            self.release_overwritten_canvas_slot(node, metadata);
             self.document.node_mut(node).replaced = metadata;
         }
     }

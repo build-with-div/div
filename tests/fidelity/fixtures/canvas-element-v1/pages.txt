@@ -1,0 +1,46 @@
+# The <canvas> element oracle's pages. One page per line:
+#   name | element | attributes | context | fillRect calls | style
+# element: div, img (a transparent 40x30 PNG) or canvas.
+# context: none, 2d, or 2d-opaque ({alpha: false}).
+# fillRect calls: "color x y width height", separated by ";".
+
+# Background edges at fractional device positions.
+bg-div | div | | none | | position:absolute;left:11px;top:7px;width:40px;height:30px;background:black
+bg-img | img | | none | | position:absolute;left:11px;top:7px;width:40px;height:30px;background:black
+bg-canvas-none | canvas | width=40 height=30 | none | | position:absolute;left:11px;top:7px;width:40px;height:30px;background:black
+bg-canvas-2d | canvas | width=40 height=30 | 2d | | position:absolute;left:11px;top:7px;width:40px;height:30px;background:black
+bg-canvas-drawn | canvas | width=40 height=30 | 2d | #00f 10 10 20 10 | position:absolute;left:11px;top:7px;width:40px;height:30px;background:black
+bg-div-t | div | | none | | position:absolute;left:11px;top:7px;width:40px;height:30px;background:black;transform:translate(0.5px,0.25px)
+bg-img-t | img | | none | | position:absolute;left:11px;top:7px;width:40px;height:30px;background:black;transform:translate(0.5px,0.25px)
+bg-canvas-none-t | canvas | width=40 height=30 | none | | position:absolute;left:11px;top:7px;width:40px;height:30px;background:black;transform:translate(0.5px,0.25px)
+bg-canvas-2d-t | canvas | width=40 height=30 | 2d | | position:absolute;left:11px;top:7px;width:40px;height:30px;background:black;transform:translate(0.5px,0.25px)
+bg-canvas-drawn-t | canvas | width=40 height=30 | 2d | #00f 10 10 20 10 | position:absolute;left:11px;top:7px;width:40px;height:30px;background:black;transform:translate(0.5px,0.25px)
+
+# The edge of the canvas's own opaque content.
+content-edge | canvas | width=40 height=30 | 2d | #f00 0 0 40 30 | position:absolute;left:11px;top:7px;width:40px;height:30px
+content-edge-t | canvas | width=40 height=30 | 2d | #f00 0 0 40 30 | position:absolute;left:11px;top:7px;width:40px;height:30px;transform:translate(0.5px,0.25px)
+
+# alpha: false, drawn and undrawn, over a visible background.
+opaque-drawn | canvas | width=40 height=30 | 2d-opaque | #00f 10 10 20 10 | position:absolute;left:11px;top:7px;width:40px;height:30px;background:#0f0
+opaque-undrawn | canvas | width=40 height=30 | 2d-opaque | | position:absolute;left:11px;top:7px;width:40px;height:30px;background:#0f0
+opaque-drawn-t | canvas | width=40 height=30 | 2d-opaque | #00f 10 10 20 10 | position:absolute;left:11px;top:7px;width:40px;height:30px;background:#0f0;transform:translate(0.5px,0.25px)
+opaque-undrawn-t | canvas | width=40 height=30 | 2d-opaque | | position:absolute;left:11px;top:7px;width:40px;height:30px;background:#0f0;transform:translate(0.5px,0.25px)
+
+# object-fit and object-position on a 40x20 bitmap in a 60x60 box.
+fit-fill | canvas | width=40 height=20 | 2d | #f00 0 0 20 10;#0f0 20 0 20 10;#00f 0 10 20 10;#ff0 20 10 20 10 | position:absolute;left:11px;top:7px;width:60px;height:60px;background:#888;object-fit:fill
+fit-contain | canvas | width=40 height=20 | 2d | #f00 0 0 20 10;#0f0 20 0 20 10;#00f 0 10 20 10;#ff0 20 10 20 10 | position:absolute;left:11px;top:7px;width:60px;height:60px;background:#888;object-fit:contain
+fit-cover | canvas | width=40 height=20 | 2d | #f00 0 0 20 10;#0f0 20 0 20 10;#00f 0 10 20 10;#ff0 20 10 20 10 | position:absolute;left:11px;top:7px;width:60px;height:60px;background:#888;object-fit:cover
+fit-none | canvas | width=40 height=20 | 2d | #f00 0 0 20 10;#0f0 20 0 20 10;#00f 0 10 20 10;#ff0 20 10 20 10 | position:absolute;left:11px;top:7px;width:60px;height:60px;background:#888;object-fit:none
+fit-scale-down | canvas | width=40 height=20 | 2d | #f00 0 0 20 10;#0f0 20 0 20 10;#00f 0 10 20 10;#ff0 20 10 20 10 | position:absolute;left:11px;top:7px;width:60px;height:60px;background:#888;object-fit:scale-down
+fit-scale-down-large | canvas | width=80 height=40 | 2d | #f00 0 0 40 20;#0f0 40 0 40 20;#00f 0 20 40 20;#ff0 40 20 40 20 | position:absolute;left:11px;top:7px;width:60px;height:60px;background:#888;object-fit:scale-down
+position-length | canvas | width=40 height=20 | 2d | #f00 0 0 20 10;#0f0 20 0 20 10;#00f 0 10 20 10;#ff0 20 10 20 10 | position:absolute;left:11px;top:7px;width:60px;height:60px;background:#888;object-fit:none;object-position:10px 5px
+position-percent | canvas | width=40 height=20 | 2d | #f00 0 0 20 10;#0f0 20 0 20 10;#00f 0 10 20 10;#ff0 20 10 20 10 | position:absolute;left:11px;top:7px;width:60px;height:60px;background:#888;object-fit:contain;object-position:100% 0
+
+# image-rendering on a 4x4 bitmap scaled to 32x32.
+render-auto | canvas | width=4 height=4 | 2d | #000 0 0 2 2;#fff 2 0 2 2;#fff 0 2 2 2;#000 2 2 2 2 | position:absolute;left:11px;top:7px;width:32px;height:32px
+render-pixelated | canvas | width=4 height=4 | 2d | #000 0 0 2 2;#fff 2 0 2 2;#fff 0 2 2 2;#000 2 2 2 2 | position:absolute;left:11px;top:7px;width:32px;height:32px;image-rendering:pixelated
+render-crisp | canvas | width=4 height=4 | 2d | #000 0 0 2 2;#fff 2 0 2 2;#fff 0 2 2 2;#000 2 2 2 2 | position:absolute;left:11px;top:7px;width:32px;height:32px;image-rendering:crisp-edges
+
+# Intrinsic size: the 300x150 default, and the attributes.
+size-default | canvas | | 2d | #00f 0 0 300 150;#f00 150 75 150 75 | position:absolute;left:11px;top:7px;width:100px;height:auto
+size-attributes | canvas | width=50 height=25 | 2d | #00f 0 0 50 25;#f00 25 12 25 13 | position:absolute;left:11px;top:7px

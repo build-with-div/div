@@ -683,6 +683,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "div-canvas"
+version = "0.2.0"
+dependencies = [
+ "div-geometry",
+ "div-style",
+ "div-text",
+ "serde_json",
+ "skia-safe",
+]
+
+[[package]]
 name = "div-components"
 version = "0.0.0"
 dependencies = [
@@ -713,6 +724,7 @@ name = "div-engine"
 version = "0.2.0"
 dependencies = [
  "accesskit",
+ "div-canvas",
  "div-compositor",
  "div-dom",
  "div-geometry",

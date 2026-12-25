@@ -1,6 +1,6 @@
 # RFC 0008: Canvas 2D in a `div-canvas` crate
 
-Status: proposed, 15 November 2026. Owner: the Canvas 2D lane, working in
+Status: proposed, 15 November 2026; Amendment 1, 23 November 2026. Owner: the Canvas 2D lane, working in
 engine-owned code (platform decision 8: the engine owns Canvas 2D in a new
 `div-canvas` crate). Consumers: sample-canvas (Konva, Fabric, rough.js,
 PixiJS, Excalidraw), sample-charts (Chart.js, ECharts), sample-motion
@@ -49,7 +49,7 @@ and `skia-safe`, and on nothing that knows about documents.
 | `div-canvas` | A standalone 2D context: the state stack, `CanvasPath` and `Path2d`, styles, gradients, patterns, drawing, text, shadows, readback, `ImageData`, `TextMetrics`. Its backing store, and immutable `CanvasSnapshot`s of it. Works without a document, so it is unit-testable against Chromium bitmaps alone |
 | `div-dom` | A `ReplacedResourceKind::Canvas(CanvasSlotId)` variant. `TransparentCanvas` stays for form controls; the `EmbeddedCanvasColor` stub is removed |
 | `div-layout` | Nothing new: the canvas becomes an ordinary replaced element |
-| `div-paint` | Paints a canvas slot at the content box as Blink's `HTMLCanvasPainter` does (it depends on `div-canvas` only for `CanvasSnapshot`) |
+| `div-paint` | Paints a canvas slot at the content box as Blink's `HTMLCanvasPainter` does. `div-dom` holds each slot's frame as an opaque `Arc<dyn Any + Send + Sync>` and has no Skia dependency; `div-paint` alone creates and reads a frame, and does not depend on `div-canvas`. |
 | `div-engine` | The canvas table: per element, the bitmap size, the context kind, the context and its slot. Resolves `<img>` and canvas image sources to decoded images, and the canvas's computed font, for `div-canvas` |
 | `divui` (framework) | The public `HtmlCanvasElement`, `CanvasRenderingContext2d` and value types |
 
@@ -420,3 +420,37 @@ reports its own measurements.
    `filter`, layers, `reset`, colour spaces).
 
 Until step 3 lands, the samples keep their labelled `div-gap` workaround.
+
+## Amendment 1: the element's engine half (23 November 2026)
+
+Migration step 3 lands in two PRs. **5a** is the engine half below. **5b** adds
+the public `divui` types, the WebIDL attribute and `getContext` rules, and the
+element gate in §7 item 5. 5a carries its own exact tests and does not claim
+that gate.
+
+The user approved the §1 `div-paint` text above and each public item below on
+23 November 2026. 5a changes no FFI and no `divui` API.
+
+| Crate | Public item | Purpose |
+| --- | --- | --- |
+| `div-dom` | `ReplacedResourceKind::Canvas(CanvasSlotId)` | The canvas replaced kind |
+| `div-dom` | `CanvasFrame`, an alias for `Arc<dyn Any + Send + Sync>` | The opaque frame of a slot |
+| `div-dom` | `Document::{set_canvas_frame, canvas_frame, clear_canvas_frame}` | Set, read and clear a slot's frame |
+| `div-paint` | `canvas_frame(image)` | Creates a frame |
+| `div-engine` | `Engine::canvas_context_2d(handle, alpha: bool)` | A canvas's 2D context. `alpha` is a plain `bool`: `CanvasRenderingContext2dSettings` stays in 5b |
+| `div-engine` | `Engine::commit_canvas_frame(handle)` | Publishes the context's content to the slot |
+| `div-canvas` | `CanvasSnapshot::image()` | Reads the image inside a snapshot |
+| `div-canvas` | `CanvasRenderingContext2D::with_fonts_and_alpha(width, height, fonts, alpha)` | Creates a context with the `alpha` attribute |
+
+- **Snapshot.** `CanvasRenderingContext2D::snapshot()` returns
+  `Option<CanvasSnapshot>`. It is `None` until something creates the backing
+  store, because Blink has no snapshot before the first draw.
+- **Dependencies.** `div-engine` depends on `div-canvas`, as the §1 table's
+  `div-engine` row requires. `div-paint` does not. `png` is a dev-dependency of
+  `div-engine`, for the pixel tests.
+- **Backing store (refines §5).** As Blink's resource provider, it is created
+  lazily, kept across a reset at the same size and dropped by a size change.
+  With `alpha: false` it is an opaque N32 surface cleared to black.
+- **`alpha` (refines §2).** The first `getContext` call's `alpha` is kept.
+- **The stub (refines §1).** `EmbeddedCanvasColor` stays in 5a and is removed in
+  a separate PR after 5b.

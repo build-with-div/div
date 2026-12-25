@@ -27,7 +27,7 @@ else:
 
 RENDERER_PACKAGES = {
     "pixel-compare", "div-geometry", "div-style", "div-text",
-    "div-dom", "div-layout", "div-paint", "div-compositor",
+    "div-dom", "div-layout", "div-canvas", "div-paint", "div-compositor",
     "div-engine",
 }
 

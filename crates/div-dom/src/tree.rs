@@ -40,7 +40,28 @@ pub enum ReplacedResourceKind {
     /// A poster image or hash-pinned decoded first frame for a media element.
     MediaPoster(ImageResourceId),
     PackagedDocument(ImageResourceId),
+    /// A `<canvas>` element's slot in the document's frame table.
+    Canvas(CanvasSlotId),
 }
+
+/// A canvas element's slot in the document's frame table (RFC 0008 §1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct CanvasSlotId(u32);
+
+impl CanvasSlotId {
+    pub const fn new(value: u32) -> Self {
+        Self(value)
+    }
+
+    pub const fn index(self) -> usize {
+        self.0 as usize
+    }
+}
+
+/// The frame a canvas slot currently shows. It is opaque here so that this
+/// crate has no Skia dependency: `div-paint` alone creates and reads one
+/// (RFC 0008 §1).
+pub type CanvasFrame = std::sync::Arc<dyn std::any::Any + Send + Sync>;
 
 #[derive(Debug, Clone, Copy)]
 pub struct ReplacedContent {
@@ -435,6 +456,8 @@ pub struct Document {
     free_nodes: Vec<u32>,
     root: NodeId,
     image_resources: Vec<EncodedImageResource>,
+    /// Each canvas slot's current frame, indexed by [`CanvasSlotId`].
+    canvas_frames: Vec<Option<CanvasFrame>>,
     legacy_canvas_body: Option<NodeId>,
     font_collection: std::sync::Arc<div_text::FontCollection>,
     raster_configuration: RasterConfiguration,
@@ -471,6 +494,7 @@ impl Document {
             free_nodes: Vec::new(),
             root: NodeId::NONE,
             image_resources: Vec::new(),
+            canvas_frames: Vec::new(),
             legacy_canvas_body: None,
             font_collection,
             raster_configuration,
@@ -1171,6 +1195,27 @@ impl Document {
     #[inline]
     pub fn image_resource_count(&self) -> usize {
         self.image_resources.len()
+    }
+
+    /// Set the frame a canvas slot shows.
+    pub fn set_canvas_frame(&mut self, slot: CanvasSlotId, frame: CanvasFrame) {
+        if self.canvas_frames.len() <= slot.index() {
+            self.canvas_frames.resize(slot.index() + 1, None);
+        }
+        self.canvas_frames[slot.index()] = Some(frame);
+    }
+
+    /// The frame a canvas slot shows, if it has one.
+    #[inline]
+    pub fn canvas_frame(&self, slot: CanvasSlotId) -> Option<&CanvasFrame> {
+        self.canvas_frames.get(slot.index())?.as_ref()
+    }
+
+    /// Clear a canvas slot's frame.
+    pub fn clear_canvas_frame(&mut self, slot: CanvasSlotId) {
+        if let Some(frame) = self.canvas_frames.get_mut(slot.index()) {
+            *frame = None;
+        }
     }
 
     /// The direct `<html>` child of the viewport, for root-aware documents.

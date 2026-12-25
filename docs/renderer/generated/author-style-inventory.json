@@ -5,8 +5,8 @@
     "crates/div-engine/src"
   ],
   "counts": {
-    "consumed": 235,
-    "internal": 18,
+    "consumed": 236,
+    "internal": 19,
     "public_typed": 217,
     "unclassified": 0
   },
@@ -674,6 +674,7 @@
         "crates/div-layout/src/intrinsic_sizing.rs",
         "crates/div-layout/src/multicol/mod.rs",
         "crates/div-layout/src/resolved_table_borders.rs",
+        "crates/div-paint/src/canvas_frame.rs",
         "crates/div-paint/src/damage.rs",
         "crates/div-paint/src/image_resource.rs",
         "crates/div-paint/src/layered_program.rs",
@@ -963,6 +964,18 @@
       "internal_rationale": null,
       "property_id": 176,
       "rust_type": "Option<Vec<GeneratedContentItem>>"
+    },
+    {
+      "canonical_schema_entry": false,
+      "classification": "internal",
+      "consumers": [
+        "crates/div-engine/src/lib.rs"
+      ],
+      "css_name": null,
+      "field": "custom_properties",
+      "internal_rationale": "Holds the computed custom properties from --name declarations (RFC 0014); they are not schema properties and are read through ComputedStyle::custom_property.",
+      "property_id": null,
+      "rust_type": "crate::CustomProperties"
     },
     {
       "canonical_schema_entry": false,
@@ -1722,6 +1735,7 @@
         "crates/div-paint/src/source_layer_program.rs",
         "crates/div-engine/src/accessibility.rs",
         "crates/div-engine/src/animation_timeline.rs",
+        "crates/div-engine/src/canvas_element.rs",
         "crates/div-engine/src/client_geometry.rs",
         "crates/div-engine/src/control_geometry.rs",
         "crates/div-engine/src/element_dimensions.rs",
@@ -2653,6 +2667,8 @@
         "crates/div-paint/src/painter.rs",
         "crates/div-paint/src/surface_program.rs",
         "crates/div-engine/src/animation.rs",
+        "crates/div-engine/src/canvas_element.rs",
+        "crates/div-engine/src/custom_properties.rs",
         "crates/div-engine/src/focus_navigation.rs",
         "crates/div-engine/src/interaction.rs",
         "crates/div-engine/src/lib.rs",
@@ -3725,6 +3741,7 @@
         "crates/div-paint/src/source_layer_program.rs",
         "crates/div-engine/src/accessibility.rs",
         "crates/div-engine/src/animation_timeline.rs",
+        "crates/div-engine/src/canvas_element.rs",
         "crates/div-engine/src/client_geometry.rs",
         "crates/div-engine/src/control_geometry.rs",
         "crates/div-engine/src/element_dimensions.rs",

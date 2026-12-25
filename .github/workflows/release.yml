@@ -70,7 +70,7 @@ jobs:
         run: |
           for crate in \
             div-geometry div-style-derive div-style div-dom div-text div-layout \
-            div-paint div-compositor div-engine div-platform \
+            div-canvas div-paint div-compositor div-engine div-platform \
             div-macros divui; do
             cargo package --locked --package "$crate" --list >/dev/null
           done
