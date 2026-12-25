@@ -86,6 +86,20 @@ fn text_shadows(from: &[TextShadow], to: &[TextShadow], progress: f64) -> Vec<Te
         .collect()
 }
 
+/// Two colors interpolate (SVG 2, section 13.2); `currentcolor`, `none` and
+/// paint servers are stepped.
+fn svg_paint(from: &SvgPaintValue, to: &SvgPaintValue, progress: f64) -> Option<SvgPaintValue> {
+    match (from, to) {
+        (
+            SvgPaintValue::Color(StyleColor::Resolved(from)),
+            SvgPaintValue::Color(StyleColor::Resolved(to)),
+        ) => Some(SvgPaintValue::Color(StyleColor::Resolved(color(
+            *from, *to, progress,
+        )))),
+        _ => None,
+    }
+}
+
 /// `visibility` stays `visible` while an interpolation with `visible` runs
 /// (CSS Display 4, appendix on animating visibility).
 fn visibility(from: Visibility, to: Visibility, progress: f64) -> Option<Visibility> {
@@ -137,6 +151,16 @@ pub fn interpolate_compound(
             StyleValue::Renderer(R::Visibility(from)),
             StyleValue::Renderer(R::Visibility(to)),
         ) => renderer(R::Visibility(visibility(*from, *to, progress)?)),
+        (
+            P::Fill,
+            StyleValue::Renderer(R::Fill(from)),
+            StyleValue::Renderer(R::Fill(to)),
+        ) => renderer(R::Fill(svg_paint(from, to, progress)?)),
+        (
+            P::Stroke,
+            StyleValue::Renderer(R::Stroke(from)),
+            StyleValue::Renderer(R::Stroke(to)),
+        ) => renderer(R::Stroke(svg_paint(from, to, progress)?)),
         _ => None,
     }
 }
