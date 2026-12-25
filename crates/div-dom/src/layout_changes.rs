@@ -1,0 +1,895 @@
+//! What changed in the document since layout last read it.
+//!
+//! The node arena keeps a copy of every node from just before its first
+//! mutable access after a layout. The next layout compares the copies with
+//! the nodes as they are now, so a value that was written again, or changed
+//! and changed back, is no change. The record is made at the arena itself:
+//! no caller has to report what it did.
+
+use std::cell::Cell;
+use std::ops::{Index, IndexMut};
+
+use crate::{Attribute, BrowserControl, ControlPart, Document, NodeData, NodeId};
+use div_style::{ComputedStyle, FieldSizing, ListStylePosition, ListStyleType};
+
+/// Which layout results a changed node can alter, besides its own and those
+/// of its ancestors.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum LayoutChange {
+    /// Only how its box is painted. Fragments depend on it in few places: in
+    /// columns, which split a box by it, and where one keeps a box's style.
+    Paint,
+    /// Only its scroll offsets. The positions of sticky boxes follow them,
+    /// and those are resolved in the finished tree of every layout.
+    Scroll,
+    /// The size, the edges or the paint of the node's own box, or its list
+    /// of children. Descendants see such a change only through the space
+    /// they are given; the node's children may also read it directly.
+    Box,
+    /// Anything else, such as its display type or its text: every
+    /// descendant's result can depend on it.
+    Subtree,
+}
+
+/// The document's nodes, and the copies of those touched since the last
+/// layout while changes are tracked.
+pub(crate) struct NodeArena {
+    nodes: Vec<NodeData>,
+    journal: Option<Journal>,
+}
+
+/// A copy is a document of its own, whose changes nobody has asked for yet.
+impl Clone for NodeArena {
+    fn clone(&self) -> Self {
+        Self {
+            nodes: self.nodes.clone(),
+            ..Self::new()
+        }
+    }
+}
+
+#[derive(Default)]
+struct Journal {
+    /// A change that no node names: everything may be different.
+    everything: bool,
+    /// Whether the node was touched or created, by index.
+    touched: Vec<bool>,
+    /// Touched nodes as they were; `None` for a node created since.
+    before: Vec<(u32, Option<Box<NodeData>>)>,
+    /// Nodes with a change that their data does not show.
+    named: Vec<NodeId>,
+}
+
+impl NodeArena {
+    pub(crate) fn new() -> Self {
+        Self {
+            nodes: Vec::new(),
+            journal: None,
+        }
+    }
+
+    pub(crate) fn len(&self) -> usize {
+        self.nodes.len()
+    }
+
+    pub(crate) fn iter(&self) -> std::slice::Iter<'_, NodeData> {
+        self.nodes.iter()
+    }
+
+    pub(crate) fn as_slice(&self) -> &[NodeData] {
+        &self.nodes
+    }
+
+    pub(crate) fn iter_mut(&mut self) -> std::slice::IterMut<'_, NodeData> {
+        self.everything_changed();
+        self.nodes.iter_mut()
+    }
+
+    pub(crate) fn push(&mut self, data: NodeData) {
+        if let Some(journal) = &mut self.journal {
+            journal.touched.push(true);
+            if !journal.everything {
+                journal.before.push((self.nodes.len() as u32, None));
+            }
+        }
+        self.nodes.push(data);
+    }
+
+    /// Records a change that is not in one node's data.
+    /// Records a change of `node` that its data does not show.
+    pub(crate) fn changed(&mut self, node: NodeId) {
+        if let Some(journal) = &mut self.journal {
+            journal.named.push(node);
+        }
+    }
+
+    pub(crate) fn everything_changed(&mut self) {
+        if let Some(journal) = &mut self.journal {
+            journal.everything = true;
+            journal.before.clear();
+        }
+    }
+}
+
+impl Index<usize> for NodeArena {
+    type Output = NodeData;
+
+    #[inline]
+    fn index(&self, index: usize) -> &NodeData {
+        &self.nodes[index]
+    }
+}
+
+impl IndexMut<usize> for NodeArena {
+    #[inline]
+    fn index_mut(&mut self, index: usize) -> &mut NodeData {
+        if let Some(journal) = &mut self.journal {
+            if !journal.everything && !journal.touched[index] {
+                journal.touched[index] = true;
+                let before = layout_copy(&self.nodes[index]);
+                journal.before.push((index as u32, Some(Box::new(before))));
+            }
+        }
+        &mut self.nodes[index]
+    }
+}
+
+/// The node without the styles layout never reads.
+fn layout_copy(node: &NodeData) -> NodeData {
+    NodeData {
+        tag: node.tag,
+        created_name: node.created_name.clone(),
+        namespace: node.namespace,
+        prefix: node.prefix.clone(),
+        svg_declared: 0,
+        text_caret: node.text_caret,
+        style: node.style.clone(),
+        computed: None,
+        element_zoom: node.element_zoom,
+        pseudo_kind: node.pseudo_kind,
+        pseudo_origin: node.pseudo_origin,
+        attributes: node.attributes.clone(),
+        scroll_left: node.scroll_left,
+        scroll_top: node.scroll_top,
+        table_col_span: node.table_col_span,
+        table_row_span: node.table_row_span,
+        replaced: node.replaced,
+        natural: None,
+        embedded_document: node.embedded_document,
+        embedded_canvas_color: node.embedded_canvas_color,
+        form_control: node.form_control,
+        textarea_value: node.textarea_value.clone(),
+        browser_control: node.browser_control.clone(),
+        image_fallback: node.image_fallback,
+        form_control_native_appearance: node.form_control_native_appearance,
+        form_control_disabled: node.form_control_disabled,
+        form_control_checked: node.form_control_checked,
+        form_control_indeterminate: node.form_control_indeterminate,
+        is_svg_foreign_object: node.is_svg_foreign_object,
+        scroll_marker_inactive_background: node.scroll_marker_inactive_background,
+        container_query_rules: node.container_query_rules.clone(),
+        parent: node.parent,
+        first_child: node.first_child,
+        last_child: node.last_child,
+        next_sibling: node.next_sibling,
+        prev_sibling: node.prev_sibling,
+        text: node.text.clone(),
+        label: None,
+    }
+}
+
+/// Whether layout reads the attribute from the node. A change of any other
+/// one reaches layout only through styles and nodes, if it does. The value of
+/// a one-line text field is painted and not laid out, unless the field is as
+/// wide as its value.
+fn is_layout_attribute(node: &NodeData, name: &str) -> bool {
+    match name {
+        "alt" | "contenteditable" | "lang" | "src" | "xml:lang" => true,
+        "multiple" | "placeholder" | "size" | "type" | "wrap" => node.form_control.is_some(),
+        "value" if node.form_control.is_some() => node.style.field_sizing == FieldSizing::Content,
+        "reversed" | "start" | "value" => numbers_items(node, name),
+        _ => false,
+    }
+}
+
+/// Whether the attribute sets the number of list items (HTML, "The li
+/// element").
+fn numbers_items(node: &NodeData, name: &str) -> bool {
+    match node.local_name() {
+        Some("li") => name == "value",
+        Some("ol") => matches!(name, "reversed" | "start"),
+        _ => false,
+    }
+}
+
+/// Whether a control that the browser draws takes the same space: by its
+/// texts and parts. The rest is the state it is painted in.
+fn same_control_texts(before: Option<&BrowserControl>, now: Option<&BrowserControl>) -> bool {
+    fn part(part: &ControlPart) -> (&str, bool) {
+        let ControlPart {
+            text,
+            editable,
+            current: _,
+        } = part;
+        (text, *editable)
+    }
+    fn same(before: &BrowserControl, now: &BrowserControl) -> bool {
+        let BrowserControl {
+            hovered: _,
+            active: _,
+            dark: _,
+            label,
+            choices,
+            parts,
+            picker,
+            moving: _,
+            spinning: _,
+        } = now;
+        before.label == *label
+            && before.choices == *choices
+            && before.picker == *picker
+            && before.parts.iter().map(part).eq(parts.iter().map(part))
+    }
+    match (before, now) {
+        (Some(before), Some(now)) => same(before, now),
+        (before, now) => before.is_none() && now.is_none(),
+    }
+}
+
+thread_local! {
+    static LAYING_OUT: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Runs a layout that relies on [`Document::take_layout_changes`]. Debug
+/// builds check that it reads no attribute whose changes that leaves out.
+#[doc(hidden)]
+pub fn while_laying_out<T>(layout: impl FnOnce() -> T) -> T {
+    let outer = LAYING_OUT.replace(true);
+    let result = layout();
+    LAYING_OUT.set(outer);
+    result
+}
+
+pub(crate) fn check_attribute_read(node: &NodeData, name: &str) {
+    debug_assert!(
+        !LAYING_OUT.get() || is_layout_attribute(node, name),
+        "layout reads {name:?} of a {:?}: list it in is_layout_attribute",
+        node.tag
+    );
+}
+
+fn same_attributes(before: &NodeData, now: &NodeData) -> bool {
+    fn inputs(node: &NodeData) -> impl Iterator<Item = &Attribute> {
+        let entries = node.attributes.entries().iter();
+        entries.filter(|attribute| is_layout_attribute(node, attribute.name()))
+    }
+    before.attributes == now.attributes || inputs(before).eq(inputs(now))
+}
+
+/// `before` with the paint of its box from `now`: see [`LayoutChange::Paint`].
+fn with_paint_of(before: &ComputedStyle, now: &ComputedStyle) -> ComputedStyle {
+    let mut style = before.clone();
+    // A box with an opacity below 1 paints as a group, and one with an
+    // opaque or a transparent background may be fragmented differently.
+    // Layout asks no more of these values than that.
+    let same_group = (before.opacity < 1.0) == (now.opacity < 1.0);
+    let [is, was] = [now.background_color, before.background_color];
+    let same_fill =
+        is.is_transparent() == was.is_transparent() && is.is_opaque() == was.is_opaque();
+    style.update_derived(|style| {
+        if same_group {
+            style.opacity = now.opacity;
+        }
+        if same_fill {
+            style.background_color = is;
+        }
+        style.outline_color = now.outline_color.clone();
+        style.box_shadow = now.box_shadow.clone();
+        // Borders that collapse are settled between the boxes of a table.
+        let display = now.display;
+        if !display.is_table_wrapper() && !display.is_table_internal() {
+            style.border_top_color = now.border_top_color.clone();
+            style.border_right_color = now.border_right_color.clone();
+            style.border_bottom_color = now.border_bottom_color.clone();
+            style.border_left_color = now.border_left_color.clone();
+        }
+    });
+    style
+}
+
+/// `before` with the values of its own box, which a descendant's layout does
+/// not read, replaced by the ones of `now`.
+fn with_own_box_of(before: &ComputedStyle, now: &ComputedStyle) -> ComputedStyle {
+    let mut style = before.clone();
+    macro_rules! take {
+        ($($field:ident),* $(,)?) => {
+            style.update_derived(|style| { $(style.$field = now.$field.clone();)* })
+        };
+    }
+    take!(
+        width,
+        height,
+        min_width,
+        min_height,
+        max_width,
+        max_height,
+        margin_top,
+        margin_right,
+        margin_bottom,
+        margin_left,
+        top,
+        right,
+        bottom,
+        left,
+        padding_top,
+        padding_right,
+        padding_bottom,
+        padding_left,
+        border_top_width,
+        border_right_width,
+        border_bottom_width,
+        border_left_width,
+        border_top_color,
+        border_right_color,
+        border_bottom_color,
+        border_left_color,
+        outline_width,
+        outline_color,
+        outline_offset,
+        background_color,
+        box_shadow,
+        opacity,
+        flex_grow,
+        flex_shrink,
+        flex_basis,
+        align_self,
+        justify_self,
+        order,
+        custom_properties,
+    );
+    style
+}
+
+/// What a change from `before` to `now` alters; `None` when layout reads the
+/// same values from both. Every field is named, so that a new one has to be
+/// placed here.
+fn compare(before: &NodeData, now: &NodeData) -> Option<LayoutChange> {
+    let NodeData {
+        tag,
+        created_name,
+        namespace,
+        prefix,
+        svg_declared: _,
+        text_caret: _,
+        style,
+        computed: _,
+        // Layout reads what it makes of the style.
+        element_zoom: _,
+        pseudo_kind,
+        pseudo_origin,
+        attributes: _,
+        scroll_left,
+        scroll_top,
+        table_col_span,
+        table_row_span,
+        replaced,
+        natural: _,
+        embedded_document,
+        embedded_canvas_color,
+        form_control,
+        textarea_value,
+        browser_control,
+        image_fallback,
+        form_control_native_appearance,
+        form_control_disabled,
+        form_control_checked,
+        form_control_indeterminate,
+        is_svg_foreign_object,
+        scroll_marker_inactive_background: _,
+        container_query_rules,
+        parent,
+        first_child,
+        last_child,
+        next_sibling: _,
+        prev_sibling: _,
+        text,
+        label: _,
+    } = now;
+    let same = before.tag == *tag
+        && before.created_name == *created_name
+        && before.namespace == *namespace
+        && before.prefix == *prefix
+        && before.pseudo_kind == *pseudo_kind
+        && before.pseudo_origin == *pseudo_origin
+        && same_attributes(before, now)
+        && before.table_col_span == *table_col_span
+        && before.table_row_span == *table_row_span
+        && before.replaced == *replaced
+        && before.embedded_document == *embedded_document
+        && before.embedded_canvas_color == *embedded_canvas_color
+        && before.form_control == *form_control
+        && before.textarea_value == *textarea_value
+        && same_control_texts(
+            before.browser_control.as_deref(),
+            browser_control.as_deref(),
+        )
+        && before.image_fallback == *image_fallback
+        && before.form_control_native_appearance == *form_control_native_appearance
+        && before.form_control_disabled == *form_control_disabled
+        && before.form_control_checked == *form_control_checked
+        && before.form_control_indeterminate == *form_control_indeterminate
+        && before.is_svg_foreign_object == *is_svg_foreign_object
+        && before.container_query_rules.is_empty()
+        && container_query_rules.is_empty()
+        && before.parent == *parent
+        && before.text == *text;
+    if !same {
+        return Some(LayoutChange::Subtree);
+    }
+    let same_style = before.style == *style;
+    let same_layout = same_style || with_paint_of(&before.style, style) == *style;
+    if !same_layout {
+        return Some(if with_own_box_of(&before.style, style) == *style {
+            LayoutChange::Box
+        } else {
+            LayoutChange::Subtree
+        });
+    }
+    if before.first_child != *first_child || before.last_child != *last_child {
+        return Some(LayoutChange::Box);
+    }
+    // What scrolls in a box without child boxes is text of its own, such as a
+    // field's value, which only paint puts in its place.
+    let scrolled = !first_child.is_none()
+        && (before.scroll_left != *scroll_left || before.scroll_top != *scroll_top);
+    if scrolled && same_style {
+        Some(LayoutChange::Scroll)
+    } else if scrolled {
+        Some(LayoutChange::Box)
+    } else {
+        (!same_style).then_some(LayoutChange::Paint)
+    }
+}
+
+/// Whether the numbers of list items around the node can differ.
+fn renumbers(before: &NodeData, now: &NodeData) -> bool {
+    fn numbers(node: &NodeData) -> [Option<&str>; 3] {
+        ["reversed", "start", "value"].map(|name| {
+            let value = node.plain_attribute(name);
+            value.filter(|_| numbers_items(node, name))
+        })
+    }
+    before.style.display != now.style.display || numbers(before) != numbers(now)
+}
+
+impl Document {
+    /// Starts recording changes from the document's current state on.
+    #[doc(hidden)]
+    pub fn track_layout_changes(&mut self) {
+        self.nodes.journal = Some(Journal {
+            touched: vec![false; self.nodes.len()],
+            ..Journal::default()
+        });
+    }
+
+    /// The nodes whose layout inputs differ from what they were at the last
+    /// call, and starts recording again. `None` when anything may differ,
+    /// as before the first call.
+    #[doc(hidden)]
+    pub fn take_layout_changes(&mut self) -> Option<Vec<(NodeId, LayoutChange)>> {
+        let journal = self.nodes.journal.take();
+        self.track_layout_changes();
+        let journal = journal.filter(|journal| !journal.everything)?;
+        let mut changes = Vec::new();
+        let mut parents = Vec::new();
+        let mut numbered = Vec::new();
+        for (index, before) in &journal.before {
+            let node = NodeId(*index);
+            let now = &self.nodes[*index as usize];
+            let change = match before {
+                None => Some(LayoutChange::Subtree),
+                Some(before) => compare(before, now),
+            };
+            changes.extend(change.map(|change| (node, change)));
+            let old_parent = before.as_ref().map_or(NodeId::NONE, |node| node.parent);
+            // A node moved among its siblings changes only links between
+            // them; its parent's first and last child can stay the same.
+            let moved = old_parent != now.parent
+                || before.as_ref().is_some_and(|before| {
+                    (before.prev_sibling, before.next_sibling)
+                        != (now.prev_sibling, now.next_sibling)
+                });
+            if moved {
+                parents.extend([old_parent, now.parent]);
+            }
+            if moved || before.as_ref().is_some_and(|before| renumbers(before, now)) {
+                numbered.extend([node, old_parent, now.parent]);
+            }
+        }
+        changes.extend((journal.named.iter()).map(|node| (*node, LayoutChange::Subtree)));
+        // A list of children changed, even if its first and last did not.
+        parents.sort_unstable_by_key(|parent| parent.index());
+        parents.dedup();
+        changes.extend(
+            parents
+                .into_iter()
+                .filter(|parent| !parent.is_none())
+                .map(|parent| (parent, LayoutChange::Box)),
+        );
+        changes.extend(
+            self.items_with_laid_out_numbers(numbered)
+                .into_iter()
+                .map(|item| (item, LayoutChange::Box)),
+        );
+        Some(changes)
+    }
+
+    /// The list items whose number takes space in their first line, and is
+    /// counted over a part of the tree that `changed` nodes are in.
+    fn items_with_laid_out_numbers(&self, changed: Vec<NodeId>) -> Vec<NodeId> {
+        // An item counts those before it below the nearest list around both,
+        // or below its parent. Counting from the root covers all parents.
+        let mut lists: Vec<NodeId> = Vec::new();
+        for node in changed.into_iter().filter(|node| !node.is_none()) {
+            let mut list = node;
+            while !self.is_list(list) && !self.node(list).parent.is_none() {
+                list = self.node(list).parent;
+            }
+            lists.push(list);
+        }
+        lists.sort_unstable_by_key(|list| list.index());
+        lists.dedup();
+        let mut items = Vec::new();
+        for list in lists {
+            self.visit_items(list, &mut |item| {
+                let style = &self.node(item).style;
+                let has_number = !matches!(
+                    style.list_style_type,
+                    ListStyleType::None
+                        | ListStyleType::Disc
+                        | ListStyleType::Circle
+                        | ListStyleType::Square
+                        | ListStyleType::DisclosureOpen
+                        | ListStyleType::DisclosureClosed
+                );
+                if has_number && style.list_style_position == ListStylePosition::Inside {
+                    items.push(item);
+                }
+                true
+            });
+        }
+        items
+    }
+
+    /// Whether a box in the tree is laid out from boxes elsewhere in it: an
+    /// anchor, or the origin of scroll markers and scroll buttons.
+    #[doc(hidden)]
+    pub fn layout_reads_across_tree(&self) -> bool {
+        use crate::PseudoElementKind::{
+            Column, ColumnScrollMarker, ScrollButton, ScrollMarker, ScrollMarkerGroup,
+        };
+        self.nodes.iter().any(|node| {
+            node.style.position_anchor.is_some()
+                || matches!(
+                    node.pseudo_kind,
+                    Some(
+                        ScrollMarker
+                            | ScrollMarkerGroup
+                            | ScrollButton(_)
+                            | Column
+                            | ColumnScrollMarker
+                    )
+                )
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::LayoutChange::{Box, Paint, Scroll, Subtree};
+    use crate::{
+        BrowserControl, ControlPart, Document, ElementTag, FormControlRole, LocalName, NodeId,
+        TopLayerBox,
+    };
+    use div_geometry::Length;
+    use div_style::*;
+
+    fn child(doc: &mut Document, parent: NodeId) -> NodeId {
+        let node = doc.create_node(ElementTag::Div);
+        doc.append_child(parent, node);
+        node
+    }
+
+    #[test]
+    fn nothing_is_known_before_the_first_call() {
+        let mut doc = Document::new();
+        assert_eq!(doc.take_layout_changes(), None);
+        assert_eq!(doc.take_layout_changes(), Some(vec![]));
+    }
+
+    #[test]
+    fn a_value_changed_and_changed_back_is_no_change() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let node = child(&mut doc, root);
+        doc.take_layout_changes();
+        let display = doc.node(node).style.display;
+        doc.update_resolved_style(node, |style| style.display = Display::None);
+        doc.update_resolved_style(node, |style| style.display = display);
+        assert_eq!(doc.take_layout_changes(), Some(vec![]));
+        doc.update_resolved_style(node, |style| style.display = Display::None);
+        assert_eq!(doc.take_layout_changes(), Some(vec![(node, Subtree)]));
+    }
+
+    #[test]
+    fn border_colors_are_layout_input_of_table_boxes_alone() {
+        for (display, expected) in [(Display::Block, Paint), (Display::TableCell, Box)] {
+            let mut doc = Document::new();
+            let root = doc.root();
+            let node = child(&mut doc, root);
+            doc.update_resolved_style(node, |style| style.display = display);
+            doc.take_layout_changes();
+            doc.update_resolved_style(node, |style| style.border_top_color = Color::RED.into());
+            assert_eq!(doc.take_layout_changes(), Some(vec![(node, expected)]));
+        }
+    }
+
+    #[test]
+    fn only_boxes_with_children_scroll_something_laid_out() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let outer = child(&mut doc, root);
+        let inner = child(&mut doc, outer);
+        doc.take_layout_changes();
+        doc.node_mut(inner).scroll_left = 9.0;
+        assert_eq!(doc.take_layout_changes(), Some(vec![]));
+        doc.node_mut(outer).scroll_left = 9.0;
+        assert_eq!(doc.take_layout_changes(), Some(vec![(outer, Scroll)]));
+    }
+
+    #[test]
+    fn layout_sees_whether_a_box_is_translucent_and_not_how_much() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let node = child(&mut doc, root);
+        let mut change = |style: &dyn Fn(&mut ComputedStyleFields)| {
+            doc.update_resolved_style(node, style);
+            doc.take_layout_changes()
+        };
+        change(&|style| style.opacity = 0.5);
+        assert_eq!(
+            change(&|style| style.opacity = 0.6),
+            Some(vec![(node, Paint)])
+        );
+        assert_eq!(
+            change(&|style| style.opacity = 1.0),
+            Some(vec![(node, Box)])
+        );
+        change(&|style| style.background_color = Color::RED);
+        assert_eq!(
+            change(&|style| style.background_color = Color::BLUE),
+            Some(vec![(node, Paint)])
+        );
+        assert_eq!(
+            change(&|style| style.background_color = Color::TRANSPARENT),
+            Some(vec![(node, Box)])
+        );
+    }
+
+    #[test]
+    fn a_box_changes_when_it_enters_or_leaves_the_top_layer() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let [first, second] = [child(&mut doc, root), child(&mut doc, root)];
+        let boxes = |nodes: &[NodeId]| -> Vec<TopLayerBox> {
+            let entry = |node: &NodeId| TopLayerBox::new(*node, ComputedStyle::default(), 1.0);
+            nodes.iter().map(entry).collect()
+        };
+        doc.take_layout_changes();
+        doc.set_top_layer(boxes(&[first]));
+        assert_eq!(doc.take_layout_changes(), Some(vec![(first, Subtree)]));
+        doc.set_top_layer(boxes(&[first, second]));
+        assert_eq!(doc.take_layout_changes(), Some(vec![(second, Subtree)]));
+        doc.set_top_layer(boxes(&[second, first]));
+        assert_eq!(doc.take_layout_changes(), Some(vec![]));
+        doc.set_top_layer(boxes(&[second]));
+        assert_eq!(doc.take_layout_changes(), Some(vec![(first, Subtree)]));
+    }
+
+    #[test]
+    fn a_size_is_the_nodes_own_box_and_a_font_is_not() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let node = child(&mut doc, root);
+        doc.take_layout_changes();
+        doc.update_resolved_style(node, |style| style.height = Length::px(9.0));
+        assert_eq!(doc.take_layout_changes(), Some(vec![(node, Box)]));
+        doc.update_resolved_style(node, |style| style.font_size = 9.0);
+        assert_eq!(doc.take_layout_changes(), Some(vec![(node, Subtree)]));
+    }
+
+    #[test]
+    fn names_are_no_layout_input_and_a_language_is() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let node = child(&mut doc, root);
+        doc.take_layout_changes();
+        doc.set_attribute(node, "class", "a");
+        doc.set_attribute(node, "data-state", "open");
+        doc.set_attribute(node, "value", "typed");
+        assert_eq!(doc.take_layout_changes(), Some(vec![]));
+        doc.set_attribute(node, "lang", "ja");
+        assert_eq!(doc.take_layout_changes(), Some(vec![(node, Subtree)]));
+    }
+
+    fn named(doc: &mut Document, name: &str) -> NodeId {
+        let node = doc.create_node(ElementTag::Div);
+        doc.node_mut(node).created_name = Some(LocalName::new(name));
+        node
+    }
+
+    #[test]
+    fn a_number_inside_a_line_changes_with_the_items_before_it() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let list = named(&mut doc, "ol");
+        doc.append_child(root, list);
+        let items = [(); 3].map(|()| {
+            let item = named(&mut doc, "li");
+            doc.append_child(list, item);
+            doc.update_resolved_style(item, |style| {
+                style.display = Display::ListItem;
+                style.list_style_type = ListStyleType::Decimal;
+                style.list_style_position = ListStylePosition::Inside;
+            });
+            item
+        });
+        doc.take_layout_changes();
+        let mut change = |change: &dyn Fn(&mut Document)| {
+            change(&mut doc);
+            let changes = doc.take_layout_changes().unwrap();
+            items.map(|item| changes.iter().any(|(node, _)| *node == item))
+        };
+        assert_eq!(change(&|_| {}), [false; 3]);
+        let start = change(&|doc| {
+            doc.set_attribute(list, "start", "98");
+        });
+        assert_eq!(start, [true; 3]);
+        let value = change(&|doc| {
+            doc.set_attribute(items[1], "value", "7");
+        });
+        assert_eq!(value, [true; 3]);
+        let hidden = change(&|doc| {
+            doc.update_resolved_style(items[0], |style| style.display = Display::None);
+        });
+        assert_eq!(hidden, [true; 3]);
+        let removed = change(&|doc| {
+            doc.detach(items[1]);
+        });
+        assert_eq!(removed, [false, true, true]);
+        // Outside the line a number takes no space.
+        change(&|doc| {
+            doc.update_resolved_style(items[2], |style| {
+                style.list_style_position = ListStylePosition::Outside;
+            });
+        });
+        let start = change(&|doc| {
+            doc.set_attribute(list, "start", "5");
+        });
+        assert_eq!(start, [false; 3]);
+    }
+
+    #[test]
+    fn a_value_is_a_layout_input_where_a_line_or_a_size_depends_on_it() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let node = child(&mut doc, root);
+        doc.node_mut(node).form_control = Some(FormControlRole::TextInput);
+        doc.take_layout_changes();
+        doc.set_attribute(node, "value", "typed");
+        assert_eq!(doc.take_layout_changes(), Some(vec![]));
+        doc.update_resolved_style(node, |style| style.field_sizing = FieldSizing::Content);
+        doc.take_layout_changes();
+        doc.set_attribute(node, "value", "typed on");
+        assert_eq!(doc.take_layout_changes(), Some(vec![(node, Subtree)]));
+        doc.node_mut(node).form_control = Some(FormControlRole::TextArea);
+        doc.take_layout_changes();
+        doc.node_mut(node).textarea_value = Some("lines".to_owned());
+        assert_eq!(doc.take_layout_changes(), Some(vec![(node, Subtree)]));
+    }
+
+    #[test]
+    fn a_drawn_control_is_laid_out_by_its_texts_and_not_by_its_state() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let node = child(&mut doc, root);
+        let mut change = |hovered: bool, label: &str| {
+            doc.node_mut(node).browser_control = Some(std::boxed::Box::new(BrowserControl {
+                hovered,
+                label: Some(label.to_owned()),
+                ..BrowserControl::default()
+            }));
+            doc.take_layout_changes()
+        };
+        change(false, "Send");
+        assert_eq!(change(true, "Send"), Some(vec![]));
+        assert_eq!(change(true, "Sent"), Some(vec![(node, Subtree)]));
+
+        let mut parts = |text: &str, current: bool, moving: Option<u32>| {
+            doc.node_mut(node).browser_control = Some(std::boxed::Box::new(BrowserControl {
+                parts: vec![ControlPart {
+                    text: text.to_owned(),
+                    editable: true,
+                    current,
+                }],
+                moving,
+                ..BrowserControl::default()
+            }));
+            doc.take_layout_changes()
+        };
+        parts("12", false, None);
+        assert_eq!(parts("12", true, Some(125)), Some(vec![]));
+        assert_eq!(parts("2012", true, None), Some(vec![(node, Subtree)]));
+    }
+
+    #[test]
+    fn a_new_order_of_children_is_a_change_of_the_parent() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let [_, second, third, _] = [(); 4].map(|_| child(&mut doc, root));
+        doc.take_layout_changes();
+        // The first and the last child stay, and so does the node's parent.
+        doc.detach(third);
+        doc.insert_before(second, third);
+        let changes = doc.take_layout_changes().unwrap();
+        assert!(changes.contains(&(root, Box)), "{changes:?}");
+    }
+
+    #[test]
+    fn a_moved_node_names_both_parents() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let (from, to) = (child(&mut doc, root), child(&mut doc, root));
+        let nodes = [(); 3].map(|()| child(&mut doc, from));
+        let _ = child(&mut doc, to);
+        doc.take_layout_changes();
+        doc.detach(nodes[1]);
+        let last = doc.node(to).last_child;
+        doc.insert_before(last, nodes[1]);
+        let changes = doc.take_layout_changes().unwrap();
+        for expected in [(nodes[1], Subtree), (from, Box), (to, Box)] {
+            assert!(changes.contains(&expected), "{expected:?} in {changes:?}");
+        }
+        assert!(changes
+            .iter()
+            .all(|(node, _)| *node != nodes[0] && *node != nodes[2] && *node != last));
+    }
+
+    #[test]
+    fn created_and_reused_nodes_are_changes() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        doc.take_layout_changes();
+        let new = child(&mut doc, root);
+        let changes = doc.take_layout_changes().unwrap();
+        assert!(changes.contains(&(root, Box)) && changes.contains(&(new, Subtree)));
+        // A released entry can come back at the same place in the tree.
+        doc.detach(new);
+        assert!(doc.release_detached_node(new));
+        let reused = doc.create_node(ElementTag::Span);
+        doc.append_child(root, reused);
+        assert_eq!(reused, new);
+        assert_eq!(doc.take_layout_changes(), Some(vec![(reused, Subtree)]));
+    }
+
+    #[test]
+    fn the_raster_context_changes_everything() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let node = child(&mut doc, root);
+        doc.take_layout_changes();
+        doc.install_resolved_style(node, ComputedStyle::initial());
+        doc.set_raster_context(doc.raster_configuration(), 2.0);
+        assert_eq!(doc.take_layout_changes(), None);
+    }
+}

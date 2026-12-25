@@ -115,6 +115,9 @@ pub struct SpacedColor {
     srgb: Color,
     /// `None` for a legacy sRGB colour.
     spaced: Option<Spaced>,
+    /// A legacy `hsl()` or `hwb()` colour in sRGB before its channels are
+    /// rounded to bytes.
+    unrounded: Option<Color>,
 }
 
 impl SpacedColor {
@@ -123,12 +126,21 @@ impl SpacedColor {
         Self {
             srgb: color,
             spaced: None,
+            unrounded: None,
         }
     }
 
     /// The colour in sRGB, as painted: unclamped float channels and alpha.
     pub fn color(&self) -> Color {
         self.srgb
+    }
+
+    /// The colour a canvas gradient stop starts from: a legacy `hsl()` or
+    /// `hwb()` colour keeps its unrounded channels there (pinned Chromium's
+    /// `gradient-conic-more` canvases `hsl-oklab` and `srgb-oklab` are
+    /// identical), any other colour is [`Self::color`].
+    pub fn gradient_stop_color(&self) -> Color {
+        self.unrounded.unwrap_or(self.srgb)
     }
 
     /// Whether this is a legacy sRGB colour. CSS Color 4 section 12.1 lets
@@ -158,6 +170,9 @@ pub fn parse_css_color_in_space(input: &str, current_color: Option<Color>) -> Op
     Some(SpacedColor {
         srgb,
         spaced: parsed.filter(|(_, legacy)| !legacy).map(|(color, _)| color),
+        unrounded: parse_in_with(input, current_color, false)
+            .filter(|(color, legacy)| *legacy && matches!(color.space, Space::Hsl | Space::Hwb))
+            .map(|(color, _)| self::srgb(&color)),
     })
 }
 
@@ -249,6 +264,16 @@ fn parse(input: &str) -> Option<Spaced> {
 /// serializes as `rgb()` and section 12.1 lets gradients interpolate in sRGB.
 /// `currentcolor` resolves to `current`, and is not a colour without it.
 fn parse_in(input: &str, current: Option<Color>) -> Option<(Spaced, bool)> {
+    parse_in_with(input, current, true)
+}
+
+/// [`parse_in`], except that with `round_legacy` false a legacy `hsl()` or
+/// `hwb()` colour stays in its own space, its channels not rounded to bytes.
+fn parse_in_with(
+    input: &str,
+    current: Option<Color>,
+    round_legacy: bool,
+) -> Option<(Spaced, bool)> {
     let legacy = |color: Color| Spaced {
         space: Space::Srgb,
         values: [color.r, color.g, color.b].map(f64::from),
@@ -411,13 +436,17 @@ fn parse_in(input: &str, current: Option<Color>) -> Option<(Spaced, bool)> {
         };
         return Some((color, false));
     }
+    let alpha = (alpha * 255.0).round() / 255.0;
+    if !round_legacy && matches!(space, Space::Hsl | Space::Hwb) {
+        return Some((Spaced { alpha, ..color }, true));
+    }
     // A colour of the old functions has 8-bit channels.
     let [r, g, b] = convert(present(&color), space, Space::Srgb)
         .map(|channel| (channel.clamp(0.0, 1.0) * 255.0).round() as u8);
     let color = Color::from_rgba8(r, g, b, 255);
     Some((
         Spaced {
-            alpha: (alpha * 255.0).round() / 255.0,
+            alpha,
             ..legacy(color)
         },
         true,
@@ -1110,10 +1139,12 @@ mod tests {
         }
     }
 
-    /// The serializations the pinned Chrome gives the WPT
-    /// `html/canvas/element/fill-and-stroke-styles` pages
-    /// (`2d.fillStyle.colormix*`, `2d.fillStyle.relative-color*`), and the
-    /// legacy colours that stay legacy.
+    /// The serializations that WPT
+    /// `html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.html`,
+    /// `2d.fillStyle.colormix.currentcolor.html`,
+    /// `2d.fillStyle.relativecolor.html` and
+    /// `2d.fillStyle.relativecolor.currentcolor.html` expect, and the legacy
+    /// colours that stay legacy. The `xyz` and `oklch` cases are our own.
     #[test]
     fn colours_keep_their_space() {
         let magenta = Some(Color::from_rgba8(255, 0, 255, 255));

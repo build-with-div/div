@@ -65,8 +65,10 @@ report the state.
 ## Accessibility
 
 The role is `Button`, named by its text, or by `aria-label` when it has
-none (an icon button). It supports the Click and Focus actions, and Windows
-UI Automation can invoke it.
+none (an icon button). With `aria-pressed` it is a toggle button, and with
+`aria-expanded` a screen reader can open and close what it controls. It
+supports the Click and Focus actions, and Windows UI Automation can invoke
+it.
 
 ## Differences from HTML
 

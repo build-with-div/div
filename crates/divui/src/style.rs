@@ -68,6 +68,9 @@ pub enum Error {
     /// [`Element::show`](crate::Element::show) on a dialog that is open as
     /// a modal dialog. The text is divui's own.
     InvalidState(&'static str),
+    /// The user must press a key or a button first, as for
+    /// [`Element::show_picker`](crate::Element::show_picker).
+    NotAllowed(&'static str),
     /// CSS text that is not a declaration Div can apply. The text names the
     /// declaration and what is wrong with it.
     InvalidStyle(String),
@@ -95,7 +98,7 @@ impl std::fmt::Display for Error {
                 write!(f, "{count} UI task(s) were still running")
             }
             Self::StyleSheet(error) => error.fmt(f),
-            Self::InvalidState(message) => f.write_str(message),
+            Self::InvalidState(message) | Self::NotAllowed(message) => f.write_str(message),
             Self::InvalidStyle(message) => f.write_str(message),
             Self::InvalidImage(message) => write!(f, "image: {message}"),
         }

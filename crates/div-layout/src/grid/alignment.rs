@@ -9,7 +9,7 @@ use div_style::{
 use crate::length_resolver::resolve_length;
 
 use super::template::Track;
-use super::track_sizing::equal_extra_space_shares;
+use super::track_sizing::distribute_space_to_growable_tracks;
 
 pub(super) fn resolve_gap(value: &Option<Length>, percentage_base: LayoutUnit) -> LayoutUnit {
     value.as_ref().map_or(LayoutUnit::zero(), |length| {
@@ -41,7 +41,7 @@ pub(super) fn tracks_used_size(tracks: &[Track], gap: LayoutUnit) -> LayoutUnit 
         .fold(gutters_size(tracks, gap), |sum, value| sum + value)
 }
 
-pub(super) fn content_alignment(
+pub(super) fn align_tracks_in_container(
     alignment: ContentAlignment,
     available: LayoutUnit,
     tracks: &mut [Track],
@@ -61,12 +61,11 @@ pub(super) fn content_alignment(
             .filter_map(|(index, track)| track.stretchable.then_some(index))
             .collect();
         if !stretchable.is_empty() {
-            // Blink's StretchAutoTracks shares the free space with
-            // DistributeExtraSpaceToSetsEqually: each track takes an equal
-            // share of what is left, so the last takes the remainder.
+            // Stretch auto tracks (CSS Grid 2 §12.8) by sharing free space
+            // equally; the last track takes the remainder.
             let mut extra = free;
             let mut increases = vec![LayoutUnit::zero(); tracks.len()];
-            equal_extra_space_shares(&mut extra, &stretchable, |_| None, &mut increases);
+            distribute_space_to_growable_tracks(&mut extra, &stretchable, |_| None, &mut increases);
             for (track, increase) in tracks.iter_mut().zip(increases) {
                 track.base = track.base + increase;
             }

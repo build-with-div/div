@@ -959,7 +959,7 @@ mod tests {
             mount_view(&document.body(), view);
         });
         with_document(&document, || dialog.set_open(true));
-        document.update_all().unwrap();
+        crate::test_support::end_motion(&document);
         let trigger = find(&document.body(), &|element| {
             attr(element, "data-slot").as_deref() == Some("select-trigger")
         })

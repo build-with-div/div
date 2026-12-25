@@ -4,7 +4,9 @@
 //! adds child overflow, then includes padding around in-flow bounds. The
 //! border box used for painting is not the native scroll content size.
 
+use crate::fragment_children::Stage;
 use crate::layout_context::LayoutDocument;
+use crate::perspective::Perspective;
 use crate::{Fragment, FragmentKind, FragmentTablePart};
 use div_dom::{Document, ElementTag, NodeId};
 use div_geometry::{BoxStrut, LayoutUnit, PhysicalOffset, PhysicalRect, PhysicalSize};
@@ -380,7 +382,12 @@ fn scrollable_child_offset(child: &Fragment) -> PhysicalOffset {
         })
 }
 
-fn propagated(doc: &dyn LayoutDocument, child: &Fragment) -> PhysicalRect {
+/// `eye` is the perspective the child is in, in its own coordinates.
+fn propagated(
+    doc: &dyn LayoutDocument,
+    child: &Fragment,
+    eye: Option<Perspective>,
+) -> PhysicalRect {
     let border = child.border_box_rect();
     let Some(area) = child.scroll_area else {
         let mut rect = child.scrollable_overflow();
@@ -390,8 +397,9 @@ fn propagated(doc: &dyn LayoutDocument, child: &Fragment) -> PhysicalRect {
             // node or scroll area; propagate their descendants in the same
             // physical coordinates instead of treating that size as a clip.
             for descendant in &child.children {
-                let mut overflow = propagated(doc, descendant);
                 let offset = scrollable_child_offset(descendant);
+                let eye = eye.map(|eye| eye.from_child(offset));
+                let mut overflow = propagated(doc, descendant, eye);
                 overflow.offset.left = overflow.offset.left + offset.left;
                 overflow.offset.top = overflow.offset.top + offset.top;
                 rect = union(rect, overflow);
@@ -482,10 +490,7 @@ fn propagated(doc: &dyn LayoutDocument, child: &Fragment) -> PhysicalRect {
         rect = union(rect, content);
     }
     if owned && style.has_transform() {
-        let used = child
-            .resolved_transform
-            .filter(|used| used.projection.is_some())
-            .unwrap_or_else(|| crate::resolved_fragment_transform(child, style));
+        let used = crate::perspective::seen(child, style, eye);
         rect = crate::transform::transformed_overflow_rect(used.local_applied, rect);
     }
     rect
@@ -511,9 +516,25 @@ pub(crate) fn client_rect(fragment: &Fragment, gutters: BoxStrut) -> PhysicalRec
 }
 
 pub(crate) fn populate(doc: &dyn LayoutDocument, fragment: &mut Fragment) {
-    for child in &mut fragment.children {
-        populate(doc, child);
-    }
+    populate_with(doc, fragment, None, crate::retained::keeps_stages(doc));
+}
+
+/// `eye` is the perspective the fragment is in, in its own coordinates.
+fn populate_with(
+    doc: &dyn LayoutDocument,
+    fragment: &mut Fragment,
+    eye: Option<Perspective>,
+    keeps: bool,
+) {
+    let eye = Perspective::for_children(doc, fragment, eye);
+    // What an eye sees depends on more than the tree of the children.
+    let settles = keeps && eye.is_none();
+    fragment
+        .children
+        .settle(Stage::ScrollAreas, settles, |child| {
+            let eye = eye.map(|eye| eye.from_child(scrollable_child_offset(child)));
+            populate_with(doc, child, eye, keeps);
+        });
     if let Some(mut viewport) = fragment.viewport_scrollport {
         viewport.content_rect = viewport_content_rect(
             doc,
@@ -568,8 +589,9 @@ pub(crate) fn populate(doc: &dyn LayoutDocument, fragment: &mut Fragment) {
         if matches!(child.table_part, Some(FragmentTablePart::GridDecoration)) {
             continue;
         }
-        let mut child_rect = propagated(doc, child);
         let offset = scrollable_child_offset(child);
+        let eye = eye.map(|eye| eye.from_child(offset));
+        let mut child_rect = propagated(doc, child, eye);
         child_rect.offset.left = child_rect.offset.left + offset.left;
         child_rect.offset.top = child_rect.offset.top + offset.top;
         content = union(
@@ -664,6 +686,7 @@ pub(crate) fn viewport_content_rect(
     let root = doc.root();
     let root_establishes_transform_containing_block =
         doc.node(root).style.has_transform_containing_block();
+    let eye = Perspective::for_children(doc, fragment, None);
     for child in &fragment.children {
         // Chromium ScrollableOverflowCalculator::AddChild excludes a fixed
         // direct child of the view. Resolve that ownership from the actual
@@ -676,8 +699,9 @@ pub(crate) fn viewport_content_rect(
                 continue;
             }
         }
-        let mut rect = propagated(doc, child);
         let offset = scrollable_child_offset(child);
+        let eye = eye.map(|eye| eye.from_child(offset));
+        let mut rect = propagated(doc, child, eye);
         rect.offset.left = rect.offset.left + offset.left;
         rect.offset.top = rect.offset.top + offset.top;
         content = union(content, reachable(rect, client, negative_x, negative_y));
@@ -705,7 +729,7 @@ pub fn refresh_fragment_overflow(
     fn transforms(
         document: &Document,
         fragment: &Fragment,
-        eye: Option<crate::perspective::Perspective>,
+        eye: Option<Perspective>,
         update: &mut RetainedOverflowUpdate,
     ) {
         if fragment.owns_element_box() {
@@ -726,7 +750,7 @@ pub fn refresh_fragment_overflow(
                 }
             }
         }
-        let eye = crate::perspective::Perspective::for_children(document, fragment, eye);
+        let eye = Perspective::for_children(document, fragment, eye);
         for child in &fragment.children {
             let eye = eye.map(|eye| eye.from_child(child.offset));
             transforms(document, child, eye, update);
@@ -780,6 +804,56 @@ pub fn refresh_fragment_overflow(
 mod tests {
     use super::*;
     use crate::FragmentBoxOwnership;
+    use div_geometry::Length;
+    use div_style::{TransformList, TransformOperation};
+
+    /// A child 50px nearer than the eye's 100px plane looks twice as large
+    /// around the middle, so 50px of it stick out on each side. Chromium 147
+    /// gives `scrollWidth` and `scrollHeight` 150 for the same page.
+    #[test]
+    fn a_layout_scrolls_to_what_perspective_enlarges() {
+        let mut doc = Document::new();
+        let scroller = doc.create_node(ElementTag::Div);
+        let child = doc.create_node(ElementTag::Div);
+        let root = doc.root();
+        doc.append_child(root, scroller);
+        doc.append_child(scroller, child);
+        for node in [scroller, child] {
+            doc.update_resolved_style(node, |style| {
+                style.display = Display::Block;
+                (style.width, style.height) = (Length::px(100.0), Length::px(100.0));
+            });
+        }
+        doc.update_resolved_style(scroller, |style| {
+            (style.overflow_x, style.overflow_y) = (Overflow::Hidden, Overflow::Hidden);
+            style.perspective = Length::px(100.0);
+        });
+        doc.update_resolved_style(child, |style| {
+            let nearer = TransformOperation::Translate3d(
+                Length::zero().into(),
+                Length::zero().into(),
+                Length::px(50.0).into(),
+            );
+            style.native_transform = Some(TransformList(vec![nearer]));
+        });
+        let viewport = LayoutUnit::from_i32(400);
+        let space = crate::ConstraintSpace::for_root(viewport, viewport);
+        let mut fragment = crate::block_layout(&doc, root, &space);
+        crate::finalize_fragment_transforms(&doc, &mut fragment);
+        fn area(fragment: &Fragment, node: div_dom::NodeId) -> Option<ScrollArea> {
+            let own = fragment.scroll_area.filter(|_| fragment.node_id == node);
+            own.or_else(|| fragment.children.iter().find_map(|child| area(child, node)))
+        }
+        let content = area(&fragment, scroller).unwrap().content_rect;
+        assert_eq!(
+            (content.right(), content.bottom()),
+            (LayoutUnit::from_i32(150), LayoutUnit::from_i32(150))
+        );
+        assert_eq!(
+            refresh_fragment_overflow(&doc, &mut fragment),
+            RetainedOverflowUpdate::default()
+        );
+    }
 
     #[test]
     fn retained_refresh_traverses_borrowed_helpers_without_duplicate_transforms() {

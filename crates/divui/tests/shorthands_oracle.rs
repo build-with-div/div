@@ -20,8 +20,8 @@ use div::typed_style::{
     FontLanguageOverride, FontOpticalSizing, FontSizeAdjust, FontStyleEnum, FontVariantAlternates,
     FontVariantCaps, FontVariantEastAsian, FontVariantEmoji, FontVariantLigatures,
     FontVariantNumeric, FontVariantPosition, GridLine, ItemAlignment, ItemPosition, Length,
-    LineHeight, ListStylePosition, ListStyleType, OverflowAlignment, StyleColor,
-    TextDecorationStyle, TextDecorationThickness,
+    LineHeight, ListStylePosition, OverflowAlignment, StyleColor, TextDecorationStyle,
+    TextDecorationThickness,
 };
 use div::{ComputedStyle, Document, Element};
 
@@ -221,6 +221,15 @@ fn differences<'a>(
 }
 
 #[test]
+fn list_style_preserves_custom_name_case_in_computed_style() {
+    // CSS Counter Styles 3 §4 and CSS Values 4 §4.2: custom counter
+    // style names are case-sensitive, while the position is a keyword.
+    let style = Page::new().compute("list-style: INSIDE ChapterMarker");
+    assert_eq!(style.list_style_position, ListStylePosition::Inside);
+    assert_eq!(style.list_style_type.to_css(), "ChapterMarker");
+}
+
+#[test]
 fn style_attribute_shorthands_compute_as_in_chromium() {
     let oracle = json(ORACLE);
     assert_eq!(oracle["chromium"], "147.0.7727.50");
@@ -416,6 +425,9 @@ fn value(style: &ComputedStyle, name: &str) -> String {
         "border-bottom-right-radius" => radius(style, 2),
         "border-bottom-left-radius" => radius(style, 3),
         "outline-width" => line_width(style.outline_width),
+        // The automatic outline uses the renderer's solid border style but
+        // remains `auto` in the computed CSS value.
+        "outline-style" if *style.outline_auto() => "auto".to_owned(),
         "outline-style" => debug::<BorderStyle>(style.outline_style),
         "outline-color" => current(style.outline_color),
         "column-rule-width" => line_width(style.column_rule_width),
@@ -469,7 +481,7 @@ fn value(style: &ComputedStyle, name: &str) -> String {
             keyword(style.font_language_override == FontLanguageOverride::default())
         }
         "list-style-position" => debug::<ListStylePosition>(style.list_style_position),
-        "list-style-type" => debug::<ListStyleType>(style.list_style_type),
+        "list-style-type" => style.list_style_type.to_css(),
         "grid-row-start" => grid_line(&style.grid_row.start),
         "grid-row-end" => grid_line(&style.grid_row.end),
         "grid-column-start" => grid_line(&style.grid_column.start),

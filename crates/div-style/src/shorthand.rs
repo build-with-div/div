@@ -71,7 +71,6 @@ macro_rules! shorthands {
 }
 
 shorthands! {
-    Display "display" crate::text_limits_literal::display => [Display, WebkitBoxDisplay];
     WebkitLineClamp "-webkit-line-clamp" crate::text_limits_literal::webkit_line_clamp => [LineClamp, BlockEllipsis];
     LineClamp "line-clamp" crate::text_limits_literal::line_clamp => [LineClamp, BlockEllipsis];
     Margin "margin" literals_box::sides =>
@@ -385,7 +384,9 @@ fn all(raw: &str) -> Result<Longhands, String> {
         .filter(|property| {
             !matches!(
                 property,
-                StyleProperty::Direction | StyleProperty::UnicodeBidi
+                StyleProperty::Direction
+                    | StyleProperty::UnicodeBidi
+                    | StyleProperty::WebkitBoxDisplay
             )
         })
         .map(|property| (property, StyleValue::Wide(keyword)))

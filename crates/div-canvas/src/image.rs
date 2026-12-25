@@ -181,8 +181,9 @@ impl CanvasImage {
         self.size.1.ceil() as i32
     }
 
-    /// `CanvasImageSource::IsOpaque`: the bitmap has no alpha, so a shadow can
-    /// be drawn with the shape's draw looper instead of a drop-shadow filter.
+    /// Whether the source is opaque: the bitmap has no alpha, so a shadow can
+    /// be drawn with the shape's own shadow pass instead of a drop-shadow
+    /// filter.
     pub fn is_opaque(&self) -> bool {
         match &self.kind {
             ImageKind::Bitmap(image) => image.is_opaque(),
@@ -207,6 +208,75 @@ impl CanvasImage {
             &skia_safe::png_encoder::Options::default(),
         )
         .map(|data| data.as_bytes().to_vec())
+    }
+
+    /// The image as a JPEG file, as `toBlob` and `toDataURL` encode
+    /// `image/jpeg`: baseline, an sRGB profile, and `quality` from 0 to 100
+    /// (more is clamped). Chroma is subsampled 4:2:0 below quality 100 and
+    /// not at 100, as the canvas-export-v1 capture's files show. JPEG has no alpha, so translucent
+    /// pixels are composited onto opaque black (HTML Standard, "serialization
+    /// of a bitmap as a file"): the premultiplied colour. An SVG image is
+    /// drawn at its natural size first.
+    pub fn encode_jpeg(&self, quality: u32) -> Option<Vec<u8>> {
+        let image = self.raster()?;
+        let info = ImageInfo::new(
+            image.dimensions(),
+            ColorType::RGBA8888,
+            AlphaType::Premul,
+            ColorSpace::new_srgb(),
+        );
+        let row_bytes = info.min_row_bytes();
+        let mut pixels = vec![0u8; info.compute_min_byte_size()];
+        if !image.read_pixels(&info, &mut pixels, row_bytes, (0, 0), CachingHint::Disallow) {
+            return None;
+        }
+        let pixmap = Pixmap::new(&info, &mut pixels, row_bytes)?;
+        let options = skia_safe::jpeg_encoder::Options {
+            quality: quality.min(100),
+            downsample: if quality >= 100 {
+                skia_safe::jpeg_encoder::Downsample::No
+            } else {
+                skia_safe::jpeg_encoder::Downsample::BothDirections
+            },
+            // Premultiplied colours are already composited onto black.
+            alpha_option: skia_safe::jpeg_encoder::AlphaOption::Ignore,
+            ..Default::default()
+        };
+        skia_safe::jpeg_encoder::encode_pixmap(&pixmap, &options)
+            .map(|data| data.as_bytes().to_vec())
+    }
+
+    /// The pixels as a raster image: an SVG image drawn once at its natural
+    /// size (rounded up). `None` if that fails.
+    pub(crate) fn raster(&self) -> Option<Image> {
+        match &self.kind {
+            ImageKind::Bitmap(image) => Some(image.clone()),
+            ImageKind::Decoded(decoded) => Some(decoded.image.clone()),
+            ImageKind::Vector(picture) => {
+                let mut surface =
+                    skia_safe::surfaces::raster_n32_premul((self.width(), self.height()))?;
+                surface.canvas().draw_picture(picture, None, None);
+                Some(surface.image_snapshot())
+            }
+        }
+    }
+
+    /// Decodes an encoded image as [`Self::decode`] does, but takes its
+    /// pixels as sRGB whatever colour profile the file names
+    /// (`colorSpaceConversion: "none"`).
+    pub fn decode_ignoring_profile(bytes: &[u8]) -> Option<Self> {
+        let deferred = Image::from_encoded(Data::new_copy(bytes))?;
+        let image = deferred
+            .make_raster_image(None, CachingHint::Allow)?
+            .reinterpret_color_space(ColorSpace::new_srgb())?;
+        let size = (image.width() as f32, image.height() as f32);
+        (size.0 > 0.0 && size.1 > 0.0).then(|| Self {
+            kind: ImageKind::Decoded(DecodedImage {
+                image,
+                scaled: Arc::default(),
+            }),
+            size,
+        })
     }
 }
 
@@ -290,7 +360,7 @@ impl ImageSmoothingQuality {
     }
 }
 
-/// `cc::PaintFlags::FilterQuality`: `None` when smoothing is off.
+/// The sampling quality of an image draw: `None` when smoothing is off.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum FilterQuality {
     None,
@@ -310,14 +380,14 @@ impl FilterQuality {
     }
 }
 
-/// `cc::PaintFlags::ScalingOperation`.
+/// Whether an image draw scales up, or anything else.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ScalingOperation {
     Unknown,
     Upscale,
 }
 
-/// `MatrixToScalingOperation`: an upscale when both decomposed scales exceed 1.
+/// Classifies a transform: an upscale when both decomposed scales exceed 1.
 pub(crate) fn scaling_operation(matrix: &Matrix) -> ScalingOperation {
     match matrix.decompose_scale(None) {
         Some(scale) if scale.width > 1.0 && scale.height > 1.0 => ScalingOperation::Upscale,
@@ -325,7 +395,7 @@ pub(crate) fn scaling_operation(matrix: &Matrix) -> ScalingOperation {
     }
 }
 
-/// `FilterQualityToSkSamplingOptions(quality, scaling_op)`.
+/// The sampling options for a quality and scaling direction.
 pub(crate) fn sampling(quality: FilterQuality, op: ScalingOperation) -> SamplingOptions {
     match (quality, op) {
         (FilterQuality::High, ScalingOperation::Upscale) => {
@@ -349,7 +419,7 @@ pub(crate) struct DecodedDraw {
 }
 
 impl DecodedDraw {
-    /// `AdjustSrcRectForScale` of the offset source rectangle.
+    /// The offset source rectangle, adjusted for the scale.
     pub fn adjust_src(&self, src: &Rect) -> Rect {
         let (ox, oy) = self.src_offset;
         let (sx, sy) = self.scale_adjustment;
@@ -370,7 +440,7 @@ const MIN_DIMENSION_TO_SUBRECT: i32 = 4 * 1024;
 const MEMORY_THRESHOLD_TO_SUBRECT: u64 = 64 * 1024 * 1024;
 const MEMORY_RATIO_TO_SUBRECT: f64 = 0.5;
 
-/// `ExtractScale`: the matrix's scale, and whether it decomposes.
+/// The matrix's scale, and whether it decomposes.
 fn extract_scale(matrix: &Matrix) -> ((f32, f32), bool) {
     let scale = (matrix.scale_x(), matrix.scale_y());
     if matrix.get_type().contains(TypeMask::AFFINE) {
@@ -382,7 +452,8 @@ fn extract_scale(matrix: &Matrix) -> ((f32, f32), bool) {
     (scale, true)
 }
 
-/// `ScaleAxisToMipLevel`: rounds up, as a JPEG decoder sizes its output.
+/// One axis's size at a mip level: rounds up, as a JPEG decoder sizes its
+/// output.
 fn scale_axis_to_mip_level(size: i32, level: u32) -> i32 {
     if level == 0 {
         return size;
@@ -392,8 +463,8 @@ fn scale_axis_to_mip_level(size: i32, level: u32) -> i32 {
     (rounded >> level).max(1)
 }
 
-/// `MipMapUtil::GetLevelForSize`: the smallest level whose next level would be
-/// smaller than the target on either axis.
+/// The mip level for a target size: the smallest level whose next level
+/// would be smaller than the target on either axis.
 fn mip_level_for_size(src: (i32, i32), target: (i32, i32)) -> u32 {
     let (mut next_w, mut next_h) = src;
     let mut level = 0;
@@ -415,7 +486,7 @@ fn size_for_level(src: (i32, i32), level: u32) -> (i32, i32) {
     )
 }
 
-/// `SkScalarRoundToInt`.
+/// Rounds half up to an integer (`floor(x + 0.5)`).
 fn round_to_int(value: f32) -> i32 {
     (value + 0.5).floor() as i32
 }
@@ -431,7 +502,8 @@ pub(crate) fn decode_for_draw(
 ) -> Option<DecodedDraw> {
     let image = &decoded.image;
     let (scale, decomposable) = extract_scale(matrix);
-    // `roundOut`, then `GetSrcRect`.
+    // Round the source rectangle outward to whole pixels, then take it from
+    // the image.
     let int_src = (
         src.left.floor() as i32,
         src.top.floor() as i32,
@@ -462,7 +534,8 @@ pub(crate) fn decode_for_draw(
         SamplingOptions::new(FilterMode::Linear, MipmapMode::None)
     };
     if nearest || level == 0 || !decomposable {
-        // `kOriginal`, or `kSubrectOriginal` for a large image.
+        // Decode at the original size, or only the needed sub-rectangle for a
+        // large image.
         let (w, h) = (image.width(), image.height());
         if w >= MIN_DIMENSION_TO_SUBRECT || h >= MIN_DIMENSION_TO_SUBRECT {
             let original = 4 * w as u64 * h as u64;
@@ -487,11 +560,11 @@ pub(crate) fn decode_for_draw(
             sampling,
         });
     }
-    // `kSubrectAndScale`: the source rectangle scaled to the mip level's size
-    // with medium quality.
+    // The needed sub-rectangle, scaled to the mip level's size with medium
+    // quality.
     let size = size_for_level((src_rect.2, src_rect.3), level);
     let scaled = scaled_copy(decoded, src_rect, level, size)?;
-    // `GetScaleAdjustmentForSize(src, target)`, with the mip size as target.
+    // The scale adjustment from the source size to the mip size.
     let adjust_level = mip_level_for_size((src_rect.2, src_rect.3), size);
     let adjusted = size_for_level((src_rect.2, src_rect.3), adjust_level);
     Some(DecodedDraw {
@@ -554,8 +627,9 @@ pub enum PatternRepetition {
 }
 
 impl PatternRepetition {
-    /// `CanvasPattern::ParseRepetitionType`: the empty string is `repeat`;
-    /// anything else unknown throws a `SyntaxError`.
+    /// The `repetition` argument, as the HTML standard's `createPattern` steps
+    /// read it: the empty string is `repeat`; anything else unknown throws a
+    /// `SyntaxError`.
     pub fn parse(value: &str) -> Result<Self, CanvasError> {
         match value {
             "" | "repeat" => Ok(Self::Repeat),
@@ -619,8 +693,8 @@ impl CanvasPattern {
     }
 
     /// The pattern's shader for a draw with `quality` under `ctm`. A decoded
-    /// image goes through the decode cache (`CreateDecodedImage`); a canvas's
-    /// bitmap is sampled with the quality (`GetSkShader`).
+    /// image goes through the decode cache; a canvas's bitmap is sampled
+    /// directly with the quality.
     pub(crate) fn shader(&self, quality: FilterQuality, ctm: &Matrix) -> Option<Shader> {
         let pattern = self.0.borrow();
         let local: Matrix = pattern.transform.to_sk_matrix();
@@ -671,7 +745,7 @@ impl std::fmt::Debug for CanvasPattern {
     }
 }
 
-/// `gfx::RectF`: sizes below eight float epsilons are zero.
+/// A float rectangle: sizes below eight float epsilons count as zero.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct RectF {
     pub x: f32,
@@ -740,8 +814,7 @@ impl RectF {
     }
 }
 
-/// `ClipRectsToImageRect`: clips `src` to the image and `dst` in the same
-/// proportion.
+/// Clips `src` to the image and `dst` in the same proportion.
 pub(crate) fn clip_rects_to_image_rect(image: RectF, src: &mut RectF, dst: &mut RectF) {
     if image.contains(src) {
         return;

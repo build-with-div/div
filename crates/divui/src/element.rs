@@ -1078,6 +1078,14 @@ impl Element {
             .map_err(Into::into)
     }
 
+    /// The place of a select's chosen option among its options, or `None` when
+    /// none is chosen. Options may share a value, but not a place.
+    pub fn selected_index(&self) -> Result<Option<usize>, Error> {
+        self.document
+            .with_engine(|engine| engine.selected_index(self.handle))?
+            .map_err(Into::into)
+    }
+
     /// Read the displayed value of a native control, which may differ from its submitted value.
     pub fn control_display_value(&self) -> Result<Option<String>, Error> {
         self.document
@@ -1255,7 +1263,12 @@ impl Element {
 
     /// Dispatch a native click and run the element's default activation unless canceled.
     pub fn click(&self) -> Result<(), Error> {
-        self.perform_accessibility_action(AccessibilityAction::Click)
+        // Only a click: the DOM's `click()` presses nothing
+        // (`forms-activation-v1`, the `click()` steps).
+        self.document.dispatch_click(
+            self.handle,
+            &Event::keyboard("click", 0, None, crate::Modifiers::NONE),
+        )
     }
 
     /// Dispatch an owned, bubbling, cancelable left click event.

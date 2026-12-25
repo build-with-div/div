@@ -18,6 +18,9 @@ pub struct BrowserControl {
     pub parts: Vec<ControlPart>,
     /// The button at the end of such a field.
     pub picker: Option<ControlPicker>,
+    /// The half of a number field's spin button that is pressed: `true` for
+    /// the upper one.
+    pub spinning: Option<bool>,
     /// How many milliseconds ago the moving bar of a progress element without
     /// a value left its start, counted within one round.
     pub moving: Option<u32>,

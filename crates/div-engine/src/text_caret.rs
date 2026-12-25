@@ -107,7 +107,11 @@ impl Engine {
             };
             let invalid =
                 dated.is_some_and(|kind| crate::form_validation::to_number(kind, &value).is_none());
-            return Ok(if invalid { String::new() } else { value });
+            return Ok(match dated {
+                _ if invalid => String::new(),
+                Some("datetime-local") => crate::form_validation::normalized_local_time(&value),
+                _ => value,
+            });
         }
         Ok(self.text_kind(handle)?.sanitize(&value))
     }
@@ -131,9 +135,10 @@ impl Engine {
         if control.role == FormControlRole::Select {
             // The value of the first option that is chosen, by the user, a
             // program, or because one always is.
-            if let Some(&option) = self.chosen_options(handle)?.first() {
-                return self.option_value(option).map(Some);
-            }
+            return match self.chosen_options(handle)?.first() {
+                Some(&option) => self.option_value(option).map(Some),
+                None => Ok(Some(String::new())),
+            };
         }
         if !self.is_text_control(handle) {
             return Ok(Some(control.value.clone()));

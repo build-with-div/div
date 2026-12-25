@@ -702,22 +702,44 @@ impl div_platform::PlatformApplication for App {
             .with_engine_mut(|engine| engine.scene())
             .map_err(|error| error.to_string())?;
         let mut compositor = self.software_compositor.borrow_mut();
-        let frame = compositor
+        let mut frame = compositor
             .render(&scene)
             .map_err(|error| error.to_string())?;
         // What changed since the frame the last call returned (RFC 0006 A3).
-        let damage = compositor.last_render_damage().map(|rects| {
-            rects
-                .iter()
-                .map(|rect| div_platform::DamageRect {
-                    x: rect.x,
-                    y: rect.y,
-                    width: rect.width,
-                    height: rect.height,
-                })
-                .collect()
-        });
+        let mut damage: Option<Vec<div_platform::DamageRect>> =
+            compositor.last_render_damage().map(|rects| {
+                rects
+                    .iter()
+                    .map(|rect| div_platform::DamageRect {
+                        x: rect.x,
+                        y: rect.y,
+                        width: rect.width,
+                        height: rect.height,
+                    })
+                    .collect()
+            });
         drop(compositor);
+        let popups = self
+            .document
+            .overlay_popups(&mut crate::native_popup::Pixels {
+                bytes: &mut frame.pixels,
+                width: frame.width,
+                height: frame.height,
+                stride: frame.stride,
+                scale: frame.viewport.device_scale_factor(),
+            })
+            .map_err(|error| error.to_string())?;
+        let changed = self.document.note_drawn_popups(popups);
+        if let Some(damage) = &mut damage {
+            damage.extend(changed.into_iter().map(|(x, y, width, height)| {
+                div_platform::DamageRect {
+                    x,
+                    y,
+                    width,
+                    height,
+                }
+            }));
+        }
         self.rendered_generations.set(Some(
             self.document
                 .with_engine(visual_generations)
@@ -779,6 +801,7 @@ impl div_platform::PlatformApplication for App {
         self.document
             .with_engine(visual_generations)
             .is_ok_and(|generations| self.rendered_generations.get() != Some(generations))
+            || self.document.popups_need_redraw()
             || self
                 .document
                 .with_engine(|engine| engine.has_uncommitted_canvas_frames())
@@ -786,6 +809,9 @@ impl div_platform::PlatformApplication for App {
     }
 
     fn cursor_icon(&mut self, x: f32, y: f32) -> Result<div_platform::CursorIcon, String> {
+        if self.document.is_over_popup(x, y) {
+            return Ok(div_platform::CursorIcon::Default);
+        }
         self.document
             .with_engine_mut(|engine| {
                 let Some(target) = engine.hit_test(x, y)? else {
@@ -1286,6 +1312,63 @@ mod tests {
         let unchanged = app.render(0.0).unwrap();
         assert_eq!(second.pixels, unchanged.pixels);
         assert!(!app.needs_redraw());
+    }
+
+    /// A window's frames show a select's list, and their damage covers it
+    /// when it opens and when it closes.
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    #[test]
+    fn frames_show_an_open_select_and_report_where() {
+        use div_platform::PlatformApplication;
+        let document = Document::new(800, 600).unwrap();
+        let select = crate::Element::create(&document, "select").unwrap();
+        for name in ["One", "Two"] {
+            let option = crate::Element::create(&document, "option").unwrap();
+            option.set_text(name).unwrap();
+            select.append_child(&option).unwrap();
+        }
+        document.body().append_child(&select).unwrap();
+        let mut app = App::from_document(document.clone(), WindowOptions::default()).unwrap();
+        select.focus().unwrap();
+        let mut before = app.render(0.0).unwrap().pixels;
+        for key in [crate::Key::Enter, crate::Key::Escape] {
+            assert!(!app.needs_redraw());
+            document
+                .dispatch_key(crate::KeyEventType::Down, key, Modifiers::NONE, false)
+                .unwrap();
+            assert_eq!(document.has_open_popup(), key == crate::Key::Enter);
+            assert!(app.needs_redraw());
+            let frame = app.render(0.0).unwrap();
+            let damage = frame.damage.unwrap();
+            let mut differ = 0;
+            for (at, (now, then)) in frame.pixels.chunks(4).zip(before.chunks(4)).enumerate() {
+                let (x, y) = (at as u32 % frame.width, at as u32 / frame.width);
+                if now != then {
+                    differ += 1;
+                    assert!(damage.iter().any(|area| {
+                        (area.x..area.x + area.width).contains(&x)
+                            && (area.y..area.y + area.height).contains(&y)
+                    }));
+                }
+            }
+            assert!(differ > 500, "{differ}");
+            before = frame.pixels;
+        }
+        // A bitmap in between doesn't take the frame's place.
+        document
+            .dispatch_key(
+                crate::KeyEventType::Down,
+                crate::Key::Enter,
+                Modifiers::NONE,
+                false,
+            )
+            .unwrap();
+        document.render_to_bitmap().unwrap();
+        assert!(app.needs_redraw());
+        assert_ne!(app.render(0.0).unwrap().pixels, before);
     }
 
     #[cfg(any(

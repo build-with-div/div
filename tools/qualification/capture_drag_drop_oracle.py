@@ -120,6 +120,31 @@ class Client:
         return found
 
 
+# Controls inside a draggable element: the ones that use a press themselves
+# keep it, and no drag starts.
+CONTROLS = """<div id="src" draggable="true"
+  style="position: absolute; left: 20px; top: 20px; width: 260px; height: 200px">
+<select id="list" size="4" style="position: absolute; left: 0; top: 0; width: 100px; height: 80px">
+<option>a</option><option>b</option><option>c</option><option>d</option></select>
+<input id="num" type="number" value="5"
+  style="position: absolute; left: 0; top: 100px; width: 100px; height: 30px; box-sizing: border-box">
+<select id="drop" style="position: absolute; left: 120px; top: 0; width: 100px; height: 30px">
+<option>a</option><option>b</option></select>
+</div>
+"""
+CONTROLS_PAGE = PAGE[:PAGE.index('<div id="src"')] + CONTROLS + PAGE[PAGE.index("<script>"):]
+# Where each press goes, and the four moves' step.
+CONTROL_PRESSES = {
+    "beside_controls": ((270, 210), (-5, 0)),
+    "list_box": ((50, 30), (5, 12)),
+    "spin_button": ((112, 128), (-5, 0)),
+    "number_text": ((40, 135), (5, 0)),
+    "drop_down": ((180, 35), (5, 0)),
+}
+CONTROL_STATE = """({list: list.selectedIndex, num: num.value,
+  open: document.getElementById('drop').matches(':open'), focus: document.activeElement.id})"""
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--chrome", type=Path)
@@ -204,6 +229,27 @@ def main() -> int:
                     "log": browser.evaluate("log"),
                 }
 
+            controls = {}
+            scenario_page = page_path
+            page_path = Path(directory) / "controls.html"
+            page_path.write_text(CONTROLS_PAGE, encoding="utf-8")
+            for name, ((x, y), (step_x, step_y)) in CONTROL_PRESSES.items():
+                fresh({})
+                mouse("mouseMoved", x, y, 0)
+                browser.evaluate("log = []")
+                mouse("mousePressed", x, y, 1)
+                pressed = browser.evaluate(CONTROL_STATE)
+                for index in range(1, 5):
+                    mouse("mouseMoved", x + step_x * index, y + step_y * index, 1)
+                    browser.evaluate("settle()", await_promise=True)
+                controls[name] = {
+                    "press": (x, y), "step": (step_x, step_y), "pressed": pressed,
+                    "moved": browser.evaluate(CONTROL_STATE),
+                    "dragstart": browser.evaluate("log.some(entry => entry[0] === 'dragstart')"),
+                }
+                client.take("Input.dragIntercepted")
+            page_path = scenario_page
+
             # A file dragged in from outside the page and dropped on `dst`,
             # then one dragged over and taken away.
             for name, end in (("file_drop", "drop"), ("file_cancel", "dragCancel")):
@@ -223,6 +269,8 @@ def main() -> int:
         "viewport": VIEWPORT,
         "page": PAGE,
         "scenarios": results,
+        "controls_page": CONTROLS_PAGE,
+        "controls": controls,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(oracle, indent=1) + "\n", encoding="utf-8", newline="\n")

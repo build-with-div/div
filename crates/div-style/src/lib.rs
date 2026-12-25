@@ -6,6 +6,7 @@
 //! from Blink's generated `computed_style_base.h` and `computed_style_constants.h`.
 
 pub mod decorations;
+mod display;
 mod animation;
 mod animation_value;
 mod authored_boxes;

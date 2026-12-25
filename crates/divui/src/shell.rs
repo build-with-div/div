@@ -82,6 +82,12 @@ fn kept(opened: Opened) -> bool {
     })
 }
 
+/// Whether this thread opens nothing: a headless app runs on it.
+#[cfg(all(feature = "dialog", feature = "async"))]
+pub(crate) fn keeps_opened() -> bool {
+    KEPT.with_borrow(|kept| kept.keepers > 0)
+}
+
 /// Open a link in the user's browser, or a `mailto:` link in the mail
 /// program. Returns once the system has taken it.
 ///
@@ -152,6 +158,23 @@ pub fn system_time_zone() -> Option<String> {
         all(feature = "windows", target_os = "windows")
     )))]
     None
+}
+
+/// How far this computer's clock is ahead of UTC now, in seconds. Zero where
+/// the system doesn't say it.
+pub(crate) fn utc_offset_seconds() -> i32 {
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    {
+        div_platform::utc_offset_seconds()
+    }
+    #[cfg(not(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    )))]
+    0
 }
 
 #[cfg(all(

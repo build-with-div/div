@@ -80,9 +80,9 @@ example above.
 
 ## Accessibility
 
-The role is `GenericContainer`, so a link is not announced as a link. Give
-an interactive `<a>` the `Link` role with `set_accessibility_role`, and a
-name with `aria-label` when its text is not enough.
+The role of a `<span>` is `GenericContainer`: only its text is read. The tags
+with a meaning have its role, so an `<a>` with an `href` is a `Link`, `<code>`
+is `Code`, and `<strong>` and `<em>` are `Strong` and `Emphasis`.
 
 ## Differences from HTML
 
@@ -92,5 +92,4 @@ name with `aria-label` when its text is not enough.
 | `<code>` is monospace, `<sub>` and `<sup>` shift, `<q>` adds quotes, `<mark>` is highlighted | None of these yet: style the element yourself |
 | `<bdi>` and `<bdo>` control text direction | No effect |
 | `<picture>` and `<source>` choose an image | No image: use `<img>` |
-| `<a href>` navigates, is focusable and has the link role | No navigation, not focusable, `GenericContainer` |
-| `<label for>` forwards clicks to its control | No association |
+| `<a href>` navigates | No navigation; it takes focus and has the link role |

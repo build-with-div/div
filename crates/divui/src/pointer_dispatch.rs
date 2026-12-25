@@ -128,6 +128,15 @@ impl Document {
         if input.pointer_type == PointerType::Mouse && self.drag_active() {
             return self.dispatch_during_drag(&input);
         }
+        if self.popup_pointer(&input)? {
+            return Ok(());
+        }
+        self.page_pointer_input(input)
+    }
+
+    /// [`dispatch_pointer_input`](Self::dispatch_pointer_input) for the page
+    /// under an open popup.
+    pub(crate) fn page_pointer_input(&self, input: PointerInput) -> Result<(), Error> {
         if input.kind == PointerInputKind::Leave {
             return self.dispatch_window_leave(&input);
         }
@@ -164,9 +173,11 @@ impl Document {
                 PointerInputKind::Move => {
                     self.drag_text(step.x, step.y)?;
                     self.drag_page_text(step.x, step.y)?;
+                    self.drag_list_box(step.y)?;
                 }
                 PointerInputKind::Up if step.changed == Some(MouseButton::Main) => {
                     self.release_text()?;
+                    self.release_native_control()?;
                     self.release_page_text()?;
                 }
                 _ => {}
@@ -225,9 +236,14 @@ impl Document {
                 };
                 if let Some(source) = drag_source {
                     // A press on a draggable element focuses but selects no
-                    // text: moving it drags (drag_drop.rs).
+                    // text: moving it drags (drag_drop.rs). A control in it
+                    // that uses the press itself keeps it.
+                    let point = (step.x, step.y);
                     self.press_focus(self.surviving_target(&path)?, step.x, step.y)?;
-                    self.arm_drag(source, (step.x, step.y), step.buttons);
+                    let pressed = self.surviving_target(&path)?;
+                    if !self.press_native_control(pressed, point, step.modifiers)? {
+                        self.arm_drag(source, point, step.buttons);
+                    }
                 } else if input.kind == PointerInputKind::Down && !mouse.default_prevented() {
                     self.press_focus(self.surviving_target(&path)?, step.x, step.y)?;
                     self.press_page_text(
@@ -241,6 +257,7 @@ impl Document {
                         let pressed = self.surviving_target(&path)?;
                         let point = (step.x, step.y);
                         self.press_text(pressed, point, step.detail, step.modifiers)?;
+                        self.press_native_control(pressed, point, step.modifiers)?;
                     }
                 }
             }
@@ -254,10 +271,12 @@ impl Document {
                 }
                 self.drag_text(step.x, step.y)?;
                 self.drag_page_text(step.x, step.y)?;
+                self.drag_list_box(step.y)?;
             }
             PointerInputKind::Up if step.changed == Some(MouseButton::Main) => {
                 self.disarm_drag();
                 self.release_text()?;
+                self.release_native_control()?;
                 self.release_page_text()?;
             }
             PointerInputKind::Cancel => {
@@ -769,6 +788,8 @@ impl Document {
                     self.press_focus(target, step.x, step.y)?;
                     self.press_text(target, (step.x, step.y), step.detail, step.modifiers)?;
                     self.release_text()?;
+                    self.press_native_control(target, (step.x, step.y), step.modifiers)?;
+                    self.release_native_control()?;
                 }
             }
             let update = self.with_engine_mut(|engine| {
@@ -806,7 +827,7 @@ impl Document {
     /// The pointer left the window: `pointerout` and `pointerleave` along
     /// its hover path, then the mouse's, as Blink's
     /// `EventHandler::HandleMouseLeaveEvent` sends them. The press survives.
-    fn dispatch_window_leave(&self, input: &PointerInput) -> Result<(), Error> {
+    pub(crate) fn dispatch_window_leave(&self, input: &PointerInput) -> Result<(), Error> {
         let (is_primary, buttons) = self
             .inner
             .pointers

@@ -7,7 +7,9 @@ use skia_safe::image::CachingHint;
 use skia_safe::{Canvas, EncodedImageFormat};
 use std::sync::{Arc, Condvar, Mutex};
 
+mod encode;
 mod retained_scene;
+pub use encode::encode_png;
 pub use retained_scene::*;
 
 #[cfg(feature = "ganesh-gl")]

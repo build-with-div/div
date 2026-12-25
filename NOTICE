@@ -1321,6 +1321,100 @@ web-platform-tests, as vendored in Chromium
          ported to crates/divui/tests/dialog_wpt.rs
   L0202  html/interaction/focus/the-autofocus-attribute/resources/utils.js @ 09d377d9438dc95267369f74a073acd81bdde38f
          ported to crates/divui/tests/dialog_wpt.rs
+  L0251  css/css-color/parsing/color-computed-hsl.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0252  css/css-color/parsing/color-valid-hsl.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0253  css/css-color/parsing/color-invalid-hsl.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0254  css/css-sizing/abspos-auto-sizing-fit-content-percentage-005.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-layout/tests/abspos_keyword_height_percent_tests.rs
+  L0255  css/css-sizing/abspos-auto-sizing-fit-content-percentage-007.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-layout/tests/abspos_keyword_height_percent_tests.rs
+  L0256  css/css-sizing/abspos-auto-sizing-fit-content-percentage-008.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-layout/tests/abspos_keyword_height_percent_tests.rs
+  L0257  html/canvas/element/text/2d.text.drawing.style.font-relative.spacing.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/text_spacing_caps_tests.rs
+  L0258  html/canvas/element/text/2d.text.fontVariantCaps2.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/text_spacing_caps_tests.rs
+  L0261  html/canvas/tools/yaml/fill-and-stroke-styles.yaml @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0262  html/canvas/resources/canvas-tests.js @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to tests/wpt-script/tests/canvas/helper.rs
+  L0263  html/canvas/element/canvas-host/2d.canvas.host.size.attributes.idl.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to tests/wpt-script/tests/canvas/canvas_host.rs
+  L0264  html/canvas/element/canvas-host/2d.canvas.host.size.invalid.attributes.idl.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to tests/wpt-script/tests/canvas/canvas_host.rs
+  L0265  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-1.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0266  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-2.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0267  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-3.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0268  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-4.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0269  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-5.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0270  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-6.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0271  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-7.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0272  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-8.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0273  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-9.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0274  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-1.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0275  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-2.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0276  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-3.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0277  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-4.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0278  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-5.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0279  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-6.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0280  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-clamp-negative-saturation.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0281  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-negative-saturation.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0282  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-1.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0283  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-2.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0284  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-alpha-1.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0285  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-alpha-2.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0286  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-eof.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0287  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-eof.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0288  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-solid-3.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0289  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-solid-4.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0290  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-num-1.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0291  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-3.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0292  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-4.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0293  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-5.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0294  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/color_spaces.rs
+  L0295  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.currentcolor.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/color_spaces.rs
+  L0296  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.relativecolor.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/color_spaces.rs
+  L0297  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.relativecolor.currentcolor.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/color_spaces.rs
+  L0298  html/canvas/element/fill-and-stroke-styles/2d.gradient.colormix.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs
+  L0299  html/canvas/element/fill-and-stroke-styles/2d.gradient.relativecolor.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs
 
 # The 3-Clause BSD License
 
@@ -1352,7 +1446,7 @@ texts are in the files named here.
   M0009  Geist and Geist Mono (geist) 1.9.2: OFL-1.1; licence text in tests/fidelity/components/assets/fonts/geist/OFL.txt
   M0010  Inter (inter-ui) 4.1.1: OFL-1.1; licence text in tests/fidelity/components/assets/fonts/inter/OFL.txt
   M0011  Lucide icons for React (lucide-react) 1.70.0: ISC
-  M0012  Lucide icons (lucide-static) 1.70.0: ISC; licence text in tests/fidelity/components/assets/icons/lucide/LICENSE
+  M0012  Lucide icons (lucide-static) 1.70.0: ISC AND MIT; licence text in tests/fidelity/components/assets/icons/lucide/LICENSE
   M0013  Ahem (Ahem.ttf) WPT: NOASSERTION
   M0014  Droid Sans Fallback (reduced) and Noto Sans Devanagari Chromium 147.0.7727.50 test fixtures: Apache-2.0; licence text in crates/div-text/fonts/LICENSE-Apache-2.0.txt
   M0015  Noto Color Emoji 2.051: OFL-1.1; licence text in crates/div-text/fonts/LICENSE-OFL-1.1.txt

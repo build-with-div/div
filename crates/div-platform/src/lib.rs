@@ -51,11 +51,13 @@ pub mod shell;
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows")
 ))]
+mod local_clock;
 mod time_zone;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows")
 ))]
+pub use local_clock::utc_offset_seconds;
 pub use time_zone::system_time_zone;
 
 mod click;

@@ -1,6 +1,7 @@
 //! Breadcrumb navigation built from native links and an ordered list.
 
 use div::prelude::*;
+use div::AccessibilityRole;
 
 use crate::css::{element, set_color, set_transition};
 use crate::current_theme;
@@ -23,6 +24,7 @@ pub fn Breadcrumb(
 ) -> ViewNode {
     let node = element("nav", "breadcrumb", &[]);
     name(&node, &label);
+    crate::landmark_parts::role(&node, AccessibilityRole::Navigation);
     mount(node, children)
 }
 
@@ -43,6 +45,7 @@ pub fn BreadcrumbList(children: Vec<ViewNode>) -> ViewNode {
             ("overflow-wrap", "break-word"),
         ],
     );
+    crate::landmark_parts::role(&list, AccessibilityRole::List);
     set_color(&list, "color", current_theme().muted_foreground);
     mount(list, children)
 }
@@ -72,6 +75,7 @@ pub fn BreadcrumbLink(#[prop(into)] href: String, children: Vec<ViewNode>) -> Vi
     let theme = current_theme();
     let link = element("a", "breadcrumb-link", &[("text-decoration-line", "none")]);
     set_attribute(&link, "href", &href);
+    crate::landmark_parts::role(&link, AccessibilityRole::Link);
     set_transition(&link, "color");
     StateRules::default()
         .rule(&[], |r| r.set("color", theme.muted_foreground))

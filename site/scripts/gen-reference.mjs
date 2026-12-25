@@ -57,7 +57,7 @@ function elements() {
   for (const m of controlMatch.matchAll(/FormControlRole::(\w+)\s*=>\s*Role::(\w+)/g)) controlRole[m[1]] = m[2];
   // An element the engine knows by its local name has that name's role.
   const namedRole = {};
-  for (const m of functionBody(a11y, 'fn named_role(').matchAll(/"([a-z]+)"\s*=>\s*Some\(Role::(\w+)\)/g)) {
+  for (const m of functionBody(a11y, 'fn named_role(').matchAll(/"([a-z0-9]+)"\s*=>\s*Some\(Role::(\w+)\)/g)) {
     namedRole[m[1]] = m[2];
   }
 

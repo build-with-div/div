@@ -1,0 +1,64 @@
+body {
+    margin: 0;
+    background: #101827;
+    color: #f1f5f9;
+    font: 16px sans-serif;
+}
+main { padding: 24px; }
+h1 { margin: 0; }
+h2 { margin: 0 0 12px; font-size: 18px; }
+section {
+    background: #253247;
+    border-radius: 12px;
+    padding: 14px;
+    margin-top: 12px;
+}
+button {
+    background: #dbeafe;
+    color: #142136;
+    border: 0;
+    border-radius: 6px;
+    padding: 6px 12px;
+}
+#presence-card { color: #a5f3fc; margin: 8px 0 0; }
+#spring-track {
+    position: relative;
+    width: 240px;
+    margin-top: 10px;
+    border-radius: 16px;
+    background: #162234;
+}
+#spring-knob {
+    box-sizing: border-box;
+    width: 56px;
+    padding: 6px 0;
+    text-align: center;
+    border-radius: 16px;
+    background: #78e4ee;
+    color: #142136;
+    user-select: none;
+    touch-action: none;
+    cursor: grab;
+}
+#spring-knob:active { cursor: grabbing; }
+#sequence-chip { display: inline-block; margin-left: 14px; }
+#sequence-mark { display: inline-block; color: #f7dc7b; }
+#layout-list { padding-left: 0; margin: 8px 0 0; list-style: none; }
+#layout-list li {
+    box-sizing: border-box;
+    width: 144px;
+    margin-top: 4px;
+    padding: 4px 8px;
+    background: #415676;
+    border-radius: 4px;
+    transform-origin: 0 0;
+}
+#layout-list.wide li { width: 240px; }
+@keyframes motion-title { from { opacity: 0.5; } to { opacity: 1; } }
+h1 { animation: motion-title 240ms linear; }
+button { transition: background-color 180ms linear; }
+button:hover { background: #a5f3fc; }
+@media (prefers-reduced-motion: reduce) {
+    h1 { animation: none; }
+    button { transition: none; }
+}

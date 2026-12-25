@@ -765,12 +765,14 @@ mod pictures {
 }
 
 /// `--frame-times`: what one frame costs after hovering, clicking a switch,
-/// typing one letter and scrolling, split by phase. Each frame does what the
-/// window's frame does (begin the frame, build the scene, raster it), then
-/// copies the whole frame once, as the software present does.
+/// typing one letter, changing a title, resizing a field and scrolling, split
+/// by phase. Each frame does what the window's frame does (begin the frame,
+/// build the scene, raster it), then copies the whole frame once, as the
+/// software present does.
 #[cfg(not(any(feature = "linux", feature = "windows")))]
 mod frame_times {
     use super::*;
+    use div::typed_style::Length;
     use div::PhaseTimes;
     use std::time::{Duration, Instant};
 
@@ -863,6 +865,20 @@ mod frame_times {
         )
     }
 
+    /// Scroll the element into the window, and return its middle there: a
+    /// click below the window's edge would hit nothing.
+    fn show(document: &Document, time: &mut f64, element: &Element) -> (f32, f32) {
+        element
+            .scroll_into_view(div::ScrollIntoViewOptions::default())
+            .unwrap();
+        frame(document, time, || {});
+        let rect = element.bounding_rect().unwrap().expect("a box");
+        (
+            (rect.x + rect.width / 2.0) as f32,
+            (rect.y + rect.height / 2.0) as f32,
+        )
+    }
+
     fn engine(phases: PhaseTimes) -> Duration {
         phases.style + phases.layout + phases.paint_recording + phases.scene + phases.other
     }
@@ -943,8 +959,6 @@ mod frame_times {
             ));
             counted = now;
         };
-        let switch = center(&document, "switch", 0);
-        let input = center(&document, "input", 0);
         let mut rows: Vec<(&str, Vec<Frame>)> = Vec::new();
 
         let mut frames = Vec::new();
@@ -965,20 +979,29 @@ mod frame_times {
             &damage[..damage.len().min(40)]
         );
 
+        let element = find(&document.body(), "switch", &mut 0).expect("a switch");
+        let switch = show(&document, &mut time, &element);
+        let state = || element.get_attribute("data-state").unwrap();
         let mut frames = Vec::new();
         for _ in 0..FRAMES {
+            let before = state();
             frames.push(frame(&document, &mut time, || {
                 mouse(MouseEventType::Down, switch);
                 mouse(MouseEventType::Up, switch);
             }));
+            assert_ne!(state(), before, "a click turns the switch");
         }
         rows.push(("click a switch", frames));
         count("click a switch");
 
+        let field = find(&document.body(), "input", &mut 0).expect("a text field");
+        let input = show(&document, &mut time, &field);
         frame(&document, &mut time, || {
             mouse(MouseEventType::Down, input);
             mouse(MouseEventType::Up, input);
         });
+        let letters = || field.control_value().unwrap().unwrap_or_default().len();
+        let before = letters();
         count("focus");
         let mut frames = Vec::new();
         for _ in 0..FRAMES {
@@ -997,8 +1020,36 @@ mod frame_times {
                     .unwrap();
             }));
         }
+        assert_eq!(letters(), before + FRAMES, "each frame types a letter");
         rows.push(("type one letter", frames));
         count("type one letter");
+
+        // One change each that layout has to follow: a title of another width
+        // in a box that keeps its size, and a taller field, which moves all
+        // that is below it.
+        let title = find(&document.body(), "card-title", &mut 0).expect("a card title");
+        show(&document, &mut time, &title);
+        let mut frames = Vec::new();
+        for index in 0..FRAMES {
+            frames.push(frame(&document, &mut time, || {
+                title
+                    .set_text(["A title", "Another title"][index % 2])
+                    .unwrap()
+            }));
+        }
+        rows.push(("change a title", frames));
+        count("change a title");
+
+        show(&document, &mut time, &field);
+        let mut frames = Vec::new();
+        for index in 0..FRAMES {
+            frames.push(frame(&document, &mut time, || {
+                let height = Length::px([36.0, 44.0][index % 2]);
+                field.set_height(height.into()).unwrap()
+            }));
+        }
+        rows.push(("resize a field", frames));
+        count("resize a field");
 
         let mut frames = Vec::new();
         for index in 0..FRAMES {
@@ -1111,6 +1162,13 @@ mod tests {
         content.backdrop_style().unwrap().is_some()
     }
 
+    /// Let the open and close animations end: the longest, the sheet's
+    /// opening, takes 500 ms.
+    fn end_motion(document: &Document) {
+        document.advance_time_by(500.0).unwrap();
+        document.update_all().unwrap();
+    }
+
     /// The whole gallery: the sidebar lists every component, and choosing
     /// one shows its examples in the light and the dark panel; the theme
     /// switch hides a panel.
@@ -1191,6 +1249,8 @@ mod tests {
         let cancel = first_slot(&content, "dialog-close").expect("a cancel button");
         assert_eq!(cancel.text_content().unwrap(), "Cancel");
         click(&document, &cancel);
+        assert!(is_open(&content), "closing: it zooms out first");
+        end_motion(&document);
         assert!(!is_open(&content), "closed");
     }
 
@@ -1212,6 +1272,8 @@ mod tests {
             click(&document, &trigger);
             assert!(is_open(&content), "{name} open");
             key(&document, div::Key::Escape);
+            assert!(is_open(&content), "{name} closing");
+            end_motion(&document);
             assert!(!is_open(&content), "{name} closed");
         }
     }

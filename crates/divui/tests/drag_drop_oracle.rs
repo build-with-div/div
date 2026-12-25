@@ -348,3 +348,107 @@ fn the_press_on_a_draggable_selects_no_text_and_no_click_follows_a_drop() {
         json!(log)
     );
 }
+
+/// A control inside a draggable element that uses the press itself keeps it:
+/// the list box chooses, the arrow steps and the drop-down opens, and no drag
+/// starts. A press beside them, or on a field's text, still drags.
+#[test]
+fn controls_in_a_draggable_element_keep_their_press() {
+    let oracle: Value = serde_json::from_str(ORACLE).unwrap();
+    let controls = oracle["controls"].as_object().unwrap();
+    assert_eq!(controls.len(), 5);
+    for (name, expected) in controls {
+        let document = Document::new(800, 600).unwrap();
+        document
+            .set_style_preset(div::StylePreset::BROWSER)
+            .unwrap();
+        let body = document.body();
+        body.set_attribute("style", "margin: 0; font: 16px/20px sans-serif")
+            .unwrap();
+        let add = |parent: &Element, tag: &str, attributes: &[(&str, &str)]| {
+            let element = Element::create(&document, tag).unwrap();
+            for (name, value) in attributes {
+                element.set_attribute(name, value).unwrap();
+            }
+            parent.append_child(&element).unwrap();
+            element
+        };
+        let place = |left: i32, top: i32, width: i32, height: i32| {
+            format!(
+                "position: absolute; left: {left}px; top: {top}px; width: {width}px; \
+                 height: {height}px; box-sizing: border-box"
+            )
+        };
+        let source = add(
+            &body,
+            "div",
+            &[("draggable", "true"), ("style", &place(20, 20, 260, 200))],
+        );
+        let list = add(
+            &source,
+            "select",
+            &[("size", "4"), ("id", "list"), ("style", &place(0, 0, 100, 80))],
+        );
+        let num = add(
+            &source,
+            "input",
+            &[
+                ("id", "num"),
+                ("type", "number"),
+                ("value", "5"),
+                ("style", &place(0, 100, 100, 30)),
+            ],
+        );
+        let drop = add(
+            &source,
+            "select",
+            &[("id", "drop"), ("style", &place(120, 0, 100, 30))],
+        );
+        for (select, labels) in [(&list, &["a", "b", "c", "d"][..]), (&drop, &["a", "b"][..])] {
+            for label in labels {
+                add(select, "option", &[]).set_text(label).unwrap();
+            }
+        }
+        let started = Rc::new(std::cell::Cell::new(false));
+        document
+            .on_capture("dragstart", {
+                let started = started.clone();
+                move |_| started.set(true)
+            })
+            .unwrap();
+        document.update_all().unwrap();
+        let state = || {
+            let selected = list.selected_indices().unwrap();
+            let focus = ["list", "num", "drop"]
+                .into_iter()
+                .zip([&list, &num, &drop])
+                .find(|(_, element)| element.has_focus().unwrap())
+                .map_or("", |(id, _)| id);
+            json!({
+                "list": selected.first().map_or(-1, |index| *index as i64),
+                "num": num.control_value().unwrap(),
+                "open": drop.is_picker_open().unwrap(),
+                "focus": focus,
+            })
+        };
+        let mouse = |kind, (x, y): (f32, f32)| {
+            document
+                .dispatch_mouse_event(kind, x, y, MouseButton::Main, Modifiers::NONE)
+                .unwrap();
+        };
+        let (x, y) = point(&expected["press"]);
+        let (step_x, step_y) = point(&expected["step"]);
+        mouse(MouseEventType::Move, (x, y));
+        mouse(MouseEventType::Down, (x, y));
+        assert_eq!(state(), expected["pressed"], "{name}: pressed");
+        for index in 1..5 {
+            let index = index as f32;
+            mouse(
+                MouseEventType::Move,
+                (x + step_x * index, y + step_y * index),
+            );
+        }
+        assert_eq!(state(), expected["moved"], "{name}: moved");
+        assert_eq!(json!(started.get()), expected["dragstart"], "{name}: drag");
+    }
+}
