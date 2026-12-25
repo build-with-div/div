@@ -66,11 +66,11 @@ pub use animation_timeline::{
     AnimationAttachmentSnapshot, AnimationResolvedTimelineRanges, AnimationTimelineSnapshot,
 };
 
+pub use css_animations::{CssAnimationEvent, CssAnimationEventKind};
 pub use animation::{
     AnimationEvent, AnimationEventKind, AnimationId, AnimationState, AnimationTimeline,
     AnimationTimelineSource, ScrollAnimationId,
 };
-pub use css_animations::{CssAnimationEvent, CssAnimationEventKind};
 
 pub use interaction::{
     ActivationResult, CaptureChange, CheckableActivation, ControlAdjustment, ControlState,
@@ -3227,7 +3227,7 @@ impl Engine {
         if self.dirty.visual() {
             self.update_once()?;
         }
-        Ok(())
+        Ok(self.latest_scene.as_ref().expect("scene assigned"))
     }
 
     fn update_once(&mut self) -> Result<&SceneSnapshot, EngineError> {

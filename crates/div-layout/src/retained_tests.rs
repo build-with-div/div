@@ -525,12 +525,15 @@ fn a_change_lays_out_only_the_boxes_around_it() {
     });
     assert_eq!(typed, 5, "for a letter in a field");
 
-    // The cards below move, and keep their results.
+    // Both panels grow. Their height is what a percentage height in a card
+    // would refer to, so all 24 cards are laid out again, but nothing in
+    // the others is: these are the title, the lines of its card, the two
+    // panels and the row.
     let (mut page, titles, _) = cards();
     let wrapped = laid_out_after(&mut page, |doc| {
         doc.node_mut(titles[2]).text = Some("A title that needs a second line ".repeat(4));
     });
-    assert_eq!(wrapped, 4, "for a taller title");
+    assert_eq!(wrapped, 24 + 1 + 3 + 2 + 1, "for a taller title");
 
     let (mut page, _, fields) = cards();
     let sized = laid_out_after(&mut page, |doc| {
