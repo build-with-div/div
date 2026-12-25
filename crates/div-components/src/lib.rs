@@ -16,6 +16,7 @@ mod input;
 mod label;
 pub mod primitives;
 mod separator;
+mod states;
 mod switch;
 mod tabs;
 mod theme;

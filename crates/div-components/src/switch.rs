@@ -10,21 +10,18 @@
 //! `translate-x-[calc(100%-2px)]` when checked (dark: `bg-primary-foreground`
 //! when checked, `bg-foreground` when not).
 //!
-//! Div has no attribute selectors in the cascade yet (RFC 0003, request 6),
-//! so the `data-state` styles are set inline by an effect on the state.
-//! `focus-visible` (a 3px `ring` and the `ring` border color) and the
-//! `transition-all`/`transition-transform` animations are interactive and
-//! not built yet; the pixel fixtures compare the settled states. `ring-0`
+//! The `data-state` colors are set inline by an effect on the state; the
+//! `focus-visible` ring and border color are style rules on a state class
+//! ([`crate::states`]). Not built: the `transition-all` and
+//! `transition-transform` animations. `ring-0`
 //! is a zero-width shadow that draws nothing and is left out.
 
 use div::prelude::*;
 
-use crate::css::{
-    black_shadow, set, set_border, set_border_color, set_box_shadow, set_color, styled,
-    with_opacity,
-};
+use crate::css::{black_shadow, set, set_border, set_color, styled, with_opacity};
 use crate::current_theme;
 use crate::primitives::SwitchState;
+use crate::states::{ring, theme_name, translucent, StateRules, When};
 
 /// `size` of shadcn's switch.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -88,11 +85,22 @@ pub fn Switch(state: SwitchState, size: SwitchSize) -> ViewNode {
         .expect("authored button appearance");
     root.set_attribute("data-size", size.name())
         .expect("set data-size");
-    // `border border-transparent`
+    // `border border-transparent shadow-xs`, then `focus-visible:border-ring
+    // focus-visible:ring-[3px] focus-visible:ring-ring/50`, as style rules
+    // on a state class.
     set_border(&root, "1");
-    set_border_color(&root, "transparent");
     // `shadow-xs`: 0 1px 2px 0 rgb(0 0 0 / 0.05)
-    set_box_shadow(&root, vec![black_shadow(0.0, 1.0, 2.0, 0.0, 0.05)]);
+    let shadow = black_shadow(0.0, 1.0, 2.0, 0.0, 0.05);
+    StateRules::default()
+        .rule(&[], |rule| {
+            rule.border_color("transparent")
+                .shadow(vec![shadow.clone()])
+        })
+        .rule(&[When::FocusVisible], |rule| {
+            rule.border_color(theme.ring)
+                .shadow(vec![ring(translucent(theme.ring, 0.5)), shadow.clone()])
+        })
+        .apply(&root, &format!("div-switch-{}", theme_name(theme.dark)));
     if state.disabled() {
         set(&root, &[("cursor", "not-allowed"), ("opacity", "0.5")]);
     }

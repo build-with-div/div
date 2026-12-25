@@ -30,6 +30,7 @@ members = [
     "examples/rust/dialogs",
     "examples/rust/menus",
     "examples/rust/fetch",
+    "examples/rust/components-gallery",
     "tests/fidelity/pixel-compare",
     "crates/div-components",
     "tests/fidelity/components/render",
