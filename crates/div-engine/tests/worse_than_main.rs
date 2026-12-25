@@ -488,3 +488,32 @@ fn a_row_holds_every_column_of_a_vertical_item() {
         assert_eq!(size(&mut engine, grid).3, expected, "{spanning}");
     }
 }
+
+/// `css-grid/grid-items/grid-minimum-size-grid-items-008.html`: the frame shows
+/// the alternative text of a broken image as wide as its longest word.
+#[test]
+fn a_missing_image_in_a_narrow_grid_is_as_wide_as_a_word() {
+    let mut engine = engine();
+    let root = engine.root();
+    let grid = element(
+        &mut engine,
+        root,
+        ElementTag::Div,
+        "display: grid; width: 10px; font: 16px/1 Ahem",
+    );
+    let image = element(
+        &mut engine,
+        grid,
+        ElementTag::Image,
+        "display: inline; height: 100px",
+    );
+    engine
+        .set_attribute(image, "alt", "Image download support must be enabled")
+        .unwrap();
+    engine.set_attribute(image, "src", "gone.png").unwrap();
+    engine
+        .show_missing_image(image, div_engine::MissingImage::Broken)
+        .unwrap();
+    let (_, _, width, height) = size(&mut engine, image);
+    assert_eq!((width, height), (128.0, 100.0));
+}
