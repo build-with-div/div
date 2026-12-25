@@ -703,6 +703,12 @@ impl Drop for CssPaintMatrixScope {
     }
 }
 
+/// Whether what is painted now is turned in 3D: Chromium composites such a
+/// box, and the edges of its layer have partial coverage.
+fn turned_out_of_the_page() -> bool {
+    !CSS_PAINT_MATRIX.with(|matrix| matrix.get()).is_2d()
+}
+
 /// Whether an element is in the 3D space of its parent.
 fn shares_3d_space(doc: &Document, node: NodeId) -> bool {
     let parent = doc.node(node).parent;
@@ -16980,6 +16986,7 @@ fn paint_css_image_tile(
         .any(|edge| (edge * device_scale).rem_euclid(1.0) > 1.0e-4);
     let antialias_tile_edge = device_matrix.skew_x().abs() > f32::EPSILON
         || device_matrix.skew_y().abs() > f32::EPSILON
+        || turned_out_of_the_page()
         || (fractional_physical_edge && space_edge)
         || force_tile_antialias;
     if let Some((source_width, source_height)) = resample_from {
@@ -18026,7 +18033,7 @@ pub(crate) fn paint_background_layers(
         let device_matrix = canvas.local_to_device_as_3x3();
         let antialias_transformed_clip = device_matrix.skew_x().abs() > f32::EPSILON
             || device_matrix.skew_y().abs() > f32::EPSILON
-            || !CSS_PAINT_MATRIX.with(|matrix| matrix.get()).is_2d();
+            || turned_out_of_the_page();
         let fractional_physical_clip_edge = [clip.left, clip.top, clip.right, clip.bottom]
             .into_iter()
             .any(|edge| {

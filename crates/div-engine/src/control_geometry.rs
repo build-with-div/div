@@ -297,8 +297,10 @@ impl Engine {
             .unwrap_or_default();
         let lines = text.split('\n');
         let widest = lines.clone().map(|line| font.width(line)).fold(0.0, f32::max);
-        // The caret has room in an empty field and after the last letter.
-        (widest.ceil() + 1.0, line * lines.count() as f32)
+        // An empty field has room for the caret (`field-*` in
+        // everyday-css-boxes-v1).
+        let width = if text.is_empty() { 1.0 } else { widest };
+        (width, line * lines.count() as f32)
     }
 }
 

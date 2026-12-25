@@ -53,6 +53,8 @@ pub(crate) fn paint_background(
         fields.border_top_right_radius = Default::default();
         fields.border_bottom_right_radius = Default::default();
         fields.border_bottom_left_radius = Default::default();
+        fields.border_radius_percent = Default::default();
+        fields.border_radius_lengths = Default::default();
     });
     paint_blended(
         canvas,
