@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the source images of the `draw-image-*` canvas traces.
 
-The images are computed, not copied from anywhere:
+This script computes every image itself:
 
 - `opaque-8x6.png`: every pixel a different opaque colour, for upscaling;
 - `alpha-12x10.png`: colours and alpha that both vary from pixel to pixel,

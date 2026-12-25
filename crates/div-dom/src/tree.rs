@@ -5,7 +5,6 @@
 //! parent, first_child, last_child, next_sibling, prev_sibling.
 
 use std::borrow::Cow;
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use div_geometry::RasterConfiguration;

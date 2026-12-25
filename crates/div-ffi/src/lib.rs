@@ -3602,7 +3602,9 @@ fn c_enum(value: &StyleValue) -> Option<i32> {
         }
         StyleValue::Cursor(value) => *value as i32,
         // Texts have no number.
-        StyleValue::ListStyle(div_style::ListStyleType::String(_) | div_style::ListStyleType::Unknown(_)) => return None,
+        StyleValue::ListStyle(
+            div_style::ListStyleType::String(_) | div_style::ListStyleType::Unknown(_),
+        ) => return None,
         StyleValue::ListStyle(value) => div_style::ListStyleType::NUMBERED
             .iter()
             .position(|kind| kind == value)? as i32,

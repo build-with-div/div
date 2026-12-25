@@ -5,7 +5,6 @@ use div_dom::ElementTag;
 use div_engine::{Engine, NodeHandle, ViewportMetrics};
 use div_paint::{
     LayeredPaintQualification, PaintLayerNodeIdentity, PaintLayerSourceRole, PaintLayoutScopeRole,
-    PaintShaderDependency,
 };
 use div_style::{
     Color, CornerRadii, Display, Edges, LengthValue, Overflow, Position, StyleProperty, StyleValue,

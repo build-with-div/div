@@ -3,7 +3,7 @@
 
 use div::prelude::*;
 use div::testing::TestApp;
-use div::{ColorScheme, stylesheet};
+use div::{stylesheet, ColorScheme};
 
 stylesheet!(theme {
     :root { --background: white; --foreground: rgb(24, 24, 27) }

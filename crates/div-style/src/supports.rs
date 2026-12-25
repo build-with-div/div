@@ -84,10 +84,9 @@ impl Parser<'_> {
         let mut depth = 0usize;
         for index in from..self.end {
             match self.tokens[index].0 {
-                Token::OpenParen
-                | Token::OpenBracket
-                | Token::OpenBrace
-                | Token::Function(_) => depth += 1,
+                Token::OpenParen | Token::OpenBracket | Token::OpenBrace | Token::Function(_) => {
+                    depth += 1
+                }
                 Token::CloseParen | Token::CloseBracket | Token::CloseBrace => {
                     if depth == 0 {
                         return index;
@@ -110,7 +109,11 @@ impl Parser<'_> {
         };
         let open = self.at + 1;
         let close = self.close(open);
-        let inner = &self.text[start..self.tokens.get(close).map_or(self.text.len(), |t| t.1.start)];
+        let inner = &self.text[start
+            ..self
+                .tokens
+                .get(close)
+                .map_or(self.text.len(), |t| t.1.start)];
         let value = match function.as_deref() {
             Some("selector") => supports_selector(inner),
             Some("font-format") => supports_font_format(inner),
@@ -159,7 +162,10 @@ mod tests {
             ("not (display: nothing)", true),
             ("(display: grid) and (not (display: nothing))", true),
             ("(display: nothing) or (display: flex)", true),
-            ("((display: nothing) or (display: flex)) and (color: red)", true),
+            (
+                "((display: nothing) or (display: flex)) and (color: red)",
+                true,
+            ),
             ("(--anything: goes)", true),
             ("(color: var(--x))", true),
             ("(width: 1px !important)", true),

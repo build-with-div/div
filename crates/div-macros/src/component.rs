@@ -190,6 +190,10 @@ fn transform_component(func: ItemFn) -> syn::Result<TokenStream> {
         }
     }
 
+    if destructure_stmts.is_empty() {
+        // A component without props still takes the empty props struct.
+        destructure_stmts.push(quote! { let _ = props; });
+    }
     let builder = builder_items(
         vis,
         fn_name,
@@ -210,6 +214,8 @@ fn transform_component(func: ItemFn) -> syn::Result<TokenStream> {
         #builder
 
         #(#fn_attrs)*
+        // Components are named like the tags that use them (`<Label />`).
+        #[allow(non_snake_case)]
         #vis fn #fn_name #fn_generics (props: #props_type) #return_type {
             #(#destructure_stmts)*
             #(#stmts)*

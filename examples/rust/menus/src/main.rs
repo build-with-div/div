@@ -8,6 +8,7 @@
 //! Set `DIV_SMOKE_EXIT=1` to open, choose "New Window" through its shortcut
 //! path, print the result and exit, as CI does.
 
+#[cfg(any(feature = "linux", feature = "windows"))]
 use div::prelude::*;
 
 #[cfg(any(feature = "linux", feature = "windows"))]

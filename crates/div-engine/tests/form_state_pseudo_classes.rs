@@ -9,7 +9,7 @@
 //! and checks `Engine::matches_selector_list` in document order.
 
 use div_dom::ElementTag;
-use div_engine::{Engine, NodeHandle, SelectorMatchError, ViewportMetrics};
+use div_engine::{Engine, NodeHandle, ViewportMetrics};
 use div_style::selector_parser::parse_selector_list;
 use serde_json::Value;
 
