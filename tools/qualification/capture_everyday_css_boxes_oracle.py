@@ -8,8 +8,10 @@ boxes. For each element, in document order, the record holds its bounding
 client rectangle, its offset and client sizes, and for each point the number of
 the element that is hit (-1 for the page).
 
-`crates/divui/tests/everyday_css_boxes.rs` measures the same trees. Chromium is
-the oracle only: none of its source is read.
+`crates/divui/tests/everyday_css_boxes.rs` measures the same trees. With
+`--fixtures table-columns-v1` the cases are tables, for
+`crates/divui/tests/table_columns_oracle.rs`. Chromium is the oracle only: none
+of its source is read.
 """
 
 from __future__ import annotations
@@ -25,7 +27,7 @@ import tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import capture_document_root_oracle as root_oracle  # noqa: E402
 
-FIXTURES = root_oracle.ROOT / "tests/fidelity/fixtures/everyday-css-boxes-v1"
+FIXTURES = root_oracle.ROOT / "tests/fidelity/fixtures"
 
 SCRIPT = """
 (async () => {
@@ -64,12 +66,15 @@ SCRIPT = """
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--chrome", type=Path, required=True)
-    parser.add_argument("--output", type=Path, default=FIXTURES)
+    parser.add_argument("--fixtures", default="everyday-css-boxes-v1", help="the folder with the cases")
+    parser.add_argument("--output", type=Path, help="default: that folder")
     args = parser.parse_args()
     if os.name == "nt":
         raise SystemExit("Linux only")
+    fixtures = FIXTURES / args.fixtures
+    args.output = args.output or fixtures
     args.output.mkdir(parents=True, exist_ok=True)
-    cases = (FIXTURES / "cases.json").read_bytes()
+    cases = (fixtures / "cases.json").read_bytes()
     results = {}
     with tempfile.TemporaryDirectory(prefix="div-everyday-boxes-oracle-") as directory:
         page = Path(directory) / "page.html"

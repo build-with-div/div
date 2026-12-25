@@ -63,7 +63,10 @@ pub(super) fn layout_parallel_child(
     } else if auto_inline_fit && doc.node(child_id).tag != ElementTag::Text {
         // An item of automatic size that isn't stretched is as wide as its
         // content, which can depend on the block size of the item.
-        let intrinsic = if let Some(sizes) = super::ratio::holder_sizes(doc, child_id, area) {
+        let intrinsic = if child_style.display.is_table_wrapper() {
+            let sizes = crate::table::fit_content_inline_sizes(doc, child_id);
+            (sizes.min, sizes.max)
+        } else if let Some(sizes) = super::ratio::holder_sizes(doc, child_id, area) {
             sizes
         } else if !child_style.writing_mode.is_horizontal() {
             super::vertical_sizes::vertical_inline_sizes(doc, child_id)

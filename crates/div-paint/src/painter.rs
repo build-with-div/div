@@ -4354,7 +4354,9 @@ fn paint_checkable_control(
     // border. Radios always draw a border, using the accent when checked.
     if radio || !(checked || indeterminate) {
         paint.set_style(PaintStyle::Stroke);
-        let line = line_width(doc);
+        // The theme magnifies this outline as a drawing: 1.5 device pixels at
+        // a scale of 1.5 (WPT `stretch-flex-item-checkbox-input`).
+        let line = px(1.0);
         paint.set_stroke_width(line);
         set_paint_css_color_with_alpha(&mut paint, &border, opacity_multiplier);
         let border_rect = Rect::from_ltrb(
@@ -4849,10 +4851,14 @@ fn uses_native_button_theme(fragment: &Fragment, doc: &Document) -> bool {
         && style.border_right_style == BorderStyle::Solid
         && style.border_bottom_style == BorderStyle::Solid
         && style.border_left_style == BorderStyle::Solid
-        && style.effective_border_top() == 2
-        && style.effective_border_right() == 2
-        && style.effective_border_bottom() == 2
-        && style.effective_border_left() == 2
+        && [
+            style.effective_border_top(),
+            style.effective_border_right(),
+            style.effective_border_bottom(),
+            style.effective_border_left(),
+        ]
+        .iter()
+        .all(|width| *width as f32 == doc.zoomed(2.0).floor())
         && style.background_color == Color::from_rgba8(239, 239, 239, 255)
         && style.border_top_color.resolve(&style.color) == Color::from_rgba8(118, 118, 118, 255)
         && style.border_right_color.resolve(&style.color) == Color::from_rgba8(118, 118, 118, 255)
@@ -4869,10 +4875,14 @@ fn uses_native_scroll_button_theme(fragment: &Fragment, doc: &Document) -> bool 
     matches!(node.pseudo_kind, Some(PseudoElementKind::ScrollButton(_)))
         && node.form_control == Some(FormControlRole::Button)
         && node.form_control_native_appearance
-        && style.border_top_left_radius == (2.0, 2.0)
-        && style.border_top_right_radius == (2.0, 2.0)
-        && style.border_bottom_right_radius == (2.0, 2.0)
-        && style.border_bottom_left_radius == (2.0, 2.0)
+        && [
+            style.border_top_left_radius,
+            style.border_top_right_radius,
+            style.border_bottom_right_radius,
+            style.border_bottom_left_radius,
+        ]
+        .iter()
+        .all(|radius| *radius == (doc.zoomed(2.0), doc.zoomed(2.0)))
 }
 
 fn paint_direct_native_button_theme(
@@ -6686,7 +6696,7 @@ fn paint_replaced_content(
         // into a fractional CSS box exposes transparent edge texels between
         // adjacent replaced boxes. Chromium records the SVG display item in
         // the concrete object viewport instead.
-        let _ = crate::image_resource::paint_svg_resource_patch(
+        let _ = crate::image_resource::paint_svg_resource_patch_tracked(
             canvas,
             doc,
             image_id,
@@ -6824,6 +6834,11 @@ fn paint_replaced_content(
             return;
         }
     }
+    let (draw_source, destination) = if clip_x && clip_y {
+        visible_image_part(draw_source, destination, content_rect)
+    } else {
+        (draw_source, destination)
+    };
     let patch = crate::image_resource::quantized_image_patch(
         &draw_image,
         draw_source,
@@ -6842,6 +6857,30 @@ fn paint_replaced_content(
         &paint,
     );
     canvas.restore();
+}
+
+/// The part of an image that shows in the content box, and where it goes. The
+/// edge of that part is an edge of the image: no colour from behind it blends
+/// in (WPT `overflow-img-scroll-replaced` at a scale of 1.5).
+fn visible_image_part(source: Rect, destination: Rect, content: Rect) -> (Rect, Rect) {
+    let visible = Rect::from_ltrb(
+        content.left.round().max(destination.left),
+        content.top.round().max(destination.top),
+        content.right.round().min(destination.right),
+        content.bottom.round().min(destination.bottom),
+    );
+    if visible.is_empty() {
+        return (source, destination);
+    }
+    let x = source.width() / destination.width();
+    let y = source.height() / destination.height();
+    let part = Rect::from_ltrb(
+        source.left + (visible.left - destination.left) * x,
+        source.top + (visible.top - destination.top) * y,
+        source.right - (destination.right - visible.right) * x,
+        source.bottom - (destination.bottom - visible.bottom) * y,
+    );
+    (part, visible)
 }
 
 /// Chromium's GPU display-item path quantizes the shared horizontal edge of
@@ -16151,12 +16190,14 @@ fn skia_gradient_interpolation(
 }
 
 /// Colours are multiplied by their alpha before they are mixed (CSS Images 4,
-/// section 3.4.2), which only shows when one is not opaque.
+/// section 3.4.2), which only shows when their alphas differ. With one alpha
+/// the result is the same but for its rounding, where Chromium has them
+/// unmultiplied (WPT `background-attachment-margin-root-001`).
 fn stop_gradient_interpolation(
     color_space: GradientColorSpace,
     colors: &[Color4f],
 ) -> skia_safe::gradient::Interpolation {
-    if colors.iter().any(|color| color.a < 1.0) {
+    if colors.windows(2).any(|pair| pair[0].a != pair[1].a) {
         skia_hinted_gradient_interpolation(color_space)
     } else {
         skia_gradient_interpolation(color_space)
@@ -17192,7 +17233,7 @@ fn paint_css_image_tile(
                     Some(&tile_matrix),
                 ));
             } else if gradient.color_space == GradientColorSpace::Srgb
-                && !crate::effects::has_translucent_stop(&gradient.stops, &style.color)
+                && !crate::effects::has_mixed_alpha(&gradient.stops, &style.color)
             {
                 let colors = hinted_stops.as_ref().map_or_else(
                     || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
@@ -17310,7 +17351,7 @@ fn paint_css_image_tile(
                         Some(&tile_matrix),
                     ));
                 } else if gradient.color_space == GradientColorSpace::Srgb
-                    && !crate::effects::has_translucent_stop(&gradient.stops, &style.color)
+                    && !crate::effects::has_mixed_alpha(&gradient.stops, &style.color)
                 {
                     let colors = hinted_stops.as_ref().map_or_else(
                         || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
@@ -17364,7 +17405,7 @@ fn paint_css_image_tile(
                     Some(&local_matrix),
                 ));
             } else if gradient.color_space == GradientColorSpace::Srgb
-                && !crate::effects::has_translucent_stop(&gradient.stops, &style.color)
+                && !crate::effects::has_mixed_alpha(&gradient.stops, &style.color)
             {
                 let colors = hinted_stops.as_ref().map_or_else(
                     || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
@@ -17456,7 +17497,7 @@ fn paint_css_image_tile(
                     Some(&matrix),
                 ));
             } else if gradient.color_space == GradientColorSpace::Srgb
-                && !crate::effects::has_translucent_stop(&gradient.stops, &style.color)
+                && !crate::effects::has_mixed_alpha(&gradient.stops, &style.color)
             {
                 let colors = hinted_stops.as_ref().map_or_else(
                     || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
@@ -17931,7 +17972,7 @@ pub(crate) fn paint_background_layers(
         if let CssImage::Raster(id) = &layer.image {
             if crate::image_resource::svg_default_size(doc, *id).is_some() {
                 if let ([left], [top]) = (&xs[..], &ys[..]) {
-                    let _ = crate::image_resource::paint_svg_resource_patch(
+                    let _ = crate::image_resource::paint_svg_resource_patch_tracked(
                         canvas,
                         doc,
                         *id,
@@ -19047,7 +19088,7 @@ fn draw_border_svg_patch(
     );
     for (top, height) in ys {
         for (left, width) in &xs {
-            let _ = crate::image_resource::paint_svg_resource_patch(
+            let _ = crate::image_resource::paint_svg_resource_patch_tracked(
                 canvas,
                 doc,
                 id,
@@ -19193,11 +19234,14 @@ fn paint_border_image(
         _ => None,
     };
     let zoom = doc.zoom() as f32;
-    // A generated image is drawn at its used size, so a slice number, which
-    // counts CSS pixels of it, is zoomed. A resource's slices count its own
-    // pixels, and each of them covers `zoom` device pixels.
-    let slice_unit = if generated_source { zoom } else { 1.0 };
-    let source_pixel = if generated_source { 1.0 } else { zoom };
+    // An image without a size of its own is drawn at its used size, so a
+    // slice number, which counts CSS pixels of it, is zoomed. The slices of
+    // other images count their own pixels, and each of them covers `zoom`
+    // device pixels.
+    let at_used_size = generated_source
+        || svg_resource.is_some_and(|id| crate::image_resource::svg_fills_its_area(doc, id));
+    let slice_unit = if at_used_size { zoom } else { 1.0 };
+    let source_pixel = if at_used_size { 1.0 } else { zoom };
     let slice = |value: &BorderImageLength, extent: f32| match value {
         BorderImageLength::Number(number) => (number * slice_unit).max(0.0),
         _ => resolve_border_image_slice(value, extent),
@@ -19270,7 +19314,7 @@ fn paint_border_image(
     let middle_scale = border_image_middle_scale(
         source_slices.map(|slice| slice / source_scale),
         widths,
-        if svg_resource.is_some() {
+        if svg_resource.is_some() && !at_used_size {
             zoom * zoom
         } else {
             zoom

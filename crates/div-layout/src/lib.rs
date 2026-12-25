@@ -52,6 +52,8 @@ pub mod spin_button;
 pub mod sticky;
 mod sticky_layout;
 pub mod table;
+mod table_columns;
+mod table_rows;
 pub mod text_control;
 mod transform;
 mod vertical_out_of_flow;

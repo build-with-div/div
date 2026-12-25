@@ -15,23 +15,41 @@
 //! `mod` line and its entry in [`COMPONENTS`], with the `data-slot` names its
 //! section must show.
 
+mod accordion;
 mod alert;
 mod alert_dialog;
+mod aspect_ratio;
 mod avatar;
+mod breadcrumb;
+mod card;
+mod collapsible;
+mod combobox;
+mod command;
 mod context_menu;
 mod dialog;
 mod dropdown_menu;
+mod form;
 mod hover_card;
+mod kbd;
 mod menubar;
+mod navigation_menu;
+mod pagination;
 mod popover;
 mod progress;
 mod radio_group;
+mod resizable;
+mod scroll_area;
 mod select;
 mod sheet;
+mod sidebar;
 mod skeleton;
+mod slider;
+mod spinner;
 mod table;
 mod textarea;
 mod toast;
+mod toggle;
+mod toggle_group;
 mod tooltip;
 
 use div::prelude::*;
@@ -69,6 +87,11 @@ struct Entry {
 /// Every component, in the sidebar's (alphabetical) order.
 const COMPONENTS: &[Entry] = &[
     Entry {
+        name: "Accordion",
+        build: accordion::section,
+        slots: &["accordion"],
+    },
+    Entry {
         name: "Alert",
         build: alert::section,
         slots: &["alert", "alert-title", "alert-description"],
@@ -79,6 +102,11 @@ const COMPONENTS: &[Entry] = &[
         slots: &["alert-dialog-trigger", "alert-dialog-content"],
     },
     Entry {
+        name: "Aspect Ratio",
+        build: aspect_ratio::section,
+        slots: &["aspect-ratio"],
+    },
+    Entry {
         name: "Avatar",
         build: avatar::section,
         slots: &["avatar", "avatar-image", "avatar-group-count"],
@@ -87,6 +115,11 @@ const COMPONENTS: &[Entry] = &[
         name: "Badge",
         build: badges,
         slots: &["badge"],
+    },
+    Entry {
+        name: "Breadcrumb",
+        build: breadcrumb::section,
+        slots: &["breadcrumb"],
     },
     Entry {
         name: "Button",
@@ -104,6 +137,21 @@ const COMPONENTS: &[Entry] = &[
         slots: &["checkbox", "label"],
     },
     Entry {
+        name: "Collapsible",
+        build: collapsible::section,
+        slots: &["collapsible"],
+    },
+    Entry {
+        name: "Combobox",
+        build: combobox::section,
+        slots: &["popover-trigger"],
+    },
+    Entry {
+        name: "Command",
+        build: command::section,
+        slots: &["command", "command-input", "command-item"],
+    },
+    Entry {
         name: "Context Menu",
         build: context_menu::section,
         slots: &["context-menu-trigger"],
@@ -119,6 +167,11 @@ const COMPONENTS: &[Entry] = &[
         slots: &["dropdown-menu-trigger"],
     },
     Entry {
+        name: "Form",
+        build: form::section,
+        slots: &["form"],
+    },
+    Entry {
         name: "Hover Card",
         build: hover_card::section,
         slots: &["hover-card-trigger"],
@@ -129,9 +182,24 @@ const COMPONENTS: &[Entry] = &[
         slots: &["input", "label"],
     },
     Entry {
+        name: "Kbd",
+        build: kbd::section,
+        slots: &["kbd"],
+    },
+    Entry {
         name: "Menubar",
         build: menubar::section,
         slots: &["menubar", "menubar-trigger"],
+    },
+    Entry {
+        name: "Navigation Menu",
+        build: navigation_menu::section,
+        slots: &["navigation-menu"],
+    },
+    Entry {
+        name: "Pagination",
+        build: pagination::section,
+        slots: &["pagination"],
     },
     Entry {
         name: "Popover",
@@ -149,6 +217,16 @@ const COMPONENTS: &[Entry] = &[
         slots: &["radio-group", "radio-group-item"],
     },
     Entry {
+        name: "Resizable",
+        build: resizable::section,
+        slots: &["resizable-panel-group"],
+    },
+    Entry {
+        name: "Scroll Area",
+        build: scroll_area::section,
+        slots: &["scroll-area"],
+    },
+    Entry {
         name: "Select",
         build: select::section,
         slots: &["select-trigger"],
@@ -159,9 +237,24 @@ const COMPONENTS: &[Entry] = &[
         slots: &["sheet-trigger", "sheet-content"],
     },
     Entry {
+        name: "Sidebar",
+        build: sidebar::section,
+        slots: &["sidebar"],
+    },
+    Entry {
         name: "Skeleton",
         build: skeleton::section,
         slots: &["skeleton"],
+    },
+    Entry {
+        name: "Slider",
+        build: slider::section,
+        slots: &["slider"],
+    },
+    Entry {
+        name: "Spinner",
+        build: spinner::section,
+        slots: &["spinner"],
     },
     Entry {
         name: "Switch",
@@ -187,6 +280,16 @@ const COMPONENTS: &[Entry] = &[
         name: "Toast",
         build: toast::section,
         slots: &["button"],
+    },
+    Entry {
+        name: "Toggle",
+        build: toggle::section,
+        slots: &["toggle"],
+    },
+    Entry {
+        name: "Toggle Group",
+        build: toggle_group::section,
+        slots: &["toggle-group"],
     },
     Entry {
         name: "Tooltip",
@@ -596,7 +699,17 @@ fn tabs() -> ViewNode {
     }
 }
 
+/// The card example, then the card whose title is limited to two lines.
 fn card() -> ViewNode {
+    view! {
+        <div style:display="flex" style:flex-direction="column" style:gap="24px">
+            {card_example()}
+            {card::section()}
+        </div>
+    }
+}
+
+fn card_example() -> ViewNode {
     view! {
         <div style:display="flex" style:align-items="stretch" style:gap="16px">
             <Card css={CARD}>
@@ -782,7 +895,7 @@ mod pictures {
                 &[MouseEventType::Move],
             )?,
             "Toast" => pointer(&document, &needed("button", Some("Default")), CLICK)?,
-            "Popover" => pointer(&document, &needed("popover-trigger", None), CLICK)?,
+            "Popover" | "Combobox" => pointer(&document, &needed("popover-trigger", None), CLICK)?,
             "Context Menu" => {
                 let area = needed("context-menu-trigger", None);
                 let rect = area.bounding_rect()?.expect("a box");

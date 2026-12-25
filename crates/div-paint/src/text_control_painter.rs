@@ -137,8 +137,7 @@ pub(super) fn paint(
 
     if let Some(text) = placeholder {
         let shown = match node.style.placeholder_style.as_deref() {
-            Some(style) if editor.multiline => style.clone(),
-            Some(style) => style.derive(|style| style.native_button_text_metrics = true),
+            Some(style) => style.clone(),
             None => style.derive(|style| style.color = Color::from_rgba8(117, 117, 117, 255)),
         };
         let normalized;

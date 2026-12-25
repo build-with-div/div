@@ -1661,7 +1661,36 @@ impl<'a> LineBreaker<'a> {
             line.used_width = line.used_width + margin_box_width;
             self.current_item += 1;
         } else {
+            self.take_back_open_tags(line);
             *state = LineState::Done;
+        }
+    }
+
+    /// Hand the inline boxes that have only just started back to the next line.
+    ///
+    /// The line may break in front of an atomic inline, and the start edges of
+    /// the boxes around it stay with what they enclose: a break falls between
+    /// the content before a box and the box, not inside its padding.
+    fn take_back_open_tags(&mut self, line: &mut LineInfo) {
+        let tags = line
+            .items
+            .iter()
+            .rev()
+            .take_while(|result| result.item_type == InlineItemType::OpenTag)
+            .count();
+        let kept = line.items.len() - tags;
+        let holds_content = line.items[..kept].iter().any(|result| {
+            !matches!(
+                result.item_type,
+                InlineItemType::OpenTag | InlineItemType::CloseTag
+            )
+        });
+        if tags == 0 || !holds_content {
+            return;
+        }
+        self.current_item = line.items[kept].item_index;
+        for tag in line.items.drain(kept..) {
+            line.used_width = line.used_width - tag.inline_size;
         }
     }
 
@@ -2048,7 +2077,14 @@ fn strip_trailing_spaces(
                 if char_count > 0 && num_trimmed_chars > 0 {
                     let space_width =
                         sr.width_for_range(char_count - num_trimmed_chars, char_count);
-                    let space_lu = LayoutUnit::from_f32(space_width);
+                    // A fully collapsed run loses its actual allocated advance.
+                    // Measuring it again can round the other way and leave
+                    // one fixed-point unit of invisible text on the line.
+                    let space_lu = if trimmed.is_empty() && ws != WhiteSpace::PreWrap {
+                        line.items[target_idx].inline_size
+                    } else {
+                        LayoutUnit::from_f32(space_width)
+                    };
                     line.used_width = line.used_width - space_lu;
 
                     if ws == WhiteSpace::PreWrap {
@@ -2090,7 +2126,11 @@ fn strip_trailing_spaces(
                     if local_end >= num_trimmed_chars && local_end <= sr.num_characters {
                         let space_width =
                             sr.width_for_range(local_end - num_trimmed_chars, local_end);
-                        let space_lu = LayoutUnit::from_f32(space_width);
+                        let space_lu = if trimmed.is_empty() && ws != WhiteSpace::PreWrap {
+                            line.items[target_idx].inline_size
+                        } else {
+                            LayoutUnit::from_f32(space_width)
+                        };
                         line.used_width = line.used_width - space_lu;
 
                         if ws == WhiteSpace::PreWrap {
@@ -2975,6 +3015,54 @@ mod tests {
         assert!(has_forced_newline("hello\nworld", WhiteSpace::Pre));
         assert!(has_forced_newline("hello\nworld", WhiteSpace::PreLine));
         assert!(has_forced_newline("hello\nworld", WhiteSpace::PreWrap));
+    }
+
+    #[test]
+    fn strip_trailing_spaces_removes_the_entire_advance_of_a_collapsed_run() {
+        use div_dom::NodeId;
+        use div_text::{Font, FontDescription, TextDirection, TextShaper};
+
+        let text = " ";
+        let shape = Arc::new(TextShaper::new().shape(
+            text,
+            &Font::new(FontDescription::default()),
+            TextDirection::Ltr,
+        ));
+        // Model a space allocated with upward quantization while the width
+        // recomputed by trimming is quantized downward.
+        let allocated = LayoutUnit::from_f32(shape.width_for_range(0, 1)) + LayoutUnit::from_raw(1);
+        let item = InlineItem {
+            item_type: InlineItemType::Text,
+            text_range: 0..1,
+            node_id: NodeId::NONE,
+            shape_result: Some(Arc::clone(&shape)),
+            style_index: 0,
+            end_collapse_type: CollapseType::Collapsible,
+            is_end_collapsible_newline: false,
+            bidi_level: 0,
+            intrinsic_inline_size: None,
+        };
+        let mut line = LineInfo::new(LayoutUnit::from_i32(100));
+        line.used_width = allocated;
+        line.items.push(InlineItemResult {
+            item_index: 0,
+            text_range: 0..1,
+            inline_size: allocated,
+            shape_result: Some(shape),
+            has_forced_break: false,
+            item_type: InlineItemType::Text,
+        });
+
+        strip_trailing_spaces(
+            &mut line,
+            &[item],
+            text,
+            &[Arc::new(ComputedStyle::default())],
+        );
+
+        assert_eq!(line.items[0].text_range, 0..0);
+        assert_eq!(line.items[0].inline_size, LayoutUnit::zero());
+        assert_eq!(line.used_width, LayoutUnit::zero());
     }
 
     #[test]

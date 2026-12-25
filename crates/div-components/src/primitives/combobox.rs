@@ -78,11 +78,15 @@ impl ComboboxState {
             popover: PopoverState::new(options.popover),
             command: CommandState::new(options.command),
         };
-        // Closing forgets the search, as unmounting the content does.
+        // Closing forgets the search and the active item, as unmounting
+        // the content does: cmdk mounts again with the first item active.
         let closing = state.clone();
         create_effect(move || {
             if !closing.popover.is_open() {
-                untrack(|| closing.command.set_search(""));
+                untrack(|| {
+                    closing.command.set_search("");
+                    closing.command.filter_and_activate_first();
+                });
             }
         });
         state

@@ -726,7 +726,7 @@ fn overlapping_alpha_and_fieldset_helper_keep_one_effect_and_structural_owner() 
 }
 
 #[test]
-fn explicit_static_svg_raw_helper_retains_canonical_pixels_without_source_extraction() {
+fn explicit_static_svg_has_an_owned_source_and_replays_the_same_pixels() {
     for scale in SCALES {
         let mut e =
             Engine::new(ViewportMetrics::from_logical_size(80.0, 64.0, scale).unwrap()).unwrap();
@@ -752,14 +752,15 @@ fn explicit_static_svg_raw_helper_retains_canonical_pixels_without_source_extrac
         .unwrap();
         let scene = e.scene().unwrap().with_source_layer_diagnostic().unwrap();
         let capture = scene.source_layer_paint_capture().unwrap();
-        assert!(capture
-            .unavailable_recordings()
-            .iter()
-            .any(|recording| matches!(
-                &recording.capture_status,
-                div_paint::PaintCaptureStatus::Incomplete(reasons)
-                    if reasons.contains(&div_paint::PaintCaptureIncompleteReason::RawCanvasAccess)
-            )));
+        assert!(capture.unavailable_recordings().is_empty());
+        let layered = scene.layered_paint_capture().unwrap();
+        assert!(layered.recording_programs().all(|program| {
+            program.capture_status() == &div_paint::PaintCaptureStatus::Complete
+        }));
+        assert!(layered
+            .recording_programs()
+            .flat_map(|p| p.sources())
+            .any(|source| source.binding().owner == Some(identity(image))));
         assert!(capture
             .recording_programs()
             .flat_map(|p| p.sources())
