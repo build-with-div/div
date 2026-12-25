@@ -7959,7 +7959,7 @@ fn paint_children_with_stacking_order(
     let mut negative_z: Vec<(i32, usize, StackingEntry)> = Vec::new(); // (z-index, doc_order, entry)
     let mut in_flow: Vec<usize> = Vec::new();
     let mut non_negative_z: Vec<(i32, usize, StackingEntry)> = Vec::new();
-    let parent_is_flex = children
+    let parent_display = children
         .iter()
         .filter_map(|child| {
             (!child.node_id.is_none() && !is_formatting_helper(child)).then_some(child.node_id)
@@ -7969,7 +7969,9 @@ fn paint_children_with_stacking_order(
             (!parent_id.is_none()).then_some(parent_id)
         })
         .next()
-        .is_some_and(|parent_id| doc.node(parent_id).style.display.is_flex());
+        .map(|parent_id| doc.node(parent_id).style.display);
+    let parent_is_flex = parent_display.is_some_and(Display::is_flex);
+    let parent_is_grid = parent_display.is_some_and(Display::is_grid);
     let mut order = 0usize;
 
     for (i, child) in children.iter().enumerate() {
@@ -7995,7 +7997,11 @@ fn paint_children_with_stacking_order(
         let is_flex_item = !parent_id.is_none() && doc.node(parent_id).style.display.is_flex();
         let has_z_index = child_style.z_index.is_some();
 
-        if is_positioned || (is_flex_item && has_z_index) || child_style.opacity < 1.0 {
+        if is_positioned
+            || (is_flex_item && has_z_index)
+            || is_grid_item_with_z_index(child.node_id, doc)
+            || child_style.opacity < 1.0
+        {
             let z = child_style.z_index.unwrap_or(0);
             let paint_order = if parent_is_flex {
                 order
@@ -8170,9 +8176,10 @@ fn paint_children_with_stacking_order(
 
     // CSS 2 Appendix E separates in-flow block backgrounds and borders from
     // their inline-content phase. This is observable when glyph ink from an
-    // earlier sibling overflows onto a later sibling's border. Flex items are
-    // atomic paint units, so they deliberately retain recursive source order.
-    let prepainted_blocks = if parent_is_flex {
+    // earlier sibling overflows onto a later sibling's border. Flex and grid
+    // items are atomic paint units, so they deliberately retain recursive
+    // source order.
+    let prepainted_blocks = if parent_is_flex || parent_is_grid {
         Vec::new()
     } else {
         prepaint_in_flow_block_decorations(canvas, children, &in_flow, doc, offset)
@@ -9971,6 +9978,7 @@ fn is_fragment_stacking_context(fragment: &Fragment, doc: &Document) -> bool {
         Position::Absolute | Position::Fixed | Position::Relative | Position::Sticky
     );
     (is_positioned && style.z_index.is_some())
+        || is_grid_item_with_z_index(fragment.node_id, doc)
         || style.opacity < 1.0
         || style.has_paint_containment()
         || style.establishes_transform_containing_block
@@ -10008,6 +10016,20 @@ fn fragment_has_positioned_table_internal_descendant(fragment: &Fragment, doc: &
         (!is_formatting_helper(child) && positioned && style.display.is_table_internal())
             || fragment_has_positioned_table_internal_descendant(child, doc)
     })
+}
+
+/// Whether the box is a grid item with a `z-index`. The item then takes part
+/// in z-axis ordering and is a stacking context, even with `position: static`
+/// (CSS Grid 2, section 6.5).
+fn is_grid_item_with_z_index(node_id: NodeId, doc: &Document) -> bool {
+    if doc.node(node_id).style.z_index.is_none() {
+        return false;
+    }
+    let mut parent_id = doc.node(node_id).parent;
+    while !parent_id.is_none() && doc.node(parent_id).style.display == Display::Contents {
+        parent_id = doc.node(parent_id).parent;
+    }
+    !parent_id.is_none() && doc.node(parent_id).style.display.is_grid()
 }
 
 fn flex_item_interleaves_with_positioned_sibling(node_id: NodeId, doc: &Document) -> bool {
@@ -10131,7 +10153,7 @@ fn collect_positioned_z_auto_descendants<'a>(
         if is_positioned && owned_by_fragmented_inline {
             continue;
         }
-        let stacking_level = if is_positioned {
+        let stacking_level = if is_positioned || is_grid_item_with_z_index(child.node_id, doc) {
             match child_style.z_index {
                 Some(z) if z < 0 => None,
                 Some(z) => Some(z),
@@ -10945,7 +10967,9 @@ fn collect_negative_z_descendants<'a>(
                 child_style.position,
                 Position::Absolute | Position::Fixed | Position::Relative | Position::Sticky
             );
-        if is_positioned && child_style.z_index.is_some_and(|z| z < 0) {
+        if (is_positioned || is_grid_item_with_z_index(child.node_id, doc))
+            && child_style.z_index.is_some_and(|z| z < 0)
+        {
             let ptr = child as *const Fragment as usize;
             let entry = if let Some(clip) = child_opaque_clip {
                 StackingEntry::DescendantWithClip(child, frag_offset, clip)
@@ -11001,7 +11025,7 @@ fn collect_positioned_descendant_stacking_contexts<'a>(
                 child_style.position,
                 Position::Absolute | Position::Fixed | Position::Relative | Position::Sticky
             );
-            if is_positioned {
+            if is_positioned || is_grid_item_with_z_index(child_id, doc) {
                 if let Some(z) = child_style.z_index {
                     let entry = StackingEntry::Descendant(child, fragment_offset);
                     let paint_order = if use_dom_order {
@@ -11073,7 +11097,9 @@ fn collect_flex_negative_stacking_descendants<'a>(
         );
         let parent_id = doc.node(fragment.node_id).parent;
         let is_flex_item = !parent_id.is_none() && doc.node(parent_id).style.display.is_flex();
-        if (is_positioned || is_flex_item) && style.z_index.is_some_and(|z| z < 0) {
+        if (is_positioned || is_flex_item || is_grid_item_with_z_index(fragment.node_id, doc))
+            && style.z_index.is_some_and(|z| z < 0)
+        {
             entries.push((style.z_index.unwrap_or(0), *order, fragment, parent_offset));
             *order += 1;
             return;
@@ -20757,7 +20783,8 @@ fn has_negative_stacking_descendant(fragment: &Fragment, doc: &Document) -> bool
             style.position,
             Position::Absolute | Position::Fixed | Position::Relative | Position::Sticky
         );
-        (positioned && style.z_index.is_some_and(|z| z < 0))
+        ((positioned || is_grid_item_with_z_index(child.node_id, doc))
+            && style.z_index.is_some_and(|z| z < 0))
             || (!is_fragment_stacking_context(child, doc)
                 && has_negative_stacking_descendant(child, doc))
     })
@@ -20831,6 +20858,7 @@ fn opaque_in_flow_child_covers_inner_border_box(fragment: &Fragment, doc: &Docum
             || child_style.opacity < 1.0
             || child_style.visibility != Visibility::Visible
             || child_style.position != Position::Static
+            || is_grid_item_with_z_index(child.node_id, doc)
             || style_has_transform(child_style)
             || child_style.filter_blur > 0.0
             || child_style.clip_path_inset.is_some()
