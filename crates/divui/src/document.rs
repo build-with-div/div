@@ -135,8 +135,8 @@ pub(crate) struct DocumentInner {
     pub listeners: RefCell<HashMap<ListenerKey, Vec<RegisteredListener>>>,
     pub resource_provider: RefCell<Option<Box<ResourceProvider>>>,
     pub clipboard: RefCell<String>,
-    composition_target: Cell<Option<NodeHandle>>,
-    keyboard_activation: Cell<Option<(NodeHandle, u64)>>,
+    pub(crate) composition_target: Cell<Option<NodeHandle>>,
+    pub(crate) keyboard_activation: Cell<Option<(NodeHandle, u64)>>,
     keyboard_activation_generation: Cell<u64>,
     composition_generation: Cell<u64>,
     modal_generation: Cell<u64>,
@@ -156,6 +156,8 @@ pub(crate) struct DocumentInner {
     /// the document.
     compositor: RefCell<Option<SoftwareCompositor>>,
     style_preset: Cell<crate::StylePreset>,
+    /// The classes of the `css!` blocks this document has adopted.
+    pub(crate) scoped_styles: RefCell<HashSet<&'static str>>,
     user_agent_sheet: Cell<Option<div_engine::StyleSheetId>>,
     #[cfg(feature = "ffi-integration")]
     foreign_event_handler: RefCell<Option<Rc<ForeignEventHandler>>>,
@@ -289,6 +291,7 @@ impl Document {
                 transaction_depth: Cell::new(0),
                 compositor: RefCell::new(None),
                 style_preset: Cell::new(crate::StylePreset::NONE),
+                scoped_styles: RefCell::default(),
                 user_agent_sheet: Cell::new(None),
                 #[cfg(feature = "ffi-integration")]
                 foreign_event_handler: RefCell::new(None),
@@ -342,6 +345,7 @@ impl Document {
                 transaction_depth: Cell::new(0),
                 compositor: RefCell::new(None),
                 style_preset: Cell::new(crate::StylePreset::NONE),
+                scoped_styles: RefCell::default(),
                 user_agent_sheet: Cell::new(None),
                 foreign_event_handler: RefCell::new(None),
             }),
@@ -648,6 +652,7 @@ impl Document {
         self.with_engine_mut(|engine| {
             engine.set_attribute(target, name.to_owned(), value.to_owned())
         })?;
+        self.follow_image_attribute(target, name, Some(value))?;
         self.settle_focus_after_attribute(name)
     }
 
@@ -658,6 +663,7 @@ impl Document {
     ) -> Result<bool, Error> {
         let removed = self.with_engine_mut(|engine| engine.remove_attribute(target, name))?;
         if removed {
+            self.follow_image_attribute(target, name, None)?;
             self.settle_focus_after_attribute(name)?;
         }
         Ok(removed)
@@ -956,7 +962,7 @@ impl Document {
 
     /// The viewport as a listener target. It is not returned to callers as
     /// an element, except as an event's current target.
-    fn viewport_target(&self) -> Result<Element, Error> {
+    pub(crate) fn viewport_target(&self) -> Result<Element, Error> {
         let root = self.with_engine(|engine| engine.root())?;
         Ok(Element::from_handle(self.clone(), root))
     }
@@ -1838,6 +1844,7 @@ impl Document {
         if let Some(release) = release {
             let armed = release.activation.map(|(node, _)| node);
             let was_armed = release.release();
+            self.show_key_press()?;
             if !event.default_prevented()
                 && was_armed
                 && armed == Some(target)
@@ -2048,6 +2055,7 @@ impl Document {
                 self.inner
                     .keyboard_activation
                     .set(Some((target, generation)));
+                self.show_key_press()?;
             }
             return Ok(KeyDefault::Unhandled);
         }
@@ -3074,6 +3082,7 @@ impl Document {
             return Ok(());
         }
         self.inner.keyboard_activation.set(None);
+        self.show_key_press()?;
         if self
             .inner
             .composition_target
@@ -3136,7 +3145,7 @@ impl Document {
         Ok(())
     }
 
-    fn commit_text_edit(&self, target: NodeHandle) -> Result<(), Error> {
+    pub(crate) fn commit_text_edit(&self, target: NodeHandle) -> Result<(), Error> {
         if self.with_engine_mut(|engine| engine.commit_text_edit(target))? {
             self.dispatch_to(target, &Event::keyboard("change", 0, None, Modifiers::NONE))?;
         }
@@ -3149,6 +3158,10 @@ impl Document {
         event_type: &str,
         related: Option<NodeHandle>,
     ) -> Result<(), Error> {
+        // Away from its window, focus moves without events.
+        if !self.has_focus() {
+            return Ok(());
+        }
         let related = related
             .map(|handle| self.with_engine(|engine| engine.public_event_target(handle)))
             .transpose()?

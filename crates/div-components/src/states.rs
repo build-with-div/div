@@ -20,7 +20,8 @@ use std::collections::HashSet;
 
 use div::prelude::Color;
 use div::typed_style::selector::{
-    AttributeMatcher, AttributeSelector, Compound, PseudoClass, Selector, SimpleSelector,
+    AttributeMatcher, AttributeSelector, Combinator, Compound, PseudoClass, RelativeSelector,
+    Selector, SimpleSelector,
 };
 use div::typed_style::stylesheet::{CascadeOrigin, StyleRule, StyleSheet};
 use div::typed_style::{
@@ -37,8 +38,29 @@ pub(crate) enum When {
     Hover,
     /// `:focus-visible`
     FocusVisible,
+    /// `:focus`
+    Focus,
     /// `[name="value"]`
     Attribute(&'static str, &'static str),
+    /// `[name]`
+    Present(&'static str),
+    /// `:last-child`
+    LastChild,
+    /// `:has([name="value"])`: a descendant has the attribute.
+    HasAttribute(&'static str, &'static str),
+}
+
+/// The element a rule styles, relative to the element with the class.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Target {
+    /// The element itself: `.class`.
+    Itself,
+    /// Its descendants with a tag (`"*"` for any): `.class tag`, Tailwind's
+    /// `[&_tag]:` variant.
+    Descendant(&'static str),
+    /// Its children with a tag (`"*"` for any): `.class > tag`, Tailwind's
+    /// `[&>tag]:` variant.
+    Child(&'static str),
 }
 
 /// The declarations of one rule.
@@ -74,7 +96,7 @@ impl Rule {
 /// A class's base declarations and its state rules.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct StateRules {
-    rules: Vec<(Vec<When>, Rule)>,
+    rules: Vec<(Target, Vec<When>, Rule)>,
 }
 
 impl StateRules {
@@ -83,9 +105,21 @@ impl StateRules {
     /// Rules apply in the order they are added, as Tailwind's variants do
     /// in its generated sheet; a rule with more conditions is more
     /// specific and wins over one with fewer.
-    pub(crate) fn rule(mut self, conditions: &[When], build: impl FnOnce(Rule) -> Rule) -> Self {
+    pub(crate) fn rule(self, conditions: &[When], build: impl FnOnce(Rule) -> Rule) -> Self {
+        self.rule_on(Target::Itself, conditions, build)
+    }
+
+    /// A rule for `target`, the element itself or its descendants or
+    /// children, that applies while every condition in `conditions` holds
+    /// for the target. Ordered as [`StateRules::rule`] is.
+    pub(crate) fn rule_on(
+        mut self,
+        target: Target,
+        conditions: &[When],
+        build: impl FnOnce(Rule) -> Rule,
+    ) -> Self {
         self.rules
-            .push((conditions.to_vec(), build(Rule::default())));
+            .push((target, conditions.to_vec(), build(Rule::default())));
         self
     }
 
@@ -115,20 +149,57 @@ impl StateRules {
             return;
         }
         let mut sheet = StyleSheet::new(CascadeOrigin::Author);
-        for (conditions, Rule(declarations)) in &self.rules {
-            let mut simple = vec![SimpleSelector::Class(class.to_owned())];
+        for (target, conditions, Rule(declarations)) in &self.rules {
+            let class_selector = SimpleSelector::Class(class.to_owned());
+            let (mut simple, ancestors) = match *target {
+                Target::Itself => (vec![class_selector], Vec::new()),
+                Target::Descendant(tag) => (
+                    vec![tag_selector(tag)],
+                    vec![(
+                        Combinator::Descendant,
+                        Compound {
+                            simple: vec![class_selector],
+                        },
+                    )],
+                ),
+                Target::Child(tag) => (
+                    vec![tag_selector(tag)],
+                    vec![(
+                        Combinator::Child,
+                        Compound {
+                            simple: vec![class_selector],
+                        },
+                    )],
+                ),
+            };
             simple.extend(conditions.iter().map(|condition| match *condition {
                 When::Hover => SimpleSelector::PseudoClass(PseudoClass::Hover),
                 When::FocusVisible => SimpleSelector::PseudoClass(PseudoClass::FocusVisible),
-                When::Attribute(name, value) => SimpleSelector::Attribute(AttributeSelector {
+                When::Focus => SimpleSelector::PseudoClass(PseudoClass::Focus),
+                When::Present(name) => SimpleSelector::Attribute(AttributeSelector {
                     name: name.to_owned(),
-                    matcher: AttributeMatcher::Exact(value.to_owned()),
+                    matcher: AttributeMatcher::Present,
                     case_insensitive: false,
                 }),
+                When::Attribute(name, value) => attribute(name, value),
+                When::LastChild => SimpleSelector::PseudoClass(PseudoClass::LastChild),
+                When::HasAttribute(name, value) => {
+                    SimpleSelector::PseudoClass(PseudoClass::Has(vec![RelativeSelector {
+                        combinator: Combinator::Descendant,
+                        selector: Selector {
+                            subject: Compound {
+                                simple: vec![attribute(name, value)],
+                            },
+                            ancestors: Vec::new(),
+                            pseudo_element: None,
+                        },
+                    }]))
+                }
             }));
             let selector = Selector {
                 subject: Compound { simple },
-                ancestors: Vec::new(),
+                ancestors,
+                pseudo_element: None,
             };
             let style = declarations
                 .iter()
@@ -140,6 +211,24 @@ impl StateRules {
             .adopt_stylesheet(&sheet)
             .unwrap_or_else(|error| panic!("adopt the `{class}` state rules: {error}"));
     }
+}
+
+/// A type selector, or `*` for the universal selector.
+fn tag_selector(tag: &str) -> SimpleSelector {
+    if tag == "*" {
+        SimpleSelector::Universal
+    } else {
+        SimpleSelector::Tag(tag.to_owned())
+    }
+}
+
+/// `[name="value"]`, matched case-sensitively.
+fn attribute(name: &str, value: &str) -> SimpleSelector {
+    SimpleSelector::Attribute(AttributeSelector {
+        name: name.to_owned(),
+        matcher: AttributeMatcher::Exact(value.to_owned()),
+        case_insensitive: false,
+    })
 }
 
 /// The class-name part for a theme: `light` or `dark`.
@@ -175,7 +264,22 @@ pub(crate) fn ring(color: Color) -> BoxShadow {
     }
 }
 
-fn declaration(name: &str, value: &str) -> Declaration {
+/// `ring-<spread>` in `color`: `0 0 0 <spread>px`. With
+/// `ring-offset-<width>`, the offset is a ring of the offset color drawn
+/// first: `ring-2 ring-offset-2` is a 2px offset ring under a 4px one.
+pub(crate) fn ring_of(color: Color, spread: f32) -> BoxShadow {
+    BoxShadow {
+        spread_radius: spread,
+        ..ring(color)
+    }
+}
+
+/// `name: value` as a typed declaration.
+///
+/// # Panics
+///
+/// If Div has no such property or the value does not parse.
+pub(crate) fn declaration(name: &str, value: &str) -> Declaration {
     let property = StyleProperty::from_css_name(name)
         .unwrap_or_else(|| panic!("Div has no CSS property `{name}`"));
     let value = parse_literal(property, value)

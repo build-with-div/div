@@ -81,30 +81,29 @@ Rules for component tags:
 
 - `name="literal"` passes a `String`, so it works only for `String` props.
   Pass anything else with `name={expr}`.
-- **Every prop must be passed**, including those marked
-  `#[prop(optional)]`. An optional prop has type `Option<T>`, so write
-  `subtitle={None}` or `subtitle={Some(…)}`.
+- Every prop must be passed, except those marked `#[prop(optional)]`,
+  whose type is `Option<T>` and which default to `None`.
 - Children go to a parameter declared `#[prop(children)] children: Vec<ViewNode>`.
-- `on:`, `style:` and boolean attributes on a component tag are ignored.
-  Put them on an element inside the component, or pass them as props.
+- `on:` on a component tag adds a listener to the element the component
+  returns.
 - Rust warns about the capitalized function name; add
   `#[allow(non_snake_case)]` to the module or the function.
 
 ## Lists and conditions
 
-`For`, `Show` and `DynChild` build views that change shape with state. They
-return a `ViewNode`, so they cannot be written inside `view!`. Mount them
-into an element with `mount_view`, or put them next to other views in a
-`ViewNode::Fragment`:
+`For`, `Show` and `DynChild` build views that change shape with state. Write
+them inside `view!` in braces, or mount them into an element you hold with
+`mount_view`:
 
 ```rust
-let list = view! { <ul></ul> };
-if let ViewNode::Element(ul) = &list {
-    mount_view(ul, For(
-        move || todos.get(),        // the items
-        |todo| todo.clone(),        // a key per item
-        |todo| view! { <li>{todo}</li> },
-    ));
+view! {
+    <ul>
+        {For(
+            move || todos.get(),        // the items
+            |todo| todo.clone(),        // a key per item
+            |todo| view! { <li>{todo.clone()}</li> },
+        )}
+    </ul>
 }
 ```
 

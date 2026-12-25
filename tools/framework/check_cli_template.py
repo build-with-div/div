@@ -163,7 +163,7 @@ def main() -> int:
     parser.add_argument(
         "--template",
         action="append",
-        help="a template to check; repeat for several (default: minimal and default)",
+        help="a template to check; repeat for several (default: minimal, default and shadcn)",
     )
     args = parser.parse_args()
 
@@ -180,7 +180,7 @@ def main() -> int:
 
     system, machine = host()
     report = {"platform": f"{system}-{machine}", "templates": []}
-    for template in args.template or ["minimal", "default"]:
+    for template in args.template or ["minimal", "default", "shadcn"]:
         report["templates"].append(check_template(template, cli, work, env))
     print(json.dumps(report, indent=2))
     if args.report:

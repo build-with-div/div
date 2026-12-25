@@ -151,7 +151,7 @@ async fn in_document<F: Future>(document: Option<Weak<DocumentInner>>, future: F
         let poll = || future.as_mut().poll(cx);
         match document.as_ref().and_then(Weak::upgrade) {
             Some(inner) => crate::context::run_callback(&Document { inner }, poll),
-            None => crate::context::unowned(poll),
+            None => crate::runtime::unowned(poll),
         }
     })
     .await

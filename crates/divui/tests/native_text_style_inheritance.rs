@@ -2,6 +2,18 @@ use div::prelude::*;
 use std::cell::Cell;
 use std::rc::Rc;
 
+#[path = "../../div-engine/tests/support/device_pixel_boxes.rs"]
+mod recorded;
+
+/// Chromium's text width at a fractional font size depends on antialiasing.
+/// Div's default text is antialiased. On Windows, where nothing is recorded,
+/// Div has the widths recorded for aliased text on Linux.
+const CASE: &str = if cfg!(windows) {
+    "text"
+} else {
+    "antialiased/text"
+};
+
 #[test]
 fn native_text_replacement_inherits_authored_fonts_through_rust_callbacks() {
     for scale in [1.0, 1.25, 1.5, 2.0, 3.0] {
@@ -26,8 +38,8 @@ fn native_text_replacement_inherits_authored_fonts_through_rust_callbacks() {
         let initial_style = label.computed_style().unwrap();
         let before = label.bounding_rect().unwrap().unwrap();
         assert_eq!(
-            (before.x, before.y, before.width, before.height),
-            (20.0, 20.0, 20.0, 20.0),
+            [before.x, before.y, before.width, before.height],
+            recorded::bounds(scale, CASE, "before"),
             "authored text must inherit its native container font: scale={scale}"
         );
         let count = Rc::new(Cell::new(0));
@@ -45,8 +57,8 @@ fn native_text_replacement_inherits_authored_fonts_through_rust_callbacks() {
         assert_eq!(count.get(), 1);
         let after = label.bounding_rect().unwrap().unwrap();
         assert_eq!(
-            (after.x, after.y, after.width, after.height),
-            (20.0, 20.0, 48.0, 24.0),
+            [after.x, after.y, after.width, after.height],
+            recorded::bounds(scale, CASE, "after"),
             "replacement text must inherit callback-updated native fonts: scale={scale}"
         );
         assert_eq!(label.text_content().unwrap(), "XX");

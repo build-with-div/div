@@ -15,6 +15,7 @@ div-style = { version = "=0.2.0", path = "../div-style" }
 div-geometry = { version = "=0.2.0", path = "../div-geometry" }
 div-layout = { version = "=0.2.0", path = "../div-layout" }
 div-dom = { version = "=0.2.0", path = "../div-dom" }
+div-svg = { version = "=0.2.0", path = "../div-svg" }
 div-text = { version = "=0.2.0", path = "../div-text" }
 skia-safe = "0.94"
 unicode-segmentation = "1.10"

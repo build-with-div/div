@@ -503,6 +503,12 @@ pub struct ComputedStyleFields {
     /// establish an independent block formatting context.
     pub list_item_is_flow_root: bool,
 
+    /// `display` before blockification (CSS Display 3 §2.7), where
+    /// blockification changed it. An absolutely positioned box still finds
+    /// its static position as the box it would have been in flow, which may
+    /// be inline-level.
+    pub original_display: Option<Display>,
+
     /// CSS `list-style-position`. Initial: `outside`.
     pub list_style_position: ListStylePosition,
 
@@ -1214,6 +1220,70 @@ pub struct ComputedStyleFields {
     /// CSS Inline `text-box-edge` and `text-box-trim`.
     pub text_box_edge: TextBoxEdge,
     pub text_box_trim: TextBoxTrim,
+    /// CSS `fill`. Initial: `black`.
+    pub fill: crate::SvgPaintValue,
+    /// CSS `stroke`. Initial: `none`.
+    pub stroke: crate::SvgPaintValue,
+    /// CSS `fill-opacity`. Initial: `1`.
+    pub fill_opacity: f32,
+    /// CSS `stroke-opacity`. Initial: `1`.
+    pub stroke_opacity: f32,
+    /// CSS `fill-rule`. Initial: `nonzero`.
+    pub fill_rule: crate::SvgFillRule,
+    /// CSS `clip-rule`. Initial: `nonzero`.
+    pub clip_rule: crate::SvgFillRule,
+    /// CSS `stroke-width`. Initial: `1px`.
+    pub stroke_width: Length,
+    /// CSS `stroke-linecap`. Initial: `butt`.
+    pub stroke_linecap: crate::SvgLineCap,
+    /// CSS `stroke-linejoin`. Initial: `miter`.
+    pub stroke_linejoin: crate::SvgLineJoin,
+    /// CSS `stroke-miterlimit`. Initial: `4`.
+    pub stroke_miterlimit: f32,
+    /// CSS `stroke-dasharray`. Initial: `none`.
+    pub stroke_dasharray: crate::SvgDashArray,
+    /// CSS `stroke-dashoffset`. Initial: `0px`.
+    pub stroke_dashoffset: Length,
+    /// CSS `paint-order`. Initial: `normal`.
+    pub paint_order: crate::SvgPaintOrder,
+    /// CSS `vector-effect`. Initial: `none`.
+    pub vector_effect: crate::SvgVectorEffect,
+    /// CSS `shape-rendering`. Initial: `auto`.
+    pub shape_rendering: crate::SvgShapeRendering,
+    /// CSS `x`. Initial: `0px`.
+    pub svg_x: Length,
+    /// CSS `y`. Initial: `0px`.
+    pub svg_y: Length,
+    /// CSS `cx`. Initial: `0px`.
+    pub svg_cx: Length,
+    /// CSS `cy`. Initial: `0px`.
+    pub svg_cy: Length,
+    /// CSS `r`. Initial: `0px`.
+    pub svg_r: Length,
+    /// CSS `rx`. Initial: `auto`.
+    pub svg_rx: Length,
+    /// CSS `ry`. Initial: `auto`.
+    pub svg_ry: Length,
+    /// CSS `stop-color`. Initial: `black`.
+    pub stop_color: StyleColor,
+    /// CSS `stop-opacity`. Initial: `1`.
+    pub stop_opacity: f32,
+    /// CSS `text-anchor`. Initial: `start`.
+    pub text_anchor: crate::SvgTextAnchor,
+    /// CSS `dominant-baseline`. Initial: `auto`.
+    pub dominant_baseline: crate::SvgDominantBaseline,
+    /// CSS `clip-path`. Initial: `none`.
+    pub clip_path: crate::SvgReference,
+    /// CSS `mask-image`. Initial: `none`.
+    pub mask_image: crate::SvgReference,
+    /// CSS `mask-type`. Initial: `luminance`.
+    pub mask_type: crate::SvgMaskType,
+    /// CSS `marker-start`. Initial: `none`.
+    pub marker_start: crate::SvgReference,
+    /// CSS `marker-mid`. Initial: `none`.
+    pub marker_mid: crate::SvgReference,
+    /// CSS `marker-end`. Initial: `none`.
+    pub marker_end: crate::SvgReference,
     pub custom_properties: crate::CustomProperties,
 }
 
@@ -1326,6 +1396,7 @@ impl ComputedStyle {
                 device_scale_factor: 1.0,
                 display: Display::INITIAL, // inline
                 list_item_is_flow_root: false,
+                original_display: None,
                 list_style_position: ListStylePosition::Outside,
                 list_style_type: ListStyleType::Disc,
                 position: Position::INITIAL, // static
@@ -1646,6 +1717,38 @@ impl ComputedStyle {
                 initial_letter: None, // normal (no drop-cap)
                 text_box_edge: TextBoxEdge::default(),
                 text_box_trim: TextBoxTrim::None,
+                fill: crate::SvgPaintValue::BLACK,
+                stroke: crate::SvgPaintValue::None,
+                fill_opacity: 1.0,
+                stroke_opacity: 1.0,
+                fill_rule: crate::SvgFillRule::NonZero,
+                clip_rule: crate::SvgFillRule::NonZero,
+                stroke_width: Length::px(1.0),
+                stroke_linecap: crate::SvgLineCap::Butt,
+                stroke_linejoin: crate::SvgLineJoin::Miter,
+                stroke_miterlimit: 4.0,
+                stroke_dasharray: crate::SvgDashArray(Vec::new()),
+                stroke_dashoffset: Length::px(0.0),
+                paint_order: crate::SvgPaintOrder::NORMAL,
+                vector_effect: crate::SvgVectorEffect::None,
+                shape_rendering: crate::SvgShapeRendering::Auto,
+                svg_x: Length::px(0.0),
+                svg_y: Length::px(0.0),
+                svg_cx: Length::px(0.0),
+                svg_cy: Length::px(0.0),
+                svg_r: Length::px(0.0),
+                svg_rx: Length::auto(),
+                svg_ry: Length::auto(),
+                stop_color: StyleColor::Resolved(Color::BLACK),
+                stop_opacity: 1.0,
+                text_anchor: crate::SvgTextAnchor::Start,
+                dominant_baseline: crate::SvgDominantBaseline::Auto,
+                clip_path: crate::SvgReference::None,
+                mask_image: crate::SvgReference::None,
+                mask_type: crate::SvgMaskType::Luminance,
+                marker_start: crate::SvgReference::None,
+                marker_mid: crate::SvgReference::None,
+                marker_end: crate::SvgReference::None,
                 custom_properties: crate::CustomProperties::NONE,
             },
         }
@@ -1912,6 +2015,12 @@ impl ComputedStyle {
     #[inline]
     pub fn is_in_flow(&self) -> bool {
         self.position.is_in_flow() && self.float == Float::None
+    }
+
+    /// `display` as specified, before blockification (CSS Display 3 §2.7).
+    #[inline]
+    pub fn display_before_blockification(&self) -> Display {
+        self.original_display.unwrap_or(self.display)
     }
 
     /// True if this element participates in its parent's layout.

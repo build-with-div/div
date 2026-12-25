@@ -113,6 +113,8 @@ pub struct CanvasRenderingContext2D {
     font_size_base: (f32, f32),
 }
 
+#[cfg(test)]
+mod color_parse_tests;
 mod image_methods;
 mod path2d_methods;
 mod readback;

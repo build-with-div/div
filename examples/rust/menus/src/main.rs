@@ -16,37 +16,41 @@ mod app {
     use div::prelude::*;
     use div::window::{self, WindowKey, WindowSpec};
 
-    thread_local! {
-        static LARGE: Signal<bool> = create_signal(false);
-        static OPENED: Signal<u32> = create_signal(0);
+    /// What the menu and all windows share. `main` creates it, outside any
+    /// window, so it lasts as long as the app.
+    #[derive(Clone, Copy)]
+    pub struct State {
+        large: Signal<bool>,
+        opened: Signal<u32>,
     }
 
-    fn large() -> Signal<bool> {
-        LARGE.with(|large| *large)
+    impl State {
+        pub fn new() -> Self {
+            Self {
+                large: create_signal(false),
+                opened: create_signal(0),
+            }
+        }
     }
 
-    fn opened() -> Signal<u32> {
-        OPENED.with(|opened| *opened)
-    }
-
-    pub fn new_window() {
-        opened().update(|count| *count += 1);
-        let number = opened().get();
+    pub fn new_window(state: State) {
+        state.opened.update(|count| *count += 1);
+        let number = state.opened.get();
         window::open(
             WindowSpec::new(WindowKey::unique())
                 .title(format!("Note {number}"))
                 .size(420.0, 220.0),
-            note_view,
+            move || note_view(state),
         );
     }
 
-    pub fn app_menu() -> Menu {
+    pub fn app_menu(state: State) -> Menu {
         Menu::new()
-            .submenu("&File", |menu| {
+            .submenu("&File", move |menu| {
                 menu.item(
                     MenuItem::new("&New Window")
                         .accelerator(Accelerator::new(Modifiers::PRIMARY, Key::N))
-                        .on_select(new_window),
+                        .on_select(move || new_window(state)),
                 )
                 .role(Role::CloseWindow)
                 .separator()
@@ -61,30 +65,30 @@ mod app {
                     .role(Role::Paste)
                     .role(Role::SelectAll)
             })
-            .submenu("&View", |menu| {
+            .submenu("&View", move |menu| {
                 menu.item(
                     MenuItem::new("&Large Text")
                         .accelerator(Accelerator::new(Modifiers::PRIMARY, Key::L))
-                        .checked(|| large().get())
-                        .on_select(|| large().update(|large| *large = !*large)),
+                        .checked(move || state.large.get())
+                        .on_select(move || state.large.update(|large| *large = !*large)),
                 )
                 .item(
                     MenuItem::new("&Reset Text Size")
-                        .enabled(|| large().get())
-                        .on_select(|| large().set(false)),
+                        .enabled(move || state.large.get())
+                        .on_select(move || state.large.set(false)),
                 )
             })
             .submenu("&Help", |menu| menu.role(Role::About))
     }
 
-    pub fn note_view() -> ViewNode {
+    pub fn note_view(state: State) -> ViewNode {
         view! {
             <div style:font-family="sans-serif" style:padding="16px">
-                <p style:font-size={LengthValue::px(if large().get() { 22.0 } else { 14.0 })}>
+                <p style:font-size={LengthValue::px(if state.large.get() { 22.0 } else { 14.0 })}>
                     "Type, then use the Edit menu or its shortcuts."
                 </p>
                 <input value="Hello from Div" style:width="300px" />
-                <p>{format!("Windows opened from the menu: {}", opened().get())}</p>
+                <p>{format!("Windows opened from the menu: {}", state.opened.get())}</p>
             </div>
         }
     }
@@ -94,17 +98,18 @@ mod app {
 fn main() -> Result<(), Error> {
     use div::window::WindowSpec;
     let smoke = std::env::var_os("DIV_SMOKE_EXIT").is_some();
+    let state = app::State::new();
     App::new("build.div.examples.menus")
         .name("Menus")
-        .menu(app::app_menu)
+        .menu(move || app::app_menu(state))
         .window(WindowSpec::new("main").size(420.0, 220.0), move || {
             if smoke {
                 // Two windows open, then the app exits.
-                app::new_window();
+                app::new_window(state);
                 println!("menus: opened a window from the menu action");
                 div::app::exit();
             }
-            app::note_view()
+            app::note_view(state)
         })
         .run()
 }

@@ -83,6 +83,18 @@ impl CanvasImage {
     pub fn is_opaque(&self) -> bool {
         self.image.is_opaque()
     }
+
+    /// The image as a PNG file, as `toBlob` and `toDataURL` encode a canvas
+    /// by default: its pixels without premultiplied alpha. The pixels decode
+    /// to Chromium's, but the file's bytes (compression, chunks) may differ.
+    pub fn encode_png(&self) -> Option<Vec<u8>> {
+        skia_safe::png_encoder::encode_image(
+            None,
+            &self.image,
+            &skia_safe::png_encoder::Options::default(),
+        )
+        .map(|data| data.as_bytes().to_vec())
+    }
 }
 
 /// `ImageSmoothingQuality`.

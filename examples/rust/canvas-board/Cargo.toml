@@ -6,11 +6,12 @@ publish = false
 
 [features]
 default = []
-linux = ["divui/linux"]
-windows = ["divui/windows"]
+linux = ["divui/linux", "divui/dialog"]
+windows = ["divui/windows", "divui/dialog"]
 
 [dependencies]
-divui = { version = "=0.2.0", path = "../../../crates/divui" }
+# `toBlob` calls back in a later task.
+divui = { version = "=0.2.0", path = "../../../crates/divui", features = ["async"] }
 
 [dev-dependencies]
 divui = { version = "=0.2.0", path = "../../../crates/divui", features = ["testing"] }

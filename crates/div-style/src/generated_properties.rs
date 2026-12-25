@@ -262,6 +262,38 @@ pub enum StyleProperty {
     BorderBottomRightRadiusY = 256,
     BorderBottomLeftRadiusX = 257,
     BorderBottomLeftRadiusY = 258,
+    Fill = 259,
+    Stroke = 260,
+    FillOpacity = 261,
+    StrokeOpacity = 262,
+    FillRule = 263,
+    ClipRule = 264,
+    StrokeWidth = 265,
+    StrokeLinecap = 266,
+    StrokeLinejoin = 267,
+    StrokeMiterlimit = 268,
+    StrokeDasharray = 269,
+    StrokeDashoffset = 270,
+    PaintOrder = 271,
+    VectorEffect = 272,
+    ShapeRendering = 273,
+    X = 274,
+    Y = 275,
+    Cx = 276,
+    Cy = 277,
+    R = 278,
+    Rx = 279,
+    Ry = 280,
+    StopColor = 281,
+    StopOpacity = 282,
+    TextAnchor = 283,
+    DominantBaseline = 284,
+    ClipPath = 285,
+    MaskImage = 286,
+    MaskType = 287,
+    MarkerStart = 288,
+    MarkerMid = 289,
+    MarkerEnd = 290,
 }
 
 /// Schema-generated values for renderer longhands appended after the stable
@@ -502,6 +534,38 @@ pub enum RendererStyleValue {
     ScrollSnapAlignBlock(Option<ScrollSnapAlign>),
     ScrollSnapAlignInline(Option<ScrollSnapAlign>),
     WebkitTextFillColor(StyleColor),
+    Fill(crate::SvgPaintValue),
+    Stroke(crate::SvgPaintValue),
+    FillOpacity(f32),
+    StrokeOpacity(f32),
+    FillRule(crate::SvgFillRule),
+    ClipRule(crate::SvgFillRule),
+    StrokeWidth(Length),
+    StrokeLinecap(crate::SvgLineCap),
+    StrokeLinejoin(crate::SvgLineJoin),
+    StrokeMiterlimit(f32),
+    StrokeDasharray(crate::SvgDashArray),
+    StrokeDashoffset(Length),
+    PaintOrder(crate::SvgPaintOrder),
+    VectorEffect(crate::SvgVectorEffect),
+    ShapeRendering(crate::SvgShapeRendering),
+    X(Length),
+    Y(Length),
+    Cx(Length),
+    Cy(Length),
+    R(Length),
+    Rx(Length),
+    Ry(Length),
+    StopColor(StyleColor),
+    StopOpacity(f32),
+    TextAnchor(crate::SvgTextAnchor),
+    DominantBaseline(crate::SvgDominantBaseline),
+    ClipPath(crate::SvgReference),
+    MaskImage(crate::SvgReference),
+    MaskType(crate::SvgMaskType),
+    MarkerStart(crate::SvgReference),
+    MarkerMid(crate::SvgReference),
+    MarkerEnd(crate::SvgReference),
 }
 
 impl PartialEq for RendererStyleValue {
@@ -749,6 +813,38 @@ impl RendererStyleValue {
             Self::ScrollSnapAlignBlock(..) => StyleProperty::ScrollSnapAlignBlock,
             Self::ScrollSnapAlignInline(..) => StyleProperty::ScrollSnapAlignInline,
             Self::WebkitTextFillColor(..) => StyleProperty::WebkitTextFillColor,
+            Self::Fill(..) => StyleProperty::Fill,
+            Self::Stroke(..) => StyleProperty::Stroke,
+            Self::FillOpacity(..) => StyleProperty::FillOpacity,
+            Self::StrokeOpacity(..) => StyleProperty::StrokeOpacity,
+            Self::FillRule(..) => StyleProperty::FillRule,
+            Self::ClipRule(..) => StyleProperty::ClipRule,
+            Self::StrokeWidth(..) => StyleProperty::StrokeWidth,
+            Self::StrokeLinecap(..) => StyleProperty::StrokeLinecap,
+            Self::StrokeLinejoin(..) => StyleProperty::StrokeLinejoin,
+            Self::StrokeMiterlimit(..) => StyleProperty::StrokeMiterlimit,
+            Self::StrokeDasharray(..) => StyleProperty::StrokeDasharray,
+            Self::StrokeDashoffset(..) => StyleProperty::StrokeDashoffset,
+            Self::PaintOrder(..) => StyleProperty::PaintOrder,
+            Self::VectorEffect(..) => StyleProperty::VectorEffect,
+            Self::ShapeRendering(..) => StyleProperty::ShapeRendering,
+            Self::X(..) => StyleProperty::X,
+            Self::Y(..) => StyleProperty::Y,
+            Self::Cx(..) => StyleProperty::Cx,
+            Self::Cy(..) => StyleProperty::Cy,
+            Self::R(..) => StyleProperty::R,
+            Self::Rx(..) => StyleProperty::Rx,
+            Self::Ry(..) => StyleProperty::Ry,
+            Self::StopColor(..) => StyleProperty::StopColor,
+            Self::StopOpacity(..) => StyleProperty::StopOpacity,
+            Self::TextAnchor(..) => StyleProperty::TextAnchor,
+            Self::DominantBaseline(..) => StyleProperty::DominantBaseline,
+            Self::ClipPath(..) => StyleProperty::ClipPath,
+            Self::MaskImage(..) => StyleProperty::MaskImage,
+            Self::MaskType(..) => StyleProperty::MaskType,
+            Self::MarkerStart(..) => StyleProperty::MarkerStart,
+            Self::MarkerMid(..) => StyleProperty::MarkerMid,
+            Self::MarkerEnd(..) => StyleProperty::MarkerEnd,
         }
     }
 
@@ -991,6 +1087,38 @@ impl RendererStyleValue {
             (StyleProperty::ScrollSnapAlignBlock, Self::ScrollSnapAlignBlock(value)) => { style.fields.scroll_snap_align_block = value.clone(); true },
             (StyleProperty::ScrollSnapAlignInline, Self::ScrollSnapAlignInline(value)) => { style.fields.scroll_snap_align_inline = value.clone(); true },
             (StyleProperty::WebkitTextFillColor, Self::WebkitTextFillColor(value)) => { style.fields.text_fill_color = value.clone(); true },
+            (StyleProperty::Fill, Self::Fill(value)) => { style.fields.fill = value.clone(); true },
+            (StyleProperty::Stroke, Self::Stroke(value)) => { style.fields.stroke = value.clone(); true },
+            (StyleProperty::FillOpacity, Self::FillOpacity(value)) => { style.fields.fill_opacity = value.clone(); true },
+            (StyleProperty::StrokeOpacity, Self::StrokeOpacity(value)) => { style.fields.stroke_opacity = value.clone(); true },
+            (StyleProperty::FillRule, Self::FillRule(value)) => { style.fields.fill_rule = value.clone(); true },
+            (StyleProperty::ClipRule, Self::ClipRule(value)) => { style.fields.clip_rule = value.clone(); true },
+            (StyleProperty::StrokeWidth, Self::StrokeWidth(value)) => { style.fields.stroke_width = value.clone(); true },
+            (StyleProperty::StrokeLinecap, Self::StrokeLinecap(value)) => { style.fields.stroke_linecap = value.clone(); true },
+            (StyleProperty::StrokeLinejoin, Self::StrokeLinejoin(value)) => { style.fields.stroke_linejoin = value.clone(); true },
+            (StyleProperty::StrokeMiterlimit, Self::StrokeMiterlimit(value)) => { style.fields.stroke_miterlimit = value.clone(); true },
+            (StyleProperty::StrokeDasharray, Self::StrokeDasharray(value)) => { style.fields.stroke_dasharray = value.clone(); true },
+            (StyleProperty::StrokeDashoffset, Self::StrokeDashoffset(value)) => { style.fields.stroke_dashoffset = value.clone(); true },
+            (StyleProperty::PaintOrder, Self::PaintOrder(value)) => { style.fields.paint_order = value.clone(); true },
+            (StyleProperty::VectorEffect, Self::VectorEffect(value)) => { style.fields.vector_effect = value.clone(); true },
+            (StyleProperty::ShapeRendering, Self::ShapeRendering(value)) => { style.fields.shape_rendering = value.clone(); true },
+            (StyleProperty::X, Self::X(value)) => { style.fields.svg_x = value.clone(); true },
+            (StyleProperty::Y, Self::Y(value)) => { style.fields.svg_y = value.clone(); true },
+            (StyleProperty::Cx, Self::Cx(value)) => { style.fields.svg_cx = value.clone(); true },
+            (StyleProperty::Cy, Self::Cy(value)) => { style.fields.svg_cy = value.clone(); true },
+            (StyleProperty::R, Self::R(value)) => { style.fields.svg_r = value.clone(); true },
+            (StyleProperty::Rx, Self::Rx(value)) => { style.fields.svg_rx = value.clone(); true },
+            (StyleProperty::Ry, Self::Ry(value)) => { style.fields.svg_ry = value.clone(); true },
+            (StyleProperty::StopColor, Self::StopColor(value)) => { style.fields.stop_color = value.clone(); true },
+            (StyleProperty::StopOpacity, Self::StopOpacity(value)) => { style.fields.stop_opacity = value.clone(); true },
+            (StyleProperty::TextAnchor, Self::TextAnchor(value)) => { style.fields.text_anchor = value.clone(); true },
+            (StyleProperty::DominantBaseline, Self::DominantBaseline(value)) => { style.fields.dominant_baseline = value.clone(); true },
+            (StyleProperty::ClipPath, Self::ClipPath(value)) => { style.fields.clip_path = value.clone(); true },
+            (StyleProperty::MaskImage, Self::MaskImage(value)) => { style.fields.mask_image = value.clone(); true },
+            (StyleProperty::MaskType, Self::MaskType(value)) => { style.fields.mask_type = value.clone(); true },
+            (StyleProperty::MarkerStart, Self::MarkerStart(value)) => { style.fields.marker_start = value.clone(); true },
+            (StyleProperty::MarkerMid, Self::MarkerMid(value)) => { style.fields.marker_mid = value.clone(); true },
+            (StyleProperty::MarkerEnd, Self::MarkerEnd(value)) => { style.fields.marker_end = value.clone(); true },
             _ => false,
         }
     }
@@ -1142,6 +1270,20 @@ impl RendererStyleValue {
             Self::ScrollMarginBottom(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(*value)))),
             Self::ScrollMarginLeft(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(*value)))),
             Self::WebkitTextFillColor(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Typography(TypographyValue::StyleColor(value.clone())))),
+            Self::FillOpacity(value) => Some(crate::CompositedStyleValue::Number { value: *value as f64, kind: crate::AnimationNumberKind::Number }),
+            Self::StrokeOpacity(value) => Some(crate::CompositedStyleValue::Number { value: *value as f64, kind: crate::AnimationNumberKind::Number }),
+            Self::StrokeWidth(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(*value)))),
+            Self::StrokeMiterlimit(value) => Some(crate::CompositedStyleValue::Number { value: *value as f64, kind: crate::AnimationNumberKind::Number }),
+            Self::StrokeDashoffset(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(*value)))),
+            Self::X(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(*value)))),
+            Self::Y(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(*value)))),
+            Self::Cx(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(*value)))),
+            Self::Cy(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(*value)))),
+            Self::R(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(*value)))),
+            Self::Rx(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(*value)))),
+            Self::Ry(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(*value)))),
+            Self::StopColor(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Typography(TypographyValue::StyleColor(*value)))),
+            Self::StopOpacity(value) => Some(crate::CompositedStyleValue::Number { value: *value as f64, kind: crate::AnimationNumberKind::Number }),
             _ => None,
         }
     }
@@ -1202,6 +1344,21 @@ impl RendererStyleValue {
             (StyleProperty::ScrollMarginRight, StyleValue::Length(value)) => Some(Self::ScrollMarginRight(resolve_length(*value))),
             (StyleProperty::ScrollMarginBottom, StyleValue::Length(value)) => Some(Self::ScrollMarginBottom(resolve_length(*value))),
             (StyleProperty::ScrollMarginLeft, StyleValue::Length(value)) => Some(Self::ScrollMarginLeft(resolve_length(*value))),
+            (StyleProperty::FillOpacity, StyleValue::Number(value)) => Some(Self::FillOpacity(*value)),
+            (StyleProperty::StrokeOpacity, StyleValue::Number(value)) => Some(Self::StrokeOpacity(*value)),
+            (StyleProperty::StrokeWidth, StyleValue::Length(value)) => Some(Self::StrokeWidth(resolve_length(*value))),
+            (StyleProperty::StrokeMiterlimit, StyleValue::Number(value)) => Some(Self::StrokeMiterlimit(*value)),
+            (StyleProperty::StrokeDashoffset, StyleValue::Length(value)) => Some(Self::StrokeDashoffset(resolve_length(*value))),
+            (StyleProperty::X, StyleValue::Length(value)) => Some(Self::X(resolve_length(*value))),
+            (StyleProperty::Y, StyleValue::Length(value)) => Some(Self::Y(resolve_length(*value))),
+            (StyleProperty::Cx, StyleValue::Length(value)) => Some(Self::Cx(resolve_length(*value))),
+            (StyleProperty::Cy, StyleValue::Length(value)) => Some(Self::Cy(resolve_length(*value))),
+            (StyleProperty::R, StyleValue::Length(value)) => Some(Self::R(resolve_length(*value))),
+            (StyleProperty::Rx, StyleValue::Length(value)) => Some(Self::Rx(resolve_length(*value))),
+            (StyleProperty::Ry, StyleValue::Length(value)) => Some(Self::Ry(resolve_length(*value))),
+            (StyleProperty::StopColor, StyleValue::Color(value)) => Some(Self::StopColor(StyleColor::Resolved(*value))),
+            (StyleProperty::StopColor, StyleValue::Typography(TypographyValue::StyleColor(value))) => Some(Self::StopColor(*value)),
+            (StyleProperty::StopOpacity, StyleValue::Number(value)) => Some(Self::StopOpacity(*value)),
             _ => None,
         }
     }
@@ -1442,6 +1599,38 @@ impl RendererStyleValue {
             StyleProperty::ScrollSnapAlignBlock => Some(Self::ScrollSnapAlignBlock(style.fields.scroll_snap_align_block.clone())),
             StyleProperty::ScrollSnapAlignInline => Some(Self::ScrollSnapAlignInline(style.fields.scroll_snap_align_inline.clone())),
             StyleProperty::WebkitTextFillColor => Some(Self::WebkitTextFillColor(style.fields.text_fill_color.clone())),
+            StyleProperty::Fill => Some(Self::Fill(style.fields.fill.clone())),
+            StyleProperty::Stroke => Some(Self::Stroke(style.fields.stroke.clone())),
+            StyleProperty::FillOpacity => Some(Self::FillOpacity(style.fields.fill_opacity.clone())),
+            StyleProperty::StrokeOpacity => Some(Self::StrokeOpacity(style.fields.stroke_opacity.clone())),
+            StyleProperty::FillRule => Some(Self::FillRule(style.fields.fill_rule.clone())),
+            StyleProperty::ClipRule => Some(Self::ClipRule(style.fields.clip_rule.clone())),
+            StyleProperty::StrokeWidth => Some(Self::StrokeWidth(style.fields.stroke_width.clone())),
+            StyleProperty::StrokeLinecap => Some(Self::StrokeLinecap(style.fields.stroke_linecap.clone())),
+            StyleProperty::StrokeLinejoin => Some(Self::StrokeLinejoin(style.fields.stroke_linejoin.clone())),
+            StyleProperty::StrokeMiterlimit => Some(Self::StrokeMiterlimit(style.fields.stroke_miterlimit.clone())),
+            StyleProperty::StrokeDasharray => Some(Self::StrokeDasharray(style.fields.stroke_dasharray.clone())),
+            StyleProperty::StrokeDashoffset => Some(Self::StrokeDashoffset(style.fields.stroke_dashoffset.clone())),
+            StyleProperty::PaintOrder => Some(Self::PaintOrder(style.fields.paint_order.clone())),
+            StyleProperty::VectorEffect => Some(Self::VectorEffect(style.fields.vector_effect.clone())),
+            StyleProperty::ShapeRendering => Some(Self::ShapeRendering(style.fields.shape_rendering.clone())),
+            StyleProperty::X => Some(Self::X(style.fields.svg_x.clone())),
+            StyleProperty::Y => Some(Self::Y(style.fields.svg_y.clone())),
+            StyleProperty::Cx => Some(Self::Cx(style.fields.svg_cx.clone())),
+            StyleProperty::Cy => Some(Self::Cy(style.fields.svg_cy.clone())),
+            StyleProperty::R => Some(Self::R(style.fields.svg_r.clone())),
+            StyleProperty::Rx => Some(Self::Rx(style.fields.svg_rx.clone())),
+            StyleProperty::Ry => Some(Self::Ry(style.fields.svg_ry.clone())),
+            StyleProperty::StopColor => Some(Self::StopColor(style.fields.stop_color.clone())),
+            StyleProperty::StopOpacity => Some(Self::StopOpacity(style.fields.stop_opacity.clone())),
+            StyleProperty::TextAnchor => Some(Self::TextAnchor(style.fields.text_anchor.clone())),
+            StyleProperty::DominantBaseline => Some(Self::DominantBaseline(style.fields.dominant_baseline.clone())),
+            StyleProperty::ClipPath => Some(Self::ClipPath(style.fields.clip_path.clone())),
+            StyleProperty::MaskImage => Some(Self::MaskImage(style.fields.mask_image.clone())),
+            StyleProperty::MaskType => Some(Self::MaskType(style.fields.mask_type.clone())),
+            StyleProperty::MarkerStart => Some(Self::MarkerStart(style.fields.marker_start.clone())),
+            StyleProperty::MarkerMid => Some(Self::MarkerMid(style.fields.marker_mid.clone())),
+            StyleProperty::MarkerEnd => Some(Self::MarkerEnd(style.fields.marker_end.clone())),
             _ => None,
         }
     }
@@ -1553,6 +1742,13 @@ fn parse_renderer_author_literal(property: StyleProperty, input: &str) -> Option
             "avoid-column" => Some(BreakInside::AvoidColumn),
             _ => None,
         }).map(|value| StyleValue::Renderer(RendererStyleValue::BreakInside(value))),
+        StyleProperty::Clear => (match input.trim() {
+            "none" => Some(Clear::None),
+            "left" => Some(Clear::Left),
+            "right" => Some(Clear::Right),
+            "both" => Some(Clear::Both),
+            _ => None,
+        }).map(|value| StyleValue::Renderer(RendererStyleValue::Clear(value))),
         StyleProperty::ColumnFill => (match input.trim() {
             "balance" => Some(ColumnFill::Balance),
             "balance-all" => Some(ColumnFill::BalanceAll),
@@ -1589,6 +1785,12 @@ fn parse_renderer_author_literal(property: StyleProperty, input: &str) -> Option
         }).map(|value| StyleValue::Renderer(RendererStyleValue::ColumnWrap(value))),
         StyleProperty::FilterBlur => input.parse::<f32>().ok().filter(|value| value.is_finite()).map(StyleValue::Number),
         StyleProperty::FilterGrayscale => input.parse::<f32>().ok().filter(|value| value.is_finite()).map(StyleValue::Number),
+        StyleProperty::Float => (match input.trim() {
+            "none" => Some(Float::None),
+            "left" => Some(Float::Left),
+            "right" => Some(Float::Right),
+            _ => None,
+        }).map(|value| StyleValue::Renderer(RendererStyleValue::Float(value))),
         StyleProperty::JustifyItems => item_alignment_literal(input).map(StyleValue::ItemAlignment),
         StyleProperty::JustifySelf => item_alignment_literal(input).map(StyleValue::ItemAlignment),
         StyleProperty::Left => length(input).map(StyleValue::Length),
@@ -1674,6 +1876,20 @@ fn parse_renderer_author_literal(property: StyleProperty, input: &str) -> Option
             "auto" => Some(None),
             _ => None,
         }).map(|value| StyleValue::Renderer(RendererStyleValue::ScrollSnapAlignInline(value))),
+        StyleProperty::FillOpacity => input.parse::<f32>().ok().filter(|value| value.is_finite()).map(StyleValue::Number),
+        StyleProperty::StrokeOpacity => input.parse::<f32>().ok().filter(|value| value.is_finite()).map(StyleValue::Number),
+        StyleProperty::StrokeWidth => length(input).map(StyleValue::Length),
+        StyleProperty::StrokeMiterlimit => input.parse::<f32>().ok().filter(|value| value.is_finite()).map(StyleValue::Number),
+        StyleProperty::StrokeDashoffset => length(input).map(StyleValue::Length),
+        StyleProperty::X => length(input).map(StyleValue::Length),
+        StyleProperty::Y => length(input).map(StyleValue::Length),
+        StyleProperty::Cx => length(input).map(StyleValue::Length),
+        StyleProperty::Cy => length(input).map(StyleValue::Length),
+        StyleProperty::R => length(input).map(StyleValue::Length),
+        StyleProperty::Rx => length(input).map(StyleValue::Length),
+        StyleProperty::Ry => length(input).map(StyleValue::Length),
+        StyleProperty::StopColor => if input.eq_ignore_ascii_case("currentcolor") { Some(StyleValue::Renderer(RendererStyleValue::StopColor(StyleColor::CurrentColor))) } else { color(input).map(StyleValue::Color) },
+        StyleProperty::StopOpacity => input.parse::<f32>().ok().filter(|value| value.is_finite()).map(StyleValue::Number),
         _ => None,
     }
 }
@@ -1693,6 +1909,7 @@ pub enum RendererInternalStyleValue {
     LegacyWebkitBox(bool),
     LegacyWebkitLineClamp(bool),
     ListItemIsFlowRoot(bool),
+    OriginalDisplay(Option<Display>),
     MarkerStyle(Option<Box<ComputedStyle>>),
     NativeButtonTextMetrics(bool),
     NativeControlText(bool),
@@ -1720,6 +1937,7 @@ impl RendererInternalStyleValue {
             Self::LegacyWebkitBox(value) => style.legacy_webkit_box = value,
             Self::LegacyWebkitLineClamp(value) => style.legacy_webkit_line_clamp = value,
             Self::ListItemIsFlowRoot(value) => style.list_item_is_flow_root = value,
+            Self::OriginalDisplay(value) => style.original_display = value,
             Self::MarkerStyle(value) => style.marker_style = value,
             Self::NativeButtonTextMetrics(value) => style.native_button_text_metrics = value,
             Self::NativeControlText(value) => style.native_control_text = value,
@@ -1741,9 +1959,15 @@ impl ComputedStyle {
     #[doc(hidden)]
     pub fn inherit_properties_from(&mut self, parent: &Self) {
         self.fields.border_collapse = parent.fields.border_collapse.clone();
+        self.fields.caption_side = parent.fields.caption_side.clone();
+        self.fields.clip_rule = parent.fields.clip_rule.clone();
         self.fields.color = parent.fields.color.clone();
         self.fields.direction = parent.fields.direction.clone();
+        self.fields.dominant_baseline = parent.fields.dominant_baseline.clone();
         self.fields.empty_cells = parent.fields.empty_cells.clone();
+        self.fields.fill = parent.fields.fill.clone();
+        self.fields.fill_opacity = parent.fields.fill_opacity.clone();
+        self.fields.fill_rule = parent.fields.fill_rule.clone();
         self.fields.font_family = parent.fields.font_family.clone();
         self.fields.font_feature_settings = parent.fields.font_feature_settings.clone();
         self.fields.font_kerning = parent.fields.font_kerning.clone();
@@ -1778,16 +2002,30 @@ impl ComputedStyle {
         self.fields.list_style_position = parent.fields.list_style_position.clone();
         self.fields.list_style_type = parent.fields.list_style_type.clone();
         self.fields.locale = parent.fields.locale.clone();
+        self.fields.marker_end = parent.fields.marker_end.clone();
+        self.fields.marker_mid = parent.fields.marker_mid.clone();
+        self.fields.marker_start = parent.fields.marker_start.clone();
         self.fields.orphans = parent.fields.orphans.clone();
         self.fields.overflow_wrap = parent.fields.overflow_wrap.clone();
+        self.fields.paint_order = parent.fields.paint_order.clone();
         self.fields.pointer_events = parent.fields.pointer_events.clone();
         self.fields.quotes = parent.fields.quotes.clone();
         self.fields.ruby_align = parent.fields.ruby_align.clone();
         self.fields.ruby_overhang = parent.fields.ruby_overhang.clone();
         self.fields.ruby_position = parent.fields.ruby_position.clone();
+        self.fields.shape_rendering = parent.fields.shape_rendering.clone();
+        self.fields.stroke = parent.fields.stroke.clone();
+        self.fields.stroke_dasharray = parent.fields.stroke_dasharray.clone();
+        self.fields.stroke_dashoffset = parent.fields.stroke_dashoffset.clone();
+        self.fields.stroke_linecap = parent.fields.stroke_linecap.clone();
+        self.fields.stroke_linejoin = parent.fields.stroke_linejoin.clone();
+        self.fields.stroke_miterlimit = parent.fields.stroke_miterlimit.clone();
+        self.fields.stroke_opacity = parent.fields.stroke_opacity.clone();
+        self.fields.stroke_width = parent.fields.stroke_width.clone();
         self.fields.tab_size = parent.fields.tab_size.clone();
         self.fields.text_align = parent.fields.text_align.clone();
         self.fields.text_align_last = parent.fields.text_align_last.clone();
+        self.fields.text_anchor = parent.fields.text_anchor.clone();
         self.fields.text_autospace = parent.fields.text_autospace.clone();
         self.fields.text_decoration_skip_ink = parent.fields.text_decoration_skip_ink.clone();
         self.fields.text_emphasis_color = parent.fields.text_emphasis_color.clone();
@@ -2084,6 +2322,38 @@ impl StyleProperty {
             Self::BorderBottomRightRadiusY => &["border_bottom_right_radius.1", "border_radius_percent[2].1", "border_radius_lengths[2].1"],
             Self::BorderBottomLeftRadiusX => &["border_bottom_left_radius.0", "border_radius_percent[3].0", "border_radius_lengths[3].0"],
             Self::BorderBottomLeftRadiusY => &["border_bottom_left_radius.1", "border_radius_percent[3].1", "border_radius_lengths[3].1"],
+            Self::Fill => &["fill"],
+            Self::Stroke => &["stroke"],
+            Self::FillOpacity => &["fill_opacity"],
+            Self::StrokeOpacity => &["stroke_opacity"],
+            Self::FillRule => &["fill_rule"],
+            Self::ClipRule => &["clip_rule"],
+            Self::StrokeWidth => &["stroke_width"],
+            Self::StrokeLinecap => &["stroke_linecap"],
+            Self::StrokeLinejoin => &["stroke_linejoin"],
+            Self::StrokeMiterlimit => &["stroke_miterlimit"],
+            Self::StrokeDasharray => &["stroke_dasharray"],
+            Self::StrokeDashoffset => &["stroke_dashoffset"],
+            Self::PaintOrder => &["paint_order"],
+            Self::VectorEffect => &["vector_effect"],
+            Self::ShapeRendering => &["shape_rendering"],
+            Self::X => &["svg_x"],
+            Self::Y => &["svg_y"],
+            Self::Cx => &["svg_cx"],
+            Self::Cy => &["svg_cy"],
+            Self::R => &["svg_r"],
+            Self::Rx => &["svg_rx"],
+            Self::Ry => &["svg_ry"],
+            Self::StopColor => &["stop_color"],
+            Self::StopOpacity => &["stop_opacity"],
+            Self::TextAnchor => &["text_anchor"],
+            Self::DominantBaseline => &["dominant_baseline"],
+            Self::ClipPath => &["clip_path"],
+            Self::MaskImage => &["mask_image"],
+            Self::MaskType => &["mask_type"],
+            Self::MarkerStart => &["marker_start"],
+            Self::MarkerMid => &["marker_mid"],
+            Self::MarkerEnd => &["marker_end"],
         }
     }
 
@@ -2335,6 +2605,38 @@ impl StyleProperty {
             "scroll-margin-left" => Some(Self::ScrollMarginLeft),
             "scroll-snap-stop" => Some(Self::ScrollSnapStop),
             "-webkit-text-fill-color" => Some(Self::WebkitTextFillColor),
+            "fill" => Some(Self::Fill),
+            "stroke" => Some(Self::Stroke),
+            "fill-opacity" => Some(Self::FillOpacity),
+            "stroke-opacity" => Some(Self::StrokeOpacity),
+            "fill-rule" => Some(Self::FillRule),
+            "clip-rule" => Some(Self::ClipRule),
+            "stroke-width" => Some(Self::StrokeWidth),
+            "stroke-linecap" => Some(Self::StrokeLinecap),
+            "stroke-linejoin" => Some(Self::StrokeLinejoin),
+            "stroke-miterlimit" => Some(Self::StrokeMiterlimit),
+            "stroke-dasharray" => Some(Self::StrokeDasharray),
+            "stroke-dashoffset" => Some(Self::StrokeDashoffset),
+            "paint-order" => Some(Self::PaintOrder),
+            "vector-effect" => Some(Self::VectorEffect),
+            "shape-rendering" => Some(Self::ShapeRendering),
+            "x" => Some(Self::X),
+            "y" => Some(Self::Y),
+            "cx" => Some(Self::Cx),
+            "cy" => Some(Self::Cy),
+            "r" => Some(Self::R),
+            "rx" => Some(Self::Rx),
+            "ry" => Some(Self::Ry),
+            "stop-color" => Some(Self::StopColor),
+            "stop-opacity" => Some(Self::StopOpacity),
+            "text-anchor" => Some(Self::TextAnchor),
+            "dominant-baseline" => Some(Self::DominantBaseline),
+            "clip-path" => Some(Self::ClipPath),
+            "mask-image" => Some(Self::MaskImage),
+            "mask-type" => Some(Self::MaskType),
+            "marker-start" => Some(Self::MarkerStart),
+            "marker-mid" => Some(Self::MarkerMid),
+            "marker-end" => Some(Self::MarkerEnd),
             _ => None,
         }
     }
@@ -3941,7 +4243,7 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
         rust_type: "CaptionSide",
         value_kind: ValueKind::Compound,
         initial: "renderer-initial",
-        inherited: false,
+        inherited: true,
         invalidation: InvalidationClass::Layout,
         interpolation: InterpolationKind::Discrete,
     },
@@ -4925,6 +5227,326 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
         invalidation: InvalidationClass::Paint,
         interpolation: InterpolationKind::Length,
     },
+    PropertyMetadata {
+        property: StyleProperty::Fill,
+        css_name: "fill",
+        rust_type: "SvgPaintValue",
+        value_kind: ValueKind::Compound,
+        initial: "black",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::Stroke,
+        css_name: "stroke",
+        rust_type: "SvgPaintValue",
+        value_kind: ValueKind::Compound,
+        initial: "none",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::FillOpacity,
+        css_name: "fill-opacity",
+        rust_type: "f32",
+        value_kind: ValueKind::Number,
+        initial: "1",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Number,
+    },
+    PropertyMetadata {
+        property: StyleProperty::StrokeOpacity,
+        css_name: "stroke-opacity",
+        rust_type: "f32",
+        value_kind: ValueKind::Number,
+        initial: "1",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Number,
+    },
+    PropertyMetadata {
+        property: StyleProperty::FillRule,
+        css_name: "fill-rule",
+        rust_type: "SvgFillRule",
+        value_kind: ValueKind::Compound,
+        initial: "nonzero",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ClipRule,
+        css_name: "clip-rule",
+        rust_type: "SvgFillRule",
+        value_kind: ValueKind::Compound,
+        initial: "nonzero",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::StrokeWidth,
+        css_name: "stroke-width",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "1px",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Length,
+    },
+    PropertyMetadata {
+        property: StyleProperty::StrokeLinecap,
+        css_name: "stroke-linecap",
+        rust_type: "SvgLineCap",
+        value_kind: ValueKind::Compound,
+        initial: "butt",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::StrokeLinejoin,
+        css_name: "stroke-linejoin",
+        rust_type: "SvgLineJoin",
+        value_kind: ValueKind::Compound,
+        initial: "miter",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::StrokeMiterlimit,
+        css_name: "stroke-miterlimit",
+        rust_type: "f32",
+        value_kind: ValueKind::Number,
+        initial: "4",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Number,
+    },
+    PropertyMetadata {
+        property: StyleProperty::StrokeDasharray,
+        css_name: "stroke-dasharray",
+        rust_type: "SvgDashArray",
+        value_kind: ValueKind::Compound,
+        initial: "none",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::StrokeDashoffset,
+        css_name: "stroke-dashoffset",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "0px",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Length,
+    },
+    PropertyMetadata {
+        property: StyleProperty::PaintOrder,
+        css_name: "paint-order",
+        rust_type: "SvgPaintOrder",
+        value_kind: ValueKind::Compound,
+        initial: "normal",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::VectorEffect,
+        css_name: "vector-effect",
+        rust_type: "SvgVectorEffect",
+        value_kind: ValueKind::Compound,
+        initial: "none",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ShapeRendering,
+        css_name: "shape-rendering",
+        rust_type: "SvgShapeRendering",
+        value_kind: ValueKind::Compound,
+        initial: "auto",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::X,
+        css_name: "x",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "0px",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Length,
+    },
+    PropertyMetadata {
+        property: StyleProperty::Y,
+        css_name: "y",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "0px",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Length,
+    },
+    PropertyMetadata {
+        property: StyleProperty::Cx,
+        css_name: "cx",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "0px",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Length,
+    },
+    PropertyMetadata {
+        property: StyleProperty::Cy,
+        css_name: "cy",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "0px",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Length,
+    },
+    PropertyMetadata {
+        property: StyleProperty::R,
+        css_name: "r",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "0px",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Length,
+    },
+    PropertyMetadata {
+        property: StyleProperty::Rx,
+        css_name: "rx",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "auto",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Length,
+    },
+    PropertyMetadata {
+        property: StyleProperty::Ry,
+        css_name: "ry",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "auto",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Length,
+    },
+    PropertyMetadata {
+        property: StyleProperty::StopColor,
+        css_name: "stop-color",
+        rust_type: "StyleColor",
+        value_kind: ValueKind::Color,
+        initial: "black",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Color,
+    },
+    PropertyMetadata {
+        property: StyleProperty::StopOpacity,
+        css_name: "stop-opacity",
+        rust_type: "f32",
+        value_kind: ValueKind::Number,
+        initial: "1",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Number,
+    },
+    PropertyMetadata {
+        property: StyleProperty::TextAnchor,
+        css_name: "text-anchor",
+        rust_type: "SvgTextAnchor",
+        value_kind: ValueKind::Compound,
+        initial: "start",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::DominantBaseline,
+        css_name: "dominant-baseline",
+        rust_type: "SvgDominantBaseline",
+        value_kind: ValueKind::Compound,
+        initial: "auto",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ClipPath,
+        css_name: "clip-path",
+        rust_type: "SvgReference",
+        value_kind: ValueKind::Compound,
+        initial: "none",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MaskImage,
+        css_name: "mask-image",
+        rust_type: "SvgReference",
+        value_kind: ValueKind::Compound,
+        initial: "none",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MaskType,
+        css_name: "mask-type",
+        rust_type: "SvgMaskType",
+        value_kind: ValueKind::Compound,
+        initial: "luminance",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MarkerStart,
+        css_name: "marker-start",
+        rust_type: "SvgReference",
+        value_kind: ValueKind::Compound,
+        initial: "none",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MarkerMid,
+        css_name: "marker-mid",
+        rust_type: "SvgReference",
+        value_kind: ValueKind::Compound,
+        initial: "none",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MarkerEnd,
+        css_name: "marker-end",
+        rust_type: "SvgReference",
+        value_kind: ValueKind::Compound,
+        initial: "none",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
 ];
 
 /// Schema names that are not CSS properties. [`StyleProperty::from_css_name`]
@@ -5215,6 +5837,38 @@ pub const INTERNAL_CSS_NAMES: &[&str] = &[
 ///     let _ = Style::default().border_bottom_right_radius_y(());
 ///     let _ = Style::default().border_bottom_left_radius_x(());
 ///     let _ = Style::default().border_bottom_left_radius_y(());
+///     let _ = Style::default().fill(());
+///     let _ = Style::default().stroke(());
+///     let _ = Style::default().fill_opacity(());
+///     let _ = Style::default().stroke_opacity(());
+///     let _ = Style::default().fill_rule(());
+///     let _ = Style::default().clip_rule(());
+///     let _ = Style::default().stroke_width(());
+///     let _ = Style::default().stroke_linecap(());
+///     let _ = Style::default().stroke_linejoin(());
+///     let _ = Style::default().stroke_miterlimit(());
+///     let _ = Style::default().stroke_dasharray(());
+///     let _ = Style::default().stroke_dashoffset(());
+///     let _ = Style::default().paint_order(());
+///     let _ = Style::default().vector_effect(());
+///     let _ = Style::default().shape_rendering(());
+///     let _ = Style::default().x(());
+///     let _ = Style::default().y(());
+///     let _ = Style::default().cx(());
+///     let _ = Style::default().cy(());
+///     let _ = Style::default().r(());
+///     let _ = Style::default().rx(());
+///     let _ = Style::default().ry(());
+///     let _ = Style::default().stop_color(());
+///     let _ = Style::default().stop_opacity(());
+///     let _ = Style::default().text_anchor(());
+///     let _ = Style::default().dominant_baseline(());
+///     let _ = Style::default().clip_path(());
+///     let _ = Style::default().mask_image(());
+///     let _ = Style::default().mask_type(());
+///     let _ = Style::default().marker_start(());
+///     let _ = Style::default().marker_mid(());
+///     let _ = Style::default().marker_end(());
 /// }
 /// ```
 #[doc(hidden)]
@@ -5484,6 +6138,38 @@ mod generated_property_compile_pass {
         let _ = Style::default().border_bottom_right_radius_y(unimplemented!());
         let _ = Style::default().border_bottom_left_radius_x(unimplemented!());
         let _ = Style::default().border_bottom_left_radius_y(unimplemented!());
+        let _ = Style::default().fill(unimplemented!());
+        let _ = Style::default().stroke(unimplemented!());
+        let _ = Style::default().fill_opacity(unimplemented!());
+        let _ = Style::default().stroke_opacity(unimplemented!());
+        let _ = Style::default().fill_rule(unimplemented!());
+        let _ = Style::default().clip_rule(unimplemented!());
+        let _ = Style::default().stroke_width(unimplemented!());
+        let _ = Style::default().stroke_linecap(unimplemented!());
+        let _ = Style::default().stroke_linejoin(unimplemented!());
+        let _ = Style::default().stroke_miterlimit(unimplemented!());
+        let _ = Style::default().stroke_dasharray(unimplemented!());
+        let _ = Style::default().stroke_dashoffset(unimplemented!());
+        let _ = Style::default().paint_order(unimplemented!());
+        let _ = Style::default().vector_effect(unimplemented!());
+        let _ = Style::default().shape_rendering(unimplemented!());
+        let _ = Style::default().x(unimplemented!());
+        let _ = Style::default().y(unimplemented!());
+        let _ = Style::default().cx(unimplemented!());
+        let _ = Style::default().cy(unimplemented!());
+        let _ = Style::default().r(unimplemented!());
+        let _ = Style::default().rx(unimplemented!());
+        let _ = Style::default().ry(unimplemented!());
+        let _ = Style::default().stop_color(unimplemented!());
+        let _ = Style::default().stop_opacity(unimplemented!());
+        let _ = Style::default().text_anchor(unimplemented!());
+        let _ = Style::default().dominant_baseline(unimplemented!());
+        let _ = Style::default().clip_path(unimplemented!());
+        let _ = Style::default().mask_image(unimplemented!());
+        let _ = Style::default().mask_type(unimplemented!());
+        let _ = Style::default().marker_start(unimplemented!());
+        let _ = Style::default().marker_mid(unimplemented!());
+        let _ = Style::default().marker_end(unimplemented!());
     }
 }
 
@@ -6262,5 +6948,101 @@ impl Style {
     }
     pub fn border_bottom_left_radius_y(self, value: LengthValue) -> Self {
         self.with(StyleProperty::BorderBottomLeftRadiusY, value)
+    }
+    pub fn fill(self, value: SvgPaintValue) -> Self {
+        self.with_renderer(StyleProperty::Fill, RendererStyleValue::Fill(value))
+    }
+    pub fn stroke(self, value: SvgPaintValue) -> Self {
+        self.with_renderer(StyleProperty::Stroke, RendererStyleValue::Stroke(value))
+    }
+    pub fn fill_opacity(self, value: f32) -> Self {
+        self.with_renderer(StyleProperty::FillOpacity, RendererStyleValue::FillOpacity(value))
+    }
+    pub fn stroke_opacity(self, value: f32) -> Self {
+        self.with_renderer(StyleProperty::StrokeOpacity, RendererStyleValue::StrokeOpacity(value))
+    }
+    pub fn fill_rule(self, value: SvgFillRule) -> Self {
+        self.with_renderer(StyleProperty::FillRule, RendererStyleValue::FillRule(value))
+    }
+    pub fn clip_rule(self, value: SvgFillRule) -> Self {
+        self.with_renderer(StyleProperty::ClipRule, RendererStyleValue::ClipRule(value))
+    }
+    pub fn stroke_width(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::StrokeWidth, value)
+    }
+    pub fn stroke_linecap(self, value: SvgLineCap) -> Self {
+        self.with_renderer(StyleProperty::StrokeLinecap, RendererStyleValue::StrokeLinecap(value))
+    }
+    pub fn stroke_linejoin(self, value: SvgLineJoin) -> Self {
+        self.with_renderer(StyleProperty::StrokeLinejoin, RendererStyleValue::StrokeLinejoin(value))
+    }
+    pub fn stroke_miterlimit(self, value: f32) -> Self {
+        self.with_renderer(StyleProperty::StrokeMiterlimit, RendererStyleValue::StrokeMiterlimit(value))
+    }
+    pub fn stroke_dasharray(self, value: SvgDashArray) -> Self {
+        self.with_renderer(StyleProperty::StrokeDasharray, RendererStyleValue::StrokeDasharray(value))
+    }
+    pub fn stroke_dashoffset(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::StrokeDashoffset, value)
+    }
+    pub fn paint_order(self, value: SvgPaintOrder) -> Self {
+        self.with_renderer(StyleProperty::PaintOrder, RendererStyleValue::PaintOrder(value))
+    }
+    pub fn vector_effect(self, value: SvgVectorEffect) -> Self {
+        self.with_renderer(StyleProperty::VectorEffect, RendererStyleValue::VectorEffect(value))
+    }
+    pub fn shape_rendering(self, value: SvgShapeRendering) -> Self {
+        self.with_renderer(StyleProperty::ShapeRendering, RendererStyleValue::ShapeRendering(value))
+    }
+    pub fn x(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::X, value)
+    }
+    pub fn y(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::Y, value)
+    }
+    pub fn cx(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::Cx, value)
+    }
+    pub fn cy(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::Cy, value)
+    }
+    pub fn r(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::R, value)
+    }
+    pub fn rx(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::Rx, value)
+    }
+    pub fn ry(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::Ry, value)
+    }
+    pub fn stop_color(self, value: StyleColor) -> Self {
+        self.with_renderer(StyleProperty::StopColor, RendererStyleValue::StopColor(value))
+    }
+    pub fn stop_opacity(self, value: f32) -> Self {
+        self.with_renderer(StyleProperty::StopOpacity, RendererStyleValue::StopOpacity(value))
+    }
+    pub fn text_anchor(self, value: SvgTextAnchor) -> Self {
+        self.with_renderer(StyleProperty::TextAnchor, RendererStyleValue::TextAnchor(value))
+    }
+    pub fn dominant_baseline(self, value: SvgDominantBaseline) -> Self {
+        self.with_renderer(StyleProperty::DominantBaseline, RendererStyleValue::DominantBaseline(value))
+    }
+    pub fn clip_path(self, value: SvgReference) -> Self {
+        self.with_renderer(StyleProperty::ClipPath, RendererStyleValue::ClipPath(value))
+    }
+    pub fn mask_image(self, value: SvgReference) -> Self {
+        self.with_renderer(StyleProperty::MaskImage, RendererStyleValue::MaskImage(value))
+    }
+    pub fn mask_type(self, value: SvgMaskType) -> Self {
+        self.with_renderer(StyleProperty::MaskType, RendererStyleValue::MaskType(value))
+    }
+    pub fn marker_start(self, value: SvgReference) -> Self {
+        self.with_renderer(StyleProperty::MarkerStart, RendererStyleValue::MarkerStart(value))
+    }
+    pub fn marker_mid(self, value: SvgReference) -> Self {
+        self.with_renderer(StyleProperty::MarkerMid, RendererStyleValue::MarkerMid(value))
+    }
+    pub fn marker_end(self, value: SvgReference) -> Self {
+        self.with_renderer(StyleProperty::MarkerEnd, RendererStyleValue::MarkerEnd(value))
     }
 }

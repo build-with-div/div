@@ -3129,6 +3129,8 @@ pub(crate) fn block_layout_contents(
                                 } else {
                                     establishes_cb_for_abspos
                                 };
+                                let captures = captures
+                                    && crate::out_of_flow::held_by(doc, node_id, nested.node_id);
                                 if captures {
                                     oof_candidates.push(nested);
                                 } else {
@@ -3143,6 +3145,8 @@ pub(crate) fn block_layout_contents(
                         } else {
                             establishes_cb_for_abspos
                         };
+                        let captures = captures
+                            && crate::out_of_flow::held_by(doc, node_id, candidate.node_id);
                         if captures {
                             oof_candidates.push(candidate);
                         } else {
@@ -3240,6 +3244,8 @@ pub(crate) fn block_layout_contents(
                     } else {
                         establishes_cb_for_abspos || candidate.has_inline_containing_block
                     };
+                    let captures =
+                        captures && crate::out_of_flow::held_by(doc, node_id, candidate.node_id);
                     if captures {
                         oof_candidates.push(candidate);
                     } else {
@@ -3504,6 +3510,7 @@ pub(crate) fn block_layout_contents(
                     } else {
                         establishes_cb_for_abspos
                     };
+                    let captures = captures && crate::out_of_flow::held_by(doc, node_id, child_id);
                     if captures {
                         candidate.containing_block_node = node_id;
                         oof_candidates.push(candidate);
@@ -3736,6 +3743,8 @@ pub(crate) fn block_layout_contents(
                             } else {
                                 establishes_cb_for_abspos || candidate.has_inline_containing_block
                             };
+                            let captures = captures
+                                && crate::out_of_flow::held_by(doc, node_id, candidate.node_id);
                             if captures {
                                 oof_candidates.push(candidate);
                             } else {
@@ -3864,6 +3873,8 @@ pub(crate) fn block_layout_contents(
                         } else {
                             establishes_cb_for_abspos || candidate.has_inline_containing_block
                         };
+                        let captures = captures
+                            && crate::out_of_flow::held_by(doc, node_id, candidate.node_id);
                         if captures {
                             oof_candidates.push(candidate);
                         } else {
@@ -4346,8 +4357,11 @@ pub(crate) fn block_layout_contents(
             // unresolved inter-sibling margin gap.
             if child_style.position.is_absolutely_positioned() {
                 let static_block = block_offset + margin_strut.sum();
+                let hypothetical_box_is_inline_level_in_flow = child_style
+                    .display_before_blockification()
+                    .is_inline_level();
                 let (static_inline, static_horizontal_edge) =
-                    if child_style.display.is_inline_level()
+                    if hypothetical_box_is_inline_level_in_flow
                         && exclusion_space.has_floats()
                         && space.writing_direction.is_horizontal()
                     {
@@ -4415,6 +4429,7 @@ pub(crate) fn block_layout_contents(
                 } else {
                     establishes_cb_for_abspos
                 };
+                let captures = captures && crate::out_of_flow::held_by(doc, node_id, child_id);
                 if captures {
                     candidate.containing_block_node = node_id;
                     oof_candidates.push(candidate);
@@ -5425,6 +5440,7 @@ pub(crate) fn block_layout_contents(
                     } else {
                         establishes_cb_for_abspos
                     };
+                    let captures = captures && crate::out_of_flow::held_by(doc, node_id, c.node_id);
                     if captures {
                         c.containing_block_size = physical_cb_size;
                         c.containing_block_border = physical_border.clone();
@@ -6110,6 +6126,8 @@ fn handle_float(
             } else {
                 establishes_cb_for_abspos
             };
+            let captures =
+                captures && crate::out_of_flow::held_by(doc, doc.node(child_id).parent, c.node_id);
             if captures {
                 oof_candidates.push(c);
             } else {
@@ -7168,6 +7186,8 @@ fn layout_block_child(
             } else {
                 establishes_cb_for_abspos
             };
+            let captures =
+                captures && crate::out_of_flow::held_by(doc, doc.node(child_id).parent, c.node_id);
             if captures {
                 oof_candidates.push(c);
             } else {
@@ -7304,7 +7324,10 @@ fn aligned_out_of_flow_static_inline_offset(
     inline_start: LayoutUnit,
     available_inline_size: LayoutUnit,
 ) -> LayoutUnit {
-    if !child_style.display.is_inline_level() {
+    if !child_style
+        .display_before_blockification()
+        .is_inline_level()
+    {
         return inline_start;
     }
     let align_to_end = match parent_style.text_align {
