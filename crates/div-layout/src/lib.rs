@@ -86,7 +86,7 @@ pub use scroll_area::{
     overflow_pair as computed_overflow_pair, refresh_fragment_overflow, used_overflow_pair,
     RetainedOverflowUpdate, ScrollArea,
 };
-pub use scrollbars::ElementScrollbars;
+pub use scrollbars::{scrollbar_thickness, ElementScrollbars};
 pub use size_constraints::{
     apply_box_sizing_adjustment, constrain_block_size, constrain_inline_size, resolve_block_size,
     resolve_inline_size, resolve_size_constraints, SizeConstraint,

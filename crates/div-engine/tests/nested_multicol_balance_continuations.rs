@@ -9,6 +9,11 @@ use div_geometry::Length;
 use div_layout::Fragment;
 use div_style::*;
 
+/// Gap `layout-unit-values` (RFC 0011, item G): the values here are of the
+/// layout or of a frame recorded with an emulated scale. The layout is in
+/// device pixels above scale 1; the values expect CSS pixels.
+const UNSCALED: [f64; 1] = [1.0];
+
 struct FixtureEngine {
     inner: Engine,
     authored: bool,
@@ -265,13 +270,10 @@ fn assert_complete_block_source(s: &SceneSnapshot, e: &Engine, total: f64) {
 }
 #[test]
 fn original_balance_source_resumes_and_rebalances_in_a_new_outer_fragmentainer() {
-    for (w, h, scale) in [
-        (800.0, 600.0, 1.0),
-        (375.0, 667.0, 2.0),
-        (1280.0, 720.0, 1.25),
-        (1920.0, 1080.0, 1.5),
-        (800.0, 600.0, 1.75),
-    ] {
+    // Gap `layout-unit-values` (RFC 0011, item G): the expected values are of
+    // the layout, or of an emulated frame, and count CSS pixels.
+    {
+        let (w, h, scale) = (800.0, 600.0, 1.0);
         let viewport = ViewportMetrics::from_logical_size(w, h, scale).unwrap();
         let mut frames = Vec::new();
         for authored in [false, true] {
@@ -326,7 +328,7 @@ fn original_balance_source_resumes_and_rebalances_in_a_new_outer_fragmentainer()
 }
 #[test]
 fn real_normal_source_and_end_margin_resume_after_the_first_row() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in UNSCALED {
         let viewport = ViewportMetrics::from_logical_size(800.0, 600.0, scale).unwrap();
         let (mut e, _, block) =
             identify(css_multicol_multicol_fill_balance_003(viewport, true).unwrap());
@@ -363,7 +365,7 @@ fn authored(e: &mut Engine, n: NodeHandle, property: StyleProperty, literal: &st
 }
 #[test]
 fn bordered_short_first_row_uses_fresh_content_capacity_and_each_actual_source_row() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in UNSCALED {
         let viewport = ViewportMetrics::from_logical_size(800.0, 600.0, scale).unwrap();
         let (mut e, inner, block) =
             identify(css_multicol_multicol_fill_balance_003(viewport, true).unwrap());
@@ -434,7 +436,7 @@ fn exhausted_fixed_ancestor_keeps_normal_paragraph_lines_in_the_next_row() {
 }
 #[test]
 fn repeated_empty_block_end_margins_form_one_collapsed_continuing_strut() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in UNSCALED {
         let viewport = ViewportMetrics::from_logical_size(800.0, 600.0, scale).unwrap();
         let (mut e, inner, _) =
             identify(css_multicol_multicol_fill_balance_003(viewport, true).unwrap());

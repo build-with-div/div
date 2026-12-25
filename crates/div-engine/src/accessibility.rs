@@ -430,7 +430,7 @@ impl Engine {
         let page_x = (size.width.to_f32() * 4.0 / 5.0).round().max(1.0) as i32;
         let page_y = (size.height.to_f32() * 4.0 / 5.0).round().max(1.0) as i32;
         let (range_x, range_y) = area.limits();
-        let initial = self.scroll_offset(handle)?;
+        let initial = self.device_scroll_offset(handle)?;
         // ScrollOffsetInt rounds both physical components, ties away from zero.
         let mut x = initial.0.round() as i32;
         let mut y = initial.1.round() as i32;
@@ -757,12 +757,12 @@ impl Engine {
                 node.add_action(Action::ScrollRight);
             }
             let (x_range, y_range) = area.limits();
-            node.set_scroll_x(data.scroll_left as f64);
-            node.set_scroll_x_min(x_range.0);
-            node.set_scroll_x_max(x_range.1);
-            node.set_scroll_y(data.scroll_top as f64);
-            node.set_scroll_y_min(y_range.0);
-            node.set_scroll_y_max(y_range.1);
+            node.set_scroll_x(self.css_scroll(data.scroll_left as f64));
+            node.set_scroll_x_min(self.css_scroll(x_range.0));
+            node.set_scroll_x_max(self.css_scroll(x_range.1));
+            node.set_scroll_y(self.css_scroll(data.scroll_top as f64));
+            node.set_scroll_y_min(self.css_scroll(y_range.0));
+            node.set_scroll_y_max(self.css_scroll(y_range.1));
         }
         nodes.insert(node_id(handle), node);
 
@@ -805,6 +805,7 @@ impl Engine {
 
     fn accessibility_bounds(&self, dom_id: DomNodeId) -> Option<Rect> {
         self.node_bounds(dom_id).map(|bounds| {
+            let bounds = self.css_rect(bounds);
             Rect::new(
                 bounds.x as f64,
                 bounds.y as f64,

@@ -13,32 +13,8 @@ use div_style::{
 
 const SCALES: [(&str, f64); 4] = [("1", 1.0), ("1.25", 1.25), ("1.5", 1.5), ("2", 2.0)];
 
-/// Pages whose box background is visible, which a plain `<div>` also gets
-/// wrong at a fractional device scale until RFC 0011.
-const FRACTIONAL_BACKGROUND: [&str; 10] = [
-    "bg-div",
-    "bg-img",
-    "bg-canvas-none",
-    "bg-canvas-2d",
-    "fit-contain",
-    "fit-none",
-    "fit-scale-down",
-    "fit-scale-down-large",
-    "position-length",
-    "position-percent",
-];
-
-/// Transformed pages, which a plain `<div>` also gets wrong at a fractional
-/// device scale until RFC 0011.
-const FRACTIONAL_TRANSFORM: [&str; 7] = [
-    "bg-div-t",
-    "bg-img-t",
-    "bg-canvas-none-t",
-    "bg-canvas-2d-t",
-    "bg-canvas-drawn-t",
-    "content-edge-t",
-    "opaque-drawn-t",
-];
+/// Transformed pages whose canvas content differs at a fractional device scale.
+const FRACTIONAL_TRANSFORM: [&str; 3] = ["bg-canvas-drawn-t", "content-edge-t", "opaque-drawn-t"];
 
 /// Chrome fills an undrawn `alpha: false` canvas black only over whole device
 /// pixels inside the box's anti-aliased background edge; Div draws the black
@@ -55,12 +31,9 @@ fn known_gap(page: &str, scale: &str) -> Option<&'static str> {
         "render-pixelated" => Some("Div has no `image-rendering` property"),
         "opaque-undrawn-t" => Some(UNDRAWN_OPAQUE_EDGE),
         "opaque-undrawn" if fractional => Some(UNDRAWN_OPAQUE_EDGE),
-        "bg-img-t" if !fractional => Some("a transformed `<img>`'s background edge (engine)"),
-        _ if fractional && FRACTIONAL_BACKGROUND.contains(&page) => {
-            Some("box background at a fractional scale (RFC 0011)")
-        }
+        "bg-img-t" => Some("a transformed `<img>`'s background edge (engine)"),
         _ if fractional && FRACTIONAL_TRANSFORM.contains(&page) => {
-            Some("transform at a fractional scale (RFC 0011)")
+            Some("a transformed canvas at a fractional scale (RFC 0011, item I)")
         }
         _ => None,
     }

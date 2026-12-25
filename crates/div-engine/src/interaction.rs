@@ -707,8 +707,10 @@ impl Engine {
             .reveal_fragment(node)
             .map(|fragment| (fragment.border.left.to_f32(), fragment.border.top.to_f32()))
             .unwrap_or_default();
+        let (x, y) = self.device_point(x, y);
         let (local_x, local_y) = inverse.project_point(x, y);
-        Ok((local_x - border_left, local_y - border_top))
+        let css = |value: f32| self.css_px(f64::from(value)) as f32;
+        Ok((css(local_x - border_left), css(local_y - border_top)))
     }
 
     /// The pointer left the window. As in Blink's

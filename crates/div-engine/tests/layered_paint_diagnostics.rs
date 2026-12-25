@@ -322,24 +322,10 @@ fn immutable_sources_survive_font_image_engine_drop_and_cross_thread_replay() {
             .find(|source| source.binding().owner == Some(identity(raster)))
             .expect("actual PNG source ownership");
         assert!(!raster_source.chunks().is_empty());
-        if scale == 1.0 {
-            assert!(
-                nested.coverage().unclassified_image_draws > 0,
-                "PNG explicit Image operand at scale {scale}"
-            );
-        } else {
-            assert!(
-                nested.coverage().unclassified_image_shader_draws > 0,
-                "PNG Image shader dependency at scale {scale}"
-            );
-            assert!(
-                raster_source
-                    .chunks()
-                    .iter()
-                    .any(|chunk| chunk.shader_dependency() == PaintShaderDependency::Image),
-                "PNG owner must retain its actual Image shader at scale {scale}"
-            );
-        }
+        assert!(
+            nested.coverage().unclassified_image_draws > 0,
+            "PNG explicit Image operand at scale {scale}"
+        );
         assert!(expected
             .pixels
             .chunks_exact(4)

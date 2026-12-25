@@ -3512,13 +3512,13 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
     let natural_width = replaced
         .and_then(|content| content.intrinsic_width)
         .unwrap_or(if missing_image {
-            16.0 + source_less_alt_width
+            doc.zoomed(16.0) + source_less_alt_width
         } else {
-            300.0
+            doc.zoomed(300.0)
         });
     let natural_height = replaced
         .and_then(|content| content.intrinsic_height)
-        .unwrap_or(if missing_image { 16.0 } else { 150.0 });
+        .unwrap_or(doc.zoomed(if missing_image { 16.0 } else { 150.0 }));
     let natural_ratio = replaced.and_then(|content| content.intrinsic_ratio);
     let svg_ratio_only = node.tag == ElementTag::Svg
         && replaced.is_some_and(|content| {

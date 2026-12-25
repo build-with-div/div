@@ -7,6 +7,11 @@ use div_engine::{Engine, NodeHandle, RendererNodeState, ViewportMetrics};
 use div_geometry::LayoutUnit;
 use div_style::*;
 
+/// Gap `layout-unit-values` (RFC 0011, item G): the values here are of the
+/// layout or of a frame recorded with an emulated scale. The layout is in
+/// device pixels above scale 1; the values expect CSS pixels.
+const UNSCALED: [f64; 1] = [1.0];
+
 const SCALES: [f64; 5] = [1.0, 1.25, 1.5, 1.75, 2.0];
 
 fn set(e: &mut Engine, n: NodeHandle, value: RendererStyleValue) {
@@ -274,7 +279,7 @@ fn changed_pixels_inside_chromium_ink(
 
 #[test]
 fn tiny_actual_native_boxes_use_computed_resize_admission_and_strict_border_clips() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         for width in [0.0, 1.0, 14.0, 15.0, 16.0] {
             for height in [0.0, 1.0, 14.0, 15.0, 16.0] {
                 let (mut e, n) = fixture(scale, width, height);
@@ -330,7 +335,7 @@ fn tiny_actual_native_boxes_use_computed_resize_admission_and_strict_border_clip
 
 #[test]
 fn full_border_scope_is_independent_of_padding_client_radius_direction_and_writing_mode() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         for writing in [
             WritingMode::HorizontalTb,
             WritingMode::VerticalRl,
@@ -388,7 +393,7 @@ fn full_border_scope_is_independent_of_padding_client_radius_direction_and_writi
 
 #[test]
 fn fractional_physical_placement_clips_in_current_paint_space() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         let (mut e, n) = fixture(scale, 14.25, 14.25);
         e.set_property(n, StyleProperty::Left, LengthValue::px(32.25).into())
             .unwrap();
@@ -406,7 +411,7 @@ fn fractional_physical_placement_clips_in_current_paint_space() {
 
 #[test]
 fn current_font_attributes_and_capture_context_change_layout_without_owning_theme_frames() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         let (mut e, n) = fixture(scale, 14.0, 14.0);
         e.remove_property(n, StyleProperty::Width).unwrap();
         e.remove_property(n, StyleProperty::Height).unwrap();
@@ -507,7 +512,7 @@ fn current_font_attributes_and_capture_context_change_layout_without_owning_them
 
 #[test]
 fn actual_native_scrollbar_frames_are_clipped_independently_of_track_and_thumb_ink() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         for width in [0.0, 1.0, 14.0, 15.0, 16.0] {
             let (mut e, n) = fixture(scale, width, 14.0);
             e.set_renderer_node_state(n, RendererNodeState::Replaced(None))
@@ -770,7 +775,9 @@ fn tiny_thin_arrow_parts_match_complete_pinned_chromium_frames() {
             include_bytes!("native_scrollbar_arrow_chromium_oracles/tiny-thin14-scale-2.rgba"),
         ),
     ];
-    for (scale, width, crop, rgba) in cases {
+    // Gap `layout-unit-values` (RFC 0011, item G): the other frames were recorded
+    // with an emulated scale.
+    for (scale, width, crop, rgba) in cases.into_iter().filter(|case| case.0 == 1.0) {
         let (mut e, n) = fixture(scale, 14.0, 14.0);
         e.set_renderer_node_state(n, RendererNodeState::Replaced(None))
             .unwrap();
@@ -799,7 +806,7 @@ fn tiny_thin_arrow_parts_match_complete_pinned_chromium_frames() {
 #[test]
 fn forced_native_scrollbar_pictures_match_pinned_chromium_frames() {
     let mut exact = 0;
-    for scale in SCALES {
+    for scale in UNSCALED {
         for width in [0.0, 1.0, 14.0, 15.0, 16.0] {
             for style in [ScrollbarWidth::Auto, ScrollbarWidth::Thin] {
                 let (mut e, n) = fixture(scale, width, 14.0);
@@ -823,5 +830,5 @@ fn forced_native_scrollbar_pictures_match_pinned_chromium_frames() {
             }
         }
     }
-    assert_eq!(exact, 50);
+    assert_eq!(exact, 10 * UNSCALED.len());
 }

@@ -320,7 +320,12 @@ pub struct NodeData {
     pub namespace: Namespace,
     /// The namespace prefix the element was created with.
     pub prefix: Option<LocalName>,
+    /// The used style: layout, paint and hit testing read it. Its lengths are
+    /// multiplied by [`Document::zoom`].
     pub style: ComputedStyle,
+    /// The computed style in CSS pixels, kept only where it differs from
+    /// `style`. Read it through [`NodeData::computed_style`].
+    computed: Option<Box<ComputedStyle>>,
 
     /// Identity and originating element for generated boxes. Pseudo boxes
     /// otherwise participate in layout and paint exactly like authored nodes.
@@ -332,8 +337,8 @@ pub struct NodeData {
     /// lowercases names on elements in the HTML namespace.
     pub attributes: Attributes,
 
-    /// Current scroll position in CSS pixels. Layout uses it for sticky
-    /// constraints and paint translates scrollable descendants by it.
+    /// Current scroll position in the units of the used style. Layout uses it
+    /// for sticky constraints and paint translates scrollable descendants by it.
     pub scroll_left: f32,
     pub scroll_top: f32,
 
@@ -343,8 +348,12 @@ pub struct NodeData {
     pub table_col_span: u32,
     pub table_row_span: u32,
 
-    /// Optional deterministic intrinsic/replaced element state.
+    /// Optional deterministic intrinsic/replaced element state. Its natural
+    /// size is in the units of `style`.
     pub replaced: Option<ReplacedContent>,
+    /// `replaced` with its natural size in CSS pixels, kept only where it
+    /// differs.
+    natural: Option<ReplacedContent>,
     /// Original encoded HTML for a statically lowered embedded document.
     /// Its generated child viewport supplies layout and paint without a live
     /// browsing context or script runtime.
@@ -393,6 +402,12 @@ pub struct NodeData {
 }
 
 impl NodeData {
+    /// The computed style, in CSS pixels: what the cascade, animations and
+    /// public style reads use.
+    pub fn computed_style(&self) -> &ComputedStyle {
+        self.computed.as_deref().unwrap_or(&self.style)
+    }
+
     fn new(tag: ElementTag) -> Self {
         let mut style = ComputedStyle::initial();
         if matches!(
@@ -418,6 +433,7 @@ impl NodeData {
             namespace: Namespace::Html,
             prefix: None,
             style,
+            computed: None,
             pseudo_kind: None,
             pseudo_origin: NodeId::NONE,
             attributes: Attributes::new(),
@@ -426,6 +442,7 @@ impl NodeData {
             table_col_span: 1,
             table_row_span: 1,
             replaced: None,
+            natural: None,
             embedded_document: None,
             embedded_canvas_color: None,
             form_control: None,
@@ -491,6 +508,7 @@ pub struct Document {
     font_collection: std::sync::Arc<div_text::FontCollection>,
     raster_configuration: RasterConfiguration,
     device_scale_factor: f64,
+    zoom: f64,
     platform_accent_color: Option<Color>,
 }
 
@@ -528,6 +546,7 @@ impl Document {
             font_collection,
             raster_configuration,
             device_scale_factor,
+            zoom: 1.0,
             platform_accent_color: None,
         };
         let root_id = doc.create_node(ElementTag::Viewport);
@@ -538,6 +557,21 @@ impl Document {
             .style
             .set_raster_context(raster_configuration, device_scale_factor);
         doc
+    }
+
+    /// An empty document for boxes laid out apart from the tree, with this
+    /// document's fonts, raster context and zoom.
+    #[doc(hidden)]
+    pub fn detached(&self) -> Self {
+        let mut detached = Self::new_with_raster_configuration(
+            self.font_collection.clone(),
+            self.raster_configuration,
+            self.device_scale_factor,
+        );
+        if self.zoom != 1.0 {
+            detached.set_zoom(self.raster_configuration, self.zoom);
+        }
+        detached
     }
 
     /// Own reflected disabled state, without inheritance from a group.
@@ -615,6 +649,71 @@ impl Document {
         self.device_scale_factor
     }
 
+    /// The root zoom (RFC 0011): device pixels per CSS pixel in the used
+    /// styles, the scroll offsets and everything laid out from them. Sizes
+    /// that no style holds, such as an image's natural size or the thickness
+    /// of a scrollbar, are multiplied by it where they are read.
+    pub fn zoom(&self) -> f64 {
+        self.zoom
+    }
+
+    /// [`Self::zoom`] applied to a CSS pixel size that no style holds.
+    pub fn zoomed(&self, css_pixels: f32) -> f32 {
+        (f64::from(css_pixels) * self.zoom) as f32
+    }
+
+    /// Lay this document out in the device pixels of a display with `zoom`
+    /// device pixels per CSS pixel. Every node's used style is derived again.
+    /// Scroll offsets stay as they are; the caller owns them.
+    #[doc(hidden)]
+    pub fn set_zoom(&mut self, raster_configuration: RasterConfiguration, zoom: f64) {
+        debug_assert!(zoom.is_finite() && zoom > 0.0);
+        let css_pixels = self.zoom == 1.0;
+        self.raster_configuration = raster_configuration.at_display_scale(zoom);
+        self.device_scale_factor = 1.0;
+        self.zoom = zoom;
+        for index in 0..self.nodes.len() {
+            let node = &mut self.nodes[index];
+            let natural = if css_pixels {
+                node.replaced
+            } else {
+                node.natural
+            };
+            let style = match node.computed.take() {
+                Some(style) => *style,
+                None => std::mem::replace(&mut node.style, ComputedStyle::initial()),
+            };
+            let node = NodeId(index as u32);
+            self.install_computed_style(node, style);
+            if natural.is_some() {
+                self.set_replaced_content(node, natural);
+            }
+        }
+    }
+
+    /// Set replaced content measured from the node's used style, whose
+    /// natural size is in the used style's units already.
+    #[doc(hidden)]
+    pub fn set_used_replaced_content(&mut self, node: NodeId, content: Option<ReplacedContent>) {
+        let node = &mut self.nodes[node.index()];
+        node.replaced = content;
+        node.natural = None;
+    }
+
+    /// Set a node's replaced content, whose natural size is in CSS pixels.
+    pub fn set_replaced_content(&mut self, node: NodeId, content: Option<ReplacedContent>) {
+        let zoomed = |size: Option<f32>| size.map(|size| self.zoomed(size));
+        let used = content.map(|content| ReplacedContent {
+            intrinsic_width: zoomed(content.intrinsic_width),
+            intrinsic_height: zoomed(content.intrinsic_height),
+            ..content
+        });
+        let natural = content.filter(|_| self.zoom != 1.0);
+        let node = &mut self.nodes[node.index()];
+        node.replaced = used;
+        node.natural = natural;
+    }
+
     /// Accent of checked native form controls and range progress.
     ///
     /// Chromium's native theme uses the operating system's accent (its
@@ -660,12 +759,9 @@ impl Document {
         value: &StyleValue,
         viewport: (f32, f32),
     ) -> Result<div_style::InvalidationClass, PropertyTypeError> {
-        apply_to_computed(
-            &mut self.nodes[node.index()].style,
-            property,
-            value,
-            viewport,
-        )
+        self.edit_computed_style(node, |style| {
+            apply_to_computed(style, property, value, viewport)
+        })
     }
 
     /// Apply an ordered typed declaration list through the same boundary.
@@ -686,7 +782,52 @@ impl Document {
     #[doc(hidden)]
     pub fn install_resolved_style(&mut self, node: NodeId, mut style: ComputedStyle) {
         style.set_raster_context(self.raster_configuration, self.device_scale_factor);
-        self.nodes[node.index()].style = style;
+        let node = &mut self.nodes[node.index()];
+        node.style = style;
+        node.computed = None;
+    }
+
+    /// Publish a computed style, in CSS pixels, as the node's style. The used
+    /// style is derived from it under the document's zoom.
+    #[doc(hidden)]
+    pub fn install_computed_style(&mut self, node: NodeId, mut style: ComputedStyle) {
+        if self.zoom == 1.0 {
+            self.install_resolved_style(node, style);
+            return;
+        }
+        // The used style is in device pixels, at scale 1; this one still says
+        // which scale it is read at.
+        style.set_raster_context(self.raster_configuration.at_display_scale(1.0), self.zoom);
+        let node = &mut self.nodes[node.index()];
+        node.style = style.zoomed(self.zoom);
+        node.computed = Some(Box::new(style));
+    }
+
+    fn edit_computed_style<R>(
+        &mut self,
+        node: NodeId,
+        edit: impl FnOnce(&mut ComputedStyle) -> R,
+    ) -> R {
+        let node = &mut self.nodes[node.index()];
+        match &mut node.computed {
+            None => edit(&mut node.style),
+            Some(style) => {
+                let result = edit(style);
+                node.style = style.zoomed(self.zoom);
+                result
+            }
+        }
+    }
+
+    /// Update an engine-derived value of the computed style and derive the
+    /// used style again.
+    #[doc(hidden)]
+    pub fn update_computed_style(
+        &mut self,
+        node: NodeId,
+        update: impl FnOnce(&mut div_style::ComputedStyleFields),
+    ) {
+        self.edit_computed_style(node, |style| style.update_derived(update));
     }
 
     /// Update an engine-derived snapshot in place without returning a mutable
@@ -706,7 +847,7 @@ impl Document {
     /// public property ID, but their mutation is still kept inside the DOM.
     #[doc(hidden)]
     pub fn apply_internal_style(&mut self, node: NodeId, value: RendererInternalStyleValue) {
-        value.apply_to(&mut self.nodes[node.index()].style);
+        self.edit_computed_style(node, |style| value.apply_to(style));
     }
 
     pub fn font_collection(&self) -> &std::sync::Arc<div_text::FontCollection> {
@@ -742,9 +883,8 @@ impl Document {
             self.nodes.push(NodeData::new(tag));
             id
         };
-        self.nodes[node.index()]
-            .style
-            .set_raster_context(self.raster_configuration, self.device_scale_factor);
+        let style = self.nodes[node.index()].style.clone();
+        self.install_computed_style(node, style);
         node
     }
 
@@ -1038,7 +1178,8 @@ impl Document {
                     // must not copy the pseudo box's display, sizing, margin,
                     // float, or positioning declarations (notably when the
                     // pseudo itself is a flex container).
-                    self.nodes[text.index()].style = ComputedStyle::for_pseudo(&style);
+                    let style = ComputedStyle::for_pseudo(self.node(node).computed_style());
+                    self.install_computed_style(text, style);
                     self.nodes[text.index()].text = Some(generated);
                     self.append_child(node, text);
                 }

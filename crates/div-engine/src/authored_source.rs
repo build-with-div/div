@@ -84,10 +84,7 @@ impl Engine {
         descend: bool,
     ) -> Result<Vec<CascadeUpdate>, EngineError> {
         let initial = ComputedStyle::initial();
-        let viewport = (
-            self.viewport.logical_width() as f32,
-            self.viewport.logical_height() as f32,
-        );
+        let viewport = self.css_viewport();
         let mut pending: Vec<_> = roots.iter().rev().copied().collect();
         let mut updates: Vec<CascadeUpdate> = Vec::new();
         let mut staged: HashMap<NodeId, usize> = HashMap::new();
@@ -113,14 +110,17 @@ impl Engine {
                 } else if let Some(position) = staged.get(&parent_node) {
                     updates[*position].style.clone()
                 } else {
-                    self.document.node(parent_node).style.clone()
+                    self.document.node(parent_node).computed_style().clone()
                 };
                 let root_font = if node == self.document.root() {
                     initial.font_size
                 } else if let Some(position) = staged.get(&self.document.root()) {
                     updates[*position].style.font_size
                 } else {
-                    self.document.node(self.document.root()).style.font_size
+                    self.document
+                        .node(self.document.root())
+                        .computed_style()
+                        .font_size
                 };
                 let mut source = slot.native_source.style().clone();
                 source.set_raster_context(
@@ -198,7 +198,7 @@ impl Engine {
                 updates.push(CascadeUpdate {
                     node,
                     index,
-                    old_style: self.document.node(node).style.clone(),
+                    old_style: self.document.node(node).computed_style().clone(),
                     base,
                     style,
                 });
@@ -252,7 +252,7 @@ impl Engine {
                 }
             }
             self.document
-                .install_resolved_style(update.node, update.style);
+                .install_computed_style(update.node, update.style);
         }
     }
 
@@ -346,12 +346,15 @@ impl Engine {
         let parent = if parent_node.is_none() {
             initial.clone()
         } else {
-            self.document.node(parent_node).style.clone()
+            self.document.node(parent_node).computed_style().clone()
         };
         let root_font = if node == self.document.root() {
             initial.font_size
         } else {
-            self.document.node(self.document.root()).style.font_size
+            self.document
+                .node(self.document.root())
+                .computed_style()
+                .font_size
         };
         let mut style = slot.native_source.style().clone();
         style.set_raster_context(
@@ -366,10 +369,7 @@ impl Engine {
             declarations,
             &parent,
             root_font,
-            (
-                self.viewport.logical_width() as f32,
-                self.viewport.logical_height() as f32,
-            ),
+            self.css_viewport(),
             node == self.document.root(),
         )
     }

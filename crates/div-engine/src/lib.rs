@@ -28,6 +28,7 @@ mod scroll_notifications;
 mod scroll_overflow;
 mod selector_match;
 mod table_spans;
+mod zoom;
 use rule_cascade::SelectorChange;
 
 pub use scroll_button::{
@@ -525,17 +526,20 @@ impl Engine {
         options: EngineOptions,
     ) -> Result<Self, EngineError> {
         div_paint::initialize_skia();
-        let document = NativeDocument::new_with_raster_configuration(
+        let mut document = NativeDocument::new_with_raster_configuration(
             font_collection,
             options.raster_configuration,
-            viewport.device_scale_factor(),
+            1.0,
         );
+        document.set_zoom(options.raster_configuration, viewport.device_scale_factor());
         let root_node = document.root();
         let font_collection_generation = document.font_collection().generation();
         let root_slot = Slot {
             generation: 1,
             node: Some(root_node),
-            native_source: NativeStyleSource::Defaults(document.node(root_node).style.clone()),
+            native_source: NativeStyleSource::Defaults(
+                document.node(root_node).computed_style().clone(),
+            ),
             authored: AuthoredStyleDeclarations::default(),
             presentational_hints: AuthoredStyleDeclarations::default(),
             style_attribute: None,
@@ -732,8 +736,9 @@ impl Engine {
         let scale_changed = self.viewport.device_scale_factor() != viewport.device_scale_factor();
         let physical_changed = self.viewport.physical_size() != viewport.physical_size();
         self.viewport = viewport;
-        self.document
-            .set_raster_context(self.raster_configuration, viewport.device_scale_factor());
+        if scale_changed {
+            self.set_document_zoom(viewport.device_scale_factor());
+        }
         if logical_changed || scale_changed {
             self.note_media_change();
             self.evaluate_match_media_lists();
@@ -755,6 +760,8 @@ impl Engine {
             self.dirty_generations.paint += 1;
             self.dirty_generations.compositing += 1;
         } else if physical_changed && !logical_changed {
+            // Above scale 1 the surface's device pixels are the layout's size.
+            self.dirty.layout |= self.document.zoom() != 1.0;
             self.dirty.paint = true;
             self.dirty.compositing = true;
             self.paint_changes.unattributed = true;
@@ -972,24 +979,24 @@ impl Engine {
     pub fn create_svg_foreign_object(&mut self) -> Result<NodeHandle, EngineError> {
         let handle = self.create_element(ElementTag::Div)?;
         let node = self.resolve(handle)?;
-        let data = self.document.node_mut(node);
-        data.is_svg_foreign_object = true;
-        data.style.update_derived(|style| {
+        self.document.node_mut(node).is_svg_foreign_object = true;
+        self.document.update_computed_style(node, |style| {
             style.display = Display::Block;
             style.overflow_x = div_style::Overflow::Hidden;
             style.overflow_y = div_style::Overflow::Hidden;
         });
         self.slots[handle.index as usize].native_source =
-            NativeStyleSource::Defaults(data.style.clone());
+            NativeStyleSource::Defaults(self.document.node(node).computed_style().clone());
         Ok(handle)
     }
 
     fn register_native_node(&mut self, node: NodeId) -> NodeHandle {
+        let defaults =
+            NativeStyleSource::Defaults(self.document.node(node).computed_style().clone());
         let index = if let Some(index) = self.free_slots.pop() {
             let slot = &mut self.slots[index as usize];
             slot.node = Some(node);
-            slot.native_source =
-                NativeStyleSource::Defaults(self.document.node(node).style.clone());
+            slot.native_source = defaults;
             slot.authored = AuthoredStyleDeclarations::default();
             slot.presentational_hints = AuthoredStyleDeclarations::default();
             slot.style_attribute = None;
@@ -1002,7 +1009,7 @@ impl Engine {
             self.slots.push(Slot {
                 generation: 1,
                 node: Some(node),
-                native_source: NativeStyleSource::Defaults(self.document.node(node).style.clone()),
+                native_source: defaults,
                 authored: AuthoredStyleDeclarations::default(),
                 presentational_hints: AuthoredStyleDeclarations::default(),
                 style_attribute: None,
@@ -1269,9 +1276,9 @@ impl Engine {
         while let Some((original, parent)) = pending.pop() {
             let node = self.resolve(original)?;
             let mut data = self.document.node(node).clone();
-            if let Some(base) = &self.slots[original.index as usize].animation_base_style {
-                data.style = base.clone();
-            }
+            let base = self.slots[original.index as usize]
+                .animation_base_style
+                .clone();
             if data.pseudo_kind.is_some() {
                 continue;
             }
@@ -1298,6 +1305,9 @@ impl Engine {
             data.attributes.remove("data-divui-composition-end");
             let fresh_replaced = self.document.node(duplicate_node).replaced;
             *self.document.node_mut(duplicate_node) = data;
+            if let Some(base) = base {
+                self.document.install_computed_style(duplicate_node, base);
+            }
             self.finish_canvas_clone(duplicate_node, fresh_replaced);
             self.slots[duplicate.index as usize].native_source =
                 self.slots[original.index as usize].native_source.clone();
@@ -1793,8 +1803,9 @@ impl Engine {
             return Err(EngineError::InvalidInput(limit));
         }
         let node = self.resolve(handle)?;
-        let old_transform = (property == StyleProperty::Transform)
-            .then(|| div_style::value_from_computed(&self.document.node(node).style, property));
+        let old_transform = (property == StyleProperty::Transform).then(|| {
+            div_style::value_from_computed(self.document.node(node).computed_style(), property)
+        });
         let Some(candidate) = self.staged_authored_property(handle, property, value)? else {
             return Ok(());
         };
@@ -1805,7 +1816,8 @@ impl Engine {
             return Err(error);
         }
         if old_transform.as_ref().is_some_and(|old| {
-            div_style::value_from_computed(&self.document.node(node).style, property) == *old
+            div_style::value_from_computed(self.document.node(node).computed_style(), property)
+                == *old
         }) {
             return Ok(());
         }
@@ -1828,8 +1840,9 @@ impl Engine {
         if !candidate.remove(property) {
             return Ok(false);
         }
-        let old_transform = (property == StyleProperty::Transform)
-            .then(|| div_style::value_from_computed(&self.document.node(node).style, property));
+        let old_transform = (property == StyleProperty::Transform).then(|| {
+            div_style::value_from_computed(self.document.node(node).computed_style(), property)
+        });
         let previous =
             std::mem::replace(&mut self.slots[handle.index as usize].authored, candidate);
         if let Err(error) = self.refresh_inherited_styles(node) {
@@ -1837,7 +1850,8 @@ impl Engine {
             return Err(error);
         }
         if !old_transform.as_ref().is_some_and(|old| {
-            div_style::value_from_computed(&self.document.node(node).style, property) == *old
+            div_style::value_from_computed(self.document.node(node).computed_style(), property)
+                == *old
         }) {
             self.dirty.hit_test = true;
             self.mark_dirty_node(property.metadata().invalidation, node);
@@ -1879,7 +1893,7 @@ impl Engine {
                     .node(node)
                     .style
                     .has_transform_containing_block(),
-                div_style::value_from_computed(&self.document.node(node).style, property),
+                div_style::value_from_computed(self.document.node(node).computed_style(), property),
             )
         });
         let slot = &self.slots[handle.index as usize];
@@ -1895,15 +1909,12 @@ impl Engine {
             // overflow adjusted from Visible). Retain that input before a later
             // metadata/context change removes the derived adjustment.
             && div_style::value_from_computed(slot.native_source.style(), property) == value
-            && div_style::value_from_computed(&self.document.node(node).style, property) == value
+            && div_style::value_from_computed(self.document.node(node).computed_style(), property) == value
             && self.intrinsic_capture_width_matches(handle.index, &value)
         {
             return Ok(());
         }
-        let viewport = (
-            self.viewport.logical_width() as f32,
-            self.viewport.logical_height() as f32,
-        );
+        let viewport = self.css_viewport();
         let mut source = self.snapshot_base_style(node, handle.index)?;
         apply_to_computed(&mut source, property, &value, viewport)
             .map_err(|_| EngineError::PropertyType { property })?;
@@ -2424,19 +2435,18 @@ impl Engine {
         style: &ComputedStyle,
     ) -> div_style::FontRelativeLengthMetrics {
         use div_text::{FontRelativeLengthResolver, FontRelativeUnit};
+        // Measured with the font the text is laid out with, in device pixels.
         let mut style = style.clone();
-        style.update_derived(|fields| {
-            fields.raster_configuration = self.raster_configuration;
-            fields.device_scale_factor = self.viewport.device_scale_factor();
-        });
+        style.set_raster_context(self.raster_configuration, 1.0);
         let units = FontRelativeLengthResolver::from_style_in_collection(
-            &style,
+            &style.zoomed(self.document.zoom()),
             self.font_collection().clone(),
         );
+        let unit = |unit| self.css_px(f64::from(units.resolve(1.0, unit))) as f32;
         div_style::FontRelativeLengthMetrics {
-            ch: units.resolve(1.0, FontRelativeUnit::Ch),
-            ex: units.resolve(1.0, FontRelativeUnit::Ex),
-            lh: units.resolve(1.0, FontRelativeUnit::Lh),
+            ch: unit(FontRelativeUnit::Ch),
+            ex: unit(FontRelativeUnit::Ex),
+            lh: unit(FontRelativeUnit::Lh),
         }
     }
 
@@ -2476,7 +2486,7 @@ impl Engine {
                     control.native_intrinsic_sizing = false;
                     control.intrinsic_capture_scrollbar_width = None;
                 }
-                self.document.node_mut(node).replaced = value;
+                self.document.set_replaced_content(node, value);
             }
             RendererNodeState::TableColumnSpan(value) => {
                 if value == 0 {
@@ -2516,6 +2526,7 @@ impl Engine {
                 if !value.is_finite() {
                     return Err(EngineError::Render("scroll offset must be finite".into()));
                 }
+                let value = self.device_px(f64::from(value)) as f32;
                 if self.document.node(node).scroll_left != value {
                     self.queue_snap_end_axis(handle, 0);
                     self.enqueue_scroll_notification(node);
@@ -2526,6 +2537,7 @@ impl Engine {
                 if !value.is_finite() {
                     return Err(EngineError::Render("scroll offset must be finite".into()));
                 }
+                let value = self.device_px(f64::from(value)) as f32;
                 if self.document.node(node).scroll_top != value {
                     self.queue_snap_end_axis(handle, 1);
                     self.enqueue_scroll_notification(node);
@@ -2590,19 +2602,19 @@ impl Engine {
         declarations: &Style,
     ) -> Result<(), EngineError> {
         let node = self.resolve(handle)?;
-        let origin = self.document.node(node).style.clone();
+        let origin = self.document.node(node).computed_style().clone();
         let mut pseudo = ComputedStyle::for_pseudo(&origin);
         pseudo.inherit_properties_from(&origin);
-        let viewport = (
-            self.viewport.logical_width() as f32,
-            self.viewport.logical_height() as f32,
-        );
+        let viewport = self.css_viewport();
         let declarations_to_resolve = Self::canonical_declarations(declarations)?;
         let pseudo = self.resolve_native_declarations(
             pseudo,
             &declarations_to_resolve,
             &origin,
-            self.document.node(self.document.root()).style.font_size,
+            self.document
+                .node(self.document.root())
+                .computed_style()
+                .font_size,
             viewport,
             false,
         )?;
@@ -2617,7 +2629,7 @@ impl Engine {
         });
         self.slots[handle.index as usize].authored_pseudo[target as usize] =
             Some(declarations.clone());
-        self.document.install_resolved_style(node, resolved);
+        self.document.install_computed_style(node, resolved);
         self.dirty.hit_test = true;
         self.mark_dirty(InvalidationClass::Subtree);
         Ok(())
@@ -2654,12 +2666,15 @@ impl Engine {
             control.intrinsic_capture_scrollbar_width = None;
         }
         self.release_canvas_slot(node);
-        self.document.node_mut(node).replaced = Some(ReplacedContent {
-            resource: ReplacedResourceKind::Image(resource),
-            intrinsic_width,
-            intrinsic_height,
-            intrinsic_ratio,
-        });
+        self.document.set_replaced_content(
+            node,
+            Some(ReplacedContent {
+                resource: ReplacedResourceKind::Image(resource),
+                intrinsic_width,
+                intrinsic_height,
+                intrinsic_ratio,
+            }),
+        );
         self.mark_dirty(InvalidationClass::Intrinsic);
         Ok(())
     }
@@ -2674,7 +2689,7 @@ impl Engine {
         let node = self.resolve(handle)?;
         self.document
             .node(node)
-            .style
+            .computed_style()
             .border_radius_axis_length(property)
             .ok_or(EngineError::InvalidInput(
                 "property is not a native radius axis",
@@ -2685,7 +2700,7 @@ impl Engine {
         &self,
         handle: NodeHandle,
     ) -> Result<&div_style::ComputedStyle, EngineError> {
-        Ok(&self.document.node(self.resolve(handle)?).style)
+        Ok(self.document.node(self.resolve(handle)?).computed_style())
     }
 
     pub fn cursor(&self, handle: NodeHandle) -> Result<div_style::Cursor, EngineError> {
@@ -2739,6 +2754,12 @@ impl Engine {
     }
 
     pub fn scroll_offset(&self, handle: NodeHandle) -> Result<(f64, f64), EngineError> {
+        let (x, y) = self.device_scroll_offset(handle)?;
+        Ok((self.css_scroll(x), self.css_scroll(y)))
+    }
+
+    /// The retained scroll offset, in the layout's device pixels.
+    fn device_scroll_offset(&self, handle: NodeHandle) -> Result<(f64, f64), EngineError> {
         let node = self.resolve(handle)?;
         let node = self.document.node(node);
         Ok((node.scroll_left as f64, node.scroll_top as f64))
@@ -2761,10 +2782,10 @@ impl Engine {
         let client = area.client_rect.size;
         let content = area.content_rect.size;
         Ok(Some(ScrollMetrics {
-            client_width: client.width.to_f64(),
-            client_height: client.height.to_f64(),
-            scroll_width: content.width.to_f64(),
-            scroll_height: content.height.to_f64(),
+            client_width: self.css_px(client.width.to_f64()),
+            client_height: self.css_px(client.height.to_f64()),
+            scroll_width: self.css_px(content.width.to_f64()),
+            scroll_height: self.css_px(content.height.to_f64()),
         }))
     }
 
@@ -2772,12 +2793,18 @@ impl Engine {
         if !x.is_finite() || !y.is_finite() {
             return Err(EngineError::Render("scroll offsets must be finite".into()));
         }
+        self.scroll_to_device(handle, self.device_px(x), self.device_px(y))
+    }
+
+    /// [`Self::scroll_to`] with an offset in device pixels.
+    fn scroll_to_device(&mut self, handle: NodeHandle, x: f64, y: f64) -> Result<(), EngineError> {
         self.resolve(handle)?;
         let (x, y) = self.clamp_scroll_offset(handle, x, y)?;
         let (x, y) = self.resolve_native_scroll_endpoint(handle, x, y)?;
         self.scroll_to_resolved(handle, x, y)
     }
 
+    /// Publish a legal offset, in device pixels.
     pub(crate) fn scroll_to_resolved(
         &mut self,
         handle: NodeHandle,
@@ -2852,10 +2879,12 @@ impl Engine {
         }
         self.resolve(handle)?;
         self.update()?;
+        let (dx, dy) = (self.device_px(dx), self.device_px(dy));
         let (x, y) = self.resolve_native_scroll_displacement(handle, dx, dy)?;
         self.scroll_to_resolved(handle, x, y)
     }
 
+    /// The legal offset nearest to one in device pixels.
     fn clamp_scroll_offset(
         &mut self,
         handle: NodeHandle,
@@ -2936,12 +2965,11 @@ impl Engine {
         };
         let user_x = area.overflow_x.is_scrollable();
         let user_y = area.overflow_y.is_scrollable();
-        let scale = self.viewport.device_scale_factor();
         // `PixelSnappedIntRect`: whole device pixels from the rounded start
         // to the rounded end.
         let snapped = |start: f64, size: f64| {
-            let round = |value: f64| (value * scale + 0.5).floor();
-            (round(start + size) - round(start)) / scale
+            let round = |value: f64| (value + 0.5).floor();
+            round(start + size) - round(start)
         };
         let client = (
             snapped(
@@ -2953,10 +2981,11 @@ impl Engine {
                 area.client_rect.height().to_f64(),
             ),
         );
-        let viewport = self.viewport.logical_size();
+        let viewport = self.device_viewport().logical_size();
+        let line = self.device_px(40.0);
         let resolve = |delta: f64, client: f64, viewport: f64| match granularity {
-            WheelGranularity::Pixel => delta.clamp(-client, client),
-            WheelGranularity::Line => (delta * 40.0).clamp(-client, client),
+            WheelGranularity::Pixel => self.device_px(delta).clamp(-client, client),
+            WheelGranularity::Line => (delta * line).clamp(-client, client),
             WheelGranularity::Page if delta == 0.0 => 0.0,
             WheelGranularity::Page => {
                 (delta.abs() * 0.875 * client.min(viewport)).max(1.0) * delta.signum()
@@ -2964,13 +2993,13 @@ impl Engine {
         };
         let delta_x = resolve(delta_x, client.0, viewport.0);
         let delta_y = resolve(delta_y, client.1, viewport.1);
-        let before = self.scroll_offset(handle)?;
-        self.scroll_to(
+        let before = self.device_scroll_offset(handle)?;
+        self.scroll_to_device(
             handle,
             before.0 + if user_x { delta_x } else { 0.0 },
             before.1 + if user_y { delta_y } else { 0.0 },
         )?;
-        Ok(self.scroll_offset(handle)? != before)
+        Ok(self.device_scroll_offset(handle)? != before)
     }
 
     /// Default wheel scrolling from a hit element through its retained box
@@ -3175,8 +3204,8 @@ impl Engine {
         }
         let hidden_details_content = self.hide_closed_details_content();
         let unboxed_svg_content = self.hide_unboxed_svg_content();
-        let width = self.viewport.logical_width();
-        let height = self.viewport.logical_height();
+        let viewport = self.device_viewport();
+        let (width, height) = viewport.logical_size();
         if self.dirty.layout || self.latest_fragment.is_none() {
             self.relocate_owned_scroll_buttons()?;
             self.refresh_native_control_geometry();
@@ -3255,13 +3284,13 @@ impl Engine {
         }
         let recording = if self.layered_paint_capture_enabled {
             self.recording_reuse.forget();
-            record_fragment_with_program(&self.document, &fragment, self.viewport)
+            record_fragment_with_program(&self.document, &fragment, viewport)
                 .map(|capture| (capture.canonical.clone(), Some(capture)))
         } else {
             div_paint::record_fragment_with_reuse(
                 &self.document,
                 &fragment,
-                self.viewport,
+                viewport,
                 &mut self.recording_reuse,
                 self.stats.layouts,
                 changes,
@@ -3286,6 +3315,7 @@ impl Engine {
         } else {
             SceneSnapshot::new(generation, recording, fragment, damage)
         }
+        .with_presentation(self.viewport, self.raster_configuration)
         .with_retained_scene(retained)
         .map_err(|error| match error {
             div_compositor::RetainedSceneError::AllocationFailure => EngineError::AllocationFailure,
@@ -3349,6 +3379,7 @@ impl Engine {
             return Err(EngineError::InvalidInput("hit coordinates must be finite"));
         }
         self.update()?;
+        let (x, y) = self.device_point(x, y);
         for entry in self.hit_test.iter().rev() {
             let (local_x, local_y) = entry.world_to_local.project_point(x, y);
             if rounded_rect_contains(local_x, local_y, entry.width, entry.height, [(0.0, 0.0); 4])
@@ -3378,7 +3409,8 @@ impl Engine {
             return Ok(Vec::new());
         }
         self.update()?;
-        Ok(self.fragment_rects.get(&node).cloned().unwrap_or_default())
+        let rects = self.fragment_rects.get(&node).into_iter().flatten();
+        Ok(rects.map(|rect| self.css_rect(*rect)).collect())
     }
 
     /// Bounds of all nonempty border-box fragments. If every fragment is
@@ -3390,7 +3422,7 @@ impl Engine {
             return Ok(None);
         }
         self.update()?;
-        Ok(self.node_bounds(node))
+        Ok(self.node_bounds(node).map(|rect| self.css_rect(rect)))
     }
 
     /// Test connectivity without layout work or focus side effects.
@@ -3436,6 +3468,7 @@ impl Engine {
         false
     }
 
+    /// [`Self::bounds`] in the layout's device pixels.
     fn node_bounds(&self, node: NodeId) -> Option<SceneRect> {
         let rects = self.fragment_rects.get(&node)?;
         let bounds = rects

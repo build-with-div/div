@@ -619,8 +619,9 @@ impl AnimationInstance {
 #[derive(Clone)]
 pub(crate) struct ScrollAnimationInstance {
     pub target: NodeHandle,
-    from: (f64, f64),
-    to: (f64, f64),
+    /// Both offsets are in the layout's device pixels.
+    pub(crate) from: (f64, f64),
+    pub(crate) to: (f64, f64),
     start_time_ms: f64,
     duration_ms: f64,
     easing: div_style::Easing,
@@ -640,6 +641,19 @@ impl Engine {
                 "smooth-scroll coordinates must be finite",
             ));
         }
+        let (x, y) = (self.device_px(x), self.device_px(y));
+        self.smooth_scroll_to_device(target, x, y, duration_ms, easing)
+    }
+
+    /// [`Self::smooth_scroll_to`] with an offset in device pixels.
+    pub(crate) fn smooth_scroll_to_device(
+        &mut self,
+        target: NodeHandle,
+        x: f64,
+        y: f64,
+        duration_ms: f64,
+        easing: div_style::Easing,
+    ) -> Result<ScrollAnimationId, EngineError> {
         validate_scroll_animation_timing(duration_ms, &easing)?;
         let node = self.resolve(target)?;
         let clamped = self.clamp_scroll_offset(target, x, y)?;
@@ -774,7 +788,7 @@ impl Engine {
         }
         options.validate().map_err(EngineError::from)?;
         initial_local_time(&options)?;
-        let from = value_from_computed(&self.document.node(node).style, property);
+        let from = value_from_computed(self.document.node(node).computed_style(), property);
         let keyframes =
             PropertyKeyframes::typed(property, Keyframes::from_values(from, to.clone()))
                 .map_err(EngineError::from)?;

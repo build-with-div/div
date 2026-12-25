@@ -325,6 +325,9 @@ impl FontPlatformData {
         configuration: ResolvedFontConfiguration,
         source: FontSelectionSource,
     ) -> Self {
+        // The display's device pixels per CSS pixel, whether the size is in
+        // CSS pixels or already in device pixels (RFC 0011).
+        let display_scale = device_scale_factor * raster_configuration.display_scale();
         let source = source.with_external_typeface(&typeface);
         let cache_lifetime = FontCacheLifetime::new();
         // Font matching may return a regular face when a family has no bold
@@ -392,7 +395,7 @@ impl FontPlatformData {
                 settings.edging,
                 family_name.as_str(),
                 physical_font_size(size, device_scale_factor),
-                device_scale_factor,
+                display_scale,
             )
         };
         sk_font.set_hinting(hinting);
@@ -482,7 +485,7 @@ impl FontPlatformData {
             && deterministic_aliased_face;
         if chromium_backend
             && !windows_chromium
-            && device_scale_factor > 1.0
+            && display_scale > 1.0
             && settings.edging != TextEdging::Alias
             && !fontconfig_aliased_face
         {

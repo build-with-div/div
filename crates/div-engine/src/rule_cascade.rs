@@ -1255,10 +1255,7 @@ impl Engine {
         if old == new {
             return Vec::new();
         }
-        let viewport = (
-            self.viewport.logical_width() as f32,
-            self.viewport.logical_height() as f32,
-        );
+        let viewport = self.css_viewport();
         let mut classes = Vec::new();
         let (mut from_old, mut from_new) = (old.clone(), new.clone());
         for &property in longhand_properties() {
