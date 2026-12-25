@@ -276,10 +276,23 @@ BOXES = {
     "word_alt": ("alt='XXXXXXXXXXXX'", "", 80),
     "spaces_alt": ("alt='  XX   XX  '", "", 300),
     "space_alt": ("alt=' '", "", 300),
+    "frame_17": ("", "width:17px;height:17px", 300),
+    "frame_18": ("", "width:18px;height:18px", 300),
+    "frame_short": ("", "width:100px;height:12px", 300),
+    "frame_narrow": ("", "width:12px;height:40px", 300),
+    "block_ratio_alt": ("alt='XX'", "display:block;width:90px;aspect-ratio:3/2", 300),
+    "rtl_alt": ("alt='XX X'", "direction:rtl", 300),
+    "block_rtl_alt": ("alt='XX X'", "display:block;direction:rtl", 100),
+    "frame_percent_small": ("width=10% height=30", "", 300),
+    "frame_edges": ("", "width:60px;height:40px;padding:3px;border:2px solid;box-sizing:border-box",
+                    300),
+    "frame_rounded": ("", "width:60px;height:40px;border-radius:10px;background:yellow", 300),
+    "float_alt": ("alt='XX X'", "float:left", 300),
+    "keyword_width": ("", "width:fit-content;height:40px", 300),
 }
 
 # The size of the painted page, which holds every box.
-PAINTED = (960, 1020)
+PAINTED = (1180, 1020)
 
 STYLE = """
 @font-face { font-family: Ahem; src: url(Ahem.ttf) }
