@@ -6,6 +6,7 @@
 //! multiply what they are given. At a device scale of 1 both are the identity.
 
 use div_compositor::SceneRect;
+use div_dom::NodeId;
 use div_geometry::{LayoutUnit, ViewportMetrics};
 
 use crate::Engine;
@@ -90,10 +91,13 @@ impl Engine {
         }
     }
 
-    pub(crate) fn css_layout_unit(&self, value: LayoutUnit) -> LayoutUnit {
-        if self.document.zoom() == 1.0 {
+    /// A size or offset of `node` in its own CSS pixels, which its CSS `zoom`
+    /// makes larger than those of the page (CSS Viewport 1, section 4).
+    pub(crate) fn css_layout_unit(&self, node: NodeId, value: LayoutUnit) -> LayoutUnit {
+        let zoom = self.document.zoom() * self.document.element_zoom(node);
+        if zoom == 1.0 {
             return value;
         }
-        LayoutUnit::from_f64(self.css_px(value.to_f64()))
+        LayoutUnit::from_f64(value.to_f64() / zoom)
     }
 }

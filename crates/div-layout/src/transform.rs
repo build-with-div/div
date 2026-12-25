@@ -1,6 +1,7 @@
 //! Actual-box transform resolution shared by painting and native geometry.
 
 use crate::layout_context::LayoutDocument;
+use crate::perspective::Perspective;
 use crate::Fragment;
 use div_dom::Document;
 use div_style::{
@@ -17,6 +18,8 @@ pub struct ResolvedFragmentTransform {
     /// Transform origin in this fragment's physical local coordinates.
     pub origin: (f64, f64),
     pub reference_box: (f64, f64),
+    /// What the parent's `perspective` adds to `local_applied`.
+    pub projection: Option<AppliedTransform>,
 }
 
 impl ResolvedFragmentTransform {
@@ -41,6 +44,18 @@ pub fn resolved_fragment_transform(
     style: &ComputedStyle,
 ) -> ResolvedFragmentTransform {
     let mut reference_box = fragment.border_box_rect();
+    if matches!(
+        style.transform_box,
+        div_style::TransformBox::ContentBox | div_style::TransformBox::FillBox
+    ) {
+        let insets = [&fragment.border, &fragment.padding];
+        for insets in insets {
+            reference_box.offset.left += insets.left;
+            reference_box.offset.top += insets.top;
+            reference_box.size.width -= insets.left + insets.right;
+            reference_box.size.height -= insets.top + insets.bottom;
+        }
+    }
     if let Some(block_size) = fragment.decoration_paint_block_size {
         let direction = fragment
             .fragmentation_writing_direction
@@ -93,6 +108,7 @@ pub fn resolved_transform_for_reference_box(
         local_applied,
         origin,
         reference_box: (width, height),
+        projection: None,
     }
 }
 
@@ -151,16 +167,22 @@ pub(crate) fn finalize_fragment_transforms_with_layout(
     document: &dyn LayoutDocument,
     fragment: &mut Fragment,
 ) {
-    fragment.resolved_transform = if fragment.owns_element_box() {
-        Some(resolved_fragment_transform(
-            fragment,
-            &document.node(fragment.node_id).style,
-        ))
-    } else {
-        None
-    };
+    finalize_seen_from(document, fragment, None);
+}
+
+/// `eye` is the perspective the fragment is in, in its own coordinates.
+fn finalize_seen_from(
+    document: &dyn LayoutDocument,
+    fragment: &mut Fragment,
+    eye: Option<Perspective>,
+) {
+    fragment.resolved_transform = fragment
+        .owns_element_box()
+        .then(|| crate::perspective::seen(fragment, &document.node(fragment.node_id).style, eye));
+    let eye = Perspective::for_children(document, fragment, eye);
     for child in &mut fragment.children {
-        finalize_fragment_transforms_with_layout(document, child);
+        let eye = eye.map(|eye| eye.from_child(child.offset));
+        finalize_seen_from(document, child, eye);
     }
 }
 

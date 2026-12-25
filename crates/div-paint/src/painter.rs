@@ -703,6 +703,18 @@ impl Drop for CssPaintMatrixScope {
     }
 }
 
+/// Whether what is painted now is turned in 3D: Chromium composites such a
+/// box, and the edges of its layer have partial coverage.
+fn turned_out_of_the_page() -> bool {
+    !CSS_PAINT_MATRIX.with(|matrix| matrix.get()).is_2d()
+}
+
+/// Whether an element is in the 3D space of its parent.
+fn shares_3d_space(doc: &Document, node: NodeId) -> bool {
+    let parent = doc.node(node).parent;
+    !parent.is_none() && doc.node(parent).style.preserves_3d()
+}
+
 fn style_has_transform(style: &ComputedStyle) -> bool {
     style.has_transform()
 }
@@ -1190,7 +1202,9 @@ pub(crate) fn paint_fragment_tracked(
     // Keep the projected parent plane, then apply this box's complete matrix.
     // Anonymous/style-borrowing helpers do not create another transform node.
     let inherited_css = CSS_PAINT_MATRIX.with(|current| current.get());
-    let flattens_depth = fragment.owns_element_box() && !inherited_css.is_2d();
+    let flattens_depth = fragment.owns_element_box()
+        && !inherited_css.is_2d()
+        && !shares_3d_space(doc, fragment.node_id);
     let _flat_css_scope = if flattens_depth {
         canvas.save();
         Some(CssPaintMatrixScope::new(flatten_inherited_css_transform(
@@ -1822,7 +1836,10 @@ fn paint_fragment_contents(
     if has_transform {
         css_matrix = css_matrix.concat(fragment_applied_transform(style, fragment, abs_offset));
     }
-    if !css_matrix.is_invertible() {
+    let turned_away = fragment.owns_element_box()
+        && style.backface_visibility == div_style::BackfaceVisibility::Hidden
+        && css_matrix.matrix.shows_back();
+    if turned_away || !css_matrix.is_invertible() {
         // Singular transforms keep their retained source/scene and can become
         // drawable again on a later animation tick, but paint no subtree ink.
         for _ in 0..promoted_transform_saves {
@@ -2445,15 +2462,13 @@ fn paint_fragment_contents(
             fragment.size.width.to_f32(),
             fragment.size.height.to_f32(),
         );
-        paint_background_layers(
+        crate::layer_blending::paint_mask(
             canvas,
             doc,
-            Some(fragment),
+            fragment,
             &mask_style,
             mask_rect,
-            1.0,
-            None,
-            false,
+            &style.mask_operators(),
         );
         canvas.restore();
         canvas.restore();
@@ -6719,8 +6734,6 @@ fn paint_canvas_slot(
             && is_integer(device_origin.x)
             && is_integer(device_origin.y)),
     );
-    // `CanvasDefaultInterpolationQuality` is `kInterpolationLow`. Div has no
-    // `image-rendering` property yet, so `pixelated` is a named gap.
     canvas.draw_image_rect_with_sampling_options(
         image,
         Some((
@@ -6728,10 +6741,22 @@ fn paint_canvas_slot(
             SrcRectConstraint::Strict,
         )),
         device_rect,
-        SamplingOptions::new(FilterMode::Linear, skia_safe::MipmapMode::None),
+        SamplingOptions::new(
+            if keeps_pixels(style) {
+                FilterMode::Nearest
+            } else {
+                FilterMode::Linear
+            },
+            skia_safe::MipmapMode::None,
+        ),
         &paint,
     );
     canvas.restore();
+}
+
+/// Whether a scaled image keeps its pixels' edges (CSS Images 3, section 5.3).
+fn keeps_pixels(style: &ComputedStyle) -> bool {
+    style.image_rendering == div_style::ImageRendering::Pixelated
 }
 
 fn paint_replaced_content(
@@ -6932,6 +6957,17 @@ fn paint_replaced_content(
             image_id,
             destination,
             opacity_multiplier,
+        );
+        canvas.restore();
+        return;
+    }
+    if keeps_pixels(style) {
+        canvas.draw_image_rect_with_sampling_options(
+            &image,
+            None,
+            destination,
+            SamplingOptions::from(FilterMode::Nearest),
+            &paint,
         );
         canvas.restore();
         return;
@@ -7962,6 +7998,38 @@ fn paint_children_with_stacking_order(
         // Incomplete source metadata cannot justify invented numeric order.
         negative_z.sort_by_key(|&(z, _, _)| z);
         non_negative_z.sort_by_key(|&(z, _, _)| z);
+    }
+    // What is nearer in a 3D scene covers what is farther.
+    let scene = CSS_PAINT_MATRIX.with(|matrix| matrix.get());
+    let depths: Vec<(usize, i64)> = non_negative_z
+        .iter()
+        .enumerate()
+        .filter_map(|(slot, (_, _, entry))| {
+            let (child, around) = match entry {
+                StackingEntry::Direct(index) => (&children[*index], offset),
+                StackingEntry::Descendant(child, around)
+                | StackingEntry::DescendantWithClip(child, around, _)
+                | StackingEntry::FragmentedPositioned(child, around, _)
+                | StackingEntry::FragmentedPositionedWithDecorationWindow(child, around, _, _) => {
+                    (*child, *around)
+                }
+            };
+            let in_scene = !child.node_id.is_none() && shares_3d_space(doc, child.node_id);
+            in_scene.then(|| (slot, crate::paint_order::scene_depth(scene, child, around)))
+        })
+        .collect();
+    if depths.windows(2).any(|pair| pair[0].1 > pair[1].1) {
+        let mut far_first = depths.clone();
+        far_first.sort_by_key(|&(_, depth)| depth);
+        let mut entries: Vec<Option<_>> = non_negative_z.drain(..).map(Some).collect();
+        let mut sorted: Vec<_> = far_first
+            .iter()
+            .map(|&(slot, _)| entries[slot].take())
+            .collect();
+        for (&(slot, _), entry) in depths.iter().zip(&mut sorted) {
+            entries[slot] = entry.take();
+        }
+        non_negative_z.extend(entries.into_iter().flatten());
     }
 
     // Register hoisted fragments in HOIST_SKIP so Phase 2 skips them.
@@ -15978,7 +16046,7 @@ fn resolve_background_position(
     }
 }
 
-fn background_box_rect(
+pub(crate) fn background_box_rect(
     clip: BackgroundClip,
     border_rect: Rect,
     fragment: Option<&Fragment>,
@@ -16006,7 +16074,7 @@ fn background_box_rect(
     }
 }
 
-fn background_clip_radii(
+pub(crate) fn background_clip_radii(
     style: &ComputedStyle,
     fragment: Option<&Fragment>,
     border_rect: Rect,
@@ -16548,10 +16616,16 @@ fn layer_image_size(doc: &Document, layer: &BackgroundLayer, area: Rect) -> (f32
                 BackgroundSize::Contain => area_ratio < ratio,
                 _ => unreachable!(),
             };
+            // The side a contained image follows its ratio on is a whole
+            // number of pixels (`url-contain*` in everyday-css-paint-v1).
+            let whole = |side: f32| match layer.size {
+                BackgroundSize::Contain => side.round().max(1.0),
+                _ => side,
+            };
             if use_width {
-                (area.width(), area.width() / ratio)
+                (area.width(), whole(area.width() / ratio))
             } else {
-                (area.height() * ratio, area.height())
+                (whole(area.height() * ratio), area.height())
             }
         }
     }
@@ -16933,6 +17007,7 @@ fn paint_css_image_tile(
         .any(|edge| (edge * device_scale).rem_euclid(1.0) > 1.0e-4);
     let antialias_tile_edge = device_matrix.skew_x().abs() > f32::EPSILON
         || device_matrix.skew_y().abs() > f32::EPSILON
+        || turned_out_of_the_page()
         || (fractional_physical_edge && space_edge)
         || force_tile_antialias;
     if let Some((source_width, source_height)) = resample_from {
@@ -17180,6 +17255,16 @@ fn paint_css_image_tile(
             let mut paint = Paint::default();
             paint.set_anti_alias(antialias_tile_edge);
             paint.set_alpha_f(opacity_multiplier);
+            if keeps_pixels(style) {
+                canvas.draw_image_rect_with_sampling_options(
+                    &image,
+                    None,
+                    tile,
+                    SamplingOptions::from(FilterMode::Nearest),
+                    &paint,
+                );
+                return;
+            }
             if style.raster_configuration.backend != RasterBackend::GaneshGl && !antialias_tile_edge
             {
                 let source = Rect::from_xywh(0.0, 0.0, image_width, image_height);
@@ -17741,6 +17826,20 @@ pub(crate) fn paint_background_layers(
     clip_override: Option<Rect>,
     canvas_background: bool,
 ) {
+    if !style.background_blend_modes.is_empty()
+        && crate::layer_blending::paint_blended(
+            canvas,
+            doc,
+            fragment,
+            style,
+            border_rect,
+            opacity_multiplier,
+            clip_override,
+            canvas_background,
+        )
+    {
+        return;
+    }
     let fixed_is_local_to_transform = fragment.is_some_and(|fragment| {
         if fragment.node_id.is_none() {
             return false;
@@ -17954,7 +18053,8 @@ pub(crate) fn paint_background_layers(
         canvas.save();
         let device_matrix = canvas.local_to_device_as_3x3();
         let antialias_transformed_clip = device_matrix.skew_x().abs() > f32::EPSILON
-            || device_matrix.skew_y().abs() > f32::EPSILON;
+            || device_matrix.skew_y().abs() > f32::EPSILON
+            || turned_out_of_the_page();
         let fractional_physical_clip_edge = [clip.left, clip.top, clip.right, clip.bottom]
             .into_iter()
             .any(|edge| {
@@ -21226,6 +21326,18 @@ fn paint_box_decoration_background(
         }
     }
 
+    let blends_background = !style.background_layer_blends().is_empty();
+    if blends_background {
+        crate::layer_blending::paint_background(
+            canvas,
+            doc,
+            fragment,
+            style,
+            border_box_rect,
+            opacity_multiplier,
+        );
+    }
+
     // ── 2. Background color ──────────────────────────────────────────
     let opaque_child_occludes_background = !has_radius
         && style.border_image.is_none()
@@ -21244,17 +21356,18 @@ fn paint_box_decoration_background(
         }) || (side_specs.iter().all(|(width, _, _)| *width == 0.0)
             && borderless_background_can_be_occluded(fragment, doc)))
         && opaque_in_flow_child_covers_inner_border_box(fragment, doc);
-    let background_color_is_occluded = opacity_multiplier >= 1.0
-        && (opaque_child_occludes_background
-            || repeated_background_image_occludes_color(doc, style, effective_background_clip)
-            || canvas_layer_occludes_background(
-                canvas,
-                fragment,
-                doc,
-                style,
-                abs_offset,
-                opacity_multiplier,
-            ));
+    let background_color_is_occluded = blends_background
+        || opacity_multiplier >= 1.0
+            && (opaque_child_occludes_background
+                || repeated_background_image_occludes_color(doc, style, effective_background_clip)
+                || canvas_layer_occludes_background(
+                    canvas,
+                    fragment,
+                    doc,
+                    style,
+                    abs_offset,
+                    opacity_multiplier,
+                ));
     if !style.background_color.is_transparent() && !background_color_is_occluded {
         // A local background is exposed through the scrollport's hard clip
         // before its rounded fill is rasterized (AdjustRectForScrolledContent).
@@ -21678,7 +21791,7 @@ fn paint_box_decoration_background(
     }
 
     // Background images paint above background-color and below inset shadows.
-    if !style.background_layers.is_empty() {
+    if !style.background_layers.is_empty() && !blends_background {
         paint_background_layers(
             canvas,
             doc,
@@ -24318,8 +24431,11 @@ fn paint_same_color_solid_border(
     // maps it onto the physical raster grid. Keep edge coverage enabled so a
     // one-sided border ending on a fractional device pixel receives the same
     // partial physical row as other CSS box edges.
+    // A turned or scaled box has such edges on every backend.
     paint.set_anti_alias(
-        backend == RasterBackend::ChromiumLinux || (device_scale - 1.0).abs() > f64::EPSILON,
+        backend == RasterBackend::ChromiumLinux
+            || (device_scale - 1.0).abs() > f64::EPSILON
+            || !canvas.local_to_device_as_3x3().is_translate(),
     );
     set_paint_css_color(&mut paint, &color);
 

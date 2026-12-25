@@ -10,9 +10,14 @@ use crate::{
     StyleColor,
 };
 
-/// A gradient. `url()` needs a resource and is no literal.
+/// A gradient, or the image `url()` names. That one is the element's to
+/// resolve, so that the value keeps its text until then.
 pub(crate) fn image(text: &str) -> Option<CssImage> {
     let (name, body) = function(text)?;
+    if name == "url" {
+        let url = crate::image_url::url(text).filter(|_| crate::contextual::resolving())?;
+        return Some(CssImage::Raster(crate::image_url::image_for_url(&url)));
+    }
     let (kind, repeating) = match name.strip_prefix("repeating-") {
         Some(kind) => (kind, true),
         None => (name.as_str(), false),
