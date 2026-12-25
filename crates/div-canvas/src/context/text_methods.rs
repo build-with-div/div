@@ -14,9 +14,9 @@ use super::CanvasRenderingContext2D;
 use crate::math::clamp_to_f32;
 use crate::state::PaintType;
 use crate::text::{
-    description_from_shorthand, is_web_font, CanvasDirection, CanvasFontKerning, CanvasFontStretch,
-    CanvasFontVariantCaps, CanvasTextRendering, GlyphUnits, PrimaryMetrics, TextAlign,
-    TextBaseline, TextItem, TextMetrics, TextNode, TextState,
+    description_from_shorthand, geometric_precision_raster, is_web_font, CanvasDirection,
+    CanvasFontKerning, CanvasFontStretch, CanvasFontVariantCaps, CanvasTextRendering, GlyphUnits,
+    PrimaryMetrics, TextAlign, TextBaseline, TextItem, TextMetrics, TextNode, TextState,
 };
 
 /// `CanvasFontCache::ParseFont` for a canvas without a computed style: the
@@ -109,8 +109,8 @@ impl CanvasRenderingContext2D {
     pub fn set_font(&mut self, font: &str) {
         let relative = resolve_relative_size(font, self.font_size_base);
         let state = self.text_state();
-        // CurrentFontResolvedAndUpToDate. A relative size may resolve
-        // differently against a new base, so it is resolved again.
+        // Re-resolve the font when its base changed: a relative size may
+        // resolve differently against a new base.
         if relative.is_none()
             && font == state.unparsed_font
             && state.font.is_some()
@@ -302,7 +302,8 @@ impl CanvasRenderingContext2D {
         self.realize_font();
         let state = self.text_state();
         let mut description = state.font.clone().expect("realized font");
-        description.raster_configuration = self.raster;
+        description.raster_configuration =
+            geometric_precision_raster(description.text_rendering, self.raster).0;
         description.device_scale_factor = 1.0;
         // Canvas text has no `text-autospace`: Blink applies it in layout.
         description.text_autospace = TextAutospace::NoAutospace;
@@ -380,7 +381,8 @@ impl CanvasRenderingContext2D {
         let Some(primary) = font.primary_font().cloned() else {
             return;
         };
-        let metrics = PrimaryMetrics::of(&primary);
+        let subpixel = geometric_precision_raster(font.description().text_rendering, self.raster).1;
+        let metrics = PrimaryMetrics::of(&primary, subpixel);
         let direction = self.text_direction();
         let node = self.text_node(&font, text, direction);
 
@@ -447,7 +449,8 @@ impl CanvasRenderingContext2D {
         let Some(primary) = font.primary_font().cloned() else {
             return TextMetrics::default();
         };
-        let metrics = PrimaryMetrics::of(&primary);
+        let subpixel = geometric_precision_raster(font.description().text_rendering, self.raster).1;
+        let metrics = PrimaryMetrics::of(&primary, subpixel);
         let direction = self.text_direction();
         let node = self.text_node(&font, text, direction);
         let state = self.text_state();
@@ -463,7 +466,8 @@ fn canvas_font(
     fonts: &Arc<FontCollection>,
 ) -> Font {
     let mut description = description.clone();
-    description.raster_configuration = raster;
+    description.raster_configuration =
+        geometric_precision_raster(description.text_rendering, raster).0;
     description.device_scale_factor = 1.0;
     Font::new_in_collection(description, fonts.clone())
 }

@@ -147,13 +147,25 @@ are on the index.
 ## Accessibility
 
 Div builds an accessibility tree from the elements and exposes it
-through UI Automation on Windows and AT-SPI on Linux. Controls get their
-roles and states from what they are. Tags do not carry meaning, so a
-`<h2>` or `<nav>` is a generic container until you set a role:
+through UI Automation on Windows and AT-SPI on Linux. Tags carry the roles
+HTML gives them, so an `<h2>` is a heading and a `<nav>` navigation, and the
+`role` attribute gives any element another role of WAI-ARIA 1.2:
 
 ```rust
-heading.set_accessibility_role(AccessibilityRole::Heading).unwrap();
+let on = create_signal(false);
+view! {
+    <div role="switch" tabindex="0" aria-checked={on.get()} aria-label="Wi-Fi" />
+}
 ```
 
-In markup, `aria-label`, `aria-description` and `aria-hidden="true"` are
-read; other `aria-*` attributes are not.
+Names and descriptions follow the accessible-name rules: `aria-labelledby`,
+`aria-label`, a `<label>`, the element's own text, then `title`. States
+(`aria-expanded`, `aria-selected`, `aria-checked`, `aria-pressed`,
+`aria-current`, `aria-invalid` and the others), relations (`aria-controls`,
+`aria-owns`, `aria-activedescendant`, `aria-details`) and live regions are
+read too. `set_accessibility_role` and the other `set_accessibility_*`
+methods override what the attributes say.
+
+A screen reader's actions arrive as events: "press" sends the pointer events
+and the `click`, "expand" presses the element that has `aria-expanded`, and
+"increase" on a `role="slider"` presses its arrow key.

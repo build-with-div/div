@@ -654,6 +654,7 @@ fn record_fragment_impl(
 > {
     crate::initialize_skia();
     crate::painter::reset_picture_paint_state();
+    let _walk = crate::painter::FragmentTreeWalk::start();
     crate::image_resource::begin_paint();
     div_text::blob_fingerprint::clear_text_blob_fingerprints();
     crate::damage::clear_registered_pictures();

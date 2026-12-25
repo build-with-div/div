@@ -6,6 +6,7 @@ use div_style::Color;
 use skia_safe::{dash_path_effect, BlendMode, Paint, PaintCap, PaintJoin, PaintStyle};
 
 use crate::affine::AffineTransform;
+use crate::filter::CanvasFilter;
 use crate::image::{FilterQuality, ImageSmoothingQuality};
 use crate::shadow::Shadow;
 use crate::style::CanvasStyle;
@@ -160,6 +161,8 @@ pub(crate) struct CanvasState {
     pub shadow: Shadow,
     pub image_smoothing_enabled: bool,
     pub image_smoothing_quality: ImageSmoothingQuality,
+    /// The `filter` attribute.
+    pub filter: CanvasFilter,
 }
 
 impl Default for CanvasState {
@@ -183,13 +186,15 @@ impl Default for CanvasState {
             shadow: Shadow::default(),
             image_smoothing_enabled: true,
             image_smoothing_quality: ImageSmoothingQuality::Low,
+            filter: CanvasFilter::default(),
         }
     }
 }
 
 impl CanvasState {
     /// The filter quality of image draws and pattern fills, from the
-    /// smoothing attributes (`UpdateFilterQuality`).
+    /// smoothing attributes (`imageSmoothingEnabled` and
+    /// `imageSmoothingQuality`).
     pub fn filter_quality(&self) -> FilterQuality {
         FilterQuality::new(self.image_smoothing_enabled, self.image_smoothing_quality)
     }

@@ -122,6 +122,7 @@ extern crate self as div;
 // ─── Reactive runtime modules ───────────────────────────────
 
 pub mod effect;
+mod accessibility_actions;
 mod reactive_context;
 pub mod runtime;
 pub mod scope;
@@ -168,6 +169,7 @@ pub mod canvas;
 mod caret_blink;
 pub mod click_count;
 mod date_fields;
+mod select_keys;
 mod dialog_element;
 mod dom_exception;
 mod popover_element;
@@ -180,7 +182,9 @@ mod image;
 mod image_element;
 mod image_source;
 mod keyboard;
-pub mod node;
+pub mod native_popup;
+pub use native_popup::FileChooserRequest;
+mod node;
 mod node_ref;
 mod sha256;
 #[doc(hidden)]
@@ -203,6 +207,8 @@ pub mod text_node;
 pub mod __view_child;
 mod children;
 pub mod context;
+mod presence;
+pub use presence::{use_presence, Presence, PresenceFor, PresenceHold, PresenceMode, PresenceShow};
 pub mod renderer;
 pub mod view_node;
 
@@ -221,6 +227,8 @@ pub mod http;
 pub mod menu;
 #[cfg(feature = "menu")]
 mod menu_bar;
+#[cfg(feature = "menu")]
+mod context_menu;
 pub mod paths;
 #[cfg(feature = "async")]
 mod resource;

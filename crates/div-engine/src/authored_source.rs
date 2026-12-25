@@ -309,7 +309,9 @@ impl Engine {
             }
             self.document
                 .install_computed_style(update.node, update.style);
-            self.document.node_mut(update.node).svg_declared = update.svg_declared;
+            if self.document.node(update.node).svg_declared != update.svg_declared {
+                self.document.node_mut(update.node).svg_declared = update.svg_declared;
+            }
         }
     }
 

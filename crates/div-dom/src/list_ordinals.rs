@@ -99,7 +99,7 @@ impl Document {
         found
     }
 
-    fn is_list(&self, node: NodeId) -> bool {
+    pub(crate) fn is_list(&self, node: NodeId) -> bool {
         matches!(
             self.node(node).local_name(),
             Some("ol" | "ul" | "menu" | "dir")
@@ -121,7 +121,7 @@ impl Document {
 
     /// Visit the rendered items `owner` numbers, in tree order, until `visit`
     /// returns false.
-    fn visit_items(&self, owner: NodeId, visit: &mut dyn FnMut(NodeId) -> bool) {
+    pub(crate) fn visit_items(&self, owner: NodeId, visit: &mut dyn FnMut(NodeId) -> bool) {
         if owner.is_none() {
             return;
         }

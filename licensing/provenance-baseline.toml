@@ -620,6 +620,12 @@ approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner na
 "<port claim without a file>" = 1
 
 [[file]]
+path = "tools/qualification/native_collapsed_tables/lower_guards.py"
+class = "R"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
 path = "tools/qualification/reproducers/oklch_chromium_emulation.py"
 class = "P"
 owner = "fidelity"

@@ -18,6 +18,19 @@ pub fn any_style_blends() -> bool {
 }
 
 impl ComputedStyle {
+    /// The clamp to use in layout. A prefixed count still computes even
+    /// without the vertical legacy box that enables its layout effect.
+    pub fn used_line_clamp(&self) -> crate::LineClamp {
+        use crate::LineClamp;
+        match self.line_clamp {
+            LineClamp::LegacyLines(lines) if self.legacy_webkit_line_clamp => {
+                LineClamp::Lines(lines)
+            }
+            LineClamp::LegacyLines(_) => LineClamp::None,
+            ref value => value.clone(),
+        }
+    }
+
     /// Join the declared parts once every declaration has been applied.
     #[doc(hidden)]
     pub fn compose_authored_boxes(&mut self) {
@@ -36,22 +49,6 @@ impl ComputedStyle {
         }
         if !fields.mask_images.is_empty() {
             fields.mask_layers = crate::mask_literal::compose(fields);
-        }
-        if fields.webkit_box_display {
-            let legacy = matches!(
-                fields.display,
-                crate::Display::FlowRoot | crate::Display::InlineBlock
-            );
-            fields.legacy_webkit_box = legacy;
-        }
-        if let crate::LineClamp::LegacyLines(lines) = fields.line_clamp {
-            fields.legacy_webkit_line_clamp = fields.legacy_webkit_box
-                && fields.webkit_box_orient == crate::WebkitBoxOrient::Vertical;
-            fields.line_clamp = if fields.legacy_webkit_line_clamp {
-                crate::LineClamp::Lines(lines)
-            } else {
-                crate::LineClamp::None
-            };
         }
         let will_change = |names: &[&str]| {
             fields
@@ -74,6 +71,7 @@ impl ComputedStyle {
         if fields.mix_blend_mode != crate::BlendMode::Normal {
             BLENDS.store(true, Ordering::Relaxed);
         }
+        self.compose_legacy_text_limits();
         self.compose_individual_transforms();
     }
 

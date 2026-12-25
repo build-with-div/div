@@ -847,7 +847,7 @@ pub(crate) fn flex_layout_contents(
     fragment.element_scrollbars = element_scrollbars;
     fragment.padding = padding.clone();
     fragment.border = border.clone();
-    fragment.children = children;
+    fragment.children = children.into();
 
     // ── Lay out out-of-flow (absolute/fixed) children ────────────────
     let content_inline =

@@ -372,4 +372,29 @@ mod tests {
             AxisPlacement::Lines { start: 1, end: 2 }
         );
     }
+
+    #[test]
+    fn an_area_name_with_no_cells_has_no_range() {
+        let rows: [&[&str]; 2] = [&["b", "b"], &["c", "."]];
+        let areas = GridTemplateAreas {
+            rows: rows
+                .iter()
+                .map(|row| {
+                    row.iter()
+                        .map(|cell| (*cell != ".").then(|| cell.to_string()))
+                        .collect()
+                })
+                .collect(),
+        };
+        let range = |name: &str, columns: bool| {
+            named_areas(&areas, columns)
+                .into_iter()
+                .find(|area| area.name == name)
+                .map(|area| (area.start, area.end))
+        };
+        assert_eq!(range("a", true), None);
+        assert_eq!(range("a", false), None);
+        assert_eq!(range("b", true), Some((0, 2)));
+        assert_eq!(range("c", false), Some((1, 2)));
+    }
 }

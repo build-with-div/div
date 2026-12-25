@@ -29,23 +29,6 @@ const ORACLE: &str =
 /// other change to a listed part still fails.
 const KNOWN_DIFFERENCES: &[(&str, &[(&str, &str)])] = &[
     (
-        "a select focused by a click doesn't match :focus-visible",
-        &[("label_select/0/focus_visible", r#"[]"#)],
-    ),
-    (
-        "Enter in a select or color input opens no popup, which takes the keyup in Chromium",
-        &[
-            (
-                "enter_in_color/1/events",
-                r#"[["keydown","a"],["keypress","a"],["click","a",{"bubbles":true,"cancelable":true,"detail":0,"shift":false,"x":0.0,"y":0.0}],["keyup","a"]]"#,
-            ),
-            (
-                "enter_in_select/1/events",
-                r#"[["keydown","a"],["keypress","a"],["keyup","a"]]"#,
-            ),
-        ],
-    ),
-    (
         "a disabled control gets the mouse events that Chromium withholds",
         &[
             (
@@ -102,25 +85,6 @@ const KNOWN_DIFFERENCES: &[(&str, &[(&str, &str)])] = &[
             "inside_details/1/events",
             r#"[["mousedown","s",{"detail":1,"shift":false,"x":23.0,"y":23.0}],["focus","s"],["focusin","s"],["mouseup","s",{"detail":1,"shift":false,"x":23.0,"y":23.0}],["click","s",{"bubbles":true,"cancelable":true,"detail":1,"shift":false,"x":23.0,"y":23.0}],["input","x"],["change","x"]]"#,
         )],
-    ),
-    (
-        "a meter and a progress can be focused",
-        &[
-            (
-                "inside_meter/0/events",
-                r#"[["mousedown","x",{"detail":1,"shift":false,"x":23.0,"y":23.0}],["focus","x"],["focusin","x"],["mouseup","x",{"detail":1,"shift":false,"x":23.0,"y":23.0}],["click","x",{"bubbles":true,"cancelable":true,"detail":1,"shift":false,"x":23.0,"y":23.0}],["blur","x"],["focusout","x"],["focus","c"],["focusin","c"],["click","c",{"bubbles":true,"cancelable":true,"detail":0,"shift":false,"x":23.0,"y":23.0}],["input","c"],["change","c"]]"#,
-            ),
-            (
-                "label_meter/0/events",
-                r#"[["mousedown","l",{"detail":1,"shift":false,"x":13.0,"y":13.0}],["mouseup","l",{"detail":1,"shift":false,"x":13.0,"y":13.0}],["click","l",{"bubbles":true,"cancelable":true,"detail":1,"shift":false,"x":13.0,"y":13.0}],["focus","c"],["focusin","c"],["click","c",{"bubbles":true,"cancelable":true,"detail":0,"shift":false,"x":13.0,"y":13.0}]]"#,
-            ),
-            ("label_meter/0/focus", r#""c""#),
-            (
-                "label_progress/0/events",
-                r#"[["mousedown","l",{"detail":1,"shift":false,"x":13.0,"y":13.0}],["mouseup","l",{"detail":1,"shift":false,"x":13.0,"y":13.0}],["click","l",{"bubbles":true,"cancelable":true,"detail":1,"shift":false,"x":13.0,"y":13.0}],["focus","c"],["focusin","c"],["click","c",{"bubbles":true,"cancelable":true,"detail":0,"shift":false,"x":13.0,"y":13.0}]]"#,
-            ),
-            ("label_progress/0/focus", r#""c""#),
-        ],
     ),
 ];
 

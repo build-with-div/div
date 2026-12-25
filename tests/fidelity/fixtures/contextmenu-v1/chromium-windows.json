@@ -5,7 +5,7 @@
   800,
   600
  ],
- "page": "<!DOCTYPE html>\n<html><head><style>\nbody { margin: 0; font: 16px/20px sans-serif; }\n.box { position: absolute; width: 160px; height: 40px; margin: 0; padding: 0; border: 0; }\n</style></head>\n<body>\n<div id=\"wrap\" style=\"position: absolute; left: 0; top: 0; width: 600px; height: 200px\">\n  <div id=\"a\" class=\"box\" style=\"left: 20px; top: 20px\">a</div>\n  <div id=\"b\" class=\"box\" style=\"left: 300px; top: 20px\">b</div>\n</div>\n<button id=\"button\" class=\"box\" style=\"left: 20px; top: 300px\">button</button>\n<input id=\"field\" class=\"box\" style=\"left: 300px; top: 300px; font: 16px monospace\" value=\"abcdefghij\">\n<script>\nwindow.log = [];\nconst name = el => el ? (el.id || el.nodeName) : null;\nfor (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'auxclick',\n                    'keydown', 'keyup']) {\n  window.addEventListener(type, e => log.push([type, name(e.target)]), true);\n}\nwindow.addEventListener('contextmenu', e => {\n  e.preventDefault();\n  log.push(['contextmenu', name(e.target), e.clientX, e.clientY, e.button, e.buttons]);\n}, true);\nwindow.settle = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));\nwindow.rects = () => Object.fromEntries(['a', 'b', 'wrap', 'button', 'field'].map(id => {\n  const r = document.getElementById(id).getBoundingClientRect();\n  return [id, [r.x, r.y, r.width, r.height]];\n}));\n</script>\n</body></html>\n",
+ "page": "<!DOCTYPE html>\n<html><head><style>\nbody { margin: 0; font: 16px/20px sans-serif; }\n.box { position: absolute; width: 160px; height: 40px; margin: 0; padding: 0; border: 0; }\n</style></head>\n<body>\n<div id=\"wrap\" style=\"position: absolute; left: 0; top: 0; width: 600px; height: 200px\">\n  <div id=\"a\" class=\"box\" style=\"left: 20px; top: 20px\">a</div>\n  <div id=\"b\" class=\"box\" style=\"left: 300px; top: 20px\">b</div>\n</div>\n<button id=\"button\" class=\"box\" style=\"left: 20px; top: 300px\">button</button>\n<input id=\"field\" class=\"box\" style=\"left: 300px; top: 300px; font: 16px monospace\" value=\"abcdefghij\">\n<textarea id=\"area\" class=\"box\" style=\"left: 500px; top: 300px; height: 100px; font: 16px/20px monospace\">first\nsecond line\nthird</textarea>\n<button id=\"odd\" class=\"box\" style=\"left: 20.5px; top: 400.25px; width: 101px; height: 31px\">odd</button>\n<script>\nwindow.log = [];\nconst name = el => el ? (el.id || el.nodeName) : null;\nfor (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'auxclick',\n                    'keydown', 'keyup']) {\n  window.addEventListener(type, e => log.push([type, name(e.target)]), true);\n}\nwindow.prevent = null;\nfor (const type of ['keydown', 'keyup']) {\n  window.addEventListener(type, e => {\n    if (prevent && prevent[0] === type && prevent[1] === e.key) e.preventDefault();\n  });\n}\nwindow.addEventListener('contextmenu', e => {\n  e.preventDefault();\n  log.push(['contextmenu', name(e.target), e.clientX, e.clientY, e.button, e.buttons]);\n}, true);\nwindow.settle = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));\nwindow.rects = () => Object.fromEntries(['a', 'b', 'wrap', 'button', 'field', 'area', 'odd'].map(id => {\n  const r = document.getElementById(id).getBoundingClientRect();\n  return [id, [r.x, r.y, r.width, r.height]];\n}));\n</script>\n</body></html>\n",
  "rects": {
   "a": [
    20,
@@ -36,6 +36,18 @@
    300,
    160,
    40
+  ],
+  "area": [
+   500,
+   300,
+   160,
+   100
+  ],
+  "odd": [
+   20.5,
+   400.25,
+   101,
+   31
   ]
  },
  "mouse": {
@@ -359,6 +371,98 @@
      320,
      -1,
      0
+    ]
+   ]
+  },
+  "area_line_two_menu_key": {
+   "log": [
+    [
+     "keydown",
+     "area"
+    ],
+    [
+     "keyup",
+     "area"
+    ],
+    [
+     "contextmenu",
+     "area",
+     526,
+     329,
+     -1,
+     0
+    ]
+   ]
+  },
+  "odd_button_menu_key": {
+   "log": [
+    [
+     "keydown",
+     "odd"
+    ],
+    [
+     "keyup",
+     "odd"
+    ],
+    [
+     "contextmenu",
+     "odd",
+     71,
+     415,
+     -1,
+     0
+    ]
+   ]
+  },
+  "button_menu_key_keydown_prevented": {
+   "log": [
+    [
+     "keydown",
+     "button"
+    ],
+    [
+     "keyup",
+     "button"
+    ],
+    [
+     "contextmenu",
+     "button",
+     100,
+     320,
+     -1,
+     0
+    ]
+   ]
+  },
+  "button_menu_key_keyup_prevented": {
+   "log": [
+    [
+     "keydown",
+     "button"
+    ],
+    [
+     "keyup",
+     "button"
+    ]
+   ]
+  },
+  "button_shift_f10_keydown_prevented": {
+   "log": [
+    [
+     "keydown",
+     "button"
+    ],
+    [
+     "keydown",
+     "button"
+    ],
+    [
+     "keyup",
+     "button"
+    ],
+    [
+     "keyup",
+     "button"
     ]
    ]
   },

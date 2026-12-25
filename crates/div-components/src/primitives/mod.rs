@@ -2,10 +2,13 @@
 //! DOM contract (`role`, `aria-*`, `data-*`, `tabindex`), without visual
 //! style. See RFC 0003 (`docs/alpha/rfcs/0003-component-primitives.md`).
 //!
-//! Each primitive ports the pinned Radix source, which is its
-//! specification, and is checked against Radix running in Chromium by the
-//! trace harness (`reference_harness.py trace`). They use only the public
-//! `divui` API; the interims for what it lacks are listed in the RFC.
+//! Accordion, Collapsible, Combobox, Command, Dialog, Menu, Menubar, Popover,
+//! Radio Group, Select, Slider, Toggle and Tooltip follow the WAI-ARIA
+//! Authoring Practices Guide. Progress and Toast use WAI-ARIA 1.2; Hover Card
+//! follows the HTML popover and WCAG guidance. The Radix ports are identified
+//! in their module headers. The trace harness (`reference_harness.py trace`)
+//! checks covered behaviors against Radix running in Chromium. The primitives
+//! use only the public `divui` API; the interims are listed in the RFC.
 //!
 //! Radix UI is MIT licensed, Copyright (c) 2022 WorkOS; see
 //! `crates/div-components/THIRD_PARTY.md`.
@@ -25,6 +28,7 @@ pub mod menu;
 pub mod menubar;
 pub mod popover;
 mod popup;
+pub(crate) mod presence;
 pub mod progress;
 pub mod radio_group;
 pub mod roving_focus;

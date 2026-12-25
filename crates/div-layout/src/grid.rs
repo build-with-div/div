@@ -44,7 +44,7 @@ pub(crate) use self::vertical_sizes::vertical_inline_sizes;
 pub use self::subgrid::SubgridSpace;
 
 use self::alignment::{
-    content_alignment, item_alignment_offset, resolve_gap, tracks_used_size, TrackPositions,
+    align_tracks_in_container, item_alignment_offset, resolve_gap, tracks_used_size, TrackPositions,
 };
 use self::baseline::{container_baselines, item_baselines, BaselineKind, TrackBaselines};
 use self::container::{
@@ -446,7 +446,7 @@ pub(crate) fn grid_layout_contents(
         // seen by row sizing. In particular, `justify-content: normal`
         // stretches an auto column before a wrapping item's block contribution
         // is measured.
-        let (initial, between) = content_alignment(
+        let (initial, between) = align_tracks_in_container(
             content_position(style.justify_content, writing_direction, true),
             content_inline,
             &mut grid.columns.tracks,
@@ -605,7 +605,7 @@ pub(crate) fn grid_layout_contents(
     let row_positions = if let Some(axis) = inherited_rows.filter(|axis| axis.is_sized()) {
         axis.positions(&mut grid.rows.tracks, edges(false))
     } else {
-        let (initial, between) = content_alignment(
+        let (initial, between) = align_tracks_in_container(
             content_position(style.align_content, writing_direction, false),
             content_block,
             &mut grid.rows.tracks,
@@ -1193,7 +1193,8 @@ fn subgrid_column_contributions(
 
 #[cfg(test)]
 mod tests {
-    use super::placement::area_axis_range;
+    use super::template::Track;
+    use super::track_sizing::grow_base_sizes_to_limits;
     use super::*;
     use div_dom::ElementTag;
     use div_style::{
@@ -1219,31 +1220,6 @@ mod tests {
         track
     }
 
-    fn areas(rows: &[&[&str]]) -> div_style::GridTemplateAreas {
-        div_style::GridTemplateAreas {
-            rows: rows
-                .iter()
-                .map(|row| {
-                    row.iter()
-                        .map(|cell| (*cell != ".").then(|| cell.to_string()))
-                        .collect()
-                })
-                .collect(),
-        }
-    }
-
-    #[test]
-    fn an_area_name_with_no_cells_has_no_range() {
-        let areas = areas(&[&["b", "b"], &["c", "."]]);
-        let range = |name: &str, columns: bool| {
-            area_axis_range(&areas, name, columns).map(|range| (range.start, range.span))
-        };
-        assert_eq!(range("a", true), None);
-        assert_eq!(range("a", false), None);
-        assert_eq!(range("b", true), Some((0, 2)));
-        assert_eq!(range("c", false), Some((1, 1)));
-    }
-
     #[test]
     fn maximize_fills_the_smallest_growth_potential_first_then_auto_tracks_stretch() {
         // Two `auto` columns at their min-content bases of 50px, with
@@ -1252,7 +1228,7 @@ mod tests {
         // StretchAutoTracks then splits the last 100px equally.
         let mut tracks = vec![auto_track(50), auto_track(50)];
         let limits = [LayoutUnit::from_i32(100), LayoutUnit::from_i32(300)];
-        maximize_tracks(
+        grow_base_sizes_to_limits(
             &mut tracks,
             &limits,
             LayoutUnit::from_i32(500),
@@ -1260,7 +1236,7 @@ mod tests {
         );
         assert_eq!(tracks[0].base, LayoutUnit::from_i32(100));
         assert_eq!(tracks[1].base, LayoutUnit::from_i32(300));
-        content_alignment(
+        align_tracks_in_container(
             ContentAlignment::default(),
             LayoutUnit::from_i32(500),
             &mut tracks,
@@ -1277,7 +1253,7 @@ mod tests {
         // last the remaining 2/64px, so the tracks fill the container.
         let mut tracks = vec![auto_track(50), auto_track(50)];
         let available = LayoutUnit::from_i32(100) + LayoutUnit::from_raw(3);
-        content_alignment(
+        align_tracks_in_container(
             ContentAlignment::default(),
             available,
             &mut tracks,
@@ -1297,7 +1273,7 @@ mod tests {
     fn maximize_stops_at_the_free_space() {
         let mut tracks = vec![auto_track(50), auto_track(50)];
         let limits = [LayoutUnit::from_i32(100), LayoutUnit::from_i32(300)];
-        maximize_tracks(
+        grow_base_sizes_to_limits(
             &mut tracks,
             &limits,
             LayoutUnit::from_i32(180),

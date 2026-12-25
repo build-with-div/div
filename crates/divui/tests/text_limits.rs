@@ -174,6 +174,111 @@ fn legacy_clamp_needs_the_vertical_legacy_box() {
 }
 
 #[test]
+fn later_display_rule_controls_the_legacy_box_and_clamp() {
+    use div_style::{
+        apply_to_computed, parse_style_attribute, value_from_computed, Display, LineClamp,
+        RendererStyleValue, StyleProperty, StyleValue,
+    };
+
+    // CSS Cascade 5 section 6.1: the later equally specific declaration wins.
+    // CSS Overflow 4 section 5.1: legacy line clamp needs a vertical legacy box.
+    div::stylesheet!(display_order {
+        .modern { display: -webkit-box; }
+        .legacy { display: flex; }
+        .modern { display: flex; }
+        .legacy { display: -webkit-box; }
+    });
+    let document = Document::new(200, 100).unwrap();
+    document.adopt_stylesheet(&display_order::SHEET).unwrap();
+    for (class, legacy) in [("modern", false), ("legacy", true)] {
+        for clamp in [false, true] {
+            let element = Element::create(&document, "div").unwrap();
+            element.set_attribute("class", class).unwrap();
+            element
+                .set_attribute(
+                    "style",
+                    if clamp {
+                        "-webkit-box-orient: vertical; -webkit-line-clamp: 2"
+                    } else {
+                        "-webkit-box-orient: vertical"
+                    },
+                )
+                .unwrap();
+            document.body().append_child(&element).unwrap();
+            let style = element.computed_style().unwrap();
+            assert_eq!(*style.legacy_webkit_box(), legacy, "{class}, clamp={clamp}");
+            assert_eq!(
+                style.used_line_clamp(),
+                if legacy && clamp {
+                    LineClamp::Lines(2)
+                } else {
+                    LineClamp::None
+                },
+                "{class}, clamp={clamp}"
+            );
+            // Applying a discrete effect to an already composed style must
+            // re-evaluate the clamp in both directions without losing its count.
+            let mut animated = style;
+            for (display, active) in [(Display::Flex, false), (Display::WebkitBox, clamp)] {
+                apply_to_computed(
+                    &mut animated,
+                    StyleProperty::Display,
+                    &display.into(),
+                    (200.0, 100.0),
+                )
+                .unwrap();
+                assert_eq!(*animated.legacy_webkit_line_clamp(), active);
+                assert_eq!(
+                    value_from_computed(&animated, StyleProperty::Display),
+                    StyleValue::Renderer(RendererStyleValue::Display(display))
+                );
+            }
+            // A typed write replaces the entire display value, too. Flow-root
+            // must not be mistaken for the legacy box it replaces.
+            element.set_display(Display::FlowRoot).unwrap();
+            let style = element.computed_style().unwrap();
+            assert!(!*style.legacy_webkit_box());
+            assert_eq!(style.used_line_clamp(), LineClamp::None);
+        }
+    }
+
+    // CSS Cascade 5 section 7.3: display inherits only when asked to,
+    // resets to inline for initial/unset, and rolls back for revert.
+    let parent = Element::create(&document, "div").unwrap();
+    document.body().append_child(&parent).unwrap();
+    parent.set_style("display", "-webkit-box").unwrap();
+    let child = Element::create(&document, "span").unwrap();
+    parent.append_child(&child).unwrap();
+    for (keyword, expected) in [
+        ("inherit", Display::WebkitBox),
+        ("initial", Display::Inline),
+        ("unset", Display::Inline),
+        ("revert", Display::Inline),
+    ] {
+        child.set_style("display", keyword).unwrap();
+        let style = child.computed_style().unwrap();
+        assert_eq!(
+            value_from_computed(&style, StyleProperty::Display),
+            StyleValue::Renderer(RendererStyleValue::Display(expected))
+        );
+    }
+
+    // CSSOM section 6.6.1 exposes one declaration and its name, not renderer flags.
+    for keyword in ["flex", "-webkit-box", "-webkit-inline-box"] {
+        let block = parse_style_attribute(&format!("display: {keyword}"));
+        assert!(block.dropped.is_empty(), "{keyword}");
+        let [declaration] = block.declarations.as_slice() else {
+            panic!("expected one declaration for {keyword}: {block:?}");
+        };
+        assert_eq!(declaration.property, StyleProperty::Display);
+        let StyleValue::Display(display) = declaration.value else {
+            panic!("expected a display keyword: {declaration:?}");
+        };
+        assert_eq!(display.css_text(), keyword);
+    }
+}
+
+#[test]
 fn standard_clamp_does_not_require_legacy_display() {
     // CSS Overflow 4, § Line Clamping: the Nth line stays in flow, and
     // remaining lines are discarded. This count uses the capture's font.

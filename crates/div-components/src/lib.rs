@@ -41,6 +41,7 @@ mod form;
 mod icons;
 mod input;
 mod label;
+mod motion;
 mod preset;
 pub mod primitives;
 mod progress;
@@ -73,8 +74,9 @@ pub use alert_dialog::{
     AlertDialog, AlertDialogAction, AlertDialogActionProps, AlertDialogCancel,
     AlertDialogCancelProps, AlertDialogContent, AlertDialogContentProps, AlertDialogDescription,
     AlertDialogDescriptionProps, AlertDialogFooter, AlertDialogFooterProps, AlertDialogHeader,
-    AlertDialogHeaderProps, AlertDialogProps, AlertDialogSize, AlertDialogTitle,
-    AlertDialogTitleProps, AlertDialogTrigger, AlertDialogTriggerProps,
+    AlertDialogHeaderProps, AlertDialogMedia, AlertDialogMediaProps, AlertDialogProps,
+    AlertDialogSize, AlertDialogTitle, AlertDialogTitleProps, AlertDialogTrigger,
+    AlertDialogTriggerProps,
 };
 pub use avatar::{
     Avatar, AvatarBadge, AvatarBadgeProps, AvatarFallback, AvatarFallbackProps, AvatarGroup,

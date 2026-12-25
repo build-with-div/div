@@ -123,6 +123,15 @@ impl Document {
         if !input.x.is_finite() || !input.y.is_finite() {
             return Err(Error::InvalidArgument("pointer coordinates must be finite"));
         }
+        if self.popup_pointer(&input)? {
+            return Ok(());
+        }
+        self.page_pointer_input(input)
+    }
+
+    /// [`dispatch_pointer_input`](Self::dispatch_pointer_input) for the page
+    /// under an open popup.
+    pub(crate) fn page_pointer_input(&self, input: PointerInput) -> Result<(), Error> {
         if input.kind == PointerInputKind::Leave {
             return self.dispatch_window_leave(&input);
         }
@@ -159,9 +168,11 @@ impl Document {
                 PointerInputKind::Move => {
                     self.drag_text(step.x, step.y)?;
                     self.drag_page_text(step.x, step.y)?;
+                    self.drag_list_box(step.y)?;
                 }
                 PointerInputKind::Up if step.changed == Some(MouseButton::Main) => {
                     self.release_text()?;
+                    self.release_native_control()?;
                     self.release_page_text()?;
                 }
                 _ => {}
@@ -223,6 +234,7 @@ impl Document {
                         let pressed = self.surviving_target(&path)?;
                         let point = (step.x, step.y);
                         self.press_text(pressed, point, step.detail, step.modifiers)?;
+                        self.press_native_control(pressed, point, step.modifiers)?;
                     }
                 }
             }
@@ -231,9 +243,11 @@ impl Document {
             PointerInputKind::Move => {
                 self.drag_text(step.x, step.y)?;
                 self.drag_page_text(step.x, step.y)?;
+                self.drag_list_box(step.y)?;
             }
             PointerInputKind::Up if step.changed == Some(MouseButton::Main) => {
                 self.release_text()?;
+                self.release_native_control()?;
                 self.release_page_text()?;
             }
             PointerInputKind::Cancel => {
@@ -584,6 +598,48 @@ impl Document {
     /// release, after `auxclick`, to the element the release lands on
     /// (`tests/fidelity/fixtures/contextmenu-v1/chromium-windows.json`);
     /// elsewhere it follows the press, and Div hit-tests the same way then.
+    /// `contextmenu` from the keyboard, with `button` -1 and no buttons. At
+    /// a focused text control it points at the caret at the start of the
+    /// selection, halfway down; at another focused element, at the middle
+    /// of its box; with nothing focused, at (1, 1) and what is hit there.
+    /// Pinned Windows Chromium 147 truncates the point to whole pixels.
+    pub(crate) fn dispatch_keyboard_contextmenu(&self, modifiers: Modifiers) -> Result<(), Error> {
+        let body = self.inner.body;
+        let (target, x, y) = self.with_engine_mut(|engine| {
+            let focused = engine.focused().filter(|focused| *focused != body);
+            let Some(focused) = focused else {
+                let target = engine.hit_test(1.0, 1.0)?.unwrap_or(body);
+                return Ok((target, 1.0, 1.0));
+            };
+            if let Some((left, top, _, height)) = engine.selection_start_client_rect(focused)? {
+                return Ok((focused, left.floor(), (top + height / 2.0).floor()));
+            }
+            let point = engine.bounds(focused)?.map_or((0.0, 0.0), |rect| {
+                (
+                    (rect.x + rect.width / 2.0).floor(),
+                    (rect.y + rect.height / 2.0).floor(),
+                )
+            });
+            Ok((focused, point.0, point.1))
+        })?;
+        let step = Step {
+            id: PointerId::MOUSE,
+            pointer_type: PointerType::Mouse,
+            is_primary: true,
+            buttons: Buttons::NONE,
+            changed: None,
+            first_down: false,
+            last_up: false,
+            x,
+            y,
+            modifiers,
+            pressure: None,
+            detail: 0,
+        };
+        let menu = self.pointer_event(&step, "contextmenu", target, None, false)?;
+        self.dispatch_to(target, &menu)
+    }
+
     fn dispatch_contextmenu(&self, step: &Step) -> Result<(), Error> {
         let target = self.with_engine_mut(|engine| {
             Ok(engine
@@ -639,6 +695,8 @@ impl Document {
                     self.press_focus(target, step.x, step.y)?;
                     self.press_text(target, (step.x, step.y), step.detail, step.modifiers)?;
                     self.release_text()?;
+                    self.press_native_control(target, (step.x, step.y), step.modifiers)?;
+                    self.release_native_control()?;
                 }
             }
             let update = self.with_engine_mut(|engine| {
@@ -676,7 +734,7 @@ impl Document {
     /// The pointer left the window: `pointerout` and `pointerleave` along
     /// its hover path, then the mouse's, as Blink's
     /// `EventHandler::HandleMouseLeaveEvent` sends them. The press survives.
-    fn dispatch_window_leave(&self, input: &PointerInput) -> Result<(), Error> {
+    pub(crate) fn dispatch_window_leave(&self, input: &PointerInput) -> Result<(), Error> {
         let (is_primary, buttons) = self
             .inner
             .pointers

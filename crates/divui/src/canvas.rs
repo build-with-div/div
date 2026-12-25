@@ -31,9 +31,17 @@ pub use div_canvas::{
 
 mod export;
 mod image;
-#[cfg(feature = "async")]
+mod image_bitmap;
+mod offscreen;
+pub use div_canvas::{
+    ColorSpaceConversion, ImageBitmapOptions, ImageOrientation, PremultiplyAlpha, ResizeQuality,
+};
 pub use export::Blob;
 pub use image::CanvasImageSource;
+#[cfg(feature = "async")]
+pub use image_bitmap::create_image_bitmap;
+pub use image_bitmap::{ImageBitmap, ImageBitmapSource};
+pub use offscreen::{OffscreenCanvas, OffscreenCanvasRenderingContext2d};
 
 use crate::document::DocumentInner;
 use crate::element::WeakElement;
@@ -125,9 +133,7 @@ impl HtmlCanvasElement {
                 .canvas_context_2d_with_settings(handle, settings)
                 .map(|_| ())
         })?;
-        Ok(Some(CanvasRenderingContext2d {
-            canvas: self.clone(),
-        }))
+        Ok(Some(CanvasRenderingContext2d::new(self.clone())))
     }
 
     /// Calls `draw` with the canvas's 2D context at the start of every
@@ -286,7 +292,7 @@ impl FrameLoopState {
                 state.stopped.set(true);
                 return;
             };
-            let context = CanvasRenderingContext2d { canvas };
+            let context = CanvasRenderingContext2d::new(canvas);
             (state.draw.borrow_mut())(&context, time_ms);
             if !state.stopped.get() {
                 Self::schedule(&state);
@@ -333,10 +339,31 @@ impl Default for CanvasRenderingContext2dSettings {
 }
 
 /// A handle to a canvas's 2D context (`CanvasRenderingContext2D`). Clones
-/// are handles to the same context.
+/// are handles to the same context. The drawing members are on
+/// [`Context2d`], which it dereferences to.
 #[derive(Clone)]
 pub struct CanvasRenderingContext2d {
     canvas: HtmlCanvasElement,
+    base: Context2d,
+}
+
+impl CanvasRenderingContext2d {
+    fn new(canvas: HtmlCanvasElement) -> Self {
+        Self {
+            base: Context2d {
+                target: Target::Element(canvas.clone()),
+            },
+            canvas,
+        }
+    }
+}
+
+impl std::ops::Deref for CanvasRenderingContext2d {
+    type Target = Context2d;
+
+    fn deref(&self) -> &Context2d {
+        &self.base
+    }
 }
 
 impl fmt::Debug for CanvasRenderingContext2d {
@@ -345,6 +372,34 @@ impl fmt::Debug for CanvasRenderingContext2d {
             .field("canvas", &self.canvas)
             .finish()
     }
+}
+
+/// The members every 2D context has (the `CanvasRenderingContext2D` and
+/// `OffscreenCanvasRenderingContext2D` mixins), whether its canvas is a
+/// `<canvas>` element ([`CanvasRenderingContext2d`]) or an
+/// [`OffscreenCanvas`] ([`OffscreenCanvasRenderingContext2d`]). Clones are
+/// handles to the same context.
+#[derive(Clone)]
+pub struct Context2d {
+    target: Target,
+}
+
+impl fmt::Debug for Context2d {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match &self.target {
+            Target::Element(canvas) => f.debug_tuple("Context2d").field(canvas).finish(),
+            Target::Offscreen(_) => f.write_str("Context2d(OffscreenCanvas)"),
+        }
+    }
+}
+
+/// Where a context's bitmap lives.
+#[derive(Clone)]
+enum Target {
+    /// In the engine's canvas table, for a `<canvas>` element.
+    Element(HtmlCanvasElement),
+    /// In an [`OffscreenCanvas`].
+    Offscreen(Rc<RefCell<offscreen::OffscreenState>>),
 }
 
 /// Forwards web members that cannot throw to the context. `lost` is what a
@@ -406,13 +461,19 @@ impl CanvasRenderingContext2d {
             desynchronized: settings.desynchronized,
         }
     }
+}
 
+impl Context2d {
     /// Sets `font`; a string that does not parse as a CSS font is ignored.
     /// A size in `em`, `rem` or `%` resolves against the canvas element's
     /// computed font size (`rem` against the root element's), or against
-    /// 10px for a canvas that is not connected to its document.
+    /// 10px for a canvas that is not connected to its document, or of an
+    /// [`OffscreenCanvas`].
     pub fn set_font(&self, font: &str) {
-        let element = &self.canvas.element;
+        let element = match &self.target {
+            Target::Element(canvas) => &canvas.element,
+            Target::Offscreen(_) => return self.with((), |context| context.set_font(font)),
+        };
         let root = element.document.document_element().handle;
         let mut engine = element
             .document
@@ -434,7 +495,7 @@ impl CanvasRenderingContext2d {
 
     /// Sets `fillStyle` to a colour; a string that does not parse is
     /// ignored. `currentcolor` is the canvas element's computed `color`
-    /// (black for a canvas that is not connected).
+    /// (black for a canvas that is not connected, or an [`OffscreenCanvas`]).
     pub fn set_fill_style(&self, color: &str) {
         self.with_current_color(color, |context| context.set_fill_style(color));
     }
@@ -451,6 +512,18 @@ impl CanvasRenderingContext2d {
         self.with_current_color(color, |context| context.set_shadow_color(color));
     }
 
+    /// `filter`: the last valid value set, `none` at first.
+    pub fn filter(&self) -> String {
+        self.with("none".to_owned(), |context| context.filter().to_owned())
+    }
+
+    /// Sets `filter` to `none` or a list of CSS filter functions; any other
+    /// string is ignored. `currentcolor` in `drop-shadow()` resolves as in
+    /// [`Self::set_fill_style`]; `em` resolves against the current `font`.
+    pub fn set_filter(&self, value: &str) {
+        self.with_current_color(value, |context| context.set_filter(value));
+    }
+
     /// Runs `f` after giving the context the canvas element's computed
     /// `color`, which only a value naming `currentcolor` needs (reading it
     /// flushes style).
@@ -459,7 +532,12 @@ impl CanvasRenderingContext2d {
         value: &str,
         f: impl FnOnce(&mut div_canvas::CanvasRenderingContext2D),
     ) {
-        let element = &self.canvas.element;
+        let element = match &self.target {
+            Target::Element(canvas) => &canvas.element,
+            // A new offscreen context's current colour is black, and nothing
+            // changes it.
+            Target::Offscreen(_) => return self.with((), f),
+        };
         let mut engine = element
             .document
             .inner
@@ -490,7 +568,15 @@ impl CanvasRenderingContext2d {
         lost: T,
         f: impl FnOnce(&mut div_canvas::CanvasRenderingContext2D) -> T,
     ) -> T {
-        let element = &self.canvas.element;
+        let element = match &self.target {
+            Target::Element(canvas) => &canvas.element,
+            Target::Offscreen(state) => {
+                return match state.borrow_mut().context.as_mut() {
+                    Some(context) => f(context),
+                    None => lost,
+                };
+            }
+        };
         let mut engine = element
             .document
             .inner

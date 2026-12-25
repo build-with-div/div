@@ -181,6 +181,7 @@ impl Engine {
                     choices,
                     parts,
                     picker,
+                    spinning: control.spinning,
                     moving: moving.get(&index).copied(),
                 }))
             } else {
@@ -205,9 +206,13 @@ impl Engine {
         for (node, wanted) in changes {
             let data = self.document.node_mut(node);
             let texts = |control: &Option<Box<BrowserControl>>| {
-                control
-                    .as_ref()
-                    .map(|control| (control.label.clone(), control.choices.clone(), control.parts.len()))
+                control.as_ref().map(|control| {
+                    (
+                        control.label.clone(),
+                        control.choices.clone(),
+                        control.parts.len(),
+                    )
+                })
             };
             let resized = texts(&data.browser_control) != texts(&wanted);
             data.browser_control = wanted;
@@ -259,16 +264,10 @@ impl Engine {
             FormControlRole::Select if !is_list_box(&self.document, node) => {
                 let mut label = String::new();
                 let mut choices = Vec::new();
+                let chosen = self.chosen_options(handle)?;
                 for option in self.list_of_options(handle)? {
-                    let text = match self.attribute(option, "label")? {
-                        Some(text) if !text.is_empty() => text.to_owned(),
-                        _ => {
-                            let text = self.text_content(option)?;
-                            // HTML's "strip and collapse ASCII whitespace".
-                            text.split_ascii_whitespace().collect::<Vec<_>>().join(" ")
-                        }
-                    };
-                    if self.option_selectedness(option)? {
+                    let text = self.option_text(option)?;
+                    if chosen.first() == Some(&option) {
                         label.clone_from(&text);
                     }
                     // The list indents a group's options by four spaces, for
@@ -285,7 +284,7 @@ impl Engine {
             }
             // Its parts give it its width; there is no text of its own.
             FormControlRole::DateInput => (Some(String::new()), Vec::new()),
-            FormControlRole::FileInput => (Some("No file chosen".to_owned()), Vec::new()),
+            FormControlRole::FileInput => (Some(self.file_label(handle)?), Vec::new()),
             _ => (None, Vec::new()),
         })
     }

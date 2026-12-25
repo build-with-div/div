@@ -52,8 +52,10 @@ Cells and rows receive pointer events like blocks; a handler on the
 
 ## Accessibility
 
-The roles follow the structure: `Table`, `Caption`, `RowGroup` for the row
-groups, `Row`, `Cell` and `ColumnHeader` for `<th>`. `col` and `colgroup`
+A table with headers, a caption, a header or footer group, a border or many
+rows is a table to a screen reader. One that only places its content has no
+role; `role="table"` makes it one. The roles follow the structure: `Table`, `Caption`, `RowGroup` for the row
+groups, `Row`, `Cell`, and `ColumnHeader` or `RowHeader` for `<th>`. `col` and `colgroup`
 are `GenericContainer`.
 
 ## Differences from HTML

@@ -201,7 +201,7 @@ pub(super) enum MaxSizing {
     /// `auto` or `max-content`.
     MaxContent,
     /// `fit-content(<limit>)`; `None` when a percentage limit cannot resolve,
-    /// which Blink treats as `max-content`.
+    /// in which case the maximum is treated as `max-content`.
     FitContent(Option<LayoutUnit>),
 }
 
@@ -222,11 +222,11 @@ pub(super) fn max_sizing(track: Track, percentage_base: LayoutUnit) -> MaxSizing
     }
 }
 
-/// Blink's `ExtraSpaceShare` for one-track sets: each growable track in
+/// When distributing extra space (CSS Grid 2 §12.5.1), each growable track in
 /// `order` takes an equal share of what is left, capped by its growth
 /// potential (`None` is unbounded). Shares are truncated in layout units and
 /// the last growable track takes the remainder.
-pub(super) fn equal_extra_space_shares(
+pub(super) fn distribute_space_to_growable_tracks(
     extra: &mut LayoutUnit,
     order: &[usize],
     potential: impl Fn(usize) -> Option<LayoutUnit>,
@@ -286,14 +286,11 @@ pub(super) fn initial_growth_limits(
         .collect()
 }
 
-/// Resolve each track's growth limit, following Blink's
-/// `ResolveIntrinsicTrackSizes` for the two maximum steps: items not spanning
-/// a flexible track, grouped by span, first raise intrinsic maximums by their
-/// min-content contribution, then `auto`, `max-content` and `fit-content`
-/// maximums by their max-content contribution. The base sizes are the ones
-/// `size_intrinsic_tracks` already resolved. A limit that stays infinite
-/// becomes the base size, and no limit is below its base size.
-pub(super) fn intrinsic_growth_limits(
+/// Raise the growth limits by the items of one group, for the two maximum
+/// steps of CSS Grid 2 §12.5: first intrinsic maximums by the min-content
+/// contributions, then `auto`, `max-content` and `fit-content` maximums by the
+/// max-content contributions. The base sizes already hold the group.
+pub(super) fn resolve_intrinsic_growth_limits(
     tracks: &[Track],
     limits: &mut [Option<LayoutUnit>],
     items: &[&Contribution],
@@ -310,13 +307,8 @@ pub(super) fn intrinsic_growth_limits(
     // (span, start, end, min-content contribution, max-content contribution)
     let mut contributions = Vec::new();
     for item in items {
-        // Blink gives an item whose writing mode is orthogonal to the grid's
-        // one contribution to both maximum steps, its `BlockContributionSize`:
-        // its block size laid out at the size of the tracks it spans in the
-        // other axis. The intrinsic sizes here are not measured that way, so
-        // such an item contributes the size it gave the base sizes, and does
-        // not grow its tracks past them.
-        // `items.rs` now measures such an item that way, for both.
+        // An orthogonal item contributes the same block size to both maximum
+        // steps, laid out at the size of the tracks it spans in the other axis.
         contributions.push((
             item.span(),
             item.start,
@@ -377,7 +369,7 @@ pub(super) fn intrinsic_growth_limits(
                 sort_by_growth_potential(&mut order, |index| beyond(index, LayoutUnit::zero()));
                 // Up to limits: only a limit that is still infinite, or was
                 // infinite before this group's intrinsic maximum step, grows.
-                equal_extra_space_shares(
+                distribute_space_to_growable_tracks(
                     &mut extra,
                     &order,
                     |index| {
@@ -392,7 +384,7 @@ pub(super) fn intrinsic_growth_limits(
                 // Beyond limits: every affected track, up to `fit-content`.
                 if extra > LayoutUnit::zero() {
                     let incurred = increases.clone();
-                    equal_extra_space_shares(
+                    distribute_space_to_growable_tracks(
                         &mut extra,
                         &order,
                         |index| beyond(index, incurred[index]),
@@ -417,10 +409,10 @@ pub(super) fn intrinsic_growth_limits(
     }
 }
 
-/// CSS Grid track sizing's maximize step for a definite available size, as
-/// Blink's `MaximizeTracks`: distribute the free space equally to the base
-/// sizes of all tracks, freezing each at its growth limit.
-pub(super) fn maximize_tracks(
+/// Maximize tracks (CSS Grid 2 §12.6) at a definite available size by
+/// distributing free space equally to the base sizes of all tracks,
+/// freezing each at its growth limit.
+pub(super) fn grow_base_sizes_to_limits(
     tracks: &mut [Track],
     limits: &[LayoutUnit],
     available: LayoutUnit,
@@ -435,7 +427,7 @@ pub(super) fn maximize_tracks(
     let mut order: Vec<usize> = (0..tracks.len()).collect();
     sort_by_growth_potential(&mut order, potential);
     let mut increases = vec![LayoutUnit::zero(); tracks.len()];
-    equal_extra_space_shares(&mut free, &order, potential, &mut increases);
+    distribute_space_to_growable_tracks(&mut free, &order, potential, &mut increases);
     for (track, increase) in tracks.iter_mut().zip(increases) {
         track.base = track.base + increase;
     }

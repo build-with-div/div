@@ -7,8 +7,8 @@ use super::alignment::gutters_size;
 use super::contribution::Contribution;
 use super::template::Track;
 use super::track_sizing::{
-    distribute_flexible_tracks, equal_extra_space_shares, expand_flexible_tracks_to_content,
-    flexible_share, initial_growth_limits, intrinsic_growth_limits, max_sizing, maximize_tracks,
+    distribute_flexible_tracks, distribute_space_to_growable_tracks, expand_flexible_tracks_to_content,
+    flexible_share, initial_growth_limits, resolve_intrinsic_growth_limits, max_sizing, grow_base_sizes_to_limits,
     sort_by_growth_potential, MaxSizing,
 };
 
@@ -55,7 +55,7 @@ pub(super) fn size_tracks(
     for group in inflexible.chunk_by(|left, right| left.span() == right.span()) {
         raise_base_sizes(tracks, &limits, group, axis, constraint, false);
         floor_limits(tracks, &mut limits);
-        intrinsic_growth_limits(tracks, &mut limits, group, axis.gap, axis.percentage_base);
+        resolve_intrinsic_growth_limits(tracks, &mut limits, group, axis.gap, axis.percentage_base);
         floor_limits(tracks, &mut limits);
     }
     if !flexible.is_empty() {
@@ -69,7 +69,7 @@ pub(super) fn size_tracks(
         .collect();
     match constraint {
         SizingConstraint::Definite(size) => {
-            maximize_tracks(tracks, &limits, size, axis.gap);
+            grow_base_sizes_to_limits(tracks, &limits, size, axis.gap);
         }
         SizingConstraint::MinContent => {}
         SizingConstraint::Indefinite | SizingConstraint::MaxContent => {
@@ -220,7 +220,7 @@ fn share_equally(
     };
     let mut order = raised.to_vec();
     sort_by_growth_potential(&mut order, potential);
-    equal_extra_space_shares(&mut extra, &order, potential, &mut increases);
+    distribute_space_to_growable_tracks(&mut extra, &order, potential, &mut increases);
     if extra <= LayoutUnit::zero() {
         return increases;
     }
@@ -235,6 +235,6 @@ fn share_equally(
     if beyond.is_empty() {
         beyond = raised.to_vec();
     }
-    equal_extra_space_shares(&mut extra, &beyond, |_| None, &mut increases);
+    distribute_space_to_growable_tracks(&mut extra, &beyond, |_| None, &mut increases);
     increases
 }

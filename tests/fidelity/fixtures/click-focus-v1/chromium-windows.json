@@ -5,7 +5,7 @@
   800,
   600
  ],
- "page": "<!DOCTYPE html>\n<html><head><style>\nbody { margin: 0; font: 16px/20px sans-serif; }\n.box { position: absolute; left: 20px; width: 160px; height: 30px; margin: 0; }\n</style></head>\n<body>\n<a id=\"link\" class=\"box\" style=\"top: 0\" href=\"#target\">link</a>\n<a id=\"plain-a\" class=\"box\" style=\"top: 40px\">anchor without href</a>\n<select id=\"select\" class=\"box\" style=\"top: 80px\"><option>one</option><option>two</option></select>\n<details id=\"details\" class=\"box\" style=\"top: 120px\"><summary id=\"summary\">summary</summary>body</details>\n<div id=\"editable\" class=\"box\" style=\"top: 160px\" contenteditable>editable</div>\n<iframe id=\"frame\" class=\"box\" style=\"top: 200px; height: 60px; border: 0\"\n  srcdoc=\"<body style='margin:0;height:60px'>frame</body>\"></iframe>\n<div id=\"tabindex\" class=\"box\" style=\"top: 280px\" tabindex=\"0\">tabindex 0</div>\n<div id=\"tabindex-1\" class=\"box\" style=\"top: 320px\" tabindex=\"-1\">tabindex -1</div>\n<button id=\"button\" class=\"box\" style=\"top: 360px\">button</button>\n<img id=\"map-img\" class=\"box\" style=\"top: 400px; height: 40px\" usemap=\"#map\"\n  src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\">\n<map name=\"map\"><area id=\"area\" shape=\"rect\" coords=\"0,0,160,40\" href=\"#target\"></map>\n<div id=\"target\" style=\"position: absolute; top: 460px\">target</div>\n<button id=\"src\" class=\"box\" style=\"left: 400px; top: 0\">source</button>\n<button id=\"invoker\" class=\"box\" style=\"left: 400px; top: 40px\" popovertarget=\"p2\">invoker</button>\n<div id=\"p1\" popover style=\"left: 400px; top: 200px; margin: 0; width: 100px; height: 50px\">p1</div>\n<div id=\"p2\" popover style=\"left: 400px; top: 300px; margin: 0; width: 100px; height: 50px\">p2</div>\n<script>\nwindow.log = [];\nconst name = el => el ? (el.id || el.nodeName) : null;\nfor (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'keydown', 'keyup']) {\n  document.addEventListener(type, e => log.push([type, name(e.target)]), true);\n}\ndocument.addEventListener('focusin', e => log.push(['focusin', name(e.target)]), true);\nfor (const id of ['p1', 'p2']) {\n  const el = document.getElementById(id);\n  for (const type of ['beforetoggle', 'toggle']) {\n    el.addEventListener(type, e => log.push([type, id, e.newState, e.source ? name(e.source) : null]));\n  }\n}\n// Links must not navigate: the page records, it does not move.\nfor (const el of document.querySelectorAll('a, area')) el.addEventListener('click', e => e.preventDefault());\ndocument.addEventListener('pointerdown', () => log.push(['after-pointerdown', name(document.activeElement),\n  document.activeElement ? document.activeElement.matches(':focus-visible') : null]));\nwindow.state = () => [name(document.activeElement),\n  document.activeElement ? document.activeElement.matches(':focus-visible') : null];\nwindow.openState = () => ['p1', 'p2'].filter(id => document.getElementById(id).matches(':popover-open'));\nwindow.settle = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));\n</script>\n</body></html>\n",
+ "page": "<!DOCTYPE html>\n<html><head><style>\nbody { margin: 0; font: 16px/20px sans-serif; }\n.box { position: absolute; left: 20px; width: 160px; height: 30px; margin: 0; }\n</style></head>\n<body>\n<a id=\"link\" class=\"box\" style=\"top: 0\" href=\"#target\">link</a>\n<a id=\"plain-a\" class=\"box\" style=\"top: 40px\">anchor without href</a>\n<select id=\"select\" class=\"box\" style=\"top: 80px\"><option>one</option><option>two</option></select>\n<select id=\"listbox\" class=\"box\" style=\"left: 220px; top: 80px; height: 60px\" size=\"3\"><option>one</option><option>two</option><option>three</option></select>\n<select id=\"multiple\" class=\"box\" style=\"left: 220px; top: 160px; height: 60px\" multiple><option>one</option><option>two</option><option>three</option></select>\n<details id=\"details\" class=\"box\" style=\"top: 120px\"><summary id=\"summary\">summary</summary>body</details>\n<div id=\"editable\" class=\"box\" style=\"top: 160px\" contenteditable>editable</div>\n<iframe id=\"frame\" class=\"box\" style=\"top: 200px; height: 60px; border: 0\"\n  srcdoc=\"<body style='margin:0;height:60px'>frame</body>\"></iframe>\n<div id=\"tabindex\" class=\"box\" style=\"top: 280px\" tabindex=\"0\">tabindex 0</div>\n<div id=\"tabindex-1\" class=\"box\" style=\"top: 320px\" tabindex=\"-1\">tabindex -1</div>\n<button id=\"button\" class=\"box\" style=\"top: 360px\">button</button>\n<img id=\"map-img\" class=\"box\" style=\"top: 400px; height: 40px\" usemap=\"#map\"\n  src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\">\n<map name=\"map\"><area id=\"area\" shape=\"rect\" coords=\"0,0,160,40\" href=\"#target\"></map>\n<div id=\"target\" style=\"position: absolute; top: 460px\">target</div>\n<button id=\"src\" class=\"box\" style=\"left: 400px; top: 0\">source</button>\n<button id=\"invoker\" class=\"box\" style=\"left: 400px; top: 40px\" popovertarget=\"p2\">invoker</button>\n<div id=\"p1\" popover style=\"left: 400px; top: 200px; margin: 0; width: 100px; height: 50px\">p1</div>\n<div id=\"p2\" popover style=\"left: 400px; top: 300px; margin: 0; width: 100px; height: 50px\">p2</div>\n<script>\nwindow.log = [];\nconst name = el => el ? (el.id || el.nodeName) : null;\nfor (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'keydown', 'keyup']) {\n  document.addEventListener(type, e => log.push([type, name(e.target)]), true);\n}\ndocument.addEventListener('focusin', e => log.push(['focusin', name(e.target)]), true);\nfor (const id of ['p1', 'p2']) {\n  const el = document.getElementById(id);\n  for (const type of ['beforetoggle', 'toggle']) {\n    el.addEventListener(type, e => log.push([type, id, e.newState, e.source ? name(e.source) : null]));\n  }\n}\n// Links must not navigate: the page records, it does not move.\nfor (const el of document.querySelectorAll('a, area')) el.addEventListener('click', e => e.preventDefault());\ndocument.addEventListener('pointerdown', () => log.push(['after-pointerdown', name(document.activeElement),\n  document.activeElement ? document.activeElement.matches(':focus-visible') : null]));\nwindow.state = () => [name(document.activeElement),\n  document.activeElement ? document.activeElement.matches(':focus-visible') : null];\nwindow.openState = () => ['p1', 'p2'].filter(id => document.getElementById(id).matches(':popover-open'));\nwindow.settle = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));\n</script>\n</body></html>\n",
  "clicks": {
   "link": {
    "after_press": [
@@ -123,6 +123,88 @@
     [
      "click",
      "select"
+    ]
+   ]
+  },
+  "listbox": {
+   "after_press": [
+    "listbox",
+    true
+   ],
+   "after_click": [
+    "listbox",
+    true
+   ],
+   "log": [
+    [
+     "pointerdown",
+     "OPTION"
+    ],
+    [
+     "after-pointerdown",
+     "BODY",
+     false
+    ],
+    [
+     "mousedown",
+     "OPTION"
+    ],
+    [
+     "focusin",
+     "listbox"
+    ],
+    [
+     "pointerup",
+     "OPTION"
+    ],
+    [
+     "mouseup",
+     "OPTION"
+    ],
+    [
+     "click",
+     "OPTION"
+    ]
+   ]
+  },
+  "multiple": {
+   "after_press": [
+    "multiple",
+    true
+   ],
+   "after_click": [
+    "multiple",
+    true
+   ],
+   "log": [
+    [
+     "pointerdown",
+     "OPTION"
+    ],
+    [
+     "after-pointerdown",
+     "BODY",
+     false
+    ],
+    [
+     "mousedown",
+     "OPTION"
+    ],
+    [
+     "focusin",
+     "multiple"
+    ],
+    [
+     "pointerup",
+     "OPTION"
+    ],
+    [
+     "mouseup",
+     "OPTION"
+    ],
+    [
+     "click",
+     "OPTION"
     ]
    ]
   },

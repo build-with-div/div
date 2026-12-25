@@ -136,6 +136,8 @@ fn auto_columns_grow_to_max_content_before_stretching_equally() {
 /// `auto` column past the base size its min-content contribution gave it.
 /// The Chromium oracle is WPT `css-grid/subgrid/orthogonal-writing-mode-004-ref`
 /// in the coverage run; this test checks only that the column is not widened.
+///
+/// The block size is one line of 20px.
 #[test]
 fn an_orthogonal_item_does_not_widen_its_auto_column_past_its_block_size() {
     let mut doc = Document::new();
@@ -151,11 +153,8 @@ fn an_orthogonal_item_does_not_widen_its_auto_column_past_its_block_size() {
     let text = doc.node(item).first_child;
     doc.update_resolved_style(text, |style| style.writing_mode = WritingMode::VerticalLr);
 
-    let intrinsic = compute_child_intrinsic_contribution(&doc, item);
     let fragment = layout(&doc, grid);
-    let width = fragment_for(&fragment, item).size.width;
-    assert!(intrinsic.min_content_inline_size < intrinsic.max_content_inline_size);
-    assert_eq!(width, intrinsic.min_content_inline_size);
+    assert_eq!(fragment_for(&fragment, item).size.width, lu(20));
 }
 
 /// An orthogonal item with `min-width: 10px` spanning three `auto` columns
@@ -166,8 +165,12 @@ fn an_orthogonal_item_does_not_widen_its_auto_column_past_its_block_size() {
 /// as they were. Contributing the min-content size measured another way
 /// widened the vertical items of WPT
 /// `css-grid/subgrid/orthogonal-writing-mode-004-ref` past Chromium's.
+///
+/// Since 25 December 2026 the item is measured by its layout: it contributes
+/// its block size, one line of 20px, which is more than its minimum. That WPT
+/// page and the one it is the reference of are both exact.
 #[test]
-fn an_orthogonal_spanning_item_contributes_its_base_size_to_the_growth_limits() {
+fn an_orthogonal_spanning_item_contributes_its_block_size() {
     let mut doc = Document::new();
     let grid = grid(
         &mut doc,
@@ -199,8 +202,6 @@ fn an_orthogonal_spanning_item_contributes_its_base_size_to_the_growth_limits() 
     let text = doc.node(item).first_child;
     doc.update_resolved_style(text, |style| style.writing_mode = WritingMode::VerticalLr);
 
-    let intrinsic = compute_child_intrinsic_contribution(&doc, item);
-    assert!(intrinsic.min_content_inline_size > lu(10));
     let fragment = layout(&doc, grid);
-    assert_eq!(fragment_for(&fragment, item).size.width, lu(10));
+    assert_eq!(fragment_for(&fragment, item).size.width, lu(20));
 }
