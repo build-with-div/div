@@ -196,15 +196,13 @@ impl TabsState {
 
         // The trigger's own handlers come before the roving item's, as
         // Radix's `asChild` composition runs the child's handler first.
+        // The press itself focuses the trigger, without a focus ring; a
+        // `focus()` here would show one (`click-focus-v1`).
         let state = self.clone();
-        let weak = trigger.downgrade();
         let tab = value.to_owned();
         let blocked = disabled.clone();
         listen(&trigger, "mousedown", move |event| {
             if !blocked.get_untracked() && is_primary_press(event) {
-                if let Some(trigger) = weak.upgrade() {
-                    let _ = trigger.focus();
-                }
                 state.select(&tab);
             } else {
                 event.prevent_default();

@@ -12,7 +12,11 @@ fn layouts_after(property: StyleProperty) -> u64 {
     let paragraph: NodeHandle = engine.create_native_element(ElementTag::Div).unwrap();
     // Opaque before and after: a box that becomes opaque is laid out again.
     engine
-        .set_property(paragraph, StyleProperty::BackgroundColor, Color::WHITE.into())
+        .set_property(
+            paragraph,
+            StyleProperty::BackgroundColor,
+            Color::WHITE.into(),
+        )
         .unwrap();
     let text = engine.create_text("text").unwrap();
     engine.append_child(paragraph, text).unwrap();

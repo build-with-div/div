@@ -65,7 +65,12 @@ fn page(root_scheme: &str, style: &str) -> Document {
     document.adopt_stylesheet(&sheet).unwrap();
     let body = document.body();
     append(&document, &body, "p", "inherits");
-    append(&document, &append(&document, &body, "p", "direct"), "b", "child");
+    append(
+        &document,
+        &append(&document, &body, "p", "direct"),
+        "b",
+        "child",
+    );
     append(&document, &body, "p", "line");
     append(&document, &body, "p", "system");
     for name in ["light", "dark", "both"] {
@@ -89,7 +94,11 @@ fn colors(document: &Document, id: &str) -> Colors {
         id => document.element_by_id(id).unwrap().expect(id),
     };
     let style = element.computed_style().unwrap();
-    [style.color, style.background_color, style.border_top_color.resolve(&style.color)]
+    [
+        style.color,
+        style.background_color,
+        style.border_top_color.resolve(&style.color),
+    ]
 }
 
 /// Every difference from the recorded page after each change, with the

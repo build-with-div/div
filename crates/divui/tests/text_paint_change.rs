@@ -23,7 +23,10 @@ const BOXES: &[&str] = &["block", "flex", "grid", "inline-block"];
 
 fn page(preset: StylePreset, display: &str, change: &str, on: Option<&'static str>) -> TestApp {
     // The two that color the text itself are tried on plain text.
-    let extras = if change.contains("text-decoration") || change.contains("text-shadow") || change.contains("text-emphasis") {
+    let extras = if change.contains("text-decoration")
+        || change.contains("text-shadow")
+        || change.contains("text-emphasis")
+    {
         "p { text-decoration: overline } \
          main { text-decoration: underline; text-shadow: 1px 1px 0 rgb(0, 0, 255); text-emphasis: dot }"
     } else {

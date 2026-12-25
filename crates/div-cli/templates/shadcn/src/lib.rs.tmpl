@@ -62,7 +62,8 @@ impl State {
     }
 
     pub fn remove_task(&self, id: u32) {
-        self.tasks.update(|tasks| tasks.retain(|task| task.id != id));
+        self.tasks
+            .update(|tasks| tasks.retain(|task| task.id != id));
     }
 }
 

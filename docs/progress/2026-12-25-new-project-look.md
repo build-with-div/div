@@ -11,6 +11,8 @@
 - Engine: a new color, fill, stroke, shadow, line, emphasis or `visibility` of text shows in the next frame. A text fragment keeps the style that layout gave it, and a change of these properties
   alone asked only for a new paint, so at `next` fab3c36b plain text kept its old color (a page after `.dark`, a button's label after `:hover`). Such a change now runs the incremental layout of the
   changed elements; everything else that only paints still does. Painting text in the current style without a layout would be faster and is left to the speed lane.
+- Components: a tab clicked with the mouse shows no focus ring. The trigger called `focus()` in its `mousedown` handler, which counts as a script's focus and matched `:focus-visible` when nothing had the
+  focus before. Now the press itself focuses it, as pinned Chromium does for a button (`click-focus-v1`: focused after the press, not `:focus-visible`). Test: `tabs_focus_ring`.
 
 ## Evidence
 
@@ -26,7 +28,7 @@ The templates, both examples and their dark looks were looked at in headless pic
 
 ## Named gaps
 
-- The `shadcn` template builds its page again when the theme changes, because the components read the theme when they are built. The switch loses the keyboard focus. Owner: components.
+- The `shadcn` template builds its page again when the theme changes, because the components read the theme when they are built. Measured: after Space on the switch nothing has the focus, so a keyboard user starts again from the top. Owner: components.
 - The components take their colors from Rust (`Theme`), so a color changed in `app.css` changes the page and the template's own classes, not the components. Owner: components.
 - A project made by a CLI built from a commit that isn't on GitHub can't resolve its dependencies; `div new` says so and names `--framework-path`.
 

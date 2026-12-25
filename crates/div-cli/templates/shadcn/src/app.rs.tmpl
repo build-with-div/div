@@ -101,7 +101,9 @@ fn draft_field(state: State) -> ViewNode {
         create_effect(move || {
             if state.draft.get().is_empty() {
                 if let Some(input) = input.upgrade() {
-                    input.set_control_value("").expect("a text field takes a value");
+                    input
+                        .set_control_value("")
+                        .expect("a text field takes a value");
                 }
             }
         });
