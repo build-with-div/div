@@ -632,8 +632,7 @@ impl Document {
         self.dispatch_file_drag_move(x, y, paths, modifiers)?;
         if let DragState::Active(drag) = &*self.inner.drag.borrow() {
             if drag.source.is_none() {
-                *drag.store.files.borrow_mut() =
-                    paths.iter().map(DroppedFile::from_path).collect();
+                *drag.store.files.borrow_mut() = paths.iter().map(DroppedFile::from_path).collect();
             }
         }
         self.end_drag(false)
@@ -658,8 +657,7 @@ impl Document {
         modifiers: Modifiers,
         data: DataTransfer,
     ) -> Result<Event, Error> {
-        let (offset_x, offset_y) =
-            self.with_engine_mut(|engine| engine.local_point(node, x, y))?;
+        let (offset_x, offset_y) = self.with_engine_mut(|engine| engine.local_point(node, x, y))?;
         let client = Point::new(f64::from(x), f64::from(y));
         let info = MouseInfo {
             button: Some(crate::MouseButton::Main),
@@ -670,7 +668,8 @@ impl Document {
             modifiers,
             detail: 0,
         };
-        let mut event = Event::from_mouse_info(name, crate::pointer::PointerId::MOUSE.engine(), info);
+        let mut event =
+            Event::from_mouse_info(name, crate::pointer::PointerId::MOUSE.engine(), info);
         event.set_data_transfer(data);
         Ok(event)
     }

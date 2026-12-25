@@ -41,6 +41,7 @@ mod interaction;
 mod keyboard_scroll;
 mod links;
 mod select_input;
+mod cursor_auto;
 mod match_media;
 mod node_tree;
 mod offset_metrics;

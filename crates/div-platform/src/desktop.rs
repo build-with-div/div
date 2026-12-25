@@ -1918,7 +1918,9 @@ fn logical_key_text(key: &Key) -> Option<String> {
     match key {
         Key::Character(value) => Some(value.to_string()),
         Key::Named(value) => Some(named_key_name(*value).to_owned()),
-        Key::Dead(value) => value.map(|value| value.to_string()),
+        // A dead key types nothing itself; the DOM names it "Dead", and the
+        // key after it carries the composed character as its text.
+        Key::Dead(_) => Some("Dead".to_owned()),
         Key::Unidentified(_) => None,
     }
 }
@@ -2106,6 +2108,21 @@ mod tests {
             logical_key_text(&Key::Named(NamedKey::Escape)).as_deref(),
             Some("Escape")
         );
+    }
+
+    #[test]
+    fn dead_and_context_menu_keys_have_their_dom_names() {
+        assert_eq!(
+            logical_key_text(&Key::Dead(Some('\u{b4}'))).as_deref(),
+            Some("Dead")
+        );
+        assert_eq!(logical_key_text(&Key::Dead(None)).as_deref(), Some("Dead"));
+        assert_eq!(key_code(&Key::Dead(Some('\u{b4}'))), 0);
+        assert_eq!(
+            logical_key_text(&Key::Named(NamedKey::ContextMenu)).as_deref(),
+            Some("ContextMenu")
+        );
+        assert_eq!(key_code(&Key::Named(NamedKey::ContextMenu)), 93);
     }
 
     #[test]

@@ -792,6 +792,9 @@ impl div_platform::PlatformApplication for App {
                     return Ok(div_platform::CursorIcon::Default);
                 };
                 Ok(match engine.cursor(target)? {
+                    div_style::Cursor::Auto if engine.auto_cursor_is_text(target, x, y)? => {
+                        div_platform::CursorIcon::Text
+                    }
                     div_style::Cursor::Auto | div_style::Cursor::Default => {
                         div_platform::CursorIcon::Default
                     }

@@ -50,25 +50,94 @@ impl Page {
             parent.append_child(&element).unwrap();
             element
         };
-        add(&body, "button", &[("id", "button"), ("accesskey", "b")], "button");
-        add(&body, "a", &[("id", "link"), ("href", "#x"), ("accesskey", "l")], "link");
-        add(&body, "input", &[("id", "field"), ("accesskey", "f"), ("value", "text")], "");
-        add(&body, "input", &[("id", "check"), ("type", "checkbox"), ("accesskey", "c")], "");
-        add(&body, "label", &[("id", "label"), ("for", "labelled"), ("accesskey", "m")], "label");
+        add(
+            &body,
+            "button",
+            &[("id", "button"), ("accesskey", "b")],
+            "button",
+        );
+        add(
+            &body,
+            "a",
+            &[("id", "link"), ("href", "#x"), ("accesskey", "l")],
+            "link",
+        );
+        add(
+            &body,
+            "input",
+            &[("id", "field"), ("accesskey", "f"), ("value", "text")],
+            "",
+        );
+        add(
+            &body,
+            "input",
+            &[("id", "check"), ("type", "checkbox"), ("accesskey", "c")],
+            "",
+        );
+        add(
+            &body,
+            "label",
+            &[("id", "label"), ("for", "labelled"), ("accesskey", "m")],
+            "label",
+        );
         add(&body, "input", &[("id", "labelled")], "");
         let details = add(&body, "details", &[("id", "details")], "");
-        add(&details, "summary", &[("id", "summary"), ("accesskey", "s")], "summary");
-        add(&body, "div", &[("id", "div"), ("tabindex", "0"), ("accesskey", "d")], "div");
-        add(&body, "span", &[("id", "plain"), ("accesskey", "p")], "plain");
-        add(&body, "button", &[("id", "disabled"), ("disabled", ""), ("accesskey", "x")], "disabled");
-        add(&body, "button", &[("id", "first"), ("accesskey", "t")], "first");
-        add(&body, "button", &[("id", "second"), ("accesskey", "t")], "second");
-        add(&body, "button", &[("id", "upper"), ("accesskey", "U")], "upper");
+        add(
+            &details,
+            "summary",
+            &[("id", "summary"), ("accesskey", "s")],
+            "summary",
+        );
+        add(
+            &body,
+            "div",
+            &[("id", "div"), ("tabindex", "0"), ("accesskey", "d")],
+            "div",
+        );
+        add(
+            &body,
+            "span",
+            &[("id", "plain"), ("accesskey", "p")],
+            "plain",
+        );
+        add(
+            &body,
+            "button",
+            &[("id", "disabled"), ("disabled", ""), ("accesskey", "x")],
+            "disabled",
+        );
+        add(
+            &body,
+            "button",
+            &[("id", "first"), ("accesskey", "t")],
+            "first",
+        );
+        add(
+            &body,
+            "button",
+            &[("id", "second"), ("accesskey", "t")],
+            "second",
+        );
+        add(
+            &body,
+            "button",
+            &[("id", "upper"), ("accesskey", "U")],
+            "upper",
+        );
         let log: Rc<RefCell<Vec<Value>>> = Rc::default();
         let cancel_keydown: Rc<RefCell<bool>> = Rc::default();
         for kind in [
-            "keydown", "keyup", "keypress", "click", "focus", "blur", "change", "input",
-            "mousedown", "mouseup", "toggle",
+            "keydown",
+            "keyup",
+            "keypress",
+            "click",
+            "focus",
+            "blur",
+            "change",
+            "input",
+            "mousedown",
+            "mouseup",
+            "toggle",
         ] {
             let log = log.clone();
             let cancel = cancel_keydown.clone();

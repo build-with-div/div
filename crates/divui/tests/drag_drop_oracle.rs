@@ -153,7 +153,9 @@ impl Page {
                         }
                     }
                     if matches!(kind, "dragover" | "dragenter")
-                        && accept.as_deref().is_some_and(|accept| target == json!(accept))
+                        && accept
+                            .as_deref()
+                            .is_some_and(|accept| target == json!(accept))
                     {
                         event.prevent_default();
                         if let Some(effect) = &drop_effect {
@@ -203,13 +205,23 @@ fn run_mouse(scenario: &Value) -> Vec<Value> {
     page.mouse(MouseEventType::Move, (100.0, 50.0), MouseButton::Main);
     page.take_log();
     page.mouse(MouseEventType::Down, (100.0, 50.0), MouseButton::Main);
-    let moves: Vec<(f32, f32)> = scenario["moves"].as_array().unwrap().iter().map(point).collect();
+    let moves: Vec<(f32, f32)> = scenario["moves"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(point)
+        .collect();
     let started = scenario["drag_started_after_moves"].as_u64();
     let mouse_moves = started.map_or(moves.len(), |count| count as usize);
     for &at in &moves[..mouse_moves] {
         page.mouse(MouseEventType::Move, at, MouseButton::Main);
     }
-    let drags: Vec<(f32, f32)> = scenario["drags"].as_array().unwrap().iter().map(point).collect();
+    let drags: Vec<(f32, f32)> = scenario["drags"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(point)
+        .collect();
     if started.is_some() {
         for &at in &drags {
             page.mouse(MouseEventType::Move, at, MouseButton::Main);
@@ -318,8 +330,10 @@ fn every_step_sends_drag_and_dragover() {
         ("drag", json!("src"), json!(381)),
         ("dragover", json!("dst"), json!(381)),
     ];
-    let expected: Vec<(&str, &Value, &Value)> =
-        expected.iter().map(|(name, target, x)| (*name, target, x)).collect();
+    let expected: Vec<(&str, &Value, &Value)> = expected
+        .iter()
+        .map(|(name, target, x)| (*name, target, x))
+        .collect();
     assert_eq!(steps, expected, "{}", json!(log));
 }
 
