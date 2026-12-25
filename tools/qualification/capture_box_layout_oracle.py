@@ -317,6 +317,38 @@ def size_cases() -> dict[str, str]:
                         ("wrap-gap", "flex-wrap:wrap;column-gap:3px;")):
         two = element("a", f"display:inline-flex;{PADDED}{style}", BOX + BOX)
         add(f"inline-flex-two/{name}", contexts(two), some)
+    # Where an inline grid sits in the line: its first item's baseline.
+    items = {
+        "short": element("a", "height:20px;"),
+        "tall": element("a", "height:70px;"),
+        "end": element("a", "height:20px;align-self:end;"),
+        "aligned": element("a", "height:20px;align-self:baseline;"),
+        "aligned-tall": element("a", "height:70px;align-self:baseline;"),
+        "grid": element("a", "display:grid;height:20px;"),
+        "grid-aligned": element("a", "display:grid;height:20px;align-self:baseline;"),
+        "grid-aligned-tall": element("a", "display:grid;height:70px;align-self:baseline;"),
+        "margins": element("a", "height:20px;margin:3px 0px 5px 0px;"),
+        "beside": element("a", "height:20px;") + element("b", "height:30px;grid-column:2;"),
+        "beside-reversed": element("a", "height:20px;grid-column:2;grid-row:1;")
+        + element("b", "height:30px;grid-column:1;grid-row:1;"),
+        "beside-aligned": element("a", "height:20px;")
+        + element("b", "height:30px;grid-column:2;align-self:baseline;"),
+        "rows": element("a", "height:20px;") + element("b", "height:30px;"),
+        "rows-reversed": element("a", "height:20px;grid-row:2;")
+        + element("b", "height:30px;grid-row:1;"),
+        "second-row": element("a", "height:20px;grid-row:2;"),
+        "flex-inside": element("a", "height:40px;", '<div style="display:flex">' + BOX + "</div>"),
+        "positioned": element("a", "position:absolute;height:20px;width:9px;"),
+        "positioned-after": element("a", "height:20px;")
+        + element("b", "position:absolute;height:30px;width:9px;"),
+        "empty": "",
+    }
+    for name, content in items.items():
+        grid = ("display:inline-grid;grid-template-columns:30px 30px;grid-template-rows:50px 50px;"
+                "border:0px solid black;border-width:1px 0px 2px 0px;padding:3px 0px 4px 0px;")
+        result[f"baseline/{name}"] = element(
+            "w", "", element("g", grid, content)
+            + element("s", "display:inline-block;width:10px;height:10px;"))
     return result
 
 

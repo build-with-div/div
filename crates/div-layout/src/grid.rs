@@ -2842,6 +2842,16 @@ pub(crate) fn grid_layout_contents(
         item_fragments.push((item.clone(), align, child));
     }
     let mut descendant_oof_candidates = Vec::new();
+    // Which child gives the container its first baseline: in the first row
+    // with items, a baseline-aligned one, else the first one in the row.
+    let first_baseline_item = item_fragments
+        .iter()
+        .enumerate()
+        .min_by_key(|(_, (item, align, _))| {
+            let aligned = matches!(align, ItemPosition::Baseline);
+            (item.row_start, !aligned, item.column_start)
+        })
+        .map(|(index, _)| index);
     for (item, align, mut child) in item_fragments {
         if matches!(align, ItemPosition::Baseline | ItemPosition::LastBaseline) {
             if let (Some(group), Some(baseline)) = (
@@ -2871,9 +2881,8 @@ pub(crate) fn grid_layout_contents(
             .then_some(child.size.height))
             .map(|baseline| child_baseline_offset(child, baseline))
     };
-    fragment.first_baseline = fragment
-        .children
-        .first()
+    fragment.first_baseline = first_baseline_item
+        .and_then(|index| fragment.children.get(index))
         .and_then(|child| item_baseline(child, child.first_baseline.or(child.last_baseline)));
     fragment.last_baseline = fragment
         .children
