@@ -11,6 +11,7 @@
 
 mod alert;
 mod avatar;
+mod dropdown_menu;
 mod table;
 mod textarea;
 
@@ -37,6 +38,14 @@ const CARD: &[(&str, &str)] = &[("width", "100%"), ("max-width", "384px")];
 
 fn application_view() -> ViewNode {
     register_fonts(&current_document()).expect("register the bundled fonts");
+    // Menus are appended to the body, so the page's font is the body's, as
+    // on a shadcn page (`font-sans` on the body).
+    let body = current_document().body();
+    for (name, value) in [("font-family", "Geist"), ("line-height", "1.5")] {
+        let property = div::typed_style::StyleProperty::from_css_name(name).expect("a property");
+        let value = div::typed_style::parse_literal(property, value).expect("a value");
+        body.set_property(property, value).expect("style the body");
+    }
     view! {
         <div
             style:display="flex"
@@ -77,6 +86,7 @@ fn panel(theme: Theme, name: &'static str) -> ViewNode {
                 {section("Textarea", textarea::section())}
                 {section("Avatar", avatar::section())}
                 {section("Table", table::section())}
+                {section("Dropdown Menu", dropdown_menu::section())}
             </div>
         }
     })
@@ -342,7 +352,7 @@ fn main() -> Result<(), Error> {
 
 #[cfg(test)]
 mod tests {
-    use div::{Modifiers, MouseButton, MouseEventType};
+    use div::{KeyEventType, Modifiers, MouseButton, MouseEventType};
 
     use super::*;
 
@@ -417,6 +427,40 @@ mod tests {
         if let Ok(path) = std::env::var("DIV_GALLERY_PNG") {
             app.render_png_to(0.0, &path).unwrap();
         }
+    }
+
+    /// The dropdown menu's trigger opens the menu over the page from the
+    /// keyboard, and choosing an item closes it and runs the item's action.
+    /// (The keyboard, because Div places fixed boxes wrongly on a scrolled
+    /// page, and the menus are below the first screen.)
+    #[test]
+    fn the_dropdown_menu_opens_and_chooses() {
+        let mut app =
+            HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
+                .unwrap();
+        app.mount(application_view).unwrap();
+        let document = app.document().clone();
+        document.update_all().unwrap();
+        let enter = || {
+            for kind in [KeyEventType::Down, KeyEventType::Up] {
+                document
+                    .dispatch_key(kind, div::Key::Enter, Modifiers::NONE, false)
+                    .unwrap();
+            }
+            document.update_all().unwrap();
+        };
+        assert!(first_slot(&document.body(), "dropdown-menu-content").is_none());
+        let trigger =
+            first_slot(&document.body(), "dropdown-menu-trigger").expect("a menu trigger");
+        trigger.focus().unwrap();
+        enter();
+        let item = first_slot(&document.body(), "dropdown-menu-item").expect("an open menu");
+        assert_eq!(item.text_content().unwrap(), "Profile⇧⌘P");
+        assert!(item.has_focus().unwrap(), "Enter focuses the first item");
+        enter();
+        assert!(first_slot(&document.body(), "dropdown-menu-content").is_none());
+        let text = document.body().text_content().unwrap();
+        assert!(text.contains("Chosen: Profile"), "{text:?}");
     }
 
     fn first_slot(element: &Element, slot: &str) -> Option<Element> {
