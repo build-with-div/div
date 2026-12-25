@@ -17,7 +17,9 @@
 //! panics if it runs while the document's engine is already borrowed, which
 //! divui never does while application code runs.
 
+use std::cell::{Cell, RefCell};
 use std::fmt;
+use std::rc::{Rc, Weak};
 
 pub use div_canvas::{
     CanvasDirection, CanvasFontKerning, CanvasFontStretch, CanvasFontVariantCaps, CanvasGradient,
@@ -25,7 +27,9 @@ pub use div_canvas::{
     Path2D, RoundRectRadius, TextAlign, TextBaseline, TextMetrics,
 };
 
-use crate::{Document, DomException, Element, Error};
+use crate::document::DocumentInner;
+use crate::element::WeakElement;
+use crate::{AnimationFrameHandle, Document, DomException, Element, Error, IntoView, ViewNode};
 
 /// The largest value `width` and `height` take; a larger one sets the
 /// attribute's default instead (HTML's reflection of `unsigned long`).
@@ -103,12 +107,43 @@ impl HtmlCanvasElement {
         settings: CanvasRenderingContext2dSettings,
     ) -> Result<Option<CanvasRenderingContext2d>, Error> {
         let handle = self.element.handle;
+        let settings = div_engine::CanvasContextSettings {
+            alpha: settings.alpha,
+            will_read_frequently: settings.will_read_frequently,
+            desynchronized: settings.desynchronized,
+        };
         self.element.document.with_engine_mut(|engine| {
-            engine.canvas_context_2d(handle, settings.alpha).map(|_| ())
+            engine
+                .canvas_context_2d_with_settings(handle, settings)
+                .map(|_| ())
         })?;
         Ok(Some(CanvasRenderingContext2d {
             canvas: self.clone(),
         }))
+    }
+
+    /// Calls `draw` with the canvas's 2D context at the start of every
+    /// frame, with the frame's time in milliseconds, as a
+    /// `requestAnimationFrame` callback that requests the next one. What it
+    /// draws shows in that frame. The loop runs until
+    /// [`FrameLoop::stop`], or until the canvas or its document is gone; it
+    /// keeps neither alive. In a component, stop it in
+    /// [`on_cleanup`](crate::on_cleanup).
+    pub fn draw_every_frame(
+        &self,
+        settings: CanvasRenderingContext2dSettings,
+        draw: impl FnMut(&CanvasRenderingContext2d, f64) + 'static,
+    ) -> Result<FrameLoop, Error> {
+        self.get_context_2d(settings)?;
+        let state = Rc::new(FrameLoopState {
+            document: Rc::downgrade(&self.element.document.inner),
+            canvas: self.element.downgrade(),
+            pending: Cell::new(None),
+            stopped: Cell::new(false),
+            draw: RefCell::new(Box::new(draw)),
+        });
+        FrameLoopState::schedule(&state);
+        Ok(FrameLoop { state })
     }
 
     fn bitmap_size(&self) -> Result<(u32, u32), Error> {
@@ -126,6 +161,115 @@ impl HtmlCanvasElement {
             value
         };
         self.element.set_attribute(name, &value.to_string())
+    }
+}
+
+/// The canvas element's computed font size and the root element's, for
+/// relative `font` sizes; 10px each when the canvas is not connected
+/// (`setFont` without a computed style).
+fn font_size_base(
+    engine: &mut div_engine::Engine,
+    canvas: div_engine::NodeHandle,
+    root: div_engine::NodeHandle,
+) -> (f32, f32) {
+    const NO_STYLE: (f32, f32) = (10.0, 10.0);
+    if !engine.is_connected(canvas).unwrap_or(false) || engine.update().is_err() {
+        return NO_STYLE;
+    }
+    let size = |handle| {
+        engine
+            .computed_style(handle)
+            .map(|style| style.font_size)
+            .ok()
+            .filter(|size| size.is_finite() && *size > 0.0)
+    };
+    match (size(canvas), size(root)) {
+        (Some(em), Some(rem)) => (em, rem),
+        (Some(em), None) => (em, em),
+        _ => NO_STYLE,
+    }
+}
+
+impl IntoView for HtmlCanvasElement {
+    fn into_view(self) -> ViewNode {
+        ViewNode::Element(self.element)
+    }
+}
+
+/// A loop that [`HtmlCanvasElement::draw_every_frame`] started. Dropping
+/// the handle leaves the loop running; [`FrameLoop::stop`] ends it.
+#[derive(Clone)]
+pub struct FrameLoop {
+    state: Rc<FrameLoopState>,
+}
+
+impl fmt::Debug for FrameLoop {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("FrameLoop")
+            .field("stopped", &self.state.stopped.get())
+            .finish()
+    }
+}
+
+impl FrameLoop {
+    /// Ends the loop: no later frame calls its closure.
+    pub fn stop(&self) {
+        self.state.stopped.set(true);
+        if let (Some(handle), Some(document)) = (self.state.pending.take(), self.state.document()) {
+            document.cancel_animation_frame(handle);
+        }
+    }
+
+    /// Whether the loop still runs.
+    pub fn is_running(&self) -> bool {
+        !self.state.stopped.get()
+    }
+}
+
+type DrawFn = Box<dyn FnMut(&CanvasRenderingContext2d, f64)>;
+
+struct FrameLoopState {
+    document: Weak<DocumentInner>,
+    canvas: WeakElement,
+    pending: Cell<Option<AnimationFrameHandle>>,
+    stopped: Cell<bool>,
+    draw: RefCell<DrawFn>,
+}
+
+impl FrameLoopState {
+    fn document(&self) -> Option<Document> {
+        self.document.upgrade().map(|inner| Document { inner })
+    }
+
+    fn schedule(state: &Rc<Self>) {
+        let Some(document) = state.document() else {
+            state.stopped.set(true);
+            return;
+        };
+        // The document holds the callback and the callback holds the state,
+        // which holds the document and the canvas weakly: no cycle.
+        let state_for_frame = state.clone();
+        let handle = document.request_animation_frame(move |time_ms| {
+            let state = state_for_frame;
+            state.pending.set(None);
+            if state.stopped.get() {
+                return;
+            }
+            let Some(canvas) = state
+                .canvas
+                .upgrade()
+                .and_then(|element| HtmlCanvasElement::from_element(&element))
+            else {
+                state.stopped.set(true);
+                return;
+            };
+            let context = CanvasRenderingContext2d { canvas };
+            (state.draw.borrow_mut())(&context, time_ms);
+            if !state.stopped.get() {
+                Self::schedule(&state);
+            }
+        });
+        state.pending.set(Some(handle));
     }
 }
 
@@ -219,6 +363,45 @@ impl CanvasRenderingContext2d {
     /// `canvas`: the context's canvas.
     pub fn canvas(&self) -> HtmlCanvasElement {
         self.canvas.clone()
+    }
+
+    /// `getContextAttributes()`: the settings the first `getContext("2d")`
+    /// call asked for.
+    pub fn get_context_attributes(&self) -> CanvasRenderingContext2dSettings {
+        let element = &self.canvas.element;
+        let settings = element
+            .document
+            .with_engine(|engine| engine.canvas_context_settings(element.handle))
+            .ok()
+            .and_then(Result::ok)
+            .flatten()
+            .unwrap_or_default();
+        CanvasRenderingContext2dSettings {
+            alpha: settings.alpha,
+            will_read_frequently: settings.will_read_frequently,
+            color_space: PredefinedColorSpace::Srgb,
+            desynchronized: settings.desynchronized,
+        }
+    }
+
+    /// Sets `font`; a string that does not parse as a CSS font is ignored.
+    /// A size in `em`, `rem` or `%` resolves against the canvas element's
+    /// computed font size (`rem` against the root element's), or against
+    /// 10px for a canvas that is not connected to its document.
+    pub fn set_font(&self, font: &str) {
+        let element = &self.canvas.element;
+        let root = element.document.document_element().handle;
+        let mut engine = element
+            .document
+            .inner
+            .engine
+            .try_borrow_mut()
+            .expect("a canvas context call ran while divui held the document's engine");
+        let base = font_size_base(&mut engine, element.handle, root);
+        if let Ok(Some(context)) = engine.canvas_context_2d(element.handle, true) {
+            context.set_font_size_base(base.0, base.1);
+            context.set_font(font);
+        }
     }
 
     /// `isContextLost()`: true while the bitmap is too large to allocate.
@@ -379,8 +562,6 @@ impl CanvasRenderingContext2d {
 
         /// `font`, serialized.
         fn font(&self) -> String = "10px sans-serif".to_owned();
-        /// Sets `font`; a string that does not parse as a CSS font is ignored.
-        fn set_font(&self, font: &str);
         /// `textAlign`.
         fn text_align(&self) -> &'static str = "start";
         /// Sets `textAlign`; an unknown keyword is ignored.
@@ -425,6 +606,22 @@ impl CanvasRenderingContext2d {
         fn fill_text(&self, text: &str, x: f64, y: f64, max_width: Option<f64>);
         /// `strokeText(text, x, y, maxWidth)`.
         fn stroke_text(&self, text: &str, x: f64, y: f64, max_width: Option<f64>);
+        /// `shadowColor`, serialized.
+        fn shadow_color(&self) -> String = "rgba(0, 0, 0, 0)".to_owned();
+        /// Sets `shadowColor`; a string that does not parse is ignored.
+        fn set_shadow_color(&self, color: &str);
+        /// `shadowBlur`.
+        fn shadow_blur(&self) -> f64 = 0.0;
+        /// Sets `shadowBlur`; negative and non-finite values are ignored.
+        fn set_shadow_blur(&self, blur: f64);
+        /// `shadowOffsetX`.
+        fn shadow_offset_x(&self) -> f64 = 0.0;
+        /// Sets `shadowOffsetX`; a non-finite value is ignored.
+        fn set_shadow_offset_x(&self, offset: f64);
+        /// `shadowOffsetY`.
+        fn shadow_offset_y(&self) -> f64 = 0.0;
+        /// Sets `shadowOffsetY`; a non-finite value is ignored.
+        fn set_shadow_offset_y(&self, offset: f64);
         /// `measureText(text)`. A lost context measures nothing: every
         /// metric is zero.
         fn measure_text(&self, text: &str) -> TextMetrics = TextMetrics::default();

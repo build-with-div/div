@@ -173,7 +173,7 @@ pub use signal::{create_memo, create_signal, Memo, Signal};
 // ─── Re-exports: DOM wrappers ───────────────────────────────
 
 pub use canvas::{
-    CanvasRenderingContext2d, CanvasRenderingContext2dSettings, HtmlCanvasElement,
+    CanvasRenderingContext2d, CanvasRenderingContext2dSettings, FrameLoop, HtmlCanvasElement,
     PredefinedColorSpace,
 };
 pub use click_count::{ClickCountRule, ClickCounter, ClickInput, DoubleClickSettings, TapCounter};

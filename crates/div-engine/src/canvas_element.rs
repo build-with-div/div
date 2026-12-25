@@ -87,16 +87,52 @@ fn replaced_content(slot: CanvasSlotId, width: u32, height: u32) -> ReplacedCont
     }
 }
 
+/// `CanvasRenderingContext2DSettings`: what a canvas's first
+/// `getContext("2d")` asked for. Later calls cannot change it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct CanvasContextSettings {
+    /// `alpha`: `false` makes the bitmap opaque, black until drawn.
+    pub alpha: bool,
+    /// `willReadFrequently`: kept for `getContextAttributes`. Div's canvas is
+    /// always in CPU memory.
+    pub will_read_frequently: bool,
+    /// `desynchronized`: kept for `getContextAttributes`. Div's canvas is
+    /// already synchronous.
+    pub desynchronized: bool,
+}
+
+impl Default for CanvasContextSettings {
+    fn default() -> Self {
+        Self {
+            alpha: true,
+            will_read_frequently: false,
+            desynchronized: false,
+        }
+    }
+}
+
 struct CanvasEntry {
     width: u32,
     height: u32,
     /// The first `getContext` call's `alpha`, which later calls cannot change.
     alpha: bool,
+    /// The first `getContext` call's other settings.
+    settings: CanvasContextSettings,
     context: Option<CanvasRenderingContext2D>,
     /// A context was requested but the bitmap size cannot be allocated.
     context_lost: bool,
     /// The context's content version in the document's frame.
     committed_version: Option<u64>,
+}
+
+/// The frame a context shows: its snapshot, or before the first draw nothing,
+/// except that an opaque (`alpha: false`) canvas is black from the start.
+fn frame_of(context: &mut CanvasRenderingContext2D, alpha: bool) -> Option<div_dom::CanvasFrame> {
+    match context.snapshot() {
+        Some(snapshot) => Some(div_paint::canvas_frame(snapshot.image().clone())),
+        None if !alpha => div_paint::opaque_black_canvas_frame(context.width(), context.height()),
+        None => None,
+    }
 }
 
 /// Per element: the bitmap size and the context. Indexed by [`CanvasSlotId`].
@@ -112,6 +148,7 @@ impl CanvasTable {
             width,
             height,
             alpha: true,
+            settings: CanvasContextSettings::default(),
             context: None,
             context_lost: false,
             committed_version: None,
@@ -254,6 +291,23 @@ impl Engine {
         handle: NodeHandle,
         alpha: bool,
     ) -> Result<Option<&mut CanvasRenderingContext2D>, EngineError> {
+        self.canvas_context_2d_with_settings(
+            handle,
+            CanvasContextSettings {
+                alpha,
+                ..CanvasContextSettings::default()
+            },
+        )
+    }
+
+    /// [`Engine::canvas_context_2d`] with every setting of the first call
+    /// kept, for `getContextAttributes`.
+    pub fn canvas_context_2d_with_settings(
+        &mut self,
+        handle: NodeHandle,
+        settings: CanvasContextSettings,
+    ) -> Result<Option<&mut CanvasRenderingContext2D>, EngineError> {
+        let alpha = settings.alpha;
         let node = self.resolve(handle)?;
         let slot = self
             .canvas_slot(node)
@@ -261,6 +315,7 @@ impl Engine {
         let entry = self.canvases.entry_mut(slot);
         if entry.context.is_none() && !entry.context_lost {
             entry.alpha = alpha;
+            entry.settings = settings;
             if context_can_hold(entry.width, entry.height) {
                 let (width, height) = (entry.width as i32, entry.height as i32);
                 let fonts = self.document.font_collection().clone();
@@ -287,6 +342,33 @@ impl Engine {
         Ok((entry.width, entry.height))
     }
 
+    /// The settings of the canvas's first `getContext("2d")`, or `None`
+    /// before it. Fails if the node holds no canvas slot.
+    pub fn canvas_context_settings(
+        &self,
+        handle: NodeHandle,
+    ) -> Result<Option<CanvasContextSettings>, EngineError> {
+        let node = self.resolve(handle)?;
+        let slot = self
+            .canvas_slot(node)
+            .ok_or(EngineError::InvalidInput("not a canvas element"))?;
+        let entry = self.canvases.entries[slot.index()]
+            .as_ref()
+            .expect("a node's canvas slot is live");
+        Ok((entry.context.is_some() || entry.context_lost).then_some(entry.settings))
+    }
+
+    /// Whether a canvas was drawn on since its bitmap was last committed, so
+    /// the next frame would show something new.
+    pub fn has_uncommitted_canvas_frames(&self) -> bool {
+        self.canvases.entries.iter().flatten().any(|entry| {
+            entry
+                .context
+                .as_ref()
+                .is_some_and(|context| entry.committed_version != Some(context.content_version()))
+        })
+    }
+
     /// Commits every canvas whose bitmap changed since its last commit, as
     /// [`Engine::commit_canvas_frame`] does for one. A frame shows what was
     /// drawn before it, so [`Engine::scene`] calls this first.
@@ -305,11 +387,8 @@ impl Engine {
             }
             entry.committed_version = Some(version);
             let slot = CanvasSlotId::new(index as u32);
-            match context.snapshot() {
-                Some(snapshot) => {
-                    let frame = div_paint::canvas_frame(snapshot.image().clone());
-                    self.document.set_canvas_frame(slot, frame);
-                }
+            match frame_of(context, entry.alpha) {
+                Some(frame) => self.document.set_canvas_frame(slot, frame),
                 None => self.document.clear_canvas_frame(slot),
             }
             changed = true;
@@ -336,11 +415,8 @@ impl Engine {
             return Ok(());
         }
         entry.committed_version = Some(version);
-        match context.snapshot() {
-            Some(snapshot) => {
-                let frame = div_paint::canvas_frame(snapshot.image().clone());
-                self.document.set_canvas_frame(slot, frame);
-            }
+        match frame_of(context, entry.alpha) {
+            Some(frame) => self.document.set_canvas_frame(slot, frame),
             None => self.document.clear_canvas_frame(slot),
         }
         self.mark_dirty(InvalidationClass::Paint);

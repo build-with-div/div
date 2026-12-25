@@ -225,3 +225,136 @@ fn a_detached_canvas_draws_and_reads_back() {
     );
     assert_eq!(context.get_image_data(0, 0, 1, 1).unwrap().data(), &[0; 4]);
 }
+
+#[cfg(feature = "testing")]
+#[test]
+fn a_canvas_from_view_redraws_on_every_frame_until_stopped() {
+    use div::testing::TestApp;
+    use div::FrameLoop;
+
+    let frame_loop: Rc<RefCell<Option<FrameLoop>>> = Rc::default();
+    let frames = Rc::new(RefCell::new(0_u32));
+    let started = frame_loop.clone();
+    let counted = frames.clone();
+    let mut app = TestApp::new(LogicalSize::new(400.0, 200.0)).mount(move || {
+        let canvas = HtmlCanvasElement::create(&current_document()).unwrap();
+        let running = canvas
+            .draw_every_frame(
+                CanvasRenderingContext2dSettings::default(),
+                move |context, _| {
+                    *counted.borrow_mut() += 1;
+                    let color = if *counted.borrow() % 2 == 1 {
+                        "#00ff00"
+                    } else {
+                        "#0000ff"
+                    };
+                    context.set_fill_style(color);
+                    context.fill_rect(0.0, 0.0, 300.0, 150.0);
+                },
+            )
+            .unwrap();
+        *started.borrow_mut() = Some(running);
+        view! { <div id="host">{canvas}</div> }
+    });
+    let canvas =
+        HtmlCanvasElement::from_element(&app.by_id("host").first_child().unwrap().unwrap())
+            .expect("the view's child is the canvas");
+    assert_eq!(canvas.width().unwrap(), 300);
+
+    app.advance_frame(16.0);
+    assert_eq!(*frames.borrow(), 1);
+    let first = pixel(&app.document().render_to_bitmap().unwrap(), 150, 75);
+    assert!(is_green(first));
+
+    app.advance_frame(16.0);
+    assert_eq!(*frames.borrow(), 2);
+    let second = pixel(&app.document().render_to_bitmap().unwrap(), 150, 75);
+    assert!(!is_green(second) && second != [0; 4], "blue: {second:?}");
+
+    let running = frame_loop.borrow_mut().take().unwrap();
+    assert!(running.is_running());
+    running.stop();
+    assert!(!running.is_running());
+    app.advance_frame(16.0);
+    assert_eq!(*frames.borrow(), 2, "a stopped loop draws no more");
+}
+
+#[test]
+fn context_attributes_are_the_first_call_s_settings() {
+    let document = document();
+    let canvas = canvas_in(&document);
+    let settings = CanvasRenderingContext2dSettings {
+        alpha: false,
+        will_read_frequently: true,
+        ..CanvasRenderingContext2dSettings::default()
+    };
+    let first = canvas.get_context_2d(settings).unwrap().unwrap();
+    let later = context(&canvas);
+    assert_eq!(first.get_context_attributes(), settings);
+    assert_eq!(later.get_context_attributes(), settings);
+}
+
+#[test]
+fn an_undrawn_opaque_canvas_is_black() {
+    let document = document();
+    let canvas = canvas_in(&document);
+    canvas
+        .get_context_2d(CanvasRenderingContext2dSettings {
+            alpha: false,
+            ..CanvasRenderingContext2dSettings::default()
+        })
+        .unwrap();
+    let bitmap = document.render_to_bitmap().unwrap();
+    let at = pixel(&bitmap, 150, 75);
+    assert_eq!((at[0], at[1], at[2], at[3]), (0, 0, 0, 255));
+}
+
+#[test]
+fn shadows_are_context_members() {
+    let document = document();
+    let context = context(&canvas_in(&document));
+    assert_eq!(context.shadow_color(), "rgba(0, 0, 0, 0)");
+    context.set_shadow_color("#00ff00");
+    context.set_shadow_blur(4.0);
+    context.set_shadow_offset_x(2.0);
+    context.set_shadow_offset_y(-3.0);
+    assert_eq!(context.shadow_color(), "#00ff00");
+    assert_eq!(
+        (
+            context.shadow_blur(),
+            context.shadow_offset_x(),
+            context.shadow_offset_y()
+        ),
+        (4.0, 2.0, -3.0)
+    );
+    context.set_fill_style("#0000ff");
+    context.fill_rect(10.0, 10.0, 10.0, 10.0);
+    // The shadow lands 2px right and 3px up from the square.
+    let shadow = context.get_image_data(25, 12, 1, 1).unwrap();
+    assert!(
+        shadow.data()[1] > 0 && shadow.data()[2] == 0,
+        "{:?}",
+        shadow.data()
+    );
+}
+
+#[test]
+fn relative_font_sizes_resolve_against_the_canvas_element_s_font() {
+    let document = document();
+    let canvas = canvas_in(&document);
+    canvas
+        .element()
+        .set_attribute("style", "font-size: 20px")
+        .unwrap();
+    let context = context(&canvas);
+    context.set_font("bold 2em serif");
+    assert_eq!(context.font(), "bold 40px serif");
+    context.set_font("50% serif");
+    assert_eq!(context.font(), "10px serif");
+
+    // A canvas outside the document resolves against 10px.
+    let detached = HtmlCanvasElement::create(&document).unwrap();
+    let detached = self::context(&detached);
+    detached.set_font("2em serif");
+    assert_eq!(detached.font(), "20px serif");
+}

@@ -25,7 +25,7 @@ mod source_layer_program;
 mod surface_program;
 pub mod text_painter;
 
-pub use canvas_frame::canvas_frame;
+pub use canvas_frame::{canvas_frame, opaque_black_canvas_frame};
 pub use content_layer::RecordedContentLayer;
 pub use layered_program::*;
 pub use paint_program::{
