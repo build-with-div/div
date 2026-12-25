@@ -1661,7 +1661,36 @@ impl<'a> LineBreaker<'a> {
             line.used_width = line.used_width + margin_box_width;
             self.current_item += 1;
         } else {
+            self.take_back_open_tags(line);
             *state = LineState::Done;
+        }
+    }
+
+    /// Hand the inline boxes that have only just started back to the next line.
+    ///
+    /// The line may break in front of an atomic inline, and the start edges of
+    /// the boxes around it stay with what they enclose: a break falls between
+    /// the content before a box and the box, not inside its padding.
+    fn take_back_open_tags(&mut self, line: &mut LineInfo) {
+        let tags = line
+            .items
+            .iter()
+            .rev()
+            .take_while(|result| result.item_type == InlineItemType::OpenTag)
+            .count();
+        let kept = line.items.len() - tags;
+        let holds_content = line.items[..kept].iter().any(|result| {
+            !matches!(
+                result.item_type,
+                InlineItemType::OpenTag | InlineItemType::CloseTag
+            )
+        });
+        if tags == 0 || !holds_content {
+            return;
+        }
+        self.current_item = line.items[kept].item_index;
+        for tag in line.items.drain(kept..) {
+            line.used_width = line.used_width - tag.inline_size;
         }
     }
 

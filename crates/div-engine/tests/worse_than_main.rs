@@ -68,3 +68,55 @@ fn a_static_position_moves_with_its_relative_inline_in_vertical_lines() {
         assert_eq!(place(&mut engine, positioned), expected, "{mode} {direction}");
     }
 }
+
+fn size(engine: &mut Engine, node: NodeHandle) -> (f32, f32, f32, f32) {
+    let b = engine.bounds(node).unwrap().expect("the box is laid out");
+    (b.x, b.y, b.width, b.height)
+}
+
+/// Scenario `inline` of `offset-metrics-v1`: the capture's rectangles, here
+/// from the block's corner.
+#[test]
+fn an_inline_box_without_a_font_size_has_no_height_and_breaks_before_its_padding() {
+    let mut engine = engine();
+    let root = engine.root();
+    let para = element(
+        &mut engine,
+        root,
+        ElementTag::Div,
+        "display: block; position: relative; width: 120px; font-size: 0; line-height: 0",
+    );
+    let block = |width: &str, height: &str| {
+        format!("display: inline-block; width: {width}; height: {height}")
+    };
+    let lead = element(&mut engine, para, ElementTag::Span, &block("30px", "10px"));
+    let wrap = element(&mut engine, para, ElementTag::Span, "");
+    let w1 = element(&mut engine, wrap, ElementTag::Span, &block("50px", "10px"));
+    let w2 = element(&mut engine, wrap, ElementTag::Span, &block("50px", "12px"));
+    let w3 = element(&mut engine, wrap, ElementTag::Span, &block("50px", "10px"));
+    let padded = element(
+        &mut engine,
+        para,
+        ElementTag::Span,
+        "padding: 2px 3px; border: 1px solid black; margin-left: 4px",
+    );
+    let p1 = element(&mut engine, padded, ElementTag::Span, &block("20px", "8px"));
+    let lines: Vec<_> = engine
+        .client_rects(wrap)
+        .unwrap()
+        .iter()
+        .map(|b| (b.x, b.y, b.width, b.height))
+        .collect();
+    assert_eq!(lines, [(30.0, 10.0, 50.0, 0.0), (0.0, 22.0, 100.0, 0.0)]);
+    let seen = [para, lead, w1, w2, w3, padded, p1].map(|node| size(&mut engine, node));
+    let expected = [
+        (0.0, 0.0, 120.0, 30.0),
+        (0.0, 0.0, 30.0, 10.0),
+        (30.0, 0.0, 50.0, 10.0),
+        (0.0, 10.0, 50.0, 12.0),
+        (50.0, 12.0, 50.0, 10.0),
+        (4.0, 27.0, 28.0, 6.0),
+        (8.0, 22.0, 20.0, 8.0),
+    ];
+    assert_eq!(seen, expected);
+}

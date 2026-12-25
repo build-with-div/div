@@ -498,6 +498,24 @@ impl FontPlatformData {
                 shaping_font.set_hinting(FontHinting::None);
             }
         }
+        // Skia measures a font of size zero as if it had some size.
+        if size <= 0.0 {
+            metrics = FontMetrics {
+                ascent: 0.0,
+                descent: 0.0,
+                line_gap: 0.0,
+                line_spacing: 0.0,
+                x_height: 0.0,
+                cap_height: 0.0,
+                zero_width: 0.0,
+                underline_offset: 0.0,
+                underline_thickness: 0.0,
+                strikeout_position: 0.0,
+                strikeout_thickness: 0.0,
+                overline_offset: 0.0,
+                units_per_em: metrics.units_per_em,
+            };
+        }
         metrics.line_spacing = metrics.ascent + metrics.descent + metrics.line_gap;
         let vertical_metrics = VerticalMetrics::from_typeface(&typeface);
         let applied_font_settings = AppliedPlatformFontSettings::capture(
