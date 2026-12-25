@@ -12,6 +12,7 @@ mod button;
 mod card;
 mod checkbox;
 mod css;
+mod dialog;
 pub mod fonts;
 mod input;
 mod label;
@@ -36,6 +37,11 @@ pub use card::{
     CardTitle, CardTitleProps,
 };
 pub use checkbox::{Checkbox, CheckboxProps};
+pub use dialog::{
+    Dialog, DialogClose, DialogCloseProps, DialogContent, DialogContentProps, DialogDescription,
+    DialogDescriptionProps, DialogFooter, DialogFooterProps, DialogHeader, DialogHeaderProps,
+    DialogProps, DialogTitle, DialogTitleProps, DialogTrigger, DialogTriggerProps,
+};
 pub use fonts::register_fonts;
 pub use input::{Input, InputProps};
 pub use label::{Label, LabelProps};

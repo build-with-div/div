@@ -11,6 +11,7 @@
 
 mod avatar;
 mod textarea;
+mod dialog;
 
 use div::prelude::*;
 use div_components::primitives::{
@@ -73,6 +74,7 @@ fn panel(theme: Theme, name: &'static str) -> ViewNode {
                 {section("Card and Separator", card())}
                 {section("Textarea", textarea::section())}
                 {section("Avatar", avatar::section())}
+                {section("Dialog", dialog::section())}
             </div>
         }
     })
@@ -408,6 +410,53 @@ mod tests {
         assert!(text.contains("Clicks: 1"), "{text:?}");
         if let Ok(path) = std::env::var("DIV_GALLERY_PNG") {
             app.render_png_to(0.0, &path).unwrap();
+        }
+    }
+
+    /// The profile dialog opens from its trigger over a backdrop, and its
+    /// cancel button closes it.
+    #[test]
+    fn the_profile_dialog_opens_and_cancels() {
+        let mut app =
+            HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
+                .unwrap();
+        app.mount(application_view).unwrap();
+        let document = app.document().clone();
+        document.update_all().unwrap();
+        let trigger = first_slot(&document.body(), "dialog-trigger").expect("a trigger");
+        let content = first_slot(&document.body(), "dialog-content").expect("a dialog");
+        let press = |element: &Element| {
+            element
+                .scroll_into_view(div::ScrollIntoViewOptions::default())
+                .unwrap();
+            document.update_all().unwrap();
+            let rect = element.bounding_rect().unwrap().expect("a box");
+            let (x, y) = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+            for kind in [
+                MouseEventType::Move,
+                MouseEventType::Down,
+                MouseEventType::Up,
+            ] {
+                document
+                    .dispatch_mouse_event(kind, x, y, MouseButton::Main, Modifiers::NONE)
+                    .unwrap();
+            }
+            document.update_all().unwrap();
+        };
+        press(&trigger);
+        assert!(content.backdrop_style().unwrap().is_some(), "open");
+        let cancel = first_slot(&content, "dialog-close").expect("a cancel button");
+        assert_eq!(cancel.text_content().unwrap(), "Cancel");
+        press(&cancel);
+        assert!(content.backdrop_style().unwrap().is_none(), "closed");
+        if let Ok(path) = std::env::var("DIV_GALLERY_DIALOG_PNG") {
+            press(&trigger);
+            assert!(content.backdrop_style().unwrap().is_some(), "open again");
+            app.render_png_to(0.0, &path).unwrap();
+            assert!(
+                content.backdrop_style().unwrap().is_some(),
+                "open after the render"
+            );
         }
     }
 
