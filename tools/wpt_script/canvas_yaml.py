@@ -140,7 +140,13 @@ def check(wpt_root: Path, generated: set[str], leftovers: set[str],
     import yaml  # CI only: PyYAML 6.0.3, pinned in the workflow.
 
     yaml_dir = wpt_root / YAML_DIR
-    name2dir = yaml.safe_load((yaml_dir / "name2dir.yaml").read_text(encoding="utf-8"))
+    candidates = [yaml_dir.parent / "name2dir.yaml", yaml_dir / "name2dir.yaml"]
+    found = [path for path in candidates if path.is_file()]
+    if not found:
+        names = sorted(path.relative_to(yaml_dir.parent).as_posix()
+                       for path in yaml_dir.parent.rglob("*") if path.is_file())
+        return [f"no name2dir.yaml; tools has: {names}"]
+    name2dir = yaml.safe_load(found[0].read_text(encoding="utf-8"))
     failures: list[str] = []
     owners: dict[str, list[str]] = collections.defaultdict(list)
     disabled: set[str] = set()
