@@ -18,13 +18,14 @@
 //! rendered while open into a `position: fixed` container appended to the
 //! body, at coordinates computed from the trigger's and the content's
 //! boxes when it opens: on `side` of the trigger, `side_offset` plus the
-//! arrow's 5px away, centered on the trigger.
+//! arrow's 5px away, centered on the trigger. It flips to the opposite side
+//! when it fits only there, and shifts along the trigger to stay inside the
+//! viewport, the arrow still pointing at the trigger's center
+//! ([`super::popup`]'s placement; `data-side` names the side it ended on).
 //!
-//! Not built: flipping or shifting the content to stay inside the viewport
-//! (collision handling), the alignments other than center, repositioning
-//! while open when the trigger moves, a grace area across the gap between
-//! trigger and content, and the provider's skip-delay window between
-//! tooltips.
+//! Not built: the alignments other than center, repositioning while open
+//! when the trigger moves, a grace area across the gap between trigger and
+//! content, and the provider's skip-delay window between tooltips.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -36,7 +37,7 @@ use div::ListenerHandle;
 use super::controllable::{Controllable, OnChange};
 use super::id::unique_id;
 use super::keys::Key;
-use super::popup::{in_top_layer, top_layer_of};
+use super::popup::{place_box, top_layer_of, Align, Placement as Request};
 use super::roving_focus::{listen, set_attribute};
 use super::timer::{after, FrameTimer};
 use crate::css::set;
@@ -45,31 +46,7 @@ use crate::css::set;
 /// and shadcn's rotated 10px square reaches as far.
 pub const ARROW_HEIGHT: f32 = 5.0;
 
-/// The side of the trigger the content is placed on.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum Side {
-    /// Above the trigger, the default.
-    #[default]
-    Top,
-    /// To the right of the trigger.
-    Right,
-    /// Below the trigger.
-    Bottom,
-    /// To the left of the trigger.
-    Left,
-}
-
-impl Side {
-    /// The `data-side` value.
-    pub fn name(self) -> &'static str {
-        match self {
-            Side::Top => "top",
-            Side::Right => "right",
-            Side::Bottom => "bottom",
-            Side::Left => "left",
-        }
-    }
-}
+pub use super::popup::Side;
 
 /// How a [`TooltipState`] starts.
 #[derive(Clone, Default)]
@@ -497,21 +474,26 @@ impl TooltipState {
         else {
             return false;
         };
+        let root = current_document().document_element();
+        let viewport = (
+            root.client_width().unwrap_or(0) as f32,
+            root.client_height().unwrap_or(0) as f32,
+        );
         let placement = place(
             self.tooltip.side.get(),
             self.tooltip.side_offset.get(),
             Rect::from(&anchor),
             Rect::from(&own),
+            viewport,
         );
+        set_attribute(content, "data-side", placement.side.name());
         // In a dialog the fixed container's origin is the dialog's: measure
         // it at left 0, top 0.
         let (mut x, mut y) = (placement.x, placement.y);
-        if in_top_layer(container) {
-            set(container, &[("left", "0px"), ("top", "0px")]);
-            if let Ok(Some(origin)) = container.bounding_rect() {
-                x -= origin.x;
-                y -= origin.y;
-            }
+        set(container, &[("left", "0px"), ("top", "0px")]);
+        if let Ok(Some(origin)) = container.bounding_rect() {
+            x -= origin.x;
+            y -= origin.y;
         }
         set(
             container,
@@ -553,6 +535,8 @@ impl From<&div::Rect> for Rect {
 /// Where the content and its arrow go.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Placement {
+    /// The side it ended on.
+    side: Side,
     /// The content's left edge in the viewport.
     x: f32,
     /// The content's top edge in the viewport.
@@ -569,53 +553,55 @@ const ARROW_SIZE: f32 = 10.0;
 /// center sits 2px inside the content's edge.
 const ARROW_INSET: f32 = 2.0;
 
-fn place(side: Side, offset: f32, anchor: Rect, own: Rect) -> Placement {
+fn place(side: Side, offset: f32, anchor: Rect, own: Rect, viewport: (f32, f32)) -> Placement {
     let gap = offset + ARROW_HEIGHT;
     let half = ARROW_SIZE / 2.0;
+    let placed = place_box(
+        Request {
+            side,
+            align: Align::Center,
+            side_offset: gap,
+            align_offset: 0.0,
+        },
+        div::Rect {
+            x: anchor.x,
+            y: anchor.y,
+            width: anchor.width,
+            height: anchor.height,
+        },
+        (own.width, own.height),
+        viewport,
+    );
+    let (side, x, y) = (placed.side, placed.x, placed.y);
     // The arrow's center on the cross axis: the trigger's center, kept on
     // the content.
     let cross = |anchor_center: f32, start: f32, length: f32| {
         (anchor_center - start).clamp(half, (length - half).max(half)) - half
     };
-    match side {
-        Side::Top | Side::Bottom => {
-            let x = anchor.x + anchor.width / 2.0 - own.width / 2.0;
-            let y = if side == Side::Top {
-                anchor.y - gap - own.height
-            } else {
-                anchor.y + anchor.height + gap
-            };
-            let arrow_y = if side == Side::Top {
-                own.height - ARROW_INSET - half
-            } else {
-                ARROW_INSET - half
-            };
-            Placement {
-                x,
-                y,
-                arrow_x: cross(anchor.x + anchor.width / 2.0, x, own.width),
-                arrow_y,
-            }
-        }
-        Side::Left | Side::Right => {
-            let y = anchor.y + anchor.height / 2.0 - own.height / 2.0;
-            let x = if side == Side::Left {
-                anchor.x - gap - own.width
-            } else {
-                anchor.x + anchor.width + gap
-            };
-            let arrow_x = if side == Side::Left {
-                own.width - ARROW_INSET - half
-            } else {
-                ARROW_INSET - half
-            };
-            Placement {
-                x,
-                y,
-                arrow_x,
-                arrow_y: cross(anchor.y + anchor.height / 2.0, y, own.height),
-            }
-        }
+    let (arrow_x, arrow_y) = match side {
+        Side::Top => (
+            cross(anchor.x + anchor.width / 2.0, x, own.width),
+            own.height - ARROW_INSET - half,
+        ),
+        Side::Bottom => (
+            cross(anchor.x + anchor.width / 2.0, x, own.width),
+            ARROW_INSET - half,
+        ),
+        Side::Left => (
+            own.width - ARROW_INSET - half,
+            cross(anchor.y + anchor.height / 2.0, y, own.height),
+        ),
+        Side::Right => (
+            ARROW_INSET - half,
+            cross(anchor.y + anchor.height / 2.0, y, own.height),
+        ),
+    };
+    Placement {
+        side,
+        x,
+        y,
+        arrow_x,
+        arrow_y,
     }
 }
 
