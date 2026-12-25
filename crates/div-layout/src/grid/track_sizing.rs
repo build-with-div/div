@@ -13,7 +13,7 @@ use crate::layout_context::LayoutDocument;
 use crate::length_resolver::resolve_length;
 
 use super::alignment::{gutters_size, tracks_used_size, visible_track_count, TrackPositions};
-use super::container::{layout_grid_child, style_axis_size};
+use super::container::{is_replaced_box, layout_grid_child, style_axis_size};
 use super::fragmentation::fragmented_inline_content_extent;
 use super::placement::GridItem;
 use super::template::{fixed_track_length, Track};
@@ -247,6 +247,7 @@ pub(super) fn grid_item_min_contribution(
         };
         border_box + margin
     } else if minimum.is_auto()
+        && is_replaced_box(doc, node_id)
         && ((preferred.is_percent() || preferred.length_type() == LengthType::Calculated)
             || (preferred.is_auto()
                 && if columns {
@@ -257,9 +258,10 @@ pub(super) fn grid_item_min_contribution(
                         || style.max_height.length_type() == LengthType::Calculated
                 }))
     {
-        // Percentages in an intrinsically-sized Grid track are cyclic.  They
-        // contribute zero content size while the tracks are sized, then
-        // resolve against the finished grid area during item layout.
+        // A percentage behaves as `auto` while the tracks that it depends on
+        // are sized, and resolves against the finished grid area. A replaced
+        // box with one is compressible: it contributes no content size (CSS
+        // Sizing 3, section 5.2.2).
         border_padding + margin
     } else {
         intrinsic_value
@@ -725,7 +727,7 @@ pub(super) fn size_row_tracks_from_layout(
             available_inline,
             INDEFINITE_SIZE,
             area_inline,
-            percentage_block_size,
+            INDEFINITE_SIZE,
             false,
             false,
         );
@@ -751,9 +753,14 @@ pub(super) fn size_row_tracks_from_layout(
             child_block
         };
         let child_block_size = style_axis_size(&doc.node(item.node_id).style, false);
-        let cyclic_percentage = child_block_size.is_percent()
-            || child_block_size.length_type() == LengthType::Calculated;
-        let contribution = if cyclic_percentage {
+        // A percentage depends on the row, so it behaved as `auto` in the
+        // layout above. In a grid of definite block size a replaced box with
+        // one is compressible (CSS Sizing 3, section 5.2.2).
+        let compressible = !percentage_block_size.is_indefinite()
+            && is_replaced_box(doc, item.node_id)
+            && (child_block_size.is_percent()
+                || child_block_size.length_type() == LengthType::Calculated);
+        let contribution = if compressible {
             if doc
                 .node(item.node_id)
                 .style

@@ -52,6 +52,28 @@ impl Track {
         }
     }
 
+    /// Whether the size of the track depends on the size of the grid.
+    pub(super) fn has_percentage(self) -> bool {
+        let percentage = |breadth| {
+            matches!(
+                breadth,
+                GridTrackBreadth::Length(length) | GridTrackBreadth::FitContent(length)
+                    if length.is_percent() || length.length_type() == LengthType::Calculated
+            )
+        };
+        match self.sizing {
+            GridTrackSize::Breadth(breadth) => percentage(breadth),
+            GridTrackSize::MinMax { min, max } => percentage(min) || percentage(max),
+        }
+    }
+
+    /// Start sizing over against a grid of size `percentage_base`.
+    pub(super) fn reset(&mut self, percentage_base: LayoutUnit) {
+        if !self.collapsed {
+            *self = Self::new(self.sizing, percentage_base, self.auto_fit);
+        }
+    }
+
     /// Treat the track as `0px` wide, without gutters of its own.
     fn collapse(&mut self) {
         *self = Self {

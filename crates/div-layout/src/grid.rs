@@ -11,8 +11,8 @@ use std::collections::{HashMap, HashSet};
 
 use div_dom::{Document, ElementTag, NodeId};
 use div_geometry::{
-    BoxStrut, LayoutUnit, LogicalOffset, LogicalSize, PhysicalSize, WritingModeConverter,
-    INDEFINITE_SIZE,
+    BoxStrut, LayoutUnit, LengthType, LogicalOffset, LogicalSize, PhysicalSize,
+    WritingModeConverter, INDEFINITE_SIZE,
 };
 use div_style::{BoxSizing, GridAutoFlowDirection, ItemPosition};
 
@@ -47,6 +47,7 @@ use self::placement::{
 };
 use self::template::{
     collapse_empty_auto_fit_tracks, ensure_tracks, expand_tracks, repeated_auto_track, AxisTracks,
+    Track,
 };
 use self::track_sizing::{
     distribute_flexible_tracks, grid_item_min_contribution, grow_spanning_tracks,
@@ -359,13 +360,16 @@ pub(crate) fn grid_layout_contents(
             INDEFINITE_SIZE,
             INDEFINITE_SIZE,
         );
-        if style.box_sizing == BoxSizing::BorderBox {
+        if raw.is_indefinite() {
+            // A keyword, or a percentage of an indefinite size.
+            INDEFINITE_SIZE
+        } else if style.box_sizing == BoxSizing::BorderBox {
             (raw - border_scrollbar_padding_block).clamp_negative_to_zero()
         } else {
             (raw - logical_scrollbars.block_sum()).clamp_negative_to_zero()
         }
     };
-    let row_gap = resolve_gap(
+    let mut row_gap = resolve_gap(
         &style.row_gap,
         if preliminary_block.is_indefinite() {
             LayoutUnit::zero()
@@ -460,34 +464,32 @@ pub(crate) fn grid_layout_contents(
     // Row contributions depend on the sized grid-area inline measure. The
     // intrinsic block contribution remains the stable first pass; child
     // layout below supplies the final used block size inside each area.
-    size_row_tracks_from_layout(
-        doc,
-        &items,
-        &mut rows.tracks,
-        &column_positions,
-        row_gap,
-        content_inline,
-        preliminary_block,
-        space,
-        writing_direction,
-    );
-    maximize_fixed_max_tracks(
-        &mut rows.tracks,
-        preliminary_block,
-        row_gap,
-        preliminary_block,
-    );
-    if space.has_block_fragmentation() && writing_direction.is_horizontal() {
-        apply_row_fragmentation_breaks(
+    let size_rows = |tracks: &mut [Track], row_gap: LayoutUnit, block_size: LayoutUnit| {
+        size_row_tracks_from_layout(
             doc,
             &items,
-            &mut rows.tracks,
+            tracks,
+            &column_positions,
             row_gap,
-            space.fragmentainer_block_size,
+            content_inline,
+            block_size,
+            space,
+            writing_direction,
         );
-    }
-    shrink_fixed_minmax_tracks(&mut rows.tracks, preliminary_block, row_gap);
-    distribute_flexible_tracks(&mut rows.tracks, preliminary_block, row_gap);
+        maximize_fixed_max_tracks(tracks, block_size, row_gap, block_size);
+        if space.has_block_fragmentation() && writing_direction.is_horizontal() {
+            apply_row_fragmentation_breaks(
+                doc,
+                &items,
+                tracks,
+                row_gap,
+                space.fragmentainer_block_size,
+            );
+        }
+        shrink_fixed_minmax_tracks(tracks, block_size, row_gap);
+        distribute_flexible_tracks(tracks, block_size, row_gap);
+    };
+    size_rows(&mut rows.tracks, row_gap, preliminary_block);
 
     let intrinsic_content_block = tracks_used_size(&rows.tracks, row_gap);
     let intrinsic_container_block = crate::containment::logical_block_fallback(style)
@@ -501,6 +503,21 @@ pub(crate) fn grid_layout_contents(
         container_inline,
     );
     let content_block = (container_block - border_scrollbar_padding_block).clamp_negative_to_zero();
+    // Percentages that depend on the block size of a grid sized by its rows
+    // behave as `auto` for that size, then resolve against it (CSS Grid 2,
+    // sections 7.2.1 and 8.1).
+    let gap_has_percentage = style
+        .row_gap
+        .is_some_and(|gap| gap.is_percent() || gap.length_type() == LengthType::Calculated);
+    if preliminary_block.is_indefinite()
+        && (gap_has_percentage || rows.tracks.iter().any(|track| track.has_percentage()))
+    {
+        row_gap = resolve_gap(&style.row_gap, content_block);
+        for track in &mut rows.tracks {
+            track.reset(content_block);
+        }
+        size_rows(&mut rows.tracks, row_gap, content_block);
+    }
     distribute_flexible_tracks(&mut rows.tracks, content_block, row_gap);
 
     let (row_initial, row_between) = content_alignment(
@@ -993,7 +1010,6 @@ pub(crate) fn compute_grid_intrinsic_sizes_with_layout(
 #[cfg(test)]
 mod tests {
     use super::placement::area_axis_range;
-    use super::template::Track;
     use super::*;
     use div_geometry::Length;
     use div_style::{

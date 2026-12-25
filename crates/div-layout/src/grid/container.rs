@@ -24,6 +24,12 @@ pub(super) fn style_axis_size(style: &div_style::ComputedStyle, inline_axis: boo
     }
 }
 
+/// Whether the item is a replaced box or a form control laid out as one.
+pub(super) fn is_replaced_box(doc: &dyn LayoutDocument, node_id: NodeId) -> bool {
+    let node = doc.node(node_id);
+    node.replaced.is_some() || node.tag == ElementTag::Image
+}
+
 pub(super) fn layout_grid_child(
     doc: &dyn LayoutDocument,
     child_id: NodeId,
