@@ -86,7 +86,7 @@
 .dot.off { display: none; }
 .slice { stroke: var(--card); stroke-width: 2; stroke-linejoin: round; }
 
-.ruler { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; font-size: 12px; line-height: 16px; white-space: nowrap; height: 0; }
+.ruler { position: absolute; overflow: hidden; left: 0; top: 0; visibility: hidden; pointer-events: none; font-size: 12px; line-height: 16px; white-space: nowrap; height: 0; }
 .value-label, .category-label { position: absolute; color: var(--muted); font-size: 12px; line-height: 16px; white-space: nowrap; pointer-events: none; }
 .value-label { left: 0; text-align: right; transform: translateY(-50%); }
 .value-label.off { visibility: hidden; }

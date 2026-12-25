@@ -85,7 +85,7 @@ fn opacity(e: &Engine, n: NodeHandle) -> f32 {
 }
 
 #[test]
-fn equal_binding_preserves_manual_seek_while_a_new_source_autoaligns_at_five_scales() {
+fn equal_binding_preserves_manual_seek_while_a_new_source_autoaligns_at_two_scales() {
     for scale in WHOLE_SCALES {
         let (mut e, a, b, target) = fixture(scale);
         let id = e

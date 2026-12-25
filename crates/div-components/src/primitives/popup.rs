@@ -288,6 +288,8 @@ pub(crate) struct Popup {
     /// the trigger, and whether a press on the trigger is outside.
     detached_trigger: Cell<bool>,
     previous_focus: RefCell<Option<WeakElement>>,
+    /// Whether the page under it takes no pointer input while it shows.
+    modal: Cell<bool>,
 }
 
 impl Popup {
@@ -322,6 +324,7 @@ impl Popup {
             point: Cell::new(None),
             detached_trigger: Cell::new(false),
             previous_focus: RefCell::new(None),
+            modal: Cell::new(true),
         })
     }
 
@@ -359,6 +362,13 @@ impl Popup {
     /// to where it was before the popup showed, not to the trigger.
     pub(crate) fn detach_trigger(&self) {
         self.detached_trigger.set(true);
+    }
+
+    /// Make the popup non-modal: the page keeps its pointer input, and a
+    /// press outside closes the popup without being stopped (it focuses
+    /// what it lands on, as a menubar's menus do).
+    pub(crate) fn set_modal(&self, modal: bool) {
+        self.modal.set(modal);
     }
 
     /// The wrapper, which holds the content and any nested popups.
@@ -410,7 +420,9 @@ impl Popup {
         parent
             .append_child(&self.wrapper)
             .expect("attach the popup");
-        set(&body, &[("pointer-events", "none")]);
+        if self.modal.get() {
+            set(&body, &[("pointer-events", "none")]);
+        }
         self.place();
         let popup = Rc::downgrade(self);
         let pressed = document
@@ -419,7 +431,9 @@ impl Popup {
                     if popup.is_outside(event) {
                         // The press does not move focus: it returns to the
                         // trigger when the popup hides.
-                        event.prevent_default();
+                        if popup.modal.get() {
+                            event.prevent_default();
+                        }
                         on_outside_press(event);
                     }
                 }
@@ -507,7 +521,7 @@ impl Popup {
         for listener in self.listeners.borrow_mut().drain(..) {
             let _ = listener.remove();
         }
-        if self.nested.get() {
+        if self.nested.get() || !self.modal.get() {
             return;
         }
         let _ = self

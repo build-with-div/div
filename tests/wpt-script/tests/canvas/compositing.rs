@@ -8,6 +8,7 @@ use div_wpt_script::runtime::*;
 #[rustfmt::skip]
 fn page_2d_composite_canvas_clear() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.canvas.clear"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.canvas.clear.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -69,6 +70,7 @@ fn page_2d_composite_canvas_clear() {
 #[rustfmt::skip]
 fn page_2d_composite_canvas_copy() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.canvas.copy"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.canvas.copy.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -130,6 +132,7 @@ fn page_2d_composite_canvas_copy() {
 #[rustfmt::skip]
 fn page_2d_composite_canvas_destination_atop() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.canvas.destination-atop"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.canvas.destination-atop.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -191,6 +194,7 @@ fn page_2d_composite_canvas_destination_atop() {
 #[rustfmt::skip]
 fn page_2d_composite_canvas_destination_in() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.canvas.destination-in"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.canvas.destination-in.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -252,6 +256,7 @@ fn page_2d_composite_canvas_destination_in() {
 #[rustfmt::skip]
 fn page_2d_composite_canvas_destination_out() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.canvas.destination-out"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.canvas.destination-out.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -313,6 +318,7 @@ fn page_2d_composite_canvas_destination_out() {
 #[rustfmt::skip]
 fn page_2d_composite_canvas_destination_over() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.canvas.destination-over"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.canvas.destination-over.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -374,6 +380,7 @@ fn page_2d_composite_canvas_destination_over() {
 #[rustfmt::skip]
 fn page_2d_composite_canvas_lighter() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.canvas.lighter"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.canvas.lighter.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -435,6 +442,7 @@ fn page_2d_composite_canvas_lighter() {
 #[rustfmt::skip]
 fn page_2d_composite_canvas_source_atop() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.canvas.source-atop"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.canvas.source-atop.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -496,6 +504,7 @@ fn page_2d_composite_canvas_source_atop() {
 #[rustfmt::skip]
 fn page_2d_composite_canvas_source_in() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.canvas.source-in"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.canvas.source-in.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -557,6 +566,7 @@ fn page_2d_composite_canvas_source_in() {
 #[rustfmt::skip]
 fn page_2d_composite_canvas_source_out() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.canvas.source-out"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.canvas.source-out.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -618,6 +628,7 @@ fn page_2d_composite_canvas_source_out() {
 #[rustfmt::skip]
 fn page_2d_composite_canvas_source_over() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.canvas.source-over"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.canvas.source-over.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -679,6 +690,7 @@ fn page_2d_composite_canvas_source_over() {
 #[rustfmt::skip]
 fn page_2d_composite_canvas_xor() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.canvas.xor"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.canvas.xor.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -740,6 +752,7 @@ fn page_2d_composite_canvas_xor() {
 #[rustfmt::skip]
 fn page_2d_composite_clip_clear() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.clip.clear"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.clip.clear.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -787,6 +800,7 @@ fn page_2d_composite_clip_clear() {
 #[rustfmt::skip]
 fn page_2d_composite_clip_copy() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.clip.copy"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.clip.copy.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -834,6 +848,7 @@ fn page_2d_composite_clip_copy() {
 #[rustfmt::skip]
 fn page_2d_composite_clip_destination_atop() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.clip.destination-atop"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.clip.destination-atop.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -881,6 +896,7 @@ fn page_2d_composite_clip_destination_atop() {
 #[rustfmt::skip]
 fn page_2d_composite_clip_destination_in() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.clip.destination-in"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.clip.destination-in.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -928,6 +944,7 @@ fn page_2d_composite_clip_destination_in() {
 #[rustfmt::skip]
 fn page_2d_composite_clip_destination_out() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.clip.destination-out"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.clip.destination-out.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -975,6 +992,7 @@ fn page_2d_composite_clip_destination_out() {
 #[rustfmt::skip]
 fn page_2d_composite_clip_destination_over() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.clip.destination-over"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.clip.destination-over.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1022,6 +1040,7 @@ fn page_2d_composite_clip_destination_over() {
 #[rustfmt::skip]
 fn page_2d_composite_clip_lighter() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.clip.lighter"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.clip.lighter.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1069,6 +1088,7 @@ fn page_2d_composite_clip_lighter() {
 #[rustfmt::skip]
 fn page_2d_composite_clip_source_atop() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.clip.source-atop"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.clip.source-atop.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1116,6 +1136,7 @@ fn page_2d_composite_clip_source_atop() {
 #[rustfmt::skip]
 fn page_2d_composite_clip_source_in() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.clip.source-in"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.clip.source-in.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1163,6 +1184,7 @@ fn page_2d_composite_clip_source_in() {
 #[rustfmt::skip]
 fn page_2d_composite_clip_source_out() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.clip.source-out"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.clip.source-out.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1210,6 +1232,7 @@ fn page_2d_composite_clip_source_out() {
 #[rustfmt::skip]
 fn page_2d_composite_clip_source_over() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.clip.source-over"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.clip.source-over.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1257,6 +1280,7 @@ fn page_2d_composite_clip_source_over() {
 #[rustfmt::skip]
 fn page_2d_composite_clip_xor() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.clip.xor"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.clip.xor.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1304,6 +1328,7 @@ fn page_2d_composite_clip_xor() {
 #[rustfmt::skip]
 fn page_2d_composite_globalalpha_canvas() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.globalAlpha.canvas"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.globalAlpha.canvas.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1355,6 +1380,7 @@ fn page_2d_composite_globalalpha_canvas() {
 #[rustfmt::skip]
 fn page_2d_composite_globalalpha_canvascopy() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.globalAlpha.canvascopy"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.globalAlpha.canvascopy.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1407,6 +1433,7 @@ fn page_2d_composite_globalalpha_canvascopy() {
 #[rustfmt::skip]
 fn page_2d_composite_globalalpha_canvaspattern() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.globalAlpha.canvaspattern"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.globalAlpha.canvaspattern.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1459,6 +1486,7 @@ fn page_2d_composite_globalalpha_canvaspattern() {
 #[rustfmt::skip]
 fn page_2d_composite_globalalpha_default() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.globalAlpha.default"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.globalAlpha.default.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1494,6 +1522,7 @@ fn page_2d_composite_globalalpha_default() {
 #[rustfmt::skip]
 fn page_2d_composite_globalalpha_fill() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.globalAlpha.fill"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.globalAlpha.fill.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1538,6 +1567,7 @@ fn page_2d_composite_globalalpha_fill() {
 #[rustfmt::skip]
 fn page_2d_composite_globalalpha_image() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.globalAlpha.image"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.globalAlpha.image.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -1592,6 +1622,7 @@ fn page_2d_composite_globalalpha_image() {
 #[rustfmt::skip]
 fn page_2d_composite_globalalpha_imagepattern() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.globalAlpha.imagepattern"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.globalAlpha.imagepattern.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -1647,6 +1678,7 @@ fn page_2d_composite_globalalpha_imagepattern() {
 #[rustfmt::skip]
 fn page_2d_composite_globalalpha_invalid() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.globalAlpha.invalid"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.globalAlpha.invalid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1690,6 +1722,7 @@ fn page_2d_composite_globalalpha_invalid() {
 #[rustfmt::skip]
 fn page_2d_composite_globalalpha_range() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.globalAlpha.range"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.globalAlpha.range.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1736,6 +1769,7 @@ fn page_2d_composite_globalalpha_range() {
 #[rustfmt::skip]
 fn page_2d_composite_image_clear() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.image.clear"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.image.clear.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -1790,6 +1824,7 @@ fn page_2d_composite_image_clear() {
 #[rustfmt::skip]
 fn page_2d_composite_image_copy() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.image.copy"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.image.copy.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -1844,6 +1879,7 @@ fn page_2d_composite_image_copy() {
 #[rustfmt::skip]
 fn page_2d_composite_image_destination_atop() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.image.destination-atop"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.image.destination-atop.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -1898,6 +1934,7 @@ fn page_2d_composite_image_destination_atop() {
 #[rustfmt::skip]
 fn page_2d_composite_image_destination_in() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.image.destination-in"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.image.destination-in.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -1952,6 +1989,7 @@ fn page_2d_composite_image_destination_in() {
 #[rustfmt::skip]
 fn page_2d_composite_image_destination_out() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.image.destination-out"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.image.destination-out.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2006,6 +2044,7 @@ fn page_2d_composite_image_destination_out() {
 #[rustfmt::skip]
 fn page_2d_composite_image_destination_over() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.image.destination-over"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.image.destination-over.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2060,6 +2099,7 @@ fn page_2d_composite_image_destination_over() {
 #[rustfmt::skip]
 fn page_2d_composite_image_lighter() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.image.lighter"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.image.lighter.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2114,6 +2154,7 @@ fn page_2d_composite_image_lighter() {
 #[rustfmt::skip]
 fn page_2d_composite_image_source_atop() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.image.source-atop"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.image.source-atop.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2168,6 +2209,7 @@ fn page_2d_composite_image_source_atop() {
 #[rustfmt::skip]
 fn page_2d_composite_image_source_in() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.image.source-in"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.image.source-in.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2222,6 +2264,7 @@ fn page_2d_composite_image_source_in() {
 #[rustfmt::skip]
 fn page_2d_composite_image_source_out() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.image.source-out"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.image.source-out.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2276,6 +2319,7 @@ fn page_2d_composite_image_source_out() {
 #[rustfmt::skip]
 fn page_2d_composite_image_source_over() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.image.source-over"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.image.source-over.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2330,6 +2374,7 @@ fn page_2d_composite_image_source_over() {
 #[rustfmt::skip]
 fn page_2d_composite_image_xor() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.image.xor"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.image.xor.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2384,6 +2429,7 @@ fn page_2d_composite_image_xor() {
 #[rustfmt::skip]
 fn page_2d_composite_operation_casesensitive() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.operation.casesensitive"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.operation.casesensitive.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2421,6 +2467,7 @@ fn page_2d_composite_operation_casesensitive() {
 #[rustfmt::skip]
 fn page_2d_composite_operation_clear() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.operation.clear"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.operation.clear.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2458,6 +2505,7 @@ fn page_2d_composite_operation_clear() {
 #[rustfmt::skip]
 fn page_2d_composite_operation_darker() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.operation.darker"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.operation.darker.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2495,6 +2543,7 @@ fn page_2d_composite_operation_darker() {
 #[rustfmt::skip]
 fn page_2d_composite_operation_default() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.operation.default"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.operation.default.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2530,6 +2579,7 @@ fn page_2d_composite_operation_default() {
 #[rustfmt::skip]
 fn page_2d_composite_operation_get() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.operation.get"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.operation.get.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2580,6 +2630,7 @@ fn page_2d_composite_operation_get() {
 #[rustfmt::skip]
 fn page_2d_composite_operation_highlight() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.operation.highlight"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.operation.highlight.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2617,6 +2668,7 @@ fn page_2d_composite_operation_highlight() {
 #[rustfmt::skip]
 fn page_2d_composite_operation_nullsuffix() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.operation.nullsuffix"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.operation.nullsuffix.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2654,6 +2706,7 @@ fn page_2d_composite_operation_nullsuffix() {
 #[rustfmt::skip]
 fn page_2d_composite_operation_over() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.operation.over"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.operation.over.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2691,6 +2744,7 @@ fn page_2d_composite_operation_over() {
 #[rustfmt::skip]
 fn page_2d_composite_operation_unrecognised() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.operation.unrecognised"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.operation.unrecognised.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2728,6 +2782,7 @@ fn page_2d_composite_operation_unrecognised() {
 #[rustfmt::skip]
 fn page_2d_composite_solid_clear() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.solid.clear"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.solid.clear.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2772,6 +2827,7 @@ fn page_2d_composite_solid_clear() {
 #[rustfmt::skip]
 fn page_2d_composite_solid_copy() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.solid.copy"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.solid.copy.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2816,6 +2872,7 @@ fn page_2d_composite_solid_copy() {
 #[rustfmt::skip]
 fn page_2d_composite_solid_destination_atop() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.solid.destination-atop"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.solid.destination-atop.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2860,6 +2917,7 @@ fn page_2d_composite_solid_destination_atop() {
 #[rustfmt::skip]
 fn page_2d_composite_solid_destination_in() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.solid.destination-in"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.solid.destination-in.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2904,6 +2962,7 @@ fn page_2d_composite_solid_destination_in() {
 #[rustfmt::skip]
 fn page_2d_composite_solid_destination_out() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.solid.destination-out"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.solid.destination-out.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2948,6 +3007,7 @@ fn page_2d_composite_solid_destination_out() {
 #[rustfmt::skip]
 fn page_2d_composite_solid_destination_over() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.solid.destination-over"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.solid.destination-over.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2992,6 +3052,7 @@ fn page_2d_composite_solid_destination_over() {
 #[rustfmt::skip]
 fn page_2d_composite_solid_lighter() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.solid.lighter"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.solid.lighter.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3036,6 +3097,7 @@ fn page_2d_composite_solid_lighter() {
 #[rustfmt::skip]
 fn page_2d_composite_solid_source_atop() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.solid.source-atop"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.solid.source-atop.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3080,6 +3142,7 @@ fn page_2d_composite_solid_source_atop() {
 #[rustfmt::skip]
 fn page_2d_composite_solid_source_in() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.solid.source-in"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.solid.source-in.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3124,6 +3187,7 @@ fn page_2d_composite_solid_source_in() {
 #[rustfmt::skip]
 fn page_2d_composite_solid_source_out() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.solid.source-out"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.solid.source-out.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3168,6 +3232,7 @@ fn page_2d_composite_solid_source_out() {
 #[rustfmt::skip]
 fn page_2d_composite_solid_source_over() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.solid.source-over"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.solid.source-over.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3212,6 +3277,7 @@ fn page_2d_composite_solid_source_over() {
 #[rustfmt::skip]
 fn page_2d_composite_solid_xor() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.solid.xor"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.solid.xor.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3256,6 +3322,7 @@ fn page_2d_composite_solid_xor() {
 #[rustfmt::skip]
 fn page_2d_composite_transparent_clear() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.transparent.clear"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.transparent.clear.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3300,6 +3367,7 @@ fn page_2d_composite_transparent_clear() {
 #[rustfmt::skip]
 fn page_2d_composite_transparent_copy() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.transparent.copy"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.transparent.copy.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3344,6 +3412,7 @@ fn page_2d_composite_transparent_copy() {
 #[rustfmt::skip]
 fn page_2d_composite_transparent_destination_atop() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.transparent.destination-atop"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.transparent.destination-atop.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3388,6 +3457,7 @@ fn page_2d_composite_transparent_destination_atop() {
 #[rustfmt::skip]
 fn page_2d_composite_transparent_destination_in() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.transparent.destination-in"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.transparent.destination-in.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3432,6 +3502,7 @@ fn page_2d_composite_transparent_destination_in() {
 #[rustfmt::skip]
 fn page_2d_composite_transparent_destination_out() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.transparent.destination-out"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.transparent.destination-out.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3476,6 +3547,7 @@ fn page_2d_composite_transparent_destination_out() {
 #[rustfmt::skip]
 fn page_2d_composite_transparent_destination_over() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.transparent.destination-over"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.transparent.destination-over.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3520,6 +3592,7 @@ fn page_2d_composite_transparent_destination_over() {
 #[rustfmt::skip]
 fn page_2d_composite_transparent_lighter() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.transparent.lighter"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.transparent.lighter.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3564,6 +3637,7 @@ fn page_2d_composite_transparent_lighter() {
 #[rustfmt::skip]
 fn page_2d_composite_transparent_source_atop() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.transparent.source-atop"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.transparent.source-atop.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3608,6 +3682,7 @@ fn page_2d_composite_transparent_source_atop() {
 #[rustfmt::skip]
 fn page_2d_composite_transparent_source_in() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.transparent.source-in"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.transparent.source-in.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3652,6 +3727,7 @@ fn page_2d_composite_transparent_source_in() {
 #[rustfmt::skip]
 fn page_2d_composite_transparent_source_out() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.transparent.source-out"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.transparent.source-out.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3696,6 +3772,7 @@ fn page_2d_composite_transparent_source_out() {
 #[rustfmt::skip]
 fn page_2d_composite_transparent_source_over() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.transparent.source-over"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.transparent.source-over.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3740,6 +3817,7 @@ fn page_2d_composite_transparent_source_over() {
 #[rustfmt::skip]
 fn page_2d_composite_transparent_xor() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.transparent.xor"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.transparent.xor.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3784,6 +3862,7 @@ fn page_2d_composite_transparent_xor() {
 #[rustfmt::skip]
 fn page_2d_composite_uncovered_fill_copy() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.uncovered.fill.copy"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.uncovered.fill.copy.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3830,6 +3909,7 @@ fn page_2d_composite_uncovered_fill_copy() {
 #[rustfmt::skip]
 fn page_2d_composite_uncovered_fill_destination_atop() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.uncovered.fill.destination-atop"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.uncovered.fill.destination-atop.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3876,6 +3956,7 @@ fn page_2d_composite_uncovered_fill_destination_atop() {
 #[rustfmt::skip]
 fn page_2d_composite_uncovered_fill_destination_in() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.uncovered.fill.destination-in"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.uncovered.fill.destination-in.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3922,6 +4003,7 @@ fn page_2d_composite_uncovered_fill_destination_in() {
 #[rustfmt::skip]
 fn page_2d_composite_uncovered_fill_source_in() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.uncovered.fill.source-in"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.uncovered.fill.source-in.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3968,6 +4050,7 @@ fn page_2d_composite_uncovered_fill_source_in() {
 #[rustfmt::skip]
 fn page_2d_composite_uncovered_fill_source_out() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.uncovered.fill.source-out"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.uncovered.fill.source-out.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4014,6 +4097,7 @@ fn page_2d_composite_uncovered_fill_source_out() {
 #[rustfmt::skip]
 fn page_2d_composite_uncovered_image_copy() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.uncovered.image.copy"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.uncovered.image.copy.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -4069,6 +4153,7 @@ fn page_2d_composite_uncovered_image_copy() {
 #[rustfmt::skip]
 fn page_2d_composite_uncovered_image_destination_atop() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.uncovered.image.destination-atop"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.uncovered.image.destination-atop.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -4124,6 +4209,7 @@ fn page_2d_composite_uncovered_image_destination_atop() {
 #[rustfmt::skip]
 fn page_2d_composite_uncovered_image_destination_in() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.uncovered.image.destination-in"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.uncovered.image.destination-in.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -4179,6 +4265,7 @@ fn page_2d_composite_uncovered_image_destination_in() {
 #[rustfmt::skip]
 fn page_2d_composite_uncovered_image_source_in() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.uncovered.image.source-in"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.uncovered.image.source-in.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -4234,6 +4321,7 @@ fn page_2d_composite_uncovered_image_source_in() {
 #[rustfmt::skip]
 fn page_2d_composite_uncovered_image_source_out() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.uncovered.image.source-out"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.uncovered.image.source-out.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -4289,6 +4377,7 @@ fn page_2d_composite_uncovered_image_source_out() {
 #[rustfmt::skip]
 fn page_2d_composite_uncovered_nocontext_copy() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.uncovered.nocontext.copy"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.uncovered.nocontext.copy.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4337,6 +4426,7 @@ fn page_2d_composite_uncovered_nocontext_copy() {
 #[rustfmt::skip]
 fn page_2d_composite_uncovered_nocontext_destination_atop() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.uncovered.nocontext.destination-atop"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.uncovered.nocontext.destination-atop.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4385,6 +4475,7 @@ fn page_2d_composite_uncovered_nocontext_destination_atop() {
 #[rustfmt::skip]
 fn page_2d_composite_uncovered_nocontext_destination_in() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.uncovered.nocontext.destination-in"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.uncovered.nocontext.destination-in.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4433,6 +4524,7 @@ fn page_2d_composite_uncovered_nocontext_destination_in() {
 #[rustfmt::skip]
 fn page_2d_composite_uncovered_nocontext_source_in() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.uncovered.nocontext.source-in"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.uncovered.nocontext.source-in.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4481,6 +4573,7 @@ fn page_2d_composite_uncovered_nocontext_source_in() {
 #[rustfmt::skip]
 fn page_2d_composite_uncovered_nocontext_source_out() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.uncovered.nocontext.source-out"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.uncovered.nocontext.source-out.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4529,6 +4622,7 @@ fn page_2d_composite_uncovered_nocontext_source_out() {
 #[rustfmt::skip]
 fn page_2d_composite_uncovered_pattern_copy() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.uncovered.pattern.copy"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.uncovered.pattern.copy.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -4585,6 +4679,7 @@ fn page_2d_composite_uncovered_pattern_copy() {
 #[rustfmt::skip]
 fn page_2d_composite_uncovered_pattern_destination_atop() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.uncovered.pattern.destination-atop"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.uncovered.pattern.destination-atop.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -4641,6 +4736,7 @@ fn page_2d_composite_uncovered_pattern_destination_atop() {
 #[rustfmt::skip]
 fn page_2d_composite_uncovered_pattern_destination_in() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.uncovered.pattern.destination-in"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.uncovered.pattern.destination-in.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -4697,6 +4793,7 @@ fn page_2d_composite_uncovered_pattern_destination_in() {
 #[rustfmt::skip]
 fn page_2d_composite_uncovered_pattern_source_in() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.uncovered.pattern.source-in"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.uncovered.pattern.source-in.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -4753,6 +4850,7 @@ fn page_2d_composite_uncovered_pattern_source_in() {
 #[rustfmt::skip]
 fn page_2d_composite_uncovered_pattern_source_out() {
     let rt = Rt::new(Some("Canvas test: 2d.composite.uncovered.pattern.source-out"));
+    rt.set_page_path("html/canvas/element/compositing/2d.composite.uncovered.pattern.source-out.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);

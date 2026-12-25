@@ -167,6 +167,17 @@ fn the_legend_and_the_controls_change_the_marks() {
 }
 
 #[test]
+fn the_page_scrolls_only_over_what_it_shows() {
+    let app = app(Theme::Light);
+    let page = app.by_id("app");
+    let (scroll, client) = (page.scroll_height().unwrap(), page.client_height().unwrap());
+    assert_eq!(
+        scroll, client,
+        "the hidden labels that are measured make the page longer"
+    );
+}
+
+#[test]
 fn charts_follow_the_width_of_the_window() {
     let mut app = app(Theme::Light);
     let count = |app: &TestApp| labels(app, "visitors").len();
