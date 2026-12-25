@@ -282,6 +282,12 @@ pub(crate) struct Popup {
     listeners: RefCell<Vec<ListenerHandle>>,
     before_place: RefCell<Option<BeforePlace>>,
     aligner: RefCell<Option<Aligner>>,
+    /// A point to place against instead of the trigger (a context menu).
+    point: Cell<Option<(f32, f32)>>,
+    /// Whether focus goes back where it was before showing, instead of to
+    /// the trigger, and whether a press on the trigger is outside.
+    detached_trigger: Cell<bool>,
+    previous_focus: RefCell<Option<WeakElement>>,
 }
 
 impl Popup {
@@ -313,6 +319,9 @@ impl Popup {
             listeners: RefCell::new(Vec::new()),
             before_place: RefCell::new(None),
             aligner: RefCell::new(None),
+            point: Cell::new(None),
+            detached_trigger: Cell::new(false),
+            previous_focus: RefCell::new(None),
         })
     }
 
@@ -337,6 +346,19 @@ impl Popup {
     pub(crate) fn set_side(&self, side: Side, align_offset: f32) {
         self.side.set(side);
         self.align_offset.set(align_offset);
+    }
+
+    /// Place against `point` (in viewport coordinates) instead of the
+    /// trigger's box, or against the trigger again for `None`.
+    pub(crate) fn set_point(&self, point: Option<(f32, f32)>) {
+        self.point.set(point);
+    }
+
+    /// Treat the trigger as an area rather than a button, as a context
+    /// menu's: a press on it is outside the popup, and hiding returns focus
+    /// to where it was before the popup showed, not to the trigger.
+    pub(crate) fn detach_trigger(&self) {
+        self.detached_trigger.set(true);
     }
 
     /// The wrapper, which holds the content and any nested popups.
@@ -370,12 +392,16 @@ impl Popup {
     }
 
     /// Append the popup to the body and place it. A press outside it and
-    /// its trigger then calls `on_outside_press`.
-    pub(crate) fn show(self: &Rc<Self>, on_outside_press: impl Fn() + 'static) {
+    /// its trigger then calls `on_outside_press` with the press.
+    pub(crate) fn show(self: &Rc<Self>, on_outside_press: impl Fn(&Event) + 'static) {
         if self.is_shown() {
             return;
         }
         let document = self.document.clone();
+        if self.detached_trigger.get() {
+            let focused = document.focused_element().ok().flatten();
+            *self.previous_focus.borrow_mut() = focused.map(|element| element.downgrade());
+        }
         let body = document.body();
         let parent = self
             .trigger()
@@ -394,7 +420,7 @@ impl Popup {
                         // The press does not move focus: it returns to the
                         // trigger when the popup hides.
                         event.prevent_default();
-                        on_outside_press();
+                        on_outside_press(event);
                     }
                 }
             })
@@ -452,8 +478,16 @@ impl Popup {
             return;
         }
         self.release();
-        if let Some(trigger) = self.trigger() {
-            let _ = trigger.focus();
+        let back = if self.detached_trigger.get() {
+            self.previous_focus
+                .borrow_mut()
+                .take()
+                .and_then(|previous| previous.upgrade())
+        } else {
+            self.trigger()
+        };
+        if let Some(element) = back {
+            let _ = element.focus();
         }
         self.wrapper.detach().expect("detach the popup");
     }
@@ -487,9 +521,10 @@ impl Popup {
             return true;
         };
         let inside = self.wrapper.contains(&target).unwrap_or(false)
-            || self
-                .trigger()
-                .is_some_and(|trigger| trigger.contains(&target).unwrap_or(false));
+            || !self.detached_trigger.get()
+                && self
+                    .trigger()
+                    .is_some_and(|trigger| trigger.contains(&target).unwrap_or(false));
         !inside
     }
 
@@ -498,8 +533,17 @@ impl Popup {
         let Some(trigger) = self.trigger() else {
             return;
         };
-        let Ok(Some(anchor)) = trigger.bounding_rect() else {
-            return;
+        let anchor = match self.point.get() {
+            Some((x, y)) => Rect {
+                x,
+                y,
+                width: 0.0,
+                height: 0.0,
+            },
+            None => match trigger.bounding_rect() {
+                Ok(Some(rect)) => rect,
+                _ => return,
+            },
         };
         if let Some(hook) = self.before_place.borrow().as_ref() {
             hook(&self.content, anchor);

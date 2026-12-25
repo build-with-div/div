@@ -602,7 +602,7 @@ impl SelectState {
                 return;
             }
             let state = self.clone();
-            popup.show(move || state.set_open(false));
+            popup.show(move |_| state.set_open(false));
             let options = self.enabled_options();
             let value = self.value();
             let chosen = options
