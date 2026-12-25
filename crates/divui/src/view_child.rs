@@ -161,3 +161,52 @@ impl<F: FnOnce() -> View> __ChildView for Child<F> {
         self.take()().0
     }
 }
+
+thread_local! {
+    /// Whether the view being built is inside an `<svg>`, as the `view!`
+    /// around it says; the root of a `view!` keeps what its caller set.
+    static IN_SVG: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Builds a `{expr}` child of an element of `view!` in that element's
+/// namespace: `svg` inside an `<svg>`, not inside HTML. `For`, `Show` and
+/// `DynChild` hold their content in an element of their own, and an HTML
+/// element inside SVG is not drawn, so in SVG they make a `<g>`.
+#[doc(hidden)]
+pub fn in_namespace<T>(svg: bool, build: impl FnOnce() -> T) -> T {
+    let before = IN_SVG.replace(svg);
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            IN_SVG.set(self.0);
+        }
+    }
+    let _restore = Restore(before);
+    build()
+}
+
+/// Whether a view built now is inside an `<svg>`.
+pub(crate) fn in_svg() -> bool {
+    IN_SVG.get()
+}
+
+/// An element that holds a control flow's content and adds no box: in SVG
+/// a `<g>`, elsewhere an HTML `html_tag` with `display: contents` unless it
+/// is a `span`, which keeps inline flow.
+pub(crate) fn transparent_container(
+    document: &crate::Document,
+    html_tag: &str,
+    svg: bool,
+) -> Result<Element, crate::Error> {
+    if svg {
+        return Element::create_ns(document, div_dom::Namespace::Svg, "g");
+    }
+    let element = Element::create(document, html_tag)?;
+    if html_tag != "span" {
+        element.set_property(
+            div_style::StyleProperty::Display,
+            div_style::Display::Contents.into(),
+        )?;
+    }
+    Ok(element)
+}

@@ -50,10 +50,9 @@ where
     V: IntoView,
 {
     let doc = current_document();
-    let container = Element::create(&doc, "div").expect("Show: failed to create container");
-    container
-        .set_property(StyleProperty::Display, Display::Contents.into())
-        .expect("Show: set transparent layout");
+    let svg = crate::__view_child::in_svg();
+    let container = crate::__view_child::transparent_container(&doc, "div", svg)
+        .expect("Show: failed to create container");
 
     let weak = container.downgrade();
     let scope_cell: Cell<Option<ScopeId>> = Cell::new(None);
@@ -86,11 +85,13 @@ where
             &container_ref,
             |build| create_kept_scope(owner, build),
             || {
-                if show {
-                    children().into_view()
-                } else {
-                    fallback().into_view()
-                }
+                crate::__view_child::in_namespace(svg, || {
+                    if show {
+                        children().into_view()
+                    } else {
+                        fallback().into_view()
+                    }
+                })
             },
         );
         scope_cell.set(Some(scope_id));
@@ -108,7 +109,8 @@ where
 /// - **Reorders** existing DOM elements to match the new order.
 ///
 /// Each item is wrapped in a transparent `<div style="display:contents">`
-/// container to simplify tracking.
+/// container to simplify tracking; inside an `<svg>` of a `view!`, the list
+/// and each item are in a `<g>`.
 ///
 /// Keys must be unique. Items with the same key are all shown, and the
 /// document reports it once ([`Document::on_error`](crate::Document::on_error)).
@@ -136,10 +138,9 @@ where
     V: IntoView,
 {
     let doc = current_document();
-    let container = Element::create(&doc, "div").expect("For: failed to create container");
-    container
-        .set_property(StyleProperty::Display, Display::Contents.into())
-        .expect("For: set transparent layout");
+    let svg = crate::__view_child::in_svg();
+    let container = crate::__view_child::transparent_container(&doc, "div", svg)
+        .expect("For: failed to create container");
 
     let weak = container.downgrade();
     let rows: RefCell<Vec<Row<K>>> = RefCell::new(Vec::new());
@@ -228,18 +229,18 @@ where
                 }
                 dispose_scope(row.scope);
             }
-            let wrapper = Element::create(&current_document(), "div")
-                .expect("For: failed to create item wrapper");
-            wrapper
-                .set_property(StyleProperty::Display, Display::Contents.into())
-                .expect("For: set item layout");
+            let wrapper =
+                crate::__view_child::transparent_container(&current_document(), "div", svg)
+                    .expect("For: failed to create item wrapper");
             let mut item = Some(item);
             let scope = build_region(
                 &wrapper,
                 |build| create_kept_scope(owner, build),
-                || match item.take() {
-                    Some(item) => children(item).into_view(),
-                    None => ViewNode::Empty,
+                || {
+                    crate::__view_child::in_namespace(svg, || match item.take() {
+                        Some(item) => children(item).into_view(),
+                        None => ViewNode::Empty,
+                    })
                 },
             );
             positions.push(None);
@@ -372,7 +373,9 @@ where
     V: IntoView,
 {
     let doc = current_document();
-    let container = Element::create(&doc, "span").expect("DynChild: failed to create container");
+    let svg = crate::__view_child::in_svg();
+    let container = crate::__view_child::transparent_container(&doc, "span", svg)
+        .expect("DynChild: failed to create container");
 
     let weak = container.downgrade();
 
@@ -387,7 +390,7 @@ where
         build_region(
             &container_ref,
             |build| create_scope(build),
-            || f().into_view(),
+            || crate::__view_child::in_namespace(svg, || f().into_view()),
         );
     });
 
