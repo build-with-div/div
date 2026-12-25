@@ -11,7 +11,8 @@
 //! `tests/fidelity/components/reference/shadcn/ui/`. [`AlertDialogMedia`]'s header and title rules
 //! (`has-data-[slot=alert-dialog-media]:…`) are applied when the media is
 //! a child of the header, beside the title, as shadcn's examples place it.
-//! Not built: the open and close animations.
+//! The open and close animations are tw-animate-css's, in
+//! [`crate::motion`].
 
 use div::prelude::*;
 
@@ -110,7 +111,9 @@ pub fn AlertDialogContent(
             ("left", "50%"),
             ("right", "auto"),
             ("bottom", "auto"),
-            ("transform", "translate(-50%, -50%)"),
+            // `translate-x-[-50%] translate-y-[-50%]`: Tailwind 4's
+            // `translate` property, which the zoom's `transform` leaves.
+            ("translate", "-50% -50%"),
             ("z-index", "50"),
             ("width", "100%"),
             ("max-height", "none"),
@@ -135,6 +138,8 @@ pub fn AlertDialogContent(
     });
     display_when_open(&content, "div-alert-dialog-content", "grid");
     black_backdrop(&content);
+    crate::motion::animate(&content, crate::motion::Motion::Dialog);
+    crate::motion::animate(&content, crate::motion::Motion::Overlay);
     provide_context(ContentSize(size));
     for child in children.build() {
         mount_view(&content, child);
@@ -386,7 +391,7 @@ mod tests {
     use div::prelude::*;
 
     use super::*;
-    use crate::test_support::{child, click, click_at, focused, is_open, page, press};
+    use crate::test_support::{child, click, click_at, end_motion, focused, is_open, page, press};
 
     fn example(size: AlertDialogSize) -> ViewNode {
         view! {
@@ -417,6 +422,7 @@ mod tests {
         let document = page(800, 600, || example(AlertDialogSize::Default));
         let (trigger, content) = parts(&document);
         click(&document, &trigger);
+        end_motion(&document);
         assert!(is_open(&content));
         assert_eq!(
             content.get_attribute("role").unwrap().as_deref(),
@@ -426,6 +432,7 @@ mod tests {
         click_at(&document, 10.0, 10.0);
         assert!(is_open(&content), "a backdrop press does not close it");
         press(&document, "Escape");
+        end_motion(&document);
         assert!(!is_open(&content));
         assert!(trigger.is_same_node(&focused(&document)).unwrap());
     }
@@ -437,8 +444,10 @@ mod tests {
         let footer = child(&content, 1);
         for index in [0, 1] {
             click(&document, &trigger);
+            end_motion(&document);
             assert!(is_open(&content));
             click(&document, &child(&footer, index));
+            end_motion(&document);
             assert!(!is_open(&content), "button {index}");
         }
     }
@@ -448,6 +457,7 @@ mod tests {
         let document = page(800, 600, || example(AlertDialogSize::Sm));
         let (trigger, content) = parts(&document);
         click(&document, &trigger);
+        end_motion(&document);
         assert_eq!(content.bounding_rect().unwrap().unwrap().width, 320.0);
         let footer = child(&content, 1);
         let cancel = child(&footer, 0).bounding_rect().unwrap().unwrap();
@@ -465,6 +475,7 @@ mod tests {
         let document = page(800, 600, || example(AlertDialogSize::Default));
         let (trigger, content) = parts(&document);
         click(&document, &trigger);
+        end_motion(&document);
         assert_eq!(content.bounding_rect().unwrap().unwrap().width, 512.0);
         let header = child(&content, 0);
         let align = format!("{:?}", header.computed_style().unwrap().text_align);
@@ -504,6 +515,7 @@ mod tests {
         let document = page(800, 600, with_media);
         let (trigger, content) = parts(&document);
         click(&document, &trigger);
+        end_motion(&document);
         let [media, title, description] = rects(&content);
         assert_eq!((media.width, media.height), (64.0, 64.0), "size-16");
         assert_eq!(title.x, media.x + 64.0 + 24.0, "col-start-2, gap-x-6");
@@ -521,6 +533,7 @@ mod tests {
         let document = page(500, 600, with_media);
         let (trigger, content) = parts(&document);
         click(&document, &trigger);
+        end_motion(&document);
         let [media, title, description] = rects(&content);
         // `mb-2` and `gap-1.5` under the media.
         assert_eq!(title.y, media.y + 64.0 + 8.0 + 6.0);

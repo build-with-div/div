@@ -6,8 +6,10 @@
 //!
 //! The class lists are `sheet.tsx` of shadcn/ui at tag `shadcn@4.23.0`
 //! (commit 96da9cc, MIT), vendored in
-//! `tests/fidelity/components/reference/shadcn/ui/`. Not built: the slide animations; the close button's
-//! `data-[state=open]:bg-secondary`, which never applies (Radix's close
+//! `tests/fidelity/components/reference/shadcn/ui/`. The slide and fade
+//! animations are tw-animate-css's, in [`crate::motion`]. Not built: the
+//! close button's `data-[state=open]:bg-secondary`, which never applies
+//! (Radix's close
 //! button has no `data-state`). The close button draws Lucide's `XIcon`.
 
 use div::prelude::*;
@@ -190,6 +192,12 @@ pub fn SheetContent(
     }
     display_when_open(&content, "div-sheet-content", "flex");
     black_backdrop(&content);
+    // `transition ease-in-out data-[state=closed]:animate-out
+    // data-[state=closed]:duration-300 data-[state=open]:animate-in
+    // data-[state=open]:duration-500` with the side's
+    // `slide-in-from-*`/`slide-out-to-*`; the overlay's fades.
+    crate::motion::animate(&content, crate::motion::Motion::Sheet);
+    crate::motion::animate(&content, crate::motion::Motion::Overlay);
     for child in children {
         mount_view(&content, child);
     }
@@ -293,7 +301,9 @@ mod tests {
     use div::prelude::*;
 
     use super::*;
-    use crate::test_support::{child, click, click_at, is_open, last_child, page, press};
+    use crate::test_support::{
+        child, click, click_at, end_motion, is_open, last_child, page, press,
+    };
 
     fn example(side: SheetSide) -> ViewNode {
         view! {
@@ -317,6 +327,7 @@ mod tests {
         let trigger = child(&document.body(), 0);
         let content = child(&document.body(), 1);
         click(&document, &trigger);
+        end_motion(&document);
         assert!(is_open(&content));
         (document, content)
     }
@@ -379,18 +390,26 @@ mod tests {
         let (document, content) = open(800, SheetSide::Right);
         let footer = child(&content, 1);
         click(&document, &child(&footer, 0));
+        end_motion(&document);
         assert!(!is_open(&content), "the footer's close");
 
         let trigger = child(&document.body(), 0);
         click(&document, &trigger);
+        end_motion(&document);
         press(&document, "Escape");
+        end_motion(&document);
         assert!(!is_open(&content), "Escape");
 
         click(&document, &trigger);
+
+        end_motion(&document);
         click_at(&document, 10.0, 300.0);
+        end_motion(&document);
         assert!(!is_open(&content), "a backdrop press");
 
         click(&document, &trigger);
+
+        end_motion(&document);
         let corner = last_child(&content);
         assert_eq!(
             corner.get_attribute("data-slot").unwrap().as_deref(),
@@ -398,6 +417,7 @@ mod tests {
         );
         corner.focus().unwrap();
         press(&document, "Enter");
+        end_motion(&document);
         assert!(!is_open(&content), "the corner button");
     }
 }
