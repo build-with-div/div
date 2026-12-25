@@ -27,6 +27,8 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+#[path = "form_data.rs"]
+mod form_data;
 #[path = "form_submission.rs"]
 mod form_submission;
 #[path = "label_activation.rs"]
@@ -46,6 +48,8 @@ mod scroll_notification_tests;
 mod selection_tasks;
 #[path = "text_editing.rs"]
 mod text_editing;
+
+pub use form_data::FormData;
 
 type ListenerKey = (NodeHandle, String);
 type ResourceProvider = dyn Fn(&str) -> Option<Vec<u8>>;
