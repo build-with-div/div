@@ -71,6 +71,27 @@ LEFTOVERS = {
     "html/canvas/element/pixel-manipulation/2d.imageData.object.ctor.size.bounds.html",
 }
 
+# The `-manual` pages at the pin (Amendment 2, section 4). Not run.
+MANUAL = {
+    f"html/canvas/element/{page}" for page in (
+        "canvas-host/2d.canvas.host.scaled-manual.html",
+        "shadows/2d.shadow.blur.high-manual.html",
+        "shadows/2d.shadow.blur.low-manual.html",
+        "text/2d.text.draw.fill.basic-manual.html",
+        "text/2d.text.draw.fill.maxWidth.large-manual.html",
+        "text/2d.text.draw.fill.rtl-manual.html",
+        "text/2d.text.draw.kern.consistent-manual.html",
+        "text/2d.text.draw.stroke.basic-manual.html",
+    )
+}
+
+
+def generated_pages(wpt_root: Path) -> set[str]:
+    """Every gentest.py-generated element page, relative to the WPT root."""
+    return {path.relative_to(wpt_root).as_posix()
+            for path in (wpt_root / SUITE).rglob("*.html")
+            if GENERATED_MARK in path.read_text(encoding="utf-8")}
+
 
 class CanvasMarkup(codegen.Markup):
     """`codegen.Markup` with the canvas pages' presentation-only parts."""
@@ -517,7 +538,18 @@ def main() -> int:
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--record", type=Path)
     parser.add_argument("--summary", nargs="?", const="", default=None)
+    parser.add_argument("--yaml-check", action="store_true",
+                        help="Amendment 2 point 2: pages against the YAML names (CI only)")
     args = parser.parse_args()
+    if args.yaml_check:
+        import canvas_yaml
+        root = Path(args.wpt_root).resolve()
+        failures = canvas_yaml.check(root, generated_pages(root), LEFTOVERS, MANUAL)
+        for failure in failures[:60]:
+            print(failure, file=sys.stderr)
+        if len(failures) > 60:
+            print(f"... {len(failures) - 60} more", file=sys.stderr)
+        return 1 if failures else 0
     if args.record:
         lines = tsv_rows(read_records(args.record))
         EXPECTED.parent.mkdir(parents=True, exist_ok=True)
