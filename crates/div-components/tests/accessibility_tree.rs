@@ -91,7 +91,11 @@ const ORACLE: &str = include_str!(
 );
 
 /// Case, a part of the difference, and why it is there.
-const KNOWN: &[(&str, &str, &str)] = &[];
+const KNOWN: &[(&str, &str, &str)] = &[(
+    "form",
+    "required: Chromium null, Div true",
+    "the DevTools protocol never lists `required` for a checkbox",
+)];
 
 /// The gallery's layout helpers, which its sections call.
 pub(crate) fn row(children: Vec<ViewNode>) -> ViewNode {
@@ -448,13 +452,15 @@ fn a_screen_reader_can_work_the_components() {
 
     // A menu opens on `pointerdown`, and a screen reader only says "expand".
     let document = section("dropdown_menu");
-    let trigger = by_text(&document.body(), "Open")
-        .expect("the menu's trigger");
+    let trigger = by_text(&document.body(), "Open").expect("the menu's trigger");
     trigger
         .perform_accessibility_action(div::AccessibilityAction::Expand)
         .unwrap();
     document.update_all().unwrap();
-    assert_eq!(attribute(&trigger, "aria-expanded").as_deref(), Some("true"));
+    assert_eq!(
+        attribute(&trigger, "aria-expanded").as_deref(),
+        Some("true")
+    );
     let menu = by_role(&document.body(), "menu").remove(0);
     let items = by_role(&menu, "menuitem");
     let tree = Tree::read(&document);
@@ -465,7 +471,10 @@ fn a_screen_reader_can_work_the_components() {
     trigger
         .perform_accessibility_action(div::AccessibilityAction::Expand)
         .unwrap();
-    assert_eq!(attribute(&trigger, "aria-expanded").as_deref(), Some("true"));
+    assert_eq!(
+        attribute(&trigger, "aria-expanded").as_deref(),
+        Some("true")
+    );
 
     let document = section("accordion");
     let trigger = elements_with(&document.body(), "aria-expanded").remove(0);
@@ -485,7 +494,12 @@ fn a_screen_reader_can_work_the_components() {
     // The arrow keys of the slider pattern (ARIA Authoring Practices).
     let document = section("slider");
     let thumb = by_role(&document.body(), "slider").remove(0);
-    let value = || attribute(&thumb, "aria-valuenow").unwrap().parse::<f64>().unwrap();
+    let value = || {
+        attribute(&thumb, "aria-valuenow")
+            .unwrap()
+            .parse::<f64>()
+            .unwrap()
+    };
     let start = value();
     thumb
         .perform_accessibility_action(div::AccessibilityAction::Decrement)
@@ -511,8 +525,14 @@ fn a_screen_reader_can_work_the_components() {
     tabs[1]
         .perform_accessibility_action(div::AccessibilityAction::Click)
         .unwrap();
-    assert_eq!(attribute(&tabs[1], "aria-selected").as_deref(), Some("true"));
-    assert_eq!(attribute(&tabs[0], "aria-selected").as_deref(), Some("false"));
+    assert_eq!(
+        attribute(&tabs[1], "aria-selected").as_deref(),
+        Some("true")
+    );
+    assert_eq!(
+        attribute(&tabs[0], "aria-selected").as_deref(),
+        Some("false")
+    );
 }
 
 fn elements_with(parent: &Element, name: &str) -> Vec<Element> {

@@ -1,7 +1,7 @@
 {
  "chromium": "147.0.7727.50",
  "chromeSha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
- "casesSha256": "f2d09ebaeda81b2cb55e8141b0b3b46f129e150ac4219a1acd50b836546a7e4d",
+ "casesSha256": "337a03011e2c7d0301c184819977cb6bf49e0ad7f8aba00e1ef89ec46a27416f",
  "trees": {
   "headings": [
    {
@@ -6546,7 +6546,7 @@
     "id": "src",
     "name": "",
     "properties": {
-     "url": "file:///tmp/tmpozejkn2d/missing.png"
+     "url": "file:///tmp/tmpazr2xy4s/missing.png"
     }
    },
    {
@@ -10261,6 +10261,56 @@
     "role": "region",
     "id": "viewport",
     "name": "Notifications (F8)"
+   }
+  ],
+  "inert_references": [
+   {
+    "role": "button",
+    "id": "labelled",
+    "name": "Own",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Own"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "id": "described",
+    "name": "Own",
+    "properties": {
+     "describedby": [
+      "far"
+     ],
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Own"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "id": "inside",
+    "name": "Save ",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Save "
+     }
+    ]
    }
   ]
  }

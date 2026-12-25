@@ -365,7 +365,9 @@ impl Semantics<'_> {
 
     /// The text of the elements an ID list names, in the list's order.
     fn referenced_text(&self, nodes: &[DomNodeId]) -> String {
-        join(nodes.iter().map(|node| {
+        // A modal dialog takes everything around it away, its label too.
+        let there = nodes.iter().filter(|node| !self.is_inert(**node));
+        join(there.map(|node| {
             let walk = Walk {
                 by_reference: true,
                 hidden: self.is_hidden(*node),
@@ -443,7 +445,7 @@ impl Semantics<'_> {
                 words.push("\n");
                 continue;
             }
-            if !walk.hidden && self.hides_subtree(node) {
+            if !walk.hidden && self.hides_subtree(node) || self.attribute(node, "inert").is_some() {
                 continue;
             }
             let role = self.role(node);

@@ -837,6 +837,10 @@ mod tests {
         let group = engine.create_element(ElementTag::Div).unwrap();
         let label = engine.create_element(ElementTag::Span).unwrap();
         engine.append_child(group, label).unwrap();
+        // A label that says nothing names nothing.
+        let words = engine.create_element(ElementTag::Text).unwrap();
+        engine.set_text(words, "Fruit").unwrap();
+        engine.append_child(label, words).unwrap();
         engine
             .set_accessibility_relation(group, AccessibilityRelation::LabelledBy, &[label])
             .unwrap();

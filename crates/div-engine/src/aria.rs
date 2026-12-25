@@ -325,6 +325,15 @@ impl<'a> Semantics<'a> {
         })
     }
 
+    /// Whether a modal dialog or an `inert` attribute shuts the node off.
+    pub fn is_inert(&self, node: DomNodeId) -> bool {
+        self.handle(node)
+            .is_some_and(|handle| self.engine.is_inert(handle))
+            || std::iter::once(node)
+                .chain(self.ancestors(node))
+                .any(|node| self.attribute(node, "inert").is_some())
+    }
+
     /// Whether the node itself is taken out of the tree with all that is in
     /// it. Focus is never hidden: `aria-hidden` around it has no effect.
     pub fn hides_subtree(&self, node: DomNodeId) -> bool {

@@ -1094,6 +1094,7 @@ dependencies = [
 name = "divui"
 version = "0.2.0"
 dependencies = [
+ "accesskit_consumer",
  "async-executor",
  "async-io",
  "async-task",

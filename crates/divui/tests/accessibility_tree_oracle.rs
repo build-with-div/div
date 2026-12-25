@@ -30,6 +30,16 @@ const KNOWN: &[(&str, &str, &str)] = &[
         "`contenteditable` makes nothing editable or focusable in Div",
     ),
     (
+        "inert_references",
+        "describedby: Chromium [\"far\"], Div null",
+        "Chromium keeps a relation to a node that is not in the tree, which an adapter can't follow",
+    ),
+    (
+        "inert_references",
+        "name: Chromium \"Save \"",
+        "Chromium keeps the space before a part that is left out",
+    ),
+    (
         "inputs_more",
         "checkbox#required: required",
         "the DevTools protocol never lists `required` for a checkbox",
