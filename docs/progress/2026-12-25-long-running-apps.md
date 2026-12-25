@@ -8,3 +8,5 @@
 ## Sources
 
 Original work. DOM Standard §4.2.3 (removal), and Div's `remove`, `dispose_scope` and `spawn_local` contracts for object lifetimes.
+
+Windows release: `div.py cargo resilience test --release -p divui --features testing --test long_running`: 2 passed, including the 10,000-cycle soak. Test target took 6.03 s on the shared host. Separate 10,000-row teardown timing not run.

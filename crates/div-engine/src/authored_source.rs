@@ -292,8 +292,7 @@ impl Engine {
             }
             let has_effect_owner = self
                 .animations
-                .values()
-                .any(|effect| effect.target == self.handle_for_slot(update.index));
+                .has_target(self.handle_for_slot(update.index));
             let changed = match &self.slots[update.index as usize].animation_base_style {
                 Some(base) => *base != update.base,
                 None => update.old_style != update.style,

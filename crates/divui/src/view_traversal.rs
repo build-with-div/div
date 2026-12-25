@@ -16,8 +16,9 @@ pub(crate) fn elements(view: &ViewNode) -> Vec<&Element> {
 }
 
 pub(crate) fn mount(parent: &Element, view: ViewNode) {
-    let mut pending = Pending(vec![view]);
-    while let Some(view) = pending.0.pop() {
+    let mut pending = Pending(Vec::new());
+    let mut first = Some(view);
+    while let Some(view) = first.take().or_else(|| pending.0.pop()) {
         match view {
             ViewNode::Element(el) => parent.append_child(&el).expect("mount element"),
             ViewNode::Text(text) => {
