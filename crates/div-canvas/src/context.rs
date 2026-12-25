@@ -13,7 +13,7 @@
 //! `core/html/canvas/html_canvas_element.cc` (Apple BSD) and
 //! `modules/canvas/canvas2d/canvas_rendering_context_2d.cc` (Apple BSD).
 
-use div_style::Color;
+use div_style::{Color, SpacedColor};
 use skia_safe::{
     canvas::SaveLayerRec, path_utils, AlphaType, BlendMode, Canvas, ClipOp, ColorType, IRect,
     Image, ImageInfo, Matrix, Paint, PaintStyle, Path, PathBuilder, PathFillType, PixelGeometry,
@@ -595,23 +595,27 @@ impl CanvasRenderingContext2D {
     }
 
     /// A `fillStyle`, `strokeStyle` or `shadowColor` string: HTML whitespace
-    /// stripped, `currentcolor` resolving to [`Self::set_current_color`].
+    /// stripped, `currentcolor` (alone, in `color-mix()` or as a relative
+    /// colour's origin) resolving to [`Self::set_current_color`].
     pub(crate) fn parse_style_color(&self, input: &str) -> Option<Color> {
+        self.parse_style_spaced_color(input)
+            .map(|color| color.color())
+    }
+
+    /// [`Self::parse_style_color`], keeping the colour's space.
+    fn parse_style_spaced_color(&self, input: &str) -> Option<SpacedColor> {
         let trimmed = input.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\x0c' | '\r'));
-        if trimmed.eq_ignore_ascii_case("currentcolor") {
-            return Some(self.current_color);
-        }
-        parse_canvas_color(trimmed)
+        div_style::parse_css_color_in_space(trimmed, Some(self.current_color))
     }
 
     pub fn set_fill_style(&mut self, color: &str) {
-        if let Some(c) = self.parse_style_color(color) {
+        if let Some(c) = self.parse_style_spaced_color(color) {
             self.state_mut().fill_style = CanvasStyle::Color(c);
         }
     }
 
     pub fn set_stroke_style(&mut self, color: &str) {
-        if let Some(c) = self.parse_style_color(color) {
+        if let Some(c) = self.parse_style_spaced_color(color) {
             self.state_mut().stroke_style = CanvasStyle::Color(c);
         }
     }
@@ -1353,12 +1357,18 @@ fn quad_contains(q: &[(f32, f32); 4], p: (f32, f32)) -> bool {
 
 /// `ParseCanvasColorString` for a canvas without a host element: HTML
 /// whitespace stripped, `currentcolor` resolving to black.
-pub(crate) fn parse_canvas_color(input: &str) -> Option<Color> {
+pub(crate) fn parse_canvas_color(input: &str) -> Option<SpacedColor> {
     let trimmed = input.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\x0c' | '\r'));
-    if trimmed.eq_ignore_ascii_case("currentcolor") {
-        return Some(Color::BLACK);
-    }
-    div_style::parse_css_color(trimmed)
+    div_style::parse_css_color_in_space(trimmed, Some(Color::BLACK))
+}
+
+/// A colour style's serialization: CSS Color 4 section 15 for a colour that
+/// is not legacy sRGB (`color(srgb 0.5 0 0.5)`), else
+/// [`serialize_canvas_color`].
+pub(crate) fn serialize_canvas_style_color(color: &SpacedColor) -> String {
+    color
+        .to_css()
+        .unwrap_or_else(|| serialize_canvas_color(color.color()))
 }
 
 /// `Color::SerializeAsCanvasColor` for the legacy sRGB colours this crate
