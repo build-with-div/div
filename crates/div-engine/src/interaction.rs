@@ -895,6 +895,7 @@ impl Engine {
     pub fn focus_visible(&self) -> bool {
         self.focused.is_some_and(|focused| {
             self.may_trigger_virtual_keyboard(focused)
+                || self.focus_visible_after_pointer(focused)
                 || !self.last_focus_from_pointer
                 || self.had_keyboard_event
         })

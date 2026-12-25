@@ -40,6 +40,7 @@ pub use image_fallback::MissingImage;
 mod interaction;
 mod keyboard_scroll;
 mod links;
+mod select_input;
 mod match_media;
 mod node_tree;
 mod offset_metrics;
@@ -3782,6 +3783,7 @@ impl Engine {
                 if self.is_inert(handle) {
                     continue;
                 }
+                let handle = self.closed_select_hit(handle);
                 return Ok(Some(shape.unwrap_or(handle)));
             }
         }
