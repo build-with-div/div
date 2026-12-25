@@ -53,6 +53,17 @@ only names, keywords and the punctuation of declarations (and the crate's
 own Cargo feature names in `cfg` predicates). Listed
 lines are left out of both counts; the rest, in any order and in order, is
 at most 10% each, and the row's `rest` may not be lower than measured.
+A row with change = "exception" admits one of the files named in
+EXCEPTIONS, and no other, although its rest is over 10%. It states the
+measured shares (`kept`, `kept_in_order`, `listed`, `rest`,
+`rest_in_order`), the `sha256` of the approved content, the `reason` and,
+for a Rust file, its interface list and `name_sources`, where the names
+beyond the interface come from, with counts. It is approved by the project
+owner. A stated share that differs from the measured one at one decimal,
+other content, or a missing field refuses it. A keep or exception row
+admits a file once, as it enters: the file is a class R entry at the base,
+no such row is recorded for it before, and a change adds one row per file. A file without a list (the CSV files) states
+listed = 0 and its rest equal to its kept shares.
 Approvals are append-only and each one is used by the pull request that
 adds it. A file that has left the baseline may change later as long as it
 does not hold more of its origin than before.
@@ -108,7 +119,24 @@ ORIGINS_GRAMMAR = """\
 # (--write-baseline, --fingerprint). Never edit by hand.
 """
 APPROVALS = "licensing/provenance-approvals.toml"
-APPROVAL_CHANGES = ("remove", "downgrade", "keep")
+APPROVAL_CHANGES = ("remove", "downgrade", "keep", "exception")
+# The files the project owner admitted with a recorded exception although
+# their rest is over 10%. The base branch's copy of this list decides; any
+# other file needs a change to these rules first.
+EXCEPTIONS = frozenset((
+    "crates/div-style/canonical-style-field-ids.csv",
+    "crates/div-style/canonical-style-fields.csv",
+    "crates/div-style/property-schema.csv",
+    "crates/div-style/src/computed.rs",
+    "crates/div-style/src/font_types.rs",
+    "crates/div-style/src/lib.rs",
+    "crates/div-text/src/font/description.rs",
+    "crates/div-text/src/font/fallback.rs",
+    "crates/div-text/src/font/font.rs",
+    "crates/div-text/src/font/metrics.rs",
+))
+EXCEPTION_APPROVER = "the project owner"
+EXCEPTION_SHARES = ("kept", "kept_in_order", "listed", "rest", "rest_in_order")
 INTERFACES = "licensing/interfaces/"
 KEEP_SHARES = ("forced", "names", "rest")
 APPROVAL_RECORD = re.compile(r"(#\d+|https://github\.com/build-with-div/div/(pull|issues)/\d+(#[\w-]+)?)")
@@ -334,6 +362,13 @@ class Approval:
     names: str = ""
     rest: str = ""
     interfaces: str = ""
+    kept: str = ""
+    kept_in_order: str = ""
+    listed: str = ""
+    rest_in_order: str = ""
+    sha256: str = ""
+    name_sources: str = ""
+    note: str = ""
 
 
 def percent(value: str) -> float | None:
@@ -365,7 +400,9 @@ def parse_approvals(text: str) -> tuple[list[Approval], list[str]]:
             errors.append(f"{where}: date must be YYYY-MM-DD")
         if fields["record"] and not APPROVAL_RECORD.fullmatch(fields["record"]):
             errors.append(f"{where}: record must be #<number> or a pull request or issue URL of the repository")
-        extra = {key: str(row.get(key, "")).strip() for key in ("reason", *KEEP_SHARES, "interfaces")}
+        extra = {key: str(row.get(key, "")).strip()
+                 for key in ("reason", *KEEP_SHARES, "interfaces", *EXCEPTION_SHARES[:3], "rest_in_order", "sha256",
+                             "name_sources", "note")}
         if fields["change"] == "keep":
             if not extra["reason"]:
                 errors.append(f"{where}: a keep row gives its reason")
@@ -380,10 +417,45 @@ def parse_approvals(text: str) -> tuple[list[Approval], list[str]]:
                               f"interfaces = {_quote(interface_list(fields['path']))}")
             elif extra["interfaces"] != interface_list(fields["path"]):
                 errors.append(f"{where}: interfaces must be {interface_list(fields['path'])}")
+        elif fields["change"] == "exception":
+            errors += exception_row_errors(where, fields, extra)
         elif extra["interfaces"]:
-            errors.append(f"{where}: only a keep row names an interface list")
+            errors.append(f"{where}: only a keep or exception row names an interface list")
         rows.append(Approval(**fields, **extra))
     return rows, errors
+
+
+def exception_row_errors(where: str, fields: dict[str, str], extra: dict[str, str]) -> list[str]:
+    errors = []
+    path = fields["path"]
+    if path not in EXCEPTIONS:
+        errors.append(f"{where}: {path} is not one of the files in check_provenance.EXCEPTIONS; an exception for "
+                      f"another file needs a change to these rules first")
+    if fields["approved_by"] and fields["approved_by"] != EXCEPTION_APPROVER:
+        errors.append(f"{where}: an exception is approved_by = {_quote(EXCEPTION_APPROVER)}")
+    if not extra["reason"]:
+        errors.append(f"{where}: an exception row gives its reason")
+    for key in EXCEPTION_SHARES:
+        if percent(extra[key]) is None:
+            errors.append(f"{where}: an exception row gives {key}, the measured share in percent (0 to 100)")
+    if not re.fullmatch(r"[0-9a-f]{64}", extra["sha256"]):
+        errors.append(f"{where}: an exception row gives sha256, the SHA-256 of the approved content (64 hex digits)")
+    if path.endswith(".rs"):
+        if extra["interfaces"] != interface_list(path):
+            errors.append(f"{where}: an exception row for a Rust file names its interface list, "
+                          f"interfaces = {_quote(interface_list(path))}")
+        if not re.search(r"\d", extra["name_sources"]):
+            errors.append(f"{where}: an exception row for a Rust file gives name_sources, where the names beyond "
+                          f"the interface come from, with counts")
+    else:
+        if extra["interfaces"]:
+            errors.append(f"{where}: only a Rust file has an interface list")
+        shares = {key: percent(extra[key]) for key in EXCEPTION_SHARES}
+        if None not in shares.values() and (shares["listed"] != 0 or shares["rest"] != shares["kept"]
+                                            or shares["rest_in_order"] != shares["kept_in_order"]):
+            errors.append(f"{where}: a file without an interface list states listed = 0, rest = kept and "
+                          f"rest_in_order = kept_in_order")
+    return errors
 
 
 def read_blobs(root: Path, revision: str, paths: list[str]) -> dict[str, bytes]:
@@ -628,14 +700,33 @@ def ratchet(root: Path, base: str, baseline: dict[str, Entry], scanner: Scanner)
         return old_origins.get(path) or (fingerprint_list(based[path]) if path in based else [])
 
     new_rows = collections.Counter(approvals) - collections.Counter(old_approvals)
+    # A keep or exception row admits a file once, as it enters: the file must
+    # be a class R entry at the base, with no such row recorded before and
+    # only one in this change. Later edits need no row; the rule that a file
+    # holds no more of its origin than before covers them.
+    entry_rows = collections.Counter(a.path for a in new_rows.elements() if a.change in ("keep", "exception"))
+    recorded = {a.path for a in old_approvals if a.change in ("keep", "exception")}
+    refused_entries = set()
+    for path, count in sorted(entry_rows.items()):
+        if count > 1:
+            errors.append(f"{path}: this change adds {count} keep or exception rows for the file; it gets one")
+            refused_entries.add(path)
+        if path in recorded:
+            errors.append(f"{path}: a keep or exception row for the file is already recorded at the base; a file "
+                          f"is admitted once, and later changes need no row")
+            refused_entries.add(path)
+        elif path not in frozen:
+            errors.append(f"{path}: a keep or exception row admits a class R entry of the base's baseline, which "
+                          f"this file is not; its changes need no row")
+            refused_entries.add(path)
     keep_rows = {a.path: a for a in new_rows if a.change == "keep"}
-    named_lists = {a.interfaces for a in approvals if a.change == "keep" and a.interfaces}
+    named_lists = {a.interfaces for a in approvals if a.change in ("keep", "exception") and a.interfaces}
     for listed in git(root, "ls-tree", "-r", "--name-only", "HEAD", "--", INTERFACES).stdout.decode().split():
         if listed not in named_lists:
-            errors.append(f"{listed}: an interface list needs a keep row in {APPROVALS} that names it")
+            errors.append(f"{listed}: an interface list needs a keep or exception row in {APPROVALS} that names it")
     kept_by_approval = set()
     for path, row in sorted(keep_rows.items()):
-        if path not in frozen | set(old_origins) or path not in head:
+        if path in refused_entries or path not in head:
             continue
         listing = None
         if row.interfaces:
@@ -658,6 +749,40 @@ def ratchet(root: Path, base: str, baseline: dict[str, Entry], scanner: Scanner)
             errors.append(f"{path}: the keep row states rest = {row.rest}, the measured rest is "
                           f"{measured:.0f}%")
         if accepted and not measure.errors:
+            kept_by_approval.add(path)
+
+    # A recorded exception admits one of the named files over the 10% limit,
+    # for exactly the approved content and with every measured share stated.
+    for row in sorted((a for a in new_rows if a.change == "exception"), key=lambda a: a.path):
+        path = row.path
+        if path not in EXCEPTIONS or path in refused_entries or path not in head:
+            if path in EXCEPTIONS and path not in head:
+                errors.append(f"{path}: the exception row names a file that does not exist")
+            continue
+        listing = None
+        if path.endswith(".rs"):
+            listing = read_blobs(root, "HEAD", [row.interfaces]).get(row.interfaces) if row.interfaces else None
+            if listing is None:
+                errors.append(f"{path}: the exception row names {row.interfaces or 'no list'}, which does not exist")
+                continue
+        measure = measure_keep(path, sequence(path), head[path], listing, crate_features(root, path))
+        print(f"{path}: {measure} (recorded exception)")
+        errors += measure.errors
+        problems = []
+        if hashlib.sha256(head[path]).hexdigest() != row.sha256:
+            problems.append(f"{path}: the exception row's sha256 is not that of the file's content")
+        measured = {"kept": measure.kept, "kept_in_order": measure.kept_in_order, "listed": measure.listed,
+                    "rest": measure.rest, "rest_in_order": measure.rest_in_order}
+        for key, value in measured.items():
+            stated = percent(getattr(row, key))
+            if stated is not None and f"{stated:.1f}" != f"{value * 100:.1f}":
+                problems.append(f"{path}: the exception row states {key} = {getattr(row, key)}, the measured "
+                                f"value is {value * 100:.1f}%; state it exactly, to one decimal")
+        errors += problems
+        fields = {key: getattr(row, key) for key in ("path", "change", "approved_by", "date", "record")}
+        malformed = (exception_row_errors("", fields, vars(row)) or not all(fields.values())
+                     or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", row.date) or not APPROVAL_RECORD.fullmatch(row.record))
+        if not problems and not measure.errors and not malformed:
             kept_by_approval.add(path)
 
     for path in sorted(frozen & set(changed)):

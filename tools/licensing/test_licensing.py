@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import hashlib
 import io
 import os
 import shutil
@@ -987,12 +988,12 @@ class ProvenanceTests(unittest.TestCase):
         write(self.root, {self.LIST: "pub enum AlignmentBaselineKind {\n"})
         self.approve(self.PATH, "keep", **self.KEEP)
         self.commit()
-        self.assertIn(f"{self.LIST}: an interface list needs a keep row in {check_provenance.APPROVALS} that "
-                      f"names it", self.check("--base", base)[1])
+        self.assertIn(f"{self.LIST}: an interface list needs a keep or exception row in "
+                      f"{check_provenance.APPROVALS} that names it", self.check("--base", base)[1])
         (self.root / check_provenance.APPROVALS).unlink()
         self.approve(self.PATH, "remove", interfaces=self.LIST)
         self.commit()
-        self.assertIn("only a keep row names an interface list", self.check("--base", base)[1])
+        self.assertIn("only a keep or exception row names an interface list", self.check("--base", base)[1])
 
     def test_a_keep_row_gives_its_reason_and_shares(self):
         base = self.interface_file()
@@ -1094,6 +1095,141 @@ pub trait Provider {
         self.commit()
         self.assertEqual(check_provenance.crate_features(self.root, "crates/plain/src/lib.rs"), features)
         self.assertEqual(flags, "..DDDDD.DDDDDDD.DD.DD..DDDDD.D..DD...DDD....D..D..D..DD.")
+
+    def test_exceptions_name_exactly_the_ten_files(self):
+        self.assertEqual(len(check_provenance.EXCEPTIONS), 10)
+        for path in check_provenance.EXCEPTIONS:
+            self.assertTrue((common.ROOT / path).is_file(), path)
+
+    def exception(self, path, shares, **fields):
+        row = {"approved_by": "the project owner", "reason": "written independently; names other code uses",
+               "sha256": hashlib.sha256((self.root / path).read_bytes()).hexdigest(), **shares}
+        if path.endswith(".rs"):
+            row.update(interfaces=f"licensing/interfaces/{path}.txt",
+                       name_sources="20 variant names from the specification, 3 from Div's own API")
+        row.update(fields)
+        self.approve(path, "exception", **{key: value for key, value in row.items() if value is not None})
+
+    RS_SHARES = {"kept": "38.0", "kept_in_order": "38.0", "listed": "23.0", "rest": "15.0", "rest_in_order": "15.0"}
+
+    def test_a_recorded_exception_admits_a_named_file_over_the_limit(self):
+        base = self.interface_file()
+        self.rewrite(kept_body=15)
+        write(self.root, {self.LIST: "".join(line.strip() + "\n" for line in self.DECLARATIONS if line != "}")})
+        self.leave_baseline()
+        with mock.patch.object(check_provenance, "EXCEPTIONS", frozenset({self.PATH})):
+            self.exception(self.PATH, self.RS_SHARES)
+            entered = self.commit()
+            code, output = self.check("--base", base)
+            self.assertEqual(code, 0, output)
+            self.assertIn(f"{self.PATH}: keeps 38% of its substantive lines in any order (38% in order); 23% are on "
+                          f"its interface list; the rest is 15% in any order (15% in order) (recorded exception)",
+                          output)
+            # After the entry an ordinary edit needs no row while the file holds
+            # no more of its origin ...
+            self.rewrite(kept_body=15, extra=["    let one_more_specification_step = value * 99;"])
+            edited = self.commit()
+            code, output = self.check("--base", entered)
+            self.assertEqual(code, 0, output)
+            # ... and more of it is refused, also with a second exception row.
+            self.rewrite(kept_body=20)
+            self.exception(self.PATH, {"kept": "43.0", "kept_in_order": "43.0", "listed": "23.0", "rest": "20.0",
+                                       "rest_in_order": "20.0"})
+            self.commit()
+            output = self.check("--base", edited)[1]
+            self.assertIn(f"{self.PATH}: 43% of the substantive lines this class R file had", output)
+            self.assertIn(f"{self.PATH}: a keep or exception row for the file is already recorded at the base; "
+                          f"a file is admitted once", output)
+            self.assertNotIn("(recorded exception)", output)
+
+    def test_one_change_adds_one_exception_row_per_file(self):
+        base = self.interface_file()
+        self.rewrite(kept_body=15)
+        write(self.root, {self.LIST: "".join(line.strip() + "\n" for line in self.DECLARATIONS if line != "}")})
+        with mock.patch.object(check_provenance, "EXCEPTIONS", frozenset({self.PATH})):
+            self.exception(self.PATH, self.RS_SHARES)
+            self.exception(self.PATH, self.RS_SHARES, reason="a second row")
+            self.commit()
+            code, output = self.check("--base", base)
+        self.assertEqual(code, 1)
+        self.assertIn(f"{self.PATH}: this change adds 2 keep or exception rows for the file; it gets one", output)
+        self.assertIn("class R files change only by", output)
+
+    def test_a_row_admits_only_a_class_r_entry_of_the_base(self):
+        self.interface_file()
+        self.leave_baseline()
+        left = self.commit()
+        self.rewrite(kept_body=15)
+        write(self.root, {self.LIST: "".join(line.strip() + "\n" for line in self.DECLARATIONS if line != "}")})
+        with mock.patch.object(check_provenance, "EXCEPTIONS", frozenset({self.PATH})):
+            self.exception(self.PATH, self.RS_SHARES)
+            self.commit()
+            output = self.check("--base", left)[1]
+        self.assertIn(f"{self.PATH}: a keep or exception row admits a class R entry of the base's baseline", output)
+
+    def test_a_recorded_exception_is_refused_without_every_field(self):
+        base = self.interface_file()
+        self.rewrite(kept_body=15)
+        write(self.root, {self.LIST: "".join(line.strip() + "\n" for line in self.DECLARATIONS if line != "}")})
+        cases = [
+            ({"rest": "14.0"}, f"{self.PATH}: the exception row states rest = 14.0, the measured value is 15.0%"),
+            ({"kept_in_order": "30"}, "states kept_in_order = 30, the measured value is 38.0%"),
+            ({"kept": "39.0"}, f"{self.PATH}: the exception row states kept = 39.0, the measured value is 38.0%; "
+                               f"state it exactly, to one decimal"),
+            ({"listed": "23.04"}, None),
+            ({"sha256": "0" * 64}, "the exception row's sha256 is not that of the file's content"),
+            ({"sha256": None}, "an exception row gives sha256"),
+            ({"name_sources": "from the specification"}, "gives name_sources, where the names beyond the interface"),
+            ({"reason": None}, "an exception row gives its reason"),
+            ({"listed": None}, "an exception row gives listed, the measured share"),
+            ({"interfaces": None}, "an exception row for a Rust file names its interface list"),
+            ({"approved_by": "the lead"}, 'an exception is approved_by = "the project owner"'),
+        ]
+        with mock.patch.object(check_provenance, "EXCEPTIONS", frozenset({self.PATH})):
+            for fields, message in cases:
+                with self.subTest(message=message, fields=fields):
+                    approvals = self.root / check_provenance.APPROVALS
+                    if approvals.exists():
+                        approvals.unlink()
+                    self.exception(self.PATH, self.RS_SHARES, **fields)
+                    self.commit()
+                    code, output = self.check("--base", base)
+                    if message is None:  # the same value at one decimal
+                        self.assertEqual(code, 0, output)
+                        continue
+                    self.assertEqual(code, 1)
+                    self.assertIn(message, output)
+                    self.assertIn("class R files change only by", output)
+        # A file not named in EXCEPTIONS needs a rule change first.
+        (self.root / check_provenance.APPROVALS).unlink()
+        self.exception(self.PATH, self.RS_SHARES)
+        self.commit()
+        output = self.check("--base", base)[1]
+        self.assertIn(f"{self.PATH} is not one of the files in check_provenance.EXCEPTIONS", output)
+        self.assertIn("class R files change only by", output)
+
+    def test_a_recorded_exception_for_a_file_without_a_list(self):
+        path = "crates/plain/data.csv"
+        rows = [f"property_number_{i},keyword_value,{i}" for i in range(100)]
+        write(self.root, {path: "\n".join(rows) + "\n"})
+        self.commit()
+        base = self.seed(f"R {path}")
+        kept = rows[::-1][:30]  # 30% kept, out of order
+        write(self.root, {path: "\n".join([f"generated_row_{i},own_value" for i in range(50)] + kept) + "\n"})
+        self.commit()
+        csv = {"kept": "30.0", "kept_in_order": "1.0", "listed": "0", "rest": "30.0", "rest_in_order": "1.0"}
+        with mock.patch.object(check_provenance, "EXCEPTIONS", frozenset({path})):
+            self.exception(path, {**csv, "listed": "5"})
+            self.commit()
+            self.assertIn("a file without an interface list states listed = 0, rest = kept and rest_in_order = "
+                          "kept_in_order", self.check("--base", base)[1])
+            (self.root / check_provenance.APPROVALS).unlink()
+            self.exception(path, csv)
+            self.commit()
+            code, output = self.check("--base", base)
+            self.assertEqual(code, 0, output)
+            self.assertIn(f"{path}: keeps 30% of its substantive lines in any order (1% in order); 0% are on its "
+                          f"interface list; the rest is 30% in any order (1% in order) (recorded exception)", output)
 
     def test_downgrading_a_class_r_entry_needs_a_structured_approval(self):
         base = self.class_r_file()
