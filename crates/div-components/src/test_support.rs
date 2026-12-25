@@ -74,12 +74,18 @@ pub(crate) fn focused(document: &Document) -> Element {
 }
 
 /// Let the open and close animations of [`crate::motion`] end (the
-/// longest, the sheet's opening, takes 500 ms), so that a test reads the
+/// longest, the sheet's opening, takes 500 ms; 32 frames of 16 ms), so that a test reads the
 /// state a user sees once they settle.
 pub(crate) fn end_motion(document: &Document) {
     document.update_all().unwrap();
-    document.advance_time_by(500.0).unwrap();
-    document.update_all().unwrap();
+    // Frames, as the app runs them: they also run the frame callbacks that
+    // keep a popup on its moving anchor.
+    let start = document.get_time().unwrap();
+    for frame in 1..=32 {
+        document
+            .begin_frame(start + 16.0 * f64::from(frame))
+            .unwrap();
+    }
 }
 
 pub(crate) fn is_open(content: &Element) -> bool {

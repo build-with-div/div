@@ -159,6 +159,9 @@ fn style_content(content: &Element, slot: &str, overflow_y: &str) {
     set_border_color(content, theme.border);
     set_color(content, "background-color", theme.popover);
     set_color(content, "color", theme.popover_foreground);
+    // `data-[state=open]:animate-in fade-in-0 zoom-in-95`, the side's
+    // `slide-in-from-*-2`, and the closing `fade-out-0 zoom-out-95`.
+    crate::motion::animate(content, crate::motion::Motion::Popup);
 }
 
 /// A submenu: provides a submenu of the nearest menu to `children`, its
@@ -645,6 +648,11 @@ mod tests {
             self.document.update_all().unwrap();
         }
 
+        /// Lets the open and close animations end.
+        fn settle(&self) {
+            crate::test_support::end_motion(&self.document);
+        }
+
         fn click_at(&self, element: &Element) {
             let rect = element.bounding_rect().unwrap().expect("a box");
             let (x, y) = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
@@ -719,6 +727,7 @@ mod tests {
         menu.press(Key::Enter);
         assert_eq!(menu.selected.get(), 1, "on_select ran");
         assert!(!menu.is_open());
+        menu.settle();
         assert!(menu.content().is_none());
         assert_eq!(menu.focused(), "trigger");
     }
@@ -774,6 +783,7 @@ mod tests {
         menu.click_at(&menu.trigger);
         assert!(menu.is_open());
         assert_eq!(menu.focused(), "menu", "a press focuses the menu itself");
+        menu.settle();
         let content = menu.content().unwrap();
         let anchor = menu.trigger.bounding_rect().unwrap().unwrap();
         let rect = content.bounding_rect().unwrap().unwrap();
@@ -784,6 +794,12 @@ mod tests {
 
         menu.mouse(&[MouseEventType::Down, MouseEventType::Up], 790.0, 590.0);
         assert!(!menu.is_open());
+        assert_eq!(
+            attr(&content, "data-state").as_deref(),
+            Some("closed"),
+            "the menu stays for its exit animation"
+        );
+        menu.settle();
         assert!(menu.content().is_none());
         assert_eq!(menu.focused(), "trigger", "focus returns to the trigger");
     }
@@ -821,6 +837,7 @@ mod tests {
             .dispatch_key_input(KeyEventType::Down, key.code(), key.text(), key.text(), none)
             .unwrap();
         document.update_all().unwrap();
+        crate::test_support::end_motion(&document);
         let content = find(&document.body(), &|element| {
             attr(element, "role").as_deref() == Some("menu")
         })
@@ -1149,6 +1166,7 @@ mod tests {
             "Email",
             "ArrowRight opens it on its first item"
         );
+        menu.settle();
         assert_eq!(attr(&trigger, "aria-expanded").as_deref(), Some("true"));
         assert_eq!(attr(&trigger, "data-state").as_deref(), Some("open"));
         let content = menu.sub_content().unwrap();
@@ -1170,12 +1188,14 @@ mod tests {
         menu.press(Key::ArrowDown);
         assert_eq!(menu.focused(), "Message", "arrows move inside the submenu");
         menu.press(Key::ArrowLeft);
+        menu.settle();
         assert!(menu.sub_content().is_none(), "ArrowLeft closes it");
         assert_eq!(menu.focused(), "Invite users");
         assert!(menu.is_open(), "and leaves the menu open");
         menu.press(Key::Enter);
         assert_eq!(menu.focused(), "Email", "Enter opens it");
         menu.press(Key::Escape);
+        menu.settle();
         assert!(menu.sub_content().is_none(), "Escape closes the submenu");
         assert_eq!(menu.focused(), "Invite users");
         assert!(menu.is_open());
@@ -1184,6 +1204,7 @@ mod tests {
         menu.press(Key::Enter);
         assert_eq!(menu.selected.get(), 1, "Enter chooses the item");
         assert!(!menu.is_open(), "and closes every menu");
+        menu.settle();
         assert!(menu.content().is_none() && menu.sub_content().is_none());
         assert_eq!(menu.focused(), "trigger");
         menu.press(Key::Enter);
@@ -1191,6 +1212,7 @@ mod tests {
         menu.press(Key::ArrowRight);
         menu.press(Key::Tab);
         assert!(!menu.is_open(), "Tab closes every menu");
+        menu.settle();
         assert!(menu.sub_content().is_none());
     }
 
@@ -1198,6 +1220,7 @@ mod tests {
     fn the_pointer_opens_a_submenu_and_may_head_for_it() {
         let menu = sub_menu(200);
         menu.click_at(&menu.trigger);
+        menu.settle();
         let trigger = menu.item("Invite users");
         let beside = rect(&trigger);
         let middle = beside.y + beside.height / 2.0;
@@ -1208,6 +1231,7 @@ mod tests {
             "Invite users",
             "without moving focus into it"
         );
+        menu.settle();
         // Down and to the right, across Settings, toward the submenu.
         let sub = rect(&menu.sub_content().unwrap());
         let settings = rect(&menu.item("Settings"));
@@ -1228,23 +1252,28 @@ mod tests {
             beside.x + beside.width / 2.0,
             settings.y + settings.height / 2.0,
         );
+        menu.settle();
         assert!(menu.sub_content().is_none(), "moving away closes it");
         assert_eq!(menu.focused(), "Settings");
         // The grace area lasts 300ms.
         menu.move_to(beside.x + 20.0, middle);
+        menu.settle();
         let sub = rect(&menu.sub_content().unwrap());
         menu.move_to(sub.x - 3.0, middle);
         menu.move_to(sub.x - 1.0, settings.y + settings.height / 2.0 - 4.0);
         assert!(menu.sub_content().is_some());
         menu.document.advance_time_by(400.0).unwrap();
         menu.move_to(sub.x - 1.0, settings.y + settings.height / 2.0);
+        menu.settle();
         assert!(menu.sub_content().is_none(), "a late move closes it");
         assert_eq!(menu.focused(), "Settings");
         // A click in the submenu chooses and closes every menu.
         menu.move_to(beside.x + 20.0, middle);
+        menu.settle();
         menu.click_at(&menu.sub_item("Email"));
         assert_eq!(menu.selected.get(), 1);
         assert!(!menu.is_open());
+        menu.settle();
         assert!(menu.sub_content().is_none());
         assert_eq!(menu.focused(), "trigger");
     }
@@ -1253,9 +1282,11 @@ mod tests {
     fn a_submenu_flips_left_at_the_window_edge() {
         let menu = sub_menu(680);
         menu.click_at(&menu.trigger);
+        menu.settle();
         let trigger = menu.item("Invite users");
         let beside = rect(&trigger);
         menu.move_to(beside.x + 10.0, beside.y + beside.height / 2.0);
+        menu.settle();
         let content = menu.sub_content().expect("open");
         assert_eq!(attr(&content, "data-side").as_deref(), Some("left"));
         let sub = rect(&content);
