@@ -2072,11 +2072,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
             bidi_reorder_line(&mut line_info.items, line_items_data);
 
             // Apply text-overflow: ellipsis if configured on the block style.
-            if style.text_overflow == div_style::TextOverflow::Ellipsis
-                && matches!(
-                    style.overflow_x,
-                    div_style::Overflow::Hidden | div_style::Overflow::Clip
-                )
+            if super::text_overflow::clips_inline_overflow(style)
             {
                 apply_text_overflow_ellipsis(
                     &mut line_info,
@@ -3514,11 +3510,7 @@ pub(crate) fn inline_layout_for_children_with_layout(
             ));
             bidi_reorder_line(&mut line_info.items, &items_data);
 
-            if style.text_overflow == div_style::TextOverflow::Ellipsis
-                && matches!(
-                    style.overflow_x,
-                    div_style::Overflow::Hidden | div_style::Overflow::Clip
-                )
+            if super::text_overflow::clips_inline_overflow(style)
             {
                 apply_text_overflow_ellipsis(&mut line_info, line_available, &items_data, style);
             }
@@ -5947,6 +5939,11 @@ fn apply_ellipsis_marker(
     let target_width = available_width - ellipsis_width;
 
     let is_rtl = block_style.direction == Direction::Rtl;
+    if !is_line_clamp
+        && super::text_overflow::starts_with_clipped_atomic(line_info, available_width, is_rtl)
+    {
+        return;
+    }
     // An emergency break inside one unbreakable token is not a normal
     // block-ellipsis opportunity. If that token already fills the line,
     // replace it as a unit instead of preserving a first-letter split or a

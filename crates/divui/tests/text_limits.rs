@@ -233,3 +233,27 @@ fn content_sizing_uses_editor_text_and_wraps_at_used_width() {
     area.set_control_value("abc").unwrap();
     check("field-textarea-full");
 }
+
+#[test]
+fn ellipsis_goes_at_inline_end_in_each_writing_direction() {
+    let capture = oracle();
+    for name in [
+        "dots-ltr",
+        "dots-rtl",
+        "dots-vertical-rl-ltr",
+        "dots-vertical-rl-rtl",
+        "dots-vertical-lr-ltr",
+        "dots-vertical-lr-rtl",
+        "dots-sideways-rl-ltr",
+        "dots-sideways-rl-rtl",
+        "dots-sideways-lr-ltr",
+        "dots-sideways-lr-rtl",
+    ] {
+        assert_layout(&capture, name);
+    }
+}
+
+#[test]
+fn ellipsis_does_not_hide_a_line_start_atomic_inline() {
+    assert_layout(&oracle(), "dots-atomic-first");
+}
