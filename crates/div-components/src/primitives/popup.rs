@@ -220,6 +220,10 @@ pub(crate) fn top_layer_of(element: &Element) -> Option<Element> {
 /// Called with the trigger's box before each placement.
 type BeforePlace = Box<dyn Fn(&Element, Rect)>;
 
+/// Called with the trigger's box and the content's box measured at the
+/// origin: where the content goes instead of beside the trigger, or `None`.
+type Aligner = Box<dyn Fn(Rect, Rect) -> Option<(f32, f32)>>;
+
 pub(crate) struct Popup {
     /// Its document: disposing may run where no document is current (a
     /// scope's cleanup as the app goes away).
@@ -235,6 +239,7 @@ pub(crate) struct Popup {
     nested: Cell<bool>,
     listeners: RefCell<Vec<ListenerHandle>>,
     before_place: RefCell<Option<BeforePlace>>,
+    aligner: RefCell<Option<Aligner>>,
 }
 
 impl Popup {
@@ -265,6 +270,7 @@ impl Popup {
             nested: Cell::new(false),
             listeners: RefCell::new(Vec::new()),
             before_place: RefCell::new(None),
+            aligner: RefCell::new(None),
         })
     }
 
@@ -304,6 +310,13 @@ impl Popup {
 
     /// Whether the wrapper is mounted: on the body, in a dialog, or (for a
     /// nested popup) in its parent's wrapper, shown or not.
+    /// Place the content where `hook` says (the select's item-aligned
+    /// position) when it returns a point and the content fits there,
+    /// shifted sideways into the viewport; otherwise beside the trigger.
+    pub(crate) fn align_over(&self, hook: impl Fn(Rect, Rect) -> Option<(f32, f32)> + 'static) {
+        *self.aligner.borrow_mut() = Some(Box::new(hook));
+    }
+
     pub(crate) fn is_shown(&self) -> bool {
         self.wrapper.parent().ok().flatten().is_some()
     }
@@ -477,29 +490,53 @@ impl Popup {
             root.client_height().unwrap_or(0) as f32,
         );
         let align = self.align.get();
-        let placed = place_box(
-            Placement {
-                side: self.side.get(),
-                align,
-                side_offset: self.side_offset.get(),
-                align_offset: self.align_offset.get(),
-            },
-            anchor,
-            (natural.width, natural.height),
-            viewport,
-        );
-        if let Some(max_height) = placed.max_height {
-            set(&self.content, &[("max-height", &format!("{max_height}px"))]);
-        }
+        let (width, height) = viewport;
+        let over = self
+            .aligner
+            .borrow()
+            .as_ref()
+            .and_then(|hook| hook(anchor, natural))
+            .map(|(left, top)| {
+                let left = if width > 0.0 {
+                    left.min(width - natural.width).max(0.0)
+                } else {
+                    left
+                };
+                (left, top)
+            })
+            .filter(|&(_, top)| height <= 0.0 || (top >= 0.0 && top + natural.height <= height));
+        let (x, y) = match over {
+            Some(point) => {
+                let _ = self.content.remove_attribute("data-side");
+                point
+            }
+            None => {
+                let placed = place_box(
+                    Placement {
+                        side: self.side.get(),
+                        align,
+                        side_offset: self.side_offset.get(),
+                        align_offset: self.align_offset.get(),
+                    },
+                    anchor,
+                    (natural.width, natural.height),
+                    viewport,
+                );
+                if let Some(max_height) = placed.max_height {
+                    set(&self.content, &[("max-height", &format!("{max_height}px"))]);
+                }
+                set_attribute(&self.content, "data-side", placed.side.name());
+                (placed.x, placed.y)
+            }
+        };
         // `natural` was measured at left 0, top 0: its corner is the origin
         // of the wrapper's containing block, the viewport's on the body and
         // the dialog's in a transformed top-layer dialog.
-        let (left, top) = (placed.x - natural.x, placed.y - natural.y);
+        let (left, top) = (x - natural.x, y - natural.y);
         set(
             &self.wrapper,
             &[("left", &format!("{left}px")), ("top", &format!("{top}px"))],
         );
-        set_attribute(&self.content, "data-side", placed.side.name());
         set_attribute(&self.content, "data-align", align.name());
         for (element, top) in scrolled {
             let _ = element.scroll_to(0.0, top);
