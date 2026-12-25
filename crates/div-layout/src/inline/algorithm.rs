@@ -2703,7 +2703,7 @@ fn append_positioned_inline_candidates(
                 // back to logical coordinates before the block projection,
                 // so reconstruct that translation once on the retained
                 // logical anchor here.
-                let relative = super::line_sides::relative_offset(
+                let relative = super::line_sides::relative_offset_from_start(
                     &doc.node(cb_node_id).style,
                     space.percentage_resolution_inline_size,
                     LayoutUnit::zero(),
