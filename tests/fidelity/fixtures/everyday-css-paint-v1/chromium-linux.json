@@ -1,7 +1,7 @@
 {
  "chromium": "147.0.7727.50",
  "platform": "linux",
- "cases_sha256": "2dfb165fb7ddd4f910f64976cb695d7f0559cf386d00a3247c148a9b13eb28a7",
+ "cases_sha256": "8139765d5321c28c0eccfa0ca82efff46486f30cc1754d1391cfcf32c5f7269d",
  "frames": {
   "linear-top": "6e69f45442fb6219e0b6da8e4e7595075b5d053f4c1694674018a8000bc486fb",
   "linear-angle": "494c8906fd91c0c57e53e9b0aa4714a8cdc94ffbce0d10eee14de0c008abed2b",
@@ -158,6 +158,11 @@
   "scene-cube": "72377a798738458cf465498a0dc9f2b53cdc12d6f6dfd06501d2b81332646370",
   "scene-depth": "44006c45a6575ace57e72dcd1e62e5d752023444fdb934ff5fe3d02a8515ac14",
   "zoom-nested": "b7fd3d2c9492e6f00cb7203ed5c8a9de89c24c4210461462d6cb52152b738047",
-  "transform-box-border": "4ccb0eacdc0fad22fa28e2f6433b941716edb8a9316d760e39770a4be5fc7ad1"
+  "transform-box-border": "4ccb0eacdc0fad22fa28e2f6433b941716edb8a9316d760e39770a4be5fc7ad1",
+  "linear-increasing-hue": "f8aa640dfab50b3996d30070fa90668769f8e2015fdd320b511f7365c55c4906",
+  "linear-decreasing-hue": "41bd5a0790aa82d03b0cba24904da67515f4b242f333271c51e04adb75104466",
+  "conic-hue-wheel": "e13601f4a9154c088b19076c46ad8b600d086b737872f6214c471e2bf64593ba",
+  "radial-longer-hue": "4aef32fc388e883f37d04c3362d775c9847e616929a6b9bf4bc6a649a184ee87",
+  "mask-colours": "f7e7f8f982b0d2fec2f4db446e1d30df18acacc398ad020e0c4e68e35bb8a951"
  }
 }
