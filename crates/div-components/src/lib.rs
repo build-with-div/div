@@ -6,6 +6,7 @@
 //! with shadcn/ui rendered by Chromium; see `crates/div-components/README.md` for the
 //! harness and `docs/progress/tracks/components.md` for measured results.
 
+mod alert;
 mod avatar;
 mod badge;
 mod button;
@@ -24,6 +25,10 @@ mod tabs;
 mod textarea;
 mod theme;
 
+pub use alert::{
+    Alert, AlertDescription, AlertDescriptionProps, AlertProps, AlertTitle, AlertTitleProps,
+    AlertVariant,
+};
 pub use avatar::{
     Avatar, AvatarBadge, AvatarBadgeProps, AvatarFallback, AvatarFallbackProps, AvatarGroup,
     AvatarGroupCount, AvatarGroupCountProps, AvatarGroupProps, AvatarImage, AvatarImageProps,
