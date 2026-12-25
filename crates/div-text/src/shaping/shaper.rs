@@ -569,10 +569,15 @@ impl TextShaper {
             .collect();
         let bidi_level = if direction.is_ltr() { 0 } else { 1 };
         let language = shaping_language(description);
+        // The point size is in CSS pixels, also when the text is laid out in
+        // the device pixels of a scaled display: a font's size-dependent
+        // tracking does not change with the display.
+        let display_scale = description.raster_configuration.display_scale();
+        let css_specified_size = (f64::from(description.specified_size) / display_scale) as f32;
         let runs = harfbuzz::shape(
             text,
             font_data.shaping_font(),
-            description.specified_size,
+            css_specified_size,
             bidi_level,
             &language,
             &features,
