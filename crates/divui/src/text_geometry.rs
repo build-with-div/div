@@ -16,8 +16,9 @@ pub struct CaretPosition {
 impl TextNode {
     /// The client rectangles of a byte range of this node's text, in logical
     /// viewport coordinates: one for each run of text on each line, as
-    /// `Range.getClientRects()` reports them. An empty range gives one empty
-    /// rectangle, where a caret stands. Reading flushes layout.
+    /// `Range.getClientRects()` reports them. An empty range gives an
+    /// empty rectangle where a caret stands, or two where one run ends and the
+    /// next begins. Reading flushes layout.
     ///
     /// Fails if the range does not lie on character boundaries.
     pub fn range_client_rects(&self, range: Range<usize>) -> Result<Vec<Rect>, Error> {
@@ -29,8 +30,8 @@ impl TextNode {
 
 impl Document {
     /// The caret position nearest to a point of the viewport, as
-    /// `document.caretPositionFromPoint()` gives it. `None` if there is no
-    /// text to put a caret in. Reading flushes layout.
+    /// `document.caretPositionFromPoint()` gives it. `None` outside
+    /// every element, or on a page without text. Reading flushes layout.
     pub fn caret_position_from_point(
         &self,
         x: f32,

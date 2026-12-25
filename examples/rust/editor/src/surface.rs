@@ -248,7 +248,7 @@ impl Surface {
         };
         let rects = row.text.range_client_rects(at.column..at.column)?;
         let origin = self.origin()?.0;
-        Ok(Some(rects.first().map_or(PADDING, |rect| {
+        Ok(Some(rects.last().map_or(PADDING, |rect| {
             f64::from(rect.x) - origin
         })))
     }

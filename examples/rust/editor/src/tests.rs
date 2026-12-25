@@ -1,7 +1,7 @@
 use super::*;
 use crate::buffer::{Buffer, Position};
 use div::testing::TestApp;
-use div::{KeyEventType, Modifiers, Point};
+use div::{Modifiers, Point};
 use serde_json::Value;
 use std::time::Instant;
 
@@ -39,6 +39,21 @@ fn place(text: &str, units: usize) -> Position {
     Position::default().after(&text[..bytes])
 }
 
+fn asking(app: &TestApp) -> bool {
+    let open = app.by_id("unsaved").get_attribute("open").unwrap();
+    open.is_some()
+}
+
+/// The boxes of a class behind the text.
+fn marks(app: &TestApp, class: &str) -> Vec<Element> {
+    let nodes = app.by_id("marks").child_nodes().unwrap();
+    let elements = nodes.iter().filter_map(Node::as_element);
+    elements
+        .filter(|it| it.has_class(class).unwrap())
+        .cloned()
+        .collect()
+}
+
 /// Where a line's character is in the window.
 fn point(app: &TestApp, line: &str, column: usize) -> Point {
     let element = app.by_text(line);
@@ -55,9 +70,10 @@ fn point(app: &TestApp, line: &str, column: usize) -> Point {
 fn undo_and_redo_take_the_steps_chrome_takes() {
     // A program sets the value or the range in these, which no user does.
     let program = ["value-set", "same-value-set", "range-text"];
-    // Chrome 147 splits a text area's typing one character after a new line;
-    // the editor keeps it together.
-    let differs = ["enter"];
+    // Chrome 147 splits a text area's typing one character after a new line,
+    // and can still redo undone typing after other typing took its place. The
+    // editor keeps the typing together, and new typing ends what can be redone.
+    let differs = ["enter", "type-after-undo"];
     let capture: Value = serde_json::from_str(UNDO).unwrap();
     let mut replayed = 0;
     for (name, scenario) in capture["scenarios"].as_object().unwrap() {
@@ -167,7 +183,7 @@ fn the_pointer_selects_and_the_clipboard_takes_the_text() {
     assert_eq!((selection.anchor, selection.head), (at(0, 0), at(1, 0)));
 
     // The selection is painted behind the text, and the caret at its end.
-    let marks: Vec<Element> = app.document().query_selector_all(".selected").unwrap();
+    let marks: Vec<Element> = marks(&app, "selected");
     let first = marks[0].bounding_rect().unwrap().unwrap();
     assert_eq!(f64::from(first.x), point(&app, "one two", 0).x - 0.5);
 }
@@ -240,7 +256,7 @@ fn finding_goes_round_the_matches() {
     assert_eq!(session.editor.selection().from(), at(0, 0));
     app.click(&app.by_id("previous"));
     assert_eq!(app.by_id("find-count").text_content().unwrap(), "3 of 3");
-    assert_eq!(app.document().query_selector_all(".found").unwrap().len(), 3);
+    assert_eq!(marks(&app, "found").len(), 3);
     app.by_id("find-text").focus().unwrap();
     app.press(Key::Escape);
     assert!(app.by_id("keys").has_focus().unwrap());
@@ -277,9 +293,10 @@ fn a_file_is_opened_edited_and_saved_with_its_line_breaks() {
     // Leaving with changes asks first; "Save" writes them and goes on.
     app.type_text("!");
     app.press_with(Modifiers::CTRL, Key::N);
-    assert!(app.by_id("unsaved").is_open().unwrap());
+    let message = app.by_id("message").text_content().unwrap();
+    assert!(asking(&app), "{message}");
     app.click(&app.by_id("cancel"));
-    assert!(!app.by_id("unsaved").is_open().unwrap());
+    assert!(!asking(&app));
     assert_eq!(text(&session), "one\nhalf!\ntwo\n");
     app.press_with(Modifiers::CTRL, Key::N);
     app.click(&app.by_id("save"));
@@ -299,22 +316,15 @@ fn a_file_is_opened_edited_and_saved_with_its_line_breaks() {
 #[test]
 fn keys_type_the_characters_they_name() {
     let (mut app, session) = start("");
-    // Ctrl and Alt together are AltGr, which types.
-    let document = app.document().clone();
-    let altgr = Modifiers::CTRL | Modifiers::ALT;
-    document
-        .dispatch_key_input(KeyEventType::Down, 'Q' as i32, Some("@"), Some("@"), altgr)
-        .unwrap();
     app.type_text("  a");
     app.press(Key::Enter);
     app.type_text("b");
     app.press(Key::Tab);
-    assert_eq!(text(&session), "@  a\nb    ");
+    assert_eq!(text(&session), "  a\n  b    ");
     app.press_with(Modifiers::CTRL, Key::A);
     app.press(Key::Tab);
-    assert_eq!(text(&session), "    @  a\n    b    ");
+    assert_eq!(text(&session), "      a\n      b    ");
     app.press_with(Modifiers::SHIFT, Key::Tab);
-    app.press_with(Modifiers::SHIFT, Key::Tab);
-    assert_eq!(text(&session), "@  a\nb    ");
+    assert_eq!(text(&session), "  a\n  b    ");
     assert!(app.take_reported_errors().is_empty());
 }

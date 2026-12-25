@@ -139,6 +139,11 @@ impl Editor {
             // The element stays empty: the text goes into the buffer.
             event.prevent_default();
             match info.data() {
+                // More than a character at once, as an emoji panel or a
+                // handwriting tool sends, is a step of its own.
+                Some(text) if text.chars().nth(1).is_some() => {
+                    editor.insert(text, EditKind::Single)
+                }
                 Some(text) => editor.insert(text, EditKind::Type),
                 None => Ok(()),
             }
@@ -229,8 +234,7 @@ impl Editor {
     /// The text, without ending the undo step as a snapshot does.
     #[cfg(test)]
     pub fn peek(&self) -> String {
-        self.state.borrow().buffer.text("
-")
+        self.state.borrow().buffer.text("\n")
     }
 
     #[cfg(test)]

@@ -251,6 +251,30 @@ impl Piece {
         best.1
     }
 
+    /// How many characters stand for a tab that begins at `glyph`.
+    pub fn tab_length(&self, style: &ComputedStyle, glyph: usize) -> usize {
+        let start = self.edge(glyph);
+        let space = (self.edge(glyph + 1) - start).abs();
+        let from = if self.is_vertical() { 0.0 } else { self.line[0] };
+        crate::text_range::tab_spaces(style, start - from, space)
+    }
+
+    /// Whichever of two character edges is nearer to a point of the viewport
+    /// in device pixels.
+    pub fn nearer_edge(&self, x: f32, y: f32, (first, second): (usize, usize)) -> usize {
+        let Some(inverse) = self.world.inverse() else {
+            return first;
+        };
+        let (x, y) = inverse.project_point(x, y);
+        let along = if self.is_vertical() { y } else { x };
+        let distance = |glyph: usize| (self.edge(glyph) - along).abs();
+        if distance(first) < distance(second) {
+            first
+        } else {
+            second
+        }
+    }
+
     /// The box to highlight for characters `from..to`, from the fragment's
     /// corner, with `extra` more at the end of the line.
     pub fn highlight(&self, from: usize, to: usize, extra: f32) -> [f32; 4] {

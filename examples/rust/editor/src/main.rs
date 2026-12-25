@@ -107,7 +107,10 @@ impl Session {
                 if from < to {
                     document.set_clipboard_text(&value[from..to])?;
                     if command == Command::Cut {
-                        field.replace_control_range(from, to, "")?;
+                        field.edit_text(EditCommand::Delete {
+                            direction: TextDirection::Backward,
+                            unit: TextUnit::Grapheme,
+                        })?;
                     }
                 }
             }
@@ -257,16 +260,19 @@ fn application_view(session: Session) -> ViewNode {
         let session = session.clone();
         move |event: &Event| session.editor.report(session.key_down(event))
     };
+    let find = find_bar(&session);
+    let status = status_bar(&session);
+    let question = unsaved_dialog(&session);
     let view = view! {
         <div class="app" ref={app} on:keydown={shortcuts}>
-            {find_bar(&session)}
+            {find}
             <div class="code">
                 <div class="gutter" ref={gutter} aria-hidden="true">
                     <div class="numbers" ref={numbers}></div>
                 </div>
                 <div class="scroller" id="scroller" ref={scroller}>
                     <div class="content" ref={content}>
-                        <div class="layer" ref={back}></div>
+                        <div class="layer" id="marks" ref={back}></div>
                         <div class="layer" id="text" ref={lines}></div>
                         <div class="caret" id="caret" ref={caret}></div>
                         <textarea class="keys" id="keys" aria-label="Text" spellcheck="false"
@@ -274,8 +280,8 @@ fn application_view(session: Session) -> ViewNode {
                     </div>
                 </div>
             </div>
-            {status_bar(&session)}
-            {unsaved_dialog(&session)}
+            {status}
+            {question}
         </div>
     };
     let get = |part: NodeRef| part.get().expect("the view made its elements");

@@ -262,6 +262,10 @@ impl Builder<'_> {
         let data = self.engine.document.node(node);
         let source = data.text.as_deref().unwrap_or_default();
         let keeps_breaks = data.style.white_space_collapse != WhiteSpaceCollapse::Collapse;
+        let keeps_spaces = matches!(
+            data.style.white_space_collapse,
+            WhiteSpaceCollapse::Preserve | WhiteSpaceCollapse::BreakSpaces
+        );
         let mut found = self.found.remove(&node).unwrap_or_default();
         found.sort_by_key(|found| found.text_start);
         let mut at = 0;
@@ -304,8 +308,18 @@ impl Builder<'_> {
                     self.dropped_space(node, space, line, selectable);
                 }
                 let start = at;
+                let mut tab = false;
                 if let Some(written) = next(at) {
                     at += written.len_utf8();
+                    tab = keeps_spaces && written == '	' && character == ' ';
+                    if tab {
+                        // Layout shapes spaces up to the next tab stop.
+                        for _ in 1..piece.tab_length(&data.style, glyph) {
+                            if shown.next_if(|(_, (_, next))| *next == ' ').is_none() {
+                                break;
+                            }
+                        }
+                    }
                     if is_uppercase_of(character, written) {
                         // One letter can become several: "\u{df}" is "SS".
                         for more in written.to_uppercase().skip(1) {
@@ -323,7 +337,8 @@ impl Builder<'_> {
                 };
                 first.get_or_insert(self.page.items.len());
                 let source = (start, at - start);
-                self.source_item(kind, node, source, &text[byte..end], selectable);
+                let text = if tab { "	" } else { &text[byte..end] };
+                self.source_item(kind, node, source, text, selectable);
                 if let Some(item) = self.page.items.last_mut() {
                     item.run = run;
                     item.glyph = glyph;
@@ -639,7 +654,16 @@ impl PageText {
         let Some(piece) = &run.piece else {
             return (run.first, run.first);
         };
-        let glyph = piece.glyph_at(x, y);
+        let mut glyph = piece.glyph_at(x, y);
+        // A tab is shaped as several spaces, and only its two edges count.
+        let items = &self.items[run.first..run.last];
+        let after = items.partition_point(|item| item.glyph <= glyph);
+        if let Some(item) = after.checked_sub(1).and_then(|at| items.get(at)) {
+            let end = items.get(after).map_or(piece.characters, |next| next.glyph);
+            if item.glyph < glyph && glyph < end {
+                glyph = piece.nearer_edge(x, y, (item.glyph, end));
+            }
+        }
         // The last item that starts at or before the edge, or the end.
         let mut gap = run.last;
         if glyph < piece.characters {
@@ -859,7 +883,7 @@ impl PageText {
             let shown = &self.rendered[item.shown.0..item.shown.1];
             match item.kind {
                 ItemKind::Break(lines) => breaks = lines.max(breaks),
-                ItemKind::Tab => text.push('\t'),
+                ItemKind::Tab => text.push('	'),
                 ItemKind::Empty => {}
                 _ if !item.selectable => {}
                 ItemKind::LineBreak => text.push('\n'),

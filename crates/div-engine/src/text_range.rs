@@ -6,6 +6,7 @@
 //! Div. Layout keeps the text it shaped, after white space processing; the
 //! two are lined up here character by character.
 
+use crate::page_text::PageText;
 use crate::{Engine, EngineError, NodeHandle};
 use crate::hit_geometry::WorldTransform;
 use div_compositor::SceneRect;
@@ -86,7 +87,7 @@ fn collect<'a>(
 }
 
 /// The spaces layout put in place of a tab that starts at `x` in its line.
-fn tab_spaces(style: &ComputedStyle, x: f32, space: f32) -> usize {
+pub(crate) fn tab_spaces(style: &ComputedStyle, x: f32, space: f32) -> usize {
     let space = if space > 0.0 { space } else { 1.0 };
     let interval = match style.tab_size {
         TabSize::Spaces(count) => count.max(1) as f32 * space,
@@ -182,15 +183,21 @@ impl TextRun<'_> {
         }
     }
 
-    fn character_at(&self, x: f32) -> usize {
-        let Some(shape) = self.fragment.shape_result.as_deref() else {
-            return 0;
-        };
-        shape.offset_for_x_position(if shape.direction.is_rtl() {
-            shape.width - x
-        } else {
-            x
-        })
+    /// Where a caret before a character stands, at the 64th of a pixel at or
+    /// left of its edge.
+    fn caret(&self, character: usize) -> SceneRect {
+        let x = (self.x(character) * 64.0).floor() / 64.0;
+        self.rect(x, x)
+    }
+
+    /// The box around the characters from one to another, out to whole 64ths
+    /// of a pixel.
+    fn span(&self, from: usize, to: usize) -> SceneRect {
+        let (from, to) = (self.x(from), self.x(to));
+        self.rect(
+            (from.min(to) * 64.0).floor() / 64.0,
+            (from.max(to) * 64.0).ceil() / 64.0,
+        )
     }
 
     fn rect(&self, from: f32, to: f32) -> SceneRect {
@@ -198,6 +205,54 @@ impl TextRun<'_> {
             .then(WorldTransform::translate(from.min(to) as f64, 0.0))
             .map_rect((to - from).abs(), self.fragment.size.height.to_f32())
     }
+}
+
+/// Characters of a run that a range reports as one box: a range has a box for
+/// each tab stop's tabs and for the text between them.
+struct Piece {
+    run: usize,
+    from: usize,
+    to: usize,
+    /// The preserved line break after the run. It has no width.
+    line_break: bool,
+}
+
+fn pieces(
+    document: &Document,
+    data: &str,
+    runs: &[TextRun],
+    offsets: &[Vec<usize>],
+) -> Vec<Piece> {
+    let mut pieces = Vec::new();
+    for (index, (run, offsets)) in runs.iter().zip(offsets).enumerate() {
+        let last = offsets.len() - 1;
+        let preserves = !matches!(
+            document.node(run.node).style.white_space,
+            WhiteSpace::Normal | WhiteSpace::Nowrap
+        );
+        let is_tab = |at: usize| preserves && data[offsets[at]..].starts_with('\t');
+        let mut from = 0;
+        for at in 1..=last {
+            if at == last || is_tab(at) != is_tab(at - 1) {
+                pieces.push(Piece {
+                    run: index,
+                    from,
+                    to: at,
+                    line_break: false,
+                });
+                from = at;
+            }
+        }
+        if preserves && data[offsets[last]..].starts_with('\n') {
+            pieces.push(Piece {
+                run: index,
+                from: last,
+                to: last,
+                line_break: true,
+            });
+        }
+    }
+    pieces
 }
 
 /// The first character of a run at or after a source offset.
@@ -208,7 +263,8 @@ fn character_index(offsets: &[usize], offset: usize) -> usize {
 impl Engine {
     /// The client rectangles of the text between two byte offsets of a text
     /// node, one for each run of text on each line, in CSS pixels. Equal
-    /// offsets give one empty rectangle: where a caret there stands.
+    /// offsets give empty rectangles where a caret there stands: two if one
+    /// run ends and another begins there.
     ///
     /// A text node without layout gives no rectangles.
     pub fn text_range_rects(
@@ -232,40 +288,57 @@ impl Engine {
         collect(&self.document, &root, WorldTransform::IDENTITY, 0.0, &mut runs);
         runs.retain(|run| run.node == node);
         let offsets = source_offsets(&self.document, &data, &runs);
+        let pieces = pieces(&self.document, &data, &runs, &offsets);
         let mut rects = Vec::new();
         if start == end {
-            // The run that holds the offset, or the last one that ends there.
-            let holds = runs.iter().zip(&offsets).find(|(_, offsets)| {
-                offsets[0] <= start && start < offsets[offsets.len() - 1]
-            });
-            let ends = || {
-                runs.iter()
-                    .zip(&offsets)
-                    .rev()
-                    .find(|(_, offsets)| offsets[offsets.len() - 1] <= start)
-            };
-            if let Some((run, offsets)) = holds.or_else(ends).or(runs.iter().zip(&offsets).next())
-            {
-                let x = run.x(character_index(offsets, start).min(offsets.len() - 1));
-                rects.push(run.rect(x, x));
+            // Each piece that starts, holds or ends at the offset. A line
+            // break has no place of its own: the lines around it do.
+            for piece in pieces.iter().filter(|piece| !piece.line_break) {
+                let offsets = &offsets[piece.run];
+                if offsets[piece.from] <= start && start <= offsets[piece.to] {
+                    let at = character_index(offsets, start).min(piece.to);
+                    rects.push(runs[piece.run].caret(at));
+                }
+            }
+            if rects.is_empty() {
+                // White space that layout removed is where the text after it
+                // begins, or where the last text ends.
+                let after = pieces
+                    .iter()
+                    .find(|piece| offsets[piece.run][piece.from] >= start)
+                    .map(|piece| (piece.run, piece.from));
+                let last = pieces.last().map(|piece| (piece.run, piece.to));
+                if let Some((run, at)) = after.or(last) {
+                    rects.push(runs[run].caret(at));
+                }
             }
         } else {
-            for (run, offsets) in runs.iter().zip(&offsets) {
-                let last = offsets.len() - 1;
-                let from = character_index(&offsets[..last], start);
-                let to = character_index(&offsets[..last], end);
-                if from < to {
-                    rects.push(run.rect(run.x(from), run.x(to)));
+            for piece in &pieces {
+                let (run, offsets) = (&runs[piece.run], &offsets[piece.run]);
+                if piece.line_break {
+                    if start <= offsets[piece.to] && offsets[piece.to] < end {
+                        rects.push(run.rect(run.width(), run.width()));
+                    }
+                    continue;
                 }
+                let from = character_index(&offsets[..piece.to], start).max(piece.from);
+                let to = character_index(&offsets[..piece.to], end).max(piece.from);
+                if from < to {
+                    rects.push(run.span(from, to));
+                }
+            }
+            if rects.is_empty() {
+                return self.text_range_rects(handle, start, start);
             }
         }
         Ok(rects.into_iter().map(|rect| self.css_rect(rect)).collect())
     }
 
     /// The text node and byte offset of the caret position nearest to a point
-    /// in the viewport, in CSS pixels: on the line at the point's height, or
-    /// the nearest line, the nearest edge between two characters. `None` if
-    /// the point is outside every element or its element shows no text.
+    /// in the viewport, in CSS pixels: on the line at the point's height, the
+    /// nearest edge between two characters. Above the text of the element the
+    /// point is on it is where the text begins, and below where it ends.
+    /// `None` if the point is outside every element or the page has no text.
     pub fn caret_position_from_point(
         &mut self,
         x: f32,
@@ -276,46 +349,13 @@ impl Engine {
         };
         let hit = self.resolve(hit)?;
         let (x, y) = self.device_point(x, y);
-        let Some(root) = self.latest_fragment.clone() else {
-            return Ok(None);
-        };
-        let mut runs = Vec::new();
-        collect(&self.document, &root, WorldTransform::IDENTITY, 0.0, &mut runs);
-        runs.retain(|run| {
-            let mut node = run.node;
-            while !node.is_none() && node != hit {
-                node = self.document.node(node).parent;
-            }
-            node == hit
+        let place = PageText::build(self).and_then(|page| {
+            let (gap, _) = page.gap_at(Some(hit), x, y)?;
+            page.pointed_place(gap)
         });
-        let distance = |low: f32, high: f32, at: f32| (low - at).max(at - high).max(0.0);
-        let mut best: Option<(f32, f32, usize, f32)> = None;
-        for (index, run) in runs.iter().enumerate() {
-            let Some(inverse) = run.world.inverse() else {
-                continue;
-            };
-            let (local_x, local_y) = inverse.project_point(x, y);
-            let down = distance(0.0, run.fragment.size.height.to_f32(), local_y);
-            let across = distance(0.0, run.width(), local_x);
-            if best.is_none_or(|(best_down, best_across, ..)| {
-                (down, across) < (best_down, best_across)
-            }) {
-                best = Some((down, across, index, local_x));
-            }
-        }
-        let Some((_, _, index, local_x)) = best else {
-            return Ok(None);
-        };
-        let node = runs[index].node;
-        let character = runs[index].character_at(local_x);
-        let before = runs[..index].iter().filter(|run| run.node == node).count();
-        runs.retain(|run| run.node == node);
-        let Some(&slot) = self.node_slots.get(&node) else {
-            return Ok(None);
-        };
-        let handle = self.handle_for_slot(slot);
-        let data = self.text_data(handle)?;
-        let offsets = source_offsets(&self.document, data, &runs);
-        Ok(Some((handle, offsets[before][character.min(offsets[before].len() - 1)])))
+        Ok(place.and_then(|(node, offset)| {
+            let slot = *self.node_slots.get(&node)?;
+            Some((self.handle_for_slot(slot), offset))
+        }))
     }
 }
