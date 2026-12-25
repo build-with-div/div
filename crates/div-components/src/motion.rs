@@ -67,6 +67,12 @@ div::stylesheet!(sheet {
     .div-motion-popup[data-state="open"][data-side="right"] { animation-name: div-in-zoom-right }
     .div-motion-popup[data-state="closed"] { animation: div-out-zoom 150ms ease }
 
+    .div-motion-popup-in[data-state="open"] { animation: div-in-zoom 150ms ease }
+    .div-motion-popup-in[data-state="open"][data-side="top"] { animation-name: div-in-zoom-top }
+    .div-motion-popup-in[data-state="open"][data-side="bottom"] { animation-name: div-in-zoom-bottom }
+    .div-motion-popup-in[data-state="open"][data-side="left"] { animation-name: div-in-zoom-left }
+    .div-motion-popup-in[data-state="open"][data-side="right"] { animation-name: div-in-zoom-right }
+
     .div-motion-tooltip { animation: div-in-zoom 150ms ease }
     .div-motion-tooltip[data-side="top"] { animation-name: div-in-zoom-top }
     .div-motion-tooltip[data-side="bottom"] { animation-name: div-in-zoom-bottom }
@@ -97,6 +103,10 @@ pub(crate) enum Motion {
     /// zoom-in-95`, `data-[side=bottom]:slide-in-from-top-2` (and the other
     /// sides), `data-[state=closed]:animate-out fade-out-0 zoom-out-95`.
     Popup,
+    /// The popup's opening only: the menubar's content, whose closed state
+    /// has `fade-out-0 zoom-out-95` without `animate-out`, so it closes at
+    /// once.
+    PopupIn,
     /// The tooltip's content: the popup's, but `animate-in fade-in-0
     /// zoom-in-95` in any open state (Radix's `delayed-open` and
     /// `instant-open`).
@@ -116,6 +126,7 @@ impl Motion {
     fn class(self) -> &'static str {
         match self {
             Self::Popup => sheet::classes::div_motion_popup.as_ref(),
+            Self::PopupIn => sheet::classes::div_motion_popup_in.as_ref(),
             Self::Tooltip => sheet::classes::div_motion_tooltip.as_ref(),
             Self::Dialog => sheet::classes::div_motion_dialog.as_ref(),
             Self::Overlay => sheet::classes::div_motion_overlay.as_ref(),

@@ -27,8 +27,16 @@
 //! `overflow-hidden`, and no `max-height`.
 //!
 //! Checked items show Lucide's check, the chosen radio item its circle.
-//! Not built: the open and close animations (tw-animate-css's keyframes
-//! are not recorded).
+//! Items and sub-triggers give their icons `text-muted-foreground` unless
+//! the icon has a text color of its own (`[&_svg:not([class*='text-'])]`;
+//! Div's icons have none); a destructive item's own icons take
+//! `text-destructive`. The open and close animations are tw-animate-css's
+//! ([`crate::motion`]).
+//!
+//! The Context Menu ([`crate::ContextMenu`]) and the Menubar
+//! ([`crate::Menubar`]) build their parts here too, with their own
+//! `data-slot` names and the few classes their pinned files change
+//! ([`Family`]).
 
 use div::prelude::*;
 
@@ -37,10 +45,11 @@ use crate::css::{
     with_opacity,
 };
 use crate::icons::{icon_element, item_indicator, Icon};
+use crate::motion::Motion;
 use crate::primitives::menu::{Align, MenuOptions, MenuRadioGroup, MenuState, OnSelect};
 use crate::primitives::tooltip::Side;
 use crate::primitives::{Controllable, OnChange};
-use crate::states::{theme_name, StateRules, When};
+use crate::states::{theme_name, StateRules, Target, When};
 use crate::{current_theme, Theme};
 
 /// The look of a [`DropdownMenuItem`].
@@ -62,9 +71,51 @@ impl DropdownMenuItemVariant {
     }
 }
 
-/// The nearest [`DropdownMenu`]'s state.
-fn part_state(part: &str) -> MenuState {
-    use_context::<MenuState>().unwrap_or_else(|| panic!("{part} must be inside a DropdownMenu"))
+/// What sets one menu family's parts apart in its pinned file.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Family {
+    /// The `data-slot` prefix: `dropdown-menu`, `context-menu`, `menubar`.
+    pub(crate) prefix: &'static str,
+    /// The content's `min-width`: `min-w-[8rem]`, or the menubar's
+    /// `min-w-[12rem]`.
+    pub(crate) content_min_width: &'static str,
+    /// The content's `overflow-y`: `overflow-y-auto` (with
+    /// `max-h-(--available-height)`), or the menubar's `overflow-hidden`.
+    pub(crate) content_overflow_y: &'static str,
+    /// The content's motion: the menubar's has no `animate-out`.
+    pub(crate) content_motion: Motion,
+    /// `gap-2` on the sub-trigger (only the dropdown menu's has it).
+    pub(crate) sub_trigger_gap: bool,
+    /// `[&_svg:not([class*='text-'])]:text-muted-foreground` on the
+    /// sub-trigger (not the menubar's).
+    pub(crate) sub_trigger_muted_icons: bool,
+    /// `text-foreground` on the label (the context menu's).
+    pub(crate) label_foreground: bool,
+    /// The checkbox and radio items' radius: `rounded-sm`, or the menubar's
+    /// `rounded-xs` (Tailwind's `--radius-xs`, 0.125rem).
+    pub(crate) check_radius_xs: bool,
+}
+
+impl Family {
+    pub(crate) const DROPDOWN: Self = Self {
+        prefix: "dropdown-menu",
+        content_min_width: "128px",
+        content_overflow_y: "auto",
+        content_motion: Motion::Popup,
+        sub_trigger_gap: true,
+        sub_trigger_muted_icons: true,
+        label_foreground: false,
+        check_radius_xs: false,
+    };
+
+    fn slot(self, part: &str) -> String {
+        format!("{}-{part}", self.prefix)
+    }
+}
+
+/// The nearest menu's state.
+pub(crate) fn part_state(part: &str) -> MenuState {
+    use_context::<MenuState>().unwrap_or_else(|| panic!("{part} must be inside its menu"))
 }
 
 fn holding(element: Element, children: Vec<ViewNode>) -> ViewNode {
@@ -121,8 +172,20 @@ pub fn DropdownMenuContent(
 ) -> ViewNode {
     let state = part_state("DropdownMenuContent");
     state.set_placement(align, side_offset);
+    menu_content(Family::DROPDOWN, &state, children)
+}
+
+/// A menu's content in `family`'s classes, holding `children`; it renders
+/// nothing in place.
+pub(crate) fn menu_content(family: Family, state: &MenuState, children: Vec<ViewNode>) -> ViewNode {
     let content = state.content();
-    style_content(&content, "dropdown-menu-content", "auto");
+    style_content(
+        &content,
+        &family.slot("content"),
+        family.content_min_width,
+        family.content_overflow_y,
+        family.content_motion,
+    );
     // `shadow-md`.
     set_box_shadow(
         &content,
@@ -137,8 +200,9 @@ pub fn DropdownMenuContent(
     ViewNode::Empty
 }
 
-/// The classes the content and the sub-content share, with `overflow-y`.
-fn style_content(content: &Element, slot: &str, overflow_y: &str) {
+/// The classes the content and the sub-content share, with `min-width`,
+/// `overflow-y` and the motion.
+fn style_content(content: &Element, slot: &str, min_width: &str, overflow_y: &str, motion: Motion) {
     let theme = current_theme();
     // `rounded-md`: calc(var(--radius) * 0.8).
     let radius = format!("{}px", theme.radius * 0.8);
@@ -147,7 +211,7 @@ fn style_content(content: &Element, slot: &str, overflow_y: &str) {
         slot,
         &[
             ("z-index", "50"),
-            ("min-width", "128px"),
+            ("min-width", min_width),
             ("overflow-x", "hidden"),
             ("overflow-y", overflow_y),
             ("border-radius", &radius),
@@ -161,7 +225,7 @@ fn style_content(content: &Element, slot: &str, overflow_y: &str) {
     set_color(content, "color", theme.popover_foreground);
     // `data-[state=open]:animate-in fade-in-0 zoom-in-95`, the side's
     // `slide-in-from-*-2`, and the closing `fade-out-0 zoom-out-95`.
-    crate::motion::animate(content, crate::motion::Motion::Popup);
+    crate::motion::animate(content, motion);
 }
 
 /// A submenu: provides a submenu of the nearest menu to `children`, its
@@ -194,18 +258,32 @@ pub fn DropdownMenuSubTrigger(
     #[prop(optional)] disabled: bool,
     children: Vec<ViewNode>,
 ) -> ViewNode {
-    let state = part_state("DropdownMenuSubTrigger");
+    menu_sub_trigger(Family::DROPDOWN, inset, disabled, children)
+}
+
+/// A sub-trigger in `family`'s classes.
+pub(crate) fn menu_sub_trigger(
+    family: Family,
+    inset: bool,
+    disabled: bool,
+    children: Vec<ViewNode>,
+) -> ViewNode {
+    let state = part_state("the sub-trigger");
     let theme = current_theme();
     let item = state.sub_trigger(disabled);
     let padding = if inset { "6px 8px 6px 32px" } else { "6px 8px" };
     style_item(
         &item,
-        "dropdown-menu-sub-trigger",
+        &family.slot("sub-trigger"),
         theme,
         padding,
         DropdownMenuItemVariant::Default,
         disabled,
+        family.sub_trigger_muted_icons,
     );
+    if !family.sub_trigger_gap {
+        set(&item, &[("gap", "0px")]);
+    }
     // `data-[state=open]:bg-accent data-[state=open]:text-accent-foreground`.
     StateRules::default()
         .rule(&[When::Attribute("data-state", "open")], |rule| {
@@ -223,7 +301,9 @@ pub fn DropdownMenuSubTrigger(
     for child in children {
         mount_view(&item, child);
     }
-    // `<ChevronRightIcon className="ml-auto size-4" />`.
+    // `<ChevronRightIcon className="ml-auto size-4" />` (the context menu's
+    // `ml-auto`, sized by `[&_svg:not([class*='size-'])]:size-4`; the
+    // menubar's `ml-auto h-4 w-4`).
     let chevron = icon_element(Icon::ChevronRight, 16.0);
     set(&chevron, &[("margin-left", "auto")]);
     item.append_child(&chevron).expect("add the chevron");
@@ -235,13 +315,24 @@ pub fn DropdownMenuSubTrigger(
 #[allow(non_snake_case)]
 #[component]
 pub fn DropdownMenuSubContent(children: Vec<ViewNode>) -> ViewNode {
-    let state = part_state("DropdownMenuSubContent");
+    menu_sub_content(Family::DROPDOWN, children)
+}
+
+/// A submenu's content in `family`'s classes.
+pub(crate) fn menu_sub_content(family: Family, children: Vec<ViewNode>) -> ViewNode {
+    let state = part_state("the sub-content");
     // Up by the content's padding and border, so the first item is level
     // with the trigger.
     state.set_side(Side::Right, -5.0);
     let content = state.content();
-    // `overflow-hidden`.
-    style_content(&content, "dropdown-menu-sub-content", "hidden");
+    // `min-w-[8rem] overflow-hidden`, with `animate-out` in every family.
+    style_content(
+        &content,
+        &family.slot("sub-content"),
+        "128px",
+        "hidden",
+        Motion::Popup,
+    );
     set_box_shadow(&content, crate::dialog::shadow_lg());
     for child in children {
         mount_view(&content, child);
@@ -253,8 +344,13 @@ pub fn DropdownMenuSubContent(children: Vec<ViewNode>) -> ViewNode {
 #[allow(non_snake_case)]
 #[component]
 pub fn DropdownMenuGroup(children: Vec<ViewNode>) -> ViewNode {
-    let group = part_state("DropdownMenuGroup").group();
-    styled(&group, "dropdown-menu-group", &[]);
+    menu_group(Family::DROPDOWN, children)
+}
+
+/// A group in `family`.
+pub(crate) fn menu_group(family: Family, children: Vec<ViewNode>) -> ViewNode {
+    let group = part_state("the group").group();
+    styled(&group, &family.slot("group"), &[]);
     holding(group, children)
 }
 
@@ -263,10 +359,18 @@ pub fn DropdownMenuGroup(children: Vec<ViewNode>) -> ViewNode {
 #[allow(non_snake_case)]
 #[component]
 pub fn DropdownMenuLabel(#[prop(optional)] inset: bool, children: Vec<ViewNode>) -> ViewNode {
+    menu_label(Family::DROPDOWN, inset, children)
+}
+
+/// A label in `family`'s classes.
+pub(crate) fn menu_label(family: Family, inset: bool, children: Vec<ViewNode>) -> ViewNode {
     let label = Element::create(&current_document(), "div").expect("create the label");
+    if family.label_foreground {
+        set_color(&label, "color", current_theme().foreground);
+    }
     styled(
         &label,
-        "dropdown-menu-label",
+        &family.slot("label"),
         &[
             (
                 "padding",
@@ -295,6 +399,7 @@ fn style_item(
     padding: &str,
     variant: DropdownMenuItemVariant,
     disabled: bool,
+    muted_icons: bool,
 ) {
     // `rounded-sm`: calc(var(--radius) * 0.6).
     let radius = format!("{}px", theme.radius * 0.6);
@@ -322,6 +427,24 @@ fn style_item(
     if disabled {
         set(item, &[("pointer-events", "none"), ("opacity", "0.5")]);
     }
+    // `[&_svg:not([class*='text-'])]:text-muted-foreground`, and a
+    // destructive item's `*:[svg]:text-destructive!`.
+    let icons = |rules: StateRules| {
+        let rules = if muted_icons {
+            rules.rule_on(Target::Descendant("svg"), &[], |rule| {
+                rule.set("color", theme.muted_foreground)
+            })
+        } else {
+            rules
+        };
+        if muted_icons && variant == DropdownMenuItemVariant::Destructive {
+            rules.rule_on(Target::Child("svg"), &[], |rule| {
+                rule.set("color", theme.destructive)
+            })
+        } else {
+            rules
+        }
+    };
     let rules = match variant {
         DropdownMenuItemVariant::Default => StateRules::default()
             .rule(&[], |rule| rule.set("background-color", "transparent"))
@@ -343,9 +466,14 @@ fn style_item(
                 })
         }
     };
-    rules.apply(
+    let icon_name = if muted_icons { "muted" } else { "plain" };
+    icons(rules).apply(
         item,
-        &format!("div-menu-item-{}-{}", variant.name(), theme_name(theme)),
+        &format!(
+            "div-menu-item-{}-{icon_name}-{}",
+            variant.name(),
+            theme_name(theme)
+        ),
     );
 }
 
@@ -361,17 +489,37 @@ pub fn DropdownMenuItem(
     #[prop(optional, into)] on_select: OnSelect,
     children: Vec<ViewNode>,
 ) -> ViewNode {
-    let state = part_state("DropdownMenuItem");
+    menu_item(
+        Family::DROPDOWN,
+        variant,
+        inset,
+        disabled,
+        on_select,
+        children,
+    )
+}
+
+/// An item in `family`'s classes.
+pub(crate) fn menu_item(
+    family: Family,
+    variant: DropdownMenuItemVariant,
+    inset: bool,
+    disabled: bool,
+    on_select: OnSelect,
+    children: Vec<ViewNode>,
+) -> ViewNode {
+    let state = part_state("the item");
     let theme = current_theme();
     let item = state.item(disabled, Some(on_select));
     let padding = if inset { "6px 8px 6px 32px" } else { "6px 8px" };
     style_item(
         &item,
-        "dropdown-menu-item",
+        &family.slot("item"),
         theme,
         padding,
         variant,
         disabled,
+        true,
     );
     if inset {
         item.set_attribute("data-inset", "")
@@ -392,21 +540,36 @@ pub fn DropdownMenuCheckboxItem(
     #[prop(optional, into)] on_select: OnSelect,
     children: Vec<ViewNode>,
 ) -> ViewNode {
-    let state = part_state("DropdownMenuCheckboxItem");
-    let theme = current_theme();
     let value = match checked {
         Some(signal) => Controllable::controlled(signal, on_checked_change),
         None => Controllable::uncontrolled(default_checked, on_checked_change),
     };
+    menu_checkbox_item(Family::DROPDOWN, value, disabled, on_select, children)
+}
+
+/// A checkbox item in `family`'s classes.
+pub(crate) fn menu_checkbox_item(
+    family: Family,
+    value: Controllable<bool>,
+    disabled: bool,
+    on_select: OnSelect,
+    children: Vec<ViewNode>,
+) -> ViewNode {
+    let state = part_state("the checkbox item");
+    let theme = current_theme();
     let item = state.checkbox_item(value, disabled, Some(on_select));
     style_item(
         &item,
-        "dropdown-menu-checkbox-item",
+        &family.slot("checkbox-item"),
         theme,
         "6px 8px 6px 32px",
         DropdownMenuItemVariant::Default,
         disabled,
+        false,
     );
+    if family.check_radius_xs {
+        set(&item, &[("border-radius", "2px")]);
+    }
     // `<span className="pointer-events-none absolute left-2 flex size-3.5
     // items-center justify-center"><ItemIndicator><CheckIcon
     // className="size-4" />`.
@@ -424,14 +587,23 @@ pub fn DropdownMenuRadioGroup(
     #[prop(optional, into)] on_value_change: Option<OnChange<String>>,
     children: Children,
 ) -> ViewNode {
-    let state = part_state("DropdownMenuRadioGroup");
     let value = match value {
         Some(signal) => Controllable::controlled(signal, on_value_change),
         None => Controllable::uncontrolled(default_value, on_value_change),
     };
+    menu_radio_group(Family::DROPDOWN, value, children)
+}
+
+/// A radio group in `family`.
+pub(crate) fn menu_radio_group(
+    family: Family,
+    value: Controllable<String>,
+    children: Children,
+) -> ViewNode {
+    let state = part_state("the radio group");
     provide_context(MenuRadioGroup::new(value));
     let group = state.radio_group();
-    styled(&group, "dropdown-menu-radio-group", &[]);
+    styled(&group, &family.slot("radio-group"), &[]);
     holding(group, children.build())
 }
 
@@ -445,19 +617,34 @@ pub fn DropdownMenuRadioItem(
     #[prop(optional, into)] on_select: OnSelect,
     children: Vec<ViewNode>,
 ) -> ViewNode {
-    let state = part_state("DropdownMenuRadioItem");
+    menu_radio_item(Family::DROPDOWN, value, disabled, on_select, children)
+}
+
+/// A radio item in `family`'s classes.
+pub(crate) fn menu_radio_item(
+    family: Family,
+    value: String,
+    disabled: bool,
+    on_select: OnSelect,
+    children: Vec<ViewNode>,
+) -> ViewNode {
+    let state = part_state("the radio item");
     let group = use_context::<MenuRadioGroup>()
-        .unwrap_or_else(|| panic!("DropdownMenuRadioItem must be inside a DropdownMenuRadioGroup"));
+        .unwrap_or_else(|| panic!("a radio item must be inside its menu's radio group"));
     let theme = current_theme();
     let item = state.radio_item(&group, &value, disabled, Some(on_select));
     style_item(
         &item,
-        "dropdown-menu-radio-item",
+        &family.slot("radio-item"),
         theme,
         "6px 8px 6px 32px",
         DropdownMenuItemVariant::Default,
         disabled,
+        false,
     );
+    if family.check_radius_xs {
+        set(&item, &[("border-radius", "2px")]);
+    }
     // The same span holding `<CircleIcon className="size-2 fill-current" />`.
     item_indicator(&item, false, Icon::Circle, 8.0, true, "aria-checked");
     holding(item, children)
@@ -469,10 +656,15 @@ pub fn DropdownMenuRadioItem(
 #[allow(non_snake_case, unused_variables)]
 #[component]
 pub fn DropdownMenuSeparator() -> ViewNode {
-    let separator = part_state("DropdownMenuSeparator").separator();
+    menu_separator(Family::DROPDOWN)
+}
+
+/// A separator in `family`.
+pub(crate) fn menu_separator(family: Family) -> ViewNode {
+    let separator = part_state("the separator").separator();
     styled(
         &separator,
-        "dropdown-menu-separator",
+        &family.slot("separator"),
         &[("margin", "4px -4px"), ("height", "1px")],
     );
     set_color(&separator, "background-color", current_theme().border);
@@ -483,11 +675,16 @@ pub fn DropdownMenuSeparator() -> ViewNode {
 #[allow(non_snake_case)]
 #[component]
 pub fn DropdownMenuShortcut(children: Vec<ViewNode>) -> ViewNode {
+    menu_shortcut(Family::DROPDOWN, children)
+}
+
+/// A shortcut in `family`.
+pub(crate) fn menu_shortcut(family: Family, children: Vec<ViewNode>) -> ViewNode {
     let theme = current_theme();
     let shortcut = Element::create(&current_document(), "span").expect("create the shortcut");
     styled(
         &shortcut,
-        "dropdown-menu-shortcut",
+        &family.slot("shortcut"),
         &[
             ("margin-left", "auto"),
             // `text-xs`: 0.75rem with line-height calc(1 / 0.75).

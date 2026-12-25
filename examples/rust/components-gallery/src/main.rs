@@ -18,9 +18,11 @@
 mod alert;
 mod alert_dialog;
 mod avatar;
+mod context_menu;
 mod dialog;
 mod dropdown_menu;
 mod hover_card;
+mod menubar;
 mod popover;
 mod progress;
 mod radio_group;
@@ -101,6 +103,11 @@ const COMPONENTS: &[Entry] = &[
         slots: &["checkbox", "label"],
     },
     Entry {
+        name: "Context Menu",
+        build: context_menu::section,
+        slots: &["context-menu-trigger"],
+    },
+    Entry {
         name: "Dialog",
         build: dialog::section,
         slots: &["dialog-trigger", "dialog-content"],
@@ -119,6 +126,11 @@ const COMPONENTS: &[Entry] = &[
         name: "Input",
         build: inputs,
         slots: &["input", "label"],
+    },
+    Entry {
+        name: "Menubar",
+        build: menubar::section,
+        slots: &["menubar", "menubar-trigger"],
     },
     Entry {
         name: "Popover",
@@ -769,6 +781,29 @@ mod pictures {
             )?,
             "Toast" => pointer(&document, &needed("button", Some("Default")), CLICK)?,
             "Popover" => pointer(&document, &needed("popover-trigger", None), CLICK)?,
+            "Context Menu" => {
+                let area = needed("context-menu-trigger", None);
+                let rect = area.bounding_rect()?.expect("a box");
+                // A secondary click a quarter of the way in.
+                let (x, y) = (rect.x + rect.width / 4.0, rect.y + rect.height / 4.0);
+                document.dispatch_mouse_event(
+                    MouseEventType::Move,
+                    x,
+                    y,
+                    MouseButton::Main,
+                    Modifiers::NONE,
+                )?;
+                for kind in [MouseEventType::Down, MouseEventType::Up] {
+                    document.dispatch_mouse_event(
+                        kind,
+                        x,
+                        y,
+                        MouseButton::Secondary,
+                        Modifiers::NONE,
+                    )?;
+                }
+            }
+            "Menubar" => pointer(&document, &needed("menubar-trigger", Some("File")), CLICK)?,
             "Hover Card" => {
                 pointer(
                     &document,
@@ -1174,6 +1209,10 @@ mod tests {
             .expect("a panel")
         });
         for (item, entry) in items.iter().zip(COMPONENTS) {
+            // The sidebar scrolls once its list is taller than the window.
+            item.scroll_into_view(div::ScrollIntoViewOptions::default())
+                .unwrap();
+            document.update_all().unwrap();
             click(&document, item);
             for panel in &panels {
                 let text = panel.text_content().unwrap();
@@ -1197,6 +1236,10 @@ mod tests {
                 .is_some_and(|rect| rect.width > 0.0)
         };
         assert!(shows(&panels[0]) && shows(&panels[1]));
+        themes[2]
+            .scroll_into_view(div::ScrollIntoViewOptions::default())
+            .unwrap();
+        document.update_all().unwrap();
         click(&document, &themes[2]);
         assert!(!shows(&panels[0]) && shows(&panels[1]), "Dark only");
         click(&document, &themes[1]);
