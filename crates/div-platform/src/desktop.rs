@@ -556,6 +556,7 @@ fn initialize_presenter(
         Some((width, height)) => attributes.with_max_inner_size(LogicalSize::new(width, height)),
         None => attributes,
     };
+    let attributes = crate::window_icon::attributes(event_loop, options, attributes);
     if options.backend != BackendPreference::Software {
         match OpenGlPresenter::new(event_loop, attributes.clone()) {
             Ok((window, presenter)) => {
@@ -692,12 +693,12 @@ struct ImeState {
 }
 
 impl ImeState {
-    fn focus_changed(&mut self, focused: bool) -> Option<PlatformEvent> {
+    /// The application ends a composition itself when its window loses the
+    /// focus; what the input method still sends for it is dropped here.
+    fn focus_changed(&mut self, focused: bool) {
         self.focused = focused;
-        if !focused && std::mem::take(&mut self.composing) {
-            Some(PlatformEvent::CompositionEnd(String::new()))
-        } else {
-            None
+        if !focused {
+            self.composing = false;
         }
     }
 
@@ -1125,9 +1126,7 @@ impl WindowState {
                 }
             }
             WindowEvent::Focused(focused) => {
-                if let Some(event) = self.ime.focus_changed(focused) {
-                    self.send(event)?;
-                }
+                self.ime.focus_changed(focused);
                 self.send(PlatformEvent::Focused(focused))?;
                 self.request_redraw();
             }
@@ -1277,6 +1276,12 @@ impl<C: WindowController> Runtime<C> {
                 if let Some(index) = self.index_of_id(id) {
                     self.windows[index].window.set_title(&title);
                     self.windows[index].options.title = title;
+                }
+            }
+            WindowCommand::SetIcon(id, icon) => {
+                if let Some(index) = self.index_of_id(id) {
+                    crate::window_icon::set(&self.windows[index].window, icon.as_ref());
+                    self.windows[index].options.icon = icon;
                 }
             }
             #[cfg(all(feature = "menu", target_os = "windows"))]
@@ -1921,15 +1926,12 @@ mod tests {
     }
 
     #[test]
-    fn ime_focus_loss_and_disable_cancel_without_inserting_a_late_commit() {
+    fn ime_focus_loss_and_disable_end_the_edit_without_a_late_commit() {
         let mut state = ImeState::default();
         state.focus_changed(true);
         state.events(Ime::Enabled);
         state.events(Ime::Preedit("preview".into(), Some((0, 0))));
-        assert!(matches!(
-            state.focus_changed(false),
-            Some(PlatformEvent::CompositionEnd(text)) if text.is_empty()
-        ));
+        state.focus_changed(false);
         assert!(state.events(Ime::Commit("late".into())).is_empty());
         state.focus_changed(true);
         assert!(matches!(

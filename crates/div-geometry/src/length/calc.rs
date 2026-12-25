@@ -76,7 +76,10 @@ impl Length {
     #[doc(hidden)]
     pub fn calc_tree(tree: CalcTree) -> Self {
         // What code that reads only the percentage and the offset sees.
-        let (percent, px) = (tree.evaluate(100.0) - tree.evaluate(0.0), tree.evaluate(0.0));
+        let (percent, px) = (
+            tree.evaluate(100.0) - tree.evaluate(0.0),
+            tree.evaluate(0.0),
+        );
         let mut trees = trees().write().unwrap_or_else(|error| error.into_inner());
         let index = trees
             .iter()

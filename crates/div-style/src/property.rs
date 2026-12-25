@@ -22,7 +22,9 @@ use crate::{
     OpenTypeFeatureList, Overflow, OverflowAlignment, OverflowClipBox, OverflowWrap, Position,
     PositionArea, QuotePair, Resize, RubyAlign, RubyOverhang, RubyPosition, ScrollMarkerGroup,
     ScrollSnapAlign, ScrollSnapAxis, ScrollSnapStop, ScrollSnapStrictness, ScrollTargetGroup,
-    ScrollbarGutter, ScrollbarWidth, ShapeOutside, StyleColor, TabSize, TableLayout, TextAlign,
+    ScrollbarGutter, ScrollbarWidth, ShapeOutside, StyleColor, SvgDashArray, SvgDominantBaseline,
+    SvgFillRule, SvgLineCap, SvgLineJoin, SvgMaskType, SvgPaintOrder, SvgPaintValue, SvgReference,
+    SvgShapeRendering, SvgTextAnchor, SvgVectorEffect, TabSize, TableLayout, TextAlign,
     TextAlignLast, TextAutospace, TextBoxEdge, TextBoxShorthand, TextBoxTrim, TextCombineUpright,
     TextDecorationLine, TextDecorationShorthand, TextDecorationSkipInk, TextDecorationStyle,
     TextDecorationThickness, TextEmphasisFill, TextEmphasisMark, TextEmphasisPosition,
@@ -515,6 +517,9 @@ impl StyleValue {
             }
             Self::CornerRadii(value) => edges(&value.0),
             Self::Transform(value) => crate::transform_depends_on_font_metrics(value),
+            Self::Renderer(RendererStyleValue::StrokeDasharray(value)) => {
+                value.0.iter().any(|dash| dash.depends_on_font_metrics())
+            }
             Self::Math(value) => value.depends_on_font_metrics(),
             Self::Contextual(value) => value.depends_on_font_metrics(),
             _ => false,
@@ -2186,6 +2191,7 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
         .or_else(|| crate::literals_box::literal(property, input))
         .or_else(|| crate::border_literal::literal(property, input))
         .or_else(|| crate::literals_misc::literal(property, input))
+        .or_else(|| crate::svg_style::parse(property, input, false))
     {
         return value.ok_or_else(|| invalid(property, input));
     }
@@ -2924,7 +2930,9 @@ pub fn apply_to_computed(
         (P::MaxHeight, StyleValue::Length(v)) => {
             style.fields.max_height = resolve(*v).with_non_negative_calc()
         }
-        (_, StyleValue::Math(function)) if property.accepts_sizing_calc() => {
+        (_, StyleValue::Math(function))
+            if property.accepts_sizing_calc() || property.is_svg_length() =>
+        {
             // Without a selected font, the metric units use the same
             // fallbacks as `LengthValue::resolve`.
             let resolver = crate::math::MathResolver {
@@ -2935,7 +2943,9 @@ pub fn apply_to_computed(
                 ex: font_size * 0.5,
                 lh: font_size * 1.2,
             };
-            let length = function.sizing_length(&resolver).ok_or_else(mismatch)?;
+            let length = function
+                .length_for(property, &resolver)
+                .ok_or_else(mismatch)?;
             return apply_to_computed(
                 style,
                 property,
@@ -3788,7 +3798,7 @@ mod tests {
         assert_eq!(StyleProperty::ScrollSnapAlignInline as u16, 249);
         assert_eq!(StyleProperty::WebkitTextFillColor as u16, 250);
         assert_eq!(StyleProperty::BorderBottomLeftRadiusY as u16, 258);
-        assert_eq!(PROPERTY_METADATA.len(), 329);
+        assert_eq!(PROPERTY_METADATA.len(), 360);
         assert_eq!(
             PROPERTY_METADATA.last().unwrap().property,
             StyleProperty::WebkitBoxDisplay
@@ -3809,7 +3819,7 @@ mod tests {
             assert_eq!(parsed.dropped.len(), 1, "{name}");
         }
         assert_eq!(StyleProperty::from_u16(0), None);
-        assert_eq!(StyleProperty::from_u16(330), None);
+        assert_eq!(StyleProperty::from_u16(361), None);
         assert_eq!(
             StyleProperty::Opacity.metadata().invalidation,
             InvalidationClass::Composite

@@ -2,16 +2,16 @@
 //!
 //! [`parse_selector_list`] reads a selector list into [`Selector`]s. It
 //! follows CSS Selectors Level 4 and CSS Nesting for the subset RFC 0001
-//! supports. Anything outside that subset (pseudo-elements, namespaces,
-//! unsupported pseudo-classes) is an error, never a selector that silently
-//! matches nothing. Like the declaration block parser, this module exists
+//! supports. Anything outside that subset (pseudo-elements other than a
+//! final `::backdrop`, namespaces, unsupported pseudo-classes) is an error,
+//! never a selector that silently matches nothing. Like the declaration block parser, this module exists
 //! only with the internal `constructor-tokens` feature.
 
 use std::ops::Range;
 
 use crate::selector::{
-    AttributeMatcher, AttributeSelector, Combinator, Compound, PseudoClass, RelativeSelector,
-    Selector, SimpleSelector,
+    AttributeMatcher, AttributeSelector, Combinator, Compound, PseudoClass, PseudoElement,
+    RelativeSelector, Selector, SimpleSelector,
 };
 
 /// A selector the parser cannot accept, with its byte range in the source.
@@ -58,6 +58,7 @@ struct Written {
     compounds: Vec<Compound>,
     combinators: Vec<Combinator>,
     has_nesting: bool,
+    pseudo_element: Option<PseudoElement>,
 }
 
 impl<'a> Parser<'a> {
@@ -136,6 +137,7 @@ impl<'a> Parser<'a> {
             mut compounds,
             mut combinators,
             has_nesting,
+            pseudo_element,
         } = written;
         match self.parent {
             None => {
@@ -157,7 +159,11 @@ impl<'a> Parser<'a> {
             let combinator = combinators.pop().expect("one combinator between compounds");
             ancestors.push((combinator, compound));
         }
-        Ok(Selector { subject, ancestors })
+        Ok(Selector {
+            subject,
+            ancestors,
+            pseudo_element,
+        })
     }
 
     /// A complex selector, with an optional leading combinator.
@@ -173,11 +179,23 @@ impl<'a> Parser<'a> {
             compounds: Vec::new(),
             combinators: Vec::new(),
             has_nesting: false,
+            pseudo_element: None,
         };
         loop {
             let (compound, nesting) = self.compound()?;
             written.has_nesting |= nesting;
             written.compounds.push(compound);
+            if self.peek() == Some(':') {
+                written.pseudo_element = Some(self.pseudo_element()?);
+                self.skip_whitespace()?;
+                return match self.peek() {
+                    None | Some(',') => Ok(written),
+                    Some(_) => {
+                        let at = self.position;
+                        self.error("a pseudo-element must end its selector", at..at + 1)
+                    }
+                };
+            }
             let had_whitespace = self.skip_whitespace()?;
             let combinator = match self.peek() {
                 None | Some(',') => return Ok(written),
@@ -248,6 +266,14 @@ impl<'a> Parser<'a> {
                     simple.push(SimpleSelector::Class(self.ident()?));
                 }
                 Some('[') => simple.push(SimpleSelector::Attribute(self.attribute()?)),
+                // A pseudo-element ends the compound; `::backdrop` alone
+                // originates from any element.
+                Some(':') if self.peek_at(1) == Some(':') => {
+                    if simple.is_empty() {
+                        simple.push(SimpleSelector::Universal);
+                    }
+                    break;
+                }
                 Some(':') => {
                     let (pseudo, inner_nesting) = self.pseudo()?;
                     nesting |= inner_nesting;
@@ -369,22 +395,29 @@ impl<'a> Parser<'a> {
         })
     }
 
+    /// A pseudo-element after its compound: only `::backdrop`.
+    fn pseudo_element(&mut self) -> Result<PseudoElement, SelectorError> {
+        let start = self.position;
+        self.bump();
+        self.bump();
+        let name = if self.starts_ident() {
+            self.ident()?
+        } else {
+            String::new()
+        };
+        if name.eq_ignore_ascii_case("backdrop") {
+            return Ok(PseudoElement::Backdrop);
+        }
+        self.error(
+            format!("pseudo-elements are not supported (`::{name}`)"),
+            start..self.position,
+        )
+    }
+
     /// A pseudo-class and whether its arguments contain `&`.
     fn pseudo(&mut self) -> Result<(SimpleSelector, bool), SelectorError> {
         let start = self.position;
         self.bump();
-        if self.peek() == Some(':') {
-            self.bump();
-            let name = if self.starts_ident() {
-                self.ident()?
-            } else {
-                String::new()
-            };
-            return self.error(
-                format!("pseudo-elements are not supported (`::{name}`)"),
-                start..self.position,
-            );
-        }
         if !self.starts_ident() {
             return self.error(
                 "expected a pseudo-class name after `:`",
@@ -479,6 +512,12 @@ impl<'a> Parser<'a> {
         loop {
             let start = self.position;
             let written = self.complex()?;
+            if written.pseudo_element.is_some() {
+                return self.error(
+                    format!("`:{name}()` cannot contain a pseudo-element"),
+                    start..self.position,
+                );
+            }
             if written.leading.is_some() {
                 return self.error(
                     "a selector cannot start with a combinator here",
@@ -523,6 +562,12 @@ impl<'a> Parser<'a> {
         loop {
             let start = self.position;
             let written = self.complex()?;
+            if written.pseudo_element.is_some() {
+                return self.error(
+                    "`:has()` cannot contain a pseudo-element",
+                    start..self.position,
+                );
+            }
             nesting |= written.has_nesting;
             let combinator = written.leading.unwrap_or(Combinator::Descendant);
             let unnested = Parser {
@@ -932,6 +977,25 @@ mod tests {
         assert_eq!(relative.ancestors[0].0, Combinator::Child);
         let explicit = &parse_selector_list(".c &", Some(&parent)).unwrap()[0];
         assert_eq!(explicit.subject, nesting_compound(&parent));
+    }
+
+    #[test]
+    fn a_final_backdrop_is_the_selectors_pseudo_element() {
+        let selector = one("dialog.a::backdrop");
+        assert_eq!(selector.pseudo_element, Some(PseudoElement::Backdrop));
+        assert_eq!(selector.subject.simple.len(), 2);
+        assert_eq!(
+            one("::BACKDROP").subject.simple,
+            vec![SimpleSelector::Universal]
+        );
+        assert_eq!(one("dialog").pseudo_element, None);
+        assert_eq!(spec("dialog::backdrop"), (0, 0, 2));
+        assert_eq!(spec(".a::backdrop"), (0, 1, 1));
+        let list = parse_selector_list("dialog::backdrop, .b", None).unwrap();
+        assert_eq!(list[1].pseudo_element, None);
+        assert!(error("dialog::backdrop .a").contains("must end"));
+        assert!(error(":is(dialog::backdrop)").contains("pseudo-element"));
+        assert!(error(":has(dialog::backdrop)").contains("pseudo-element"));
     }
 
     #[test]

@@ -196,8 +196,8 @@ shorthands! {
         [BackgroundClips, BackgroundClip];
     BackgroundAttachment "background-attachment" background_literal::listed =>
         [BackgroundAttachments, BackgroundAttachment];
-    Mask "mask" background_literal::mask => [MaskLayers];
-    MaskImage "mask-image" background_literal::mask => [MaskLayers];
+    Mask "mask" background_literal::mask => [MaskLayers, MaskImage];
+    MaskImage "mask-image" background_literal::mask => [MaskLayers, MaskImage];
     OverflowClipMargin "overflow-clip-margin" literals_components::overflow_clip_margin =>
         [OverflowClipMargin, OverflowClipBox];
     BorderImage "border-image" literals_components::border_image => [BorderImage];
@@ -214,6 +214,7 @@ shorthands! {
     TextDecoration "text-decoration" literals_misc::text_decoration => [
         TextDecorationLine, TextDecorationThickness, TextDecorationStyle, TextDecorationColor,
     ];
+    Marker "marker" crate::svg_style::reference_shorthand => [MarkerStart, MarkerMid, MarkerEnd];
 }
 
 impl Shorthand {

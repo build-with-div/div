@@ -16,6 +16,8 @@ mod focus_navigation;
 mod foreign_elements;
 mod forms;
 mod hit_geometry;
+mod image;
+pub use image::{image_as_icon, probe_image, ImageFile};
 mod interaction;
 mod keyboard_scroll;
 mod match_media;
@@ -24,13 +26,16 @@ mod offset_metrics;
 mod removed_nodes;
 mod resize_observation;
 mod rule_cascade;
+mod runtime_style;
 mod scroll_button;
 mod scroll_into_view;
 mod scroll_notifications;
 mod scroll_overflow;
 mod selector_match;
+mod svg_presentation;
 mod table_spans;
 mod top_layer;
+mod window_focus;
 mod zoom;
 use rule_cascade::SelectorChange;
 
@@ -452,6 +457,7 @@ pub struct Engine {
     fragment_rects: HashMap<NodeId, Vec<SceneRect>>,
     fragment_box_worlds: HashMap<NodeId, WorldTransform>,
     focused: Option<NodeHandle>,
+    window_focus: window_focus::WindowFocus,
     /// Active pointer capture: the node each captured pointer's events go
     /// to. Changes only when pending capture is processed.
     pointer_capture: HashMap<u64, NodeHandle>,
@@ -585,6 +591,7 @@ impl Engine {
             fragment_rects: HashMap::new(),
             fragment_box_worlds: HashMap::new(),
             focused: None,
+            window_focus: Default::default(),
             pointer_capture: HashMap::new(),
             pointers: interaction::PointerStates::default(),
             hover_paths: HashMap::new(),
@@ -1669,6 +1676,10 @@ impl Engine {
         let node = self.resolve(handle)?;
         if namespace == AttributeNamespace::None {
             self.note_control_default(handle, name, Some(&value));
+            // The engine keeps the live value in this attribute's place.
+            if name == "value" && self.value_attribute_is_default(handle) {
+                return Ok(());
+            }
         }
         let attributes = &mut self.document.node_mut(node).attributes;
         if attributes.get_ns(namespace, name) == Some(&value) {
@@ -1693,6 +1704,7 @@ impl Engine {
         if name == "style" {
             self.sync_style_attribute(handle, node, Some(&value))?;
         }
+        self.svg_attribute_changed(handle, name, Some(&value))?;
         self.sync_control_attribute(handle, name, &value);
         let table_span = self.sync_table_span_attribute(node, name, Some(&value));
         self.restyle_for_selectors(SelectorChange::Attribute {
@@ -1778,6 +1790,9 @@ impl Engine {
         let node = self.resolve(handle)?;
         if namespace == AttributeNamespace::None {
             self.note_control_default(handle, name, None);
+            if name == "value" && self.value_attribute_is_default(handle) {
+                return Ok(true);
+            }
         }
         let previous = self
             .document
@@ -1798,6 +1813,7 @@ impl Engine {
             if name == "style" {
                 self.sync_style_attribute(handle, node, None)?;
             }
+            self.svg_attribute_changed(handle, name, None)?;
             self.remove_control_attribute(handle, name);
             let table_span = self.sync_table_span_attribute(node, name, None);
             self.restyle_for_selectors(SelectorChange::Attribute {
@@ -1828,12 +1844,6 @@ impl Engine {
         property: StyleProperty,
         value: StyleValue,
     ) -> Result<(), EngineError> {
-        // Run-time writes of CSS-wide keywords and `var()` are RFC 0014
-        // step 5. Until then they come only from `style!`, `stylesheet!`
-        // and the `style` attribute.
-        if let Some(limit) = div_style::runtime_value_limit(&value) {
-            return Err(EngineError::InvalidInput(limit));
-        }
         let node = self.resolve(handle)?;
         let old_transform = (property == StyleProperty::Transform).then(|| {
             div_style::value_from_computed(self.document.node(node).computed_style(), property)
@@ -2423,10 +2433,15 @@ impl Engine {
             StyleValue::Transform(value) => {
                 StyleValue::Transform(div_style::map_transform_lengths(value, &resolve))
             }
+            StyleValue::Renderer(RendererStyleValue::StrokeDasharray(value)) => {
+                StyleValue::Renderer(RendererStyleValue::StrokeDasharray(value.map(resolve)))
+            }
             // A `calc()` line height or size computes once the font, the
             // root font and the viewport are known.
             StyleValue::Math(function)
-                if property == StyleProperty::LineHeight || Self::is_sizing_property(property) =>
+                if property == StyleProperty::LineHeight
+                    || Self::is_sizing_property(property)
+                    || property.is_svg_length() =>
             {
                 let metrics = metrics.unwrap_or(div_style::FontRelativeLengthMetrics {
                     ch: font * 0.5,
@@ -2441,8 +2456,8 @@ impl Engine {
                     ex: metrics.ex,
                     lh: metrics.lh,
                 };
-                if Self::is_sizing_property(property) {
-                    return match function.sizing_length(&resolver) {
+                if Self::is_sizing_property(property) || property.is_svg_length() {
+                    return match function.length_for(property, &resolver) {
                         Some(length) => StyleValue::Length(LengthValue::Computed(length)),
                         None => value.clone(),
                     };
@@ -2509,7 +2524,8 @@ impl Engine {
                         | ReplacedResourceKind::StaticSvg(id)
                         | ReplacedResourceKind::MediaPoster(id)
                         | ReplacedResourceKind::PackagedDocument(id) => Some(id),
-                        ReplacedResourceKind::TransparentCanvas => None,
+                        ReplacedResourceKind::TransparentCanvas
+                        | ReplacedResourceKind::InlineSvg => None,
                         // A canvas slot is only ever the node's own: a forged
                         // or stale id would alias another canvas.
                         ReplacedResourceKind::Canvas(slot) => {
@@ -3447,7 +3463,8 @@ impl Engine {
                 if self.is_inert(handle) {
                     continue;
                 }
-                return Ok(Some(handle));
+                let shape = self.svg_descendant_at(entry.node, local_x, local_y);
+                return Ok(Some(shape.unwrap_or(handle)));
             }
         }
         Ok(None)

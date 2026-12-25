@@ -381,14 +381,11 @@ impl AuthoredStyleDeclarations {
                 && contribution.value == value
                 && contribution.fields == fields
         }) {
-            if !self.contributions[index + 1..]
-                .iter()
-                .any(|contribution| {
-                    contribution.fields.can_override(fields)
+            if !self.contributions[index + 1..].iter().any(|contribution| {
+                contribution.fields.can_override(fields)
                         // Which physical property it sets is not known yet.
                         || contribution.property.typed_as() != contribution.property
-                })
-            {
+            }) {
                 return Ok(false);
             }
         }

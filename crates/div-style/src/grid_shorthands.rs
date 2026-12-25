@@ -120,7 +120,10 @@ fn breadth(text: &str) -> Option<GridTrackBreadth> {
         "auto" => Some(GridTrackBreadth::Auto),
         "min-content" => Some(GridTrackBreadth::MinContent),
         "max-content" => Some(GridTrackBreadth::MaxContent),
-        _ => match text.strip_suffix("fr").and_then(crate::literals_box::number) {
+        _ => match text
+            .strip_suffix("fr")
+            .and_then(crate::literals_box::number)
+        {
             Some(factor) => (factor >= 0.0).then_some(GridTrackBreadth::Flex(factor)),
             None => non_negative(&text).map(GridTrackBreadth::Length),
         },
@@ -236,9 +239,9 @@ pub(crate) fn grid_template(_shorthand: Shorthand, all: &[Part]) -> Result<Longh
         ),
         (
             P::GridTemplateRows,
-            StyleValue::Renderer(RendererStyleValue::GridTemplateRows(
-                GridTrackList::Tracks(tracks),
-            )),
+            StyleValue::Renderer(RendererStyleValue::GridTemplateRows(GridTrackList::Tracks(
+                tracks,
+            ))),
         ),
         columns,
     ])

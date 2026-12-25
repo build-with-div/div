@@ -128,7 +128,7 @@ impl ComputedStyle {
     #[doc(hidden)]
     #[inline]
     pub fn has_clip_path(&self) -> bool {
-        self.fields.clip_path_inset.is_some() || self.fields.clip_path.is_some()
+        self.fields.clip_path_inset.is_some() || self.fields.clip_path.shape().is_some()
     }
 
     /// Whether the element is drawn as one image into its backdrop, for an
@@ -139,7 +139,7 @@ impl ComputedStyle {
         !self.fields.backdrop_filter.is_empty()
             || self.fields.mix_blend_mode != crate::BlendMode::Normal
             || self.fields.isolation == crate::Isolation::Isolate
-            || self.fields.clip_path.is_some()
+            || self.fields.clip_path.shape().is_some()
             || !self.fields.filter.is_empty()
     }
 }
@@ -152,7 +152,7 @@ impl crate::ComputedStyleFields {
         self.backdrop_filter.clear();
         self.mix_blend_mode = crate::BlendMode::Normal;
         self.isolation = crate::Isolation::Auto;
-        self.clip_path = None;
+        self.clip_path = crate::SvgReference::None;
     }
 }
 

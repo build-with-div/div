@@ -291,9 +291,26 @@ const LISTS: [StyleProperty; 8] = [
     StyleProperty::BackgroundAttachments,
 ];
 
-/// `mask`: layers without a colour, joined at once because Div has no other
-/// `mask-*` longhand.
+/// `mask`: one reference to an SVG mask, or layers without a colour, joined at
+/// once because Div has no other `mask-*` longhand.
 pub(crate) fn mask(shorthand: Shorthand, parts: &[Part]) -> Result<Longhands, String> {
+    let value = |layers, reference| {
+        Ok(vec![
+            (
+                StyleProperty::MaskLayers,
+                StyleValue::Renderer(RendererStyleValue::MaskLayers(layers)),
+            ),
+            (
+                StyleProperty::MaskImage,
+                StyleValue::Renderer(RendererStyleValue::MaskImage(reference)),
+            ),
+        ])
+    };
+    if let [part] = parts {
+        if let Some(reference) = crate::SvgReference::parse(part.text) {
+            return value(Vec::new(), reference);
+        }
+    }
     let groups = comma_list(parts).ok_or_else(|| invalid(shorthand, parts))?;
     let mut layers = Vec::new();
     for group in groups {
@@ -312,10 +329,7 @@ pub(crate) fn mask(shorthand: Shorthand, parts: &[Part]) -> Result<Longhands, St
             attachment: layer.attachment,
         });
     }
-    Ok(vec![(
-        StyleProperty::MaskLayers,
-        StyleValue::Renderer(RendererStyleValue::MaskLayers(layers)),
-    )])
+    value(layers, crate::SvgReference::None)
 }
 
 impl Layer {

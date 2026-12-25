@@ -1,0 +1,32 @@
+---
+title: What is measured
+description: How many comparisons with Chrome exist for each CSS area and property, and how many are exact.
+---
+
+import SupportTable from '../../../components/SupportTable.astro';
+
+Each comparison draws one web-platform test page in Div and in Chrome
+147.0.7727.50 at one screen size and scale. It is **exact** only when every
+pixel is equal; there is no tolerance. The counts say nothing about pages
+that are not in the suites.
+
+- A property that merely compiles is not shown to work. "Not measured" means
+  no comparison writes it.
+- A page that writes a property may differ from Chrome for another reason,
+  and may be exact although the property has no visible effect on it.
+- At the fractional scales, 1.25x and 1.5x, many more comparisons differ
+  than at 1x. That is a known large gap.
+- The test pages give Chrome the same fonts as Div, and are built from the
+  engine directly: they do not measure `view!` or `stylesheet!`.
+
+## By CSS area
+
+<SupportTable by="area" />
+
+## By property
+
+A comparison counts for a property when the test page's own CSS writes that
+name. Shorthands are listed under their own name and are not counted again
+under their longhands.
+
+<SupportTable by="property" />

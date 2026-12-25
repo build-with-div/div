@@ -147,6 +147,20 @@ impl DialogState {
     /// The content: a `<dialog>` that is shown as a modal dialog while the
     /// state is open and closed while it is not. Build one per state.
     pub fn content(&self) -> Element {
+        self.build_content(true)
+    }
+
+    /// The content of an alert dialog (the APG's "Alert and Message
+    /// Dialogs" pattern): [`DialogState::content`] with the `alertdialog`
+    /// role, which a press on the backdrop does not close, so the user
+    /// answers it with one of its buttons or Escape.
+    pub fn alert_content(&self) -> Element {
+        let content = self.build_content(false);
+        set_attribute(&content, "role", "alertdialog");
+        content
+    }
+
+    fn build_content(&self, backdrop_closes: bool) -> Element {
         let content = create("dialog");
         set_attribute(&content, "id", &self.dialog.content_id);
         if self.dialog.has_title.get() {
@@ -194,9 +208,16 @@ impl DialogState {
         // `method="dialog"` or a `cancel` that could not be cancelled:
         // report the request, and open the dialog again if the caller keeps
         // the state open.
+        //
+        // HTML fires `close` from a queued task, so it can arrive after the
+        // dialog was shown again (closed, then reopened before the task
+        // ran). A `<dialog>` that is showing again was not closed: that
+        // event is stale and asks nothing.
         let state = self.clone();
+        let weak = content.downgrade();
         listen(&content, "close", move |_| {
-            if state.is_open() {
+            let reopened = weak.upgrade().is_some_and(|content| is_showing(&content));
+            if state.is_open() && !reopened {
                 state.set_open(false);
                 if state.is_still_open() {
                     state.sync(true);
@@ -223,7 +244,7 @@ impl DialogState {
                 }
                 _ => true,
             };
-            if outside {
+            if outside && backdrop_closes {
                 state.set_open(false);
             }
         });
@@ -517,6 +538,20 @@ mod tests {
             Some("false")
         );
         assert_eq!(page.focused(), "trigger");
+    }
+
+    #[test]
+    fn a_close_event_that_arrives_after_reopening_leaves_the_dialog_open() {
+        let mut page = Page::new();
+        let parts = build(&page, DialogOptions::default());
+        page.run(|| page.click(&parts.trigger));
+        // Closed and opened again before the frame that fires `close`.
+        page.run(|| page.click(&parts.close));
+        page.run(|| parts.state.set_open(true));
+        assert!(is_showing(&parts.content));
+        page.frame();
+        assert!(parts.state.is_open());
+        assert!(is_showing(&parts.content));
     }
 
     #[test]

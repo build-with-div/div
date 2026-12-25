@@ -45,6 +45,9 @@ impl Engine {
         self.set_qualified_name(handle, prefix, local_name)?;
         let node = self.resolve(handle)?;
         self.document.node_mut(node).namespace = namespace;
+        if namespace == Namespace::Svg {
+            self.initialize_svg_element(handle, local_name, display)?;
+        }
         Ok(handle)
     }
 
@@ -137,6 +140,10 @@ impl Engine {
         if namespace == AttributeNamespace::Xml && local_name == "lang" {
             self.sync_language(handle)?;
         }
+        if namespace == AttributeNamespace::XLink {
+            // `xlink:href` names what an SVG element paints with.
+            self.mark_dirty(crate::InvalidationClass::Paint);
+        }
         Ok(())
     }
 
@@ -184,11 +191,12 @@ impl Engine {
     /// Take the content that SVG gives no CSS box out of layout, and return
     /// what [`Engine::restore_unboxed_svg_content`] needs to put it back.
     ///
-    /// An SVG element has no box unless it is an outer `svg`, and that box
-    /// lays none of its children out, whatever they are. As with a closed
-    /// `details`, the computed style is restored after layout and paint.
-    /// `svg` nodes without the SVG namespace, which static pages build, keep
-    /// their children's boxes.
+    /// An SVG element has no box unless it is an outer `svg`. That one is a
+    /// replaced box, so layout does not look at what is in it, and paint reads
+    /// the SVG elements' own styles there. As with a closed `details`, the
+    /// computed style is restored after layout and paint. `svg` nodes without
+    /// the SVG namespace, which static pages build, keep their children's
+    /// boxes.
     pub(crate) fn hide_unboxed_svg_content(&mut self) -> Vec<(NodeId, Display)> {
         let mut unboxed = Vec::new();
         for node in self.slots.iter().filter_map(|slot| slot.node) {
@@ -197,9 +205,7 @@ impl Engine {
                 continue;
             }
             let parent = self.document.node(data.parent);
-            if data.local_name() == Some("svg") && parent.namespace != Namespace::Svg {
-                unboxed.extend(self.document.children(node));
-            } else {
+            if data.local_name() != Some("svg") && parent.namespace != Namespace::Svg {
                 unboxed.push(node);
             }
         }

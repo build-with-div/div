@@ -52,6 +52,7 @@ pub mod stylesheet;
 #[cfg(feature = "constructor-tokens")]
 #[doc(hidden)]
 pub mod stylesheet_parser;
+mod svg_style;
 mod system_colors;
 mod transform_composition;
 mod transform_literal;
@@ -91,5 +92,6 @@ pub use radius_axes::*;
 #[doc(hidden)]
 pub use shorthand::{expand as expand_declaration, longhand as longhand_named};
 pub use shorthand::{Longhands, Shorthand};
+pub use svg_style::*;
 pub use transform_composition::*;
 pub use typography::*;

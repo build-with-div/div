@@ -24,7 +24,10 @@ pub(crate) fn function(text: &str) -> Option<(String, &str)> {
 /// The groups of parts between top-level commas. None may be empty.
 pub(crate) fn comma_list<'p, 'a>(parts: &'p [Part<'a>]) -> Option<Vec<&'p [Part<'a>]>> {
     let groups: Vec<_> = parts.split(|part| part.is(",")).collect();
-    groups.iter().all(|group| !group.is_empty()).then_some(groups)
+    groups
+        .iter()
+        .all(|group| !group.is_empty())
+        .then_some(groups)
 }
 
 /// `parse` applied to each item of a comma-separated value.
@@ -87,15 +90,20 @@ pub(crate) fn number_or_percentage(text: &str) -> Option<f32> {
 pub(crate) fn angle(text: &str) -> Option<f32> {
     let text = text.to_ascii_lowercase();
     // `grad` also ends in `rad`.
-    [("deg", 1.0), ("grad", 0.9), ("rad", 180.0 / std::f64::consts::PI), ("turn", 360.0)]
-        .into_iter()
-        .find_map(|(unit, degrees)| {
-            let number = text.strip_suffix(unit)?;
-            crate::inline_style::is_css_number(number)
-                .then(|| number.parse::<f64>().ok())
-                .flatten()
-                .map(|value| (value * degrees) as f32)
-        })
+    [
+        ("deg", 1.0),
+        ("grad", 0.9),
+        ("rad", 180.0 / std::f64::consts::PI),
+        ("turn", 360.0),
+    ]
+    .into_iter()
+    .find_map(|(unit, degrees)| {
+        let number = text.strip_suffix(unit)?;
+        crate::inline_style::is_css_number(number)
+            .then(|| number.parse::<f64>().ok())
+            .flatten()
+            .map(|value| (value * degrees) as f32)
+    })
 }
 
 /// An `<angle>`, or a unitless zero.
@@ -118,12 +126,9 @@ fn from_end(offset: Length) -> Option<BackgroundPosition> {
         LengthType::Fixed => {
             BackgroundPosition::Length(Length::calc_percent_px(100.0, 0.0 - offset.value()))
         }
-        LengthType::Calculated if offset.tree().is_none() => {
-            BackgroundPosition::Length(Length::calc_percent_px(
-                100.0 - offset.value(),
-                0.0 - offset.calc_offset(),
-            ))
-        }
+        LengthType::Calculated if offset.tree().is_none() => BackgroundPosition::Length(
+            Length::calc_percent_px(100.0 - offset.value(), 0.0 - offset.calc_offset()),
+        ),
         _ => return None,
     })
 }

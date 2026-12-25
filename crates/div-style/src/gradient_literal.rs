@@ -93,9 +93,7 @@ fn stop_color(group: &[Part]) -> Option<(StyleColor, bool)> {
 }
 
 /// `in <color-space>` taken out of the prelude, wherever it stands.
-fn interpolation<'a>(
-    prelude: &[Part<'a>],
-) -> Option<(Vec<Part<'a>>, Option<GradientColorSpace>)> {
+fn interpolation<'a>(prelude: &[Part<'a>]) -> Option<(Vec<Part<'a>>, Option<GradientColorSpace>)> {
     let Some(at) = prelude.iter().position(|part| part.is("in")) else {
         return Some((prelude.to_vec(), None));
     };
@@ -120,7 +118,11 @@ fn interpolation<'a>(
             end += 2;
         }
     }
-    let rest = prelude[..at].iter().chain(&prelude[end..]).copied().collect();
+    let rest = prelude[..at]
+        .iter()
+        .chain(&prelude[end..])
+        .copied()
+        .collect();
     Some((rest, Some(space)))
 }
 
@@ -230,11 +232,7 @@ fn radial(
         }
         _ => return None,
     };
-    Some((
-        shape.unwrap_or(RadialGradientShape::Ellipse),
-        size,
-        center,
-    ))
+    Some((shape.unwrap_or(RadialGradientShape::Ellipse), size, center))
 }
 
 /// `<color-stop-list>`: colours with up to two positions, and hints between

@@ -554,12 +554,12 @@ pub fn record_fragment(
     record_fragment_impl(doc, fragment, viewport, false).map(|(picture, _, _)| picture)
 }
 
-/// Records like [`record_fragment`], and with `reuse` in
-/// [`RecordingReuseMode::DryRun`](crate::RecordingReuseMode) also decides
-/// which fragment recordings could have been reused from the previous frame
-/// and checks each against its fresh recording (RFC 0006 A4). The picture is
-/// always recorded fresh. `layout_generation` must change whenever the
-/// fragment tree does. Not stable API.
+/// Records like [`record_fragment`], reusing the previous frame's fragment
+/// recordings as `reuse`'s [`RecordingReuseMode`](crate::RecordingReuseMode)
+/// says (RFC 0006 A4): `DryRun` decides which could have been reused and
+/// checks each against its fresh recording, `On` replays them, and `Verify`
+/// records both ways and reports every difference. `layout_generation` must
+/// change whenever the fragment tree does. Not stable API.
 #[doc(hidden)]
 pub fn record_fragment_with_reuse(
     doc: &Document,
@@ -578,9 +578,12 @@ pub fn record_fragment_with_reuse(
         raster: doc.raster_configuration(),
         layout_generation,
     };
-    crate::recording_reuse::with_session(reuse, doc, frame, changes, || {
-        record_fragment_impl(doc, fragment, viewport, true).map(|(picture, _, _)| picture)
-    })
+    let record =
+        || record_fragment_impl(doc, fragment, viewport, true).map(|(picture, _, _)| picture);
+    if reuse.mode() == crate::RecordingReuseMode::Verify {
+        return crate::recording_reuse::verify(reuse, doc, frame, changes, record);
+    }
+    crate::recording_reuse::with_session(reuse, doc, frame, changes, record)
 }
 
 fn record_fragment_impl(

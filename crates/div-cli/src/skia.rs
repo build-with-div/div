@@ -113,7 +113,10 @@ pub fn adapt_config(app: &Path, os: &str) -> Result<(), String> {
     {
         std::fs::write(&path, cargo_config(os))
             .map_err(|error| format!("cannot write {}: {error}", path.display()))?;
-        println!("div: rewrote {} with this system's Skia flags", path.display());
+        println!(
+            "div: rewrote {} with this system's Skia flags",
+            path.display()
+        );
     } else {
         eprintln!(
             "div: {} was edited; check its Skia flags fit this system",
@@ -223,7 +226,10 @@ mod tests {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(&path, cargo_config("linux").replace('\n', "\r\n")).unwrap();
         adapt_config(&app, "windows").unwrap();
-        assert_eq!(std::fs::read_to_string(&path).unwrap(), cargo_config("windows"));
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            cargo_config("windows")
+        );
         let edited = cargo_config("linux") + "EXTRA = '1'\n";
         std::fs::write(&path, &edited).unwrap();
         adapt_config(&app, "windows").unwrap();

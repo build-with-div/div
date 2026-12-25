@@ -271,8 +271,7 @@ pub fn settle(
     let mut settled = AuthoredStyleDeclarations::default();
     for contribution in contributions {
         let property = contribution.property();
-        let (property, value, fields) = if let Some(physical) = property.physical(mode, direction)
-        {
+        let (property, value, fields) = if let Some(physical) = property.physical(mode, direction) {
             (
                 physical,
                 retarget(physical, contribution.value()),
@@ -318,10 +317,25 @@ mod tests {
         // The physical sides Chromium gives each (everyday-css-v1).
         for (mode, direction, block_start, inline_start) in [
             (W::HorizontalTb, Direction::Ltr, P::MarginTop, P::MarginLeft),
-            (W::HorizontalTb, Direction::Rtl, P::MarginTop, P::MarginRight),
+            (
+                W::HorizontalTb,
+                Direction::Rtl,
+                P::MarginTop,
+                P::MarginRight,
+            ),
             (W::VerticalRl, Direction::Ltr, P::MarginRight, P::MarginTop),
-            (W::VerticalLr, Direction::Rtl, P::MarginLeft, P::MarginBottom),
-            (W::SidewaysLr, Direction::Ltr, P::MarginLeft, P::MarginBottom),
+            (
+                W::VerticalLr,
+                Direction::Rtl,
+                P::MarginLeft,
+                P::MarginBottom,
+            ),
+            (
+                W::SidewaysLr,
+                Direction::Ltr,
+                P::MarginLeft,
+                P::MarginBottom,
+            ),
         ] {
             let physical = |property: P| property.physical(mode, direction);
             assert_eq!(physical(P::MarginBlockStart), Some(block_start));

@@ -259,7 +259,7 @@ pub(crate) fn begin(
         }
         effects.layers += 1;
     }
-    if let Some(shape) = &style.clip_path {
+    if let Some(shape) = style.clip_path.shape() {
         canvas.save();
         effects.layers += 1;
         canvas.clip_path(&clip_shape(shape, border_box), ClipOp::Intersect, true);

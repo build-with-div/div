@@ -192,7 +192,8 @@ impl ClipShape {
             side => side.clone(),
         };
         let pair = |(x, y): (Length, Length)| (length(x), length(y));
-        let center_of = |(x, y): (BackgroundPosition, BackgroundPosition)| (position(x), position(y));
+        let center_of =
+            |(x, y): (BackgroundPosition, BackgroundPosition)| (position(x), position(y));
         match self {
             Self::Inset { offsets, radii } => Self::Inset {
                 offsets: offsets.map(length),

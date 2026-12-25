@@ -602,6 +602,38 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         initial_letter: _,
         text_box_edge: _,
         text_box_trim: _,
+        // SVG lengths are user units; the outer `svg`'s transform has the zoom.
+        fill: _,
+        stroke: _,
+        fill_opacity: _,
+        stroke_opacity: _,
+        fill_rule: _,
+        clip_rule: _,
+        stroke_width: _,
+        stroke_linecap: _,
+        stroke_linejoin: _,
+        stroke_miterlimit: _,
+        stroke_dasharray: _,
+        stroke_dashoffset: _,
+        paint_order: _,
+        vector_effect: _,
+        shape_rendering: _,
+        svg_x: _,
+        svg_y: _,
+        svg_cx: _,
+        svg_cy: _,
+        svg_r: _,
+        svg_rx: _,
+        svg_ry: _,
+        stop_color: _,
+        stop_opacity: _,
+        text_anchor: _,
+        dominant_baseline: _,
+        mask_image: _,
+        mask_type: _,
+        marker_start: _,
+        marker_mid: _,
+        marker_end: _,
         custom_properties: _,
     } = fields;
 
@@ -671,7 +703,8 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
     for operation in filter.iter_mut().chain(backdrop_filter) {
         *operation = operation.zoomed(zoom);
     }
-    if let Some(shape) = clip_path {
+    // A reference is to an SVG shape, in user units.
+    if let crate::SvgReference::Shape(shape) = clip_path {
         *shape = shape.zoomed(zoom);
     }
     if let Some(translate) = translate {
