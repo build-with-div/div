@@ -149,7 +149,11 @@ pub(crate) fn report_changes(document: &Document) -> Result<(), Error> {
                 .map_err(|_| Error::ReentrantMutation)?
                 .contains(listener);
             if registered {
-                crate::context::run_callback(document, || callback(&event));
+                crate::context::run_callback(
+                    document,
+                    || "a media query listener".into(),
+                    || callback(&event),
+                );
             }
         }
     }

@@ -113,44 +113,6 @@ impl Engine {
         Ok(self.text_kind(handle)?.sanitize(&value))
     }
 
-    /// The value a text control has until something sets one: its `value`
-    /// attribute, or a text area's text.
-    pub(crate) fn default_text(&self, handle: NodeHandle) -> Result<Option<String>, EngineError> {
-        let Some(control) = self.control_state(handle)? else {
-            return Ok(None);
-        };
-        if control.default_value.is_none() && control.role == FormControlRole::TextArea {
-            return self.text_content(handle).map(Some);
-        }
-        Ok(control.default_value.clone())
-    }
-
-    /// The children of `parent` changed. Their text is a text area's value
-    /// until the user or a program sets another.
-    pub(crate) fn text_children_changed(
-        &mut self,
-        parent: div_dom::NodeId,
-    ) -> Result<(), EngineError> {
-        if parent.is_none() || self.document.node(parent).tag != ElementTag::TextArea {
-            return Ok(());
-        }
-        let Some(&index) = self.node_slots.get(&parent) else {
-            return Ok(());
-        };
-        let handle = self.handle_for_slot(index);
-        let state = &self.controls[&handle.index];
-        if state.value_dirty || state.default_value.is_some() {
-            return Ok(());
-        }
-        let text = TextKind::MultiLine.sanitize(&self.text_content(handle)?);
-        if let Some(control) = self.controls.get_mut(&handle.index) {
-            control.clear_composition();
-            control.set_default_text(text);
-        }
-        self.sync_selection_attributes(handle);
-        Ok(())
-    }
-
     fn is_text_control(&self, handle: NodeHandle) -> bool {
         self.controls.get(&handle.index).is_some_and(|control| {
             matches!(

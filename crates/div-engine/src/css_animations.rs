@@ -1070,10 +1070,10 @@ impl Engine {
     pub(crate) fn transition_sets(&self, index: u32, property: StyleProperty) -> bool {
         let target = self.handle_for_slot(index);
         self.animations
-            .values()
+            .for_target(target)
+            .map(|(_, instance)| instance)
             .filter(|instance| {
-                instance.target == target
-                    && instance.last_sample.is_some()
+                instance.last_sample.is_some()
                     && instance.keyframes.effect_properties().contains(&property)
             })
             .max_by_key(|instance| CssEffect::composite_order(instance.css))

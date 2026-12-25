@@ -313,3 +313,52 @@ fn a_tick_with_a_pending_hover_restyles_only_what_changed() {
     assert_eq!(e.computed_style(b).unwrap().color, Color::RED);
     assert_eq!(e.computed_style(a).unwrap().opacity, 0.25);
 }
+
+#[test]
+fn indexed_effects_keep_composite_order_and_drop_removed_targets() {
+    // Web Animations §5.4: replace effects compose in order; a canceled
+    // effect no longer contributes its value to the effect stack.
+    let mut e = engine();
+    let root = e.root();
+    let a = child(&mut e, root);
+    let b = child(&mut e, root);
+    animate_opacity(&mut e, a);
+    let b_animation = animate_opacity(&mut e, b);
+    let upper = e
+        .animate(
+            a,
+            PropertyKeyframes::typed(
+                StyleProperty::Opacity,
+                Keyframes::from_values(0.75_f32, 0.75_f32),
+            )
+            .unwrap(),
+            options(FillMode::Both),
+            AnimationTimeline::Document,
+        )
+        .unwrap();
+    e.set_animation_time(250.0).unwrap();
+    assert_eq!(e.computed_style(a).unwrap().opacity, 0.75);
+    assert_eq!(e.computed_style(b).unwrap().opacity, 0.25);
+    e.cancel_animation(upper).unwrap();
+    assert_eq!(e.computed_style(a).unwrap().opacity, 0.25);
+    e.remove(b).unwrap();
+    let replacement = child(&mut e, root);
+    assert!(e.animation_state(b_animation).is_err());
+    assert_eq!(e.active_animation_count(), 1);
+    assert_eq!(e.computed_style(replacement).unwrap().opacity, 1.0);
+}
+
+#[test]
+fn indexed_effects_start_with_one_pending_document_restyle() {
+    let (mut e, a, b) = hovered_sibling_page(false);
+    e.record_selector_restyles();
+    animate_opacity(&mut e, a);
+    assert_eq!(
+        restyled(&mut e)
+            .iter()
+            .filter(|handle| **handle == a)
+            .count(),
+        1
+    );
+    assert_eq!(e.computed_style(b).unwrap().color, Color::RED);
+}

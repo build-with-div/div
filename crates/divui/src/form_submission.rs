@@ -264,8 +264,8 @@ impl Element {
 
     /// Reset the form, as the DOM's `reset()`: `reset` fires, and unless a
     /// listener cancels it every control the form owns gets its default
-    /// state back. That is the `value` last set as an attribute rather than
-    /// through [`Self::set_control_value`], and the `checked` and `selected`
+    /// state back. This includes the textarea's child text, the input's `value`
+    /// last set as an attribute, and the `checked` and `selected`
     /// attributes. The controls fire neither `input` nor `change`.
     pub fn reset(&self) -> Result<(), Error> {
         self.require_form()?;

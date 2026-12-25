@@ -1,0 +1,14 @@
+---
+title: Guide: SVG
+description: An inline icon that takes the text color and follows state.
+---
+
+import Guide from '../../../../components/Guide.astro';
+
+<Guide name="svg" />
+
+Write SVG in `view!` as you would in HTML, with the case of names kept
+(`viewBox`, `linearGradient`). `currentColor`, presentation attributes, CSS
+rules and pointer events apply to the shapes. Not every part of SVG is drawn
+yet: check the picture you need. The repository's `examples/rust/charts` draws
+charts this way.

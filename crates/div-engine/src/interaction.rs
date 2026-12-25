@@ -1088,7 +1088,7 @@ impl Engine {
         control.select((value.len(), value.len(), SelectionDirection::Forward));
         control.clear_composition();
         control.history.outdate();
-        self.write_engine_attribute(node, "value", Some(&value));
+        self.publish_control_value(node, value);
         self.sync_selection_attributes(handle);
         self.mark_dirty(div_style::InvalidationClass::Intrinsic);
         self.keep_text_scroll_in_range(handle)
@@ -1111,7 +1111,7 @@ impl Engine {
         control.last_committed_value = control.value.clone();
         control.pending_user_edit = false;
         control.value_dirty = false;
-        if !authored {
+        if !authored && control.role != FormControlRole::TextArea {
             let node = self.resolve(handle)?;
             self.write_engine_attribute(node, "value", None);
         }
@@ -1397,7 +1397,7 @@ impl Engine {
         self.text_entry.forget_press();
         let node = self.resolve(handle)?;
         let value = self.controls[&handle.index].value.clone();
-        self.write_engine_attribute(node, "value", Some(&value));
+        self.publish_control_value(node, value);
         self.sync_selection_attributes(handle);
         self.mark_dirty(div_style::InvalidationClass::Intrinsic);
         Ok(())
@@ -1427,7 +1427,7 @@ impl Engine {
             control.value.clone()
         };
         let node = self.resolve(handle)?;
-        self.write_engine_attribute(node, "value", Some(&value));
+        self.publish_control_value(node, value);
         self.sync_selection_attributes(handle);
         self.mark_dirty(div_style::InvalidationClass::Intrinsic);
         Ok(())
@@ -1494,7 +1494,7 @@ impl Engine {
         control.cancel_composition();
         let changed = before != control.value;
         let value = control.value.clone();
-        self.write_engine_attribute(node, "value", Some(&value));
+        self.publish_control_value(node, value);
         self.sync_selection_attributes(handle);
         self.mark_dirty(if changed {
             div_style::InvalidationClass::Intrinsic
@@ -1942,7 +1942,11 @@ impl Engine {
             let node = self.slots[handle.index as usize]
                 .node
                 .expect("new handle has native node");
-            self.document.node_mut(node).form_control = Some(state.role);
+            let data = self.document.node_mut(node);
+            data.form_control = Some(state.role);
+            if state.role == FormControlRole::TextArea {
+                data.textarea_value = Some(String::new());
+            }
             self.controls.insert(handle.index, state);
         }
     }
@@ -1962,7 +1966,7 @@ impl Engine {
             "selected" => control.selected = true,
             "open" => control.open = true,
 
-            "value" => {
+            "value" if control.role != FormControlRole::TextArea => {
                 control.clear_composition();
                 control.set_default_text(default_value);
             }
@@ -2022,7 +2026,6 @@ impl Engine {
 
     pub(crate) fn remove_control_attribute(&mut self, handle: NodeHandle, name: &str) {
         let is_input = self.element_tag(handle) == Ok(ElementTag::Input);
-        // A text area without the attribute has its text as its value.
         let default_text = (name == "value")
             .then(|| self.default_text(handle).ok().flatten())
             .flatten()
@@ -2033,7 +2036,7 @@ impl Engine {
         match name {
             // The value is not dirty here. A select's value is its chosen
             // option's, whatever attribute it carries.
-            "value" if control.role != FormControlRole::Select => {
+            "value" if !matches!(control.role, FormControlRole::Select | FormControlRole::TextArea) => {
                 control.clear_composition();
                 let text = match default_text {
                     None if control.role == FormControlRole::Range => control.middle_value(),

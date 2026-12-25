@@ -1361,3 +1361,4 @@ texts are in the files named here.
   M0018  variabletest_box.ttf Chromium WPT: OFL-1.1; licence text in crates/divui/examples/data/LICENSE-OFL-1.1.txt
   M0019  FreeType runtime (libfreetype.so.6) VER-2-14-2-12-g45556a19a: FTL; licence text in tools/accountability/data/fonts/sp16_linux_x86_64/LICENSE-FTL.txt
   M0020  web-platform-tests Chromium 147 (09d377d9): BSD-3-Clause; licence text in crates/div-text/fonts/certification/LICENSE-WPT.md
+  M0021  tw-animate-css 1.4.0 (c20dc32): MIT; licence text in tests/fidelity/components/reference/tw-animate-css/LICENSE.md

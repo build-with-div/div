@@ -29,7 +29,7 @@ pub fn section() -> ViewNode {
             </Alert>
             <Alert variant={AlertVariant::Default}>
                 <LucideIcon icon={Icon::Info} />
-                <AlertTitle>"This Alert has a title and an icon. No description."</AlertTitle>
+                <AlertTitle>"This long alert has a title and an icon, but no description. Once the title runs out of room, the rest is replaced by an ellipsis."</AlertTitle>
             </Alert>
             <Alert variant={AlertVariant::Default}>
                 <AlertTitle>"Heads up!"</AlertTitle>

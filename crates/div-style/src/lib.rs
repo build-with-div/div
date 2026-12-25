@@ -62,6 +62,7 @@ pub mod selector;
 pub mod selector_parser;
 mod shadow_literal;
 mod shorthand;
+mod text_limits_literal;
 pub mod stylesheet;
 mod stylesheet_ingest;
 #[doc(hidden)]

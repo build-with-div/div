@@ -3,7 +3,7 @@
 use crate::context::with_document;
 use crate::scope::{create_scope, dispose_scope};
 use crate::style::{Bitmap, Error};
-use crate::view_node::{mount_view, IntoView};
+use crate::view_node::IntoView;
 use crate::{Document, ScopeId};
 use div_engine::{EngineOptions, ViewportMetrics};
 use std::cell::Cell;
@@ -365,16 +365,23 @@ impl App {
         }
         self.document.body().remove_all_children()?;
         let document = self.document.clone();
-        let scope = create_scope(|| {
-            let view = with_document(&document, || view().into_view());
-            mount_view(&document.body(), view);
+        let scope = with_document(&document, || {
+            crate::error_boundary::build_region(
+                &document.body(),
+                |build| create_scope(build),
+                || view().into_view(),
+            )
         });
         self.root_scope = Some(scope);
         self.document.update_all()
     }
 
     /// Run the owned native event loop.
+    ///
+    /// A panic in the view, a listener or an effect does not end the app: see
+    /// [`PanicPolicy::Report`](crate::PanicPolicy::Report).
     pub fn run<V: IntoView>(mut self, view: impl FnOnce() -> V) -> Result<(), Error> {
+        let _report = crate::app_spec::report_panics();
         self.mount(view)?;
         self.run_document()
     }
@@ -442,6 +449,13 @@ impl App {
     all(feature = "windows", target_os = "windows")
 ))]
 impl div_platform::PlatformApplication for App {
+    fn report_application_error(&mut self, operation: &str, message: &str) {
+        self.document.report(&crate::ReportedError {
+            context: Some(operation.to_owned()),
+            ..crate::ReportedError::new(message)
+        });
+    }
+
     fn event(&mut self, event: div_platform::PlatformEvent) -> Result<(), String> {
         use crate::pointer::{PointerInput, PointerInputKind};
         use div_platform::{PlatformEvent, PointerButton, PointerPhase};
@@ -562,7 +576,11 @@ impl div_platform::PlatformApplication for App {
         };
         result.map_err(|error| error.to_string())?;
         if let Some(handler) = self.platform_event_handler.as_mut() {
-            handler(&event);
+            crate::context::run_callback(
+                &self.document,
+                || "a platform event handler".into(),
+                || handler(&event),
+            );
         }
         Ok(())
     }
@@ -583,7 +601,11 @@ impl div_platform::PlatformApplication for App {
             )
             .map_err(|error| error.to_string())?;
         if let Some(handler) = self.platform_event_handler.as_mut() {
-            handler(&input.key_event());
+            crate::context::run_callback(
+                &self.document,
+                || "a platform keyboard handler".into(),
+                || handler(&input.key_event()),
+            );
         }
         Ok(())
     }
@@ -728,14 +750,33 @@ impl div_platform::PlatformApplication for App {
     }
 
     fn accessibility_action(&mut self, request: div_platform::ActionRequest) -> Result<(), String> {
-        let (target, action) = self
+        use div_engine::EngineError;
+        let target_action = self
             .document
             .with_engine(|engine| engine.accessibility_action_from_request(&request))
-            .map_err(|error| error.to_string())?
             .map_err(|error| error.to_string())?;
-        self.document
-            .perform_accessibility_action(target, action)
-            .map_err(|error| error.to_string())
+        let (target, action) = match target_action {
+            Ok(pair) => pair,
+            // Requests are made against a snapshot, and AccessKit can send
+            // actions that Div doesn't advertise or implement.
+            Err(
+                EngineError::StaleHandle
+                | EngineError::InvalidInput(_)
+                | EngineError::NotEditable
+                | EngineError::InvalidSelection,
+            ) => return Ok(()),
+            Err(error) => return Err(error.to_string()),
+        };
+        match self.document.perform_accessibility_action(target, action) {
+            Err(Error::Engine(
+                EngineError::StaleHandle
+                | EngineError::NotFocusable
+                | EngineError::NotEditable
+                | EngineError::NotAControl
+                | EngineError::InvalidSelection,
+            )) => Ok(()),
+            result => result.map_err(|error| error.to_string()),
+        }
     }
 }
 
