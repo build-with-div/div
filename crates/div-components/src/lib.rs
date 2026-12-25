@@ -20,6 +20,7 @@ mod label;
 pub mod primitives;
 mod select;
 mod progress;
+mod radio_group;
 mod separator;
 mod skeleton;
 mod states;
@@ -66,6 +67,7 @@ pub use select::{
     SelectValueProps,
 };
 pub use progress::{Progress, ProgressProps};
+pub use radio_group::{RadioGroup, RadioGroupItem, RadioGroupItemProps, RadioGroupProps};
 pub use separator::{Orientation, Separator, SeparatorProps};
 pub use skeleton::{Skeleton, SkeletonProps};
 pub use switch::{Switch, SwitchProps, SwitchSize};

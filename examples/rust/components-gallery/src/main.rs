@@ -19,6 +19,7 @@ mod table;
 mod textarea;
 mod toast;
 mod tooltip;
+mod radio_group;
 
 use div::prelude::*;
 use div_components::primitives::{
@@ -97,6 +98,7 @@ fn panel(theme: Theme, name: &'static str) -> ViewNode {
                 {section("Select", select::section())}
                 {section("Tooltip", tooltip::section())}
                 {section("Toast", toast::section())}
+                {section("Radio Group", radio_group::section())}
             </div>
         }
     })
@@ -403,6 +405,8 @@ mod tests {
             "table",
             "skeleton",
             "progress",
+            "radio-group",
+            "radio-group-item",
         ] {
             assert!(
                 text_slots(&app.document().body()).contains(&slot.to_owned()),
