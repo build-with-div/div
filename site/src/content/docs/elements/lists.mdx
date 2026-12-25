@@ -53,9 +53,9 @@ for a complete example.
 
 ## Accessibility
 
-All of them are `GenericContainer`; there is no list or list-item role by
-default. Set `AccessibilityRole::List` and `ListItem` with
-`set_accessibility_role` when a screen reader should announce a list.
+`<ul>`, `<ol>` and `<menu>` have the `List` role and `<li>` `ListItem`, with
+its place in the list. The marker is a node of its own. `<dl>` is a
+`DescriptionList` of terms and definitions.
 
 ## Differences from HTML
 

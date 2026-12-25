@@ -1342,8 +1342,10 @@ impl Document {
             _ => {}
         }
         if action == AccessibilityAction::Click {
-            return self
-                .dispatch_click(target, &Event::keyboard("click", 0, None, Modifiers::NONE));
+            return self.press_for_accessibility(target);
+        }
+        if self.act_through_events(target, &action)? {
+            return Ok(());
         }
         let previous_focus = self.with_engine(Engine::focused)?;
         let changes = self.with_engine_mut(|engine| {
@@ -2710,7 +2712,7 @@ impl Document {
         )
     }
 
-    fn dispatch_click(&self, target: NodeHandle, event: &Event) -> Result<(), Error> {
+    pub(crate) fn dispatch_click(&self, target: NodeHandle, event: &Event) -> Result<(), Error> {
         self.dispatch_click_with_policy(target, event, true)
     }
 
@@ -2974,7 +2976,7 @@ impl Document {
         Ok(())
     }
 
-    fn change_focus(&self, next: Option<NodeHandle>, origin: FocusOrigin) -> Result<(), Error> {
+    pub(crate) fn change_focus(&self, next: Option<NodeHandle>, origin: FocusOrigin) -> Result<(), Error> {
         let modal_generation = self.inner.modal_generation.get();
         if let Some(next) = next {
             if !self.with_engine(|engine| engine.can_focus(next))?? {

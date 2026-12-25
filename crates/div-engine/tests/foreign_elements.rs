@@ -144,7 +144,7 @@ fn accessibility_roles_follow_the_namespace() {
         let node = nodes.iter().find(|(node, _)| *node == id);
         node.map(|(_, node)| node.role())
     };
-    assert_eq!(role(root), Some(AccessibilityRole::SvgRoot));
+    assert_eq!(role(root), Some(AccessibilityRole::Image));
     assert_eq!(role(shape), Some(AccessibilityRole::GenericContainer));
     assert_eq!(role(dialog), Some(AccessibilityRole::GenericContainer));
 }
