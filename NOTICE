@@ -1321,6 +1321,12 @@ web-platform-tests, as vendored in Chromium
          ported to crates/divui/tests/dialog_wpt.rs
   L0202  html/interaction/focus/the-autofocus-attribute/resources/utils.js @ 09d377d9438dc95267369f74a073acd81bdde38f
          ported to crates/divui/tests/dialog_wpt.rs
+  L0262  html/canvas/resources/canvas-tests.js @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to tests/wpt-script/tests/canvas/helper.rs
+  L0263  html/canvas/element/canvas-host/2d.canvas.host.size.attributes.idl.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to tests/wpt-script/tests/canvas/canvas_host.rs
+  L0264  html/canvas/element/canvas-host/2d.canvas.host.size.invalid.attributes.idl.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to tests/wpt-script/tests/canvas/canvas_host.rs
 
 # The 3-Clause BSD License
 

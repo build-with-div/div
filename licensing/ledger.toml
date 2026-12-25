@@ -3489,6 +3489,51 @@ ported_to = [
 ]
 referenced_by = []
 
+[[source]]
+id = "L0262"
+upstream = "wpt"
+path = "html/canvas/resources/canvas-tests.js"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+ported_to = [
+    "tests/wpt-script/tests/canvas/helper.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0263"
+upstream = "wpt"
+path = "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.idl.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+cited_as = [
+    "2d.canvas.host.size.attributes.idl",
+]
+ported_to = [
+    "tests/wpt-script/tests/canvas/canvas_host.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0264"
+upstream = "wpt"
+path = "html/canvas/element/canvas-host/2d.canvas.host.size.invalid.attributes.idl.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+cited_as = [
+    "2d.canvas.host.size.invalid.attributes.idl",
+]
+ported_to = [
+    "tests/wpt-script/tests/canvas/canvas_host.rs",
+]
+referenced_by = []
+
 # Crates whose THIRD_PARTY.md carries hand-written framing around the
 # generated tables. Other crates get the default framing.
 [[crate]]
