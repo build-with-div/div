@@ -4293,6 +4293,7 @@ pub(crate) fn block_layout_contents(
     } else {
         // ── Pure block formatting context ────────────────────────────
         let mut exclusion_space = initial_exclusion_space(space);
+        let inherited_exclusion_space = exclusion_space.clone();
         let mut physical_clamp_marker_suppressed = false;
 
         let is_scroll_marker_group = virtual_marker_children.is_some();
@@ -4959,8 +4960,8 @@ pub(crate) fn block_layout_contents(
         }
 
         // CSS 2.1 §9.5: Floats participate in the nearest BFC's exclusion space.
-        // If this block is NOT a new formatting context, propagate all float
-        // exclusions upward so the parent can absorb them.
+        // If this block is NOT a new formatting context, propagate its own
+        // float exclusions upward so the parent can absorb them.
         if exclusion_space.has_floats() {
             if space.is_new_formatting_context {
                 // A BFC root contains floats propagated through transparent
@@ -4974,7 +4975,8 @@ pub(crate) fn block_layout_contents(
                     .map(|exclusion| exclusion.rect.end_offset.block_offset)
                     .fold(max_float_bottom, LayoutUnit::max_of);
             } else {
-                float_exclusions_result = exclusion_space.all_exclusions();
+                float_exclusions_result =
+                    exclusion_space.added_exclusions_since(&inherited_exclusion_space);
             }
         }
     } // end block children
@@ -38014,12 +38016,13 @@ mod tests {
             doc.root(),
             &ConstraintSpace::for_root(LayoutUnit::from_i32(200), LayoutUnit::from_i32(200)),
         );
+        // Its own two floats. The parent already has the leading one.
         assert_eq!(
             fragment_for_node(&fragment, inline_container)
                 .unwrap()
                 .float_exclusions
                 .len(),
-            3
+            2
         );
         assert_eq!(
             fragment_for_node(&fragment, flow_root).unwrap().size.height,

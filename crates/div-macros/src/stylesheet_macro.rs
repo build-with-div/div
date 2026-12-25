@@ -501,7 +501,7 @@ mod tests {
     #[test]
     fn colliding_class_names_are_an_error() {
         let names = vec!["a-b".to_owned(), "a_b".to_owned()];
-        let error = class_constants(&names, Span::call_site()).expect_err("collision");
+        let error = class_constants(&names, Span::call_site(), false).expect_err("collision");
         assert!(error.to_string().contains("`a-b` and `a_b`"));
     }
 
