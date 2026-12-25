@@ -13,9 +13,11 @@
 //! bg-input/30`; inactive dark text is `text-muted-foreground`).
 //! `TabsContent`: `flex-1 outline-none`.
 //!
-//! Div has no context API or attribute selectors yet (RFC 0003), so every
-//! part takes the root's [`TabsState`] as a prop, and the active styles are
-//! set inline by an effect on the selection. The `line` variant is not
+//! The root provides its [`TabsState`] to the parts built inside it (RFC
+//! 0003, the amendment of 11 December 2026); a part may also be given
+//! `state`, which it then uses instead. Div has no attribute selectors in
+//! components yet, so the active styles are set inline by an effect on the
+//! selection. The `line` variant is not
 //! built: its active indicator is an `::after` box, which Div cannot draw.
 //! Hover, focus-visible and transition styles are interactive and not
 //! built yet.
@@ -46,29 +48,48 @@ const FLEX_1: [(&str, &str); 3] = [
     ("flex-basis", "auto"),
 ];
 
+/// The given state, else the nearest [`Tabs`]'s.
+///
+/// # Panics
+///
+/// If neither exists, naming the part.
+fn part_state(state: Option<TabsState>, part: &str) -> TabsState {
+    state.unwrap_or_else(|| {
+        use_context::<TabsState>()
+            .unwrap_or_else(|| panic!("{part} must be inside a Tabs, or be given state"))
+    })
+}
+
 fn mount(parent: &Element, children: Vec<ViewNode>) {
     for child in children {
         mount_view(parent, child);
     }
 }
 
-/// The tabs root. `state` is the tabs' state, which every part shares.
+/// The tabs root. `state` is the tabs' state, which it provides to the
+/// parts in `children`.
 #[allow(non_snake_case)]
 #[component]
-pub fn Tabs(state: TabsState, children: Vec<ViewNode>) -> ViewNode {
+pub fn Tabs(state: TabsState, children: Children) -> ViewNode {
     let root = state.root();
     styled(&root, "tabs", &[("display", "flex"), ("gap", "8px")]);
     if state.orientation() == Orientation::Horizontal {
         set(&root, &[("flex-direction", "column")]);
     }
-    mount(&root, children);
+    provide_context(state);
+    mount(&root, children.build());
     ViewNode::Element(root)
 }
 
-/// The list of triggers, in the default variant.
+/// The list of triggers, in the default variant. It must be inside a
+/// [`Tabs`] unless it is given `state`.
 #[allow(non_snake_case)]
 #[component]
-pub fn TabsList(state: TabsState, children: Vec<ViewNode>) -> ViewNode {
+pub fn TabsList(
+    #[prop(optional, into)] state: Option<TabsState>,
+    children: Vec<ViewNode>,
+) -> ViewNode {
+    let state = part_state(state, "TabsList");
     let theme = current_theme();
     let list = state.list();
     // `rounded-lg`: var(--radius).
@@ -102,15 +123,17 @@ pub fn TabsList(state: TabsState, children: Vec<ViewNode>) -> ViewNode {
     ViewNode::Element(list)
 }
 
-/// The trigger of the tab `value`, holding `children`.
+/// The trigger of the tab `value`, holding `children`. It must be inside a
+/// [`Tabs`] unless it is given `state`.
 #[allow(non_snake_case)]
 #[component]
 pub fn TabsTrigger(
-    state: TabsState,
+    #[prop(optional, into)] state: Option<TabsState>,
     value: &'static str,
     disabled: bool,
     children: Vec<ViewNode>,
 ) -> ViewNode {
+    let state = part_state(state, "TabsTrigger");
     let theme = current_theme();
     let trigger = state.trigger(value, disabled);
     // `rounded-md`: calc(var(--radius) * 0.8).
@@ -207,10 +230,15 @@ pub fn TabsTrigger(
 }
 
 /// The panel of the tab `value`, holding `children` while it is selected.
+/// It must be inside a [`Tabs`] unless it is given `state`.
 #[allow(non_snake_case)]
 #[component]
-pub fn TabsContent(state: TabsState, value: &'static str, children: Vec<ViewNode>) -> ViewNode {
-    let content = state.content(value, children);
+pub fn TabsContent(
+    #[prop(optional, into)] state: Option<TabsState>,
+    value: &'static str,
+    children: Vec<ViewNode>,
+) -> ViewNode {
+    let content = part_state(state, "TabsContent").content(value, children);
     styled(
         &content,
         "tabs-content",
@@ -223,4 +251,246 @@ pub fn TabsContent(state: TabsState, value: &'static str, children: Vec<ViewNode
         ],
     );
     ViewNode::Element(content)
+}
+
+#[cfg(test)]
+mod tests {
+    use div::prelude::{with_document, Document};
+    use div::{Modifiers, MouseButton, MouseEventType};
+
+    use super::*;
+    use crate::primitives::TabsOptions;
+
+    fn tabs(default_value: &str) -> TabsState {
+        TabsState::new(TabsOptions {
+            default_value: Some(default_value.into()),
+            ..TabsOptions::default()
+        })
+    }
+
+    fn child(element: &Element, index: usize) -> Element {
+        let mut node = element.first_child().unwrap().expect("a first child");
+        for _ in 0..index {
+            node = node.next_sibling().unwrap().expect("a next sibling");
+        }
+        node
+    }
+
+    /// The tree under `element`: each node's name, attributes and text.
+    fn dump(element: &Element) -> String {
+        let mut out = format!(
+            "<{:?} {:?} {:?}>",
+            element.local_name().unwrap(),
+            element.attributes().unwrap(),
+            element.text_content().unwrap()
+        );
+        let mut next = element.first_child().unwrap();
+        while let Some(node) = next {
+            out.push_str(&dump(&node));
+            next = node.next_sibling().unwrap();
+        }
+        out
+    }
+
+    fn click(document: &Document, element: &Element) {
+        let rect = element.bounding_rect().unwrap().expect("a box");
+        let (x, y) = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+        for kind in [MouseEventType::Down, MouseEventType::Up] {
+            document
+                .dispatch_mouse_event(kind, x, y, MouseButton::Main, Modifiers::NONE)
+                .unwrap();
+        }
+    }
+
+    /// Two tabs, the second disabled, with `state={..}` on every part
+    /// (`explicit`) or on the root only.
+    fn example(document: &Document, explicit: bool) -> TabsState {
+        with_document(document, || {
+            let state = tabs("account");
+            let view = if explicit {
+                view! {
+                    <Tabs state={state.clone()}>
+                        <TabsList state={state.clone()}>
+                            <TabsTrigger state={state.clone()} value={"account"} disabled={false}>
+                                "Account"
+                            </TabsTrigger>
+                            <TabsTrigger state={state.clone()} value={"password"} disabled={false}>
+                                "Password"
+                            </TabsTrigger>
+                        </TabsList>
+                        <TabsContent state={state.clone()} value={"account"}>"Account panel"</TabsContent>
+                        <TabsContent state={state.clone()} value={"password"}>"Password panel"</TabsContent>
+                    </Tabs>
+                }
+            } else {
+                view! {
+                    <Tabs state={state.clone()}>
+                        <TabsList>
+                            <TabsTrigger value={"account"} disabled={false}>"Account"</TabsTrigger>
+                            <TabsTrigger value={"password"} disabled={false}>"Password"</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value={"account"}>"Account panel"</TabsContent>
+                        <TabsContent value={"password"}>"Password panel"</TabsContent>
+                    </Tabs>
+                }
+            };
+            mount_view(&document.body(), view);
+            state
+        })
+    }
+
+    /// `text` with each number in a generated id (a quoted value starting
+    /// `div-`) replaced by the order of its first appearance, so two trees
+    /// that differ only in their unique ids' counters compare equal.
+    fn canonical_numbers(text: &str) -> String {
+        let mut seen: Vec<String> = Vec::new();
+        let mut out = String::new();
+        let mut digits = String::new();
+        let mut flush = |digits: &mut String, out: &mut String| {
+            let quoted = out.rsplit('"').next().unwrap_or_default();
+            if !digits.is_empty() && !quoted.starts_with("div-") {
+                out.push_str(digits);
+                digits.clear();
+            } else if !digits.is_empty() {
+                let index = seen
+                    .iter()
+                    .position(|seen| seen == digits)
+                    .unwrap_or_else(|| {
+                        seen.push(digits.clone());
+                        seen.len() - 1
+                    });
+                out.push_str(&format!("#{index}"));
+                digits.clear();
+            }
+        };
+        for character in text.chars() {
+            if character.is_ascii_digit() {
+                digits.push(character);
+            } else {
+                flush(&mut digits, &mut out);
+                out.push(character);
+            }
+        }
+        flush(&mut digits, &mut out);
+        out
+    }
+
+    #[test]
+    fn parts_in_a_root_build_the_same_dom_as_parts_given_state() {
+        let build = |explicit| {
+            let document = Document::new(800, 600).unwrap();
+            example(&document, explicit);
+            canonical_numbers(&dump(&document.body()))
+        };
+        assert_eq!(build(true), build(false));
+    }
+
+    #[test]
+    fn a_trigger_in_a_root_selects_its_tab() {
+        let document = Document::new(800, 600).unwrap();
+        let state = example(&document, false);
+        document.begin_frame(16.0).unwrap();
+        let list = child(&child(&document.body(), 0), 0);
+        click(&document, &child(&list, 1));
+        document.begin_frame(33.0).unwrap();
+        assert!(state.is_selected("password"));
+        assert!(!state.is_selected("account"));
+    }
+
+    /// The id prefix of the tabs an element belongs to: its `name`
+    /// attribute (an id or `aria-controls`) without `suffix`.
+    fn prefix(element: &Element, name: &str, suffix: &str) -> String {
+        let value = element.get_attribute(name).unwrap().expect(name);
+        value.strip_suffix(suffix).expect(suffix).to_owned()
+    }
+
+    #[test]
+    fn nested_tabs_each_find_their_own_root() {
+        let document = Document::new(800, 600).unwrap();
+        with_document(&document, || {
+            let view = view! {
+                <Tabs state={tabs("a")}>
+                    <TabsList>
+                        <TabsTrigger value={"a"} disabled={false}>"A"</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value={"a"}>
+                        <Tabs state={tabs("x")}>
+                            <TabsList>
+                                <TabsTrigger value={"x"} disabled={false}>"X"</TabsTrigger>
+                            </TabsList>
+                            <TabsContent value={"x"}>"X"</TabsContent>
+                        </Tabs>
+                    </TabsContent>
+                    <TabsContent value={"b"}>"B"</TabsContent>
+                </Tabs>
+            };
+            mount_view(&document.body(), view);
+        });
+        let root = child(&document.body(), 0);
+        let outer_trigger = child(&child(&root, 0), 0);
+        let inner = child(&child(&root, 1), 0);
+        let inner_trigger = child(&child(&inner, 0), 0);
+        let inner_content = child(&inner, 1);
+        let after = child(&root, 2);
+        let outer_prefix = prefix(&outer_trigger, "aria-controls", "-content-a");
+        let inner_prefix = prefix(&inner_trigger, "aria-controls", "-content-x");
+        assert_ne!(outer_prefix, inner_prefix);
+        assert_eq!(prefix(&inner_content, "id", "-content-x"), inner_prefix);
+        // A part after the inner root finds the outer one again.
+        assert_eq!(prefix(&after, "id", "-content-b"), outer_prefix);
+    }
+
+    #[test]
+    fn a_given_state_overrides_the_root() {
+        let document = Document::new(800, 600).unwrap();
+        with_document(&document, || {
+            let given = tabs("x");
+            let view = view! {
+                <div>
+                    <Tabs state={tabs("a")}>
+                        <TabsList>
+                            <TabsTrigger state={given.clone()} value={"x"} disabled={false}>
+                                "X"
+                            </TabsTrigger>
+                        </TabsList>
+                        <TabsContent value={"a"}>"A"</TabsContent>
+                    </Tabs>
+                    <TabsContent state={given.clone()} value={"x"}>"X"</TabsContent>
+                </div>
+            };
+            mount_view(&document.body(), view);
+        });
+        let wrapper = child(&document.body(), 0);
+        let root = child(&wrapper, 0);
+        let trigger = child(&child(&root, 0), 0);
+        let given = prefix(&trigger, "aria-controls", "-content-x");
+        assert_eq!(prefix(&child(&wrapper, 1), "id", "-content-x"), given);
+        assert_ne!(prefix(&child(&root, 1), "id", "-content-a"), given);
+    }
+
+    #[test]
+    #[should_panic(expected = "TabsList must be inside a Tabs, or be given state")]
+    fn a_list_outside_a_tabs_panics() {
+        let document = Document::new(800, 600).unwrap();
+        with_document(&document, || view! { <TabsList>"List"</TabsList> });
+    }
+
+    #[test]
+    #[should_panic(expected = "TabsTrigger must be inside a Tabs, or be given state")]
+    fn a_trigger_outside_a_tabs_panics() {
+        let document = Document::new(800, 600).unwrap();
+        with_document(&document, || {
+            view! { <TabsTrigger value={"a"} disabled={false}>"A"</TabsTrigger> }
+        });
+    }
+
+    #[test]
+    #[should_panic(expected = "TabsContent must be inside a Tabs, or be given state")]
+    fn content_outside_a_tabs_panics() {
+        let document = Document::new(800, 600).unwrap();
+        with_document(
+            &document,
+            || view! { <TabsContent value={"a"}>"A"</TabsContent> },
+        );
+    }
 }

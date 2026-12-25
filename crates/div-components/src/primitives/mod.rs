@@ -22,7 +22,11 @@ pub mod tabs;
 
 pub use checkbox::{CheckboxOptions, CheckboxState, CheckedState};
 pub use controllable::{Controllable, OnChange};
-pub use dialog::{DialogOptions, DialogState};
+pub use dialog::{
+    Dialog, DialogClose, DialogCloseProps, DialogContent, DialogContentProps, DialogDescription,
+    DialogDescriptionProps, DialogOptions, DialogProps, DialogState, DialogTitle, DialogTitleProps,
+    DialogTrigger, DialogTriggerProps,
+};
 pub use keys::{Held, Key};
 pub use roving_focus::{Direction, ItemOptions, RovingFocusGroup, RovingFocusOptions};
 pub use switch::{SwitchOptions, SwitchState};
