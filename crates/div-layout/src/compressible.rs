@@ -48,7 +48,9 @@ pub(crate) fn min_content_width(
             })
         }
         FormControlRole::Progress | FormControlRole::Meter => Some(edges),
-        FormControlRole::ColorInput => Some(LayoutUnit::from_f32(doc.zoomed(SWATCH_EDGES)) + edges),
+        FormControlRole::ColorInput if node.browser_control.is_some() => {
+            Some(LayoutUnit::from_f32(doc.zoomed(SWATCH_EDGES)) + edges)
+        }
         // The others contribute their content, whatever their width is.
         _ => None,
     }
@@ -58,6 +60,7 @@ pub(crate) fn min_content_width(
 /// boxes for it: the track of a slider, or the edges around a color swatch.
 pub(crate) fn drawn_content_width(doc: &dyn LayoutDocument, node: NodeId) -> Option<LayoutUnit> {
     let node = doc.node(node);
+    node.browser_control.as_ref()?;
     let css_pixels = match node.form_control? {
         FormControlRole::Range => 129.0,
         FormControlRole::ColorInput => SWATCH_EDGES,
