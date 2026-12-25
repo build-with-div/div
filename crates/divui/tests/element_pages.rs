@@ -148,7 +148,13 @@ fn only_a_primary_press_and_release_on_the_button_clicks_it() {
         let other = make(&app, "div", &[BOX]);
         let log = heard(&button, &["click", "auxclick", "contextmenu"]);
         app.right_click(&button);
-        assert_eq!(log.take(), ["auxclick", "contextmenu"]);
+        // On Windows it comes with the release, as `contextmenu_oracle`
+        // recorded in Chrome. Off Windows, Div sends it with the press.
+        let mut events = ["auxclick", "contextmenu"];
+        if !cfg!(windows) {
+            events.reverse();
+        }
+        assert_eq!(log.take(), events);
         let (from, to) = (app.center_of(&other), app.center_of(&button));
         app.drag(from, to, 4);
         assert!(log.take().is_empty());
