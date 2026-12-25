@@ -51,7 +51,6 @@ mod text_editing;
 
 pub use form_data::FormData;
 
-type ListenerKey = (NodeHandle, String);
 type ResourceProvider = dyn Fn(&str) -> Option<Vec<u8>>;
 #[cfg(feature = "ffi-integration")]
 type ForeignEventHandler =
@@ -76,7 +75,7 @@ pub(crate) enum RegisteredCallback {
 
 #[derive(Clone)]
 pub(crate) struct RegisteredListener {
-    id: u64,
+    pub(crate) id: u64,
     capture: bool,
     /// Removed before its first call (`AddEventListenerOptions.once`).
     once: bool,
@@ -122,7 +121,7 @@ fn document_root(engine: &mut Engine) -> Result<(NodeHandle, NodeHandle), Error>
     Ok((html, body))
 }
 
-fn listener_allocation_error() -> Error {
+pub(crate) fn listener_allocation_error() -> Error {
     Error::Io(std::io::Error::from(std::io::ErrorKind::OutOfMemory))
 }
 
@@ -141,7 +140,7 @@ pub(crate) struct DocumentInner {
     /// The document's `body` element, the `html` element's only child when
     /// the document is created.
     body: NodeHandle,
-    pub listeners: RefCell<HashMap<ListenerKey, Vec<RegisteredListener>>>,
+    pub listeners: RefCell<crate::listener_store::ListenerStore>,
     pub resource_provider: RefCell<Option<Box<ResourceProvider>>>,
     pub clipboard: RefCell<String>,
     pub(crate) composition_target: Cell<Option<NodeHandle>>,
@@ -155,6 +154,8 @@ pub(crate) struct DocumentInner {
     pub(crate) animation_frames: RefCell<crate::animation_frame::AnimationFrameCallbacks>,
     pub(crate) resize_observers: RefCell<crate::resize_observer::ResizeObservers>,
     pub(crate) error_handlers: RefCell<crate::reported_error::ErrorHandlers>,
+    pub(crate) panic_policy: Cell<Option<crate::PanicPolicy>>,
+    pub(crate) error_view: RefCell<Option<crate::error_boundary::ErrorView>>,
     pub(crate) media_query_listeners: RefCell<crate::media_query_list::MediaQueryListeners>,
     active_clicks: RefCell<HashSet<NodeHandle>>,
     form_events: form_submission::FormEvents,
@@ -281,7 +282,7 @@ impl Document {
                 engine: Rc::new(RefCell::new(engine)),
                 document_element,
                 body,
-                listeners: RefCell::new(HashMap::new()),
+                listeners: RefCell::default(),
                 resource_provider: RefCell::new(None),
                 clipboard: RefCell::new(String::new()),
                 composition_target: Cell::new(None),
@@ -294,6 +295,8 @@ impl Document {
                 animation_frames: RefCell::default(),
                 resize_observers: RefCell::default(),
                 error_handlers: RefCell::default(),
+                panic_policy: Cell::new(None),
+                error_view: RefCell::new(None),
                 media_query_listeners: RefCell::default(),
                 active_clicks: RefCell::new(HashSet::new()),
                 form_events: Default::default(),
@@ -338,7 +341,7 @@ impl Document {
                 engine,
                 document_element,
                 body,
-                listeners: RefCell::new(HashMap::new()),
+                listeners: RefCell::default(),
                 resource_provider: RefCell::new(None),
                 clipboard: RefCell::new(String::new()),
                 composition_target: Cell::new(None),
@@ -351,6 +354,8 @@ impl Document {
                 animation_frames: RefCell::default(),
                 resize_observers: RefCell::default(),
                 error_handlers: RefCell::default(),
+                panic_policy: Cell::new(None),
+                error_view: RefCell::new(None),
                 media_query_listeners: RefCell::default(),
                 active_clicks: RefCell::new(HashSet::new()),
                 form_events: Default::default(),
@@ -2273,7 +2278,10 @@ impl Document {
             options.capture,
             options.once,
             options.resolved_passive(event_type, top_level),
-            RegisteredCallback::Rust(listener.callback),
+            RegisteredCallback::Rust(crate::error_boundary::bind_listener(
+                self,
+                listener.callback,
+            )),
         )?;
         Ok(crate::ListenerHandle {
             document: Rc::downgrade(&self.inner),
@@ -2293,22 +2301,12 @@ impl Document {
 
     /// Remove the listener registered as `id`, if it is still registered.
     pub(crate) fn remove_listener(&self, id: u64) -> Result<(), Error> {
-        let removed = {
-            let mut map = self
-                .inner
-                .listeners
-                .try_borrow_mut()
-                .map_err(|_| Error::ReentrantMutation)?;
-            let mut removed = None;
-            for list in map.values_mut() {
-                if let Some(index) = list.iter().position(|listener| listener.id == id) {
-                    removed = Some(list.remove(index));
-                    break;
-                }
-            }
-            map.retain(|_, list| !list.is_empty());
-            removed
-        };
+        let removed = self
+            .inner
+            .listeners
+            .try_borrow_mut()
+            .map_err(|_| Error::ReentrantMutation)?
+            .remove(id);
         if removed.is_some() {
             // The callback's captures can run Drop; release the list borrow first.
             drop(removed);
@@ -2336,40 +2334,20 @@ impl Document {
         callback: RegisteredCallback,
     ) -> Result<u64, Error> {
         self.with_engine(|engine| handle.downgrade().upgrade(engine))??;
-        let key = (handle, owned_listener_event_key(event_type)?);
-        let mut map = self
-            .inner
+        let event_type = owned_listener_event_key(event_type)?;
+        self.inner
             .listeners
             .try_borrow_mut()
-            .map_err(|_| Error::ReentrantMutation)?;
-        if let Some(list) = map.get_mut(&key) {
-            list.try_reserve(1)
-                .map_err(|_| listener_allocation_error())?;
-        } else {
-            map.try_reserve(1)
-                .map_err(|_| listener_allocation_error())?;
-        }
-        let mut fresh = Vec::new();
-        if !map.contains_key(&key) {
-            fresh
-                .try_reserve(1)
-                .map_err(|_| listener_allocation_error())?;
-        }
-        let id = next_listener_id()?;
-        let listener = RegisteredListener {
-            id,
-            capture,
-            once,
-            passive,
-            callback,
-        };
-        if let Some(list) = map.get_mut(&key) {
-            list.push(listener);
-        } else {
-            fresh.push(listener);
-            map.insert(key, fresh);
-        }
-        Ok(id)
+            .map_err(|_| Error::ReentrantMutation)?
+            .add(handle, event_type, || {
+                Ok(RegisteredListener {
+                    id: next_listener_id()?,
+                    capture,
+                    once,
+                    passive,
+                    callback,
+                })
+            })
     }
 
     #[cfg(feature = "ffi-integration")]
@@ -2400,9 +2378,7 @@ impl Document {
             .listeners
             .try_borrow()
             .map_err(|_| Error::ReentrantMutation)?;
-        Ok(map
-            .values()
-            .any(|list| list.iter().any(|listener| listener.id == id)))
+        Ok(map.find(id).is_some())
     }
 
     #[cfg(feature = "ffi-integration")]
@@ -2414,18 +2390,15 @@ impl Document {
         event_type: &str,
         capture: bool,
     ) -> Result<bool, Error> {
-        let key = (node, owned_listener_event_key(event_type)?);
         let map = self
             .inner
             .listeners
             .try_borrow()
             .map_err(|_| Error::ReentrantMutation)?;
-        Ok(map.get(&key).is_some_and(|list| {
-            list.iter().any(|listener| {
-                listener.id == id
-                    && listener.capture == capture
-                    && matches!(listener.callback, RegisteredCallback::Foreign(_))
-            })
+        Ok(map.get(node, event_type).iter().any(|listener| {
+            listener.id == id
+                && listener.capture == capture
+                && matches!(listener.callback, RegisteredCallback::Foreign(_))
         }))
     }
 
@@ -2443,11 +2416,7 @@ impl Document {
             .try_borrow_mut()
             .map_err(|_| Error::ReentrantMutation)?;
         let mut count = 0;
-        for listener in map
-            .values()
-            .flatten()
-            .filter(|listener| ids.contains(&listener.id))
-        {
+        for listener in ids.iter().filter_map(|id| map.find(*id)) {
             if !matches!(listener.callback, RegisteredCallback::Foreign(_)) {
                 return Err(Error::InvalidArgument("registration is not foreign"));
             }
@@ -2457,20 +2426,15 @@ impl Document {
         removed
             .try_reserve(count)
             .map_err(|_| listener_allocation_error())?;
-        for list in map.values_mut() {
-            let mut index = 0;
-            while index < list.len() {
-                if ids.contains(&list[index].id) {
-                    let listener = list.remove(index);
-                    if let RegisteredCallback::Foreign(handler) = listener.callback {
-                        removed.push(handler);
-                    }
-                } else {
-                    index += 1;
-                }
+        for id in ids {
+            if let Some(RegisteredListener {
+                callback: RegisteredCallback::Foreign(handler),
+                ..
+            }) = map.remove(*id)
+            {
+                removed.push(handler);
             }
         }
-        map.retain(|_, list| !list.is_empty());
         drop(map);
         Ok(removed)
     }
@@ -2487,14 +2451,12 @@ impl Document {
         handle: NodeHandle,
         event_type: &str,
     ) -> Result<(), Error> {
-        let key = (handle, owned_listener_event_key(event_type)?);
-        let removed = {
-            self.inner
-                .listeners
-                .try_borrow_mut()
-                .map_err(|_| Error::ReentrantMutation)?
-                .remove(&key)
-        };
+        let removed = self
+            .inner
+            .listeners
+            .try_borrow_mut()
+            .map_err(|_| Error::ReentrantMutation)?
+            .remove_type(handle, event_type);
         // Last application captures can run Drop; release every list borrow first.
         drop(removed);
         Ok(())
@@ -2508,22 +2470,14 @@ impl Document {
             .listeners
             .try_borrow_mut()
             .map_err(|_| Error::ReentrantMutation)?;
-        let mut keys = Vec::new();
-        keys.try_reserve(map.len())
-            .map_err(|_| listener_allocation_error())?;
-        for key in map.keys().filter(|(node, _)| handles.contains(node)) {
-            keys.push((key.0, owned_listener_event_key(&key.1)?));
-        }
         let mut removed = Vec::new();
-        removed
-            .try_reserve(keys.len())
-            .map_err(|_| listener_allocation_error())?;
-        self.with_engine_mut(|engine| engine.remove(handle))?;
-        for key in keys {
-            if let Some(list) = map.remove(&key) {
-                removed.push(list);
-            }
+        if map.has_any(&handles) {
+            removed
+                .try_reserve(handles.len())
+                .map_err(|_| listener_allocation_error())?;
         }
+        self.with_engine_mut(|engine| engine.remove(handle))?;
+        map.remove_nodes(&handles, &mut removed);
         drop(map);
         drop(removed);
         Ok(())
@@ -2809,7 +2763,6 @@ impl Document {
             Element::from_handle(self.clone(), target).downgrade(),
             Element::from_handle(self.clone(), node).downgrade(),
         );
-        let key = (node, owned_listener_event_key(&event.event_type)?);
         // Freeze registration identities before the legacy global hook. Added
         // listeners wait until a later invocation; nested dispatch sees its own
         // current list. Callback owners are cloned only immediately before use.
@@ -2820,17 +2773,14 @@ impl Document {
                 .try_borrow()
                 .map_err(|_| Error::ReentrantMutation)?;
             let mut ids = Vec::new();
-            if let Some(list) = map.get(&key) {
-                ids.try_reserve(list.len())
-                    .map_err(|_| listener_allocation_error())?;
-                ids.extend(
-                    list.iter()
-                        .filter(|listener| {
-                            capture.is_none_or(|capture| listener.capture == capture)
-                        })
-                        .map(|listener| listener.id),
-                );
-            }
+            let list = map.get(node, &event.event_type);
+            ids.try_reserve(list.len())
+                .map_err(|_| listener_allocation_error())?;
+            ids.extend(
+                list.iter()
+                    .filter(|listener| capture.is_none_or(|capture| listener.capture == capture))
+                    .map(|listener| listener.id),
+            );
             ids
         };
         ids.sort_unstable();
@@ -2856,9 +2806,7 @@ impl Document {
                     .listeners
                     .try_borrow()
                     .map_err(|_| Error::ReentrantMutation)?;
-                map.get(&key)
-                    .and_then(|list| list.iter().find(|listener| listener.id == id))
-                    .cloned()
+                map.find(id).cloned()
             };
             let Some(listener) = listener else {
                 continue;
@@ -2871,7 +2819,11 @@ impl Document {
             let passive_scope = event.passive_listener_scope(listener.passive);
             match listener.callback {
                 RegisteredCallback::Rust(callback) => {
-                    crate::context::run_callback(self, move || callback(event));
+                    crate::context::run_callback(
+                        self,
+                        || format!("the `{}` listener", event.event_type),
+                        move || callback(event),
+                    );
                 }
                 #[cfg(feature = "ffi-integration")]
                 RegisteredCallback::Foreign(handler) => {
