@@ -19,6 +19,7 @@ use super::platform::{FontPlatformData, ResolvedFontConfiguration};
 use super::source::{FontFaceSourceInfo, FontInstantiation, FontSelectionSource};
 use crate::hyphenation::HyphenationRegistry;
 use crate::shaping::{ShapeCache, ShapeCacheStats};
+use unicode_segmentation::UnicodeSegmentation;
 
 const MAX_FACE_BYTES: usize = 64 * 1024 * 1024;
 const MAX_COLLECTION_BYTES: usize = 256 * 1024 * 1024;
@@ -482,7 +483,9 @@ impl FontCollection {
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         let mut changed = false;
         for face in &mut state.faces {
-            let position = handles.iter().rposition(|handle| *handle == face.info.handle);
+            let position = handles
+                .iter()
+                .rposition(|handle| *handle == face.info.handle);
             if let Some(position) = position.filter(|_| face.sheet.is_some()) {
                 let order = SHEET_FACE_ORDER + (handles.len() - position) as u64;
                 changed |= face.registration_order != order;
@@ -549,13 +552,9 @@ impl FontCollection {
         {
             return Err(FontCollectionError::CollectionLimit);
         }
-        if state
-            .faces
-            .iter()
-            .any(|face| {
-                sheet.is_none() && face.sheet.is_none() && face.info.descriptor == descriptor
-            })
-        {
+        if state.faces.iter().any(|face| {
+            sheet.is_none() && face.sheet.is_none() && face.info.descriptor == descriptor
+        }) {
             return Err(FontCollectionError::DuplicateDescriptor);
         }
         state
@@ -867,6 +866,100 @@ impl FontCollection {
         Some(data)
     }
 
+    /// The parts of `text` that a face with a `unicode-range` draws although
+    /// the first font may have their glyphs too: byte ranges with the face,
+    /// in order. Empty in the common case, that no family has such a face.
+    pub(crate) fn unicode_range_segments(
+        &self,
+        text: &str,
+        description: &FontDescription,
+    ) -> Vec<(std::ops::Range<usize>, Arc<FontPlatformData>)> {
+        let mut segments: Vec<(std::ops::Range<usize>, FontFaceHandle)> = Vec::new();
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let families: Vec<&str> = description
+            .family
+            .families
+            .iter()
+            .map(|family| family_name(family))
+            .collect();
+        let ranged = state.faces.iter().any(|face| {
+            !face.info.descriptor.unicode_ranges.is_empty()
+                && families
+                    .iter()
+                    .any(|family| face.info.descriptor.family.eq_ignore_ascii_case(family))
+        });
+        if !ranged {
+            return Vec::new();
+        }
+        // Which of these families the system has is asked once per call.
+        let mut installed: Vec<Option<Option<Typeface>>> = vec![None; families.len()];
+        for (start, cluster) in text.grapheme_indices(true) {
+            let painted: Vec<char> = cluster
+                .chars()
+                .filter(|character| glyph_required(*character))
+                .collect();
+            if painted.is_empty() {
+                continue;
+            }
+            // The first family that has the cluster decides. If the face it
+            // is in has no range, the usual selection finds that face.
+            let mut selected = None;
+            for (index, family) in families.iter().enumerate() {
+                let mut of_family = state
+                    .faces
+                    .iter()
+                    .filter(|face| face.info.descriptor.family.eq_ignore_ascii_case(family))
+                    .peekable();
+                if of_family.peek().is_none() {
+                    let typeface = installed[index].get_or_insert_with(|| {
+                        let name = platform_generic_alias(family).unwrap_or(family);
+                        let mut styles = self.system.0.match_family(name);
+                        styles.match_style(skia_safe::FontStyle::normal())
+                    });
+                    if typeface.as_ref().is_some_and(|typeface| {
+                        painted
+                            .iter()
+                            .all(|character| typeface.unichar_to_glyph(*character as i32) != 0)
+                    }) {
+                        break;
+                    }
+                    continue;
+                }
+                let best = of_family
+                    .filter(|face| {
+                        painted.iter().all(|character| {
+                            descriptor_covers(&face.info.descriptor, *character)
+                                && face.typeface.unichar_to_glyph(*character as i32) != 0
+                        })
+                    })
+                    .min_by_key(|face| {
+                        face_rank(&face.info.descriptor, description, face.registration_order)
+                    });
+                if let Some(face) = best {
+                    if !face.info.descriptor.unicode_ranges.is_empty() {
+                        selected = Some(face.info.handle);
+                    }
+                    break;
+                }
+            }
+            let Some(handle) = selected else { continue };
+            let end = start + cluster.len();
+            match segments.last_mut() {
+                Some((range, last)) if *last == handle && range.end == start => range.end = end,
+                _ => segments.push((start..end, handle)),
+            }
+        }
+        segments
+            .into_iter()
+            .filter_map(|(range, handle)| {
+                Some((range, face_instance(&mut state, handle, description)?))
+            })
+            .collect()
+    }
+
     pub(crate) fn fallback_for_character(
         &self,
         codepoint: char,
@@ -1040,6 +1133,49 @@ fn insert_instance(
             last_used: clock,
         },
     );
+}
+
+/// One registered face at a description's size, weight and style.
+fn face_instance(
+    state: &mut CollectionState,
+    handle: FontFaceHandle,
+    description: &FontDescription,
+) -> Option<Arc<FontPlatformData>> {
+    let name = format!("\0face:{}", handle.face_id);
+    state.clock = state.clock.saturating_add(1);
+    let clock = state.clock;
+    let query = FontInstanceQuery {
+        family: &name,
+        description,
+    };
+    let query: &dyn InstanceKeyParts = &query;
+    if let Some(cached) = state.instances.get_mut(query) {
+        cached.last_used = clock;
+        let data = Arc::clone(&cached.data);
+        state.cache_hits = state.cache_hits.saturating_add(1);
+        return Some(data);
+    }
+    state.cache_misses = state.cache_misses.saturating_add(1);
+    let face = state.faces.iter().find(|face| face.info.handle == handle)?;
+    let source = FontSelectionSource::application(
+        Arc::clone(&face.source_info),
+        &face.info.descriptor.family,
+        state.generation,
+        &face.typeface,
+    );
+    let descriptor = (face.info.descriptor.clone(), face.sheet.clone());
+    let typeface = face.typeface.clone();
+    let palette = resolve_palette(&state.palettes, &typeface, Some(&descriptor.0), description);
+    let data = make_platform_data(
+        typeface,
+        Some(&descriptor),
+        palette.as_ref(),
+        description,
+        source,
+    );
+    let key = FontInstanceKey::new(&name, description);
+    insert_instance(state, key, Arc::clone(&data), clock);
+    Some(data)
 }
 
 fn best_application_face<'a>(
@@ -1316,11 +1452,17 @@ fn instantiate_typeface(
     let mut axes = BTreeMap::<u32, f32>::new();
     axes.insert(
         u32::from_be_bytes(*b"wght"),
-        within(description.weight.0, limits.and_then(|limits| limits.weight)),
+        within(
+            description.weight.0,
+            limits.and_then(|limits| limits.weight),
+        ),
     );
     axes.insert(
         u32::from_be_bytes(*b"wdth"),
-        within(description.stretch.0, limits.and_then(|limits| limits.stretch)),
+        within(
+            description.stretch.0,
+            limits.and_then(|limits| limits.stretch),
+        ),
     );
     match description.style {
         FontStyleEnum::Normal => {

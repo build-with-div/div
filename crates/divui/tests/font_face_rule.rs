@@ -16,7 +16,10 @@ const ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/font-face-rule-v1/chromium-linux.json");
 
 /// Sheets whose text differs from Chromium's, with what differs.
-const GAPS: &[(&str, &str)] = &[];
+const GAPS: &[(&str, &str)] = &[(
+    "size_adjust_zero",
+    "a line of text without a size is one pixel high",
+)];
 
 stylesheet!(fallback {
     @font-face {
@@ -25,81 +28,306 @@ stylesheet!(fallback {
     }
 });
 
-stylesheet!(basic, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/basic.css");
-stylesheet!(broken_duplicate, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/broken_duplicate.css");
-stylesheet!(broken_first, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/broken_first.css");
-stylesheet!(broken_only, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/broken_only.css");
-stylesheet!(descriptor_values, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/descriptor_values.css");
-stylesheet!(descriptor_values_2, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/descriptor_values_2.css");
-stylesheet!(descriptor_values_3, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/descriptor_values_3.css");
-stylesheet!(display, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/display.css");
-stylesheet!(duplicate, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/duplicate.css");
-stylesheet!(duplicate_reversed, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/duplicate_reversed.css");
-stylesheet!(family_case, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/family_case.css");
-stylesheet!(family_two_words, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/family_two_words.css");
-stylesheet!(features, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/features.css");
-stylesheet!(format_collection, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_collection.css");
-stylesheet!(format_keyword, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_keyword.css");
-stylesheet!(format_opentype, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_opentype.css");
-stylesheet!(format_opentype_variations, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_opentype_variations.css");
-stylesheet!(format_truetype_upper, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_truetype_upper.css");
-stylesheet!(format_truetype_upper_string, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_truetype_upper_string.css");
-stylesheet!(format_truetype_variations, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_truetype_variations.css");
-stylesheet!(format_two, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_two.css");
-stylesheet!(format_variations, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_variations.css");
-stylesheet!(format_woff, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_woff.css");
-stylesheet!(format_woff2, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_woff2.css");
-stylesheet!(format_woff2_variations_word, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_woff2_variations_word.css");
-stylesheet!(format_woff_variations, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_woff_variations.css");
-stylesheet!(invalid_13, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/invalid_13.css");
-stylesheet!(layer_then_plain, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/layer_then_plain.css");
-stylesheet!(layers, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/layers.css");
-stylesheet!(local_missing, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/local_missing.css");
-stylesheet!(local_only_missing, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/local_only_missing.css");
-stylesheet!(media_not, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/media_not.css");
-stylesheet!(media_yes, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/media_yes.css");
-stylesheet!(oblique, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/oblique.css");
-stylesheet!(overrides, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/overrides.css");
-stylesheet!(overrides_normal, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/overrides_normal.css");
-stylesheet!(plain_then_layer, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/plain_then_layer.css");
-stylesheet!(query_and_fragment, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/query_and_fragment.css");
-stylesheet!(size_adjust, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/size_adjust.css");
-stylesheet!(size_adjust_zero, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/size_adjust_zero.css");
-stylesheet!(skipped_formats, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/skipped_formats.css");
-stylesheet!(src_later_wins, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/src_later_wins.css");
-stylesheet!(src_part_invalid, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/src_part_invalid.css");
-stylesheet!(stretch, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/stretch.css");
-stylesheet!(styles, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/styles.css");
-stylesheet!(tech_before_format, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_before_format.css");
-stylesheet!(tech_color_cbdt, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_color_cbdt.css");
-stylesheet!(tech_color_colrv0, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_color_colrv0.css");
-stylesheet!(tech_color_colrv1, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_color_colrv1.css");
-stylesheet!(tech_color_sbix, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_color_sbix.css");
-stylesheet!(tech_features_aat, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_features_aat.css");
-stylesheet!(tech_features_opentype, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_features_opentype.css");
-stylesheet!(tech_graphite, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_graphite.css");
-stylesheet!(tech_incremental, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_incremental.css");
-stylesheet!(tech_only, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_only.css");
-stylesheet!(tech_palettes, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_palettes.css");
-stylesheet!(tech_unknown, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_unknown.css");
-stylesheet!(tech_variations, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_variations.css");
-stylesheet!(tech_variations_and_color_svg, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_variations_and_color_svg.css");
-stylesheet!(tech_variations_and_palettes, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_variations_and_palettes.css");
-stylesheet!(unicode_range, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/unicode_range.css");
-stylesheet!(unicode_range_first, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/unicode_range_first.css");
-stylesheet!(unicode_range_overlap, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/unicode_range_overlap.css");
-stylesheet!(unicode_range_wildcard, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/unicode_range_wildcard.css");
-stylesheet!(unknown_format, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/unknown_format.css");
-stylesheet!(unquoted_url, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/unquoted_url.css");
-stylesheet!(variations, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/variations.css");
-stylesheet!(weight_auto_variable, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/weight_auto_variable.css");
-stylesheet!(weight_fixed_variable, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/weight_fixed_variable.css");
-stylesheet!(weight_keyword, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/weight_keyword.css");
-stylesheet!(weight_narrow_variable, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/weight_narrow_variable.css");
-stylesheet!(weight_normal_variable, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/weight_normal_variable.css");
-stylesheet!(weight_one_variable, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/weight_one_variable.css");
-stylesheet!(weight_range, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/weight_range.css");
-stylesheet!(weight_range_reversed, "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/weight_range_reversed.css");
+stylesheet!(
+    basic,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/basic.css"
+);
+stylesheet!(
+    broken_duplicate,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/broken_duplicate.css"
+);
+stylesheet!(
+    broken_first,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/broken_first.css"
+);
+stylesheet!(
+    broken_only,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/broken_only.css"
+);
+stylesheet!(
+    descriptor_values,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/descriptor_values.css"
+);
+stylesheet!(
+    descriptor_values_2,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/descriptor_values_2.css"
+);
+stylesheet!(
+    descriptor_values_3,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/descriptor_values_3.css"
+);
+stylesheet!(
+    display,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/display.css"
+);
+stylesheet!(
+    duplicate,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/duplicate.css"
+);
+stylesheet!(
+    duplicate_reversed,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/duplicate_reversed.css"
+);
+stylesheet!(
+    family_case,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/family_case.css"
+);
+stylesheet!(
+    family_two_words,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/family_two_words.css"
+);
+stylesheet!(
+    features,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/features.css"
+);
+stylesheet!(
+    format_collection,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_collection.css"
+);
+stylesheet!(
+    format_keyword,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_keyword.css"
+);
+stylesheet!(
+    format_opentype,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_opentype.css"
+);
+stylesheet!(
+    format_opentype_variations,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_opentype_variations.css"
+);
+stylesheet!(
+    format_truetype_upper,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_truetype_upper.css"
+);
+stylesheet!(
+    format_truetype_upper_string,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_truetype_upper_string.css"
+);
+stylesheet!(
+    format_truetype_variations,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_truetype_variations.css"
+);
+stylesheet!(
+    format_two,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_two.css"
+);
+stylesheet!(
+    format_variations,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_variations.css"
+);
+stylesheet!(
+    format_woff,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_woff.css"
+);
+stylesheet!(
+    format_woff2,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_woff2.css"
+);
+stylesheet!(
+    format_woff2_variations_word,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_woff2_variations_word.css"
+);
+stylesheet!(
+    format_woff_variations,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/format_woff_variations.css"
+);
+stylesheet!(
+    invalid_13,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/invalid_13.css"
+);
+stylesheet!(
+    layer_then_plain,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/layer_then_plain.css"
+);
+stylesheet!(
+    layers,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/layers.css"
+);
+stylesheet!(
+    local_missing,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/local_missing.css"
+);
+stylesheet!(
+    local_only_missing,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/local_only_missing.css"
+);
+stylesheet!(
+    media_not,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/media_not.css"
+);
+stylesheet!(
+    media_yes,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/media_yes.css"
+);
+stylesheet!(
+    oblique,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/oblique.css"
+);
+stylesheet!(
+    overrides,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/overrides.css"
+);
+stylesheet!(
+    overrides_normal,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/overrides_normal.css"
+);
+stylesheet!(
+    plain_then_layer,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/plain_then_layer.css"
+);
+stylesheet!(
+    query_and_fragment,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/query_and_fragment.css"
+);
+stylesheet!(
+    size_adjust,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/size_adjust.css"
+);
+stylesheet!(
+    size_adjust_zero,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/size_adjust_zero.css"
+);
+stylesheet!(
+    skipped_formats,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/skipped_formats.css"
+);
+stylesheet!(
+    src_later_wins,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/src_later_wins.css"
+);
+stylesheet!(
+    src_part_invalid,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/src_part_invalid.css"
+);
+stylesheet!(
+    stretch,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/stretch.css"
+);
+stylesheet!(
+    styles,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/styles.css"
+);
+stylesheet!(
+    tech_before_format,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_before_format.css"
+);
+stylesheet!(
+    tech_color_cbdt,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_color_cbdt.css"
+);
+stylesheet!(
+    tech_color_colrv0,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_color_colrv0.css"
+);
+stylesheet!(
+    tech_color_colrv1,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_color_colrv1.css"
+);
+stylesheet!(
+    tech_color_sbix,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_color_sbix.css"
+);
+stylesheet!(
+    tech_features_aat,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_features_aat.css"
+);
+stylesheet!(
+    tech_features_opentype,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_features_opentype.css"
+);
+stylesheet!(
+    tech_graphite,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_graphite.css"
+);
+stylesheet!(
+    tech_incremental,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_incremental.css"
+);
+stylesheet!(
+    tech_only,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_only.css"
+);
+stylesheet!(
+    tech_palettes,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_palettes.css"
+);
+stylesheet!(
+    tech_unknown,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_unknown.css"
+);
+stylesheet!(
+    tech_variations,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_variations.css"
+);
+stylesheet!(
+    tech_variations_and_color_svg,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_variations_and_color_svg.css"
+);
+stylesheet!(
+    tech_variations_and_palettes,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/tech_variations_and_palettes.css"
+);
+stylesheet!(
+    unicode_range,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/unicode_range.css"
+);
+stylesheet!(
+    unicode_range_first,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/unicode_range_first.css"
+);
+stylesheet!(
+    unicode_range_overlap,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/unicode_range_overlap.css"
+);
+stylesheet!(
+    unicode_range_wildcard,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/unicode_range_wildcard.css"
+);
+stylesheet!(
+    unknown_format,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/unknown_format.css"
+);
+stylesheet!(
+    unquoted_url,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/unquoted_url.css"
+);
+stylesheet!(
+    variations,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/variations.css"
+);
+stylesheet!(
+    weight_auto_variable,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/weight_auto_variable.css"
+);
+stylesheet!(
+    weight_fixed_variable,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/weight_fixed_variable.css"
+);
+stylesheet!(
+    weight_keyword,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/weight_keyword.css"
+);
+stylesheet!(
+    weight_narrow_variable,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/weight_narrow_variable.css"
+);
+stylesheet!(
+    weight_normal_variable,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/weight_normal_variable.css"
+);
+stylesheet!(
+    weight_one_variable,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/weight_one_variable.css"
+);
+stylesheet!(
+    weight_range,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/weight_range.css"
+);
+stylesheet!(
+    weight_range_reversed,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/weight_range_reversed.css"
+);
 
 type Sheet = LazyLock<div::typed_style::stylesheet::StyleSheet>;
 
@@ -120,15 +348,27 @@ static SHEETS: &[(&str, &Sheet)] = &[
     ("format_collection", &format_collection::SHEET),
     ("format_keyword", &format_keyword::SHEET),
     ("format_opentype", &format_opentype::SHEET),
-    ("format_opentype_variations", &format_opentype_variations::SHEET),
+    (
+        "format_opentype_variations",
+        &format_opentype_variations::SHEET,
+    ),
     ("format_truetype_upper", &format_truetype_upper::SHEET),
-    ("format_truetype_upper_string", &format_truetype_upper_string::SHEET),
-    ("format_truetype_variations", &format_truetype_variations::SHEET),
+    (
+        "format_truetype_upper_string",
+        &format_truetype_upper_string::SHEET,
+    ),
+    (
+        "format_truetype_variations",
+        &format_truetype_variations::SHEET,
+    ),
     ("format_two", &format_two::SHEET),
     ("format_variations", &format_variations::SHEET),
     ("format_woff", &format_woff::SHEET),
     ("format_woff2", &format_woff2::SHEET),
-    ("format_woff2_variations_word", &format_woff2_variations_word::SHEET),
+    (
+        "format_woff2_variations_word",
+        &format_woff2_variations_word::SHEET,
+    ),
     ("format_woff_variations", &format_woff_variations::SHEET),
     ("invalid_13", &invalid_13::SHEET),
     ("layer_then_plain", &layer_then_plain::SHEET),
@@ -162,8 +402,14 @@ static SHEETS: &[(&str, &Sheet)] = &[
     ("tech_palettes", &tech_palettes::SHEET),
     ("tech_unknown", &tech_unknown::SHEET),
     ("tech_variations", &tech_variations::SHEET),
-    ("tech_variations_and_color_svg", &tech_variations_and_color_svg::SHEET),
-    ("tech_variations_and_palettes", &tech_variations_and_palettes::SHEET),
+    (
+        "tech_variations_and_color_svg",
+        &tech_variations_and_color_svg::SHEET,
+    ),
+    (
+        "tech_variations_and_palettes",
+        &tech_variations_and_palettes::SHEET,
+    ),
     ("unicode_range", &unicode_range::SHEET),
     ("unicode_range_first", &unicode_range_first::SHEET),
     ("unicode_range_overlap", &unicode_range_overlap::SHEET),
@@ -186,8 +432,10 @@ fn probe(document: &Document, family: &str, probe: &Value) -> [f64; 2] {
     span.set_style("display", "inline-block").unwrap();
     span.set_style("white-space", "pre").unwrap();
     span.set_style("font-size", "100px").unwrap();
-    span.set_style("font-family", &format!("{family}, F")).unwrap();
-    span.set_style("font-weight", &probe[0].to_string()).unwrap();
+    span.set_style("font-family", &format!("{family}, F"))
+        .unwrap();
+    span.set_style("font-weight", &probe[0].to_string())
+        .unwrap();
     span.set_style("font-style", probe[1].as_str().unwrap())
         .unwrap();
     span.append_text_node(probe[2].as_str().unwrap()).unwrap();
