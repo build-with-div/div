@@ -6,6 +6,7 @@
 //! with shadcn/ui rendered by Chromium; see `crates/div-components/README.md` for the
 //! harness and `docs/progress/tracks/components.md` for measured results.
 
+mod alert_dialog;
 mod avatar;
 mod badge;
 mod button;
@@ -18,12 +19,22 @@ mod input;
 mod label;
 pub mod primitives;
 mod separator;
+mod sheet;
 mod states;
 mod switch;
 mod tabs;
+#[cfg(test)]
+mod test_support;
 mod textarea;
 mod theme;
 
+pub use alert_dialog::{
+    AlertDialog, AlertDialogAction, AlertDialogActionProps, AlertDialogCancel,
+    AlertDialogCancelProps, AlertDialogContent, AlertDialogContentProps, AlertDialogDescription,
+    AlertDialogDescriptionProps, AlertDialogFooter, AlertDialogFooterProps, AlertDialogHeader,
+    AlertDialogHeaderProps, AlertDialogProps, AlertDialogSize, AlertDialogTitle,
+    AlertDialogTitleProps, AlertDialogTrigger, AlertDialogTriggerProps,
+};
 pub use avatar::{
     Avatar, AvatarBadge, AvatarBadgeProps, AvatarFallback, AvatarFallbackProps, AvatarGroup,
     AvatarGroupCount, AvatarGroupCountProps, AvatarGroupProps, AvatarImage, AvatarImageProps,
@@ -46,6 +57,11 @@ pub use fonts::register_fonts;
 pub use input::{Input, InputProps};
 pub use label::{Label, LabelProps};
 pub use separator::{Orientation, Separator, SeparatorProps};
+pub use sheet::{
+    Sheet, SheetClose, SheetCloseProps, SheetContent, SheetContentProps, SheetDescription,
+    SheetDescriptionProps, SheetFooter, SheetFooterProps, SheetHeader, SheetHeaderProps,
+    SheetProps, SheetSide, SheetTitle, SheetTitleProps, SheetTrigger, SheetTriggerProps,
+};
 pub use switch::{Switch, SwitchProps, SwitchSize};
 pub use tabs::{
     Tabs, TabsContent, TabsContentProps, TabsList, TabsListProps, TabsProps, TabsTrigger,

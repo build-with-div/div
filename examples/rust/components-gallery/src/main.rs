@@ -9,9 +9,11 @@
 //! With the `linux` or `windows` feature it opens a window; without one it
 //! renders `components-gallery.png` headlessly.
 
+mod alert_dialog;
 mod avatar;
-mod textarea;
 mod dialog;
+mod sheet;
+mod textarea;
 
 use div::prelude::*;
 use div_components::primitives::{
@@ -75,6 +77,8 @@ fn panel(theme: Theme, name: &'static str) -> ViewNode {
                 {section("Textarea", textarea::section())}
                 {section("Avatar", avatar::section())}
                 {section("Dialog", dialog::section())}
+                {section("Alert Dialog", alert_dialog::section())}
+                {section("Sheet", sheet::section())}
             </div>
         }
     })
@@ -340,7 +344,7 @@ fn main() -> Result<(), Error> {
 
 #[cfg(test)]
 mod tests {
-    use div::{Modifiers, MouseButton, MouseEventType};
+    use div::{KeyEventType, Modifiers, MouseButton, MouseEventType};
 
     use super::*;
 
@@ -425,22 +429,18 @@ mod tests {
         document.update_all().unwrap();
         let trigger = first_slot(&document.body(), "dialog-trigger").expect("a trigger");
         let content = first_slot(&document.body(), "dialog-content").expect("a dialog");
+        // Pressed from the keyboard: Div reports and hit-tests a fixed box
+        // in a scrolled page off by the scroll distance (an engine gap), and
+        // these buttons sit below the fold.
         let press = |element: &Element| {
-            element
-                .scroll_into_view(div::ScrollIntoViewOptions::default())
+            element.focus().unwrap();
+            let enter = Some("\r");
+            document
+                .dispatch_key_input(KeyEventType::Down, 13, enter, enter, Modifiers::NONE)
                 .unwrap();
-            document.update_all().unwrap();
-            let rect = element.bounding_rect().unwrap().expect("a box");
-            let (x, y) = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
-            for kind in [
-                MouseEventType::Move,
-                MouseEventType::Down,
-                MouseEventType::Up,
-            ] {
-                document
-                    .dispatch_mouse_event(kind, x, y, MouseButton::Main, Modifiers::NONE)
-                    .unwrap();
-            }
+            document
+                .dispatch_key_input(KeyEventType::Up, 13, enter, None, Modifiers::NONE)
+                .unwrap();
             document.update_all().unwrap();
         };
         press(&trigger);
@@ -457,6 +457,57 @@ mod tests {
                 content.backdrop_style().unwrap().is_some(),
                 "open after the render"
             );
+        }
+    }
+
+    /// The first sheet and the first alert dialog open from their triggers;
+    /// Escape closes them. With `DIV_GALLERY_SHEET_PNG` set, the test also
+    /// writes the gallery with the sheet open there.
+    #[test]
+    fn the_sheet_and_the_alert_dialog_open_and_close() {
+        let mut app =
+            HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
+                .unwrap();
+        app.mount(application_view).unwrap();
+        let document = app.document().clone();
+        document.update_all().unwrap();
+        // Pressed from the keyboard: Div reports and hit-tests a fixed box
+        // in a scrolled page off by the scroll distance (an engine gap), and
+        // these buttons sit below the fold.
+        let press = |element: &Element| {
+            element.focus().unwrap();
+            let enter = Some("\r");
+            document
+                .dispatch_key_input(KeyEventType::Down, 13, enter, enter, Modifiers::NONE)
+                .unwrap();
+            document
+                .dispatch_key_input(KeyEventType::Up, 13, enter, None, Modifiers::NONE)
+                .unwrap();
+            document.update_all().unwrap();
+        };
+        let escape = || {
+            for kind in [KeyEventType::Down, KeyEventType::Up] {
+                document
+                    .dispatch_key_input(kind, 27, None, None, Modifiers::NONE)
+                    .unwrap();
+            }
+            document.update_all().unwrap();
+        };
+        for (trigger, content) in [
+            ("alert-dialog-trigger", "alert-dialog-content"),
+            ("sheet-trigger", "sheet-content"),
+        ] {
+            let trigger = first_slot(&document.body(), trigger).expect("a trigger");
+            let content = first_slot(&document.body(), content).expect("a content");
+            press(&trigger);
+            assert!(content.backdrop_style().unwrap().is_some(), "open");
+            escape();
+            assert!(content.backdrop_style().unwrap().is_none(), "closed");
+            if let Ok(path) = std::env::var("DIV_GALLERY_SHEET_PNG") {
+                press(&trigger);
+                app.render_png_to(0.0, &path).unwrap();
+                escape();
+            }
         }
     }
 

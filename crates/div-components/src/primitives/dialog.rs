@@ -147,6 +147,20 @@ impl DialogState {
     /// The content: a `<dialog>` that is shown as a modal dialog while the
     /// state is open and closed while it is not. Build one per state.
     pub fn content(&self) -> Element {
+        self.build_content(true)
+    }
+
+    /// The content of an alert dialog (the APG's "Alert and Message
+    /// Dialogs" pattern): [`DialogState::content`] with the `alertdialog`
+    /// role, which a press on the backdrop does not close, so the user
+    /// answers it with one of its buttons or Escape.
+    pub fn alert_content(&self) -> Element {
+        let content = self.build_content(false);
+        set_attribute(&content, "role", "alertdialog");
+        content
+    }
+
+    fn build_content(&self, backdrop_closes: bool) -> Element {
         let content = create("dialog");
         set_attribute(&content, "id", &self.dialog.content_id);
         if self.dialog.has_title.get() {
@@ -230,7 +244,7 @@ impl DialogState {
                 }
                 _ => true,
             };
-            if outside {
+            if outside && backdrop_closes {
                 state.set_open(false);
             }
         });

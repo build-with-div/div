@@ -85,7 +85,7 @@ pub(crate) fn part_button(
     }
 }
 
-fn holding(element: Element, children: Vec<ViewNode>) -> ViewNode {
+pub(crate) fn holding(element: Element, children: Vec<ViewNode>) -> ViewNode {
     for child in children {
         mount_view(&element, child);
     }
@@ -98,9 +98,19 @@ fn holding(element: Element, children: Vec<ViewNode>) -> ViewNode {
 ///
 /// If neither exists, naming the part.
 fn part_state(state: Option<DialogState>, part: &str) -> DialogState {
+    part_state_in(state, part, "Dialog")
+}
+
+/// The given state, else the nearest root's (`root` names it in the panic
+/// message): the alert dialog and the sheet share the dialog's state.
+///
+/// # Panics
+///
+/// If neither exists, naming the part and its root.
+pub(crate) fn part_state_in(state: Option<DialogState>, part: &str, root: &str) -> DialogState {
     state.unwrap_or_else(|| {
         use_context::<DialogState>()
-            .unwrap_or_else(|| panic!("{part} must be inside a Dialog, or be given state"))
+            .unwrap_or_else(|| panic!("{part} must be inside a {root}, or be given state"))
     })
 }
 
