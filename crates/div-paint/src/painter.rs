@@ -8090,21 +8090,19 @@ fn paint_children_with_stacking_order(
             continue;
         }
         let style = &doc.node(child.node_id).style;
-        let outline_reaches_later_sibling = if style.outline_style == BorderStyle::Solid
-            && !parent_is_flex
-            && !parent_is_grid
-        {
-            let outline_outset = LayoutUnit::from_i32(
-                (style.effective_outline_width() + style.outline_offset).max(0),
-            );
-            in_flow.iter().skip(position + 1).any(|later_idx| {
-                let later = &children[*later_idx];
-                later.kind != FragmentKind::ColumnRule
-                    && later.offset.top <= child.offset.top + child.size.height + outline_outset
-            })
-        } else {
-            false
-        };
+        let outline_reaches_later_sibling =
+            if style.outline_style == BorderStyle::Solid && !parent_is_flex && !parent_is_grid {
+                let outline_outset = LayoutUnit::from_i32(
+                    (style.effective_outline_width() + style.outline_offset).max(0),
+                );
+                in_flow.iter().skip(position + 1).any(|later_idx| {
+                    let later = &children[*later_idx];
+                    later.kind != FragmentKind::ColumnRule
+                        && later.offset.top <= child.offset.top + child.size.height + outline_outset
+                })
+            } else {
+                false
+            };
         if (style.column_span == div_style::ColumnSpan::All || outline_reaches_later_sibling)
             && should_paint_outline(child, doc, style)
         {

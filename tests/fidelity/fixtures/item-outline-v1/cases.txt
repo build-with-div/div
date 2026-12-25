@@ -6,8 +6,8 @@
 # first box has a 2px solid blue outline, the second a dark background.
 #
 # name | parent | first box | second box
-block               | |  | 
-block, offset 3     | | outline-offset: 3px | 
+block               | |  |
+block, offset 3     | | outline-offset: 3px |
 flex column         | display: flex; flex-direction: column | |
 flex column, -1     | display: flex; flex-direction: column | outline-offset: -1px |
 flex column, 3      | display: flex; flex-direction: column | outline-offset: 3px |
