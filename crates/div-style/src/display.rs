@@ -107,18 +107,16 @@ impl ComputedStyle {
     }
 
     pub(crate) fn compose_legacy_text_limits(&mut self) {
-        self.fields.legacy_webkit_box = matches!(
-            self.resolved_display(),
-            Display::WebkitBox | Display::WebkitInlineBox
-        );
         let fields = &mut self.fields;
-        let legacy_clamp = match fields.line_clamp {
-            LineClamp::LegacyLines(_) => true,
-            LineClamp::Lines(_) => fields.legacy_webkit_line_clamp,
-            _ => false,
-        };
-        fields.legacy_webkit_line_clamp = legacy_clamp
-            && fields.legacy_webkit_box
-            && fields.webkit_box_orient == WebkitBoxOrient::Vertical;
+        // Already resolved native snapshots can supply both legacy flags.
+        // Recalculate only the fields whose authored forms still need it.
+        if fields.webkit_box_display {
+            fields.legacy_webkit_box =
+                matches!(fields.display, Display::FlowRoot | Display::InlineBlock);
+        }
+        if matches!(fields.line_clamp, LineClamp::LegacyLines(_)) {
+            fields.legacy_webkit_line_clamp =
+                fields.legacy_webkit_box && fields.webkit_box_orient == WebkitBoxOrient::Vertical;
+        }
     }
 }

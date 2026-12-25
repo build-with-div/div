@@ -63,7 +63,7 @@ impl Engine {
                 || Some(node) == self.document.document_element()
                 || self.is_flex_or_grid_item(node, &parent_display));
         let display = if blockify {
-            if style.legacy_webkit_box && original == Display::InlineBlock {
+            if *style.webkit_box_display() && original == Display::InlineBlock {
                 Display::FlowRoot
             } else {
                 blockified(original)
