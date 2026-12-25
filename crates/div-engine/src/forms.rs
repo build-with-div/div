@@ -281,6 +281,25 @@ impl Engine {
         }
     }
 
+    /// Whether the `value` attribute is only the control's default now, as
+    /// HTML's dirty value flag says for a text field, a text area, a range,
+    /// a color and a date. Its live value then stays when the attribute
+    /// changes. For the other controls the attribute is the value.
+    pub(crate) fn value_attribute_is_default(&self, handle: NodeHandle) -> bool {
+        use div_dom::FormControlRole as Role;
+        self.controls.get(&handle.index).is_some_and(|control| {
+            control.value_dirty
+                && matches!(
+                    control.role,
+                    Role::TextInput
+                        | Role::TextArea
+                        | Role::Range
+                        | Role::ColorInput
+                        | Role::DateInput
+                )
+        }) && self.input_type(handle) != Ok(Some("hidden"))
+    }
+
     /// Give every control that `form` owns, disabled ones included, its
     /// default state back. A checkbox stays indeterminate, and a hidden input
     /// and a button keep their value.

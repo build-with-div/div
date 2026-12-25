@@ -101,19 +101,6 @@ const KNOWN_DIFFERENCES: &[(&str, &[(&str, &str)])] = &[
         ],
     ),
     (
-        "a value attribute set after an edit changes the live value",
-        &[
-            (
-                "reset_after_attribute/2/controls",
-                r#"{"c":{"checked":true},"t":{"value":"three"}}"#,
-            ),
-            (
-                "reset_after_attribute/3/controls",
-                r#"{"c":{"checked":true},"t":{"value":"three"}}"#,
-            ),
-        ],
-    ),
-    (
         "removing a value attribute keeps the live value, also without an edit",
         &[
             (

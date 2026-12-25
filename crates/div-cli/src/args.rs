@@ -54,7 +54,8 @@ Build and run the app, then rebuild and restart it when a file changes.
 pub const BUILD_USAGE: &str = "\
 Usage: div build [options]
 
-Build a release binary and copy it with the assets to dist/.
+Build a release binary and copy it with the assets to dist/. The `icon` in
+[package.metadata.div], a square PNG or an ICO file, becomes the file's icon.
 
   --debug                  Use the dev profile
   --locked                 Require Cargo.lock to be up to date

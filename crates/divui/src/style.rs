@@ -54,6 +54,11 @@ pub enum Error {
     /// [`Element::show`](crate::Element::show) on a dialog that is open as
     /// a modal dialog. The text is divui's own.
     InvalidState(&'static str),
+    /// CSS text that is not a declaration Div can apply. The text names the
+    /// declaration and what is wrong with it.
+    InvalidStyle(String),
+    /// Bytes or a file that are not an image Div can show, and why.
+    InvalidImage(String),
 }
 
 impl std::fmt::Display for Error {
@@ -77,6 +82,8 @@ impl std::fmt::Display for Error {
             }
             Self::StyleSheet(error) => error.fmt(f),
             Self::InvalidState(message) => f.write_str(message),
+            Self::InvalidStyle(message) => f.write_str(message),
+            Self::InvalidImage(message) => write!(f, "image: {message}"),
         }
     }
 }
