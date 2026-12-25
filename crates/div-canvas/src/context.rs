@@ -98,6 +98,10 @@ pub struct CanvasRenderingContext2D {
     /// The canvas's origin-clean flag (RFC 0008 §5). Every source is local
     /// until H1 lands, so nothing clears it yet.
     origin_clean: bool,
+    /// What `em` and `%` (the canvas element's computed font size) and `rem`
+    /// (the root element's) resolve against in `font`; 10px each without a
+    /// computed style.
+    font_size_base: (f32, f32),
 }
 
 mod path2d_methods;
@@ -211,6 +215,7 @@ impl CanvasRenderingContext2D {
             shape_caches: ShapeCaches::new(),
             raster,
             origin_clean: true,
+            font_size_base: (10.0, 10.0),
         })
     }
 

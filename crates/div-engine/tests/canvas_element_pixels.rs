@@ -40,6 +40,12 @@ const FRACTIONAL_TRANSFORM: [&str; 7] = [
     "opaque-drawn-t",
 ];
 
+/// Chrome fills an undrawn `alpha: false` canvas black only over whole device
+/// pixels inside the box's anti-aliased background edge; Div draws the black
+/// as a bitmap, so the edge pixels differ off the pixel grid.
+const UNDRAWN_OPAQUE_EDGE: &str =
+    "an undrawn opaque canvas's black at a box edge off the pixel grid";
+
 /// Why Div does not match this page at this scale yet. Every other page must
 /// match exactly, and a gap that starts matching fails the test, so its entry
 /// has to be removed.
@@ -47,9 +53,8 @@ fn known_gap(page: &str, scale: &str) -> Option<&'static str> {
     let fractional = matches!(scale, "1.25" | "1.5");
     match page {
         "render-pixelated" => Some("Div has no `image-rendering` property"),
-        "opaque-undrawn" | "opaque-undrawn-t" => {
-            Some("no frame says an `alpha: false` canvas without a snapshot paints black")
-        }
+        "opaque-undrawn-t" => Some(UNDRAWN_OPAQUE_EDGE),
+        "opaque-undrawn" if fractional => Some(UNDRAWN_OPAQUE_EDGE),
         "bg-img-t" if !fractional => Some("a transformed `<img>`'s background edge (engine)"),
         _ if fractional && FRACTIONAL_BACKGROUND.contains(&page) => {
             Some("box background at a fractional scale (RFC 0011)")

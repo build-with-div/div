@@ -32,6 +32,7 @@ pub use scroll_button::{
     ScrollButtonAvailability, ScrollButtonDirection, ScrollButtonState, ScrollSnapStrictness,
 };
 
+pub use canvas_element::CanvasContextSettings;
 pub use focus_navigation::PressFocus;
 pub use keyboard_scroll::ScrollGranularity;
 pub use match_media::MediaQueryListId;

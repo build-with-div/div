@@ -278,3 +278,83 @@ fn a_canvas_from_view_redraws_on_every_frame_until_stopped() {
     app.advance_frame(16.0);
     assert_eq!(*frames.borrow(), 2, "a stopped loop draws no more");
 }
+
+#[test]
+fn context_attributes_are_the_first_call_s_settings() {
+    let document = document();
+    let canvas = canvas_in(&document);
+    let settings = CanvasRenderingContext2dSettings {
+        alpha: false,
+        will_read_frequently: true,
+        ..CanvasRenderingContext2dSettings::default()
+    };
+    let first = canvas.get_context_2d(settings).unwrap().unwrap();
+    let later = context(&canvas);
+    assert_eq!(first.get_context_attributes(), settings);
+    assert_eq!(later.get_context_attributes(), settings);
+}
+
+#[test]
+fn an_undrawn_opaque_canvas_is_black() {
+    let document = document();
+    let canvas = canvas_in(&document);
+    canvas
+        .get_context_2d(CanvasRenderingContext2dSettings {
+            alpha: false,
+            ..CanvasRenderingContext2dSettings::default()
+        })
+        .unwrap();
+    let bitmap = document.render_to_bitmap().unwrap();
+    let at = pixel(&bitmap, 150, 75);
+    assert_eq!((at[0], at[1], at[2], at[3]), (0, 0, 0, 255));
+}
+
+#[test]
+fn shadows_are_context_members() {
+    let document = document();
+    let context = context(&canvas_in(&document));
+    assert_eq!(context.shadow_color(), "rgba(0, 0, 0, 0)");
+    context.set_shadow_color("#00ff00");
+    context.set_shadow_blur(4.0);
+    context.set_shadow_offset_x(2.0);
+    context.set_shadow_offset_y(-3.0);
+    assert_eq!(context.shadow_color(), "#00ff00");
+    assert_eq!(
+        (
+            context.shadow_blur(),
+            context.shadow_offset_x(),
+            context.shadow_offset_y()
+        ),
+        (4.0, 2.0, -3.0)
+    );
+    context.set_fill_style("#0000ff");
+    context.fill_rect(10.0, 10.0, 10.0, 10.0);
+    // The shadow lands 2px right and 3px up from the square.
+    let shadow = context.get_image_data(25, 12, 1, 1).unwrap();
+    assert!(
+        shadow.data()[1] > 0 && shadow.data()[2] == 0,
+        "{:?}",
+        shadow.data()
+    );
+}
+
+#[test]
+fn relative_font_sizes_resolve_against_the_canvas_element_s_font() {
+    let document = document();
+    let canvas = canvas_in(&document);
+    canvas
+        .element()
+        .set_attribute("style", "font-size: 20px")
+        .unwrap();
+    let context = context(&canvas);
+    context.set_font("bold 2em serif");
+    assert_eq!(context.font(), "bold 40px serif");
+    context.set_font("50% serif");
+    assert_eq!(context.font(), "10px serif");
+
+    // A canvas outside the document resolves against 10px.
+    let detached = HtmlCanvasElement::create(&document).unwrap();
+    let detached = self::context(&detached);
+    detached.set_font("2em serif");
+    assert_eq!(detached.font(), "20px serif");
+}

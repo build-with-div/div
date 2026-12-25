@@ -29,7 +29,60 @@ fn parse_font(input: &str) -> Option<FontDescription> {
     }
 }
 
+/// `font` with a size in `em`, `rem` or `%` rewritten in pixels against
+/// `base` (`em` and `%` against the first, `rem` against the second), as the
+/// HTML Standard resolves them against the canvas element's computed font.
+/// `None` when the size is already absolute.
+fn resolve_relative_size(input: &str, base: (f32, f32)) -> Option<String> {
+    let tokens: Vec<&str> = input.split_whitespace().collect();
+    for (index, token) in tokens.iter().enumerate() {
+        let (size, rest) = token
+            .split_once('/')
+            .map_or((*token, None), |(s, r)| (s, Some(r)));
+        let digits = size
+            .find(|c: char| !(c.is_ascii_digit() || matches!(c, '.' | '+' | '-' | 'e' | 'E')))
+            .unwrap_or(size.len());
+        // `e` belongs to the number only before a digit (`1e3px`, not `2em`).
+        let digits = match size[..digits].find(['e', 'E']) {
+            Some(at)
+                if !size[at + 1..]
+                    .starts_with(|c: char| c.is_ascii_digit() || c == '-' || c == '+') =>
+            {
+                at
+            }
+            _ => digits,
+        };
+        let (number, unit) = size.split_at(digits);
+        let Ok(value) = number.parse::<f32>() else {
+            continue;
+        };
+        let px = match unit.to_ascii_lowercase().as_str() {
+            "em" => value * base.0,
+            "%" => value / 100.0 * base.0,
+            "rem" => value * base.1,
+            _ => return None,
+        };
+        let mut rewritten: Vec<String> = tokens.iter().map(|t| t.to_string()).collect();
+        rewritten[index] = match rest {
+            Some(rest) => format!("{px}px/{rest}"),
+            None => format!("{px}px"),
+        };
+        return Some(rewritten.join(" "));
+    }
+    None
+}
+
 impl CanvasRenderingContext2D {
+    /// Sets what relative `font` sizes resolve against: `em_px` (for `em`
+    /// and `%`) is the canvas element's computed font size and `rem_px` the
+    /// root element's. A canvas without a computed style keeps 10px for
+    /// both. Fonts already set keep their size.
+    pub fn set_font_size_base(&mut self, em_px: f32, rem_px: f32) {
+        if em_px.is_finite() && em_px > 0.0 && rem_px.is_finite() && rem_px > 0.0 {
+            self.font_size_base = (em_px, rem_px);
+        }
+    }
+
     fn text_state(&self) -> &TextState {
         &self.state().text
     }
@@ -45,12 +98,18 @@ impl CanvasRenderingContext2D {
     }
 
     pub fn set_font(&mut self, font: &str) {
+        let relative = resolve_relative_size(font, self.font_size_base);
         let state = self.text_state();
-        // CurrentFontResolvedAndUpToDate.
-        if font == state.unparsed_font && state.font.is_some() && !state.lang_is_dirty {
+        // CurrentFontResolvedAndUpToDate. A relative size may resolve
+        // differently against a new base, so it is resolved again.
+        if relative.is_none()
+            && font == state.unparsed_font
+            && state.font.is_some()
+            && !state.lang_is_dirty
+        {
             return;
         }
-        let Some(description) = parse_font(font) else {
+        let Some(description) = parse_font(relative.as_deref().unwrap_or(font)) else {
             return;
         };
         let state = self.text_state_mut();
@@ -380,4 +439,29 @@ impl CanvasRenderingContext2D {
 fn primary_is_web_font(font: &Font) -> bool {
     font.primary_font()
         .is_some_and(|primary| is_web_font(primary))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::resolve_relative_size;
+
+    #[test]
+    fn relative_sizes_resolve_against_the_base() {
+        let base = (20.0, 16.0);
+        assert_eq!(
+            resolve_relative_size("bold 2em serif", base).as_deref(),
+            Some("bold 40px serif")
+        );
+        assert_eq!(
+            resolve_relative_size("50% sans-serif", base).as_deref(),
+            Some("10px sans-serif")
+        );
+        assert_eq!(
+            resolve_relative_size("1.5rem/2 monospace", base).as_deref(),
+            Some("24px/2 monospace")
+        );
+        assert_eq!(resolve_relative_size("12px serif", base), None);
+        assert_eq!(resolve_relative_size("1e1px serif", base), None);
+        assert_eq!(resolve_relative_size("italic 700 serif", base), None);
+    }
 }

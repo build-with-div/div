@@ -107,8 +107,15 @@ impl HtmlCanvasElement {
         settings: CanvasRenderingContext2dSettings,
     ) -> Result<Option<CanvasRenderingContext2d>, Error> {
         let handle = self.element.handle;
+        let settings = div_engine::CanvasContextSettings {
+            alpha: settings.alpha,
+            will_read_frequently: settings.will_read_frequently,
+            desynchronized: settings.desynchronized,
+        };
         self.element.document.with_engine_mut(|engine| {
-            engine.canvas_context_2d(handle, settings.alpha).map(|_| ())
+            engine
+                .canvas_context_2d_with_settings(handle, settings)
+                .map(|_| ())
         })?;
         Ok(Some(CanvasRenderingContext2d {
             canvas: self.clone(),
@@ -154,6 +161,32 @@ impl HtmlCanvasElement {
             value
         };
         self.element.set_attribute(name, &value.to_string())
+    }
+}
+
+/// The canvas element's computed font size and the root element's, for
+/// relative `font` sizes; 10px each when the canvas is not connected
+/// (`setFont` without a computed style).
+fn font_size_base(
+    engine: &mut div_engine::Engine,
+    canvas: div_engine::NodeHandle,
+    root: div_engine::NodeHandle,
+) -> (f32, f32) {
+    const NO_STYLE: (f32, f32) = (10.0, 10.0);
+    if !engine.is_connected(canvas).unwrap_or(false) || engine.update().is_err() {
+        return NO_STYLE;
+    }
+    let size = |handle| {
+        engine
+            .computed_style(handle)
+            .map(|style| style.font_size)
+            .ok()
+            .filter(|size| size.is_finite() && *size > 0.0)
+    };
+    match (size(canvas), size(root)) {
+        (Some(em), Some(rem)) => (em, rem),
+        (Some(em), None) => (em, em),
+        _ => NO_STYLE,
     }
 }
 
@@ -332,6 +365,45 @@ impl CanvasRenderingContext2d {
         self.canvas.clone()
     }
 
+    /// `getContextAttributes()`: the settings the first `getContext("2d")`
+    /// call asked for.
+    pub fn get_context_attributes(&self) -> CanvasRenderingContext2dSettings {
+        let element = &self.canvas.element;
+        let settings = element
+            .document
+            .with_engine(|engine| engine.canvas_context_settings(element.handle))
+            .ok()
+            .and_then(Result::ok)
+            .flatten()
+            .unwrap_or_default();
+        CanvasRenderingContext2dSettings {
+            alpha: settings.alpha,
+            will_read_frequently: settings.will_read_frequently,
+            color_space: PredefinedColorSpace::Srgb,
+            desynchronized: settings.desynchronized,
+        }
+    }
+
+    /// Sets `font`; a string that does not parse as a CSS font is ignored.
+    /// A size in `em`, `rem` or `%` resolves against the canvas element's
+    /// computed font size (`rem` against the root element's), or against
+    /// 10px for a canvas that is not connected to its document.
+    pub fn set_font(&self, font: &str) {
+        let element = &self.canvas.element;
+        let root = element.document.document_element().handle;
+        let mut engine = element
+            .document
+            .inner
+            .engine
+            .try_borrow_mut()
+            .expect("a canvas context call ran while divui held the document's engine");
+        let base = font_size_base(&mut engine, element.handle, root);
+        if let Ok(Some(context)) = engine.canvas_context_2d(element.handle, true) {
+            context.set_font_size_base(base.0, base.1);
+            context.set_font(font);
+        }
+    }
+
     /// `isContextLost()`: true while the bitmap is too large to allocate.
     /// Setting a size that fits restores the context, cleared.
     pub fn is_context_lost(&self) -> bool {
@@ -490,8 +562,6 @@ impl CanvasRenderingContext2d {
 
         /// `font`, serialized.
         fn font(&self) -> String = "10px sans-serif".to_owned();
-        /// Sets `font`; a string that does not parse as a CSS font is ignored.
-        fn set_font(&self, font: &str);
         /// `textAlign`.
         fn text_align(&self) -> &'static str = "start";
         /// Sets `textAlign`; an unknown keyword is ignored.
@@ -536,6 +606,22 @@ impl CanvasRenderingContext2d {
         fn fill_text(&self, text: &str, x: f64, y: f64, max_width: Option<f64>);
         /// `strokeText(text, x, y, maxWidth)`.
         fn stroke_text(&self, text: &str, x: f64, y: f64, max_width: Option<f64>);
+        /// `shadowColor`, serialized.
+        fn shadow_color(&self) -> String = "rgba(0, 0, 0, 0)".to_owned();
+        /// Sets `shadowColor`; a string that does not parse is ignored.
+        fn set_shadow_color(&self, color: &str);
+        /// `shadowBlur`.
+        fn shadow_blur(&self) -> f64 = 0.0;
+        /// Sets `shadowBlur`; negative and non-finite values are ignored.
+        fn set_shadow_blur(&self, blur: f64);
+        /// `shadowOffsetX`.
+        fn shadow_offset_x(&self) -> f64 = 0.0;
+        /// Sets `shadowOffsetX`; a non-finite value is ignored.
+        fn set_shadow_offset_x(&self, offset: f64);
+        /// `shadowOffsetY`.
+        fn shadow_offset_y(&self) -> f64 = 0.0;
+        /// Sets `shadowOffsetY`; a non-finite value is ignored.
+        fn set_shadow_offset_y(&self, offset: f64);
         /// `measureText(text)`. A lost context measures nothing: every
         /// metric is zero.
         fn measure_text(&self, text: &str) -> TextMetrics = TextMetrics::default();
