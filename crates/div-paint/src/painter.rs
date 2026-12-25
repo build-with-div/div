@@ -4851,10 +4851,14 @@ fn uses_native_button_theme(fragment: &Fragment, doc: &Document) -> bool {
         && style.border_right_style == BorderStyle::Solid
         && style.border_bottom_style == BorderStyle::Solid
         && style.border_left_style == BorderStyle::Solid
-        && style.effective_border_top() == 2
-        && style.effective_border_right() == 2
-        && style.effective_border_bottom() == 2
-        && style.effective_border_left() == 2
+        && [
+            style.effective_border_top(),
+            style.effective_border_right(),
+            style.effective_border_bottom(),
+            style.effective_border_left(),
+        ]
+        .iter()
+        .all(|width| *width as f32 == doc.zoomed(2.0).floor())
         && style.background_color == Color::from_rgba8(239, 239, 239, 255)
         && style.border_top_color.resolve(&style.color) == Color::from_rgba8(118, 118, 118, 255)
         && style.border_right_color.resolve(&style.color) == Color::from_rgba8(118, 118, 118, 255)
@@ -4871,10 +4875,14 @@ fn uses_native_scroll_button_theme(fragment: &Fragment, doc: &Document) -> bool 
     matches!(node.pseudo_kind, Some(PseudoElementKind::ScrollButton(_)))
         && node.form_control == Some(FormControlRole::Button)
         && node.form_control_native_appearance
-        && style.border_top_left_radius == (2.0, 2.0)
-        && style.border_top_right_radius == (2.0, 2.0)
-        && style.border_bottom_right_radius == (2.0, 2.0)
-        && style.border_bottom_left_radius == (2.0, 2.0)
+        && [
+            style.border_top_left_radius,
+            style.border_top_right_radius,
+            style.border_bottom_right_radius,
+            style.border_bottom_left_radius,
+        ]
+        .iter()
+        .all(|radius| *radius == (doc.zoomed(2.0), doc.zoomed(2.0)))
 }
 
 fn paint_direct_native_button_theme(
