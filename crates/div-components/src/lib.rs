@@ -24,6 +24,7 @@
 
 #![deny(missing_docs)]
 
+mod accordion;
 mod alert;
 mod alert_dialog;
 mod avatar;
@@ -31,6 +32,7 @@ mod badge;
 mod button;
 mod card;
 mod checkbox;
+mod collapsible;
 mod css;
 mod dialog;
 mod dropdown_menu;
@@ -49,16 +51,18 @@ mod select_none_tests;
 mod separator;
 mod sheet;
 mod skeleton;
+mod slider;
 mod states;
 mod switch;
 mod table;
 mod tabs;
 #[cfg(test)]
 mod test_support;
-mod textarea;
 mod text_limits;
+mod textarea;
 mod theme;
 mod toast;
+mod toggle;
 mod tooltip;
 
 pub use alert::{
@@ -181,3 +185,17 @@ mod tests {
         assert_eq!(current_theme(), Theme::LIGHT);
     }
 }
+
+pub use accordion::{
+    Accordion, AccordionContent, AccordionContentProps, AccordionItem, AccordionItemProps,
+    AccordionProps, AccordionTrigger, AccordionTriggerProps,
+};
+pub use collapsible::{
+    Collapsible, CollapsibleContent, CollapsibleContentProps, CollapsibleProps, CollapsibleTrigger,
+    CollapsibleTriggerProps,
+};
+pub use slider::{Slider, SliderProps};
+pub use toggle::{
+    Toggle, ToggleGroup, ToggleGroupItem, ToggleGroupItemProps, ToggleGroupProps, ToggleProps,
+    ToggleSize, ToggleVariant,
+};
