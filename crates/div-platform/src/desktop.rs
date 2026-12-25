@@ -761,6 +761,10 @@ struct WindowState {
     cursor: LogicalPosition<f64>,
     /// Files dragged in from outside hover over the window.
     file_hover: bool,
+    /// The popups shown in windows of their own.
+    popups: Vec<crate::popup_windows::PopupWindow>,
+    /// The work area last sent as [`PlatformEvent::ScreenArea`].
+    screen_area: Option<(f32, f32, f32, f32)>,
     scale_factor: f64,
     modifiers: Modifiers,
     ime: ImeState,
@@ -817,6 +821,8 @@ impl WindowState {
                 accessibility_active: false,
                 cursor: LogicalPosition::new(0.0, 0.0),
                 file_hover: false,
+                popups: Vec::new(),
+                screen_area: None,
                 modifiers: Modifiers::default(),
                 ime: ImeState::default(),
                 text_input: None,
@@ -837,7 +843,91 @@ impl WindowState {
         self.send(PlatformEvent::BackendChanged(status))?;
         let physical = self.window.inner_size();
         self.resize(physical);
+        self.send_screen_area();
         Ok(())
+    }
+
+    /// Tell the application where popups may go, when that changed.
+    fn send_screen_area(&mut self) {
+        let area = crate::popup_windows::screen_area(&self.window, self.scale_factor);
+        if area.is_none() || area == self.screen_area {
+            return;
+        }
+        self.screen_area = area;
+        if let Some((x, y, width, height)) = area {
+            let _ = self.send(PlatformEvent::ScreenArea {
+                x,
+                y,
+                width,
+                height,
+            });
+        }
+    }
+
+    /// Show the popups the application has after a frame.
+    fn sync_popups(&mut self, event_loop: &ActiveEventLoop, display: &OwnedDisplayHandle) {
+        let Some(Some(frames)) =
+            window_recovery::call(self.application.as_mut(), "popup frames", |app| {
+                app.popup_frames()
+            })
+        else {
+            return;
+        };
+        let result = crate::popup_windows::sync(
+            &mut self.popups,
+            frames,
+            &self.window,
+            self.scale_factor,
+            event_loop,
+            display,
+        );
+        if let Err(error) = result {
+            self.popups.clear();
+            self.application
+                .report_application_error("showing a popup", &error.to_string());
+        }
+    }
+
+    /// An event of the popup window `index`. The pointer over it reaches the
+    /// application in the owner's coordinates; the keyboard stays with the
+    /// owner, which keeps the focus.
+    fn popup_event(
+        &mut self,
+        index: usize,
+        event: WindowEvent,
+        display: &OwnedDisplayHandle,
+        started: Instant,
+    ) -> Result<(), PlatformError> {
+        match event {
+            WindowEvent::RedrawRequested => self.popups[index].present(),
+            WindowEvent::CursorMoved { position, .. } => {
+                let local = position.to_logical::<f64>(self.scale_factor);
+                let popup = &self.popups[index];
+                self.cursor = LogicalPosition::new(
+                    f64::from(popup.x) + local.x,
+                    f64::from(popup.y) + local.y,
+                );
+                self.pointer(PointerPhase::Move, PointerButton::Other(0))?;
+                let cursor = self.cursor;
+                if let Some(icon) =
+                    window_recovery::call(self.application.as_mut(), "cursor lookup", |app| {
+                        app.cursor_icon(cursor.x as f32, cursor.y as f32)
+                    })
+                {
+                    if let Some(popup) = self.popups.get(index) {
+                        popup.window.set_cursor(winit_cursor(icon));
+                    }
+                }
+                self.request_redraw();
+                Ok(())
+            }
+            event @ (WindowEvent::MouseInput { .. } | WindowEvent::MouseWheel { .. }) => {
+                self.handle_event(event, display, started)
+            }
+            // The pointer goes back to the owner or elsewhere: the owner's
+            // own events and a press outside, which closes the popup, tell.
+            _ => Ok(()),
+        }
     }
 
     fn send(&mut self, event: PlatformEvent) -> Result<(), PlatformError> {
@@ -1160,10 +1250,15 @@ impl WindowState {
         started: Instant,
     ) -> Result<(), PlatformError> {
         match event {
-            WindowEvent::Resized(physical) => self.resize(physical),
+            WindowEvent::Resized(physical) => {
+                self.resize(physical);
+                self.send_screen_area();
+            }
+            WindowEvent::Moved(_) => self.send_screen_area(),
             WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
                 self.scale_factor = scale_factor;
                 self.resize(self.window.inner_size());
+                self.send_screen_area();
             }
             WindowEvent::CursorMoved { position, .. } => {
                 self.cursor = position.to_logical(self.scale_factor);
@@ -1565,6 +1660,18 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
         event: WindowEvent,
     ) {
         let Some(index) = self.index_of(window_id) else {
+            let owner = self.windows.iter().enumerate().find_map(|(index, state)| {
+                let popup = state.popups.iter().position(|popup| popup.owns(window_id))?;
+                Some((index, popup))
+            });
+            if let Some((index, popup)) = owner {
+                let result =
+                    self.windows[index].popup_event(popup, event, &self.display, self.started);
+                if self.check(event_loop, result) {
+                    self.apply_commands(event_loop);
+                    self.exit_if_requested(event_loop);
+                }
+            }
             return;
         };
         {
@@ -1594,6 +1701,7 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
                 let result = state.handle_event(event, &self.display, self.started);
                 if redraw {
                     state.drawn_round = self.frame_round;
+                    state.sync_popups(event_loop, &self.display);
                 }
                 if !self.check(event_loop, result) {
                     return;
