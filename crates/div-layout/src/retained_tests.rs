@@ -495,42 +495,44 @@ fn cards() -> (Page, Vec<NodeId>, Vec<NodeId>) {
     (page, titles, fields)
 }
 
-/// How many boxes a change lays out again, after a first layout.
+/// How many boxes a change lays out again, after a first layout. A container
+/// measures a box and lays it out in a few spaces, not in ever more.
 fn laid_out_after(page: &mut Page, change: impl FnOnce(&mut Document)) -> u64 {
     let mut cache = LayoutCache::default();
     let space = page.space();
     cache.layout(&mut page.doc, &space);
-    let first = cache.stats().laid_out;
+    let first = cache.stats().boxes;
     assert!(first > 200, "{first} boxes in the first layout");
     cache.layout(&mut page.doc, &space);
-    assert_eq!(cache.stats().laid_out, 0, "nothing changed");
+    assert_eq!(cache.stats().boxes, 0, "nothing changed");
     change(&mut page.doc);
     cache.layout(&mut page.doc, &space);
-    println!("{:?} after a first layout of {first} boxes", cache.stats());
-    cache.stats().laid_out
+    let stats = cache.stats();
+    println!("{stats:?} after a first layout of {first} boxes");
+    assert!(stats.laid_out <= 4 * stats.boxes, "{stats:?}");
+    stats.boxes
 }
 
 #[test]
 fn a_change_lays_out_only_the_boxes_around_it() {
-    // Its own box, and the line, card, panel and row it is in: each in the
-    // spaces its container measures it and lays it out in.
+    // Its own box, and the line, card, panel and row it is in.
     let (mut page, _, fields) = cards();
     let typed = laid_out_after(&mut page, |doc| {
         doc.node_mut(fields[40]).text = Some("typed a".to_owned());
     });
-    assert!(typed <= 12, "{typed} boxes for a letter in a field");
+    assert_eq!(typed, 5, "for a letter in a field");
 
     // The cards below move, and keep their results.
     let (mut page, titles, _) = cards();
     let wrapped = laid_out_after(&mut page, |doc| {
         doc.node_mut(titles[2]).text = Some("A title that needs a second line ".repeat(4));
     });
-    assert!(wrapped <= 12, "{wrapped} boxes for a taller title");
+    assert_eq!(wrapped, 4, "for a taller title");
 
     let (mut page, _, fields) = cards();
     let sized = laid_out_after(&mut page, |doc| {
         let field = doc.node(fields[40]).parent;
         doc.update_resolved_style(field, |style| style.height = Length::px(50.0));
     });
-    assert!(sized <= 12, "{sized} boxes for a taller field");
+    assert_eq!(sized, 5, "for a taller field");
 }

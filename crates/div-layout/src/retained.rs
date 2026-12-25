@@ -75,6 +75,8 @@ struct BoxResults {
 /// How many boxes the last layout laid out and how many results it reused.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct LayoutCacheStats {
+    /// Boxes laid out, each counted once.
+    pub boxes: u64,
     /// Times a box was laid out in a space.
     pub laid_out: u64,
     /// Times a kept result was returned instead, for a box with its subtree.
@@ -251,7 +253,8 @@ pub(crate) fn layout(
         results.stats.laid_out += 1;
         let pass = results.pass;
         let kept = results.of(node);
-        if kept.passes[0] != pass {
+        let first_time = kept.passes[0] != pass;
+        if first_time {
             kept.passes = [pass, kept.passes[0]];
             // Spaces that neither this pass nor the last one here gave the
             // box are of sizes gone by.
@@ -263,6 +266,7 @@ pub(crate) fn layout(
             fragment: fragment.clone(),
             used: pass,
         });
+        results.stats.boxes += u64::from(first_time);
     });
     fragment
 }
