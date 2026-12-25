@@ -272,3 +272,63 @@ fn frame_app(theme: Theme) -> HeadlessApp {
     app.mount(move || dashboard(theme)).unwrap();
     app
 }
+
+/// After 40 frames, each drawn, the box of every word that shows has ink.
+#[test]
+fn every_word_is_drawn() {
+    const MONTHS: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    for theme in [Theme::Light, Theme::Dark] {
+        let mut app =
+            TestApp::new(LogicalSize::new(SIZE.0, SIZE.1)).mount(move || dashboard(theme));
+        for _ in 0..40 {
+            app.advance_frames(1, 16.0);
+            app.document().render_to_bitmap().unwrap();
+        }
+        let bitmap = app.document().render_to_bitmap().unwrap();
+        let mut drawn = Vec::new();
+        let mut open = vec![app.by_id("app")];
+        while let Some(element) = open.pop() {
+            // These two are in the page without showing.
+            if element.has_class("tooltip").unwrap() || element.has_class("ruler").unwrap() {
+                continue;
+            }
+            let first = element.first_child().unwrap();
+            let text = element.text_content().unwrap();
+            let mut child = first.clone();
+            while let Some(element) = child {
+                child = element.next_sibling().unwrap();
+                open.push(element);
+            }
+            let Some(rect) = element.bounding_rect().unwrap() else {
+                continue;
+            };
+            let whole = f64::from(rect.y + rect.height) <= SIZE.1;
+            if first.is_some() || text.trim().is_empty() || !whole {
+                continue;
+            }
+            let at = |x: usize, y: usize| {
+                let start = y * bitmap.stride() + x * 4;
+                &bitmap.pixels()[start..start + 4]
+            };
+            // Inside the box, clear of a button's round corners.
+            let (left, top) = (rect.x as usize + 1, rect.y as usize + 4);
+            let right = (rect.x + rect.width) as usize - 1;
+            let bottom = (rect.y + rect.height) as usize - 4;
+            let paper = at(left + 1, top);
+            let ink = (top..bottom).any(|y| (left + 1..right - 1).any(|x| at(x, y) != paper));
+            assert!(ink, "`{text}` at {rect:?} is missing");
+            drawn.push(text);
+        }
+        let count = |word: &str| drawn.iter().filter(|text| *text == word).count();
+        for month in MONTHS {
+            assert_eq!(count(month), 2, "{month} in {drawn:?}");
+        }
+        for word in ["2024", "2025", "2026", "System", "Light", "Dark"] {
+            assert_eq!(count(word), 1, "{word} in {drawn:?}");
+        }
+        let shares = drawn.iter().filter(|text| text.ends_with('%')).count();
+        assert_eq!(shares, 4, "{drawn:?}");
+    }
+}
