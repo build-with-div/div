@@ -9,3 +9,5 @@
 ## Sources
 
 Original work.
+
+The first three-area subset exposed 12 lost comparisons on three flex pages. Their negative static items escaped the flex negative phase, or their positive static items painted outside the established flex phase. Restoring that phase split made all 12 comparisons exact on a focused rerun.

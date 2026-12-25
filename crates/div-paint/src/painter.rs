@@ -9884,8 +9884,8 @@ fn collect_positioned_z_auto_descendants<'a>(
                 Some(z) => Some(z),
                 None => Some(0),
             }
-        } else if is_item_with_z_index(child.node_id, doc)
-            && (in_item_flow || flex_item_interleaves_with_positioned_sibling(child.node_id, doc))
+        } else if child_style.z_index.is_some()
+            && flex_item_interleaves_with_positioned_sibling(child.node_id, doc)
         {
             child_style.z_index
         } else if child_style.opacity < 1.0 {
@@ -10692,8 +10692,9 @@ fn collect_negative_z_descendants<'a>(
                 child_style.position,
                 Position::Absolute | Position::Fixed | Position::Relative | Position::Sticky
             );
-        if (is_positioned
-            || (!is_formatting_helper(child) && is_item_with_z_index(child.node_id, doc)))
+        // A static flex item is handled in the flex container's own phase,
+        // not by an ancestor's descendant pass.
+        if (is_positioned || is_grid_item_with_z_index(child.node_id, doc))
             && child_style.z_index.is_some_and(|z| z < 0)
         {
             let ptr = child as *const Fragment as usize;
