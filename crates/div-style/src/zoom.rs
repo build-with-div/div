@@ -604,7 +604,6 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         counter_increment: _,
         quotes: _,
         line_clamp: _,
-        legacy_line_clamp_lines: _,
         block_ellipsis: _,
         webkit_box_orient: _,
         legacy_webkit_box: _,

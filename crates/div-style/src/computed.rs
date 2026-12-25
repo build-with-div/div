@@ -1098,7 +1098,6 @@ pub struct ComputedStyleFields {
 
     // ── Line clamping ───────────────────────────────────────────────
     pub line_clamp: LineClamp,
-    pub(crate) legacy_line_clamp_lines: Option<u32>,
     pub block_ellipsis: BlockEllipsis,
     pub webkit_box_orient: WebkitBoxOrient,
     /// Whether the authored display was `-webkit-box`/`-webkit-inline-box`.
@@ -1766,7 +1765,6 @@ impl ComputedStyle {
                 counter_increment: Vec::new(),
                 quotes: Vec::new(),
                 line_clamp: LineClamp::None,
-                legacy_line_clamp_lines: None,
                 block_ellipsis: BlockEllipsis::Auto,
                 webkit_box_orient: WebkitBoxOrient::Horizontal,
                 legacy_webkit_box: false,

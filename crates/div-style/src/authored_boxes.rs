@@ -18,6 +18,19 @@ pub fn any_style_blends() -> bool {
 }
 
 impl ComputedStyle {
+    /// The clamp to use in layout. A prefixed count still computes even
+    /// without the vertical legacy box that enables its layout effect.
+    pub fn used_line_clamp(&self) -> crate::LineClamp {
+        use crate::LineClamp;
+        match self.line_clamp {
+            LineClamp::LegacyLines(lines) if self.legacy_webkit_line_clamp => {
+                LineClamp::Lines(lines)
+            }
+            LineClamp::LegacyLines(_) => LineClamp::None,
+            ref value => value.clone(),
+        }
+    }
+
     /// Join the declared parts once every declaration has been applied.
     #[doc(hidden)]
     pub fn compose_authored_boxes(&mut self) {

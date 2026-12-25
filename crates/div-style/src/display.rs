@@ -87,31 +87,23 @@ impl ComputedStyle {
         };
         self.fields.display = layout;
         self.fields.original_display = None;
+        self.set_legacy_box_display(legacy);
+    }
+
+    pub(crate) fn set_legacy_box_display(&mut self, legacy: bool) {
         self.fields.webkit_box_display = legacy;
+        self.fields.legacy_webkit_box = legacy;
         self.compose_legacy_text_limits();
     }
 
     pub(crate) fn resolved_display(&self) -> Display {
-        match (self.fields.display, self.fields.webkit_box_display) {
+        // Native layout snapshots can supply the normalized legacy box directly.
+        let legacy = self.fields.webkit_box_display || self.fields.legacy_webkit_box;
+        match (self.fields.display, legacy) {
             (Display::FlowRoot, true) => Display::WebkitBox,
             (Display::InlineBlock, true) => Display::WebkitInlineBox,
             (display, _) => display,
         }
-    }
-
-    pub(crate) fn set_authored_line_clamp(&mut self, clamp: LineClamp) {
-        self.fields.legacy_line_clamp_lines = match clamp {
-            LineClamp::LegacyLines(lines) => Some(lines),
-            _ => None,
-        };
-        self.fields.line_clamp = clamp;
-        self.compose_legacy_text_limits();
-    }
-
-    pub(crate) fn resolved_line_clamp(&self) -> LineClamp {
-        self.fields
-            .legacy_line_clamp_lines
-            .map_or(self.fields.line_clamp, LineClamp::LegacyLines)
     }
 
     pub(crate) fn compose_legacy_text_limits(&mut self) {
@@ -120,15 +112,13 @@ impl ComputedStyle {
             Display::WebkitBox | Display::WebkitInlineBox
         );
         let fields = &mut self.fields;
-        fields.legacy_webkit_line_clamp = fields.legacy_line_clamp_lines.is_some()
+        let legacy_clamp = match fields.line_clamp {
+            LineClamp::LegacyLines(_) => true,
+            LineClamp::Lines(_) => fields.legacy_webkit_line_clamp,
+            _ => false,
+        };
+        fields.legacy_webkit_line_clamp = legacy_clamp
             && fields.legacy_webkit_box
             && fields.webkit_box_orient == WebkitBoxOrient::Vertical;
-        if let Some(lines) = fields.legacy_line_clamp_lines {
-            fields.line_clamp = if fields.legacy_webkit_line_clamp {
-                LineClamp::Lines(lines)
-            } else {
-                LineClamp::None
-            };
-        }
     }
 }

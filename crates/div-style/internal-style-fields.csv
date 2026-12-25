@@ -6,7 +6,6 @@ establishes_transform_containing_block,Caches containing-block behavior derived 
 first_letter_style,Stores the resolved immutable pseudo-element snapshot owned by style resolution.
 first_line_style,Stores the resolved immutable pseudo-element snapshot owned by style resolution.
 is_first_letter_pseudo,Identifies a generated first-letter box created by style resolution.
-legacy_line_clamp_lines,Retains the legacy clamp count when display or orientation disables it.
 legacy_webkit_box,Records normalized legacy display semantics after the authored display value is consumed.
 legacy_webkit_line_clamp,Records whether normalized line clamping came from the legacy WebKit property.
 list_item_is_flow_root,Caches a layout classification derived from the authored display value.

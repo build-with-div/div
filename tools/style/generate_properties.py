@@ -136,7 +136,8 @@ def companion_fields() -> dict[str, list[str]]:
     fields = {
         "ClipPath": ["clip_path_inset"], "ClipPathInset": ["clip_path"],
         "MaskImage": ["mask_layers"], "MaskLayers": ["mask_image"],
-        "LineClamp": ["legacy_line_clamp_lines"],
+        "WebkitBoxDisplay": ["legacy_webkit_box"],
+        "LineClamp": ["legacy_webkit_line_clamp"],
     }
     fields.update((name, [f"line_width_fractions[{index}]"]) for index, name in enumerate(LINE_WIDTHS))
     return fields
@@ -338,10 +339,11 @@ def rust_output(schema: list[dict[str, str]]) -> bytes:
     renderer_apply = "            (StyleProperty::ScrollSnapAlign, Self::ScrollSnapAlignPair(value)) => { style.fields.scroll_snap_align = ScrollSnapAlign::None; style.fields.scroll_snap_align_block = Some(value[0]); style.fields.scroll_snap_align_inline = Some(value[1]); true },\n" + "\n".join(
         "            (StyleProperty::Display, Self::Display(value)) => { style.set_authored_display(*value); true },"
         if row['rust_name'] == 'Display' else
-        "            (StyleProperty::LineClamp, Self::LineClamp(value)) => { style.set_authored_line_clamp(*value); true },"
-        if row['rust_name'] == 'LineClamp' else
+        "            (StyleProperty::WebkitBoxDisplay, Self::WebkitBoxDisplay(value)) => { style.set_legacy_box_display(*value); true },"
+        if row['rust_name'] == 'WebkitBoxDisplay' else
         f"            (StyleProperty::{row['rust_name']}, Self::{row['rust_name']}(value)) => {{ style.fields.{field_names(row)[0]} = value.clone();"
-        + (" style.compose_legacy_text_limits();" if row['rust_name'] in {'WebkitBoxDisplay', 'WebkitBoxOrient'} else "")
+        + (" style.fields.legacy_webkit_line_clamp = false; style.compose_legacy_text_limits();" if row['rust_name'] == 'LineClamp' else "")
+        + (" style.compose_legacy_text_limits();" if row['rust_name'] == 'WebkitBoxOrient' else "")
         + (" style.fields.scroll_snap_align_block = None; style.fields.scroll_snap_align_inline = None;" if row['rust_name'] == 'ScrollSnapAlign' else "")
         + (f" style.fields.border_radius_lengths[{['BorderTopLeftRadius', 'BorderTopRightRadius', 'BorderBottomRightRadius', 'BorderBottomLeftRadius'].index(row['rust_name'])}] = None;" if row['rust_name'] in {'BorderTopLeftRadius', 'BorderTopRightRadius', 'BorderBottomRightRadius', 'BorderBottomLeftRadius'} else "")
         + (" style.fields.border_radius_lengths = [None; 4];" if row['rust_name'] == 'BorderRadiusPercent' else "")
@@ -353,8 +355,6 @@ def rust_output(schema: list[dict[str, str]]) -> bytes:
         if row['rust_name'] == 'ScrollSnapAlign' else
         "            StyleProperty::Display => Some(Self::Display(style.resolved_display())),"
         if row['rust_name'] == 'Display' else
-        "            StyleProperty::LineClamp => Some(Self::LineClamp(style.resolved_line_clamp())),"
-        if row['rust_name'] == 'LineClamp' else
         f"            StyleProperty::{row['rust_name']} => Some(Self::{row['rust_name']}(style.fields.{field_names(row)[0]}.clone())),"
         for row in renderer_rows
     )

@@ -2601,7 +2601,11 @@ fn apply_typography_to_computed(
         (P::WebkitFontSmoothing, TypographyValue::FontSmoothing(value)) => {
             style.fields.font_smoothing = *value
         }
-        (P::LineClamp, TypographyValue::LineClamp(value)) => style.set_authored_line_clamp(*value),
+        (P::LineClamp, TypographyValue::LineClamp(value)) => {
+            style.fields.line_clamp = *value;
+            style.fields.legacy_webkit_line_clamp = false;
+            style.compose_legacy_text_limits();
+        }
         (P::BlockEllipsis, TypographyValue::BlockEllipsis(value)) => {
             style.fields.block_ellipsis = value.clone()
         }
@@ -3424,7 +3428,7 @@ fn typography_from_computed(style: &ComputedStyle, property: StyleProperty) -> S
         ),
         P::TextRendering => TypographyValue::TextRendering(style.fields.text_rendering),
         P::WebkitFontSmoothing => TypographyValue::FontSmoothing(style.fields.font_smoothing),
-        P::LineClamp => TypographyValue::LineClamp(style.resolved_line_clamp()),
+        P::LineClamp => TypographyValue::LineClamp(style.fields.line_clamp),
         P::BlockEllipsis => TypographyValue::BlockEllipsis(style.fields.block_ellipsis.clone()),
         P::TextBoxEdge => TypographyValue::TextBoxEdge(style.fields.text_box_edge),
         P::TextBoxTrim => TypographyValue::TextBoxTrim(style.fields.text_box_trim),

@@ -35,6 +35,7 @@ members = [
     "examples/rust/markdown",
     "examples/rust/charts",
     "examples/rust/editor",
+    "examples/rust/motion",
     "examples/rust/components-gallery",
     "examples/rust/signup",
     "tests/fidelity/pixel-compare",

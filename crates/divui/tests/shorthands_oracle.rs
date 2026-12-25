@@ -416,6 +416,9 @@ fn value(style: &ComputedStyle, name: &str) -> String {
         "border-bottom-right-radius" => radius(style, 2),
         "border-bottom-left-radius" => radius(style, 3),
         "outline-width" => line_width(style.outline_width),
+        // The automatic outline uses the renderer's solid border style but
+        // remains `auto` in the computed CSS value.
+        "outline-style" if *style.outline_auto() => "auto".to_owned(),
         "outline-style" => debug::<BorderStyle>(style.outline_style),
         "outline-color" => current(style.outline_color),
         "column-rule-width" => line_width(style.column_rule_width),

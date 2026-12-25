@@ -177,7 +177,7 @@ fn legacy_clamp_needs_the_vertical_legacy_box() {
 fn later_display_rule_controls_the_legacy_box_and_clamp() {
     use div_style::{
         apply_to_computed, parse_style_attribute, value_from_computed, Display, LineClamp,
-        StyleProperty, StyleValue,
+        RendererStyleValue, StyleProperty, StyleValue,
     };
 
     // CSS Cascade 5 section 6.1: the later equally specific declaration wins.
@@ -208,7 +208,7 @@ fn later_display_rule_controls_the_legacy_box_and_clamp() {
             let style = element.computed_style().unwrap();
             assert_eq!(*style.legacy_webkit_box(), legacy, "{class}, clamp={clamp}");
             assert_eq!(
-                *style.line_clamp(),
+                style.used_line_clamp(),
                 if legacy && clamp {
                     LineClamp::Lines(2)
                 } else {
@@ -230,7 +230,7 @@ fn later_display_rule_controls_the_legacy_box_and_clamp() {
                 assert_eq!(*animated.legacy_webkit_line_clamp(), active);
                 assert_eq!(
                     value_from_computed(&animated, StyleProperty::Display),
-                    display.into()
+                    StyleValue::Renderer(RendererStyleValue::Display(display))
                 );
             }
             // A typed write replaces the entire display value, too. Flow-root
@@ -238,7 +238,7 @@ fn later_display_rule_controls_the_legacy_box_and_clamp() {
             element.set_display(Display::FlowRoot).unwrap();
             let style = element.computed_style().unwrap();
             assert!(!*style.legacy_webkit_box());
-            assert_eq!(*style.line_clamp(), LineClamp::None);
+            assert_eq!(style.used_line_clamp(), LineClamp::None);
         }
     }
 
@@ -257,7 +257,10 @@ fn later_display_rule_controls_the_legacy_box_and_clamp() {
     ] {
         child.set_style("display", keyword).unwrap();
         let style = child.computed_style().unwrap();
-        assert_eq!(value_from_computed(&style, StyleProperty::Display), expected.into());
+        assert_eq!(
+            value_from_computed(&style, StyleProperty::Display),
+            StyleValue::Renderer(RendererStyleValue::Display(expected))
+        );
     }
 
     // CSSOM section 6.6.1 exposes one declaration and its name, not renderer flags.
