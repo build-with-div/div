@@ -13,7 +13,6 @@ use super::*;
 #[path = "text_control_overflow.rs"]
 mod text_control_overflow;
 
-
 /// The selection's background, and the color of the text on it, while its
 /// control has the focus. Chromium 147 on Linux; see `text-control-v1`.
 const SELECTION: (u8, u8, u8) = (0x33, 0x67, 0xd1);
@@ -138,8 +137,7 @@ pub(super) fn paint(
 
     if let Some(text) = placeholder {
         let shown = match node.style.placeholder_style.as_deref() {
-            Some(style) if editor.multiline => style.clone(),
-            Some(style) => style.derive(|style| style.native_button_text_metrics = true),
+            Some(style) => style.clone(),
             None => style.derive(|style| style.color = Color::from_rgba8(117, 117, 117, 255)),
         };
         let normalized;
