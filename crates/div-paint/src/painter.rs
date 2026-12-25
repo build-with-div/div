@@ -6678,7 +6678,7 @@ fn paint_replaced_content(
         } else {
             clip
         };
-        if (style.device_scale_factor - 1.0).abs() > 1.0e-5
+        if above_scale_one(style)
             && style.raster_configuration.backend != RasterBackend::GaneshGl
             && !matches!(replaced.resource, ReplacedResourceKind::StaticSvg(_))
         {
@@ -6751,9 +6751,7 @@ fn paint_replaced_content(
         draw_image.width() as f32,
         draw_image.height() as f32,
     );
-    if (device_scale - 1.0).abs() > 1.0e-5
-        && style.raster_configuration.backend != RasterBackend::GaneshGl
-    {
+    if above_scale_one(style) && style.raster_configuration.backend != RasterBackend::GaneshGl {
         if let Ok((patch, aligned_destination, _analytic_clip)) =
             crate::image_resource::physical_quantized_image_patch(
                 &draw_image,
@@ -6857,6 +6855,17 @@ fn paint_replaced_content(
         &paint,
     );
     canvas.restore();
+}
+
+/// Whether this content is drawn for a display above scale 1: either styled in
+/// CSS pixels with a device scale, or laid out in the display's device pixels
+/// (RFC 0011), where the style's device scale is 1 and the raster
+/// configuration keeps the display's scale. The physical image paths then
+/// apply; their device scale is the style's, which is 1 for device-pixel
+/// content, so they work in the device pixels the layout already uses.
+fn above_scale_one(style: &ComputedStyle) -> bool {
+    (style.device_scale_factor - 1.0).abs() > 1.0e-5
+        || (style.raster_configuration.display_scale() - 1.0).abs() > 1.0e-5
 }
 
 /// The part of an image that shows in the content box, and where it goes. The
