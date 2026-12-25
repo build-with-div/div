@@ -17,7 +17,24 @@ const ORACLE: &str = include_str!(
 );
 
 /// Page, a part of the difference, and why it is there.
-const KNOWN: &[(&str, &str, &str)] = &[];
+const KNOWN: &[(&str, &str, &str)] = &[
+    (
+        "details_more",
+        "Chromium [\"group#d",
+        "a summary around a block has its triangle as a child in Chromium; Div has no summary for \
+         a `details` without one; and Chromium describes a `summary` outside `details`",
+    ),
+    (
+        "focusable_generics",
+        "Chromium [\"generic#tab",
+        "`contenteditable` makes nothing editable or focusable in Div",
+    ),
+    (
+        "invalid_values",
+        "live: Chromium \"loud\"",
+        "AccessKit has no live setting for an unknown word; Div says polite",
+    ),
+];
 
 #[test]
 fn the_tree_of_each_page_matches_chromium() {

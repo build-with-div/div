@@ -315,9 +315,12 @@ impl<'a> Semantics<'a> {
         self.engine.controls.get(&handle.index)
     }
 
+    /// Whether the element says it takes focus. A scroll container takes it
+    /// from the keyboard too, but Chromium does not tell a screen reader.
     pub fn is_focusable(&self, node: DomNodeId) -> bool {
-        self.handle(node)
-            .is_some_and(|handle| self.engine.is_focusable(handle))
+        self.handle(node).is_some_and(|handle| {
+            self.engine.has_focus_semantics(handle) && self.engine.is_focusable(handle)
+        })
     }
 
     /// Whether the node itself is taken out of the tree with all that is in
@@ -437,7 +440,15 @@ impl<'a> Semantics<'a> {
         let data = self.document.node(node);
         match data.namespace {
             Namespace::Html => {}
-            Namespace::Svg if data.local_name() == Some("svg") => return Role::Image,
+            // An `svg` is one picture, unless something in it is an element
+            // of its own to a screen reader.
+            Namespace::Svg if data.local_name() == Some("svg") => {
+                let has_parts = self.descendants(node).into_iter().any(|part| {
+                    self.document.node(part).tag != ElementTag::Text
+                        && self.role(part) != Role::GenericContainer
+                });
+                return if has_parts { Role::SvgRoot } else { Role::Image };
+            }
             Namespace::Svg | Namespace::MathMl => return Role::GenericContainer,
         }
         let Some(name) = self.tag_name(node) else {
@@ -474,7 +485,7 @@ impl<'a> Semantics<'a> {
                 _ => inferred_role(data.tag, data.form_control, false),
             },
             "select" if self.is_list_select(node) => Role::ListBox,
-            "summary" if !self.is_disclosure(node) => Role::GenericContainer,
+            "summary" if self.details_of(node).is_none() => Role::GenericContainer,
             _ => named_role(name)
                 .unwrap_or_else(|| inferred_role(data.tag, data.form_control, false)),
         }
@@ -489,10 +500,17 @@ impl<'a> Semantics<'a> {
                 .is_some_and(|size| size > 1)
     }
 
-    /// Whether this `summary` opens and closes the `details` it is in.
+    /// The `details` that a `summary` is a child of.
+    pub fn details_of(&self, node: DomNodeId) -> Option<DomNodeId> {
+        self.parent(node)
+            .filter(|parent| self.tag_name(*parent) == Some("details"))
+    }
+
+    /// Whether this `summary` opens and closes the `details` it is in, which
+    /// is what its first one does.
     pub fn is_disclosure(&self, node: DomNodeId) -> bool {
-        self.parent(node).is_some_and(|parent| {
-            self.tag_name(parent) == Some("details")
+        self.details_of(node).is_some_and(|parent| {
+            self.tag_name(node) == Some("summary")
                 && self
                     .document
                     .children(parent)
@@ -511,7 +529,10 @@ impl<'a> Semantics<'a> {
             matches!(
                 self.tag_name(node),
                 Some("article" | "aside" | "nav" | "section")
-            ) || main && self.tag_name(node) == Some("main")
+            ) || matches!(
+                self.role(node),
+                Role::Article | Role::Complementary | Role::Navigation | Role::Region
+            ) || main && self.role(node) == Role::Main
         })
     }
 
@@ -587,12 +608,14 @@ impl<'a> Semantics<'a> {
             return true;
         }
         let mut cells = 0_usize;
+        let mut rows = 0_usize;
         let mut headers = false;
         for node in self.descendants(table) {
             if self.table_of(node) != Some(table) {
                 continue;
             }
             match self.tag_name(node) {
+                Some("tr") => rows += 1,
                 Some("caption" | "thead" | "tfoot" | "colgroup" | "col") => return true,
                 Some("th") => {
                     cells += 1;
@@ -610,7 +633,8 @@ impl<'a> Semantics<'a> {
         let bordered = self
             .attribute(table, "border")
             .is_some_and(|value| value.trim() != "0");
-        cells > 1 && (headers || bordered)
+        // Chromium takes a table of many rows for data; 21 are captured.
+        rows > 20 || cells > 1 && (headers || bordered)
     }
 
     /// The states of a native control that a form control role stands for.

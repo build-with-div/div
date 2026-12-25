@@ -13,7 +13,7 @@ use accesskit::{
     Action, AriaCurrent, AutoComplete, HasPopup, Invalid, Live, Node, NodeId, Orientation, Role,
     SortDirection, Toggled,
 };
-use div_dom::{ElementTag, FormControlRole, Namespace, NodeId as DomNodeId};
+use div_dom::{ElementTag, FormControlRole, Namespace, NodeId as DomNodeId, PseudoElementKind};
 use div_style::ListStyleType;
 use std::collections::{HashMap, HashSet};
 
@@ -140,6 +140,13 @@ impl Engine {
         // may only name nodes that are there.
         for id in &order {
             let Some(node) = nodes.get(id) else { continue };
+            let present = |targets: &[NodeId]| -> Vec<NodeId> {
+                targets
+                    .iter()
+                    .copied()
+                    .filter(|target| nodes.contains_key(target))
+                    .collect()
+            };
             let keep = |targets: &[NodeId]| -> Vec<NodeId> {
                 targets
                     .iter()
@@ -149,8 +156,8 @@ impl Engine {
             };
             let relations = [
                 keep(node.controls()),
-                keep(node.labelled_by()),
-                keep(node.described_by()),
+                present(node.labelled_by()),
+                present(node.described_by()),
                 keep(node.details()),
                 keep(node.flow_to()),
                 keep(node.owns()),
@@ -220,18 +227,36 @@ impl Semantics<'_> {
         handle: NodeHandle,
         owners: &HashMap<DomNodeId, DomNodeId>,
     ) -> Result<Vec<DomNodeId>, EngineError> {
-        // Chromium takes the text of a text field from its value.
+        // The text of a text field is its value, that of an option its name,
+        // and a gauge has text only for browsers that can't draw it.
         if matches!(
             self.native_control(node),
-            Some(FormControlRole::TextInput | FormControlRole::TextArea)
+            Some(
+                FormControlRole::TextInput
+                    | FormControlRole::TextArea
+                    | FormControlRole::Option
+                    | FormControlRole::Meter
+                    | FormControlRole::Progress
+            )
         ) {
             return Ok(Vec::new());
         }
         let engine = self.engine;
         let closed_details =
             self.tag_name(node) == Some("details") && self.attribute(node, "open").is_none();
+        let mut boxes = engine.presentation_children(handle)?;
+        let generated = |kind| {
+            self.document
+                .children(node)
+                .find(|child| self.document.node(*child).pseudo_kind == Some(kind))
+                .and_then(|child| self.handle(child))
+        };
+        if let Some(before) = generated(PseudoElementKind::Before) {
+            boxes.insert(0, before);
+        }
+        boxes.extend(generated(PseudoElementKind::After));
         let mut children = Vec::new();
-        for child in engine.presentation_children(handle)? {
+        for child in boxes {
             let child_node = engine.resolve(child)?;
             // Inert content leaves the tree; its ancestors of the modal
             // dialog stay, to hold it (RFC 0015, Proposal 4).
@@ -240,11 +265,18 @@ impl Semantics<'_> {
                     .inert_scope()
                     .is_some_and(|scope| engine.is_inclusive_ancestor(child, scope));
             let is_text = self.document.node(child_node).tag == ElementTag::Text;
+            // The label of an option group is the group's name.
+            if self.native_control(node) == Some(FormControlRole::OptGroup)
+                && self.native_control(child_node) != Some(FormControlRole::Option)
+            {
+                continue;
+            }
             if inert
                 || self.attribute(child_node, "inert").is_some()
                 || engine.is_unboxed_svg_content(child_node)
                 || closed_details && !self.is_disclosure(child_node)
-                || is_text && !self.shows_text(child_node)
+                || is_text
+                    && (!self.shows_text(child_node) || self.repeats_checkable(child_node))
                 || owners.contains_key(&child_node)
             {
                 continue;
@@ -328,11 +360,16 @@ impl Semantics<'_> {
 
     /// The runs of the text in a text field.
     fn entered_text(&self, node: DomNodeId, handle: NodeHandle) -> Vec<(NodeId, Node)> {
-        if !matches!(
-            self.native_control(node),
-            Some(FormControlRole::TextInput | FormControlRole::TextArea)
-        ) {
-            return Vec::new();
+        match self.native_control(node) {
+            Some(FormControlRole::TextInput | FormControlRole::TextArea) => {}
+            Some(FormControlRole::Button) if self.tag_name(node) == Some("input") => {
+                let text = self.name(node, Role::Button).text;
+                let mut run = Node::new(Role::TextRun);
+                run.set_character_lengths(crate::text_runs::character_lengths(&text));
+                run.set_value(text);
+                return vec![(crate::accessibility::text_node_id(handle), run)];
+            }
+            _ => return Vec::new(),
         }
         let Some(control) = self.control(node) else {
             return Vec::new();
@@ -396,7 +433,7 @@ impl Semantics<'_> {
         if disabled {
             result.set_disabled();
         }
-        if engine.is_focusable(handle) {
+        if self.is_focusable(node) {
             result.add_action(Action::Focus);
             result.add_action(Action::Blur);
         }
@@ -433,7 +470,20 @@ impl Semantics<'_> {
         result.set_details(details);
         result.set_flow_to(from_attribute("aria-flowto"));
         result.set_owns(from_attribute("aria-owns"));
-        if let Some(active) = from_attribute("aria-activedescendant").first() {
+        let chosen = (self.native_control(node) == Some(FormControlRole::Select)
+            && self.is_list_select(node))
+        .then(|| {
+            self.descendants(node).into_iter().find(|option| {
+                self.native_control(*option) == Some(FormControlRole::Option)
+                    && self.is_chosen(*option)
+            })
+        })
+        .flatten();
+        if let Some(chosen) = chosen {
+            if let Some(id) = self.ids(&[chosen]).first() {
+                result.set_active_descendant(*id);
+            }
+        } else if let Some(active) = from_attribute("aria-activedescendant").first() {
             result.set_active_descendant(*active);
         }
         if self.invalid(node).is_some() {
@@ -444,6 +494,14 @@ impl Semantics<'_> {
     }
 
     fn invalid(&self, node: DomNodeId) -> Option<Invalid> {
+        // Chromium reports a required checkbox that is not checked at once,
+        // and an empty text field only after `aria-invalid` says so.
+        if self.native_control(node) == Some(FormControlRole::Checkbox)
+            && self.attribute(node, "required").is_some()
+            && self.control(node).is_some_and(|control| !control.checked)
+        {
+            return Some(Invalid::True);
+        }
         Some(match self.aria(node, "aria-invalid")? {
             "false" => return None,
             "spelling" => Invalid::Spelling,
@@ -607,8 +665,8 @@ impl Semantics<'_> {
     }
 
     fn expanded(&self, node: DomNodeId, role: Role) -> Option<bool> {
-        if role == Role::DisclosureTriangle && self.is_disclosure(node) {
-            let details = self.parent(node)?;
+        if role == Role::DisclosureTriangle {
+            let details = self.details_of(node)?;
             return Some(self.attribute(details, "open").is_some());
         }
         if role == Role::ComboBox && self.native_control(node) == Some(FormControlRole::Select) {
@@ -697,7 +755,7 @@ impl Semantics<'_> {
 
     fn selected(&self, node: DomNodeId, role: Role) -> Option<bool> {
         if self.native_control(node) == Some(FormControlRole::Option) {
-            return self.control(node).map(|control| control.selected);
+            return Some(self.is_chosen(node));
         }
         let implied = matches!(role, Role::ListBoxOption | Role::Tab | Role::TreeItem);
         if !implied && !matches!(role, Role::GridCell | Role::Row | Role::ColumnHeader | Role::RowHeader) {
@@ -720,6 +778,9 @@ impl Semantics<'_> {
             return Some(false);
         };
         let known = self.explicit_selection.borrow().get(&container).copied();
+        if self.aria_flag(container, "aria-multiselectable") == Some(true) {
+            return None;
+        }
         let explicit = known.unwrap_or_else(|| {
             self.descendants(container)
                 .into_iter()
@@ -731,12 +792,11 @@ impl Semantics<'_> {
         if explicit {
             return None;
         }
-        let multiple = self.aria_flag(container, "aria-multiselectable") == Some(true);
         let active = self.focused == Some(node)
             || self.focused.is_some_and(|focused| {
                 self.references(focused, "aria-activedescendant").first() == Some(&node)
             });
-        Some(active && !multiple)
+        Some(active)
     }
 
     fn orientation(&self, node: DomNodeId, role: Role) -> Option<Orientation> {
@@ -750,6 +810,9 @@ impl Semantics<'_> {
             Role::ComboBox | Role::EditableComboBox | Role::RadioGroup | Role::TreeGrid => None,
             _ => return None,
         };
+        if self.native_control(node).is_some() {
+            return default;
+        }
         match self
             .aria(node, "aria-orientation")
             .map(str::to_ascii_lowercase)
@@ -867,7 +930,10 @@ impl Semantics<'_> {
     /// Whether the element, or a group it is in, says it is disabled.
     fn is_disabled(&self, node: DomNodeId) -> bool {
         let says = |node| self.aria_flag(node, "aria-disabled") == Some(true);
-        self.document.effective_form_control_disabled(node)
+        // A disabled `fieldset` disables what is in it, and is a group itself.
+        self.native_control(node) != Some(FormControlRole::Fieldset)
+            && self.tag_name(node) != Some("fieldset")
+            && self.document.effective_form_control_disabled(node)
             || says(node)
             || (self.is_focusable(node) || self.native_control(node).is_some())
                 && self.ancestors(node).any(says)

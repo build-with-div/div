@@ -3,7 +3,8 @@
 
 A case file is JSON: `{"cases": {name: {"body": [node, ...], "focus": id}}}`. A
 node is a string (text) or `[tag, {attribute: value}, child, ...]`; `focus`
-is optional. The tool builds each body with `document.createElement`, reads
+is optional, and so are the attributes `data-focused`, for an element without
+an ID, and `data-show-modal`, for a dialog to open. The tool builds each body with `document.createElement`, reads
 CDP's `Accessibility.getFullAXTree` and writes one tree per case. It is
 Chromium's computed tree, not what a screen reader receives from the
 operating system. The whole capture runs twice and must match.
@@ -44,7 +45,9 @@ BUILD = """(body, focus) => {
     return element;
   };
   document.body.replaceChildren(...body.map((node) => make(node, false)));
-  if (focus) document.getElementById(focus).focus();
+  for (const dialog of document.querySelectorAll('[data-show-modal]')) dialog.showModal();
+  const target = focus ? document.getElementById(focus) : document.querySelector('[data-focused]');
+  if (target) target.focus();
 }"""
 
 

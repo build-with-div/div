@@ -58,6 +58,13 @@ pub enum PressFocus {
     Keep,
 }
 
+/// Whether a user can work the control. The others only show something or
+/// group what is in them.
+fn takes_focus(role: div_dom::FormControlRole) -> bool {
+    use div_dom::FormControlRole::{Fieldset, Legend, Meter, OptGroup, Progress};
+    !matches!(role, Fieldset | Legend | Meter | OptGroup | Progress)
+}
+
 impl Engine {
     /// A scroller that can scroll on an axis whose scrollable overflow
     /// extends past its client rectangle, unsnapped. The viewport is not
@@ -96,11 +103,31 @@ impl Engine {
     /// control, `summary` or `dialog`.
     pub fn has_focus_semantics(&self, handle: NodeHandle) -> bool {
         self.tabindex(handle).is_some()
-            || self.controls.contains_key(&handle.index)
-            || self.element_tag(handle) == Ok(ElementTag::Summary)
+            || self
+                .controls
+                .get(&handle.index)
+                .is_some_and(|control| takes_focus(control.role))
+            || self.is_first_summary(handle)
             || self.is_link(handle)
             || self.is_dialog(handle).unwrap_or(false)
             || self.is_link(handle)
+    }
+
+    /// Whether this is the `summary` that opens a `details`: its first one.
+    fn is_first_summary(&self, handle: NodeHandle) -> bool {
+        if self.element_tag(handle) != Ok(ElementTag::Summary) {
+            return false;
+        }
+        let Ok(Some(parent)) = self.parent(handle) else {
+            return false;
+        };
+        self.element_tag(parent) == Ok(ElementTag::Details)
+            && self.children(parent).is_ok_and(|children| {
+                children
+                    .into_iter()
+                    .find(|child| self.element_tag(*child) == Ok(ElementTag::Summary))
+                    == Some(handle)
+            })
     }
 
     /// In the sequential focus order.

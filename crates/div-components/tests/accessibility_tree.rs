@@ -1,0 +1,333 @@
+//! What a screen reader is told about each component, against Chromium 147.
+//!
+//! A test mounts the gallery's own section, opens what the case opens, and
+//! writes down the elements it finds. `components-cases.json` holds them, and
+//! the capture tool built the same elements in pinned Chromium and recorded
+//! its tree. So the elements are Div's and the expected tree is Chromium's.
+//!
+//! After a component changes its elements, write the cases again with
+//! `DIV_WRITE_A11Y_CASES=1` and capture them:
+//! `capture_accessibility_tree_oracle.py --set components`.
+
+use div::prelude::*;
+use div_components::*;
+use serde_json::{json, Map, Value};
+
+#[path = "../../divui/tests/support/accessibility_tree.rs"]
+mod accessibility_tree;
+
+use accessibility_tree::{differences, recorded, Tree};
+
+#[path = "../../../examples/rust/components-gallery/src/accordion.rs"]
+mod accordion;
+#[path = "../../../examples/rust/components-gallery/src/alert.rs"]
+mod alert;
+#[path = "../../../examples/rust/components-gallery/src/alert_dialog.rs"]
+mod alert_dialog;
+#[path = "../../../examples/rust/components-gallery/src/aspect_ratio.rs"]
+mod aspect_ratio;
+#[path = "../../../examples/rust/components-gallery/src/avatar.rs"]
+mod avatar;
+#[path = "../../../examples/rust/components-gallery/src/breadcrumb.rs"]
+mod breadcrumb;
+#[path = "../../../examples/rust/components-gallery/src/card.rs"]
+mod card;
+#[path = "../../../examples/rust/components-gallery/src/collapsible.rs"]
+mod collapsible;
+#[path = "../../../examples/rust/components-gallery/src/dialog.rs"]
+mod dialog;
+#[path = "../../../examples/rust/components-gallery/src/dropdown_menu.rs"]
+mod dropdown_menu;
+#[path = "../../../examples/rust/components-gallery/src/form.rs"]
+mod form;
+#[path = "../../../examples/rust/components-gallery/src/kbd.rs"]
+mod kbd;
+#[path = "../../../examples/rust/components-gallery/src/navigation_menu.rs"]
+mod navigation_menu;
+#[path = "../../../examples/rust/components-gallery/src/pagination.rs"]
+mod pagination;
+#[path = "../../../examples/rust/components-gallery/src/progress.rs"]
+mod progress;
+#[path = "../../../examples/rust/components-gallery/src/radio_group.rs"]
+mod radio_group;
+#[path = "../../../examples/rust/components-gallery/src/resizable.rs"]
+mod resizable;
+#[path = "../../../examples/rust/components-gallery/src/scroll_area.rs"]
+mod scroll_area;
+#[path = "../../../examples/rust/components-gallery/src/select.rs"]
+mod select;
+#[path = "../../../examples/rust/components-gallery/src/sheet.rs"]
+mod sheet;
+#[path = "../../../examples/rust/components-gallery/src/sidebar.rs"]
+mod sidebar;
+#[path = "../../../examples/rust/components-gallery/src/skeleton.rs"]
+mod skeleton;
+#[path = "../../../examples/rust/components-gallery/src/slider.rs"]
+mod slider;
+#[path = "../../../examples/rust/components-gallery/src/spinner.rs"]
+mod spinner;
+#[path = "../../../examples/rust/components-gallery/src/table.rs"]
+mod table;
+#[path = "../../../examples/rust/components-gallery/src/textarea.rs"]
+mod textarea;
+#[path = "../../../examples/rust/components-gallery/src/toast.rs"]
+mod toast;
+#[path = "../../../examples/rust/components-gallery/src/toggle.rs"]
+mod toggle;
+#[path = "../../../examples/rust/components-gallery/src/toggle_group.rs"]
+mod toggle_group;
+#[path = "../../../examples/rust/components-gallery/src/tooltip.rs"]
+mod tooltip;
+
+const CASES: &str =
+    include_str!("../../../tests/fidelity/fixtures/accessibility-tree-v1/components-cases.json");
+const ORACLE: &str = include_str!(
+    "../../../tests/fidelity/fixtures/accessibility-tree-v1/components-chromium-linux-x11.json"
+);
+
+/// Case, a part of the difference, and why it is there.
+const KNOWN: &[(&str, &str, &str)] = &[];
+
+/// The gallery's layout helpers, which its sections call.
+pub(crate) fn row(children: Vec<ViewNode>) -> ViewNode {
+    view! { <div style:display="flex">{children}</div> }
+}
+
+pub(crate) fn field(label: &'static str, input: ViewNode) -> ViewNode {
+    view! {
+        <div style:display="flex" style:flex-direction="column">
+            <Label>{label}</Label>
+            {input}
+        </div>
+    }
+}
+
+pub(crate) fn wide_field(label: &'static str, input: ViewNode) -> ViewNode {
+    field(label, input)
+}
+
+/// The components that have no gallery section of their own.
+fn controls() -> ViewNode {
+    view! {
+        <div>
+            <Button variant={ButtonVariant::Default} size={ButtonSize::Default} disabled={false}>
+                "Save"
+            </Button>
+            <Button variant={ButtonVariant::Outline} size={ButtonSize::Default} disabled={true}>
+                "Off"
+            </Button>
+            <Badge variant={BadgeVariant::Secondary}>"New"</Badge>
+            <Separator orientation={Orientation::Vertical} />
+            <Input input_type={"email"} placeholder={Some("Email")} default_value={None}
+                disabled={false} invalid={true} />
+        </div>
+    }
+}
+
+type Case = (&'static str, fn() -> ViewNode, &'static [&'static str]);
+
+/// Each case: its name, what it mounts, and the texts of the elements it
+/// clicks, in order.
+const LIST: &[Case] = &[
+    ("accordion", accordion::section, &[]),
+    ("alert", alert::section, &[]),
+    ("alert_dialog", alert_dialog::section, &[]),
+    ("alert_dialog_open", alert_dialog::section, &["Show Dialog"]),
+    ("aspect_ratio", aspect_ratio::section, &[]),
+    ("avatar", avatar::section, &[]),
+    ("breadcrumb", breadcrumb::section, &[]),
+    ("card", card::section, &[]),
+    ("collapsible", collapsible::section, &[]),
+    ("controls", controls, &[]),
+    ("dialog", dialog::section, &[]),
+    ("dialog_open", dialog::section, &["Edit profile"]),
+    ("dropdown_menu", dropdown_menu::section, &[]),
+    ("form", form::section, &[]),
+    ("kbd", kbd::section, &[]),
+    ("navigation_menu", navigation_menu::section, &[]),
+    ("pagination", pagination::section, &[]),
+    ("progress", progress::section, &[]),
+    ("radio_group", radio_group::section, &[]),
+    ("resizable", resizable::section, &[]),
+    ("scroll_area", scroll_area::section, &[]),
+    ("select", select::section, &[]),
+    ("sheet", sheet::section, &[]),
+    ("sidebar", sidebar::section, &[]),
+    ("skeleton", skeleton::section, &[]),
+    ("slider", slider::section, &[]),
+    ("spinner", spinner::section, &[]),
+    ("table", table::section, &[]),
+    ("textarea", textarea::section, &[]),
+    ("toast", toast::section, &[]),
+    ("toggle", toggle::section, &[]),
+    ("toggle_group", toggle_group::section, &[]),
+    ("tooltip", tooltip::section, &[]),
+];
+
+fn mount((_, section, clicks): &Case) -> Document {
+    let document = Document::new(1200, 900).unwrap();
+    document.set_style_preset(PRESET).unwrap();
+    with_document(&document, || mount_view(&document.body(), section()));
+    document.update_all().unwrap();
+    for label in *clicks {
+        by_text(&document.body(), label)
+            .unwrap_or_else(|| panic!("no element says {label}"))
+            .click()
+            .unwrap();
+        document.update_all().unwrap();
+    }
+    document
+}
+
+fn elements(parent: &Element) -> Vec<Element> {
+    let mut found = Vec::new();
+    let mut child = parent.first_child().unwrap();
+    while let Some(element) = child {
+        child = element.next_sibling().unwrap();
+        found.push(element);
+    }
+    found
+}
+
+/// The innermost element whose whole text is `text`.
+fn by_text(parent: &Element, text: &str) -> Option<Element> {
+    elements(parent).into_iter().find_map(|child| {
+        by_text(&child, text)
+            .or_else(|| (child.text_content().unwrap().trim() == text).then_some(child))
+    })
+}
+
+/// Attributes that the accessibility tree does not depend on.
+fn is_noise(name: &str) -> bool {
+    matches!(name, "class" | "style") || name.starts_with("data-")
+}
+
+/// An element and all in it, as the capture tool builds one. Its style is
+/// written out, because the page there has none of the preset's rules.
+fn describe(document: &Document, node: &Node) -> Value {
+    if let Some(text) = node.as_text() {
+        return json!(text.data().unwrap());
+    }
+    let element = node.as_element().unwrap();
+    let mut attributes = Map::new();
+    for (name, value) in element.attributes().unwrap() {
+        if !is_noise(&name) {
+            attributes.insert(name, json!(value));
+        }
+    }
+    let style = element.computed_style().unwrap();
+    let mut css = format!(
+        "display: {}; visibility: {}; position: {}; white-space-collapse: {}; text-transform: {}",
+        kebab(style.display),
+        kebab(style.visibility),
+        kebab(style.position),
+        kebab(style.white_space_collapse),
+        kebab(style.text_transform),
+    );
+    if style.list_style_type == div::ListStyleType::None {
+        css.push_str("; list-style: none");
+    }
+    attributes.insert("style".to_owned(), json!(css));
+    let tag = element.local_name().unwrap().unwrap();
+    if tag == "dialog" && attributes.contains_key("open") {
+        // The gallery shows every dialog with `showModal()`.
+        attributes.remove("open");
+        attributes.insert("data-show-modal".to_owned(), json!(""));
+    }
+    let focused = document
+        .focused_element()
+        .unwrap()
+        .is_some_and(|focused| focused.is_same_node(&element).unwrap());
+    if focused {
+        attributes.insert("data-focused".to_owned(), json!(""));
+    }
+    let mut described = vec![json!(tag), Value::Object(attributes)];
+    // What a text area shows is its value, and it has no other content.
+    if tag == "textarea" {
+        described.push(json!(element.value().unwrap()));
+    } else {
+        described.extend(
+            element
+                .child_nodes()
+                .unwrap()
+                .iter()
+                .map(|child| describe(document, child)),
+        );
+    }
+    json!(described)
+}
+
+/// `InlineBlock` as `inline-block`.
+fn kebab(value: impl std::fmt::Debug) -> String {
+    let mut out = String::new();
+    for character in format!("{value:?}").chars() {
+        if character.is_ascii_uppercase() && !out.is_empty() {
+            out.push('-');
+        }
+        out.push(character.to_ascii_lowercase());
+    }
+    out
+}
+
+#[test]
+fn the_tree_of_each_component_matches_chromium() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../tests/fidelity/fixtures/accessibility-tree-v1/components-cases.json"
+    );
+    let write = std::env::var_os("DIV_WRITE_A11Y_CASES").is_some();
+    let cases: Value = serde_json::from_str(CASES).unwrap();
+    let oracle: Value = serde_json::from_str(ORACLE).unwrap();
+    let mut written = Map::new();
+    let mut failures = Vec::new();
+    let mut used = vec![false; KNOWN.len()];
+    for case in LIST {
+        let document = mount(case);
+        let body: Vec<_> = document
+            .body()
+            .child_nodes()
+            .unwrap()
+            .iter()
+            .map(|child| describe(&document, child))
+            .collect();
+        let name = case.0;
+        let described = json!({ "body": body });
+        if write {
+            written.insert(name.to_owned(), described);
+            continue;
+        }
+        if cases["cases"][name] != described {
+            failures.push(format!("{name}: its elements changed; capture it again"));
+            continue;
+        }
+        for line in differences(&recorded(&oracle["trees"][name]), &Tree::read(&document).seen()) {
+            let known = KNOWN
+                .iter()
+                .position(|(page, part, _)| *page == name && line.contains(part));
+            match known {
+                Some(index) => used[index] = true,
+                None => failures.push(format!("{name}{line}")),
+            }
+        }
+    }
+    if write {
+        let text = written
+            .iter()
+            .map(|(name, case)| format!(" {}: {case}", json!(name)))
+            .collect::<Vec<_>>()
+            .join(",\n");
+        std::fs::write(path, format!("{{\"cases\": {{\n{text}\n}}}}\n")).unwrap();
+        return;
+    }
+    for (index, used) in used.iter().enumerate() {
+        if !used {
+            failures.push(format!("{:?} no longer differs", KNOWN[index]));
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "{} differences:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
+}

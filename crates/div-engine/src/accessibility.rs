@@ -280,6 +280,34 @@ impl Engine {
         Ok(nodes)
     }
 
+    /// What the tree says about one element now, or `None` for one that is
+    /// not in the tree.
+    pub fn accessibility_node(&mut self, handle: NodeHandle) -> Result<Option<Node>, EngineError> {
+        self.update()?;
+        Ok(self.build_accessibility_nodes()?.remove(&node_id(handle)))
+    }
+
+    /// Whether the engine itself does `action` on this element. The states
+    /// that `aria-*` attributes give an element are its own code's to change.
+    pub fn has_native_accessibility_action(
+        &self,
+        handle: NodeHandle,
+        action: AccessibilityPlatformAction,
+    ) -> Result<bool, EngineError> {
+        let control = self.controls.get(&handle.index).map(|control| control.role);
+        Ok(match action {
+            Action::Expand | Action::Collapse => {
+                control == Some(FormControlRole::Select)
+                    || self.element_tag(handle)? == ElementTag::Details
+            }
+            Action::Increment | Action::Decrement => matches!(
+                control,
+                Some(FormControlRole::Select | FormControlRole::Range)
+            ),
+            _ => true,
+        })
+    }
+
     pub fn perform_accessibility_action(
         &mut self,
         handle: NodeHandle,
@@ -690,6 +718,7 @@ pub(crate) fn named_role(local_name: &str) -> Option<Role> {
         "dl" => Some(Role::DescriptionList),
         "dt" => Some(Role::Term),
         "em" => Some(Role::Emphasis),
+        "fieldset" => Some(Role::Group),
         "figcaption" => Some(Role::FigureCaption),
         "figure" => Some(Role::Figure),
         "footer" => Some(Role::ContentInfo),
@@ -703,6 +732,7 @@ pub(crate) fn named_role(local_name: &str) -> Option<Role> {
         "header" => Some(Role::Banner),
         "hr" => Some(Role::Splitter),
         "ins" => Some(Role::ContentInsertion),
+        "legend" => Some(Role::Legend),
         "li" => Some(Role::ListItem),
         "main" => Some(Role::Main),
         "mark" => Some(Role::Mark),

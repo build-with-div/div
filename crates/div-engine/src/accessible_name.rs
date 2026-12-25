@@ -188,7 +188,10 @@ impl Semantics<'_> {
                 };
             }
         }
-        if let Some((text, source, from)) = self.native_name(node, role) {
+        // An element without a role has no name of its own, but a `label` has.
+        let nameless = role == Role::GenericContainer && self.tag_name(node) != Some("label");
+        let native = (!nameless).then(|| self.native_name(node, role)).flatten();
+        if let Some((text, source, from)) = native {
             if !text.is_empty() {
                 return Name {
                     text,
@@ -208,7 +211,9 @@ impl Semantics<'_> {
             }
         }
         let title = filled(self.attribute(node, "title"));
-        if let Some(title) = title.filter(|_| !prohibits_name(role)) {
+        if let Some(title) = title.filter(|_| {
+            !prohibits_name(role) || !nameless && role == Role::GenericContainer
+        }) {
             // An empty `alt` says that the picture has no name.
             if role != Role::Image || self.attribute(node, "alt") != Some("") {
                 return found(collapse(title), NameSource::Title);
@@ -252,6 +257,11 @@ impl Semantics<'_> {
                 if !text.is_empty() {
                     return (text, Vec::new());
                 }
+            }
+        }
+        if self.document.node(node).namespace == Namespace::Svg && !name.labelled_by.is_empty() {
+            if let Some((text, ..)) = self.native_name(node, Role::Image) {
+                return (text, Vec::new());
             }
         }
         if name.source != NameSource::Title {
@@ -301,6 +311,10 @@ impl Semantics<'_> {
                     Some("submit") => "Submit",
                     Some("reset") => "Reset",
                     Some("button") => "",
+                    Some("file") => {
+                        let many = self.attribute(node, "multiple").is_some();
+                        return other(if many { "Choose Files" } else { "Choose File" });
+                    }
                     _ => return None,
                 };
                 other(self.attribute(node, "value").unwrap_or(default))
@@ -526,22 +540,28 @@ impl Semantics<'_> {
                     control.value.clone()
                 });
             }
+            Some(FormControlRole::Select) if role == Role::ListBox => return None,
             Some(FormControlRole::Select) => {
                 let chosen = self.descendants(node).into_iter().find(|option| {
-                    self.control(*option).is_some_and(|control| {
-                        control.role == FormControlRole::Option && control.selected
-                    })
+                    self.native_control(*option) == Some(FormControlRole::Option)
+                        && self.is_chosen(*option)
                 });
                 return match chosen {
                     Some(option) => Some(self.name(option, Role::ListBoxOption).text),
                     None => self.control(node).map(|control| control.value.clone()),
                 };
             }
-            Some(
-                FormControlRole::DateInput
-                | FormControlRole::ColorInput
-                | FormControlRole::FileInput,
-            ) => return self.control(node).map(|control| control.value.clone()),
+            Some(FormControlRole::FileInput) => {
+                let chosen = self.control(node)?.value.clone();
+                return Some(if chosen.is_empty() {
+                    "No file chosen".to_owned()
+                } else {
+                    chosen
+                });
+            }
+            Some(FormControlRole::DateInput | FormControlRole::ColorInput) => {
+                return self.control(node).map(|control| control.value.clone())
+            }
             _ => {}
         }
         matches!(
@@ -553,6 +573,32 @@ impl Semantics<'_> {
                 | Role::EditableComboBox
         )
         .then(|| self.contents(node, role))
+    }
+
+    /// Whether the text says again what the checkbox or radio button in the
+    /// same `<label>` is called.
+    pub fn repeats_checkable(&self, text: DomNodeId) -> bool {
+        let Some(label) = self
+            .ancestors(text)
+            .find(|node| self.tag_name(*node) == Some("label"))
+        else {
+            return false;
+        };
+        self.descendants(label).into_iter().any(|control| {
+            matches!(
+                self.native_control(control),
+                Some(FormControlRole::Checkbox | FormControlRole::Radio)
+            ) && self
+                .labels
+                .get(&control)
+                .is_some_and(|labels| labels.contains(&label))
+        })
+    }
+
+    /// Whether an `option` is selected.
+    pub fn is_chosen(&self, option: DomNodeId) -> bool {
+        self.handle(option)
+            .is_some_and(|option| self.engine.option_selectedness(option) == Ok(true))
     }
 
     /// The text of a node that has no box, such as an SVG `title`.

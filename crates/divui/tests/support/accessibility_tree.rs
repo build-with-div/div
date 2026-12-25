@@ -7,11 +7,9 @@
 //! compared by the name Chromium has for it; [`role_name`] is that table.
 
 use div::prelude::*;
-use div::{Namespace, StylePreset};
-use div_engine::{
+use div::{
     AccessibilityLive as Live, AccessibilityNode as Node, AccessibilityNodeId as NodeId,
-    AccessibilityPlatformAction as Action, AccessibilityRole as Role,
-    AccessibilityToggled as Toggled,
+    AccessibilityPlatformAction as Action, AccessibilityRole as Role, Namespace, StylePreset,
 };
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, HashMap};
@@ -229,6 +227,11 @@ impl Tree {
             return Vec::new();
         }
         let role = role_name(node.role());
+        // An empty text field keeps a run for the caret to be in. Chromium's
+        // line breaks are nodes; Div's text says where a line ends.
+        if role == "LineBreak" || role == "StaticText" && node.value() == Some("") {
+            return Vec::new();
+        }
         let mut fields = BTreeMap::new();
         let is_text = role == "StaticText";
         let name = if is_text { node.value() } else { node.label() };
@@ -292,15 +295,7 @@ impl Tree {
             json!(node.role() == Role::MultilineTextInput),
         );
         fields.insert("level", json!(node.level().map(|level| level + 1)));
-        fields.insert(
-            "toggled",
-            match node.toggled() {
-                None => Value::Null,
-                Some(Toggled::False) => json!("false"),
-                Some(Toggled::True) => json!("true"),
-                Some(Toggled::Mixed) => json!("mixed"),
-            },
-        );
+        fields.insert("toggled", word(node.toggled()));
         fields.insert("orientation", word(node.orientation()));
         fields.insert("hasPopup", word(node.has_popup()));
         fields.insert("invalid", json!(node.invalid().is_some()));

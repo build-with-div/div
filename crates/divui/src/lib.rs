@@ -122,6 +122,7 @@ extern crate self as div;
 // ─── Reactive runtime modules ───────────────────────────────
 
 pub mod effect;
+mod accessibility_actions;
 mod reactive_context;
 pub mod runtime;
 pub mod scope;
