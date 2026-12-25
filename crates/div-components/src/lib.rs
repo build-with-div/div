@@ -33,6 +33,8 @@ mod button;
 mod card;
 mod checkbox;
 mod collapsible;
+mod combobox;
+mod command;
 mod context_menu;
 mod css;
 mod dialog;
@@ -95,6 +97,15 @@ pub use card::{
     CardTitle, CardTitleProps,
 };
 pub use checkbox::{Checkbox, CheckboxProps};
+pub use combobox::{
+    Combobox, ComboboxContent, ComboboxContentProps, ComboboxItem, ComboboxItemProps,
+    ComboboxProps, ComboboxTrigger, ComboboxTriggerProps,
+};
+pub use command::{
+    Command, CommandEmpty, CommandEmptyProps, CommandGroup, CommandGroupProps, CommandInput,
+    CommandInputProps, CommandItem, CommandItemProps, CommandList, CommandListProps, CommandProps,
+    CommandSeparator, CommandSeparatorProps, CommandShortcut, CommandShortcutProps,
+};
 pub use context_menu::{
     ContextMenu, ContextMenuCheckboxItem, ContextMenuCheckboxItemProps, ContextMenuContent,
     ContextMenuContentProps, ContextMenuGroup, ContextMenuGroupProps, ContextMenuItem,
@@ -133,19 +144,19 @@ pub use hover_card::{
 pub use icons::{Icon, LucideIcon, LucideIconProps};
 pub use input::{Input, InputProps};
 pub use label::{Label, LabelProps};
-pub use popover::{
-    Popover, PopoverContent, PopoverContentProps, PopoverDescription, PopoverDescriptionProps,
-    PopoverHeader, PopoverHeaderProps, PopoverProps, PopoverTitle, PopoverTitleProps,
-    PopoverTrigger, PopoverTriggerProps,
-};
 pub use menubar::{
     Menubar, MenubarCheckboxItem, MenubarCheckboxItemProps, MenubarContent, MenubarContentProps,
     MenubarGroup, MenubarGroupProps, MenubarItem, MenubarItemProps, MenubarLabel,
     MenubarLabelProps, MenubarMenu, MenubarMenuProps, MenubarProps, MenubarRadioGroup,
     MenubarRadioGroupProps, MenubarRadioItem, MenubarRadioItemProps, MenubarSeparator,
-    MenubarSeparatorProps, MenubarShortcut, MenubarShortcutProps, MenubarSub,
-    MenubarSubContent, MenubarSubContentProps, MenubarSubProps, MenubarSubTrigger,
-    MenubarSubTriggerProps, MenubarTrigger, MenubarTriggerProps,
+    MenubarSeparatorProps, MenubarShortcut, MenubarShortcutProps, MenubarSub, MenubarSubContent,
+    MenubarSubContentProps, MenubarSubProps, MenubarSubTrigger, MenubarSubTriggerProps,
+    MenubarTrigger, MenubarTriggerProps,
+};
+pub use popover::{
+    Popover, PopoverContent, PopoverContentProps, PopoverDescription, PopoverDescriptionProps,
+    PopoverHeader, PopoverHeaderProps, PopoverProps, PopoverTitle, PopoverTitleProps,
+    PopoverTrigger, PopoverTriggerProps,
 };
 pub use preset::PRESET;
 pub use progress::{Progress, ProgressProps};

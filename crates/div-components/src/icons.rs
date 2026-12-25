@@ -34,6 +34,8 @@ pub enum Icon {
     Loader2,
     /// `octagon-x`
     OctagonX,
+    /// `search`
+    Search,
     /// `triangle-alert`
     TriangleAlert,
     /// `x`
@@ -44,11 +46,14 @@ pub enum Icon {
 enum Shape {
     /// `<path d="…">`
     Path(&'static str),
-    /// `<circle cx="12" cy="12" r="10">`, the only circle these icons use.
+    /// `<circle cx="12" cy="12" r="10">`, the circle most of these icons
+    /// use.
     Circle,
+    /// `<circle cx="…" cy="…" r="…">` elsewhere.
+    CircleAt(&'static str, &'static str, &'static str),
 }
 
-use Shape::{Circle, Path};
+use Shape::{Circle, CircleAt, Path};
 
 impl Icon {
     /// The icon's Lucide name.
@@ -63,6 +68,7 @@ impl Icon {
             Icon::Info => "info",
             Icon::Loader2 => "loader-2",
             Icon::OctagonX => "octagon-x",
+            Icon::Search => "search",
             Icon::TriangleAlert => "triangle-alert",
             Icon::X => "x",
         }
@@ -85,6 +91,7 @@ impl Icon {
                 ),
                 Path("m9 9 6 6"),
             ],
+            Icon::Search => &[Path("m21 21-4.34-4.34"), CircleAt("11", "11", "8")],
             Icon::TriangleAlert => &[
                 Path("m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"),
                 Path("M12 9v4"),
@@ -104,6 +111,7 @@ pub(crate) fn icon_element(icon: Icon, size: f32) -> Element {
         .map(|shape| match shape {
             Path(d) => view! { <path d={*d}/> },
             Circle => view! { <circle cx="12" cy="12" r="10"/> },
+            CircleAt(cx, cy, r) => view! { <circle cx={*cx} cy={*cy} r={*r}/> },
         })
         .collect::<Vec<_>>();
     let view = view! {
@@ -230,6 +238,71 @@ mod tests {
             let at = y * bitmap.stride() + x * 4;
             let pixel = &bitmap.pixels()[at..at + 3];
             assert!(pixel[0] > 200 && pixel[1] < 80, "{pixel:?}");
+        });
+    }
+
+    /// Every icon draws exactly the shapes of its file in the vendored
+    /// `lucide-static` 1.70.0 set, in order.
+    #[test]
+    fn every_icon_matches_its_vendored_lucide_file() {
+        const ALL: [Icon; 12] = [
+            Icon::Check,
+            Icon::ChevronDown,
+            Icon::ChevronRight,
+            Icon::ChevronUp,
+            Icon::Circle,
+            Icon::CircleCheck,
+            Icon::Info,
+            Icon::Loader2,
+            Icon::OctagonX,
+            Icon::Search,
+            Icon::TriangleAlert,
+            Icon::X,
+        ];
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../tests/fidelity/components/assets/icons/lucide");
+        let document = Document::new(100, 100).unwrap();
+        with_document(&document, || {
+            for icon in ALL {
+                let file = std::fs::read_to_string(folder.join(format!("{}.svg", icon.name())))
+                    .unwrap_or_else(|error| panic!("{}: {error}", icon.name()));
+                // `<path d="…" />` and `<circle cx="…" cy="…" r="…" />`.
+                let mut expected = Vec::new();
+                for part in file.split('<').skip(1) {
+                    let attribute = |name: &str| {
+                        let start = part
+                            .find(&format!(" {name}=\""))
+                            .map(|at| at + name.len() + 3)?;
+                        let end = part[start..].find('"')? + start;
+                        Some(part[start..end].to_owned())
+                    };
+                    if part.starts_with("path") {
+                        expected.push(format!("path {}", attribute("d").unwrap()));
+                    } else if part.starts_with("circle") {
+                        expected.push(format!(
+                            "circle {} {} {}",
+                            attribute("cx").unwrap(),
+                            attribute("cy").unwrap(),
+                            attribute("r").unwrap()
+                        ));
+                    }
+                }
+                let svg = icon_element(icon, 16.0);
+                let mut drawn = Vec::new();
+                let mut child = svg.first_child().unwrap();
+                while let Some(node) = child {
+                    let get = |name: &str| node.get_attribute(name).unwrap().unwrap();
+                    match node.local_name().unwrap().unwrap().as_str() {
+                        "path" => drawn.push(format!("path {}", get("d"))),
+                        "circle" => {
+                            drawn.push(format!("circle {} {} {}", get("cx"), get("cy"), get("r")))
+                        }
+                        other => panic!("{}: unexpected <{other}>", icon.name()),
+                    }
+                    child = node.next_sibling().unwrap();
+                }
+                assert_eq!(drawn, expected, "{}", icon.name());
+            }
         });
     }
 }
