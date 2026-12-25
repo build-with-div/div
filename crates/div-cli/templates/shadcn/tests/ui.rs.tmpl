@@ -85,6 +85,9 @@ fn the_switch_turns_on_dark_mode() {
     let label = ui.by_text("Dark mode");
     ui.click(&label);
     assert!(state.dark.get());
+    // The page's scroll bars follow it.
+    let page = ui.document().document_element().computed_style().unwrap();
+    assert!(page.color_scheme.is_dark(false));
     div::assert_snapshot!(ui, "dark");
 }
 

@@ -35,7 +35,7 @@ fn the_button_shows_the_pointer_and_the_keyboard_focus() {
     let mut ui = ui(State::new());
     let button = ui.by_text("Count");
     let at_rest = button.computed_style().unwrap();
-    ui.pointer_move(ui.center_of(&button), Modifiers::default());
+    ui.pointer_move(ui.center_of(&button), Modifiers::NONE);
     let hovered = button.computed_style().unwrap();
     assert_ne!(at_rest.background_color, hovered.background_color);
     ui.press(Key::Tab);
