@@ -1809,8 +1809,11 @@ impl Engine {
     /// RFC 0006 B: restyle only the targets whose effect changed and the
     /// descendants that inherit from them, in one style pass, instead of every
     /// root. A changed root element restyles every tree, because every
-    /// element's `rem` resolves against it, detached ones included. With a
-    /// restyle pending, every root is restyled (`restyle_pending`).
+    /// element's `rem` resolves against it, detached ones included. A pending
+    /// font restyle restyles every root. A pending selector restyle runs
+    /// first, as `update()` would run it: it compares each element's state
+    /// with the state its style was last resolved with, which restyling a
+    /// target records, so it must see the targets before they are restyled.
     pub(crate) fn refresh_sampled_targets(
         &mut self,
         targets: &[NodeHandle],
@@ -1818,9 +1821,10 @@ impl Engine {
         if targets.is_empty() {
             return Ok(());
         }
-        if self.restyle_pending() {
+        if self.font_collection().generation() != self.font_collection_generation {
             return self.recompute_authored_styles();
         }
+        self.apply_pending_selector_restyle()?;
         let document_root = self.document.root();
         let mut nodes = Vec::new();
         let mut members = HashSet::new();
