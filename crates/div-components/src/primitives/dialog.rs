@@ -80,6 +80,7 @@ pub struct DialogState {
 
 impl DialogState {
     /// A new dialog in the current document.
+    #[track_caller]
     pub fn new(options: DialogOptions) -> Self {
         let open = match options.open {
             Some(signal) => Controllable::controlled(signal, options.on_open_change),

@@ -33,6 +33,7 @@ impl<T: 'static> Clone for Controllable<T> {
 
 impl<T: Clone + PartialEq + 'static> Controllable<T> {
     /// A value the primitive holds, starting at `default`.
+    #[track_caller]
     pub fn uncontrolled(default: T, on_change: Option<OnChange<T>>) -> Self {
         Self {
             value: create_signal(default),
