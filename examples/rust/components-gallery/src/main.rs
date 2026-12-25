@@ -785,11 +785,20 @@ mod frame_times {
             center(&document, "button", 0),
             center(&document, "button", 1),
         ];
-        println!(
-            "before hover: raster stats {:?}, font cache {:?}",
-            document.raster_stats(),
-            document.font_cache_stats()?
-        );
+        // Work per scenario, which unlike time doesn't depend on the
+        // machine's load: (name, frames, tiles, pixels rastered again).
+        let mut work: Vec<(&str, u64, u64, u64)> = Vec::new();
+        let mut counted = document.raster_stats();
+        let mut count = |name| {
+            let now = document.raster_stats();
+            work.push((
+                name,
+                now.0 - counted.0,
+                now.1 - counted.1,
+                now.2 - counted.2,
+            ));
+            counted = now;
+        };
         let switch = center(&document, "switch", 0);
         let input = center(&document, "input", 0);
         let mut rows: Vec<(&str, Vec<Frame>)> = Vec::new();
@@ -801,6 +810,7 @@ mod frame_times {
             }));
         }
         rows.push(("hover", frames));
+        count("hover");
         frame(&document, &mut time, || {
             mouse(MouseEventType::Move, buttons[0])
         });
@@ -809,11 +819,6 @@ mod frame_times {
             "one hover frame: {} damage rects: {:?}",
             damage.len(),
             &damage[..damage.len().min(40)]
-        );
-        println!(
-            "after hover: raster stats {:?}, font cache {:?}",
-            document.raster_stats(),
-            document.font_cache_stats()?
         );
 
         let mut frames = Vec::new();
@@ -824,16 +829,13 @@ mod frame_times {
             }));
         }
         rows.push(("click a switch", frames));
-        println!(
-            "after {}: raster stats {:?}",
-            "click a switch",
-            document.raster_stats()
-        );
+        count("click a switch");
 
         frame(&document, &mut time, || {
             mouse(MouseEventType::Down, input);
             mouse(MouseEventType::Up, input);
         });
+        count("focus");
         let mut frames = Vec::new();
         for _ in 0..FRAMES {
             frames.push(frame(&document, &mut time, || {
@@ -852,11 +854,7 @@ mod frame_times {
             }));
         }
         rows.push(("type one letter", frames));
-        println!(
-            "after {}: raster stats {:?}",
-            "type one letter",
-            document.raster_stats()
-        );
+        count("type one letter");
 
         let mut frames = Vec::new();
         for index in 0..FRAMES {
@@ -868,12 +866,20 @@ mod frame_times {
             }));
         }
         rows.push(("scroll 40px", frames));
-        println!(
-            "after {}: raster stats {:?}",
-            "scroll 40px",
-            document.raster_stats()
-        );
-
+        count("scroll 40px");
+        println!("work per frame | partial frames | tiles | pixels rastered again");
+        for (name, partial, tiles, pixels) in &work {
+            if *name == "focus" {
+                continue;
+            }
+            let per = |value: u64| value as f64 / FRAMES as f64;
+            println!(
+                "{name} | {partial} of {FRAMES} | {:.1} | {:.0}",
+                per(*tiles),
+                per(*pixels)
+            );
+        }
+        println!("font cache {:?}", document.font_cache_stats()?);
         println!(
             "median ms over {FRAMES} frames | total | input | style | layout | paint recording | scene | engine other | raster | present (copy) | frame callbacks and other"
         );
