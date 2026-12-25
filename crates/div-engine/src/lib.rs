@@ -11,14 +11,17 @@ mod compositor_scene;
 mod contextual_values;
 mod control_geometry;
 mod css_animations;
+mod css_images;
 mod custom_properties;
 mod dialog;
 mod element_dimensions;
 mod focus_navigation;
 mod foreign_elements;
 mod forms;
+mod generated_boxes;
 mod hit_geometry;
 mod image;
+pub use css_images::LoadedImage;
 pub use image::{image_as_icon, probe_image, ImageFile};
 mod interaction;
 mod keyboard_scroll;
@@ -512,6 +515,8 @@ pub struct Engine {
     /// The top layer and its dialogs (`dialog.rs`).
     top_layer: dialog::TopLayer,
     backdrops: top_layer::Backdrops,
+    generated: generated_boxes::GeneratedBoxes,
+    css_images: css_images::CssImages,
     animation_time_ms: f64,
     css_animations: css_animations::CssAnimations,
     animations: BTreeMap<AnimationId, animation::AnimationInstance>,
@@ -636,6 +641,8 @@ impl Engine {
             focus_before_modal: None,
             top_layer: dialog::TopLayer::default(),
             backdrops: top_layer::Backdrops::default(),
+            generated: Default::default(),
+            css_images: Default::default(),
             animation_time_ms: 0.0,
             css_animations: Default::default(),
             animations: BTreeMap::new(),
@@ -1335,6 +1342,10 @@ impl Engine {
             .filter_map(|child| self.node_slots.get(&child))
             .map(|index| self.handle_for_slot(*index))
             .filter(|handle| !self.scroll_buttons.bindings.contains_key(handle))
+            .filter(|handle| {
+                self.resolve(*handle)
+                    .is_ok_and(|node| self.generated_box(node).is_none())
+            })
             .collect())
     }
 
@@ -1732,6 +1743,7 @@ impl Engine {
                 return Ok(());
             }
         }
+        self.note_generated_attribute(node);
         let attributes = &mut self.document.node_mut(node).attributes;
         if attributes.get_ns(namespace, name) == Some(&value) {
             if namespace == AttributeNamespace::None {
@@ -1840,6 +1852,7 @@ impl Engine {
     ) -> Result<bool, EngineError> {
         let node = self.resolve(handle)?;
         if namespace == AttributeNamespace::None {
+            self.note_generated_attribute(node);
             self.note_control_default(handle, name, None);
             if name == "value" && self.value_attribute_is_default(handle) {
                 return Ok(true);
@@ -2381,6 +2394,7 @@ impl Engine {
         }
         style.compose_authored_boxes();
         style.resolve_current_color_dependencies();
+        self.want_css_images(&style);
         Ok(style)
     }
 
@@ -2396,8 +2410,10 @@ impl Engine {
             .iter()
             .enumerate()
         {
-            if let Some(declarations) = declarations {
-                let canonical = Self::canonical_declarations(declarations)?;
+            let declarations = declarations.as_ref();
+            if let Some(canonical) =
+                self.carried_pseudo_declarations(index, target, declarations)?
+            {
                 let mut pseudo = ComputedStyle::for_pseudo(&origin);
                 pseudo.inherit_properties_from(&origin);
                 let pseudo = self.resolve_native_declarations(
@@ -3145,6 +3161,7 @@ impl Engine {
         }
         let target_node = self.resolve(target)?;
         self.update()?;
+        let (mut delta_x, mut delta_y) = (delta_x, delta_y);
         let mut current = Some(target);
         while let Some(handle) = current {
             let owner = self.resolve(handle)?;
@@ -3154,6 +3171,20 @@ impl Engine {
                 .is_some_and(|root| root.scroll_box_contains_element(owner, target_node));
             if in_scroll_box && self.scroll_wheel_by(handle, delta_x, delta_y, granularity)? {
                 return Ok(true);
+            }
+            // `overscroll-behavior` other than `auto` keeps what this scroll
+            // container did not use from its ancestors.
+            let style = &self.document.node(owner).style;
+            if in_scroll_box && style.is_scroll_container() {
+                if style.overscroll_behavior_x != div_style::OverscrollBehavior::Auto {
+                    delta_x = 0.0;
+                }
+                if style.overscroll_behavior_y != div_style::OverscrollBehavior::Auto {
+                    delta_y = 0.0;
+                }
+                if delta_x == 0.0 && delta_y == 0.0 {
+                    return Ok(false);
+                }
             }
             current = self.parent(handle)?;
         }
@@ -3297,7 +3328,9 @@ impl Engine {
         let phase = self.phase_timing.then(std::time::Instant::now);
         self.synchronize_font_collection()?;
         self.apply_pending_selector_restyle()?;
+        self.sync_generated_boxes()?;
         self.update_css_animations()?;
+        self.load_css_images();
         if let Some(phase) = phase {
             self.phase_times.style += phase.elapsed();
         }
@@ -3536,7 +3569,7 @@ impl Engine {
             if rounded_rect_contains(local_x, local_y, entry.width, entry.height, [(0.0, 0.0); 4])
                 && entry.clips.iter().all(|clip| clip.contains(x, y))
             {
-                let Some(&index) = self.node_slots.get(&entry.node) else {
+                let Some(&index) = self.node_slots.get(&self.authored_owner(entry.node)) else {
                     continue;
                 };
                 let handle = self.handle_for_slot(index);

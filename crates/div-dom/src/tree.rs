@@ -17,6 +17,7 @@ use div_style::{
 };
 
 use crate::attributes::Attributes;
+use crate::generated_text::Counter;
 use crate::identity::Identity;
 use crate::image_registry::ImageRegistry;
 use crate::namespace::{AttributeNamespace, Namespace};
@@ -957,10 +958,18 @@ impl Document {
             }
         }
 
+        let last = self.nodes[parent.index()].last_child;
+        // The box of `::after` stays after the content.
+        if !last.is_none()
+            && self.nodes[last.index()].pseudo_kind == Some(PseudoElementKind::After)
+            && self.nodes[last.index()].pseudo_origin == parent
+            && self.nodes[child.index()].pseudo_kind.is_none()
+        {
+            return self.insert_before(last, child);
+        }
         self.nodes[child.index()].parent = parent;
         self.nodes[child.index()].next_sibling = NodeId::NONE;
 
-        let last = self.nodes[parent.index()].last_child;
         if last.is_none() {
             // First child
             self.nodes[parent.index()].first_child = child;
@@ -1173,86 +1182,24 @@ impl Document {
     /// Returns the created Text nodes in creation order; they may reuse
     /// released arena entries.
     pub fn materialize_generated_content(&mut self) -> Vec<NodeId> {
-        let mut counters: HashMap<String, Vec<i32>> = HashMap::new();
-        let mut quote_depth = 0usize;
         let mut created = Vec::new();
-        self.materialize_subtree(self.root, &mut counters, &mut quote_depth, &mut created);
+        for (node, generated) in self.generated_texts() {
+            if !generated.is_empty() {
+                created.push(self.append_generated_text(node, generated));
+            }
+        }
         created
     }
 
-    fn materialize_subtree(
-        &mut self,
-        node: NodeId,
-        counters: &mut HashMap<String, Vec<i32>>,
-        quote_depth: &mut usize,
-        created: &mut Vec<NodeId>,
-    ) {
-        let style = self.nodes[node.index()].style.clone();
-        let mut reset_names = Vec::new();
-        for operation in &style.counter_reset {
-            counters
-                .entry(operation.name.clone())
-                .or_default()
-                .push(operation.value);
-            reset_names.push(operation.name.clone());
-        }
-        for operation in &style.counter_set {
-            let values = counters
-                .entry(operation.name.clone())
-                .or_insert_with(|| vec![0]);
-            if let Some(value) = values.last_mut() {
-                *value = operation.value;
-            }
-        }
-        for operation in &style.counter_increment {
-            let values = counters
-                .entry(operation.name.clone())
-                .or_insert_with(|| vec![0]);
-            if let Some(value) = values.last_mut() {
-                *value += operation.value;
-            }
-        }
-
-        if self.nodes[node.index()].pseudo_kind.is_some() {
-            if let Some(items) = style.content.as_deref() {
-                let origin = self.nodes[node.index()].pseudo_origin;
-                let generated = resolve_generated_items(
-                    items,
-                    origin,
-                    &self.nodes,
-                    counters,
-                    quote_depth,
-                    &style.quotes,
-                );
-                if !generated.is_empty() {
-                    let text = self.create_node(ElementTag::Text);
-                    // Generated text participates as an ordinary text child
-                    // of the pseudo box. It inherits text properties, but it
-                    // must not copy the pseudo box's display, sizing, margin,
-                    // float, or positioning declarations (notably when the
-                    // pseudo itself is a flex container).
-                    let style = ComputedStyle::for_pseudo(self.node(node).computed_style());
-                    self.install_computed_style(text, style);
-                    self.nodes[text.index()].text = Some(generated);
-                    self.append_child(node, text);
-                    created.push(text);
-                }
-            }
-        }
-
-        // Snapshot because generated text can extend the arena while walking.
-        let children: Vec<_> = self.children(node).collect();
-        for child in children {
-            self.materialize_subtree(child, counters, quote_depth, created);
-        }
-        for name in reset_names.into_iter().rev() {
-            if let Some(values) = counters.get_mut(&name) {
-                values.pop();
-                if values.is_empty() {
-                    counters.remove(&name);
-                }
-            }
-        }
+    /// Give the pseudo-element `node` its text as a Text child. It inherits
+    /// from the pseudo-element, and has none of its box properties.
+    pub fn append_generated_text(&mut self, node: NodeId, generated: String) -> NodeId {
+        let text = self.create_node(ElementTag::Text);
+        let style = ComputedStyle::for_pseudo(self.node(node).computed_style());
+        self.install_computed_style(text, style);
+        self.nodes[text.index()].text = Some(generated);
+        self.append_child(node, text);
+        text
     }
 
     /// Access a node immutably.
@@ -1472,6 +1419,12 @@ impl Document {
         self.image_resources.get(id)
     }
 
+    /// Let `name`, the identifier of a URL in CSS, stand for the registered
+    /// image `id`.
+    pub fn name_image_resource(&mut self, name: ImageResourceId, id: ImageResourceId) {
+        self.image_resources.name(name, id);
+    }
+
     #[inline]
     pub fn image_resource_count(&self) -> usize {
         self.image_resources.len()
@@ -1613,11 +1566,10 @@ impl Default for Document {
     }
 }
 
-fn resolve_generated_items(
+pub(crate) fn resolve_generated_items(
     items: &[GeneratedContentItem],
-    origin: NodeId,
-    nodes: &[NodeData],
-    counters: &HashMap<String, Vec<i32>>,
+    origin: Option<&NodeData>,
+    counters: &[Counter],
     quote_depth: &mut usize,
     authored_quotes: &[QuotePair],
 ) -> String {
@@ -1642,21 +1594,15 @@ fn resolve_generated_items(
         match item {
             GeneratedContentItem::String(value) => output.push_str(value),
             GeneratedContentItem::Attribute(name) => {
-                if !origin.is_none() {
-                    if let Some(value) = nodes[origin.index()]
-                        .attributes
-                        .get(&name.to_ascii_lowercase())
-                    {
-                        output.push_str(value);
-                    }
-                }
+                let value =
+                    origin.and_then(|origin| origin.attributes.get(&origin.attribute_name(name)));
+                output.push_str(value.map_or("", String::as_str));
             }
             GeneratedContentItem::Counter { name, style } => {
                 let value = counters
-                    .get(name)
-                    .and_then(|values| values.last())
-                    .copied()
-                    .unwrap_or(0);
+                    .iter()
+                    .rfind(|counter| counter.name == *name)
+                    .map_or(0, |counter| counter.value);
                 output.push_str(&format_counter(value, *style));
             }
             GeneratedContentItem::Counters {
@@ -1664,18 +1610,15 @@ fn resolve_generated_items(
                 separator,
                 style,
             } => {
-                if let Some(values) = counters.get(name) {
-                    let mut first = true;
-                    for value in values {
-                        if !first {
-                            output.push_str(separator);
-                        }
-                        first = false;
-                        output.push_str(&format_counter(*value, *style));
-                    }
-                } else {
-                    output.push('0');
+                let mut values: Vec<_> = counters
+                    .iter()
+                    .filter(|counter| counter.name == *name)
+                    .map(|counter| format_counter(counter.value, *style))
+                    .collect();
+                if values.is_empty() {
+                    values.push(format_counter(0, *style));
                 }
+                output.push_str(&values.join(separator));
             }
             GeneratedContentItem::OpenQuote => {
                 output.push_str(&quote_at(*quote_depth).open);

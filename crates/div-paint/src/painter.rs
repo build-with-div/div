@@ -4470,7 +4470,11 @@ fn paint_text_input_control(
         let mut caret = Paint::default();
         caret.set_style(PaintStyle::Stroke);
         caret.set_stroke_width(line_width(doc));
-        set_paint_css_color_with_alpha(&mut caret, &style.color, opacity_multiplier);
+        let caret_color = match &style.caret_color {
+            Some(color) => color.resolve(&style.color),
+            None => style.color,
+        };
+        set_paint_css_color_with_alpha(&mut caret, &caret_color, opacity_multiplier);
         canvas.draw_line(
             (selection_left, line_top),
             (selection_left, line_top + line_height),
@@ -6907,8 +6911,6 @@ fn paint_canvas_slot(
             && is_integer(device_origin.x)
             && is_integer(device_origin.y)),
     );
-    // `CanvasDefaultInterpolationQuality` is `kInterpolationLow`. Div has no
-    // `image-rendering` property yet, so `pixelated` is a named gap.
     canvas.draw_image_rect_with_sampling_options(
         image,
         Some((
@@ -6916,10 +6918,22 @@ fn paint_canvas_slot(
             SrcRectConstraint::Strict,
         )),
         device_rect,
-        SamplingOptions::new(FilterMode::Linear, skia_safe::MipmapMode::None),
+        SamplingOptions::new(
+            if keeps_pixels(style) {
+                FilterMode::Nearest
+            } else {
+                FilterMode::Linear
+            },
+            skia_safe::MipmapMode::None,
+        ),
         &paint,
     );
     canvas.restore();
+}
+
+/// Whether a scaled image keeps its pixels' edges (CSS Images 3, section 5.3).
+fn keeps_pixels(style: &ComputedStyle) -> bool {
+    style.image_rendering == div_style::ImageRendering::Pixelated
 }
 
 fn paint_replaced_content(
@@ -7120,6 +7134,17 @@ fn paint_replaced_content(
             image_id,
             destination,
             opacity_multiplier,
+        );
+        canvas.restore();
+        return;
+    }
+    if keeps_pixels(style) {
+        canvas.draw_image_rect_with_sampling_options(
+            &image,
+            None,
+            destination,
+            SamplingOptions::from(FilterMode::Nearest),
+            &paint,
         );
         canvas.restore();
         return;
@@ -17344,6 +17369,16 @@ fn paint_css_image_tile(
             let mut paint = Paint::default();
             paint.set_anti_alias(antialias_tile_edge);
             paint.set_alpha_f(opacity_multiplier);
+            if keeps_pixels(style) {
+                canvas.draw_image_rect_with_sampling_options(
+                    &image,
+                    None,
+                    tile,
+                    SamplingOptions::from(FilterMode::Nearest),
+                    &paint,
+                );
+                return;
+            }
             if style.raster_configuration.backend != RasterBackend::GaneshGl && !antialias_tile_edge
             {
                 let source = Rect::from_xywh(0.0, 0.0, image_width, image_height);

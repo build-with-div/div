@@ -9,6 +9,7 @@
 //! that the layout algorithm traverses.
 
 mod attributes;
+mod generated_text;
 mod identity;
 mod image_registry;
 mod namespace;

@@ -52,6 +52,48 @@ pub struct Selector {
 pub enum PseudoElement {
     /// `::backdrop`, the box below a top-layer element (CSS Position 4).
     Backdrop,
+    /// `::before`, a box before the element's content (CSS Pseudo-Elements 4).
+    Before,
+    /// `::after`, a box after the element's content.
+    After,
+    /// `::marker`, the marker box of a list item.
+    Marker,
+    /// `::placeholder`, the hint in an empty text field.
+    Placeholder,
+    /// `::first-line`, the first formatted line of a block.
+    FirstLine,
+    /// `::first-letter`, the first letter of a block.
+    FirstLetter,
+}
+
+impl PseudoElement {
+    const NAMES: [(&'static str, Self); 7] = [
+        ("backdrop", Self::Backdrop),
+        ("before", Self::Before),
+        ("after", Self::After),
+        ("marker", Self::Marker),
+        ("placeholder", Self::Placeholder),
+        ("first-line", Self::FirstLine),
+        ("first-letter", Self::FirstLetter),
+    ];
+
+    /// The pseudo-element with this name, in any case.
+    pub fn from_css_name(name: &str) -> Option<Self> {
+        Self::NAMES
+            .iter()
+            .find(|(known, _)| name.eq_ignore_ascii_case(known))
+            .map(|(_, pseudo)| *pseudo)
+    }
+
+    /// The one a single colon names too, as CSS2 wrote it.
+    pub(crate) fn from_css2_name(name: &str) -> Option<Self> {
+        Self::from_css_name(name).filter(|pseudo| {
+            matches!(
+                pseudo,
+                Self::Before | Self::After | Self::FirstLine | Self::FirstLetter
+            )
+        })
+    }
 }
 
 /// A compound selector: simple selectors in source order. Never empty.

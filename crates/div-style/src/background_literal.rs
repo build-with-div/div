@@ -183,9 +183,6 @@ fn join(parts: &[Part]) -> String {
 fn invalid(shorthand: Shorthand, parts: &[Part]) -> String {
     let text = join(parts);
     let name = shorthand.css_name();
-    if text.to_ascii_lowercase().contains("url(") {
-        return format!("`{text}` for `{name}`: Div has no `url()` images in CSS yet");
-    }
     format!("invalid literal `{text}` for `{name}`")
 }
 
@@ -307,7 +304,11 @@ pub(crate) fn mask(shorthand: Shorthand, parts: &[Part]) -> Result<Longhands, St
         ])
     };
     if let [part] = parts {
-        if let Some(reference) = crate::SvgReference::parse(part.text) {
+        // Any other `url()` is an image.
+        let reference = crate::SvgReference::parse(part.text).filter(|reference| {
+            *reference == crate::SvgReference::None || reference.fragment().is_some()
+        });
+        if let Some(reference) = reference {
             return value(Vec::new(), reference);
         }
     }

@@ -21,6 +21,8 @@ use crate::{Color, FontRelativeLengthMetrics, Longhands, Shorthand, StylePropert
 
 const FONT_METRICS: u8 = 1;
 const FONT_WEIGHT: u8 = 1 << 6;
+/// The value names an image.
+const IMAGES: u8 = 1 << 5;
 const COLORS: u8 = 2;
 const LENGTHS: u8 = 4;
 const ROOT_METRICS: u8 = 8;
@@ -115,7 +117,13 @@ pub(crate) fn parse(property: StyleProperty, text: &str) -> Option<StyleValue> {
     }
     let completed = crate::shadow_literal::with_colors(property, text);
     let text = completed.as_deref().unwrap_or(text);
-    let (needs, math) = needs(text);
+    let (mut needs, math) = needs(text);
+    if !matches!(
+        property,
+        StyleProperty::BackgroundImages | StyleProperty::BorderImage
+    ) {
+        needs &= !IMAGES;
+    }
     if needs == 0 && !math {
         return None;
     }
@@ -144,7 +152,17 @@ pub(crate) fn parse_shorthand(shorthand: Shorthand, text: &str) -> Option<Longha
     if resolving() {
         return None;
     }
-    let (needs, math) = needs(text);
+    let (mut needs, math) = needs(text);
+    if !matches!(
+        shorthand,
+        Shorthand::Background
+            | Shorthand::BackgroundImage
+            | Shorthand::Mask
+            | Shorthand::MaskImage
+            | Shorthand::BorderImage
+    ) {
+        needs &= !IMAGES;
+    }
     if needs == 0 && !math {
         return None;
     }
@@ -167,7 +185,11 @@ pub(crate) fn parse_shorthand(shorthand: Shorthand, text: &str) -> Option<Longha
 
 /// What the value depends on, and whether it has a math function.
 fn needs(text: &str) -> (u8, bool) {
-    let mut needs = 0;
+    let mut needs = if crate::image_url::names_image(text) {
+        IMAGES
+    } else {
+        0
+    };
     let mut math = false;
     for (token, _) in tokenize_spans(text) {
         match token {

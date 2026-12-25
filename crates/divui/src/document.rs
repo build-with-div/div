@@ -265,7 +265,7 @@ impl Document {
         let mut engine =
             Engine::new_with_font_collection_and_options(viewport, font_collection, options)?;
         let (document_element, body) = document_root(&mut engine)?;
-        Ok(Self {
+        let document = Self {
             inner: Rc::new(DocumentInner {
                 engine: Rc::new(RefCell::new(engine)),
                 document_element,
@@ -296,7 +296,9 @@ impl Document {
                 #[cfg(feature = "ffi-integration")]
                 foreign_event_handler: RefCell::new(None),
             }),
-        })
+        };
+        document.install_css_image_loader()?;
+        Ok(document)
     }
 
     /// Return an owned copy of the document's immutable raster configuration.
@@ -319,7 +321,7 @@ impl Document {
                 .map_err(|_| Error::ReentrantMutation)?;
             document_root(&mut engine)?
         };
-        Ok(Self {
+        let document = Self {
             inner: Rc::new(DocumentInner {
                 engine,
                 document_element,
@@ -349,7 +351,9 @@ impl Document {
                 user_agent_sheet: Cell::new(None),
                 foreign_event_handler: RefCell::new(None),
             }),
-        })
+        };
+        document.install_css_image_loader()?;
+        Ok(document)
     }
 
     /// Install a native facade's listener bridge. The handler runs without
@@ -2369,7 +2373,10 @@ impl Document {
             .resource_provider
             .try_borrow_mut()
             .map_err(|_| Error::ReentrantMutation)? = Some(Box::new(callback));
-        Ok(())
+        self.with_engine_mut(|engine| {
+            engine.retry_css_images();
+            Ok(())
+        })
     }
 
     pub fn register_image_resource(
