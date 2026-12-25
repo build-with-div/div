@@ -11,9 +11,9 @@
 
 mod avatar;
 mod dropdown_menu;
+mod select;
 mod table;
 mod textarea;
-mod select;
 
 use div::prelude::*;
 use div_components::primitives::{
