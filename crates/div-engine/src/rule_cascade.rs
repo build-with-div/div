@@ -130,10 +130,11 @@ struct CompiledRule {
 
 pub(crate) struct AdoptedSheet {
     id: StyleSheetId,
-    origin: CascadeOrigin,
+    pub(crate) origin: CascadeOrigin,
     layers: Vec<String>,
     rules: Vec<CompiledRule>,
     keyframes: Vec<CompiledKeyframes>,
+    pub(crate) font_faces: Vec<crate::font_face_sheet::SheetFontFace>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -414,7 +415,7 @@ pub(crate) struct RuleSet {
     pub(crate) browser_controls: bool,
     next_id: u64,
     /// Per sheet, the origin-wide rank of each of its layers.
-    layer_ranks: Vec<Vec<u32>>,
+    pub(crate) layer_ranks: Vec<Vec<u32>>,
     /// Distinct layers per origin: user agent, author.
     layer_counts: [u32; 2],
     by_id: HashMap<String, Vec<RuleRef>>,
@@ -449,7 +450,7 @@ pub(crate) enum SelectorChange<'a> {
     Children(NodeId),
 }
 
-fn origin_index(origin: CascadeOrigin) -> usize {
+pub(crate) fn origin_index(origin: CascadeOrigin) -> usize {
     match origin {
         CascadeOrigin::UserAgent => 0,
         CascadeOrigin::Author => 1,
@@ -641,6 +642,16 @@ impl RuleSet {
         }
         self.next_id += 1;
         Ok(AdoptedSheet {
+            font_faces: sheet
+                .font_faces()
+                .iter()
+                .map(|face| {
+                    let layer = face.layer.as_ref();
+                    let layer = layer
+                        .and_then(|name| sheet.layers().iter().position(|layer| layer == name));
+                    crate::font_face_sheet::SheetFontFace::new(face, layer)
+                })
+                .collect(),
             keyframes,
             id: StyleSheetId(self.next_id),
             origin: sheet.origin(),
@@ -816,9 +827,13 @@ impl Engine {
         self.rule_set.sheets.push(adopted);
         let media = self.media_values();
         self.rule_set.rebuild(&media);
-        if let Err(error) = self.restyle_document_for_rules() {
-            self.rule_set.sheets.pop();
+        if let Err(error) = self
+            .sync_font_faces()
+            .and_then(|()| self.restyle_document_for_rules())
+        {
+            let failed = self.rule_set.sheets.pop();
             self.rule_set.rebuild(&media);
+            self.release_font_faces(&failed.map_or_else(Vec::new, |sheet| sheet.font_faces))?;
             return Err(error.into());
         }
         Ok(id)
@@ -840,6 +855,7 @@ impl Engine {
             self.rule_set.rebuild(&media);
             return Err(error.into());
         }
+        self.release_font_faces(&removed.font_faces)?;
         Ok(())
     }
 
@@ -1136,6 +1152,9 @@ impl Engine {
     /// An input of media queries changed. If any rule's result flipped, the
     /// document restyles at the next `update()`.
     pub(crate) fn note_media_change(&mut self) {
+        // It fails only if memory runs out while styles are computed, which
+        // the next update does again.
+        let _ = self.sync_font_faces();
         if self
             .rule_set
             .sheets
@@ -1478,11 +1497,20 @@ impl Engine {
         &self,
         handle: NodeHandle,
     ) -> Result<Vec<AuthoredStyleDeclarations>, EngineError> {
+        self.pseudo_rule_declarations(handle, PseudoElement::Backdrop)
+    }
+
+    /// The same for the rules of any pseudo-element.
+    pub(crate) fn pseudo_rule_declarations(
+        &self,
+        handle: NodeHandle,
+        pseudo: PseudoElement,
+    ) -> Result<Vec<AuthoredStyleDeclarations>, EngineError> {
         if self.rule_set.is_empty() {
             return Ok(Vec::new());
         }
         let rules = &self.rule_set;
-        let matched = self.matched_rules(handle, Some(PseudoElement::Backdrop))?;
+        let matched = self.matched_rules(handle, Some(pseudo))?;
         let mut out = Vec::new();
         for important in [false, true] {
             let mut list: Vec<&Matched> = matched

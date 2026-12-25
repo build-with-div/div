@@ -138,6 +138,7 @@ pub mod pointer;
 mod runtime_style;
 mod scoped_style;
 pub mod scroll_button;
+pub mod selection;
 pub mod style;
 mod style_preset;
 pub mod text_node;
@@ -213,6 +214,7 @@ pub use pointer::{
     Buttons, MouseInfo, Point, PointerId, PointerInfo, PointerInput, PointerInputKind, PointerType,
 };
 pub use scoped_style::ScopedStyle;
+pub use selection::{Selection, SelectionPoint, SelectionType};
 pub use scroll_button::{
     ScrollButton, ScrollButtonAvailability, ScrollButtonDirection, ScrollButtonState,
     ScrollSnapStrictness,

@@ -16,6 +16,7 @@ mod css_animations;
 mod custom_properties;
 mod dialog;
 mod element_dimensions;
+mod font_face_sheet;
 mod focus_navigation;
 mod font_size_defaults;
 mod foreign_elements;
@@ -31,6 +32,9 @@ mod keyboard_scroll;
 mod match_media;
 mod node_tree;
 mod offset_metrics;
+mod page_layout;
+mod page_selection;
+mod page_text;
 mod popover;
 mod removed_nodes;
 mod resize_observation;
@@ -40,6 +44,7 @@ mod scroll_button;
 mod scroll_into_view;
 mod scroll_notifications;
 mod scroll_overflow;
+mod selected_paint;
 mod selector_match;
 mod svg_presentation;
 mod table_spans;
@@ -90,6 +95,7 @@ pub use interaction::{
 };
 
 pub use text_caret::CaretMove;
+pub use page_selection::{PagePoint, PagePress, PageSelection, SelectionMove};
 pub use text_entry::{TextEdit, TextEntry};
 
 use authored_source::NativeStyleSource;
@@ -476,6 +482,8 @@ pub struct Engine {
     viewport: ViewportMetrics,
     raster_configuration: RasterConfiguration,
     font_collection_generation: u64,
+    /// Rules of adopted sheets whose font could not be loaded.
+    font_face_problems: Vec<String>,
     document: NativeDocument,
     slots: Vec<Slot>,
     free_slots: Vec<u32>,
@@ -499,6 +507,7 @@ pub struct Engine {
     pointer_capture: HashMap<u64, NodeHandle>,
     pointers: interaction::PointerStates,
     text_entry: text_caret::TextPress,
+    page_selection: page_selection::PageSelectionState,
     hover_paths: HashMap<u64, Vec<NodeHandle>>,
     /// Each pressed pointer's press target, which a release activates.
     /// Removing it drops the entry, so that release clicks nothing.
@@ -611,6 +620,7 @@ impl Engine {
             viewport,
             raster_configuration: options.raster_configuration,
             font_collection_generation,
+            font_face_problems: Vec::new(),
             document,
             slots: vec![root_slot],
             free_slots: Vec::new(),
@@ -638,6 +648,7 @@ impl Engine {
             pointer_capture: HashMap::new(),
             pointers: interaction::PointerStates::default(),
             text_entry: Default::default(),
+            page_selection: Default::default(),
             hover_paths: HashMap::new(),
             active_pointers: HashMap::new(),
             active_chains: HashMap::new(),
@@ -3477,6 +3488,7 @@ impl Engine {
             .as_ref()
             .expect("visual dirtiness always establishes a fragment")
             .clone();
+        self.sync_selected_text()?;
         let mut changes = self.paint_changes.take();
         if matches!(&changes, div_paint::RecordingChanges::Nodes(nodes) if nodes.is_empty()) {
             // Something asked for a frame without naming what changed.

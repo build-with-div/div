@@ -617,9 +617,140 @@ fn main() -> Result<(), Error> {
             let path = path.to_str().expect("a UTF-8 path");
             app.render_png_to(0.0, path)?;
             println!("Rendered {path}");
+            // The same page with its menu, list, dialog, tooltip or toast
+            // open, opened as a user does.
+            let mut app =
+                HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0)?)?;
+            app.mount(move || gallery(index, themes))?;
+            let mut clock = pictures::Clock::new(app.document().clone());
+            if pictures::open(entry.name, &mut clock)? {
+                let path = std::path::Path::new(&folder).join(format!("{name}-open-{suffix}.png"));
+                let path = path.to_str().expect("a UTF-8 path");
+                app.render_png_to(clock.next(), path)?;
+                println!("Rendered {path}");
+            }
         }
     }
     Ok(())
+}
+
+/// The pages pictured open, and how a user opens each.
+#[cfg(not(any(feature = "linux", feature = "windows")))]
+mod pictures {
+    use super::*;
+    use div::{Modifiers, MouseButton, MouseEventType};
+
+    /// The frame clock of a headless page: frames run timers, transitions
+    /// and animations.
+    pub struct Clock {
+        document: Document,
+        time: f64,
+    }
+
+    impl Clock {
+        pub fn new(document: Document) -> Self {
+            Self {
+                document,
+                time: 0.0,
+            }
+        }
+
+        /// Run frames 16ms apart for `ms` milliseconds.
+        pub fn run(&mut self, ms: f64) -> Result<(), Error> {
+            let end = self.time + ms;
+            while self.time < end {
+                self.time += 16.0;
+                self.document.begin_frame(self.time)?;
+            }
+            Ok(())
+        }
+
+        /// The time of the next frame.
+        pub fn next(&mut self) -> f64 {
+            self.time += 16.0;
+            self.time
+        }
+    }
+
+    fn find(element: &Element, test: &dyn Fn(&Element) -> bool) -> Option<Element> {
+        if test(element) {
+            return Some(element.clone());
+        }
+        let mut child = element.first_child().ok().flatten();
+        while let Some(node) = child {
+            if let Some(found) = find(&node, test) {
+                return Some(found);
+            }
+            child = node.next_sibling().ok().flatten();
+        }
+        None
+    }
+
+    fn slot(document: &Document, slot: &str, text: Option<&str>) -> Option<Element> {
+        find(&document.body(), &|element| {
+            element.get_attribute("data-slot").ok().flatten().as_deref() == Some(slot)
+                // Shown: the other theme's panel is `display: none`.
+                && element
+                    .bounding_rect()
+                    .ok()
+                    .flatten()
+                    .is_some_and(|rect| rect.width > 0.0)
+                && text.is_none_or(|text| element.text_content().unwrap_or_default().trim() == text)
+        })
+    }
+
+    fn pointer(
+        document: &Document,
+        element: &Element,
+        kinds: &[MouseEventType],
+    ) -> Result<(), Error> {
+        let rect = element.bounding_rect()?.expect("a box");
+        let (x, y) = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+        for kind in kinds {
+            document.dispatch_mouse_event(*kind, x, y, MouseButton::Main, Modifiers::NONE)?;
+        }
+        Ok(())
+    }
+
+    const CLICK: &[MouseEventType] = &[
+        MouseEventType::Move,
+        MouseEventType::Down,
+        MouseEventType::Up,
+    ];
+
+    /// Open page `name`'s popup by pointer events and let what moves
+    /// settle: false for a page with nothing to open. Panics, naming the
+    /// part, when the page lacks it.
+    pub fn open(name: &str, clock: &mut Clock) -> Result<bool, Error> {
+        let document = clock.document.clone();
+        let needed = |slot_name: &str, text: Option<&str>| {
+            slot(&document, slot_name, text)
+                .unwrap_or_else(|| panic!("{name}: no {slot_name} {text:?} to open"))
+        };
+        clock.run(32.0)?;
+        match name {
+            "Dropdown Menu" => {
+                pointer(&document, &needed("dropdown-menu-trigger", None), CLICK)?;
+                clock.run(32.0)?;
+                let sub = needed("dropdown-menu-sub-trigger", None);
+                pointer(&document, &sub, &[MouseEventType::Move])?;
+            }
+            "Select" => pointer(&document, &needed("select-trigger", None), CLICK)?,
+            "Dialog" => pointer(&document, &needed("dialog-trigger", None), CLICK)?,
+            "Alert Dialog" => pointer(&document, &needed("alert-dialog-trigger", None), CLICK)?,
+            "Sheet" => pointer(&document, &needed("sheet-trigger", None), CLICK)?,
+            "Tooltip" => pointer(
+                &document,
+                &needed("button", Some("Hover")),
+                &[MouseEventType::Move],
+            )?,
+            "Toast" => pointer(&document, &needed("button", Some("Default")), CLICK)?,
+            _ => return Ok(false),
+        }
+        // Longer than every transition and animation the pages run.
+        clock.run(800.0)?;
+        Ok(true)
+    }
 }
 
 /// `--frame-times`: what one frame costs after hovering, clicking a switch,
@@ -1089,6 +1220,25 @@ mod tests {
         assert!(first_slot(&document.body(), "dropdown-menu-content").is_none());
         let text = document.body().text_content().unwrap();
         assert!(text.contains("Chosen: Profile"), "{text:?}");
+    }
+
+    /// The submenu opens from its trigger and its item chooses.
+    #[test]
+    fn the_dropdown_submenu_opens_and_chooses() {
+        let (_app, document) = page("Dropdown Menu");
+        let trigger =
+            first_slot(&document.body(), "dropdown-menu-trigger").expect("a menu trigger");
+        click(&document, &trigger);
+        let sub_trigger =
+            first_slot(&document.body(), "dropdown-menu-sub-trigger").expect("a submenu trigger");
+        click(&document, &sub_trigger);
+        let email = slot_with_text(&document.body(), "dropdown-menu-item", "Email")
+            .expect("an open submenu");
+        click(&document, &email);
+        assert!(first_slot(&document.body(), "dropdown-menu-content").is_none());
+        assert!(first_slot(&document.body(), "dropdown-menu-sub-content").is_none());
+        let text = document.body().text_content().unwrap();
+        assert!(text.contains("Chosen: Email"), "{text:?}");
     }
 
     /// The first select opens from the keyboard on its first option, and

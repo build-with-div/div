@@ -8,7 +8,8 @@
 //! - style rules, with nested style rules (`&` and implicit nesting);
 //! - `@layer a, b;` and `@layer name { ... }`;
 //! - `@media <query list> { ... }`, at the top level, in a layer, nested in
-//!   another `@media` or in a style rule.
+//!   another `@media` or in a style rule;
+//! - `@keyframes` and `@font-face`.
 //!
 //! Anything else is an error that names the construct, never a rule that
 //! silently applies nothing: `@supports` and other at-rules, anonymous and
@@ -22,9 +23,11 @@ use std::ops::Range;
 use crate::declaration_block::{
     parse_declaration, strip_comments, trimmed_range, BlockDeclaration,
 };
+use crate::font_face_rule::FontFaceRule;
 use crate::media_query::{parse_media_query_list, MediaQueryListData};
 use crate::selector::{PseudoClass, RelativeSelector, Selector, SimpleSelector};
 use crate::selector_parser::parse_selector_list;
+use crate::stylesheet::LayeredFontFace;
 
 /// One style rule of the sheet, with nesting already resolved: its selectors
 /// are complete, and its declarations are the ones written directly in its
@@ -46,6 +49,7 @@ pub enum SheetItem {
     Layers(Vec<String>),
     Rule(SheetRule),
     Keyframes(SheetKeyframes),
+    FontFace(LayeredFontFace),
 }
 
 /// An `@keyframes` rule.
@@ -285,11 +289,67 @@ impl SheetParser<'_> {
                 Some(block) => self.keyframes_rule(whole, prelude, block, layer, media),
                 None => self.error("`@keyframes` needs a block", whole),
             },
+            "font-face" => match block {
+                Some(block) if self.text[prelude].trim().is_empty() => {
+                    self.font_face_rule(whole, block, layer, media)
+                }
+                _ => self.error("`@font-face` needs a block, and nothing before it", whole),
+            },
             "supports" => self.error("`@supports` is not supported yet", whole),
             _ => self.error(
                 format!("`@{name}` is not supported in a style sheet"),
                 whole,
             ),
+        }
+    }
+
+    /// An `@font-face` rule's descriptors.
+    fn font_face_rule(
+        &mut self,
+        whole: Range<usize>,
+        block: Range<usize>,
+        layer: Option<&str>,
+        media: &[MediaQueryListData],
+    ) {
+        let errors = self.errors.len();
+        let mut rule = FontFaceRule::default();
+        for item in self.items_in(block) {
+            let range = match item {
+                Item::Declaration(range) => trimmed_range(self.text, range),
+                Item::Qualified { prelude, .. } => {
+                    self.error("a rule inside `@font-face` has no meaning", prelude);
+                    continue;
+                }
+                Item::AtRule { whole, .. } => {
+                    self.error("an at-rule inside `@font-face` has no meaning", whole);
+                    continue;
+                }
+            };
+            let text = match strip_comments(&self.text[range.clone()]) {
+                Ok(text) => text,
+                Err(error) => {
+                    self.error(error.message, range);
+                    continue;
+                }
+            };
+            let result = match text.split_once(':') {
+                Some((name, value)) => rule.set_descriptor(name, value),
+                None => Err(format!("`{}` is not a declaration", text.trim())),
+            };
+            if let Err(message) = result {
+                self.error(message, range);
+            }
+        }
+        if self.errors.len() > errors {
+            return;
+        }
+        match rule.check() {
+            Ok(()) => self.items.push(SheetItem::FontFace(LayeredFontFace {
+                rule,
+                layer: layer.map(str::to_owned),
+                media: media.to_vec(),
+            })),
+            Err(message) => self.error(message, whole),
         }
     }
 
@@ -679,7 +739,9 @@ mod tests {
     fn rule(item: &SheetItem) -> &SheetRule {
         match item {
             SheetItem::Rule(rule) => rule,
-            SheetItem::Layers(_) | SheetItem::Keyframes(_) => panic!("expected a rule"),
+            SheetItem::Layers(_) | SheetItem::Keyframes(_) | SheetItem::FontFace(_) => {
+                panic!("expected a rule")
+            }
         }
     }
 
@@ -810,9 +872,29 @@ mod tests {
     }
 
     #[test]
+    fn font_faces_keep_their_layer_and_media() {
+        let items = rules(
+            "@layer a { @media print { @font-face { /* c */ font-family: \"A B\"; \
+             src: local(C), url(\"d.woff2\") format(\"woff2\"); font-weight: 100 900 } } }",
+        );
+        let Some(SheetItem::FontFace(face)) = items.last() else {
+            panic!("expected a font face, not {items:?}");
+        };
+        assert_eq!(face.rule.family, "A B");
+        assert_eq!(face.rule.sources.len(), 2);
+        assert_eq!(face.rule.weight, Some((100.0, 900.0)));
+        assert_eq!(face.layer.as_deref(), Some("a"));
+        assert_eq!(face.media.len(), 1);
+    }
+
+    #[test]
     fn unsupported_constructs_are_errors() {
         assert!(message("@supports (display: grid) { }").contains("@supports"));
-        assert!(message("@font-face { font-family: x }").contains("@font-face"));
+        assert!(message("@font-face { font-family: x }").contains("needs a `src`"));
+        assert!(message("@font-face { src: url(a) }").contains("needs a `font-family`"));
+        assert!(message("@font-face { font-nonsense: 1 }").contains("not a descriptor"));
+        assert!(message("@font-face x { }").contains("nothing before it"));
+        assert!(message("@font-face { .a { } }").contains("inside `@font-face`"));
         assert!(message("@layer { .a { color: red } }").contains("anonymous"));
         assert!(message("@layer a { @layer b { } }").contains("sublayer"));
         assert!(message("@layer a.b;").contains("dotted"));
