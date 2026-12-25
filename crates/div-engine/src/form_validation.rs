@@ -253,7 +253,9 @@ impl Engine {
             ElementTag::Select => true,
             _ => false,
         };
-        Ok(candidate && !self.is_effectively_disabled(control)?)
+        // A control in a `datalist` is barred (form-data-v1,
+        // `entries_disabled`).
+        Ok(candidate && !self.is_effectively_disabled(control)? && !self.in_datalist(control)?)
     }
 
     /// Set the application's own error message on `control`; an empty one

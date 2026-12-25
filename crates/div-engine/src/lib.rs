@@ -50,6 +50,8 @@ mod search_field;
 mod details_summary;
 mod inert_attribute;
 mod find_text;
+mod datalist;
+pub use datalist::Suggestion;
 mod links;
 mod match_media;
 mod node_tree;

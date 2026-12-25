@@ -565,7 +565,7 @@ impl Document {
                 (state.value.clone(), start, end, state.selection_direction())
             }))
     }
-    fn mutate_control<T>(
+    pub(crate) fn mutate_control<T>(
         &self,
         target: NodeHandle,
         request_select: bool,
@@ -2055,6 +2055,9 @@ impl Document {
             return Ok(KeyDefault::Cancelled);
         }
         if event_type == KeyEventType::Down && self.search_field_key(key)? {
+            return Ok(KeyDefault::Handled);
+        }
+        if event_type == KeyEventType::Down && self.suggestions_key(key)? {
             return Ok(KeyDefault::Handled);
         }
         // The context menu key opens a menu on its release, and Shift+F10 on

@@ -217,6 +217,7 @@ impl Document {
             return Ok(false);
         }
         self.press_search_cancel(target, (x, y))?;
+        self.press_list_indicator(target, (x, y))?;
         let control = self.with_engine(|engine| {
             let mut node = Some(target);
             while let Some(current) = node {
@@ -260,6 +261,13 @@ impl Document {
     }
 
     /// Whether a number field's arrow is held down, which steps again.
+    #[cfg_attr(
+        not(any(
+            all(feature = "linux", target_os = "linux"),
+            all(feature = "windows", target_os = "windows")
+        )),
+        allow(dead_code)
+    )]
     pub(crate) fn is_spinning(&self) -> bool {
         self.inner.native_popups.spin_repeat.get().is_some()
     }
