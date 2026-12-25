@@ -73,6 +73,15 @@ pub(crate) fn focused(document: &Document) -> Element {
         .expect("a focused element")
 }
 
+/// Let the open and close animations of [`crate::motion`] end (the
+/// longest, the sheet's opening, takes 500 ms), so that a test reads the
+/// state a user sees once they settle.
+pub(crate) fn end_motion(document: &Document) {
+    document.update_all().unwrap();
+    document.advance_time_by(500.0).unwrap();
+    document.update_all().unwrap();
+}
+
 pub(crate) fn is_open(content: &Element) -> bool {
     content.backdrop_style().unwrap().is_some()
 }

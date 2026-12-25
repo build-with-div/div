@@ -41,6 +41,7 @@ mod form;
 mod icons;
 mod input;
 mod label;
+mod motion;
 mod preset;
 pub mod primitives;
 mod progress;

@@ -318,9 +318,20 @@ impl DialogState {
                 });
             }
         } else if !open && showing {
-            content
-                .close(None)
-                .unwrap_or_else(|error| panic!("close the dialog: {error}"));
+            // A styled content may animate out (its `data-state` is
+            // `closed` now): it stays in the top layer until that ends.
+            let state = self.clone();
+            let weak = content.downgrade();
+            super::presence::after_exit(&content, move || {
+                let Some(content) = weak.upgrade() else {
+                    return;
+                };
+                if state.dialog.open.try_get() != Some(true) && is_showing(&content) {
+                    content
+                        .close(None)
+                        .unwrap_or_else(|error| panic!("close the dialog: {error}"));
+                }
+            });
         }
     }
 }
