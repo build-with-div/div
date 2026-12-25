@@ -1,151 +1,249 @@
 {
-  "transition-values": {
-    "css": "#t{width:100px;height:20px;background-color:#ff0000;opacity:1;transform:translateX(0px);transition:background-color 1s linear,width 500ms ease 100ms,transform 1s ease-in-out,opacity 200ms steps(4)} #t.on{background-color:#0000ff;width:300px;transform:translateX(100px) rotate(90deg);opacity:0}",
-    "html": "<div id=\"t\"></div>",
-    "probes": ["background-color", "width", "transform", "opacity"],
-    "steps": [
-      {"at": 0, "class": {"t": "on"}},
-      {"at": 50, "read": true}, {"at": 100, "read": true}, {"at": 250, "read": true},
-      {"at": 500, "read": true}, {"at": 750, "read": true}, {"at": 1000, "read": true}
-    ]
-  },
-  "transition-first-style": {
-    "css": "#t{width:100px;transition:width 1s linear}",
-    "html": "<div id=\"t\"></div>",
-    "probes": ["width"],
-    "steps": [{"at": 0, "read": true}, {"at": 500, "read": true}]
-  },
-  "transition-reversed": {
-    "css": "#t{width:100px;transition:width 1s linear} #t.on{width:200px}",
-    "html": "<div id=\"t\"></div>",
-    "probes": ["width"],
-    "steps": [
-      {"at": 0, "class": {"t": "on"}}, {"at": 400, "read": true},
-      {"at": 400, "class": {"t": ""}}, {"at": 400, "read": true}, {"at": 500, "read": true},
-      {"at": 600, "class": {"t": "on"}}, {"at": 600, "read": true}, {"at": 700, "read": true},
-      {"at": 1000, "read": true}, {"at": 1400, "read": true}, {"at": 1500, "read": true}
-    ]
-  },
-  "transition-reversed-eased": {
-    "css": "#t{margin-left:0px;transition:margin-left 1s ease 200ms} #t.on{margin-left:200px}",
-    "html": "<div id=\"t\"></div>",
-    "probes": ["margin-left"],
-    "steps": [
-      {"at": 0, "class": {"t": "on"}}, {"at": 100, "read": true}, {"at": 500, "read": true},
-      {"at": 500, "class": {"t": ""}}, {"at": 600, "read": true}, {"at": 800, "read": true},
-      {"at": 1000, "read": true}, {"at": 1200, "read": true}, {"at": 1600, "read": true}
-    ]
-  },
-  "transition-retargeted": {
-    "css": "#t{width:100px;color:rgb(0,0,0);transition:all 1s linear} #t.a{width:200px;color:rgb(200,0,0)} #t.b{width:400px;color:rgb(0,0,200)}",
-    "html": "<div id=\"t\"></div>",
-    "probes": ["width", "color"],
-    "steps": [
-      {"at": 0, "class": {"t": "a"}}, {"at": 300, "read": true},
-      {"at": 300, "class": {"t": "b"}}, {"at": 300, "read": true}, {"at": 600, "read": true},
-      {"at": 1000, "read": true}, {"at": 1300, "read": true}, {"at": 1400, "read": true}
-    ]
-  },
-  "transition-not-interpolable": {
-    "css": "#t{width:auto;float:left;height:10px;transition:all 1s linear} #t.on{width:100px;float:right;height:30px}",
-    "html": "<div id=\"t\"></div>",
-    "probes": ["height", "float"],
-    "steps": [{"at": 0, "class": {"t": "on"}}, {"at": 250, "read": true}, {"at": 1000, "read": true}]
-  },
-  "transition-allow-discrete": {
-    "css": "#t{float:left;transition:float 1s linear allow-discrete} #t.on{float:right}",
-    "html": "<div id=\"t\"></div>",
-    "probes": ["float"],
-    "steps": [{"at": 0, "class": {"t": "on"}}, {"at": 250, "read": true}, {"at": 499, "read": true}, {"at": 500, "read": true}, {"at": 1000, "read": true}]
-  },
-  "transition-shadow": {
-    "css": "#t{box-shadow:none;transition:color,box-shadow;transition-duration:.2s;transition-timing-function:linear;visibility:hidden;transition-property:color,box-shadow,visibility} #t.on{box-shadow:0 0 0 3px rgba(0,0,255,.5),0 4px 8px 2px rgb(255,0,0);visibility:visible}",
-    "html": "<div id=\"t\"></div>",
-    "probes": ["box-shadow", "visibility"],
-    "steps": [{"at": 0, "class": {"t": "on"}}, {"at": 0, "read": true}, {"at": 50, "read": true}, {"at": 100, "read": true}, {"at": 200, "read": true}]
-  },
-  "transition-shorthand-names": {
-    "css": "#t{border:2px solid rgb(0,0,0);border-radius:0px;padding:0px;transition:border-color 1s linear,border-radius 1s linear,padding 1s linear} #t.on{border-color:rgb(100,0,0);border-radius:20px;padding:10px 20px}",
-    "html": "<div id=\"t\"></div>",
-    "probes": ["border-top-color", "border-left-color", "border-top-left-radius", "padding-top", "padding-left"],
-    "steps": [{"at": 0, "class": {"t": "on"}}, {"at": 250, "read": true}, {"at": 1000, "read": true}]
-  },
-  "transition-over-important": {
-    "css": "#t{width:100px;transition:width 1s linear} #t.on{width:200px!important}",
-    "html": "<div id=\"t\"></div>",
-    "probes": ["width"],
-    "steps": [{"at": 0, "class": {"t": "on"}}, {"at": 250, "read": true}, {"at": 1000, "read": true}]
-  },
-  "transition-inherited": {
-    "css": "#p{color:rgb(0,0,0)} #p.on{color:rgb(200,0,0)} #p,#t{transition:color 1s linear}",
-    "html": "<div id=\"p\"><span id=\"t\">x</span></div>",
-    "probes": ["color"],
-    "steps": [{"at": 0, "class": {"p": "on"}}, {"at": 0, "read": true}, {"at": 100, "read": true}, {"at": 200, "read": true}]
-  },
-  "animation-values": {
-    "css": "@keyframes a{from{width:100px;color:rgb(0,0,0)} 25%{width:200px;animation-timing-function:ease-in} to{width:400px;color:rgb(200,100,0)}} #t{width:10px;animation:a 1s linear}",
-    "html": "<div id=\"t\"></div>",
-    "probes": ["width", "color"],
-    "steps": [{"at": 0, "read": true}, {"at": 125, "read": true}, {"at": 250, "read": true}, {"at": 500, "read": true}, {"at": 750, "read": true}, {"at": 1000, "read": true}]
-  },
-  "animation-pulse": {
-    "css": "@keyframes pulse{50%{opacity:.5}} #t{animation:pulse 2s cubic-bezier(.4,0,.6,1) infinite}",
-    "html": "<div id=\"t\"></div>",
-    "probes": ["opacity"],
-    "steps": [{"at": 0, "read": true}, {"at": 250, "read": true}, {"at": 500, "read": true}, {"at": 1000, "read": true}, {"at": 1500, "read": true}, {"at": 2000, "read": true}, {"at": 5250, "read": true}]
-  },
-  "animation-two": {
-    "css": "@keyframes grow{from{width:100px;opacity:0} to{width:200px;opacity:1}} @keyframes shift{from{margin-left:0px;width:300px} to{margin-left:50px}} #t{width:20px;animation:grow 1s linear both,shift 2s linear 500ms}",
-    "html": "<div id=\"t\"></div>",
-    "probes": ["width", "opacity", "margin-left"],
-    "steps": [{"at": 0, "read": true}, {"at": 250, "read": true}, {"at": 500, "read": true}, {"at": 750, "read": true}, {"at": 1000, "read": true}, {"at": 1500, "read": true}, {"at": 2500, "read": true}]
-  },
-  "animation-direction-fill": {
-    "css": "@keyframes a{from{margin-left:0px} to{margin-left:100px}} #t{animation:a 1s linear 500ms 3 alternate both} #u{animation:a 1s ease-out 1.5 reverse forwards}",
-    "html": "<div id=\"t\"></div><div id=\"u\"></div>",
-    "probes": ["margin-left"],
-    "steps": [{"at": 0, "read": true}, {"at": 750, "read": true}, {"at": 1250, "read": true}, {"at": 1750, "read": true}, {"at": 2750, "read": true}, {"at": 3500, "read": true}]
-  },
-  "animation-var-em-inherit": {
-    "css": "@keyframes a{from{width:var(--w);padding-left:1em;color:inherit} to{width:calc(var(--w) * 3);padding-left:3em;color:rgb(0,0,100)}} #p{color:rgb(100,0,0)} #t{--w:50px;font-size:20px;animation:a 1s linear}",
-    "html": "<div id=\"p\"><div id=\"t\"></div></div>",
-    "probes": ["width", "padding-left", "color"],
-    "steps": [{"at": 0, "read": true}, {"at": 500, "read": true}]
-  },
-  "animation-important": {
-    "css": "@keyframes a{from{width:100px;height:10px!important} to{width:200px;height:20px!important}} #t{width:50px!important;height:1px;animation:a 1s linear}",
-    "html": "<div id=\"t\"></div>",
-    "probes": ["width", "height"],
-    "steps": [{"at": 500, "read": true}]
-  },
-  "animation-and-transition": {
-    "css": "@keyframes a{from{width:100px} to{width:200px}} #t{width:50px;transition:width 1s linear;animation:a 2s linear} #t.on{width:80px}",
-    "html": "<div id=\"t\"></div>",
-    "probes": ["width"],
-    "steps": [{"at": 0, "read": true}, {"at": 500, "class": {"t": "on"}}, {"at": 500, "read": true}, {"at": 1000, "read": true}, {"at": 2100, "read": true}]
-  },
-  "animation-rename": {
-    "css": "@keyframes a{from{width:100px} to{width:200px}} @keyframes b{from{width:300px} to{width:400px}} #t{width:50px;animation:a 1s linear} #t.dur{animation-duration:2s} #t.b{animation-name:b}",
-    "html": "<div id=\"t\"></div>",
-    "probes": ["width"],
-    "steps": [{"at": 0, "read": true}, {"at": 500, "read": true}, {"at": 500, "class": {"t": "dur"}}, {"at": 500, "read": true}, {"at": 1000, "read": true}, {"at": 1000, "class": {"t": "b"}}, {"at": 1000, "read": true}, {"at": 1500, "read": true}]
-  },
-  "animation-composition": {
-    "css": "@keyframes a{from{margin-left:0px;transform:rotate(0deg)} to{margin-left:100px;transform:rotate(90deg)}} #t{margin-left:20px;transform:translateX(10px);animation:a 1s linear;animation-composition:add}",
-    "html": "<div id=\"t\"></div>",
-    "probes": ["margin-left", "transform"],
-    "steps": [{"at": 0, "read": true}, {"at": 500, "read": true}]
-  },
-  "display-none": {
-    "css": "@keyframes a{from{width:100px} to{width:200px}} #t{height:10px;transition:height 1s linear;animation:a 1s linear} #t.on{height:50px} #p.off{display:none}",
-    "html": "<div id=\"p\"><div id=\"t\"></div></div>",
-    "probes": ["height", "width"],
-    "steps": [{"at": 0, "class": {"t": "on"}}, {"at": 500, "read": true}, {"at": 500, "class": {"p": "off"}}, {"at": 700, "class": {"t": ""}}, {"at": 800, "class": {"p": ""}}, {"at": 800, "read": true}, {"at": 1000, "read": true}]
-  },
-  "linear-function": {
-    "css": "#t{margin-left:0px;transition:margin-left 1s linear(0, 0.25 25% 75%, 1)} #u{margin-left:0px;transition:margin-left 1s linear(0, 0.5, 0.2, 1)} .on{margin-left:100px!important}",
-    "html": "<div id=\"t\"></div><div id=\"u\"></div>",
-    "probes": ["margin-left"],
-    "steps": [{"at": 0, "class": {"t": "on", "u": "on"}}, {"at": 125, "read": true}, {"at": 500, "read": true}, {"at": 900, "read": true}]
-  }
+ "transition-values": {
+  "nodes": [["t", null]],
+  "probes": ["background-color", "width", "transform", "opacity"],
+  "steps": [
+   {"at": 0, "class": {"t": "on"}},
+   {"at": 50, "read": true},
+   {"at": 100, "read": true},
+   {"at": 250, "read": true},
+   {"at": 500, "read": true},
+   {"at": 750, "read": true},
+   {"at": 1000, "read": true}
+  ]
+ },
+ "transition-first-style": {
+  "nodes": [["t", null]],
+  "probes": ["width"],
+  "steps": [
+   {"at": 0, "read": true},
+   {"at": 500, "read": true}
+  ]
+ },
+ "transition-reversed": {
+  "nodes": [["t", null]],
+  "probes": ["width"],
+  "steps": [
+   {"at": 0, "class": {"t": "on"}},
+   {"at": 400, "read": true},
+   {"at": 400, "class": {"t": ""}},
+   {"at": 400, "read": true},
+   {"at": 500, "read": true},
+   {"at": 600, "class": {"t": "on"}},
+   {"at": 600, "read": true},
+   {"at": 700, "read": true},
+   {"at": 1000, "read": true},
+   {"at": 1400, "read": true},
+   {"at": 1500, "read": true}
+  ]
+ },
+ "transition-reversed-eased": {
+  "nodes": [["t", null]],
+  "probes": ["margin-left"],
+  "steps": [
+   {"at": 0, "class": {"t": "on"}},
+   {"at": 100, "read": true},
+   {"at": 500, "read": true},
+   {"at": 500, "class": {"t": ""}},
+   {"at": 600, "read": true},
+   {"at": 800, "read": true},
+   {"at": 1000, "read": true},
+   {"at": 1200, "read": true},
+   {"at": 1600, "read": true}
+  ]
+ },
+ "transition-retargeted": {
+  "nodes": [["t", null]],
+  "probes": ["width", "color"],
+  "steps": [
+   {"at": 0, "class": {"t": "a"}},
+   {"at": 300, "read": true},
+   {"at": 300, "class": {"t": "b"}},
+   {"at": 300, "read": true},
+   {"at": 600, "read": true},
+   {"at": 1000, "read": true},
+   {"at": 1300, "read": true},
+   {"at": 1400, "read": true}
+  ]
+ },
+ "transition-not-interpolable": {
+  "nodes": [["t", null]],
+  "probes": ["height", "justify-content"],
+  "steps": [
+   {"at": 0, "class": {"t": "on"}},
+   {"at": 250, "read": true},
+   {"at": 1000, "read": true}
+  ]
+ },
+ "transition-allow-discrete": {
+  "nodes": [["t", null]],
+  "probes": ["justify-content"],
+  "steps": [
+   {"at": 0, "class": {"t": "on"}},
+   {"at": 250, "read": true},
+   {"at": 499, "read": true},
+   {"at": 500, "read": true},
+   {"at": 1000, "read": true}
+  ]
+ },
+ "transition-shadow": {
+  "nodes": [["t", null]],
+  "probes": ["box-shadow", "visibility"],
+  "steps": [
+   {"at": 0, "class": {"t": "on"}},
+   {"at": 0, "read": true},
+   {"at": 50, "read": true},
+   {"at": 100, "read": true},
+   {"at": 200, "read": true}
+  ]
+ },
+ "transition-shorthand-names": {
+  "nodes": [["t", null]],
+  "probes": ["border-top-color", "border-left-color", "border-top-left-radius", "padding-top", "padding-left"],
+  "steps": [
+   {"at": 0, "class": {"t": "on"}},
+   {"at": 250, "read": true},
+   {"at": 1000, "read": true}
+  ]
+ },
+ "transition-over-important": {
+  "nodes": [["t", null]],
+  "probes": ["width"],
+  "steps": [
+   {"at": 0, "class": {"t": "on"}},
+   {"at": 250, "read": true},
+   {"at": 1000, "read": true}
+  ]
+ },
+ "transition-inherited": {
+  "nodes": [["p", null], ["t", "p"]],
+  "probes": ["color"],
+  "steps": [
+   {"at": 0, "class": {"p": "on"}},
+   {"at": 0, "read": true},
+   {"at": 100, "read": true},
+   {"at": 200, "read": true}
+  ]
+ },
+ "animation-values": {
+  "nodes": [["t", null]],
+  "probes": ["width", "color"],
+  "steps": [
+   {"at": 0, "read": true},
+   {"at": 125, "read": true},
+   {"at": 250, "read": true},
+   {"at": 500, "read": true},
+   {"at": 750, "read": true},
+   {"at": 1000, "read": true}
+  ]
+ },
+ "animation-pulse": {
+  "nodes": [["t", null]],
+  "probes": ["opacity"],
+  "steps": [
+   {"at": 0, "read": true},
+   {"at": 250, "read": true},
+   {"at": 500, "read": true},
+   {"at": 1000, "read": true},
+   {"at": 1500, "read": true},
+   {"at": 2000, "read": true},
+   {"at": 5250, "read": true}
+  ]
+ },
+ "animation-two": {
+  "nodes": [["t", null]],
+  "probes": ["width", "opacity", "margin-left"],
+  "steps": [
+   {"at": 0, "read": true},
+   {"at": 250, "read": true},
+   {"at": 500, "read": true},
+   {"at": 750, "read": true},
+   {"at": 1000, "read": true},
+   {"at": 1500, "read": true},
+   {"at": 2500, "read": true}
+  ]
+ },
+ "animation-direction-fill": {
+  "nodes": [["t", null], ["u", null]],
+  "probes": ["margin-left"],
+  "steps": [
+   {"at": 0, "read": true},
+   {"at": 750, "read": true},
+   {"at": 1250, "read": true},
+   {"at": 1750, "read": true},
+   {"at": 2750, "read": true},
+   {"at": 3500, "read": true}
+  ]
+ },
+ "animation-var-em-inherit": {
+  "nodes": [["p", null], ["t", "p"]],
+  "probes": ["width", "padding-left", "color"],
+  "steps": [
+   {"at": 0, "read": true},
+   {"at": 500, "read": true}
+  ]
+ },
+ "animation-important": {
+  "nodes": [["t", null]],
+  "probes": ["width", "height"],
+  "steps": [
+   {"at": 500, "read": true}
+  ]
+ },
+ "animation-and-transition": {
+  "nodes": [["t", null]],
+  "probes": ["width"],
+  "steps": [
+   {"at": 0, "read": true},
+   {"at": 500, "class": {"t": "on"}},
+   {"at": 500, "read": true},
+   {"at": 1000, "read": true},
+   {"at": 2100, "read": true}
+  ]
+ },
+ "animation-rename": {
+  "nodes": [["t", null]],
+  "probes": ["width"],
+  "steps": [
+   {"at": 0, "read": true},
+   {"at": 500, "read": true},
+   {"at": 500, "class": {"t": "dur"}},
+   {"at": 500, "read": true},
+   {"at": 1000, "read": true},
+   {"at": 1000, "class": {"t": "b"}},
+   {"at": 1000, "read": true},
+   {"at": 1500, "read": true}
+  ]
+ },
+ "animation-composition": {
+  "nodes": [["t", null]],
+  "probes": ["margin-left", "transform"],
+  "steps": [
+   {"at": 0, "read": true},
+   {"at": 500, "read": true}
+  ]
+ },
+ "display-none": {
+  "nodes": [["p", null], ["t", "p"]],
+  "probes": ["height", "width"],
+  "steps": [
+   {"at": 0, "class": {"t": "on"}},
+   {"at": 500, "read": true},
+   {"at": 500, "class": {"p": "off"}},
+   {"at": 700, "class": {"t": ""}},
+   {"at": 800, "class": {"p": ""}},
+   {"at": 800, "read": true},
+   {"at": 1000, "read": true}
+  ]
+ },
+ "linear-function": {
+  "nodes": [["t", null], ["u", null]],
+  "probes": ["margin-left"],
+  "steps": [
+   {"at": 0, "class": {"t": "on", "u": "on"}},
+   {"at": 125, "read": true},
+   {"at": 500, "read": true},
+   {"at": 900, "read": true}
+  ]
+ }
 }

@@ -67,9 +67,9 @@ pub struct CssAnimationEvent {
     pub name: String,
     /// The DOM's `elapsedTime`, in seconds.
     pub elapsed_time: f64,
-    /// When the event was due on the document timeline, which orders the
-    /// events of one frame.
-    due_seconds: f64,
+    /// When the event was due on the document timeline, in microseconds,
+    /// and its effect's place: they order the events of one frame.
+    due: (i64, u64),
 }
 
 /// How an effect belongs to a CSS transition or animation.
@@ -213,7 +213,7 @@ impl Engine {
     /// order they are dispatched in.
     pub fn drain_css_animation_events(&mut self) -> Vec<CssAnimationEvent> {
         let mut events = std::mem::take(&mut self.css_animations.events);
-        events.sort_by(|a, b| a.due_seconds.total_cmp(&b.due_seconds));
+        events.sort_by_key(|event| event.due);
         events
     }
 
@@ -248,6 +248,55 @@ impl Engine {
             }
             stack.extend(self.document.children(node));
         }
+    }
+
+    /// Look at `node`'s children: whether it is rendered changed.
+    fn note_css_children(&mut self, node: NodeId) {
+        let children: Vec<_> = self.document.children(node).collect();
+        for child in children {
+            if let Some(index) = self.node_slots.get(&child) {
+                let handle = self.handle_for_slot(*index);
+                if !self.css_animations.settled.contains(&handle) {
+                    self.css_animations.changed.entry(handle).or_insert(None);
+                }
+            }
+        }
+    }
+
+    /// The after-change style of `node` when it differs from the style it
+    /// has now: a running transition's end value in place of its current
+    /// one, inherited by the descendants (CSS Transitions 1, section 3).
+    fn css_after_change(&self, node: NodeId) -> Result<Option<ComputedStyle>, EngineError> {
+        if node.is_none() {
+            return Ok(None);
+        }
+        let Some(index) = self.node_slots.get(&node).copied() else {
+            return Ok(None);
+        };
+        if let Some(parent) = self.css_after_change(self.style_parent(node))? {
+            return self.unanimated_style_under(node, index, &parent).map(Some);
+        }
+        let Some(effects) = self
+            .css_animations
+            .elements
+            .get(&self.handle_for_slot(index))
+            .filter(|effects| !effects.transitions.is_empty())
+        else {
+            return Ok(None);
+        };
+        let mut style = self.document.node(node).computed_style().clone();
+        for transition in &effects.transitions {
+            let property = transition.property;
+            div_style::apply_to_computed(
+                &mut style,
+                property,
+                &transition.end,
+                self.css_viewport(),
+            )
+            .map_err(|_| EngineError::PropertyType { property })?;
+        }
+        style.resolve_current_color_dependencies();
+        Ok(Some(style))
     }
 
     /// The adopted `@keyframes` rules changed.
@@ -321,14 +370,19 @@ impl Engine {
             },
             name: name.to_owned(),
             elapsed_time: elapsed,
-            due_seconds: f64::NEG_INFINITY,
+            due: (i64::MIN, event_rank(css, id)),
         });
     }
 
     fn push_css_event(&mut self, event: CssAnimationEvent) {
         // The two axes of a corner radius are one transition to the page.
         let events = &mut self.css_animations.events;
-        if !(event.kind.is_transition() && events.last() == Some(&event)) {
+        let repeated = event.kind.is_transition()
+            && events.iter().any(|other| {
+                (other.target, other.kind, &other.name, other.due.0)
+                    == (event.target, event.kind, &event.name, event.due.0)
+            });
+        if !repeated {
             events.push(event);
         }
     }
@@ -349,9 +403,12 @@ impl Engine {
                 continue;
             }
             let instance = &self.animations[&event.animation];
-            let elapsed_time = event.elapsed_time_ms / 1000.0;
-            let due_seconds =
-                instance.start_time_seconds + instance.timing_seconds.delay + elapsed_time;
+            // `+ 0.0` drops the sign of a zero delay.
+            let elapsed_time = event.elapsed_time_ms / 1000.0 + 0.0;
+            let due = due(
+                instance.start_time_seconds + instance.timing_seconds.delay + elapsed_time,
+                event_rank(css, event.animation),
+            );
             use CssAnimationEventKind as Kind;
             let kind = match (css.transition, event.kind) {
                 (true, AnimationEventKind::Start) => Kind::TransitionStart,
@@ -400,7 +457,7 @@ impl Engine {
                 kind,
                 name,
                 elapsed_time,
-                due_seconds,
+                due,
             });
         }
     }
@@ -501,6 +558,7 @@ impl Engine {
             Some(base) => {
                 let mut base = base.clone();
                 base.resolve_current_color_dependencies();
+                self.adjust_native_control_style(handle.index, node, &mut base);
                 Some(base)
             }
             None => None,
@@ -514,14 +572,6 @@ impl Engine {
             || !style.transition_duration.is_initial()
             || !style.transition_delay.is_initial()
             || !style.animation_name.is_initial();
-        if let Some(before) = before {
-            if (before.display == Display::None) != hidden {
-                let children: Vec<_> = self.document.children(node).collect();
-                for child in children {
-                    self.note_css_subtree(child);
-                }
-            }
-        }
         let attached = self.css_ancestors_rendered(node);
         let style = after
             .as_ref()
@@ -550,17 +600,32 @@ impl Engine {
                         .any(|transition| transition.property == StyleProperty::Display)
                 }));
         if !attached || (hidden && !keeps_display) {
-            self.css_animations.unrendered.insert(handle);
+            if self.css_animations.unrendered.insert(handle) {
+                self.note_css_children(node);
+            }
             return Ok(self.cancel_css_effects(handle));
         }
         let first = self.css_animations.unrendered.remove(&handle);
+        if first {
+            self.note_css_children(node);
+        }
         if !configured {
             return Ok(false);
         }
         let style = after.unwrap_or_else(|| self.document.node(node).computed_style().clone());
         let mut changed = self.settle_css_animations(handle, node, &style)?;
-        if !first {
-            changed |= self.settle_transitions(handle, node, before, &style)?;
+        // A parent's new transition gives the parent, and so what a child
+        // inherits, its old value back. Chromium 147 then leaves the child's
+        // style alone, and the child's own transition starts one frame later,
+        // once the inherited value moves (`css-animations-v1`).
+        let unmoved = !has_effects && before == Some(&style);
+        if !first && !unmoved {
+            let inherited = self.css_after_change(self.style_parent(node))?;
+            let after = match &inherited {
+                Some(parent) => self.unanimated_style_under(node, handle.index, parent)?,
+                None => style,
+            };
+            changed |= self.settle_transitions(handle, node, before, &after)?;
         }
         if self
             .css_animations
@@ -704,7 +769,7 @@ impl Engine {
             let keyframes =
                 PropertyKeyframes::typed(property, Keyframes::from_values(start, end.clone()))
                     .map_err(EngineError::from)?;
-            let elapsed_time = (-options.delay_ms).clamp(0.0, options.duration_ms) / 1000.0;
+            let elapsed_time = (-options.delay_ms).clamp(0.0, options.duration_ms) / 1000.0 + 0.0;
             let effect = self.insert_css_effect(
                 handle,
                 keyframes,
@@ -721,7 +786,7 @@ impl Engine {
                 kind: CssAnimationEventKind::TransitionRun,
                 name: event_name(property).to_owned(),
                 elapsed_time,
-                due_seconds: self.animation_time_ms / 1000.0,
+                due: due(self.animation_time_ms / 1000.0, effect.0),
             });
             effects.transitions.push(Transition {
                 property,
@@ -1008,6 +1073,20 @@ impl Engine {
             .max_by_key(|instance| CssEffect::composite_order(instance.css))
             .is_some_and(|instance| instance.css.is_some_and(|css| css.transition))
     }
+}
+
+/// The events of one time go by effect: transitions in the order they
+/// started, then animations by their place in `animation-name`.
+fn event_rank(css: CssEffect, id: AnimationId) -> u64 {
+    if css.transition {
+        id.0
+    } else {
+        u64::MAX / 2 + css.order as u64
+    }
+}
+
+fn due(seconds: f64, rank: u64) -> (i64, u64) {
+    ((seconds * 1e6).round() as i64, rank)
 }
 
 fn combined_duration(style: &ComputedStyle, index: usize) -> f64 {

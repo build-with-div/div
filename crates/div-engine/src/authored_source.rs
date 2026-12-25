@@ -367,8 +367,35 @@ impl Engine {
         } else {
             self.document.node(parent_node).computed_style().clone()
         };
+        self.resolve_native_source_under(node, index, declarations, &parent)
+    }
+
+    /// The style without effects of an element whose parent's style is
+    /// `parent`, as the cascade adjusts it.
+    pub(crate) fn unanimated_style_under(
+        &self,
+        node: NodeId,
+        index: u32,
+        parent: &ComputedStyle,
+    ) -> Result<ComputedStyle, EngineError> {
+        let cascaded = self.cascaded_declarations(index)?;
+        let mut style =
+            self.resolve_native_source_under(node, index, &cascaded.declarations, parent)?;
+        style.resolve_current_color_dependencies();
+        self.adjust_native_control_style(index, node, &mut style);
+        Ok(style)
+    }
+
+    fn resolve_native_source_under(
+        &self,
+        node: NodeId,
+        index: u32,
+        declarations: &AuthoredStyleDeclarations,
+        parent: &ComputedStyle,
+    ) -> Result<ComputedStyle, EngineError> {
+        let slot = &self.slots[index as usize];
         let root_font = if node == self.rem_root() {
-            initial.font_size
+            ComputedStyle::initial().font_size
         } else {
             self.document
                 .node(self.rem_root())
@@ -381,12 +408,12 @@ impl Engine {
             self.viewport.device_scale_factor(),
         );
         if !slot.native_source.is_snapshot() {
-            style.inherit_properties_from(&parent);
+            style.inherit_properties_from(parent);
         }
         self.resolve_native_declarations(
             style,
             declarations,
-            &parent,
+            parent,
             root_font,
             self.css_viewport(),
             node == self.rem_root(),

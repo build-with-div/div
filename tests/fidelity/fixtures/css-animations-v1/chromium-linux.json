@@ -1,0 +1,1455 @@
+{
+ "chromium": "147.0.7727.50",
+ "chrome_sha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
+ "platform": "linux",
+ "inputs": {
+  "cases.json": "b51da87c7a64cafa02d2ca61cd698235c37386e92365d87215f3dedb2a1b74d5",
+  "transition-values.css": "589c08b687da161f99a1fa17c599fdaa80a5b61a3fde8708844065649fbb7454",
+  "transition-first-style.css": "a5a96d390e13583c256435a13fb685760792af307f91afd9bfc4e2d6b7148005",
+  "transition-reversed.css": "a116045c56c23dbda5ab3f8f3ef948fb15a5e4d9db228a4bc78c58fbb16db66a",
+  "transition-reversed-eased.css": "6e2546640cd0a02c48a545a9b065cec757e458f6d063ba5ecde466a03bc001b0",
+  "transition-retargeted.css": "131536dd5ec190d5f1e0a20acf31bba4ccb4547de56b3e73e7a3cf7fa39135d9",
+  "transition-not-interpolable.css": "ec924e0ec5c74a7d79a617aba6203453b6eaab20548e423891d990bfd3192ea5",
+  "transition-allow-discrete.css": "9e5ebb3b03774fd41beefaef36975971ab66cf3a8bacedf74927a3a333a17cff",
+  "transition-shadow.css": "e16a4814b38e6bb365d73abeb4efee2d43006ea9b92691e4ba120be4a2fefc9e",
+  "transition-shorthand-names.css": "56f3741f3f95e547a88f53ab0c95fcfb582f7d9c5ea68dfc214ec13b7c08fd87",
+  "transition-over-important.css": "41189d0c4e7d8ea9d016e3a0dafd22f376052aa294d6cad43387ac27b071c8fd",
+  "transition-inherited.css": "11b03fb7a1bd0a15f14677f6bf1ed087a3086d51b5575b8a9ae3957bc028e3f4",
+  "animation-values.css": "393ac6b05b78578dbc04d18be4372ed0198d0a20668880eb5532fed60d801b9d",
+  "animation-pulse.css": "4f25c5b836a900aaa60b66eda8c85c6197e3b3499abeeac467b59a8f9ca5922c",
+  "animation-two.css": "42df8f9e5aa7d0c2c5e143ecfc574e4d6ba361d593676c5e6aeb99445950b213",
+  "animation-direction-fill.css": "18cd2f789756fbfa1a08c0f5199128003394be32eff4f33ba547b1ce409e9981",
+  "animation-var-em-inherit.css": "474a26aee7a739bf6fe1e6f767a77ee5ad86d2c7c1dcd57ebde547a76af9b904",
+  "animation-important.css": "0ca8f6530b90a3beaa166dbc2383a912adf4efb99578527b0f0313104ebd354e",
+  "animation-and-transition.css": "15c90b8796161c364a60db75495e49839472a9765c707b87765dc8da9bc8fa26",
+  "animation-rename.css": "f547d0cf731b57d559572a3b7d6ed4cef3794dc90ab8205a9652fff51e342026",
+  "animation-composition.css": "096db09122a30bdb3a598ae27bfc8b9aa09ea0271190430bd1abc589ff628df5",
+  "display-none.css": "e832e52ef2cc948063093e6df6eca1e17f57dc49cb2e1ce577dad95a6bf7546f",
+  "linear-function.css": "b75299983cc56a681a77047a27ce1d7d823b2ac95996f3ba6b6f89be99242437"
+ },
+ "event_cases": {
+  "transition": {
+   "css": "#t{width:0;height:0;padding:0;transition:width 200ms linear 50ms,height 100ms linear -20ms,padding 100ms linear} #t.on{width:10px;height:10px;padding:5px}",
+   "html": "<div id=\"t\"></div>",
+   "steps": [
+    [
+     "class",
+     "t",
+     "on"
+    ],
+    [
+     "wait",
+     500
+    ]
+   ]
+  },
+  "transition-corner": {
+   "css": "#t{border-radius:0;transition:border-radius 100ms linear} #t.on{border-radius:9px}",
+   "html": "<div id=\"t\"></div>",
+   "steps": [
+    [
+     "class",
+     "t",
+     "on"
+    ],
+    [
+     "wait",
+     300
+    ]
+   ]
+  },
+  "transition-cancel": {
+   "css": "#t{width:0;transition:width 400ms linear} #t.on{width:10px} #t.off{display:none}",
+   "html": "<div id=\"t\"></div>",
+   "steps": [
+    [
+     "class",
+     "t",
+     "on"
+    ],
+    [
+     "wait",
+     100
+    ],
+    [
+     "class",
+     "t",
+     "on off"
+    ],
+    [
+     "wait",
+     100
+    ]
+   ]
+  },
+  "transition-retarget": {
+   "css": "#t{width:0;transition:width 200ms linear} #t.a{width:100px} #t.b{width:300px}",
+   "html": "<div id=\"t\"></div>",
+   "steps": [
+    [
+     "class",
+     "t",
+     "a"
+    ],
+    [
+     "wait",
+     100
+    ],
+    [
+     "class",
+     "t",
+     "b"
+    ],
+    [
+     "wait",
+     400
+    ]
+   ]
+  },
+  "animation": {
+   "css": "@keyframes a{to{width:9px}} #t.on{animation:a 200ms linear -50ms 3 alternate}",
+   "html": "<div id=\"t\"></div>",
+   "steps": [
+    [
+     "class",
+     "t",
+     "on"
+    ],
+    [
+     "wait",
+     800
+    ]
+   ]
+  },
+  "animation-cancel": {
+   "css": "@keyframes a{to{width:9px}} @keyframes empty{} #t.on{animation:a 1s linear,empty 100ms}",
+   "html": "<div id=\"t\"></div>",
+   "steps": [
+    [
+     "class",
+     "t",
+     "on"
+    ],
+    [
+     "wait",
+     300
+    ],
+    [
+     "class",
+     "t",
+     ""
+    ],
+    [
+     "wait",
+     100
+    ]
+   ]
+  }
+ },
+ "cases": {
+  "transition-values": [
+   {
+    "at": 50,
+    "values": {
+     "t": {
+      "background-color": "rgb(242, 0, 13)",
+      "width": "100px",
+      "transform": "matrix(0.999971, 0.00758648, -0.00758648, 0.999971, 0.482975, 0)",
+      "opacity": "0.75"
+     }
+    }
+   },
+   {
+    "at": 100,
+    "values": {
+     "t": {
+      "background-color": "rgb(230, 0, 26)",
+      "width": "100px",
+      "transform": "matrix(0.99952, 0.030975, -0.030975, 0.99952, 1.97225, 0)",
+      "opacity": "0.5"
+     }
+    }
+   },
+   {
+    "at": 250,
+    "values": {
+     "t": {
+      "background-color": "rgb(191, 0, 64)",
+      "width": "202.656px",
+      "transform": "matrix(0.979489, 0.201498, -0.201498, 0.979489, 12.9162, 0)",
+      "opacity": "0"
+     }
+    }
+   },
+   {
+    "at": 500,
+    "values": {
+     "t": {
+      "background-color": "rgb(128, 0, 128)",
+      "width": "295.125px",
+      "transform": "matrix(0.707107, 0.707107, -0.707107, 0.707107, 50, 0)",
+      "opacity": "0"
+     }
+    }
+   },
+   {
+    "at": 750,
+    "values": {
+     "t": {
+      "background-color": "rgb(64, 0, 191)",
+      "width": "300px",
+      "transform": "matrix(0.201498, 0.979489, -0.979489, 0.201498, 87.0838, 0)",
+      "opacity": "0"
+     }
+    }
+   },
+   {
+    "at": 1000,
+    "values": {
+     "t": {
+      "background-color": "rgb(0, 0, 255)",
+      "width": "300px",
+      "transform": "matrix(0, 1, -1, 0, 100, 0)",
+      "opacity": "0"
+     }
+    }
+   }
+  ],
+  "transition-first-style": [
+   {
+    "at": 0,
+    "values": {
+     "t": {
+      "width": "100px"
+     }
+    }
+   },
+   {
+    "at": 500,
+    "values": {
+     "t": {
+      "width": "100px"
+     }
+    }
+   }
+  ],
+  "transition-reversed": [
+   {
+    "at": 400,
+    "values": {
+     "t": {
+      "width": "140px"
+     }
+    }
+   },
+   {
+    "at": 400,
+    "values": {
+     "t": {
+      "width": "140px"
+     }
+    }
+   },
+   {
+    "at": 500,
+    "values": {
+     "t": {
+      "width": "130px"
+     }
+    }
+   },
+   {
+    "at": 600,
+    "values": {
+     "t": {
+      "width": "120px"
+     }
+    }
+   },
+   {
+    "at": 700,
+    "values": {
+     "t": {
+      "width": "130px"
+     }
+    }
+   },
+   {
+    "at": 1000,
+    "values": {
+     "t": {
+      "width": "160px"
+     }
+    }
+   },
+   {
+    "at": 1400,
+    "values": {
+     "t": {
+      "width": "200px"
+     }
+    }
+   },
+   {
+    "at": 1500,
+    "values": {
+     "t": {
+      "width": "200px"
+     }
+    }
+   }
+  ],
+  "transition-reversed-eased": [
+   {
+    "at": 100,
+    "values": {
+     "t": {
+      "margin-left": "0px"
+     }
+    }
+   },
+   {
+    "at": 500,
+    "values": {
+     "t": {
+      "margin-left": "102.663px"
+     }
+    }
+   },
+   {
+    "at": 600,
+    "values": {
+     "t": {
+      "margin-left": "102.663px"
+     }
+    }
+   },
+   {
+    "at": 800,
+    "values": {
+     "t": {
+      "margin-left": "73.5658px"
+     }
+    }
+   },
+   {
+    "at": 1000,
+    "values": {
+     "t": {
+      "margin-left": "12.901px"
+     }
+    }
+   },
+   {
+    "at": 1200,
+    "values": {
+     "t": {
+      "margin-left": "0.0374347px"
+     }
+    }
+   },
+   {
+    "at": 1600,
+    "values": {
+     "t": {
+      "margin-left": "0px"
+     }
+    }
+   }
+  ],
+  "transition-retargeted": [
+   {
+    "at": 300,
+    "values": {
+     "t": {
+      "width": "130px",
+      "color": "rgb(60, 0, 0)"
+     }
+    }
+   },
+   {
+    "at": 300,
+    "values": {
+     "t": {
+      "width": "130px",
+      "color": "rgb(60, 0, 0)"
+     }
+    }
+   },
+   {
+    "at": 600,
+    "values": {
+     "t": {
+      "width": "211px",
+      "color": "rgb(42, 0, 60)"
+     }
+    }
+   },
+   {
+    "at": 1000,
+    "values": {
+     "t": {
+      "width": "319px",
+      "color": "rgb(18, 0, 140)"
+     }
+    }
+   },
+   {
+    "at": 1300,
+    "values": {
+     "t": {
+      "width": "400px",
+      "color": "rgb(0, 0, 200)"
+     }
+    }
+   },
+   {
+    "at": 1400,
+    "values": {
+     "t": {
+      "width": "400px",
+      "color": "rgb(0, 0, 200)"
+     }
+    }
+   }
+  ],
+  "transition-not-interpolable": [
+   {
+    "at": 250,
+    "values": {
+     "t": {
+      "height": "15px",
+      "justify-content": "flex-end"
+     }
+    }
+   },
+   {
+    "at": 1000,
+    "values": {
+     "t": {
+      "height": "30px",
+      "justify-content": "flex-end"
+     }
+    }
+   }
+  ],
+  "transition-allow-discrete": [
+   {
+    "at": 250,
+    "values": {
+     "t": {
+      "justify-content": "center"
+     }
+    }
+   },
+   {
+    "at": 499,
+    "values": {
+     "t": {
+      "justify-content": "center"
+     }
+    }
+   },
+   {
+    "at": 500,
+    "values": {
+     "t": {
+      "justify-content": "flex-end"
+     }
+    }
+   },
+   {
+    "at": 1000,
+    "values": {
+     "t": {
+      "justify-content": "flex-end"
+     }
+    }
+   }
+  ],
+  "transition-shadow": [
+   {
+    "at": 0,
+    "values": {
+     "t": {
+      "box-shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+      "visibility": "hidden"
+     }
+    }
+   },
+   {
+    "at": 50,
+    "values": {
+     "t": {
+      "box-shadow": "rgba(0, 0, 255, 0.125) 0px 0px 0px 0.75px, rgba(255, 0, 0, 0.25) 0px 1px 2px 0.5px",
+      "visibility": "visible"
+     }
+    }
+   },
+   {
+    "at": 100,
+    "values": {
+     "t": {
+      "box-shadow": "rgba(0, 0, 255, 0.25) 0px 0px 0px 1.5px, rgba(255, 0, 0, 0.5) 0px 2px 4px 1px",
+      "visibility": "visible"
+     }
+    }
+   },
+   {
+    "at": 200,
+    "values": {
+     "t": {
+      "box-shadow": "rgba(0, 0, 255, 0.5) 0px 0px 0px 3px, rgb(255, 0, 0) 0px 4px 8px 2px",
+      "visibility": "visible"
+     }
+    }
+   }
+  ],
+  "transition-shorthand-names": [
+   {
+    "at": 250,
+    "values": {
+     "t": {
+      "border-top-color": "rgb(25, 0, 0)",
+      "border-left-color": "rgb(25, 0, 0)",
+      "border-top-left-radius": "5px",
+      "padding-top": "2.5px",
+      "padding-left": "5px"
+     }
+    }
+   },
+   {
+    "at": 1000,
+    "values": {
+     "t": {
+      "border-top-color": "rgb(100, 0, 0)",
+      "border-left-color": "rgb(100, 0, 0)",
+      "border-top-left-radius": "20px",
+      "padding-top": "10px",
+      "padding-left": "20px"
+     }
+    }
+   }
+  ],
+  "transition-over-important": [
+   {
+    "at": 250,
+    "values": {
+     "t": {
+      "width": "125px"
+     }
+    }
+   },
+   {
+    "at": 1000,
+    "values": {
+     "t": {
+      "width": "200px"
+     }
+    }
+   }
+  ],
+  "transition-inherited": [
+   {
+    "at": 0,
+    "values": {
+     "p": {
+      "color": "rgb(0, 0, 0)"
+     },
+     "t": {
+      "color": "rgb(0, 0, 0)"
+     }
+    }
+   },
+   {
+    "at": 100,
+    "values": {
+     "p": {
+      "color": "rgb(20, 0, 0)"
+     },
+     "t": {
+      "color": "rgb(0, 0, 0)"
+     }
+    }
+   },
+   {
+    "at": 200,
+    "values": {
+     "p": {
+      "color": "rgb(40, 0, 0)"
+     },
+     "t": {
+      "color": "rgb(20, 0, 0)"
+     }
+    }
+   }
+  ],
+  "animation-values": [
+   {
+    "at": 0,
+    "values": {
+     "t": {
+      "width": "100px",
+      "color": "rgb(0, 0, 0)"
+     }
+    }
+   },
+   {
+    "at": 125,
+    "values": {
+     "t": {
+      "width": "150px",
+      "color": "rgb(25, 13, 0)"
+     }
+    }
+   },
+   {
+    "at": 250,
+    "values": {
+     "t": {
+      "width": "200px",
+      "color": "rgb(50, 25, 0)"
+     }
+    }
+   },
+   {
+    "at": 500,
+    "values": {
+     "t": {
+      "width": "231.219px",
+      "color": "rgb(100, 50, 0)"
+     }
+    }
+   },
+   {
+    "at": 750,
+    "values": {
+     "t": {
+      "width": "302.328px",
+      "color": "rgb(150, 75, 0)"
+     }
+    }
+   },
+   {
+    "at": 1000,
+    "values": {
+     "t": {
+      "width": "10px",
+      "color": "rgb(0, 0, 0)"
+     }
+    }
+   }
+  ],
+  "animation-pulse": [
+   {
+    "at": 0,
+    "values": {
+     "t": {
+      "opacity": "1"
+     }
+    }
+   },
+   {
+    "at": 250,
+    "values": {
+     "t": {
+      "opacity": "0.932346"
+     }
+    }
+   },
+   {
+    "at": 500,
+    "values": {
+     "t": {
+      "opacity": "0.75"
+     }
+    }
+   },
+   {
+    "at": 1000,
+    "values": {
+     "t": {
+      "opacity": "0.5"
+     }
+    }
+   },
+   {
+    "at": 1500,
+    "values": {
+     "t": {
+      "opacity": "0.75"
+     }
+    }
+   },
+   {
+    "at": 2000,
+    "values": {
+     "t": {
+      "opacity": "1"
+     }
+    }
+   },
+   {
+    "at": 5250,
+    "values": {
+     "t": {
+      "opacity": "0.567654"
+     }
+    }
+   }
+  ],
+  "animation-two": [
+   {
+    "at": 0,
+    "values": {
+     "t": {
+      "width": "100px",
+      "opacity": "0",
+      "margin-left": "0px"
+     }
+    }
+   },
+   {
+    "at": 250,
+    "values": {
+     "t": {
+      "width": "125px",
+      "opacity": "0.25",
+      "margin-left": "0px"
+     }
+    }
+   },
+   {
+    "at": 500,
+    "values": {
+     "t": {
+      "width": "300px",
+      "opacity": "0.5",
+      "margin-left": "0px"
+     }
+    }
+   },
+   {
+    "at": 750,
+    "values": {
+     "t": {
+      "width": "284.375px",
+      "opacity": "0.75",
+      "margin-left": "6.25px"
+     }
+    }
+   },
+   {
+    "at": 1000,
+    "values": {
+     "t": {
+      "width": "275px",
+      "opacity": "1",
+      "margin-left": "12.5px"
+     }
+    }
+   },
+   {
+    "at": 1500,
+    "values": {
+     "t": {
+      "width": "250px",
+      "opacity": "1",
+      "margin-left": "25px"
+     }
+    }
+   },
+   {
+    "at": 2500,
+    "values": {
+     "t": {
+      "width": "200px",
+      "opacity": "1",
+      "margin-left": "0px"
+     }
+    }
+   }
+  ],
+  "animation-direction-fill": [
+   {
+    "at": 0,
+    "values": {
+     "t": {
+      "margin-left": "0px"
+     },
+     "u": {
+      "margin-left": "100px"
+     }
+    }
+   },
+   {
+    "at": 750,
+    "values": {
+     "t": {
+      "margin-left": "25px"
+     },
+     "u": {
+      "margin-left": "37.8138px"
+     }
+    }
+   },
+   {
+    "at": 1250,
+    "values": {
+     "t": {
+      "margin-left": "75px"
+     },
+     "u": {
+      "margin-left": "90.6535px"
+     }
+    }
+   },
+   {
+    "at": 1750,
+    "values": {
+     "t": {
+      "margin-left": "75px"
+     },
+     "u": {
+      "margin-left": "68.4643px"
+     }
+    }
+   },
+   {
+    "at": 2750,
+    "values": {
+     "t": {
+      "margin-left": "25px"
+     },
+     "u": {
+      "margin-left": "68.4643px"
+     }
+    }
+   },
+   {
+    "at": 3500,
+    "values": {
+     "t": {
+      "margin-left": "100px"
+     },
+     "u": {
+      "margin-left": "68.4643px"
+     }
+    }
+   }
+  ],
+  "animation-var-em-inherit": [
+   {
+    "at": 0,
+    "values": {
+     "p": {
+      "width": "384px",
+      "padding-left": "0px",
+      "color": "rgb(100, 0, 0)"
+     },
+     "t": {
+      "width": "50px",
+      "padding-left": "20px",
+      "color": "rgb(100, 0, 0)"
+     }
+    }
+   },
+   {
+    "at": 500,
+    "values": {
+     "p": {
+      "width": "384px",
+      "padding-left": "0px",
+      "color": "rgb(100, 0, 0)"
+     },
+     "t": {
+      "width": "100px",
+      "padding-left": "40px",
+      "color": "rgb(50, 0, 50)"
+     }
+    }
+   }
+  ],
+  "animation-important": [
+   {
+    "at": 500,
+    "values": {
+     "t": {
+      "width": "50px",
+      "height": "1px"
+     }
+    }
+   }
+  ],
+  "animation-and-transition": [
+   {
+    "at": 0,
+    "values": {
+     "t": {
+      "width": "100px"
+     }
+    }
+   },
+   {
+    "at": 500,
+    "values": {
+     "t": {
+      "width": "125px"
+     }
+    }
+   },
+   {
+    "at": 1000,
+    "values": {
+     "t": {
+      "width": "150px"
+     }
+    }
+   },
+   {
+    "at": 2100,
+    "values": {
+     "t": {
+      "width": "80px"
+     }
+    }
+   }
+  ],
+  "animation-rename": [
+   {
+    "at": 0,
+    "values": {
+     "t": {
+      "width": "100px"
+     }
+    }
+   },
+   {
+    "at": 500,
+    "values": {
+     "t": {
+      "width": "150px"
+     }
+    }
+   },
+   {
+    "at": 500,
+    "values": {
+     "t": {
+      "width": "125px"
+     }
+    }
+   },
+   {
+    "at": 1000,
+    "values": {
+     "t": {
+      "width": "150px"
+     }
+    }
+   },
+   {
+    "at": 1000,
+    "values": {
+     "t": {
+      "width": "300px"
+     }
+    }
+   },
+   {
+    "at": 1500,
+    "values": {
+     "t": {
+      "width": "350px"
+     }
+    }
+   }
+  ],
+  "animation-composition": [
+   {
+    "at": 0,
+    "values": {
+     "t": {
+      "margin-left": "20px",
+      "transform": "matrix(1, 0, 0, 1, 10, 0)"
+     }
+    }
+   },
+   {
+    "at": 500,
+    "values": {
+     "t": {
+      "margin-left": "70px",
+      "transform": "matrix(0.707107, 0.707107, -0.707107, 0.707107, 10, 0)"
+     }
+    }
+   }
+  ],
+  "display-none": [
+   {
+    "at": 500,
+    "values": {
+     "p": {
+      "height": "30px",
+      "width": "384px"
+     },
+     "t": {
+      "height": "30px",
+      "width": "150px"
+     }
+    }
+   },
+   {
+    "at": 800,
+    "values": {
+     "p": {
+      "height": "10px",
+      "width": "384px"
+     },
+     "t": {
+      "height": "10px",
+      "width": "100px"
+     }
+    }
+   },
+   {
+    "at": 1000,
+    "values": {
+     "p": {
+      "height": "10px",
+      "width": "384px"
+     },
+     "t": {
+      "height": "10px",
+      "width": "120px"
+     }
+    }
+   }
+  ],
+  "linear-function": [
+   {
+    "at": 125,
+    "values": {
+     "t": {
+      "margin-left": "12.5px"
+     },
+     "u": {
+      "margin-left": "18.75px"
+     }
+    }
+   },
+   {
+    "at": 500,
+    "values": {
+     "t": {
+      "margin-left": "25px"
+     },
+     "u": {
+      "margin-left": "35px"
+     }
+    }
+   },
+   {
+    "at": 900,
+    "values": {
+     "t": {
+      "margin-left": "70px"
+     },
+     "u": {
+      "margin-left": "76px"
+     }
+    }
+   }
+  ]
+ },
+ "events": {
+  "transition": [
+   [
+    "transitionrun",
+    "t",
+    "height",
+    0.02,
+    true,
+    true
+   ],
+   [
+    "transitionstart",
+    "t",
+    "height",
+    0.02,
+    true,
+    true
+   ],
+   [
+    "transitionrun",
+    "t",
+    "padding-bottom",
+    0,
+    true,
+    true
+   ],
+   [
+    "transitionstart",
+    "t",
+    "padding-bottom",
+    0,
+    true,
+    true
+   ],
+   [
+    "transitionrun",
+    "t",
+    "padding-left",
+    0,
+    true,
+    true
+   ],
+   [
+    "transitionstart",
+    "t",
+    "padding-left",
+    0,
+    true,
+    true
+   ],
+   [
+    "transitionrun",
+    "t",
+    "padding-right",
+    0,
+    true,
+    true
+   ],
+   [
+    "transitionstart",
+    "t",
+    "padding-right",
+    0,
+    true,
+    true
+   ],
+   [
+    "transitionrun",
+    "t",
+    "padding-top",
+    0,
+    true,
+    true
+   ],
+   [
+    "transitionstart",
+    "t",
+    "padding-top",
+    0,
+    true,
+    true
+   ],
+   [
+    "transitionrun",
+    "t",
+    "width",
+    0,
+    true,
+    true
+   ],
+   [
+    "transitionstart",
+    "t",
+    "width",
+    0,
+    true,
+    true
+   ],
+   [
+    "transitionend",
+    "t",
+    "height",
+    0.1,
+    true,
+    true
+   ],
+   [
+    "transitionend",
+    "t",
+    "padding-bottom",
+    0.1,
+    true,
+    true
+   ],
+   [
+    "transitionend",
+    "t",
+    "padding-left",
+    0.1,
+    true,
+    true
+   ],
+   [
+    "transitionend",
+    "t",
+    "padding-right",
+    0.1,
+    true,
+    true
+   ],
+   [
+    "transitionend",
+    "t",
+    "padding-top",
+    0.1,
+    true,
+    true
+   ],
+   [
+    "transitionend",
+    "t",
+    "width",
+    0.2,
+    true,
+    true
+   ]
+  ],
+  "transition-corner": [
+   [
+    "transitionrun",
+    "t",
+    "border-bottom-left-radius",
+    0,
+    true,
+    true
+   ],
+   [
+    "transitionstart",
+    "t",
+    "border-bottom-left-radius",
+    0,
+    true,
+    true
+   ],
+   [
+    "transitionrun",
+    "t",
+    "border-bottom-right-radius",
+    0,
+    true,
+    true
+   ],
+   [
+    "transitionstart",
+    "t",
+    "border-bottom-right-radius",
+    0,
+    true,
+    true
+   ],
+   [
+    "transitionrun",
+    "t",
+    "border-top-left-radius",
+    0,
+    true,
+    true
+   ],
+   [
+    "transitionstart",
+    "t",
+    "border-top-left-radius",
+    0,
+    true,
+    true
+   ],
+   [
+    "transitionrun",
+    "t",
+    "border-top-right-radius",
+    0,
+    true,
+    true
+   ],
+   [
+    "transitionstart",
+    "t",
+    "border-top-right-radius",
+    0,
+    true,
+    true
+   ],
+   [
+    "transitionend",
+    "t",
+    "border-bottom-left-radius",
+    0.1,
+    true,
+    true
+   ],
+   [
+    "transitionend",
+    "t",
+    "border-bottom-right-radius",
+    0.1,
+    true,
+    true
+   ],
+   [
+    "transitionend",
+    "t",
+    "border-top-left-radius",
+    0.1,
+    true,
+    true
+   ],
+   [
+    "transitionend",
+    "t",
+    "border-top-right-radius",
+    0.1,
+    true,
+    true
+   ]
+  ],
+  "transition-cancel": [
+   [
+    "transitionrun",
+    "t",
+    "width",
+    0,
+    true,
+    true
+   ],
+   [
+    "transitionstart",
+    "t",
+    "width",
+    0,
+    true,
+    true
+   ],
+   [
+    "transitioncancel",
+    "t",
+    "width",
+    null,
+    true,
+    true
+   ]
+  ],
+  "transition-retarget": [
+   [
+    "transitionrun",
+    "t",
+    "width",
+    0,
+    true,
+    true
+   ],
+   [
+    "transitionstart",
+    "t",
+    "width",
+    0,
+    true,
+    true
+   ],
+   [
+    "transitioncancel",
+    "t",
+    "width",
+    null,
+    true,
+    true
+   ],
+   [
+    "transitionrun",
+    "t",
+    "width",
+    0,
+    true,
+    true
+   ],
+   [
+    "transitionstart",
+    "t",
+    "width",
+    0,
+    true,
+    true
+   ],
+   [
+    "transitionend",
+    "t",
+    "width",
+    0.2,
+    true,
+    true
+   ]
+  ],
+  "animation": [
+   [
+    "animationstart",
+    "t",
+    "a",
+    0.05,
+    true,
+    true
+   ],
+   [
+    "animationiteration",
+    "t",
+    "a",
+    0.2,
+    true,
+    true
+   ],
+   [
+    "animationiteration",
+    "t",
+    "a",
+    0.4,
+    true,
+    true
+   ],
+   [
+    "animationend",
+    "t",
+    "a",
+    0.6000000000000001,
+    true,
+    true
+   ]
+  ],
+  "animation-cancel": [
+   [
+    "animationstart",
+    "t",
+    "a",
+    0,
+    true,
+    true
+   ],
+   [
+    "animationstart",
+    "t",
+    "empty",
+    0,
+    true,
+    true
+   ],
+   [
+    "animationend",
+    "t",
+    "empty",
+    0.1,
+    true,
+    true
+   ],
+   [
+    "animationcancel",
+    "t",
+    "a",
+    null,
+    true,
+    true
+   ]
+  ]
+ }
+}

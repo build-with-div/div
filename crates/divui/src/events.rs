@@ -462,11 +462,11 @@ impl Event {
         self.state.animation_info.as_ref()
     }
 
-    /// A CSS transition or animation event. All bubble; only
-    /// `transitionend` is cancelable.
+    /// A CSS transition or animation event. Chromium 147 lets every one
+    /// bubble and be canceled (`css-animations-v1`).
     pub(crate) fn css_animation(event: &div_engine::CssAnimationEvent) -> Self {
         let event_type = event.kind.event_type();
-        let mut out = Self::new(event_type, true, event_type == "transitionend");
+        let mut out = Self::new(event_type, true, true);
         let (animation_name, property_name) = if event.kind.is_transition() {
             (String::new(), event.name.clone())
         } else {

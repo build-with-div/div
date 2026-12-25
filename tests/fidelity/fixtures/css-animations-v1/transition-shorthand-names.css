@@ -1,0 +1,2 @@
+#t{border:2px solid rgb(0,0,0);border-radius:0px;padding:0px;transition:border-color 1s linear,border-radius 1s linear,padding 1s linear}
+#t.on{border-color:rgb(100,0,0);border-radius:20px;padding:10px 20px}
