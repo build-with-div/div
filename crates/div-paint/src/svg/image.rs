@@ -6,10 +6,13 @@
 
 use div_dom::{AttributeNamespace, Document, ElementTag, LocalName, Namespace, NodeId};
 use div_style::{Display, SvgPaintValue, SvgReference, Visibility};
+use div_svg::length::{Axis, Unit};
 use div_svg::transform::Matrix;
 use div_svg::viewport::view_box_transform;
 use div_svg::Rect;
-use skia_safe::{Canvas, Color, Paint, Rect as SkRect};
+use skia_safe::{
+    Canvas, ClipOp, Color, FilterMode, Paint, PictureRecorder, Rect as SkRect, TileMode,
+};
 
 use super::sheet::{style_tree, Sheet};
 use super::style::{color4f, Props, Source, Viewport};
@@ -43,11 +46,18 @@ impl SvgImage {
             height: 0.0,
         };
         let view_box = source.viewport_attributes(root, nothing).view_box;
-        let style = source.style(root);
-        let size = |length: &div_style::Length| length.is_fixed().then(|| length.value());
+        // Only the attributes give the image a size; what the root's `style`
+        // says of it does not count (the svg-image-v1 capture, `css-size`).
+        let context = source.context(root, nothing);
+        let size = |name, axis| {
+            source
+                .length(root, name)
+                .filter(|length| length.unit != Unit::Percent)
+                .map(|length| length.resolve(axis, &context).max(0.0))
+        };
         Ok(Self {
-            width: size(&style.width),
-            height: size(&style.height),
+            width: size("width", Axis::Horizontal),
+            height: size("height", Axis::Vertical),
             view_box: view_box.filter(|view_box| view_box.width > 0.0 && view_box.height > 0.0),
             root,
             document,
@@ -148,6 +158,39 @@ impl SvgImage {
             canvas.restore();
         }
         canvas.restore();
+    }
+
+    /// Fill `bounds` with images of the size `tile`, one every `period` from
+    /// `phase`. The images are one pattern, so they meet without seams.
+    pub fn paint_tiles(
+        &self,
+        canvas: &Canvas,
+        tile: (f32, f32),
+        period: (f32, f32),
+        phase: (f32, f32),
+        bounds: SkRect,
+        opacity: f32,
+    ) {
+        if bounds.is_empty() || period.0 <= 0.0 || period.1 <= 0.0 {
+            return;
+        }
+        let mut recorder = PictureRecorder::new();
+        let recording = recorder.begin_recording(SkRect::from_wh(period.0, period.1), false);
+        recording.clip_rect(SkRect::from_wh(tile.0, tile.1), ClipOp::Intersect, true);
+        self.paint(recording, tile.0, tile.1);
+        let Some(picture) = recorder.finish_recording_as_picture(None) else {
+            return;
+        };
+        let mut paint = Paint::default();
+        paint.set_anti_alias(true);
+        paint.set_alpha_f(opacity);
+        paint.set_shader(picture.to_shader(
+            (TileMode::Repeat, TileMode::Repeat),
+            FilterMode::Linear,
+            &skia_safe::Matrix::translate(phase),
+            None,
+        ));
+        canvas.draw_rect(bounds, &paint);
     }
 
     /// The colour of a file that is nothing but one opaque rectangle over
@@ -373,6 +416,8 @@ mod tests {
             ("height='20px' viewBox='0 0 4 2'>", (40.0, 20.0)),
             ("viewBox='0 0 1 1'>", (150.0, 150.0)),
             ("viewBox='0 0 6 1' width='100%'>", (300.0, 50.0)),
+            ("viewBox='0 0 6 1' style='width: 6px'>", (300.0, 50.0)),
+            ("font-size='10' width='2em' height='30%'>", (20.0, 150.0)),
             (">", (300.0, 150.0)),
         ] {
             assert_eq!(read(root).default_size(), size, "{root}");

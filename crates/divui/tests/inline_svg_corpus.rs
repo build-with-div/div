@@ -14,10 +14,11 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use div::typed_style::{parse_css_color, parse_literal, StyleProperty, StyleValue};
-use div::{
-    Document, Element, EngineOptions, RasterConfiguration, ViewportMetrics,
+use div::typed_style::{
+    parse_css_color, parse_literal, BackgroundLayer, BackgroundPosition, BackgroundRepeat,
+    BackgroundSize, CssImage, Length, StyleProperty, StyleValue,
 };
+use div::{Document, Element, EngineOptions, RasterConfiguration, ViewportMetrics};
 use serde_json::Value;
 
 #[path = "support/svg_markup.rs"]
@@ -62,20 +63,55 @@ fn number(value: &Value) -> f64 {
     value.as_f64().unwrap()
 }
 
+/// A background layer from `<position>/<size> <repeat>`. CSS text has no
+/// `url()` for a background yet.
+fn background_layer(image: CssImage, text: &str) -> BackgroundLayer {
+    let (position, rest) = text.split_once('/').unwrap();
+    let (size, repeat) = rest.rsplit_once(' ').unwrap();
+    let at = match position {
+        "left top" => BackgroundPosition::start(),
+        "center" => BackgroundPosition::center(),
+        "right bottom" => BackgroundPosition::Percent(100.0),
+        _ => panic!("{position}"),
+    };
+    let repeat = match repeat {
+        "repeat" => BackgroundRepeat::Repeat,
+        "no-repeat" => BackgroundRepeat::NoRepeat,
+        _ => panic!("{repeat}"),
+    };
+    BackgroundLayer {
+        repeat_x: repeat,
+        repeat_y: repeat,
+        position_x: at,
+        position_y: at,
+        size: match size {
+            "auto" => BackgroundSize::Auto,
+            "contain" => BackgroundSize::Contain,
+            "cover" => BackgroundSize::Cover,
+            _ => {
+                let side = size.split_once("px").unwrap().0.parse().unwrap();
+                BackgroundSize::Explicit(Length::px(side), Length::px(side))
+            }
+        },
+        ..BackgroundLayer::new(image)
+    }
+}
+
 /// Build one case's slot and give its compared rectangle.
 fn build(document: &Document, body: &Element, case: &Value, scale: f64) -> Case {
     let markup = case["svg"].as_str().unwrap();
+    // The slots of `svg-image-v1` have the page's own colours.
+    let color = |name: &str, page: &'static str| case[name].as_str().unwrap_or(page).to_owned();
     let (container, frame) = if let Some(size) = case["slot"].as_array() {
         let size: Vec<f64> = size.iter().map(number).collect();
         let outer = slot(document, body, size[0], size[1]);
         set(&outer, "width", &format!("{}px", size[2]));
         set(&outer, "height", &format!("{}px", size[3]));
-        set(
-            &outer,
-            "background-color",
-            case["background"].as_str().unwrap(),
-        );
-        set(&outer, "color", case["ink"].as_str().unwrap());
+        if case["kind"] != "background" {
+            // There it is the image's layer, not the slot's colour.
+            set(&outer, "background-color", &color("background", "white"));
+        }
+        set(&outer, "color", &color("ink", INK));
         let inner = slot(
             document,
             &outer,
@@ -103,9 +139,40 @@ fn build(document: &Document, body: &Element, case: &Value, scale: f64) -> Case 
             ),
         )
     };
-    append(document, &container, markup);
-    let svg = container.first_child().unwrap().unwrap();
-    set(&svg, "display", "block");
+    if case["kind"] == "img" {
+        // The markup as a file, in an `img`. A file that is no image shows
+        // nothing there, as its empty `alt` text.
+        let image = Element::create(document, "img").unwrap();
+        match div::Image::from_bytes(markup.as_bytes().to_vec()) {
+            Ok(file) => image.set_image(&file).unwrap(),
+            Err(_) => image.set_attribute("alt", "").unwrap(),
+        }
+        for axis in ["width", "height"] {
+            if let Some(size) = case[axis].as_f64() {
+                set(&image, axis, &format!("{size}px"));
+            }
+        }
+        set(&image, "display", "block");
+        container.append_child(&image).unwrap();
+    } else if case["kind"] == "background" {
+        let file = div::Image::from_bytes(markup.as_bytes().to_vec()).unwrap();
+        let id = document.add_image(&file).unwrap();
+        let element = Element::create(document, "div").unwrap();
+        container.append_child(&element).unwrap();
+        for axis in ["width", "height"] {
+            set(&element, axis, &format!("{}px", number(&case[axis])));
+        }
+        element
+            .set_background_layers(vec![background_layer(
+                CssImage::Raster(id),
+                case["background"].as_str().unwrap(),
+            )])
+            .unwrap();
+    } else {
+        append(document, &container, markup);
+        let svg = container.first_child().unwrap().unwrap();
+        set(&svg, "display", "block");
+    }
     Case {
         id: case["id"].as_str().unwrap().to_owned(),
         frame: (
@@ -166,7 +233,6 @@ fn differences(set_name: &str, total: &mut usize) -> BTreeMap<String, (usize, u8
             .as_array()
             .unwrap()
             .iter()
-            .filter(|case| case["kind"].as_str().is_none_or(|kind| kind == "inline"))
             .map(|case| build(&document, &body, case, scale))
             .collect();
         let bitmap = document.render_to_bitmap().unwrap();
@@ -276,9 +342,18 @@ fn markers_match_chromium() {
     check("svg-paint-v7");
 }
 
-/// RFC 0009's Lucide gate, its inline half. Captured on Linux only.
+/// RFC 0009's Lucide gate: each icon inline, and as a file in an `img`.
+/// Captured on Linux only.
 #[cfg(target_os = "linux")]
 #[test]
 fn lucide_icons_match_chromium() {
     check("svg-lucide-v1");
+}
+
+/// SVG files in `img` elements: sizes, `viewBox`, style sheets, entities and
+/// damaged files. Captured on Linux only.
+#[cfg(target_os = "linux")]
+#[test]
+fn image_files_match_chromium() {
+    check("svg-image-v1");
 }

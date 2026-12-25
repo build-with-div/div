@@ -6921,8 +6921,18 @@ fn paint_replaced_content(
             return;
         }
     };
-    let Ok(image) = crate::image_resource::decode_image_resource(doc, image_id) else {
-        return;
+    // An SVG file is drawn as vectors below, whatever size it has.
+    let (image, file_size) = if matches!(replaced.resource, ReplacedResourceKind::StaticSvg(_)) {
+        let Some(size) = crate::image_resource::svg_default_size(doc, image_id) else {
+            return;
+        };
+        (None, size)
+    } else {
+        let Ok(image) = crate::image_resource::decode_image_resource(doc, image_id) else {
+            return;
+        };
+        let size = (image.width() as f32, image.height() as f32);
+        (Some(image), size)
     };
 
     let content_rect = resource_content_rect(fragment, abs_offset);
@@ -6937,11 +6947,11 @@ fn paint_replaced_content(
     let intrinsic_width = replaced
         .intrinsic_width
         .filter(|value| *value > 0.0)
-        .unwrap_or_else(|| doc.zoomed(image.width() as f32));
+        .unwrap_or_else(|| doc.zoomed(file_size.0));
     let intrinsic_height = replaced
         .intrinsic_height
         .filter(|value| *value > 0.0)
-        .unwrap_or_else(|| doc.zoomed(image.height() as f32));
+        .unwrap_or_else(|| doc.zoomed(file_size.1));
     let (object_x, object_y, object_width, object_height) =
         replaced_object_rect(style, content_rect, intrinsic_width, intrinsic_height);
     // Blink records the replaced object in a CSS-pixel-snapped destination,
@@ -7083,6 +7093,10 @@ fn paint_replaced_content(
         canvas.restore();
         return;
     }
+    let Some(image) = image else {
+        canvas.restore();
+        return;
+    };
     let device_scale = style.device_scale_factor.max(f64::EPSILON) as f32;
     let draw_image = crate::image_resource::decode_raster_resource_for_draw(
         doc,
@@ -18205,6 +18219,59 @@ pub(crate) fn paint_background_layers(
             canvas.draw_rect(clip, &paint);
             canvas.restore();
             continue;
+        }
+        // An SVG file is drawn as vectors, at whatever size the layer gives
+        // its tiles.
+        if let CssImage::Raster(id) = &layer.image {
+            if crate::image_resource::svg_default_size(doc, *id).is_some() {
+                if let ([left], [top]) = (&xs[..], &ys[..]) {
+                    let _ = crate::image_resource::paint_svg_resource_patch(
+                        canvas,
+                        doc,
+                        *id,
+                        tile_width,
+                        tile_height,
+                        Rect::from_wh(tile_width, tile_height),
+                        Rect::from_xywh(*left, *top, tile_width, tile_height),
+                        opacity_multiplier,
+                        None,
+                    );
+                } else {
+                    let repeats = (xs.len() > 1, ys.len() > 1);
+                    let period = |at: &[f32], tile: f32| match at {
+                        [first, second, ..] => second - first,
+                        _ => tile,
+                    };
+                    let period = (period(&xs, tile_width), period(&ys, tile_height));
+                    let first = |at: &[f32]| at.first().copied().unwrap_or(0.0);
+                    let origin = (first(&xs), first(&ys));
+                    let bounds = background_image_paint_bounds(
+                        clip,
+                        origin.0,
+                        origin.1,
+                        tile_width,
+                        tile_height,
+                        repeats.0,
+                        repeats.1,
+                    );
+                    let phase = (
+                        reduced_pattern_phase(origin.0, bounds.left, period.0, repeats.0),
+                        reduced_pattern_phase(origin.1, bounds.top, period.1, repeats.1),
+                    );
+                    crate::image_resource::paint_svg_tiles(
+                        canvas,
+                        doc,
+                        *id,
+                        (tile_width, tile_height),
+                        period,
+                        phase,
+                        bounds,
+                        opacity_multiplier,
+                    );
+                }
+                canvas.restore();
+                continue;
+            }
         }
         if uses_spaced_background_shader(layer.repeat_x, layer.repeat_y, xs.len(), ys.len()) {
             let x_space_repeats = layer.repeat_x == BackgroundRepeat::Space && xs.len() > 1;

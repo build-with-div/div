@@ -2248,6 +2248,31 @@ fn rasterize_svg(
     Ok(surface.image_snapshot())
 }
 
+/// Fill `bounds` with an SVG file that repeats every `period` from `phase`.
+pub(crate) fn paint_svg_tiles(
+    canvas: &Canvas,
+    doc: &Document,
+    id: ImageResourceId,
+    tile: (f32, f32),
+    period: (f32, f32),
+    phase: (f32, f32),
+    bounds: Rect,
+    opacity: f32,
+) {
+    let svg = doc.image_resource(id).map(parsed_svg_resource);
+    if let Some(Ok(svg)) = svg {
+        svg.paint_tiles(canvas, tile, period, phase, bounds, opacity);
+    }
+}
+
+/// The size an SVG file has by itself, with the default object size for what
+/// it does not state.
+pub(crate) fn svg_default_size(doc: &Document, id: ImageResourceId) -> Option<(f32, f32)> {
+    let svg = parsed_svg_resource(doc.image_resource(id)?).ok()?;
+    let (width, height) = svg.default_size();
+    Some((width.ceil().max(1.0), height.ceil().max(1.0)))
+}
+
 /// The natural width, height and `viewBox` size an SVG file states.
 pub(crate) fn svg_natural_size(
     bytes: &[u8],

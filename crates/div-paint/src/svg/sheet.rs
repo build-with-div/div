@@ -12,7 +12,7 @@ use div_style::selector::{
 use div_style::selector_parser::parse_selector_list;
 use div_style::{
     apply_to_computed, parse_style_attribute, AuthoredStyleDeclarations, ComputedStyle, Display,
-    InlineDeclaration, Length, Overflow, StyleProperty, StyleValue,
+    InlineDeclaration, Length, LengthValue, Overflow, StyleProperty, StyleValue,
 };
 
 use super::attributes::{svg_declared_properties, svg_presentation_declarations};
@@ -273,7 +273,9 @@ fn matches_pseudo_class(doc: &Document, node: NodeId, pseudo: &PseudoClass) -> b
 pub(super) fn style_tree(doc: &mut Document, root: NodeId, sheet: &Sheet) {
     let mut pending = vec![(root, ComputedStyle::initial())];
     while let Some((node, parent)) = pending.pop() {
-        let (style, declared) = computed_style(doc, node, sheet, &parent);
+        // `rem` is relative to the root element, once that has its size.
+        let root_font_size = (node != root).then(|| doc.node(root).style.font_size);
+        let (style, declared) = computed_style(doc, node, sheet, &parent, root_font_size);
         pending.extend(doc.children(node).map(|child| (child, style.clone())));
         doc.node_mut(node).svg_declared = declared;
         doc.install_computed_style(node, style);
@@ -285,6 +287,7 @@ fn computed_style(
     node: NodeId,
     sheet: &Sheet,
     parent: &ComputedStyle,
+    root_font_size: Option<f32>,
 ) -> (ComputedStyle, u32) {
     let data = doc.node(node);
     let element = data.local_name().unwrap_or("");
@@ -348,7 +351,20 @@ fn computed_style(
             StyleValue::Wide(keyword) => contribution.project_wide(&mut style, *keyword, parent),
             // A value that does not fit the property leaves it as it was.
             value => {
-                let _ = apply_to_computed(&mut style, contribution.property(), value, (0.0, 0.0));
+                let property = contribution.property();
+                let root = match property {
+                    StyleProperty::FontSize => root_font_size.unwrap_or(16.0),
+                    _ => root_font_size.unwrap_or(style.font_size),
+                };
+                let length = match value {
+                    StyleValue::Length(length) if property != StyleProperty::LineHeight => {
+                        let length = length.resolve((0.0, 0.0), style.font_size, root);
+                        Some(StyleValue::Length(LengthValue::Computed(length)))
+                    }
+                    _ => None,
+                };
+                let value = length.as_ref().unwrap_or(value);
+                let _ = apply_to_computed(&mut style, property, value, (0.0, 0.0));
             }
         }
     }

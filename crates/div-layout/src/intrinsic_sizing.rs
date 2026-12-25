@@ -3540,7 +3540,14 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
         .and_then(|content| content.intrinsic_height)
         .unwrap_or(doc.zoomed(if missing_image { 16.0 } else { 150.0 }));
     let natural_ratio = replaced.and_then(|content| content.intrinsic_ratio);
-    let svg_ratio_only = node.tag == ElementTag::Svg
+    let is_svg = node.tag == ElementTag::Svg
+        || replaced.is_some_and(|content| {
+            matches!(
+                content.resource,
+                div_dom::ReplacedResourceKind::StaticSvg(_)
+            )
+        });
+    let svg_ratio_only = is_svg
         && replaced.is_some_and(|content| {
             !content
                 .intrinsic_width

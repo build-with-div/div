@@ -37,6 +37,7 @@ pub(crate) use image::SvgImage;
 use style::{
     color4f, fill_rule, paint_order, shape_rendering, stroke_style, Props, Source, Viewport,
 };
+pub(crate) use xml::is_svg as is_svg_file;
 
 /// One element as it is painted: in place, or in an instance a `use` makes.
 #[derive(Clone, Copy)]

@@ -39,6 +39,15 @@ pub(super) enum Event {
     End,
 }
 
+/// Whether an XML document's root element is named `svg`, however damaged the
+/// document is after that.
+pub(crate) fn is_svg(text: &str) -> bool {
+    let mut reader = Reader::new(text.strip_prefix('\u{feff}').unwrap_or(text));
+    reader.prolog().is_ok()
+        && reader.start_tag().is_ok()
+        && matches!(reader.events.first(), Some(Event::Start { name, .. }) if name == "svg")
+}
+
 /// Read a whole document. An error says what is wrong with it.
 pub(super) fn parse(text: &str) -> Result<Vec<Event>, String> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
@@ -48,14 +57,7 @@ pub(super) fn parse(text: &str) -> Result<Vec<Event>, String> {
     } else {
         std::borrow::Cow::Borrowed(text)
     };
-    let mut reader = Reader {
-        rest: &text,
-        entities: Vec::new(),
-        expanded: 0,
-        namespaces: vec![("xml".to_owned(), Rc::from(XML))],
-        open: Vec::new(),
-        events: Vec::new(),
-    };
+    let mut reader = Reader::new(&text);
     reader.document()?;
     Ok(reader.events)
 }
@@ -115,6 +117,17 @@ fn split_name(name: &str) -> Result<(Option<&str>, &str), String> {
 }
 
 impl<'a> Reader<'a> {
+    fn new(text: &'a str) -> Self {
+        Self {
+            rest: text,
+            entities: Vec::new(),
+            expanded: 0,
+            namespaces: vec![("xml".to_owned(), Rc::from(XML))],
+            open: Vec::new(),
+            events: Vec::new(),
+        }
+    }
+
     fn eat(&mut self, token: &str) -> bool {
         match self.rest.strip_prefix(token) {
             Some(rest) => {
@@ -174,7 +187,8 @@ impl<'a> Reader<'a> {
         self.until(quote, "a quoted value")
     }
 
-    fn document(&mut self) -> Result<(), String> {
+    /// Everything before the root element, and its `<`.
+    fn prolog(&mut self) -> Result<(), String> {
         if self.rest.starts_with("<?xml") && self.rest[5..].starts_with(is_space) {
             self.until("?>", "the XML declaration")?;
         }
@@ -183,15 +197,15 @@ impl<'a> Reader<'a> {
             self.document_type()?;
             self.miscellaneous()?;
         }
-        if !self.rest.starts_with('<') {
-            return Err("expected an element".to_owned());
-        }
-        loop {
-            self.markup()?;
-            if self.open.is_empty() {
-                break;
-            }
+        self.expect("<")
+    }
+
+    fn document(&mut self) -> Result<(), String> {
+        self.prolog()?;
+        self.start_tag()?;
+        while !self.open.is_empty() {
             self.character_data()?;
+            self.markup()?;
         }
         self.miscellaneous()?;
         if self.rest.is_empty() {
@@ -304,7 +318,7 @@ impl<'a> Reader<'a> {
         self.expect(">")
     }
 
-    /// What starts with `<` in the content of an element, or the root.
+    /// What starts with `<` in the content of an element.
     fn markup(&mut self) -> Result<(), String> {
         if self.rest.starts_with("<!--") {
             self.comment()
