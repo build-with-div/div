@@ -425,7 +425,9 @@ impl CommandState {
             .collect()
     }
 
-    fn filter_and_activate_first(&self) {
+    /// Filter again and make the first item left active, as cmdk does when
+    /// it mounts.
+    pub(crate) fn filter_and_activate_first(&self) {
         self.apply();
         let first = self
             .enabled_left()

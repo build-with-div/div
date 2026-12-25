@@ -709,16 +709,9 @@ pub fn text_control_value(doc: &Document, node: NodeId) -> &str {
     doc.attribute(node, "value").unwrap_or_default()
 }
 
-/// The style an editor's own text uses. A single-line field's font metrics
-/// follow the native control rules that buttons use.
+/// The style of the live value, retaining the control font's fractional advances.
 pub fn text_control_style(doc: &Document, node: NodeId) -> ComputedStyle {
-    let data = doc.node(node);
-    if data.form_control == Some(FormControlRole::TextInput) {
-        data.style
-            .derive(|style| style.native_button_text_metrics = true)
-    } else {
-        data.style.clone()
-    }
+    doc.node(node).style.clone()
 }
 
 /// Whether a textarea's lines wrap at its edge: neither its `wrap` attribute
