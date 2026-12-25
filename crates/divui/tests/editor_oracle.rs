@@ -16,11 +16,6 @@ const ORACLE: &str =
 /// differs until layout does that too.
 const GAP: &str = "pre-wrap";
 
-/// Chrome rounds a font's ascent and descent before it places a text box. Div
-/// keeps the fractions, so tops and heights differ at these font sizes, and
-/// only the horizontal edges are compared.
-const FRACTIONAL: [&str; 3] = ["size-13", "size-12.5", "size-10.3"];
-
 struct Page {
     document: Document,
     /// Each box's name with its text nodes in tree order.
@@ -100,15 +95,6 @@ fn ranges_have_the_rectangles_chrome_gives_them() {
             .map(|it| [it.x, it.y, it.width, it.height].map(f64::from))
             .collect();
         let expected: Vec<[f64; 4]> = serde_json::from_value(range["rects"].clone()).unwrap();
-        let across = |rects: &[[f64; 4]]| -> Vec<[f64; 2]> {
-            rects.iter().map(|it| [it[0], it[2]]).collect()
-        };
-        if FRACTIONAL.contains(&name) && found != expected {
-            gaps += 1;
-            if across(&found) == across(&expected) {
-                continue;
-            }
-        }
         if found != expected {
             if name == GAP {
                 gaps += 1;
