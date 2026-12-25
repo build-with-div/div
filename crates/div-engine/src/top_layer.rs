@@ -288,6 +288,8 @@ impl Engine {
                     width,
                     height,
                     clips: Default::default(),
+                    takes_hits: true,
+                    outer_svg: false,
                 });
             }
             page.extend(layer);

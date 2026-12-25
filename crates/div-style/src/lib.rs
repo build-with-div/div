@@ -54,6 +54,9 @@ pub mod selector;
 #[cfg(feature = "constructor-tokens")]
 #[doc(hidden)]
 pub mod selector_parser;
+#[cfg(not(feature = "constructor-tokens"))]
+#[doc(hidden)]
+pub mod selector_parser;
 mod shadow_literal;
 mod shorthand;
 pub mod stylesheet;

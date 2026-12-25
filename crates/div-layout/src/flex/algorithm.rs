@@ -2138,7 +2138,7 @@ fn resolve_content_based_size(
         }
     }
     let effective_aspect_ratio = effective_flex_item_aspect_ratio(doc, child_id, child_style);
-    let (_container_main_percentage, container_cross_percentage) = axis_mapping
+    let (container_main_percentage, container_cross_percentage) = axis_mapping
         .container_logical_to_main_cross(child_percentage_inline, child_percentage_block);
     // Check if aspect-ratio can resolve the main-axis size from a known cross-axis size
     if let Some(ar) = effective_aspect_ratio.as_ref() {
@@ -2491,7 +2491,18 @@ fn resolve_content_based_size(
             // A ratio-only replaced item has no natural size contribution in
             // an unconstrained main axis. Definite cross-size transfers have
             // already returned above; do not invent the 300x150 default box
-            // while resolving its flex base.
+            // while resolving its flex base. In a row of definite size it
+            // takes the whole row, as a block-level replaced box takes its
+            // containing block (CSS 2.2, section 10.3.2; the inline-svg-v1
+            // capture, `flex-start`).
+            if is_main_axis_horizontal
+                && child_style.width.is_auto()
+                && !container_main_percentage.is_indefinite()
+            {
+                let margins = resolve_margins(child_style, container_main_percentage).inline_sum();
+                return (container_main_percentage - margins - main_axis_border_padding)
+                    .clamp_negative_to_zero();
+            }
             return LayoutUnit::zero();
         }
     }
