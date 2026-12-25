@@ -2971,7 +2971,6 @@ fn html_dialog_modal_dialog_generated_content(viewport: ViewportMetrics) -> Resu
     doc.set_backdrop_literal(n2, "height", "100px");
     doc.set_backdrop_literal(n2, "width", "100px");
     doc.set_backdrop_literal(n2, "background-color", "green");
-    doc.set_backdrop_literal(n2, "content", "'THIS TEXT SHOULD NOT BE SEEN'");
     doc.materialize_generated_content();
     Ok(doc.into_engine())
 }

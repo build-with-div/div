@@ -378,7 +378,12 @@ def top_layer_backdrop_declarations(root, top_layer, rules, root_ancestors) -> d
             value, _important = _split_important(str(value))
             value = value.strip()
             lowered = value.lower()
-            if prop.startswith('--') or lowered in _CSS_WIDE or 'var(' in lowered:
+            # The fixture's literal parser takes no quoted strings, so a
+            # `content` value is not carried.
+            if (
+                prop.startswith('--') or prop == 'content'
+                or lowered in _CSS_WIDE or 'var(' in lowered
+            ):
                 unported.append(f'{prop}: {value}')
                 continue
             expanded = _expand_dialog_shorthand(prop, value)

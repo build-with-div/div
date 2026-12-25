@@ -1,7 +1,8 @@
 {
  "area": "html/semantics/interactive-elements/the-dialog-element",
  "backdrop_rules_dropped": [
-  "wpt/html_dialog/backdrop-inherits"
+  "wpt/html_dialog/backdrop-inherits",
+  "wpt/html_dialog/modal-dialog-generated-content"
  ],
  "errors": {},
  "excluded": {
