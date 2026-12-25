@@ -2,6 +2,7 @@
 
 use crate::document::{Document, DocumentInner};
 use crate::events::{Event, Listener, ListenerHandle, ListenerOptions};
+use crate::node::Node;
 use crate::style::{Error, Rect};
 use div_dom::ElementTag;
 use div_engine::{
@@ -207,7 +208,7 @@ impl Element {
     }
 
     /// Detach this element while keeping its handle, descendants, state, and
-    /// Rust event listeners. Attach it again with [`Self::append_child`] or
+    /// Rust event listeners. Scroll offsets inside it return to zero. Attach it again with [`Self::append_child`] or
     /// [`Self::insert_before`]. Use [`Self::remove`] to destroy it instead.
     pub fn detach(&self) -> Result<(), Error> {
         self.document.detach_node(self.handle)
@@ -215,34 +216,18 @@ impl Element {
 
     /// Return the first authored element child, skipping text nodes.
     pub fn first_child(&self) -> Result<Option<Element>, Error> {
-        let child = self.document.with_engine(|engine| {
-            for handle in engine.children(self.handle)? {
-                if engine.is_authored_element(handle)? {
-                    return Ok(Some(handle));
-                }
-            }
-            Ok::<_, div_engine::EngineError>(None)
-        })??;
-        Ok(child.map(|handle| Self::from_handle(self.document.clone(), handle)))
+        let first = self
+            .document
+            .with_engine(|engine| engine.first_child(self.handle))??;
+        crate::node::element_along(&self.document, first, div_engine::Engine::next_sibling)
     }
 
     /// Return the next authored element sibling, skipping text nodes.
     pub fn next_sibling(&self) -> Result<Option<Element>, Error> {
-        let next = self.document.with_engine(|engine| {
-            let Some(parent) = engine.parent(self.handle)? else {
-                return Ok(None);
-            };
-            let siblings = engine.children(parent)?;
-            if let Some(index) = siblings.iter().position(|handle| *handle == self.handle) {
-                for handle in siblings.into_iter().skip(index + 1) {
-                    if engine.is_authored_element(handle)? {
-                        return Ok(Some(handle));
-                    }
-                }
-            }
-            Ok::<_, div_engine::EngineError>(None)
-        })??;
-        Ok(next.map(|handle| Self::from_handle(self.document.clone(), handle)))
+        let next = self
+            .document
+            .with_engine(|engine| engine.next_sibling(self.handle))??;
+        crate::node::element_along(&self.document, next, div_engine::Engine::next_sibling)
     }
 
     /// Query this native control's current associated form. The returned owned
@@ -673,15 +658,7 @@ impl Element {
 
     /// Compare live native node identity, including independently owned aliases.
     pub fn is_same_node(&self, other: &Element) -> Result<bool, Error> {
-        self.document
-            .with_engine(|engine| self.handle.downgrade().upgrade(engine))??;
-        other
-            .document
-            .with_engine(|engine| other.handle.downgrade().upgrade(engine))??;
-        Ok(
-            Rc::ptr_eq(&self.document.inner.engine, &other.document.inner.engine)
-                && self.handle == other.handle,
-        )
+        Node::from(self).is_same_node(&other.into())
     }
 
     /// Whether `other` is this element or one of its descendants, as the
@@ -689,24 +666,7 @@ impl Element {
     /// contained. Detached subtrees answer the same way, and the query runs
     /// no layout. Either element being removed is a `StaleHandle` error.
     pub fn contains(&self, other: &Element) -> Result<bool, Error> {
-        self.document
-            .with_engine(|engine| self.handle.downgrade().upgrade(engine))??;
-        other
-            .document
-            .with_engine(|engine| other.handle.downgrade().upgrade(engine))??;
-        if !Rc::ptr_eq(&self.document.inner.engine, &other.document.inner.engine) {
-            return Ok(false);
-        }
-        Ok(self.document.with_engine(|engine| {
-            let mut node = Some(other.handle);
-            while let Some(current) = node {
-                if current == self.handle {
-                    return Ok(true);
-                }
-                node = engine.parent(current)?;
-            }
-            Ok::<_, div_engine::EngineError>(false)
-        })??)
+        Node::from(self).contains(&other.into())
     }
 
     pub fn get_attribute(&self, name: &str) -> Result<Option<String>, Error> {

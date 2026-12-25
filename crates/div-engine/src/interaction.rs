@@ -1959,7 +1959,7 @@ impl Engine {
         Ok(changed)
     }
 
-    fn tree_root(&self, handle: NodeHandle) -> Result<NodeHandle, EngineError> {
+    pub(crate) fn tree_root(&self, handle: NodeHandle) -> Result<NodeHandle, EngineError> {
         self.resolve(handle)?;
         let mut root = handle;
         while let Some(parent) = self.parent(root)? {

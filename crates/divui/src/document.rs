@@ -661,7 +661,7 @@ impl Document {
         Ok(removed)
     }
 
-    fn settle_focus_eligibility(&self) -> Result<(), Error> {
+    pub(crate) fn settle_focus_eligibility(&self) -> Result<(), Error> {
         let invalid = self.with_engine(|engine| {
             engine
                 .focused()
@@ -673,7 +673,7 @@ impl Document {
         Ok(())
     }
 
-    fn blur_subtree_before_move(&self, subtree: NodeHandle) -> Result<(), Error> {
+    pub(crate) fn blur_subtree_before_move(&self, subtree: NodeHandle) -> Result<(), Error> {
         let focused = self.with_engine(|engine| {
             let Some(focused) = engine.focused() else {
                 return Ok(None);

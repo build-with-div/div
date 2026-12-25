@@ -17,6 +17,7 @@ mod hit_geometry;
 mod interaction;
 mod keyboard_scroll;
 mod match_media;
+mod node_tree;
 mod offset_metrics;
 mod resize_observation;
 mod rule_cascade;
@@ -178,6 +179,10 @@ pub enum EngineError {
     StaleHandle,
     RootRemoval,
     Cycle,
+    /// The tree cannot take this node here (the DOM's
+    /// `HierarchyRequestError`), as [`EngineError::Cycle`] is for a node
+    /// that would contain itself.
+    Hierarchy(&'static str),
     AlreadyAttached,
     DetachedParent,
     InvalidSibling,
@@ -214,6 +219,7 @@ impl std::fmt::Display for EngineError {
             Self::StaleHandle => f.write_str("node handle is stale"),
             Self::RootRemoval => f.write_str("the document root cannot be removed"),
             Self::Cycle => f.write_str("tree mutation would create a cycle"),
+            Self::Hierarchy(message) => f.write_str(message),
             Self::AlreadyAttached => f.write_str("child is already attached"),
             Self::DetachedParent => f.write_str("parent is detached"),
             Self::InvalidSibling => f.write_str("reference node is not a child of the parent"),
@@ -1166,11 +1172,34 @@ impl Engine {
         self.validate_append_or_move_child(parent, child)?;
         let parent_node = self.resolve(parent)?;
         let child_node = self.resolve(child)?;
-        let former_parent = self.document.node(child_node).parent;
+        self.forget_moved_state(child, child_node);
+        self.place_child(parent_node, child_node, NodeId::NONE)
+    }
+
+    /// What removing a node and inserting it again loses in the browser.
+    fn forget_moved_state(&mut self, child: NodeHandle, child_node: NodeId) {
         self.note_top_layer_move(child);
+        if !self.document.node(child_node).parent.is_none() {
+            self.reset_subtree_scroll(child_node);
+        }
+    }
+
+    /// Put a validated child before `before`, or last when that is
+    /// [`NodeId::NONE`].
+    fn place_child(
+        &mut self,
+        parent_node: NodeId,
+        child_node: NodeId,
+        before: NodeId,
+    ) -> Result<(), EngineError> {
+        let former_parent = self.document.node(child_node).parent;
         self.document.detach(child_node);
         self.remove_radio_subtree(child_node)?;
-        self.document.append_child(parent_node, child_node);
+        if before.is_none() {
+            self.document.append_child(parent_node, child_node);
+        } else {
+            self.document.insert_before(before, child_node);
+        }
         self.relocate_owned_scroll_buttons()?;
         self.refresh_inherited_styles(child_node)?;
         self.reconcile_radio_subtree(child_node)?;
@@ -1200,24 +1229,8 @@ impl Engine {
         } else {
             before_node
         };
-        let former_parent = self.document.node(child_node).parent;
-        self.note_top_layer_move(child);
-        self.document.detach(child_node);
-        self.remove_radio_subtree(child_node)?;
-        if insertion_point.is_none() {
-            self.document.append_child(parent_node, child_node);
-        } else {
-            self.document.insert_before(insertion_point, child_node);
-        }
-        self.relocate_owned_scroll_buttons()?;
-        self.refresh_inherited_styles(child_node)?;
-        self.reconcile_radio_subtree(child_node)?;
-        self.restyle_for_selectors(SelectorChange::Children(parent_node))?;
-        if !former_parent.is_none() && former_parent != parent_node {
-            self.restyle_for_selectors(SelectorChange::Children(former_parent))?;
-        }
-        self.mark_dirty(InvalidationClass::Subtree);
-        Ok(())
+        self.forget_moved_state(child, child_node);
+        self.place_child(parent_node, child_node, insertion_point)
     }
 
     pub fn parent(&self, handle: NodeHandle) -> Result<Option<NodeHandle>, EngineError> {
@@ -1367,6 +1380,7 @@ impl Engine {
         self.collect_subtree(node, &mut descendants);
         let former_parent = self.document.node(node).parent;
         let former_next = self.document.node(node).next_sibling;
+        self.reset_subtree_scroll(node);
         self.document.detach(node);
         self.relocate_owned_scroll_buttons()?;
         let detached_handles: Vec<_> = descendants

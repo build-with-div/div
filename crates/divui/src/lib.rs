@@ -48,6 +48,7 @@
 //! |------|---------|
 //! | [`Document`] | Native retained document and rendering context |
 //! | [`Element`] | A node in the retained document tree |
+//! | [`Node`] | An element or text node, for walking and editing children with the DOM's rules |
 //! | [`TextNode`] | Native text data that can be created, edited, attached, and moved |
 //! | [`AnimationFrameHandle`] | A callback from [`Document::request_animation_frame`], run at the next frame |
 //! | [`ListenerHandle`] | One event listener from [`Element::on`] or [`Element::on_with`], removable on its own |
@@ -113,6 +114,7 @@ pub mod document;
 pub mod element;
 pub mod events;
 mod keyboard;
+pub mod node;
 pub mod pointer;
 pub mod scroll_button;
 pub mod style;
@@ -182,6 +184,7 @@ pub use events::{
     Modifiers, MouseButton, MouseEventType, WheelDeltaMode,
 };
 pub use keyboard::Key;
+pub use node::{Node, NodeType};
 pub use pointer::{
     Buttons, MouseInfo, Point, PointerId, PointerInfo, PointerInput, PointerInputKind, PointerType,
 };
