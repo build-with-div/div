@@ -39,6 +39,24 @@ impl<F: Fn()> Drop for OnDrop<F> {
 // ── User code in every place the runtime calls it ──────────────────
 
 #[test]
+fn a_cleanup_reads_and_writes_signals() {
+    let outer = create_signal(1);
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let sink = seen.clone();
+    create_effect(move || sink.borrow_mut().push(outer.get()));
+    let scope = create_scope(|| {
+        let own = create_signal(10);
+        let doubled = create_memo(move || own.get() * 2);
+        on_cleanup(move || {
+            own.set(20);
+            outer.set(outer.get() + own.get() + doubled.get());
+        });
+    });
+    dispose_scope(scope);
+    assert_eq!(*seen.borrow(), [1, 61]);
+}
+
+#[test]
 fn a_cleanup_creates_and_disposes_scopes() {
     let (seen, log) = log();
     let other = create_scope(|| {
@@ -318,6 +336,23 @@ fn a_panicking_cleanup_does_not_stop_the_disposal() {
     assert_eq!(div::runtime::live_counts(), before);
 }
 
+#[test]
+fn a_memo_that_panicked_works_again_after_a_change() {
+    let divisor = create_signal(1);
+    let quotient = create_memo(move || 12 / divisor.get());
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let sink = seen.clone();
+    create_effect(move || {
+        let value = catch_unwind(AssertUnwindSafe(|| quotient.get()));
+        sink.borrow_mut().push(value.ok());
+    });
+    let _ = catch_unwind(AssertUnwindSafe(|| divisor.set(0)));
+    assert!(catch_unwind(AssertUnwindSafe(|| quotient.get())).is_err());
+    divisor.set(4);
+    assert_eq!(quotient.get(), 3);
+    assert_eq!(*seen.borrow(), [Some(12), None, Some(3)]);
+}
+
 // ── Effects are queued, with a limit ───────────────────────────────
 
 #[test]
@@ -413,7 +448,202 @@ fn an_effect_that_keeps_triggering_itself_is_stopped_and_reported() {
     assert_eq!(runs.get(), 101);
 }
 
+#[test]
+fn loops_through_several_effects_and_memos_end() {
+    // Two effects that trigger each other.
+    let (a, b) = (create_signal(0_u64), create_signal(0_u64));
+    create_effect(move || b.set(a.get() + 1));
+    create_effect(move || a.set(b.get() + 1));
+    assert!(a.get() > 90);
+
+    // An effect that triggers itself through a memo.
+    let source = create_signal(0_u64);
+    let memo = create_memo(move || source.get() + 1);
+    create_effect(move || source.set(memo.get()));
+    assert!(source.get() > 90);
+
+    // A memo that writes what it reads, in an untracked closure.
+    let own = create_signal(0_u64);
+    let memo = create_memo(move || {
+        let value = own.get();
+        untrack(|| own.set(value + 1));
+    });
+    memo.get();
+    assert!(own.get() > 90);
+
+    // The runtime still works.
+    let runs = Rc::new(Cell::new(0));
+    let count = runs.clone();
+    let signal = create_signal(0);
+    create_effect(move || {
+        signal.get();
+        count.set(count.get() + 1);
+    });
+    signal.set(1);
+    assert_eq!(runs.get(), 2);
+}
+
+#[test]
+fn a_memo_many_effects_write_to_is_not_a_loop() {
+    let app =
+        HeadlessApp::new(ViewportMetrics::from_logical_size(64.0, 64.0, 1.0).unwrap()).unwrap();
+    let errors = Rc::new(Cell::new(0));
+    let count = errors.clone();
+    app.document().on_error(move |_| count.set(count.get() + 1));
+    div::with_document(app.document(), || {
+        let total = create_signal(0);
+        let doubled = create_memo(move || total.get() * 2);
+        let runs = Rc::new(Cell::new(0));
+        let count = runs.clone();
+        create_effect(move || {
+            doubled.get();
+            count.set(count.get() + 1);
+        });
+        let go = create_signal(false);
+        for _ in 0..500 {
+            create_effect(move || {
+                if go.get() {
+                    untrack(|| total.update(|total| *total += 1));
+                    untrack(|| doubled.get());
+                }
+            });
+        }
+        go.set(true);
+        assert_eq!(doubled.get(), 1000);
+        assert_eq!(
+            runs.get(),
+            3,
+            "at creation, for the first write, for the rest"
+        );
+    });
+    assert_eq!(errors.get(), 0);
+}
+
 // ── Memos ──────────────────────────────────────────────────────────
+
+#[test]
+fn a_memo_computes_once_for_each_change() {
+    let source = create_signal(1);
+    let runs = Rc::new(Cell::new(0));
+    let count = runs.clone();
+    let outer_runs = Rc::new(Cell::new(0));
+    let outer = outer_runs.clone();
+    let memo = Rc::new(Cell::new(None));
+    let slot = memo.clone();
+    create_effect(move || {
+        outer.set(outer.get() + 1);
+        let count = count.clone();
+        slot.set(Some(create_memo(move || {
+            count.set(count.get() + 1);
+            source.get() * 2
+        })));
+    });
+    let memo: Memo<i32> = memo.get().unwrap();
+    assert_eq!((runs.get(), memo.get()), (1, 2));
+    source.set(5);
+    assert_eq!(runs.get(), 2, "computed without a reader too");
+    assert_eq!(memo.get(), 10);
+    assert_eq!(runs.get(), 2);
+    assert_eq!(
+        outer_runs.get(),
+        1,
+        "the memo's reads are not its creator's"
+    );
+}
+
+#[test]
+fn a_diamond_runs_once_and_never_sees_a_stale_memo() {
+    let source = create_signal(1);
+    let left = create_memo(move || source.get() + 1);
+    let right = create_memo(move || source.get() * 10);
+    let sum = create_memo(move || left.get() + right.get());
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let sink = seen.clone();
+    create_effect(move || {
+        // Reads the source first, and memos at two depths.
+        sink.borrow_mut()
+            .push((source.get(), left.get(), right.get(), sum.get()));
+    });
+    source.set(2);
+    batch(|| {
+        source.set(3);
+        assert_eq!(sum.get(), 34, "up to date inside the batch");
+        source.set(4);
+    });
+    assert_eq!(
+        *seen.borrow(),
+        [(1, 2, 10, 12), (2, 3, 20, 23), (4, 5, 40, 45)]
+    );
+}
+
+#[test]
+fn an_unchanged_memo_runs_nothing() {
+    let source = create_signal(1);
+    let parity = create_memo(move || source.get() % 2);
+    let label = create_memo(move || parity.get().to_string());
+    let runs = Rc::new(Cell::new(0));
+    let count = runs.clone();
+    create_effect(move || {
+        label.with(|label| assert!(!label.is_empty()));
+        count.set(count.get() + 1);
+    });
+    source.set(3);
+    source.set(5);
+    assert_eq!(runs.get(), 1);
+    source.set(6);
+    assert_eq!(runs.get(), 2);
+}
+
+#[test]
+fn a_long_chain_of_memos_that_all_read_one_signal_does_not_use_up_the_stack() {
+    let source = create_signal(0_u32);
+    let mut last = create_memo(move || source.get());
+    let runs = Rc::new(Cell::new(0));
+    for _ in 0..20_000 {
+        let (previous, runs) = (last, runs.clone());
+        last = create_memo(move || {
+            runs.set(runs.get() + 1);
+            source.get() + previous.get()
+        });
+    }
+    let seen = Rc::new(Cell::new(0));
+    let sink = seen.clone();
+    create_effect(move || sink.set(last.get()));
+    source.set(1);
+    assert_eq!(seen.get(), 20_001);
+    batch(|| {
+        source.set(2);
+        assert_eq!(last.get(), 40_002);
+    });
+    assert_eq!(runs.get(), 3 * 20_000, "each once for each change");
+}
+
+#[test]
+fn a_long_chain_of_memos_does_not_use_up_the_stack() {
+    let source = create_signal(0_u32);
+    let mut last = create_memo(move || source.get());
+    for _ in 0..20_000 {
+        let previous = last;
+        last = create_memo(move || previous.get() + 1);
+    }
+    assert_eq!(last.get(), 20_000);
+    batch(|| {
+        source.set(1);
+        assert_eq!(last.get(), 20_001, "read before the memos were run");
+    });
+}
+
+#[test]
+fn a_memo_that_reads_itself_is_reported() {
+    let own: Rc<Cell<Option<Memo<i32>>>> = Rc::default();
+    let slot = own.clone();
+    let source = create_signal(0);
+    own.set(Some(create_memo(move || {
+        source.get() + slot.get().map_or(0, |memo| memo.get())
+    })));
+    let message = panic_message(|| source.set(1));
+    assert!(message.contains("its value depends on itself"), "{message}");
+}
 
 #[test]
 fn an_effect_in_a_show_branch_never_runs_after_its_condition_ended() {

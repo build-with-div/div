@@ -18,7 +18,8 @@ pub fn create_scope(f: impl FnOnce()) -> ScopeId {
 
 /// Dispose a scope and everything it owns, nested scopes first.
 ///
-/// All its effects stop before the first cleanup runs. Effects outside the scope that depend on what a cleanup writes run
+/// All its effects stop before the first cleanup runs, and its memos after the
+/// last one, so a cleanup can still read and write them. Effects outside the scope that depend on what a cleanup writes run
 /// once the scope is gone.
 ///
 /// An effect may dispose the scope it belongs to while it runs: the run goes

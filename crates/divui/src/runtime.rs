@@ -1,14 +1,15 @@
-//! Core reactive runtime: a thread-local store of signals, effects and the
-//! scopes that own them.
+//! Core reactive runtime: a thread-local store of signals, effects, memos and
+//! the scopes that own them.
 //!
 //! Three rules hold throughout this module.
 //!
 //! - **No user code runs while the runtime is borrowed.** User code is every
-//!   effect, cleanup and `update` closure, and also the `Clone` and `Drop` of values and of captured data. `with_runtime`
+//!   effect, memo, cleanup and `update` closure, and also the `Clone`,
+//!   `PartialEq` and `Drop` of values and of captured data. `with_runtime`
 //!   is the only borrow; whatever it removes, it returns, and the caller
 //!   drops it.
-//! - **Effects are queued, not recursed.** A write marks the effects
-//!   that depend on it and queues them. The outermost `deferred`
+//! - **Effects are queued, not recursed.** A write marks the effects and
+//!   memos that depend on it and queues them. The outermost `deferred`
 //!   runs the queue in rounds, each in creation order. An effect never runs
 //!   before an effect it was created in, if that has to run too.
 //! - **A panic in user code is caught, the state is restored, and the panic
@@ -31,9 +32,17 @@ use arena::{Arena, Key};
 /// How often one effect may run while the runtime works through the
 /// consequences of one change. An effect that is still triggered after that
 /// keeps triggering itself, directly or through others, and is stopped.
+///
+/// Every effect may make a memo compute again each time it runs, so a memo's
+/// limit is this times the number of live effects. Only a memo that causes
+/// its own changes reaches it.
 pub(crate) const RUN_LIMIT: u32 = 100;
 
-/// Names a signal. Never reused, also after the signal is freed.
+/// How many effects and memos may run inside each other before a memo's stale
+/// sources are computed ahead of it (see [`Runtime::next_step`]).
+const NESTING_LIMIT: u32 = 32;
+
+/// Names a signal or memo. Never reused, also after the signal is freed.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct SignalId(Key);
 
@@ -45,15 +54,29 @@ pub struct EffectId(Key);
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub struct ScopeId(Key);
 
-/// Internal storage slot for a signal.
+/// Internal storage slot for a signal, or for the value of a memo.
 pub(crate) struct SignalSlot {
-    /// `None` while [`Signal::update`](crate::Signal::update) has the value.
-    /// Shared, so a reader can use it after the runtime borrow ends.
+    /// `None` while [`Signal::update`](crate::Signal::update) has the value,
+    /// and until a memo has computed its first one. Shared, so a reader can
+    /// use it after the runtime borrow ends.
     value: Option<Rc<dyn Any>>,
     subscribers: BTreeSet<EffectId>,
+    /// The computation that keeps this value up to date, for a memo.
+    memo: Option<EffectId>,
 }
 
-/// Internal storage slot for an effect.
+/// Whether an effect or memo has to run again.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum State {
+    /// Everything it read is unchanged.
+    Clean,
+    /// A memo it read may change: bring that memo up to date to find out.
+    Check,
+    /// Something it read changed.
+    Dirty,
+}
+
+/// Internal storage slot for an effect or the computation of a memo.
 pub(crate) struct EffectSlot {
     /// Shared, so a run keeps the closure alive when the effect is disposed
     /// meanwhile. `None` once the effect has been stopped.
@@ -62,9 +85,13 @@ pub(crate) struct EffectSlot {
     sources: Vec<SignalId>,
     /// The scope the effect was created in.
     scope: Option<ScopeId>,
-    /// Something it read changed since it last ran.
-    stale: bool,
+    /// The signal this computes, for a memo.
+    memo: Option<SignalId>,
+    state: State,
     running: bool,
+    /// The memo's last run panicked, so it has no current value: the next
+    /// read computes it again.
+    failed: bool,
     /// The last round this ran in.
     round: u64,
     /// Runs during the flush numbered `counted_flush`.
@@ -83,6 +110,7 @@ pub(crate) struct EffectSlot {
 /// Internal storage slot for a scope.
 #[derive(Default)]
 pub(crate) struct ScopeSlot {
+    /// Effects and memos.
     effects: Vec<EffectId>,
     children: BTreeSet<ScopeId>,
     /// The effect whose run created the scope. It may dispose the scope when
@@ -104,12 +132,15 @@ pub struct Runtime {
     scopes: Arena<ScopeSlot>,
     current_effect: Option<EffectId>,
     current_scope: Option<ScopeId>,
+    /// How many effects and memos are running, each inside the one before.
+    nesting: u32,
     /// How many [`deferred`] calls are running. Queued effects wait for the
     /// outermost one to end.
     holds: u32,
-    /// Effects to run, by round, then in creation order. An entry whose effect
-    /// has run by its turn is skipped.
-    queue: BTreeSet<(u64, EffectId)>,
+    /// Effects to run, then memos (`true`) that no effect needed meanwhile;
+    /// each by round, then in creation order. An entry whose effect is up to
+    /// date by its turn is skipped.
+    queue: BTreeSet<(bool, u64, EffectId)>,
     /// The round being run. An effect triggered again after it ran waits for
     /// the next one, so many writes in one round trigger it once.
     round: u64,
@@ -137,6 +168,22 @@ pub(crate) enum Unavailable {
     Updating,
     /// `Signal::with` or a clone is reading it, so it cannot be updated.
     Reading,
+    /// It is a memo that is being computed.
+    Computing,
+}
+
+/// What [`Runtime::read`] found.
+enum Read {
+    Value(Rc<dyn Any>),
+    /// The value of a memo that has to be brought up to date first.
+    Stale(EffectId),
+}
+
+/// What [`settle`] does next for a computation.
+enum Step {
+    Done,
+    Settle(EffectId),
+    Run,
 }
 
 /// Everything a disposed scope owned, for the caller to drop.
@@ -156,6 +203,7 @@ impl Runtime {
             scopes: Arena::new(),
             current_effect: None,
             current_scope: None,
+            nesting: 0,
             holds: 0,
             queue: BTreeSet::new(),
             round: 1,
@@ -171,19 +219,37 @@ impl Runtime {
     // ── Signals ──────────────────────────────────────────────────────
 
     /// Store a signal.
-    fn insert_signal(&mut self, value: Rc<dyn Any>) -> SignalId {
+    fn insert_signal(&mut self, value: Option<Rc<dyn Any>>) -> SignalId {
         let serial = self.next_serial();
         SignalId(self.signals.insert(
             serial,
             SignalSlot {
-                value: Some(value),
+                value,
                 subscribers: BTreeSet::new(),
+                memo: None,
             },
         ))
     }
 
     /// Read a signal and subscribe the running effect, if any.
-    fn read(&mut self, id: SignalId) -> Result<Rc<dyn Any>, Unavailable> {
+    fn read(&mut self, id: SignalId) -> Result<Read, Unavailable> {
+        let slot = self.signals.get(id.0).ok_or(Unavailable::Gone)?;
+        if let Some((memo, effect)) = slot
+            .memo
+            .and_then(|memo| Some((memo, self.effects.get(memo.0)?)))
+        {
+            if effect.running {
+                return Err(Unavailable::Computing);
+            }
+            if effect.f.is_some() && (effect.failed || effect.state != State::Clean) {
+                return Ok(Read::Stale(memo));
+            }
+        }
+        self.read_stored(id).map(Read::Value)
+    }
+
+    /// Read a signal as it is and subscribe the running effect, if any.
+    fn read_stored(&mut self, id: SignalId) -> Result<Rc<dyn Any>, Unavailable> {
         self.track(id);
         let slot = self.signals.get(id.0).ok_or(Unavailable::Gone)?;
         slot.value.clone().ok_or(Unavailable::Updating)
@@ -204,41 +270,52 @@ impl Runtime {
         }
     }
 
-    /// Mark and queue the effects that read a changed signal.
+    /// Mark and queue everything that depends on a changed signal: its own
+    /// readers are dirty, and what reads those that are memos has to check.
     fn mark(&mut self, changed: SignalId) {
-        let Some(slot) = self.signals.get(changed.0) else {
-            return;
-        };
-        for id in &slot.subscribers {
-            let Some(effect) = self.effects.get_mut(id.0) else {
+        let mut stack = vec![(changed, State::Dirty)];
+        while let Some((signal, state)) = stack.pop() {
+            let Some(slot) = self.signals.get(signal.0) else {
                 continue;
             };
-            if effect.f.is_none() || effect.stopped_flush == self.flush || effect.stale {
-                continue;
+            for id in &slot.subscribers {
+                let Some(effect) = self.effects.get_mut(id.0) else {
+                    continue;
+                };
+                if effect.f.is_none() || effect.stopped_flush == self.flush {
+                    continue;
+                }
+                let was = effect.state;
+                effect.state = was.max(state);
+                if was == State::Clean {
+                    let round = self.round.max(effect.round + 1);
+                    self.queue.insert((effect.memo.is_some(), round, *id));
+                    stack.extend(effect.memo.map(|memo| (memo, State::Check)));
+                }
             }
-            effect.stale = true;
-            self.queue.insert((self.round.max(effect.round + 1), *id));
         }
     }
 
     // ── Effects ──────────────────────────────────────────────────────
 
-    /// Whether an effect has to run.
+    /// Whether an effect or memo has to be brought up to date.
     fn is_stale(&self, id: EffectId) -> bool {
-        self.effects
-            .get(id.0)
-            .is_some_and(|effect| effect.f.is_some() && !effect.running && effect.stale)
+        self.effects.get(id.0).is_some_and(|effect| {
+            effect.f.is_some() && !effect.running && effect.state != State::Clean
+        })
     }
 
-    /// The next effect to run: the first queued one, or the outermost effect
-    /// it was created in that is stale too.
+    /// The next effect or memo to bring up to date: the first queued one, or
+    /// the outermost effect it was created in that is stale too.
     fn next_queued(&mut self) -> Option<EffectId> {
         while let Some(entry) = self.queue.pop_first() {
-            let (round, id) = entry;
+            let (is_memo, round, id) = entry;
             if !self.is_stale(id) {
                 continue;
             }
-            self.round = self.round.max(round);
+            if !is_memo {
+                self.round = self.round.max(round);
+            }
             let mut owner = None;
             let mut scope = self.effects.get(id.0).and_then(|effect| effect.scope);
             while let Some(slot) = scope.and_then(|scope| self.scopes.get(scope.0)) {
@@ -254,17 +331,60 @@ impl Runtime {
         None
     }
 
-    /// Stop an effect for the rest of this flush if it reached
-    /// [`RUN_LIMIT`], and describe it.
+    /// Decide what bringing `id` up to date needs next. `next` is the first
+    /// source not yet looked at.
+    ///
+    /// A dirty memo runs at once and pulls the memos it reads. A long chain of
+    /// dirty memos would use up the stack that way, so beyond
+    /// [`NESTING_LIMIT`] the stale memos that the last run read come first.
+    fn next_step(&mut self, id: EffectId, next: &mut usize) -> Step {
+        let Some(effect) = self.effects.get(id.0) else {
+            return Step::Done;
+        };
+        if effect.f.is_none() || effect.running {
+            return Step::Done;
+        }
+        let run = effect.failed || effect.state == State::Dirty;
+        if run && self.nesting < NESTING_LIMIT {
+            return Step::Run;
+        }
+        while let Some(source) = effect.sources.get(*next) {
+            *next += 1;
+            let memo = self.signals.get(source.0).and_then(|slot| slot.memo);
+            if let Some(memo) = memo {
+                if self.is_stale(memo) {
+                    return Step::Settle(memo);
+                }
+            }
+        }
+        if run {
+            return Step::Run;
+        }
+        if let Some(effect) = self.effects.get_mut(id.0) {
+            effect.state = State::Clean;
+        }
+        Step::Done
+    }
+
+    /// Stop an effect or memo for the rest of this flush if it reached its
+    /// limit (see [`RUN_LIMIT`]), and describe it.
     fn stop_runaway(&mut self, id: EffectId) -> Option<Runaway> {
         let flush = self.flush;
+        let live = u32::try_from(self.effects.len()).unwrap_or(u32::MAX);
         let effect = self.effects.get_mut(id.0)?;
-        if effect.counted_flush != flush || effect.runs < RUN_LIMIT {
+        let limit = match effect.memo {
+            Some(_) => RUN_LIMIT.saturating_mul(live),
+            None => RUN_LIMIT,
+        };
+        if effect.counted_flush != flush || effect.runs < limit {
             return None;
         }
         effect.stopped_flush = flush;
-        effect.stale = false;
+        effect.state = State::Clean;
+        effect.failed = effect.memo.is_some();
         Some(Runaway {
+            memo: effect.memo.is_some(),
+            runs: effect.runs,
             created_at: effect.created_at,
             document: effect.document.clone(),
         })
@@ -288,7 +408,7 @@ impl Runtime {
         let flush = self.flush;
         let effect = self.effects.get_mut(id.0)?;
         effect.f.as_ref()?;
-        effect.stale = false;
+        effect.state = State::Clean;
         effect.round = self.round;
         if effect.counted_flush != flush {
             effect.counted_flush = flush;
@@ -303,13 +423,23 @@ impl Runtime {
         let effect = self.effects.get_mut(id.0)?;
         let run = (effect.f.clone()?, effect.scope);
         effect.running = true;
+        self.nesting += 1;
         Some(run)
     }
 
     /// Finish a run.
-    fn leave_run(&mut self, id: EffectId) {
-        if let Some(effect) = self.effects.get_mut(id.0) {
-            effect.running = false;
+    fn leave_run(&mut self, id: EffectId, panicked: bool) {
+        self.nesting -= 1;
+        let Some(effect) = self.effects.get_mut(id.0) else {
+            return;
+        };
+        effect.running = false;
+        if let Some(memo) = effect.memo {
+            // Its readers have to see that there is no value now, or that
+            // there is one again.
+            if std::mem::replace(&mut effect.failed, panicked) != panicked {
+                self.mark(memo);
+            }
         }
     }
 
@@ -384,9 +514,9 @@ impl Runtime {
         true
     }
 
-    /// Stop the effects of a scope tree. Returns the tree and the closures,
-    /// for the caller to drop.
-    fn stop_tree(&mut self, root: ScopeId) -> (Vec<ScopeId>, Vec<Rc<dyn Fn()>>) {
+    /// Stop the effects of a scope tree, or its memos. Returns the tree and
+    /// the closures, for the caller to drop.
+    fn stop_tree(&mut self, root: ScopeId, memos: bool) -> (Vec<ScopeId>, Vec<Rc<dyn Fn()>>) {
         let tree = self.scope_tree(root);
         let mut closures = Vec::new();
         for id in &tree {
@@ -398,8 +528,10 @@ impl Runtime {
                 let Some(effect) = self.effects.get_mut(id.0) else {
                     continue;
                 };
-                closures.extend(effect.f.take());
-                self.unsubscribe(id);
+                if effect.memo.is_some() == memos {
+                    closures.extend(effect.f.take());
+                    self.unsubscribe(id);
+                }
             }
         }
         (tree, closures)
@@ -482,12 +614,7 @@ fn flush() {
     }
     let mut panics = FirstPanic::default();
     while let Some(id) = with_runtime(Runtime::next_queued).flatten() {
-        panics.run(|| {
-            match with_runtime(|rt| rt.stop_runaway(id)).flatten() {
-                Some(runaway) => runaway.report(),
-                None => run_effect(id),
-            }
-        });
+        panics.run(|| settle(id, true));
     }
     with_runtime(|rt| {
         rt.holds = 0;
@@ -497,8 +624,44 @@ fn flush() {
     panics.resume();
 }
 
+/// Bring an effect or memo up to date: run it if something it read changed.
+/// The memos it read are brought up to date first, without recursion, so a
+/// long chain of memos does not use up the stack.
+///
+/// With `limited`, an effect or memo that reached its limit is stopped
+/// instead, and reported.
+fn settle(root: EffectId, limited: bool) {
+    let mut panics = FirstPanic::default();
+    let mut stack = vec![(root, 0)];
+    while let Some((id, next)) = stack.last_mut() {
+        let id = *id;
+        match with_runtime(|rt| rt.next_step(id, next)).unwrap_or(Step::Done) {
+            Step::Done => {
+                stack.pop();
+            }
+            Step::Settle(memo) => stack.push((memo, 0)),
+            Step::Run => {
+                stack.pop();
+                let runaway = with_runtime(|rt| limited.then(|| rt.stop_runaway(id))?);
+                if let Some(runaway) = runaway.flatten() {
+                    panics.run(|| runaway.report());
+                } else if stack.is_empty() {
+                    panics.run(|| run_effect(id));
+                } else {
+                    // A memo that panics marks its readers dirty. They run
+                    // next, and meet the panic if they still read it.
+                    let _ = catch_unwind(AssertUnwindSafe(|| run_effect(id)));
+                }
+            }
+        }
+    }
+    panics.resume();
+}
+
 /// An effect that was stopped because it kept triggering itself.
 struct Runaway {
+    memo: bool,
+    runs: u32,
     created_at: &'static Location<'static>,
     document: Option<Weak<DocumentInner>>,
 }
@@ -506,11 +669,12 @@ struct Runaway {
 impl Runaway {
     /// Report the error to the effect's document, or on standard error.
     fn report(self) {
+        let kind = if self.memo { "memo" } else { "effect" };
         let message = format!(
-            "the effect created at {} kept triggering itself: it ran {RUN_LIMIT} times for one \
-             change and was stopped. Something it reads is written by itself or by an effect it \
+            "the {kind} created at {} kept triggering itself: it ran {} times for one change \
+             and was stopped. Something it reads is written by itself or by an effect it \
              triggers. It runs again when a signal it read changes later.",
-            self.created_at
+            self.created_at, self.runs
         );
         match self.document.and_then(|document| document.upgrade()) {
             Some(inner) => {
@@ -556,12 +720,12 @@ fn enter<R>(
     result
 }
 
-/// Run an effect outside any borrow of the runtime, in the scope that created
-/// it.
+/// Run an effect or memo outside any borrow of the runtime, in the scope that
+/// created it.
 ///
 /// An effect created while a document was current runs with that document
 /// current again. If that document has been dropped, the effect is stopped
-/// and its closure dropped.
+/// and its closure dropped; a memo still computes, with no document current.
 fn run_effect(id: EffectId) {
     let Some(document) = with_runtime(|rt| rt.begin_run(id)).flatten() else {
         return;
@@ -570,7 +734,8 @@ fn run_effect(id: EffectId) {
     let document = document
         .and_then(|document| document.upgrade())
         .map(|inner| Document { inner });
-    if had_document && document.is_none() {
+    let is_memo = with_runtime(|rt| Some(rt.effects.get(id.0)?.memo.is_some())).flatten();
+    if had_document && document.is_none() && is_memo == Some(false) {
         free_effect(id);
         return;
     }
@@ -581,7 +746,7 @@ fn run_effect(id: EffectId) {
         Some(document) => crate::context::with_document(document, || f()),
         None => f(),
     });
-    with_runtime(|rt| rt.leave_run(id));
+    with_runtime(|rt| rt.leave_run(id, result.is_err()));
     let mut panics = FirstPanic::default();
     panics.keep(result);
     // These may be the last references, if the run disposed the effect or
@@ -591,18 +756,30 @@ fn run_effect(id: EffectId) {
     panics.resume();
 }
 
-/// Remove one effect without disposing the scope that owns it.
+/// Remove one effect or memo without disposing the scope that owns it.
 fn free_effect(id: EffectId) {
-    let effect = with_runtime(|rt| {
+    let Some((effect, value)) = with_runtime(|rt| {
         rt.unsubscribe(id);
-        rt.effects.remove(id.0)
-    });
-    drop(effect);
+        let effect = rt.effects.remove(id.0)?;
+        let value = effect.memo.and_then(|memo| rt.signals.remove(memo.0));
+        Some((effect, value))
+    })
+    .flatten() else {
+        return;
+    };
+    let mut panics = FirstPanic::default();
+    panics.run(|| drop(effect));
+    panics.run(|| drop(value));
+    panics.resume();
 }
 
-/// Create an effect in the current scope and run it once. If that run panics,
-/// the effect is removed.
-pub(crate) fn create_computation(f: Rc<dyn Fn()>, created_at: &'static Location<'static>) {
+/// Create an effect, or the computation of the memo `memo`, in the current
+/// scope and run it once. If that run panics, the effect is removed.
+pub(crate) fn create_computation(
+    f: Rc<dyn Fn()>,
+    memo: Option<SignalId>,
+    created_at: &'static Location<'static>,
+) {
     let document = crate::context::current_document_weak();
     let Some(id) = with_runtime(|rt| {
         let scope = rt.live_current_scope();
@@ -613,8 +790,10 @@ pub(crate) fn create_computation(f: Rc<dyn Fn()>, created_at: &'static Location<
                 f: Some(f),
                 sources: Vec::new(),
                 scope,
-                stale: false,
+                memo,
+                state: State::Clean,
                 running: false,
+                failed: false,
                 round: 0,
                 runs: 0,
                 counted_flush: 0,
@@ -625,6 +804,9 @@ pub(crate) fn create_computation(f: Rc<dyn Fn()>, created_at: &'static Location<
         ));
         if let Some(scope) = scope.and_then(|scope| rt.scopes.get_mut(scope.0)) {
             scope.effects.push(id);
+        }
+        if let Some(slot) = memo.and_then(|memo| rt.signals.get_mut(memo.0)) {
+            slot.memo = Some(id);
         }
         id
     }) else {
@@ -654,14 +836,43 @@ pub(crate) fn untracked<R>(f: impl FnOnce() -> R) -> R {
 
 // ─── Signal values ───────────────────────────────────────────────────
 
-/// Create a signal.
-pub(crate) fn create_value(value: Rc<dyn Any>) -> SignalId {
+/// Create a signal, or with no value the storage of a memo.
+pub(crate) fn create_value(value: Option<Rc<dyn Any>>) -> SignalId {
     with_runtime(|rt| rt.insert_signal(value)).unwrap_or(SignalId(Key::DEAD))
 }
 
-/// Read a signal's value and subscribe the running effect to it.
+/// Read a signal's value and subscribe the running effect to it. A memo is
+/// brought up to date first.
 pub(crate) fn read_value(id: SignalId) -> Result<Rc<dyn Any>, Unavailable> {
-    with_runtime(|rt| rt.read(id)).unwrap_or(Err(Unavailable::Gone))
+    let memo = match with_runtime(|rt| rt.read(id)).unwrap_or(Err(Unavailable::Gone))? {
+        Read::Value(value) => return Ok(value),
+        Read::Stale(memo) => memo,
+    };
+    let settled = catch_unwind(AssertUnwindSafe(|| deferred(|| settle(memo, false))));
+    // A reader that meets the memo's panic is subscribed too: it runs again
+    // when the memo may work again.
+    let value = with_runtime(|rt| rt.read_stored(id));
+    match settled {
+        Ok(()) => value.unwrap_or(Err(Unavailable::Gone)),
+        Err(panic) => resume_unwind(panic),
+    }
+}
+
+/// A signal's value as it is, for the memo that owns it.
+pub(crate) fn stored_value(id: SignalId) -> Option<Rc<dyn Any>> {
+    with_runtime(|rt| rt.signals.get(id.0)?.value.clone()).flatten()
+}
+
+/// Replace a memo's value and mark its readers.
+pub(crate) fn store_memo(id: SignalId, value: Rc<dyn Any>) {
+    let mut value = Some(value);
+    with_runtime(|rt| {
+        if let Some(slot) = rt.signals.get_mut(id.0) {
+            value = std::mem::replace(&mut slot.value, value.take());
+            rt.mark(id);
+        }
+    });
+    drop(value);
 }
 
 /// Replace a signal's value and queue its subscribers. A signal that is gone
@@ -757,8 +968,8 @@ pub(crate) fn create_scope_in(parent: Option<ScopeId>, f: impl FnOnce()) -> Scop
 ///
 /// 1. all its effects are stopped and their closures dropped;
 /// 2. the cleanups run, children before parents, with no current scope and
-///    no current effect;
-/// 3. context values are dropped.
+///    no current effect. The scope's memos still work;
+/// 3. memos and context values are dropped.
 ///
 /// A panic does not cut this short; the first one continues at the end.
 pub(crate) fn dispose(id: ScopeId) {
@@ -767,17 +978,21 @@ pub(crate) fn dispose(id: ScopeId) {
     }
     deferred(|| {
         let mut panics = FirstPanic::default();
-        let Some((tree, closures)) = with_runtime(|rt| rt.stop_tree(id)) else {
-            return;
-        };
-        for closure in closures {
-            panics.run(|| drop(closure));
-        }
-        for scope in tree {
-            while let Some(cleanup) =
-                with_runtime(|rt| rt.scopes.get_mut(scope.0)?.cleanups.pop_front()).flatten()
-            {
-                panics.keep(enter(None, None, cleanup));
+        // Memos are stopped after the effects' round: a cleanup may read one,
+        // and computing it may register cleanups, which the second round runs.
+        for memos in [false, true] {
+            let Some((tree, closures)) = with_runtime(|rt| rt.stop_tree(id, memos)) else {
+                return;
+            };
+            for closure in closures {
+                panics.run(|| drop(closure));
+            }
+            for scope in tree {
+                while let Some(cleanup) =
+                    with_runtime(|rt| rt.scopes.get_mut(scope.0)?.cleanups.pop_front()).flatten()
+                {
+                    panics.keep(enter(None, None, cleanup));
+                }
             }
         }
         let freed = with_runtime(|rt| rt.free_tree(id)).unwrap_or_default();
@@ -805,7 +1020,8 @@ pub(crate) fn add_cleanup(f: Box<dyn FnOnce()>) {
 
 // ─── Tests and diagnostics ───────────────────────────────────────────
 
-/// How many signals, effects and scopes are alive on this thread. For tests that look for leaks; not a stable API.
+/// How many signals (memos included), effects (memos included) and scopes are
+/// alive on this thread. For tests that look for leaks; not a stable API.
 #[doc(hidden)]
 pub fn live_counts() -> (usize, usize, usize) {
     with_runtime(|rt| (rt.signals.len(), rt.effects.len(), rt.scopes.len())).unwrap_or_default()

@@ -16,7 +16,8 @@ use crate::runtime;
 ///
 /// Effects run after the change that triggered them: a write made outside any
 /// effect runs them before it returns, and a write made inside an effect, or
-/// inside [`batch`], runs them once that is over.
+/// inside [`batch`], runs them once that is over. An effect runs once for one
+/// change, and the memos it reads are up to date.
 ///
 /// Triggered effects run in the order they were created. One that they
 /// trigger again runs again after the others, and an effect always runs
@@ -52,15 +53,15 @@ use crate::runtime;
 /// ```
 #[track_caller]
 pub fn create_effect(f: impl Fn() + 'static) {
-    runtime::create_computation(Rc::new(f), Location::caller());
+    runtime::create_computation(Rc::new(f), None, Location::caller());
 }
 
 /// Run a batch of updates: effects are deferred until the batch ends.
 ///
 /// This is useful when making multiple signal updates that should only
 /// trigger effects once (with the final state), rather than once per update.
-/// If `f` panics, the updates it made still
-/// trigger their effects before the panic continues.
+/// A memo read inside the batch is already up to date. If `f` panics, the
+/// updates it made still trigger their effects before the panic continues.
 ///
 /// # Example
 /// ```

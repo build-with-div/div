@@ -54,6 +54,10 @@ fn unavailable(kind: &str, created_at: &Location<'_>, operation: &str, reason: U
             "{kind}::{operation}: the {kind} created at {created_at} is being read; it cannot be \
              updated inside its own `with` closure or while its value is cloned"
         ),
+        Unavailable::Computing => panic!(
+            "{kind}::{operation}: the {kind} created at {created_at} is being computed, so its \
+             value depends on itself"
+        ),
     }
 }
 
@@ -227,7 +231,7 @@ impl<T: 'static> Signal<T> {
 #[track_caller]
 pub fn create_signal<T: 'static>(initial: T) -> Signal<T> {
     Signal {
-        id: runtime::create_value(Rc::new(initial)),
+        id: runtime::create_value(Some(Rc::new(initial))),
         created_at: Location::caller(),
         _marker: PhantomData,
     }
@@ -313,6 +317,16 @@ impl<T: 'static> std::fmt::Debug for Memo<T> {
 impl<T: Clone + 'static> Memo<T> {
     /// Read the current value, cloning it out. Subscribes the calling effect,
     /// if any.
+    ///
+    /// The value is always up to date: if a dependency changed and the memo
+    /// has not been computed since, as inside [`batch`](crate::batch), it is
+    /// computed now.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the memo is gone, and if it is read by its own computation.
+    /// If the computation panics, so does every read, until a dependency
+    /// changes and it succeeds.
     #[track_caller]
     pub fn get(&self) -> T {
         read(
@@ -357,8 +371,9 @@ impl<T: 'static> Memo<T> {
 
 /// Create a memo: a derived signal that recomputes when its dependencies change.
 ///
-/// The computation only stores a new value (and notifies downstream) when the
-/// result differs from the previously cached value.
+/// `f` runs once now and once for each change of what it read. The result is
+/// only stored (and readers only notified) when it differs from the previous
+/// one.
 ///
 /// # Example
 /// ```
@@ -368,19 +383,24 @@ impl<T: 'static> Memo<T> {
 /// let doubled = create_memo(move || a.get() * 2);
 /// assert_eq!(doubled.get(), 4);
 /// ```
-pub fn create_memo<T: Clone + PartialEq + 'static>(f: impl Fn() -> T + 'static) -> Memo<T> {
-    let initial = f();
-    let signal = create_signal(initial);
-
-    // The effect keeps the memo signal up to date.
-    crate::create_effect(move || {
-        let new_val = f();
-        // Only update if value actually changed to avoid needless downstream triggers.
-        let old_val: T = signal.get();
-        if new_val != old_val {
-            signal.set(new_val);
+#[track_caller]
+pub fn create_memo<T: PartialEq + 'static>(f: impl Fn() -> T + 'static) -> Memo<T> {
+    let created_at = Location::caller();
+    let id = runtime::create_value(None);
+    let compute = move || {
+        let value = f();
+        let unchanged = runtime::stored_value(id)
+            .is_some_and(|stored| runtime::untracked(|| value == *typed::<T>(&*stored)));
+        if !unchanged {
+            runtime::store_memo(id, Rc::new(value));
         }
-    });
-
-    Memo { signal }
+    };
+    runtime::create_computation(Rc::new(compute), Some(id), created_at);
+    Memo {
+        signal: Signal {
+            id,
+            created_at,
+            _marker: PhantomData,
+        },
+    }
 }
