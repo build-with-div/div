@@ -63,6 +63,8 @@ fn style_constructs_the_longhands_of_every_shorthand() {
         "text-decoration: underline overline wavy red 10%",
         "marker: none",
         "mask: none",
+        "transition: color 0.2s ease-in 50ms, --x 1s allow-discrete",
+        "animation: 2s steps(3) 1s infinite alternate both paused pulse, none",
     ];
     for shorthand in Shorthand::ALL {
         let name = format!("{}:", shorthand.css_name());

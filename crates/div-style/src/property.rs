@@ -4,8 +4,8 @@
 mod grid_literal;
 
 use crate::{
-    AnimationList, AnimationName, AnimationTime, CompositeOperation, Easing, FillMode, IterationCount,
-    PlayState, PlaybackDirection, TransitionBehavior, TransitionTarget,
+    AnimationList, AnimationName, AnimationTime, CompositeOperation, Easing, FillMode,
+    IterationCount, PlayState, PlaybackDirection, TransitionBehavior, TransitionTarget,
 };
 use crate::{
     AnimationSnapshot, AspectRatio, BackgroundAttachment, BackgroundClip, BackgroundLayer,
@@ -3595,7 +3595,7 @@ mod tests {
         assert_eq!(PROPERTY_METADATA.len(), 304);
         assert_eq!(
             PROPERTY_METADATA.last().unwrap().property,
-            StyleProperty::MarkerEnd
+            StyleProperty::AnimationComposition
         );
         for (index, metadata) in PROPERTY_METADATA.iter().enumerate() {
             let id = u16::try_from(index + 1).unwrap();
@@ -3613,7 +3613,7 @@ mod tests {
             assert_eq!(parsed.dropped.len(), 1, "{name}");
         }
         assert_eq!(StyleProperty::from_u16(0), None);
-        assert_eq!(StyleProperty::from_u16(291), None);
+        assert_eq!(StyleProperty::from_u16(305), None);
         assert_eq!(
             StyleProperty::Opacity.metadata().invalidation,
             InvalidationClass::Composite
