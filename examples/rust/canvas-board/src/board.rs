@@ -174,7 +174,10 @@ pub const MAX_ZOOM: f64 = 10.0;
 
 impl Board {
     pub fn to_world(&self, (x, y): (f64, f64)) -> (f64, f64) {
-        ((x - self.offset.0) / self.zoom, (y - self.offset.1) / self.zoom)
+        (
+            (x - self.offset.0) / self.zoom,
+            (y - self.offset.1) / self.zoom,
+        )
     }
 
     pub fn can_undo(&self) -> bool {
