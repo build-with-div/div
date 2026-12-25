@@ -5,8 +5,8 @@
     "crates/div-engine/src"
   ],
   "counts": {
-    "consumed": 236,
-    "internal": 19,
+    "consumed": 237,
+    "internal": 20,
     "public_typed": 217,
     "unclassified": 0
   },
@@ -108,6 +108,7 @@
       "consumers": [
         "crates/div-layout/src/block.rs",
         "crates/div-layout/src/inline/algorithm.rs",
+        "crates/div-layout/src/inline/first_line.rs",
         "crates/div-layout/src/inline/items_builder.rs",
         "crates/div-paint/src/content_layer.rs",
         "crates/div-paint/src/painter.rs",
@@ -118,6 +119,18 @@
       "internal_rationale": null,
       "property_id": 20,
       "rust_type": "Color"
+    },
+    {
+      "canonical_schema_entry": false,
+      "classification": "internal",
+      "consumers": [
+        "crates/div-layout/src/inline/first_line.rs"
+      ],
+      "css_name": null,
+      "field": "background_current_color",
+      "internal_rationale": "Retains the authored background currentcolor dependency while the public Color field exposes its final used value.",
+      "property_id": null,
+      "rust_type": "bool"
     },
     {
       "canonical_schema_entry": true,
@@ -1280,6 +1293,7 @@
       "consumers": [
         "crates/div-layout/src/block.rs",
         "crates/div-layout/src/inline/algorithm.rs",
+        "crates/div-layout/src/inline/first_line.rs",
         "crates/div-layout/src/inline/items_builder.rs",
         "crates/div-layout/src/intrinsic_sizing.rs",
         "crates/div-layout/src/table.rs",
@@ -2337,6 +2351,7 @@
       "consumers": [
         "crates/div-layout/src/authored_projection.rs",
         "crates/div-layout/src/block.rs",
+        "crates/div-layout/src/inline/first_line.rs",
         "crates/div-layout/src/table.rs",
         "crates/div-paint/src/paint_order.rs",
         "crates/div-paint/src/painter.rs",
@@ -3122,6 +3137,7 @@
         "crates/div-layout/src/block.rs",
         "crates/div-layout/src/fieldset.rs",
         "crates/div-layout/src/inline/algorithm.rs",
+        "crates/div-layout/src/inline/first_line.rs",
         "crates/div-layout/src/inline/line_breaker.rs"
       ],
       "css_name": "text-align",
@@ -3432,7 +3448,6 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-layout/src/inline/first_line.rs",
         "crates/div-layout/src/inline/items_builder.rs",
         "crates/div-layout/src/intrinsic_sizing.rs"
       ],
@@ -3625,7 +3640,6 @@
       "consumers": [
         "crates/div-layout/src/block.rs",
         "crates/div-layout/src/inline/algorithm.rs",
-        "crates/div-layout/src/inline/first_line.rs",
         "crates/div-layout/src/inline/items_builder.rs",
         "crates/div-layout/src/table.rs",
         "crates/div-paint/src/painter.rs"
