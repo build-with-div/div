@@ -9,6 +9,22 @@
 //! With the `linux` or `windows` feature it opens a window; without one it
 //! renders `components-gallery.png` headlessly.
 
+mod alert;
+mod avatar;
+mod dropdown_menu;
+mod select;
+mod skeleton;
+mod progress;
+mod table;
+mod textarea;
+mod toast;
+mod tooltip;
+mod radio_group;
+mod tooltip;
+mod alert_dialog;
+mod avatar;
+mod dialog;
+mod sheet;
 mod textarea;
 
 use div::prelude::*;
@@ -34,6 +50,14 @@ const CARD: &[(&str, &str)] = &[("width", "100%"), ("max-width", "384px")];
 
 fn application_view() -> ViewNode {
     register_fonts(&current_document()).expect("register the bundled fonts");
+    // Menus are appended to the body, so the page's font is the body's, as
+    // on a shadcn page (`font-sans` on the body).
+    let body = current_document().body();
+    for (name, value) in [("font-family", "Geist"), ("line-height", "1.5")] {
+        let property = div::typed_style::StyleProperty::from_css_name(name).expect("a property");
+        let value = div::typed_style::parse_literal(property, value).expect("a value");
+        body.set_property(property, value).expect("style the body");
+    }
     view! {
         <div
             style:display="flex"
@@ -70,7 +94,21 @@ fn panel(theme: Theme, name: &'static str) -> ViewNode {
                 {section("Switch", switches())}
                 {section("Tabs", tabs())}
                 {section("Card and Separator", card())}
+                {section("Alert", alert::section())}
+                {section("Skeleton", skeleton::section())}
+                {section("Progress", progress::section())}
                 {section("Textarea", textarea::section())}
+                {section("Avatar", avatar::section())}
+                {section("Table", table::section())}
+                {section("Dropdown Menu", dropdown_menu::section())}
+                {section("Select", select::section())}
+                {section("Tooltip", tooltip::section())}
+                {section("Toast", toast::section())}
+                {section("Radio Group", radio_group::section())}
+                {section("Tooltip", tooltip::section())}
+                {section("Dialog", dialog::section())}
+                {section("Alert Dialog", alert_dialog::section())}
+                {section("Sheet", sheet::section())}
             </div>
         }
     })
@@ -336,7 +374,7 @@ fn main() -> Result<(), Error> {
 
 #[cfg(test)]
 mod tests {
-    use div::{Modifiers, MouseButton, MouseEventType};
+    use div::{KeyEventType, Modifiers, MouseButton, MouseEventType};
 
     use super::*;
 
@@ -367,7 +405,18 @@ mod tests {
             "card",
             "separator",
             "label",
+            "alert",
+            "alert-title",
+            "alert-description",
             "textarea",
+            "avatar",
+            "avatar-image",
+            "avatar-group-count",
+            "table",
+            "skeleton",
+            "progress",
+            "radio-group",
+            "radio-group-item",
         ] {
             assert!(
                 text_slots(&app.document().body()).contains(&slot.to_owned()),
@@ -403,6 +452,243 @@ mod tests {
         assert!(text.contains("Clicks: 1"), "{text:?}");
         if let Ok(path) = std::env::var("DIV_GALLERY_PNG") {
             app.render_png_to(0.0, &path).unwrap();
+        }
+    }
+
+    /// The dropdown menu's trigger opens the menu over the page from the
+    /// keyboard, and choosing an item closes it and runs the item's action.
+    /// (The keyboard, because Div places fixed boxes wrongly on a scrolled
+    /// page, and the menus are below the first screen.)
+    #[test]
+    fn the_dropdown_menu_opens_and_chooses() {
+    /// Hovering the tooltip demo's trigger shows "Add to library".
+    #[test]
+    fn hovering_shows_the_tooltip() {
+    /// The profile dialog opens from its trigger over a backdrop, and its
+    /// cancel button closes it.
+    #[test]
+    fn the_profile_dialog_opens_and_cancels() {
+        let mut app =
+            HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
+                .unwrap();
+        app.mount(application_view).unwrap();
+        let document = app.document().clone();
+        document.update_all().unwrap();
+        let enter = || {
+            for kind in [KeyEventType::Down, KeyEventType::Up] {
+                document
+                    .dispatch_key(kind, div::Key::Enter, Modifiers::NONE, false)
+                    .unwrap();
+            }
+            document.update_all().unwrap();
+        };
+        assert!(first_slot(&document.body(), "dropdown-menu-content").is_none());
+        let trigger =
+            first_slot(&document.body(), "dropdown-menu-trigger").expect("a menu trigger");
+        trigger.focus().unwrap();
+        enter();
+        let item = first_slot(&document.body(), "dropdown-menu-item").expect("an open menu");
+        assert_eq!(item.text_content().unwrap(), "Profile⇧⌘P");
+        assert!(item.has_focus().unwrap(), "Enter focuses the first item");
+        enter();
+        assert!(first_slot(&document.body(), "dropdown-menu-content").is_none());
+        let text = document.body().text_content().unwrap();
+        assert!(text.contains("Chosen: Profile"), "{text:?}");
+    }
+
+    /// The first select opens from the keyboard on its first option, and
+    /// Enter chooses it and shows it in the trigger.
+    #[test]
+    fn the_select_opens_and_chooses() {
+        let trigger = slot_with_text(&document.body(), "button", "Hover").expect("the trigger");
+        // The section is below the fold.
+        trigger
+            .scroll_into_view(div::ScrollIntoViewOptions {
+                block: div::ScrollAlignment::Center,
+                ..div::ScrollIntoViewOptions::default()
+            })
+            .unwrap();
+        document.update_all().unwrap();
+        let rect = trigger.bounding_rect().unwrap().expect("a box");
+        document
+            .dispatch_mouse_event(
+                MouseEventType::Move,
+                rect.x + rect.width / 2.0,
+                rect.y + rect.height / 2.0,
+                MouseButton::Main,
+                Modifiers::NONE,
+            )
+            .unwrap();
+        document.update_all().unwrap();
+        let content = slot_with_text(&document.body(), "tooltip-content", "Add to library")
+            .expect("the tooltip is open");
+        assert_eq!(
+            content.get_attribute("role").unwrap().as_deref(),
+            Some("tooltip")
+        );
+        if let Ok(path) = std::env::var("DIV_GALLERY_TOOLTIP_PNG") {
+            app.render_png_to(0.0, &path).unwrap();
+        }
+    }
+
+    fn slot_with_text(element: &Element, slot: &str, text: &str) -> Option<Element> {
+        if element.get_attribute("data-slot").unwrap().as_deref() == Some(slot)
+            && element.text_content().unwrap().trim() == text
+        {
+            return Some(element.clone());
+        }
+        let mut child = element.first_child().unwrap();
+        while let Some(node) = child {
+            if let Some(found) = slot_with_text(&node, slot, text) {
+                return Some(found);
+            }
+            child = node.next_sibling().unwrap();
+        }
+        None
+    }
+
+    /// Pressing "Default" in the toast section raises a toast.
+    #[test]
+    fn pressing_default_raises_a_toast() {
+        let mut app =
+            HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
+                .unwrap();
+        app.mount(application_view).unwrap();
+        let document = app.document().clone();
+        document.update_all().unwrap();
+        let enter = || {
+            for kind in [KeyEventType::Down, KeyEventType::Up] {
+                document
+                    .dispatch_key(kind, div::Key::Enter, Modifiers::NONE, false)
+        let trigger = first_slot(&document.body(), "dialog-trigger").expect("a trigger");
+        let content = first_slot(&document.body(), "dialog-content").expect("a dialog");
+        // Pressed from the keyboard: Div reports and hit-tests a fixed box
+        // in a scrolled page off by the scroll distance (an engine gap), and
+        // these buttons sit below the fold.
+        let press = |element: &Element| {
+            element.focus().unwrap();
+            let enter = Some("\r");
+            document
+                .dispatch_key_input(KeyEventType::Down, 13, enter, enter, Modifiers::NONE)
+                .unwrap();
+            document
+                .dispatch_key_input(KeyEventType::Up, 13, enter, None, Modifiers::NONE)
+                .unwrap();
+            document.update_all().unwrap();
+        };
+        let trigger = first_slot(&document.body(), "select-trigger").expect("a select");
+        assert_eq!(trigger.text_content().unwrap(), "Theme");
+        trigger.focus().unwrap();
+        enter();
+        let item = first_slot(&document.body(), "select-item").expect("an open list");
+        assert!(item.has_focus().unwrap(), "the first option takes focus");
+        enter();
+        assert!(first_slot(&document.body(), "select-content").is_none());
+        assert_eq!(trigger.text_content().unwrap(), "Light");
+        let mut buttons = Vec::new();
+        all_with_text(&document.body(), "button", "Default", &mut buttons);
+        // The button section has a "Default" variant and a "Default" size;
+        // the toast section's "Default" is the light panel's third.
+        let button = buttons.get(2).expect("the toast section's button").clone();
+        button
+            .scroll_into_view(div::ScrollIntoViewOptions {
+                block: div::ScrollAlignment::Center,
+                ..div::ScrollIntoViewOptions::default()
+            })
+            .unwrap();
+        document.update_all().unwrap();
+        let rect = button.bounding_rect().unwrap().expect("a box");
+        let (x, y) = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+        for kind in [
+            MouseEventType::Move,
+            MouseEventType::Down,
+            MouseEventType::Up,
+        ] {
+            document
+                .dispatch_mouse_event(kind, x, y, MouseButton::Main, Modifiers::NONE)
+                .unwrap();
+        }
+        document.update_all().unwrap();
+        let toast = slot_with_text(&document.body(), "toast-title", "Event has been created.")
+            .expect("a toast");
+        assert!(toast.is_connected().unwrap());
+    }
+
+    fn all_with_text(element: &Element, slot: &str, text: &str, found: &mut Vec<Element>) {
+        if element.get_attribute("data-slot").unwrap().as_deref() == Some(slot)
+            && element.text_content().unwrap().trim() == text
+        {
+            found.push(element.clone());
+        }
+        let mut child = element.first_child().unwrap();
+        while let Some(node) = child {
+            all_with_text(&node, slot, text, found);
+            child = node.next_sibling().unwrap();
+        press(&trigger);
+        assert!(content.backdrop_style().unwrap().is_some(), "open");
+        let cancel = first_slot(&content, "dialog-close").expect("a cancel button");
+        assert_eq!(cancel.text_content().unwrap(), "Cancel");
+        press(&cancel);
+        assert!(content.backdrop_style().unwrap().is_none(), "closed");
+        if let Ok(path) = std::env::var("DIV_GALLERY_DIALOG_PNG") {
+            press(&trigger);
+            assert!(content.backdrop_style().unwrap().is_some(), "open again");
+            app.render_png_to(0.0, &path).unwrap();
+            assert!(
+                content.backdrop_style().unwrap().is_some(),
+                "open after the render"
+            );
+        }
+    }
+
+    /// The first sheet and the first alert dialog open from their triggers;
+    /// Escape closes them. With `DIV_GALLERY_SHEET_PNG` set, the test also
+    /// writes the gallery with the sheet open there.
+    #[test]
+    fn the_sheet_and_the_alert_dialog_open_and_close() {
+        let mut app =
+            HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
+                .unwrap();
+        app.mount(application_view).unwrap();
+        let document = app.document().clone();
+        document.update_all().unwrap();
+        // Pressed from the keyboard: Div reports and hit-tests a fixed box
+        // in a scrolled page off by the scroll distance (an engine gap), and
+        // these buttons sit below the fold.
+        let press = |element: &Element| {
+            element.focus().unwrap();
+            let enter = Some("\r");
+            document
+                .dispatch_key_input(KeyEventType::Down, 13, enter, enter, Modifiers::NONE)
+                .unwrap();
+            document
+                .dispatch_key_input(KeyEventType::Up, 13, enter, None, Modifiers::NONE)
+                .unwrap();
+            document.update_all().unwrap();
+        };
+        let escape = || {
+            for kind in [KeyEventType::Down, KeyEventType::Up] {
+                document
+                    .dispatch_key_input(kind, 27, None, None, Modifiers::NONE)
+                    .unwrap();
+            }
+            document.update_all().unwrap();
+        };
+        for (trigger, content) in [
+            ("alert-dialog-trigger", "alert-dialog-content"),
+            ("sheet-trigger", "sheet-content"),
+        ] {
+            let trigger = first_slot(&document.body(), trigger).expect("a trigger");
+            let content = first_slot(&document.body(), content).expect("a content");
+            press(&trigger);
+            assert!(content.backdrop_style().unwrap().is_some(), "open");
+            escape();
+            assert!(content.backdrop_style().unwrap().is_none(), "closed");
+            if let Ok(path) = std::env::var("DIV_GALLERY_SHEET_PNG") {
+                press(&trigger);
+                app.render_png_to(0.0, &path).unwrap();
+                escape();
+            }
         }
     }
 

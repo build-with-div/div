@@ -184,6 +184,7 @@ dependencies = [
  "div-layout",
  "div-paint",
  "div-style",
+ "div-svg",
  "div-text",
  "unicode-segmentation",
 ]
@@ -245,6 +246,7 @@ dependencies = [
  "div-geometry",
  "div-layout",
  "div-style",
+ "div-svg",
  "div-text",
  "skia-safe",
  "unicode-segmentation",
@@ -267,6 +269,16 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "div-svg"
+version = "0.2.0"
+dependencies = [
+ "div-geometry",
+ "div-style",
+ "div-text",
+ "skia-safe",
 ]
 
 [[package]]

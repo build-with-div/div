@@ -7,14 +7,34 @@ import { Aside } from '@astrojs/starlight/components';
 import Example from '../../../../components/Example.astro';
 
 Div styles elements with CSS properties and CSS values, computed the
-way Chromium computes them. What it does not have is the stylesheet: there
-are no selectors, no classes that style and no cascade between rules, and
-elements start unstyled. Each element carries its own declarations, which you set
-in `view!` or from code.
+way Chromium computes them. Elements start unstyled. You style them on
+the element, in `view!` or from code, or with a stylesheet that selects
+them.
 
 <Example name="cc_styling" alt="A bordered row reading Build #418, Failed in red, and a Retry button" />
 
-## Three ways to set a style
+## Stylesheets
+
+`stylesheet!` checks a sheet when you compile. Adopt it once, in your root
+view, and give elements a `class`:
+
+```rust
+div::stylesheet!(sheet {
+    :root { --accent: rgb(37, 99, 235); }
+    .card { padding: 12px 16px; background: #fff; display: flex; flex: 1 }
+    .card:hover { background-color: var(--accent); }
+});
+
+fn root() -> ViewNode {
+    current_document().adopt_stylesheet(&sheet::SHEET).unwrap();
+    view! { <div class="card">"Hover me"</div> }
+}
+```
+
+Inside the macro Rust reads the text first, so write colors such as
+`#2563eb`, whose digits look like a number to Rust, as `rgb()`.
+
+## Three ways to set a style on an element
 
 **A literal in `view!`.** `style:prop="value"` takes the CSS text you would
 write in a stylesheet. The macro parses it **when you compile**, so an
@@ -53,16 +73,15 @@ style elements you hold as handles.
   `ex` and `lh`.
 - Colors as hex, `rgb()`, named colors, `oklch()`, `oklab()` and
   `color-mix()`. See [values and units](/reference/values/).
-- Shorthands for `margin`, `padding`, `border`, `border-radius`, `font`,
-  `white-space`, `text-decoration` and others.
+- Shorthands such as `margin`, `padding`, `border`, `flex`, `background`,
+  `inset`, `outline`, `gap`, `font` and `text-decoration`.
+- `calc()` for sizes and line height, and custom properties with `var()`
+  in stylesheets.
 
 <Aside type="caution" title="Not yet">
-- `calc()`, `var()` and custom properties.
+- `repeat()` in grid track literals: write the tracks out.
 - `hsl()`, `hwb()`, `lab()` and `lch()` colors.
-- The `flex`, `background`, `outline` and `inset` shorthands: use the
-  longhands, such as `flex-grow` and `flex-basis`.
-- Selectors and pseudo-classes such as `:hover` and `:focus`. Style state
-  changes from event handlers; see [selectors and state](/reference/selectors/).
+- `var()` in a `view!` `style:` attribute.
 </Aside>
 
 ## Inheritance
@@ -73,19 +92,6 @@ container. The properties reference marks which properties inherit.
 
 ## Styling state
 
-Without `:hover` or `:focus`, state styles come from your own state: keep
-a signal, set it in `on:mouseenter`, `on:mouseleave`, `on:focus` or
-`on:blur`, and use it in a dynamic `style:`:
-
-```rust
-let hovered = create_signal(false);
-view! {
-    <button
-        style:background-color={if hovered.get() { Color::from_hex(0xf4f4f5, false) } else { Color::WHITE }}
-        on:mouseenter={move |_| hovered.set(true)}
-        on:mouseleave={move |_| hovered.set(false)}
-    >
-        "Hover me"
-    </button>
-}
-```
+Use `:hover`, `:focus` and the other pseudo-classes in a stylesheet. For
+state your code owns, use a signal in a dynamic `style:`, as the example at
+the top of this page does.

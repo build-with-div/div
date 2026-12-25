@@ -377,6 +377,19 @@ pub(crate) fn annotations_from(start: usize) -> Vec<BackgroundAnnotation> {
     })
 }
 
+/// Appends a reused fragment recording's background entries to the open
+/// log, in order, as its fresh walk would have. Returns false, appending
+/// nothing, when no log is open.
+pub(crate) fn append_annotations(entries: &[BackgroundAnnotation]) -> bool {
+    CONTENT_BACKGROUND_ANNOTATIONS.with(|annotations| match annotations.borrow_mut().as_mut() {
+        Some(log) => {
+            log.extend_from_slice(entries);
+            true
+        }
+        None => entries.is_empty(),
+    })
+}
+
 /// Opens a content background log for one recording. While a fragment
 /// inside the recording is painted, painting only appends to the log
 /// (`annotate_content_background`); [`Self::annotations`] reads it once
@@ -1112,7 +1125,7 @@ fn paint_fragment_tracked(
     doc: &Document,
     offset: PhysicalOffset,
 ) {
-    let _program_owner = crate::paint_program::PaintOwnerScope::fragment(
+    let program_owner = crate::paint_program::PaintOwnerScope::fragment(
         canvas.raw_tracking_target(),
         fragment,
         offset,
@@ -1120,6 +1133,10 @@ fn paint_fragment_tracked(
     );
     let _opacity_scope = canvas.opacity_scope();
     if crate::top_layer::is_deferred(fragment.node_id) {
+        return;
+    }
+    if program_owner.replays() {
+        crate::recording_reuse::replay(canvas.raw_tracking_target());
         return;
     }
     if fragment.is_hidden_for_paint
@@ -6885,6 +6902,10 @@ fn paint_replaced_content(
         | ReplacedResourceKind::StaticSvg(id)
         | ReplacedResourceKind::MediaPoster(id) => id,
         ReplacedResourceKind::TransparentCanvas | ReplacedResourceKind::PackagedDocument(_) => {
+            return;
+        }
+        ReplacedResourceKind::InlineSvg => {
+            crate::svg::paint_inline_svg(canvas, doc, fragment, abs_offset, opacity_multiplier);
             return;
         }
         ReplacedResourceKind::Canvas(slot) => {

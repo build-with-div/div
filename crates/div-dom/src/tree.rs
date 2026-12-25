@@ -44,6 +44,8 @@ pub enum ReplacedResourceKind {
     PackagedDocument(ImageResourceId),
     /// A `<canvas>` element's slot in the document's frame table.
     Canvas(CanvasSlotId),
+    /// An outer `svg` element, painted from its own subtree.
+    InlineSvg,
 }
 
 /// A canvas element's slot in the document's frame table (RFC 0008 §1).
@@ -320,6 +322,10 @@ pub struct NodeData {
     pub namespace: Namespace,
     /// The namespace prefix the element was created with.
     pub prefix: Option<LocalName>,
+    /// Which of `div_style::SVG_INHERITED_PROPERTIES` an SVG element declares
+    /// itself, a bit for each.
+    #[doc(hidden)]
+    pub svg_declared: u32,
     /// The used style: layout, paint and hit testing read it. Its lengths are
     /// multiplied by [`Document::zoom`].
     pub style: ComputedStyle,
@@ -432,6 +438,7 @@ impl NodeData {
             created_name: None,
             namespace: Namespace::Html,
             prefix: None,
+            svg_declared: 0,
             style,
             computed: None,
             pseudo_kind: None,

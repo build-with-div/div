@@ -5,9 +5,9 @@
     "crates/div-engine/src"
   ],
   "counts": {
-    "consumed": 236,
+    "consumed": 266,
     "internal": 19,
-    "public_typed": 217,
+    "public_typed": 247,
     "unclassified": 0
   },
   "fields": [
@@ -111,7 +111,8 @@
         "crates/div-layout/src/inline/items_builder.rs",
         "crates/div-paint/src/content_layer.rs",
         "crates/div-paint/src/painter.rs",
-        "crates/div-paint/src/render.rs"
+        "crates/div-paint/src/render.rs",
+        "crates/div-paint/src/top_layer.rs"
       ],
       "css_name": "background-color",
       "field": "background_color",
@@ -688,6 +689,7 @@
         "crates/div-paint/src/render.rs",
         "crates/div-paint/src/source_layer_program.rs",
         "crates/div-paint/src/surface_program.rs",
+        "crates/div-paint/src/top_layer.rs",
         "crates/div-engine/src/accessibility.rs",
         "crates/div-engine/src/authored_source.rs",
         "crates/div-engine/src/interaction.rs",
@@ -700,6 +702,24 @@
       "internal_rationale": null,
       "property_id": 161,
       "rust_type": "Clear"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/paint_program.rs",
+        "crates/div-paint/src/paint_record.rs",
+        "crates/div-paint/src/painter.rs",
+        "crates/div-paint/src/svg/bounds.rs",
+        "crates/div-paint/src/svg/hit.rs",
+        "crates/div-paint/src/svg/mod.rs",
+        "crates/div-paint/src/svg/references.rs"
+      ],
+      "css_name": "clip-path",
+      "field": "clip_path",
+      "internal_rationale": null,
+      "property_id": 285,
+      "rust_type": "crate::SvgReference"
     },
     {
       "canonical_schema_entry": true,
@@ -722,6 +742,18 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
+        "crates/div-paint/src/svg/references.rs"
+      ],
+      "css_name": "clip-rule",
+      "field": "clip_rule",
+      "internal_rationale": null,
+      "property_id": 264,
+      "rust_type": "crate::SvgFillRule"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
         "crates/div-layout/src/inline/first_line.rs",
         "crates/div-layout/src/inline/items_builder.rs",
         "crates/div-layout/src/inline/mixed_text_corpus.rs",
@@ -730,6 +762,8 @@
         "crates/div-paint/src/emphasis_painter.rs",
         "crates/div-paint/src/image_resource.rs",
         "crates/div-paint/src/painter.rs",
+        "crates/div-paint/src/svg/mod.rs",
+        "crates/div-paint/src/svg/references.rs",
         "crates/div-paint/src/text_painter.rs",
         "crates/div-engine/src/animation.rs",
         "crates/div-engine/src/lib.rs",
@@ -910,7 +944,8 @@
         "crates/div-layout/src/containment.rs",
         "crates/div-layout/src/scroll_area.rs",
         "crates/div-layout/src/sticky_layout.rs",
-        "crates/div-paint/src/painter.rs"
+        "crates/div-paint/src/painter.rs",
+        "crates/div-engine/src/animation_timeline.rs"
       ],
       "css_name": "contain",
       "field": "contain",
@@ -989,8 +1024,6 @@
       "consumers": [
         "crates/div-layout/src/inline/mixed_text_corpus.rs",
         "crates/div-layout/src/intrinsic_sizing.rs",
-        "crates/div-layout/src/layout_context.rs",
-        "crates/div-layout/src/table.rs",
         "crates/div-paint/src/decoration_painter.rs",
         "crates/div-paint/src/emphasis_painter.rs",
         "crates/div-paint/src/painter.rs",
@@ -999,7 +1032,6 @@
         "crates/div-paint/src/text_painter.rs",
         "crates/div-engine/src/authored_source.rs",
         "crates/div-engine/src/lib.rs",
-        "crates/div-engine/src/resize_observation.rs",
         "crates/div-engine/src/rule_cascade.rs"
       ],
       "css_name": null,
@@ -1076,6 +1108,8 @@
         "crates/div-paint/src/paint_order.rs",
         "crates/div-paint/src/painter.rs",
         "crates/div-paint/src/render.rs",
+        "crates/div-paint/src/svg/style.rs",
+        "crates/div-paint/src/top_layer.rs",
         "crates/div-engine/src/accessibility.rs",
         "crates/div-engine/src/authored_source.rs",
         "crates/div-engine/src/control_geometry.rs",
@@ -1086,7 +1120,9 @@
         "crates/div-engine/src/offset_metrics.rs",
         "crates/div-engine/src/scroll_button.rs",
         "crates/div-engine/src/scroll_into_view.rs",
-        "crates/div-engine/src/semantic_insertion_tests.rs"
+        "crates/div-engine/src/semantic_insertion_tests.rs",
+        "crates/div-engine/src/svg_presentation.rs",
+        "crates/div-engine/src/top_layer.rs"
       ],
       "css_name": "display",
       "field": "display",
@@ -1121,6 +1157,48 @@
       "internal_rationale": "Caches containing-block behavior derived from authored transform-related declarations.",
       "property_id": null,
       "rust_type": "bool"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/image_resource.rs",
+        "crates/div-paint/src/painter.rs",
+        "crates/div-paint/src/svg/bounds.rs",
+        "crates/div-paint/src/svg/hit.rs",
+        "crates/div-paint/src/svg/mod.rs",
+        "crates/div-paint/src/svg/references.rs"
+      ],
+      "css_name": "fill",
+      "field": "fill",
+      "internal_rationale": null,
+      "property_id": 259,
+      "rust_type": "crate::SvgPaintValue"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/svg/mod.rs"
+      ],
+      "css_name": "fill-opacity",
+      "field": "fill_opacity",
+      "internal_rationale": null,
+      "property_id": 261,
+      "rust_type": "f32"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/svg/hit.rs",
+        "crates/div-paint/src/svg/mod.rs"
+      ],
+      "css_name": "fill-rule",
+      "field": "fill_rule",
+      "internal_rationale": null,
+      "property_id": 263,
+      "rust_type": "crate::SvgFillRule"
     },
     {
       "canonical_schema_entry": true,
@@ -1389,11 +1467,14 @@
         "crates/div-paint/src/decoration_painter.rs",
         "crates/div-paint/src/emphasis_painter.rs",
         "crates/div-paint/src/painter.rs",
+        "crates/div-paint/src/svg/style.rs",
         "crates/div-engine/src/animation.rs",
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/authored_source.rs",
         "crates/div-engine/src/control_geometry.rs",
-        "crates/div-engine/src/lib.rs"
+        "crates/div-engine/src/lib.rs",
+        "crates/div-engine/src/svg_presentation.rs",
+        "crates/div-engine/src/top_layer.rs"
       ],
       "css_name": "font-size",
       "field": "font_size",
@@ -1748,6 +1829,7 @@
         "crates/div-layout/src/table.rs",
         "crates/div-layout/src/transform.rs",
         "crates/div-layout/src/viewport.rs",
+        "crates/div-paint/src/canvas_frame.rs",
         "crates/div-paint/src/collapsed_table_painter.rs",
         "crates/div-paint/src/content_layer.rs",
         "crates/div-paint/src/damage.rs",
@@ -1757,6 +1839,11 @@
         "crates/div-paint/src/recording_reuse.rs",
         "crates/div-paint/src/render.rs",
         "crates/div-paint/src/source_layer_program.rs",
+        "crates/div-paint/src/svg/bounds.rs",
+        "crates/div-paint/src/svg/hit.rs",
+        "crates/div-paint/src/svg/mod.rs",
+        "crates/div-paint/src/svg/style.rs",
+        "crates/div-paint/src/theme_zoom.rs",
         "crates/div-engine/src/accessibility.rs",
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/canvas_element.rs",
@@ -1769,7 +1856,9 @@
         "crates/div-engine/src/offset_metrics.rs",
         "crates/div-engine/src/resize_observation.rs",
         "crates/div-engine/src/scroll_button.rs",
-        "crates/div-engine/src/scroll_into_view.rs"
+        "crates/div-engine/src/scroll_into_view.rs",
+        "crates/div-engine/src/svg_presentation.rs",
+        "crates/div-engine/src/zoom.rs"
       ],
       "css_name": "height",
       "field": "height",
@@ -1907,7 +1996,10 @@
         "crates/div-paint/src/render.rs",
         "crates/div-paint/src/source_layer_program.rs",
         "crates/div-paint/src/surface_program.rs",
+        "crates/div-paint/src/svg/mod.rs",
         "crates/div-paint/src/text_painter.rs",
+        "crates/div-paint/src/theme_zoom.rs",
+        "crates/div-paint/src/top_layer.rs",
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/client_geometry.rs",
         "crates/div-engine/src/compositor_scene.rs",
@@ -2178,6 +2270,45 @@
       "rust_type": "MarginTrim"
     },
     {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/svg/bounds.rs",
+        "crates/div-paint/src/svg/references.rs"
+      ],
+      "css_name": "marker-end",
+      "field": "marker_end",
+      "internal_rationale": null,
+      "property_id": 290,
+      "rust_type": "crate::SvgReference"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/svg/bounds.rs",
+        "crates/div-paint/src/svg/references.rs"
+      ],
+      "css_name": "marker-mid",
+      "field": "marker_mid",
+      "internal_rationale": null,
+      "property_id": 289,
+      "rust_type": "crate::SvgReference"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/svg/bounds.rs",
+        "crates/div-paint/src/svg/references.rs"
+      ],
+      "css_name": "marker-start",
+      "field": "marker_start",
+      "internal_rationale": null,
+      "property_id": 288,
+      "rust_type": "crate::SvgReference"
+    },
+    {
       "canonical_schema_entry": false,
       "classification": "internal",
       "consumers": [
@@ -2195,6 +2326,19 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
+        "crates/div-paint/src/svg/bounds.rs",
+        "crates/div-paint/src/svg/mod.rs"
+      ],
+      "css_name": "mask-image",
+      "field": "mask_image",
+      "internal_rationale": null,
+      "property_id": 286,
+      "rust_type": "crate::SvgReference"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
         "crates/div-layout/src/authored_projection.rs",
         "crates/div-layout/src/block.rs",
         "crates/div-paint/src/paint_order.rs",
@@ -2205,6 +2349,18 @@
       "internal_rationale": null,
       "property_id": 194,
       "rust_type": "Vec<BackgroundLayer>"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/svg/references.rs"
+      ],
+      "css_name": "mask-type",
+      "field": "mask_type",
+      "internal_rationale": null,
+      "property_id": 287,
+      "rust_type": "crate::SvgMaskType"
     },
     {
       "canonical_schema_entry": true,
@@ -2324,6 +2480,7 @@
         "crates/div-layout/src/scroll_area.rs",
         "crates/div-layout/src/transform.rs",
         "crates/div-paint/src/painter.rs",
+        "crates/div-paint/src/svg/style.rs",
         "crates/div-engine/src/scroll_button.rs",
         "crates/div-engine/src/snapshot_scroll_snap_tests.rs"
       ],
@@ -2367,6 +2524,9 @@
         "crates/div-paint/src/paint_order.rs",
         "crates/div-paint/src/painter.rs",
         "crates/div-paint/src/recording_reuse.rs",
+        "crates/div-paint/src/svg/bounds.rs",
+        "crates/div-paint/src/svg/mod.rs",
+        "crates/div-paint/src/top_layer.rs",
         "crates/div-engine/src/animation.rs",
         "crates/div-engine/src/compositor_scene.rs"
       ],
@@ -2517,13 +2677,16 @@
         "crates/div-layout/src/viewport.rs",
         "crates/div-paint/src/painter.rs",
         "crates/div-paint/src/render.rs",
+        "crates/div-paint/src/svg/mod.rs",
         "crates/div-engine/src/accessibility.rs",
         "crates/div-engine/src/animation_timeline.rs",
+        "crates/div-engine/src/authored_source.rs",
         "crates/div-engine/src/compositor_scene.rs",
         "crates/div-engine/src/control_geometry.rs",
         "crates/div-engine/src/focus_navigation.rs",
         "crates/div-engine/src/keyboard_scroll.rs",
-        "crates/div-engine/src/lib.rs"
+        "crates/div-engine/src/lib.rs",
+        "crates/div-engine/src/svg_presentation.rs"
       ],
       "css_name": "overflow-x",
       "field": "overflow_x",
@@ -2548,13 +2711,16 @@
         "crates/div-layout/src/viewport.rs",
         "crates/div-paint/src/painter.rs",
         "crates/div-paint/src/render.rs",
+        "crates/div-paint/src/svg/mod.rs",
         "crates/div-engine/src/accessibility.rs",
         "crates/div-engine/src/animation_timeline.rs",
+        "crates/div-engine/src/authored_source.rs",
         "crates/div-engine/src/compositor_scene.rs",
         "crates/div-engine/src/control_geometry.rs",
         "crates/div-engine/src/focus_navigation.rs",
         "crates/div-engine/src/keyboard_scroll.rs",
-        "crates/div-engine/src/lib.rs"
+        "crates/div-engine/src/lib.rs",
+        "crates/div-engine/src/svg_presentation.rs"
       ],
       "css_name": "overflow-y",
       "field": "overflow_y",
@@ -2650,6 +2816,18 @@
       "rust_type": "Length"
     },
     {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/svg/mod.rs"
+      ],
+      "css_name": "paint-order",
+      "field": "paint_order",
+      "internal_rationale": null,
+      "property_id": 271,
+      "rust_type": "crate::SvgPaintOrder"
+    },
+    {
       "canonical_schema_entry": false,
       "classification": "internal",
       "consumers": [
@@ -2666,7 +2844,9 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-engine/src/lib.rs"
+        "crates/div-paint/src/svg/hit.rs",
+        "crates/div-engine/src/lib.rs",
+        "crates/div-engine/src/top_layer.rs"
       ],
       "css_name": "pointer-events",
       "field": "pointer_events",
@@ -2712,7 +2892,8 @@
         "crates/div-engine/src/lib.rs",
         "crates/div-engine/src/offset_metrics.rs",
         "crates/div-engine/src/rule_cascade.rs",
-        "crates/div-engine/src/scroll_into_view.rs"
+        "crates/div-engine/src/scroll_into_view.rs",
+        "crates/div-engine/src/top_layer.rs"
       ],
       "css_name": "position",
       "field": "position",
@@ -2750,15 +2931,14 @@
       "consumers": [
         "crates/div-layout/src/inline/mixed_text_corpus.rs",
         "crates/div-layout/src/intrinsic_sizing.rs",
-        "crates/div-layout/src/layout_context.rs",
-        "crates/div-layout/src/table.rs",
         "crates/div-paint/src/emphasis_painter.rs",
         "crates/div-paint/src/painter.rs",
         "crates/div-paint/src/partial_raster.rs",
         "crates/div-paint/src/render.rs",
         "crates/div-paint/src/text_painter.rs",
         "crates/div-engine/src/authored_source.rs",
-        "crates/div-engine/src/lib.rs"
+        "crates/div-engine/src/lib.rs",
+        "crates/div-engine/src/zoom.rs"
       ],
       "css_name": null,
       "field": "raster_configuration",
@@ -3123,6 +3303,232 @@
       "internal_rationale": null,
       "property_id": 215,
       "rust_type": "ScrollbarWidth"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/svg/mod.rs",
+        "crates/div-paint/src/svg/references.rs"
+      ],
+      "css_name": "shape-rendering",
+      "field": "shape_rendering",
+      "internal_rationale": null,
+      "property_id": 273,
+      "rust_type": "crate::SvgShapeRendering"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/svg/references.rs"
+      ],
+      "css_name": "stop-color",
+      "field": "stop_color",
+      "internal_rationale": null,
+      "property_id": 281,
+      "rust_type": "StyleColor"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/svg/references.rs"
+      ],
+      "css_name": "stop-opacity",
+      "field": "stop_opacity",
+      "internal_rationale": null,
+      "property_id": 282,
+      "rust_type": "f32"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/svg/bounds.rs",
+        "crates/div-paint/src/svg/hit.rs",
+        "crates/div-paint/src/svg/mod.rs",
+        "crates/div-paint/src/svg/references.rs"
+      ],
+      "css_name": "stroke",
+      "field": "stroke",
+      "internal_rationale": null,
+      "property_id": 260,
+      "rust_type": "crate::SvgPaintValue"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/svg/style.rs"
+      ],
+      "css_name": "stroke-dasharray",
+      "field": "stroke_dasharray",
+      "internal_rationale": null,
+      "property_id": 269,
+      "rust_type": "crate::SvgDashArray"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/svg/style.rs"
+      ],
+      "css_name": "stroke-dashoffset",
+      "field": "stroke_dashoffset",
+      "internal_rationale": null,
+      "property_id": 270,
+      "rust_type": "Length"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/svg/style.rs"
+      ],
+      "css_name": "stroke-linecap",
+      "field": "stroke_linecap",
+      "internal_rationale": null,
+      "property_id": 266,
+      "rust_type": "crate::SvgLineCap"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/svg/style.rs"
+      ],
+      "css_name": "stroke-linejoin",
+      "field": "stroke_linejoin",
+      "internal_rationale": null,
+      "property_id": 267,
+      "rust_type": "crate::SvgLineJoin"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/svg/style.rs"
+      ],
+      "css_name": "stroke-miterlimit",
+      "field": "stroke_miterlimit",
+      "internal_rationale": null,
+      "property_id": 268,
+      "rust_type": "f32"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/svg/mod.rs"
+      ],
+      "css_name": "stroke-opacity",
+      "field": "stroke_opacity",
+      "internal_rationale": null,
+      "property_id": 262,
+      "rust_type": "f32"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/damage.rs",
+        "crates/div-paint/src/image_resource.rs",
+        "crates/div-paint/src/recording_reuse.rs",
+        "crates/div-paint/src/source_layer_program.rs",
+        "crates/div-paint/src/svg/bounds.rs",
+        "crates/div-paint/src/svg/references.rs",
+        "crates/div-paint/src/svg/style.rs"
+      ],
+      "css_name": "stroke-width",
+      "field": "stroke_width",
+      "internal_rationale": null,
+      "property_id": 265,
+      "rust_type": "Length"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/svg/style.rs"
+      ],
+      "css_name": "cx",
+      "field": "svg_cx",
+      "internal_rationale": null,
+      "property_id": 276,
+      "rust_type": "Length"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/svg/style.rs"
+      ],
+      "css_name": "cy",
+      "field": "svg_cy",
+      "internal_rationale": null,
+      "property_id": 277,
+      "rust_type": "Length"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/svg/style.rs"
+      ],
+      "css_name": "r",
+      "field": "svg_r",
+      "internal_rationale": null,
+      "property_id": 278,
+      "rust_type": "Length"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/svg/style.rs"
+      ],
+      "css_name": "rx",
+      "field": "svg_rx",
+      "internal_rationale": null,
+      "property_id": 279,
+      "rust_type": "Length"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/svg/style.rs"
+      ],
+      "css_name": "ry",
+      "field": "svg_ry",
+      "internal_rationale": null,
+      "property_id": 280,
+      "rust_type": "Length"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/svg/style.rs"
+      ],
+      "css_name": "x",
+      "field": "svg_x",
+      "internal_rationale": null,
+      "property_id": 274,
+      "rust_type": "Length"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/svg/style.rs"
+      ],
+      "css_name": "y",
+      "field": "svg_y",
+      "internal_rationale": null,
+      "property_id": 275,
+      "rust_type": "Length"
     },
     {
       "canonical_schema_entry": true,
@@ -3580,7 +3986,10 @@
         "crates/div-paint/src/render.rs",
         "crates/div-paint/src/source_layer_program.rs",
         "crates/div-paint/src/surface_program.rs",
+        "crates/div-paint/src/svg/mod.rs",
         "crates/div-paint/src/text_painter.rs",
+        "crates/div-paint/src/theme_zoom.rs",
+        "crates/div-paint/src/top_layer.rs",
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/client_geometry.rs",
         "crates/div-engine/src/compositor_scene.rs",
@@ -3609,6 +4018,10 @@
         "crates/div-paint/src/painter.rs",
         "crates/div-paint/src/render.rs",
         "crates/div-paint/src/source_layer_program.rs",
+        "crates/div-paint/src/svg/bounds.rs",
+        "crates/div-paint/src/svg/hit.rs",
+        "crates/div-paint/src/svg/mod.rs",
+        "crates/div-paint/src/svg/references.rs",
         "crates/div-engine/src/client_geometry.rs",
         "crates/div-engine/src/lib.rs"
       ],
@@ -3635,7 +4048,9 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-layout/src/transform.rs"
+        "crates/div-layout/src/transform.rs",
+        "crates/div-paint/src/svg/style.rs",
+        "crates/div-engine/src/svg_presentation.rs"
       ],
       "css_name": "transform-origin",
       "field": "transform_origin",
@@ -3663,6 +4078,18 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
+        "crates/div-paint/src/svg/mod.rs"
+      ],
+      "css_name": "vector-effect",
+      "field": "vector_effect",
+      "internal_rationale": null,
+      "property_id": 272,
+      "rust_type": "crate::SvgVectorEffect"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
         "crates/div-layout/src/block.rs",
         "crates/div-layout/src/inline/algorithm.rs",
         "crates/div-layout/src/inline/first_line.rs",
@@ -3684,9 +4111,15 @@
         "crates/div-layout/src/flex/algorithm.rs",
         "crates/div-layout/src/table.rs",
         "crates/div-paint/src/painter.rs",
+        "crates/div-paint/src/svg/bounds.rs",
+        "crates/div-paint/src/svg/hit.rs",
+        "crates/div-paint/src/svg/mod.rs",
+        "crates/div-paint/src/svg/references.rs",
+        "crates/div-paint/src/top_layer.rs",
         "crates/div-engine/src/accessibility.rs",
         "crates/div-engine/src/interaction.rs",
-        "crates/div-engine/src/lib.rs"
+        "crates/div-engine/src/lib.rs",
+        "crates/div-engine/src/top_layer.rs"
       ],
       "css_name": "visibility",
       "field": "visibility",
@@ -3780,6 +4213,7 @@
         "crates/div-layout/src/table.rs",
         "crates/div-layout/src/transform.rs",
         "crates/div-layout/src/viewport.rs",
+        "crates/div-paint/src/canvas_frame.rs",
         "crates/div-paint/src/collapsed_table_painter.rs",
         "crates/div-paint/src/content_layer.rs",
         "crates/div-paint/src/damage.rs",
@@ -3791,6 +4225,11 @@
         "crates/div-paint/src/recording_reuse.rs",
         "crates/div-paint/src/render.rs",
         "crates/div-paint/src/source_layer_program.rs",
+        "crates/div-paint/src/svg/bounds.rs",
+        "crates/div-paint/src/svg/hit.rs",
+        "crates/div-paint/src/svg/mod.rs",
+        "crates/div-paint/src/svg/style.rs",
+        "crates/div-paint/src/theme_zoom.rs",
         "crates/div-engine/src/accessibility.rs",
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/canvas_element.rs",
@@ -3807,7 +4246,9 @@
         "crates/div-engine/src/scroll_button.rs",
         "crates/div-engine/src/scroll_into_view.rs",
         "crates/div-engine/src/semantic_insertion_tests.rs",
-        "crates/div-engine/src/snapshot_scroll_snap_tests.rs"
+        "crates/div-engine/src/snapshot_scroll_snap_tests.rs",
+        "crates/div-engine/src/svg_presentation.rs",
+        "crates/div-engine/src/zoom.rs"
       ],
       "css_name": "width",
       "field": "width",

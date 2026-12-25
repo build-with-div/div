@@ -117,7 +117,9 @@ fn an_svg_without_the_namespace_keeps_its_childrens_boxes() {
     let html = child(|document| Element::create(document, "svg").unwrap());
     assert_eq!(html, [35.0, 30.0, 0.0]);
     let svg = child(|document| Element::create_ns(document, Namespace::Svg, "svg").unwrap());
-    assert_eq!(svg, [5.0, 0.0, 0.0]);
+    // Its child has no box: the height is that of an outer `svg` without a
+    // size, 150px (CSS 2.2, sections 10.3.2 and 10.6.2).
+    assert_eq!(svg, [155.0, 150.0, 0.0]);
 }
 
 /// Layout leaves the computed display alone, and a later change to the tree

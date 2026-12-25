@@ -27,6 +27,7 @@ impl HtmlCanvasElement {
     }
 }
 
+#[cfg(feature = "async")]
 impl HtmlCanvasElement {
     /// `toBlob(callback, type)`: the bitmap is encoded now, as it is at this
     /// call, and `callback` gets the Blob's bytes (`image/png`) in a later
