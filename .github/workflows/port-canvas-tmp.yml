@@ -84,4 +84,5 @@ jobs:
             tests/wpt-script/tests/canvas.rs
             tests/wpt-script/tests/canvas/
             tests/wpt-script/ledgers/html--canvas--element.json
+            tests/wpt-script/expected/canvas-resources.tsv
           if-no-files-found: error
