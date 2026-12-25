@@ -922,6 +922,8 @@ impl Engine {
     fn may_trigger_virtual_keyboard(&self, handle: NodeHandle) -> bool {
         match self.controls.get(&handle.index).map(|control| control.role) {
             Some(FormControlRole::TextArea) => true,
+            // native-popups-v1, `spins`: a pressed date field has its ring.
+            Some(FormControlRole::DateInput) => self.input_type(handle) == Ok(Some("date")),
             Some(FormControlRole::TextInput) => !self
                 .attribute(handle, "type")
                 .ok()
