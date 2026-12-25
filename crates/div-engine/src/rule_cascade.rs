@@ -429,6 +429,8 @@ pub(crate) struct RuleSet {
     /// Each distinct stack of media query lists the rules use, and whether
     /// it matched when last evaluated.
     media_table: Vec<(Vec<MediaQueryListData>, bool)>,
+    /// The pseudo-elements some rule styles.
+    pseudo_elements: Vec<PseudoElement>,
 }
 
 /// Where a change can alter which rules match.
@@ -547,7 +549,7 @@ fn bucket_key(selector: &Selector) -> Option<(u8, &str)> {
 /// earlier origins, and `revert-layer` to `layer_base`, the earlier layers
 /// of its origin. Fields neither holds keep the native source, which plays
 /// the user-agent origin's part for engine defaults.
-fn fold(
+pub(crate) fn fold(
     declarations: &AuthoredStyleDeclarations,
     out: &mut AuthoredStyleDeclarations,
     origin_base: &AuthoredStyleDeclarations,
@@ -589,6 +591,11 @@ fn compile_declarations(style: &Style) -> Result<AuthoredStyleDeclarations, Styl
 }
 
 impl RuleSet {
+    /// Whether some rule is for this pseudo-element.
+    pub(crate) fn styles_pseudo_element(&self, pseudo: PseudoElement) -> bool {
+        self.pseudo_elements.contains(&pseudo)
+    }
+
     pub(crate) fn is_empty(&self) -> bool {
         self.sheets.is_empty()
     }
@@ -696,6 +703,17 @@ impl RuleSet {
             }
         }
         self.media_table = table;
+        self.pseudo_elements.clear();
+        let selectors = self
+            .sheets
+            .iter()
+            .flat_map(|sheet| &sheet.rules)
+            .flat_map(|rule| &rule.selectors);
+        for pseudo in selectors.filter_map(|(selector, _)| selector.pseudo_element) {
+            if !self.pseudo_elements.contains(&pseudo) {
+                self.pseudo_elements.push(pseudo);
+            }
+        }
         let mut names: [Vec<&str>; 2] = [Vec::new(), Vec::new()];
         self.layer_ranks = self
             .sheets
@@ -1289,7 +1307,10 @@ impl Engine {
                 .animation_base_style
                 .as_ref()
                 .is_some_and(|base| *base != update.base);
-            if update.style != update.old_style || animated_base_changed {
+            if update.style != update.old_style
+                || animated_base_changed
+                || self.has_box_rules(node)?
+            {
                 roots.push(node);
             } else {
                 self.note_resolved_selector_state(update.index);
@@ -1475,44 +1496,60 @@ impl Engine {
         Ok(matched)
     }
 
-    /// The author declarations of the `::backdrop` rules for `handle`'s
-    /// element, lowest priority first: normal ones by layer, specificity and
-    /// order, then important ones. `revert` and `revert-layer` are not
-    /// rolled back here.
-    pub(crate) fn backdrop_rule_declarations(
+    /// Whether some rule matches this pseudo-element of `handle`'s element.
+    pub(crate) fn matches_pseudo_element(
         &self,
         handle: NodeHandle,
-    ) -> Result<Vec<AuthoredStyleDeclarations>, EngineError> {
-        if self.rule_set.is_empty() {
-            return Ok(Vec::new());
-        }
+        pseudo: PseudoElement,
+    ) -> Result<bool, EngineError> {
+        Ok(!self.matched_rules(handle, Some(pseudo))?.is_empty())
+    }
+
+    /// `base`, then what the rules for this pseudo-element of `handle`'s
+    /// element declare, with `declared` between the normal and the important
+    /// declarations. `revert` goes back to `base`, the user agent's. `None`
+    /// when no rule matches.
+    pub(crate) fn pseudo_element_declarations(
+        &self,
+        handle: NodeHandle,
+        pseudo: PseudoElement,
+        base: AuthoredStyleDeclarations,
+        declared: Option<&AuthoredStyleDeclarations>,
+    ) -> Result<Option<AuthoredStyleDeclarations>, EngineError> {
         let rules = &self.rule_set;
-        let matched = self.matched_rules(handle, Some(PseudoElement::Backdrop))?;
-        let mut out = Vec::new();
+        let mut matched = self.matched_rules(handle, Some(pseudo))?;
+        if matched.is_empty() {
+            return Ok(None);
+        }
+        let none = AuthoredStyleDeclarations::default();
+        let mut out = base.clone();
         for important in [false, true] {
-            let mut list: Vec<&Matched> = matched
-                .iter()
-                .filter(|m| rules.sheets[m.sheet as usize].origin == CascadeOrigin::Author)
-                .collect();
-            list.sort_by_key(|m| {
-                let rule = &rules.sheets[m.sheet as usize].rules[m.rule as usize];
+            // The user agent's rules come first, and last when important.
+            matched.sort_by_key(|m| {
+                let sheet = &rules.sheets[m.sheet as usize];
+                let rule = &sheet.rules[m.rule as usize];
                 (
+                    (sheet.origin == CascadeOrigin::Author) != important,
                     rules.layer_rank(m.sheet, rule, important),
                     m.specificity,
                     m.sheet,
                     m.rule,
                 )
             });
-            for m in list {
+            for m in &matched {
                 let rule = &rules.sheets[m.sheet as usize].rules[m.rule as usize];
-                out.push(if important {
-                    rule.important.clone()
+                let declarations = if important {
+                    &rule.important
                 } else {
-                    rule.normal.clone()
-                });
+                    &rule.normal
+                };
+                fold(declarations, &mut out, &base, &none)?;
+            }
+            if let (Some(declared), false) = (declared, important) {
+                fold(declared, &mut out, &base, &none)?;
             }
         }
-        Ok(out)
+        Ok(Some(out))
     }
 
     /// The declarations the cascade gives the element in `index`'s slot,
@@ -1531,7 +1568,13 @@ impl Engine {
         let matched = if self.rule_set.is_empty() {
             Vec::new()
         } else {
-            self.matched_rules(self.handle_for_slot(index), None)?
+            match slot.node.and_then(|node| self.generated_box(node)) {
+                Some((origin, pseudo)) => {
+                    let origin = self.handle_for_slot(self.node_slots[&origin]);
+                    self.matched_rules(origin, Some(pseudo))?
+                }
+                None => self.matched_rules(self.handle_for_slot(index), None)?,
+            }
         };
         let rules = &self.rule_set;
         let ordered = |origin: CascadeOrigin, important: bool| {

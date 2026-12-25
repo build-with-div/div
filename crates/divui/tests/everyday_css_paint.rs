@@ -103,7 +103,10 @@ fn everyday_effects_draw_what_chromium_draws() {
     let mut listed = BTreeMap::new();
     for gap in gaps.as_array().unwrap() {
         assert!(!gap["reason"].as_str().unwrap().is_empty());
-        for (name, numbers) in gap["frames"].as_object().unwrap() {
+        // `windows` has the numbers that are others on Windows.
+        let windows = gap["windows"].as_object().filter(|_| cfg!(windows));
+        let frames = gap["frames"].as_object().unwrap();
+        for (name, numbers) in frames.iter().chain(windows.into_iter().flatten()) {
             let numbers = (numbers[0].as_u64().unwrap(), numbers[1].as_u64().unwrap());
             listed.insert(name.clone(), numbers);
         }

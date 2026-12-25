@@ -28,7 +28,6 @@ const UNDRAWN_OPAQUE_EDGE: &str =
 fn known_gap(page: &str, scale: &str) -> Option<&'static str> {
     let fractional = matches!(scale, "1.25" | "1.5");
     match page {
-        "render-pixelated" => Some("Div has no `image-rendering` property"),
         "opaque-undrawn-t" => Some(UNDRAWN_OPAQUE_EDGE),
         "opaque-undrawn" if fractional => Some(UNDRAWN_OPAQUE_EDGE),
         "bg-img-t" => Some("a transformed `<img>`'s background edge (engine)"),
@@ -191,12 +190,11 @@ fn render(page: &Page, scale: f64) -> (u32, u32, Vec<u8>) {
         format!("overflow:clip;{style}")
     };
     engine.set_attribute(node, "style", style).unwrap();
-    // `image-rendering` is the named `render-pixelated` gap.
     let dropped = engine.dropped_style_declarations(node).unwrap();
+    // Chromium drops this keyword too; its frame is the one of `auto`.
+    let unknown = |text: &str| text.starts_with("image-rendering:crisp-edges");
     assert!(
-        dropped
-            .iter()
-            .all(|d| d.text.starts_with("image-rendering")),
+        dropped.iter().all(|d| unknown(&d.text)),
         "{}: {dropped:?}",
         page.name
     );

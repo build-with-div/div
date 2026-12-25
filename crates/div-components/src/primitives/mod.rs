@@ -17,6 +17,7 @@ pub mod combobox;
 pub mod command;
 pub mod controllable;
 pub mod dialog;
+pub(crate) mod form_input;
 pub mod hover_card;
 pub mod id;
 pub mod keys;

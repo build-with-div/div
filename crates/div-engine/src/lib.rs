@@ -11,23 +11,31 @@ mod compositor_scene;
 mod contextual_values;
 mod control_geometry;
 mod css_animations;
+mod css_images;
 mod custom_properties;
 mod dialog;
 mod element_dimensions;
 mod font_face_sheet;
 mod focus_navigation;
 mod foreign_elements;
+mod form_validation;
 mod forms;
+mod generated_boxes;
 mod hit_geometry;
 mod image;
+pub use css_images::LoadedImage;
 #[doc(hidden)]
 pub use div_paint::RecordingReuseMode;
 pub use image::{image_as_icon, probe_image, ImageFile};
 mod interaction;
 mod keyboard_scroll;
+mod links;
 mod match_media;
 mod node_tree;
 mod offset_metrics;
+mod page_layout;
+mod page_selection;
+mod page_text;
 mod popover;
 mod removed_nodes;
 mod resize_observation;
@@ -37,6 +45,7 @@ mod scroll_button;
 mod scroll_into_view;
 mod scroll_notifications;
 mod scroll_overflow;
+mod selected_paint;
 mod selector_match;
 mod svg_presentation;
 mod table_spans;
@@ -53,6 +62,7 @@ pub use scroll_button::{
 
 pub use canvas_element::{CanvasContextSettings, CanvasSource};
 pub use focus_navigation::PressFocus;
+pub use form_validation::Validity;
 pub use forms::{ClickActivation, EnterKeyAction, ImplicitSubmission};
 pub use keyboard_scroll::ScrollGranularity;
 pub use match_media::MediaQueryListId;
@@ -87,6 +97,7 @@ pub use interaction::{
 };
 
 pub use text_caret::CaretMove;
+pub use page_selection::{PagePoint, PagePress, PageSelection, SelectionMove};
 pub use text_entry::{TextEdit, TextEntry};
 
 use authored_source::NativeStyleSource;
@@ -498,6 +509,7 @@ pub struct Engine {
     pointer_capture: HashMap<u64, NodeHandle>,
     pointers: interaction::PointerStates,
     text_entry: text_caret::TextPress,
+    page_selection: page_selection::PageSelectionState,
     hover_paths: HashMap<u64, Vec<NodeHandle>>,
     /// Each pressed pointer's press target, which a release activates.
     /// Removing it drops the entry, so that release clicks nothing.
@@ -530,6 +542,8 @@ pub struct Engine {
     top_layer: dialog::TopLayer,
     popovers: popover::Popovers,
     backdrops: top_layer::Backdrops,
+    generated: generated_boxes::GeneratedBoxes,
+    css_images: css_images::CssImages,
     animation_time_ms: f64,
     css_animations: css_animations::CssAnimations,
     animations: BTreeMap<AnimationId, animation::AnimationInstance>,
@@ -638,6 +652,7 @@ impl Engine {
             pointer_capture: HashMap::new(),
             pointers: interaction::PointerStates::default(),
             text_entry: Default::default(),
+            page_selection: Default::default(),
             hover_paths: HashMap::new(),
             active_pointers: HashMap::new(),
             active_chains: HashMap::new(),
@@ -657,6 +672,8 @@ impl Engine {
             top_layer: dialog::TopLayer::default(),
             popovers: popover::Popovers::default(),
             backdrops: top_layer::Backdrops::default(),
+            generated: Default::default(),
+            css_images: Default::default(),
             animation_time_ms: 0.0,
             css_animations: Default::default(),
             animations: BTreeMap::new(),
@@ -1362,6 +1379,10 @@ impl Engine {
             .filter_map(|child| self.node_slots.get(&child))
             .map(|index| self.handle_for_slot(*index))
             .filter(|handle| !self.scroll_buttons.bindings.contains_key(handle))
+            .filter(|handle| {
+                self.resolve(*handle)
+                    .is_ok_and(|node| self.generated_box(node).is_none())
+            })
             .collect())
     }
 
@@ -1762,6 +1783,7 @@ impl Engine {
                 return Ok(());
             }
         }
+        self.note_generated_attribute(node);
         let attributes = &mut self.document.node_mut(node).attributes;
         if attributes.get_ns(namespace, name) == Some(&value) {
             if namespace == AttributeNamespace::None {
@@ -1873,6 +1895,7 @@ impl Engine {
     ) -> Result<bool, EngineError> {
         let node = self.resolve(handle)?;
         if namespace == AttributeNamespace::None {
+            self.note_generated_attribute(node);
             self.note_control_default(handle, name, None);
             if name == "value" && self.value_attribute_is_default(handle) {
                 return Ok(true);
@@ -2415,6 +2438,7 @@ impl Engine {
         }
         style.compose_authored_boxes();
         style.resolve_current_color_dependencies();
+        self.want_css_images(&style);
         Ok(style)
     }
 
@@ -2430,8 +2454,10 @@ impl Engine {
             .iter()
             .enumerate()
         {
-            if let Some(declarations) = declarations {
-                let canonical = Self::canonical_declarations(declarations)?;
+            let declarations = declarations.as_ref();
+            if let Some(canonical) =
+                self.carried_pseudo_declarations(index, target, declarations)?
+            {
                 let mut pseudo = ComputedStyle::for_pseudo(&origin);
                 pseudo.inherit_properties_from(&origin);
                 let pseudo = self.resolve_native_declarations(
@@ -2895,7 +2921,8 @@ impl Engine {
 
     pub fn scroll_offset(&self, handle: NodeHandle) -> Result<(f64, f64), EngineError> {
         let (x, y) = self.device_scroll_offset(handle)?;
-        Ok((self.css_scroll(x), self.css_scroll(y)))
+        let zoom = self.document.element_zoom(self.resolve(handle)?);
+        Ok((self.css_scroll(x / zoom), self.css_scroll(y / zoom)))
     }
 
     /// The retained scroll offset, in the layout's device pixels.
@@ -2921,11 +2948,13 @@ impl Engine {
         };
         let client = area.client_rect.size;
         let content = area.content_rect.size;
+        let zoom = self.document.element_zoom(node);
+        let css = |value: div_geometry::LayoutUnit| self.css_px(value.to_f64() / zoom);
         Ok(Some(ScrollMetrics {
-            client_width: self.css_px(client.width.to_f64()),
-            client_height: self.css_px(client.height.to_f64()),
-            scroll_width: self.css_px(content.width.to_f64()),
-            scroll_height: self.css_px(content.height.to_f64()),
+            client_width: css(client.width),
+            client_height: css(client.height),
+            scroll_width: css(content.width),
+            scroll_height: css(content.height),
         }))
     }
 
@@ -2933,7 +2962,8 @@ impl Engine {
         if !x.is_finite() || !y.is_finite() {
             return Err(EngineError::Render("scroll offsets must be finite".into()));
         }
-        self.scroll_to_device(handle, self.device_px(x), self.device_px(y))
+        let zoom = self.document.element_zoom(self.resolve(handle)?);
+        self.scroll_to_device(handle, self.device_px(x * zoom), self.device_px(y * zoom))
     }
 
     /// [`Self::scroll_to`] with an offset in device pixels.
@@ -3188,6 +3218,7 @@ impl Engine {
         }
         let target_node = self.resolve(target)?;
         self.update()?;
+        let (mut delta_x, mut delta_y) = (delta_x, delta_y);
         let mut current = Some(target);
         while let Some(handle) = current {
             let owner = self.resolve(handle)?;
@@ -3197,6 +3228,20 @@ impl Engine {
                 .is_some_and(|root| root.scroll_box_contains_element(owner, target_node));
             if in_scroll_box && self.scroll_wheel_by(handle, delta_x, delta_y, granularity)? {
                 return Ok(true);
+            }
+            // `overscroll-behavior` other than `auto` keeps what this scroll
+            // container did not use from its ancestors.
+            let style = &self.document.node(owner).style;
+            if in_scroll_box && style.is_scroll_container() {
+                if style.overscroll_behavior_x != div_style::OverscrollBehavior::Auto {
+                    delta_x = 0.0;
+                }
+                if style.overscroll_behavior_y != div_style::OverscrollBehavior::Auto {
+                    delta_y = 0.0;
+                }
+                if delta_x == 0.0 && delta_y == 0.0 {
+                    return Ok(false);
+                }
             }
             current = self.parent(handle)?;
         }
@@ -3340,7 +3385,9 @@ impl Engine {
         let phase = self.phase_timing.then(std::time::Instant::now);
         self.synchronize_font_collection()?;
         self.apply_pending_selector_restyle()?;
+        self.sync_generated_boxes()?;
         self.update_css_animations()?;
+        self.load_css_images();
         if let Some(phase) = phase {
             self.phase_times.style += phase.elapsed();
         }
@@ -3471,6 +3518,7 @@ impl Engine {
             .as_ref()
             .expect("visual dirtiness always establishes a fragment")
             .clone();
+        self.sync_selected_text()?;
         let mut changes = self.paint_changes.take();
         if matches!(&changes, div_paint::RecordingChanges::Nodes(nodes) if nodes.is_empty()) {
             // Something asked for a frame without naming what changed.
@@ -3588,7 +3636,7 @@ impl Engine {
             if rounded_rect_contains(local_x, local_y, entry.width, entry.height, [(0.0, 0.0); 4])
                 && entry.clips.iter().all(|clip| clip.contains(x, y))
             {
-                let Some(&index) = self.node_slots.get(&entry.node) else {
+                let Some(&index) = self.node_slots.get(&self.authored_owner(entry.node)) else {
                     continue;
                 };
                 let handle = self.handle_for_slot(index);
@@ -3867,7 +3915,12 @@ impl Engine {
             // Blink rejects the complete CSS transform before plane
             // projection. A flat child must not revive a singular ancestor.
             // Geometry queries still retain all of the layout rectangles.
-            let subtree_hittable = ancestry_hittable && world.is_invertible();
+            let turned_away = owns_box
+                && node_style.is_some_and(|style| {
+                    style.backface_visibility == div_style::BackfaceVisibility::Hidden
+                })
+                && world.0.matrix.shows_back();
+            let subtree_hittable = ancestry_hittable && world.is_invertible() && !turned_away;
             let world_to_local = subtree_hittable.then(|| box_world.inverse()).flatten();
             let mut own_clips: Vec<_> = inherited_clips
                 .iter()
@@ -3919,12 +3972,7 @@ impl Engine {
                 }
                 let region = (owns_box && style.clip_path != div_style::SvgReference::None)
                     .then(|| {
-                        div_paint::BoxClipRegion::of(
-                            document,
-                            fragment.node_id,
-                            box_width,
-                            box_height,
-                        )
+                        div_paint::BoxClipRegion::of(document, fragment, box_width, box_height)
                     })
                     .flatten();
                 if let Some((region, inverse)) = region.zip(box_world.inverse()) {
@@ -4013,7 +4061,12 @@ impl Engine {
             }
             // Authored effects keep their ordinary flattening boundary even
             // when scroll state belongs to an anonymous content descendant.
-            let child_world = if owns_box { world.flattened() } else { world };
+            let keeps_depth = node_style.is_some_and(|style| style.preserves_3d());
+            let child_world = if owns_box && !keeps_depth {
+                world.flattened()
+            } else {
+                world
+            };
             let unscrolled_child_world = child_world;
             let child_world = if fragment.owns_scroll_box() {
                 let node = document.node(fragment.node_id);
@@ -4033,10 +4086,16 @@ impl Engine {
                 };
                 (z, *order)
             });
+            if keeps_depth {
+                children.sort_by_key(|(_, child)| {
+                    let around = div_geometry::PhysicalOffset::zero();
+                    div_paint::paint_order::scene_depth(child_world.0, child, around)
+                });
+            }
             let child_entries_start = out.len();
             let mut paint_ranges = Vec::with_capacity(children.len());
             for (order, child) in children {
-                let (z, phase) = if !child.owns_element_box() {
+                let (z, phase) = if keeps_depth || !child.owns_element_box() {
                     (0, div_paint::paint_order::InFlowPaintPhase::BlockBackground)
                 } else {
                     let style = &document.node(child.node_id).style;
@@ -4061,6 +4120,8 @@ impl Engine {
                     rects,
                     box_worlds,
                 );
+                // A scene's children come by their depth already.
+                let order = if keeps_depth { start } else { order };
                 paint_ranges.push(((z, phase, order), start, out.len()));
             }
             if paint_ranges.windows(2).any(|pair| pair[0].0 > pair[1].0) {

@@ -138,6 +138,7 @@ pub mod pointer;
 mod runtime_style;
 mod scoped_style;
 pub mod scroll_button;
+pub mod selection;
 pub mod style;
 mod style_preset;
 pub mod text_node;
@@ -201,7 +202,7 @@ pub use canvas::{
 };
 pub use click_count::{ClickCountRule, ClickCounter, ClickInput, DoubleClickSettings, TapCounter};
 pub use div_dom::{AttributeNamespace, ElementTag, Namespace};
-pub use document::Document;
+pub use document::{Document, FormData};
 pub use element::{Element, WeakElement};
 pub use events::{
     AnimationEventInfo, Event, EventPhase, InputEventInfo, InputType, KeyEventType, ListenerHandle,
@@ -213,6 +214,7 @@ pub use pointer::{
     Buttons, MouseInfo, Point, PointerId, PointerInfo, PointerInput, PointerInputKind, PointerType,
 };
 pub use scoped_style::ScopedStyle;
+pub use selection::{Selection, SelectionPoint, SelectionType};
 pub use scroll_button::{
     ScrollButton, ScrollButtonAvailability, ScrollButtonDirection, ScrollButtonState,
     ScrollSnapStrictness,
@@ -269,7 +271,7 @@ pub use div_engine::{
     RangeSelectionMode, RasterBackend, RasterConfiguration, RasterPixelGeometry, ScrollAlignment,
     ScrollAnimationId, ScrollIntoViewContainer, ScrollIntoViewOptions, ScrollMetrics,
     SelectionDirection, TextDirection, TextEdging, TextHinting, TextRasterConfiguration, TextUnit,
-    ViewportAuthority, ViewportMetrics, ViewportMetricsError,
+    Validity, ViewportAuthority, ViewportMetrics, ViewportMetricsError,
 };
 pub use div_engine::{StyleSheetError, StyleSheetId};
 #[cfg(any(

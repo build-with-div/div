@@ -222,7 +222,7 @@ impl Engine {
             f64::from(snap_size_to_pixel(content.width, origin.left)),
             f64::from(snap_size_to_pixel(content.height, origin.top)),
         );
-        let css = |value: LayoutUnit| self.css_layout_unit(value).to_f64();
+        let css = |value: LayoutUnit| self.css_layout_unit(node, value).to_f64();
         let css_size = |size: PhysicalSize| (css(size.width), css(size.height));
         ResizeObservation {
             border_box: logical(css_size(border_box), horizontal),
