@@ -16,6 +16,9 @@ use div_style::ComputedStyle;
 /// of its ancestors.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum LayoutChange {
+    /// Only how its box is painted. Fragments depend on it in few places: in
+    /// columns, which split a box by it, and where one keeps a box's style.
+    Paint,
     /// Only its scroll offsets. The positions of sticky boxes follow them,
     /// and those are resolved in the finished tree of every layout.
     Scroll,
@@ -213,7 +216,7 @@ fn same_attributes(before: &NodeData, now: &NodeData) -> bool {
     before.attributes == now.attributes || inputs(before).eq(inputs(now))
 }
 
-/// `before` with the values of `now` that layout cannot tell apart.
+/// `before` with the paint of its box from `now`: see [`LayoutChange::Paint`].
 fn with_paint_of(before: &ComputedStyle, now: &ComputedStyle) -> ComputedStyle {
     let mut style = before.clone();
     // A box with an opacity below 1 paints as a group, and one with an
@@ -231,6 +234,15 @@ fn with_paint_of(before: &ComputedStyle, now: &ComputedStyle) -> ComputedStyle {
             style.background_color = is;
         }
         style.outline_color = now.outline_color.clone();
+        style.box_shadow = now.box_shadow.clone();
+        // Borders that collapse are settled between the boxes of a table.
+        let display = now.display;
+        if !display.is_table_wrapper() && !display.is_table_internal() {
+            style.border_top_color = now.border_top_color.clone();
+            style.border_right_color = now.border_right_color.clone();
+            style.border_bottom_color = now.border_bottom_color.clone();
+            style.border_left_color = now.border_left_color.clone();
+        }
     });
     style
 }
@@ -355,7 +367,9 @@ fn compare(before: &NodeData, now: &NodeData) -> Option<LayoutChange> {
     if !same {
         return Some(LayoutChange::Subtree);
     }
-    if before.style != *style && with_paint_of(&before.style, style) != *style {
+    let same_style = before.style == *style;
+    let same_layout = same_style || with_paint_of(&before.style, style) == *style;
+    if !same_layout {
         return Some(if with_own_box_of(&before.style, style) == *style {
             LayoutChange::Box
         } else {
@@ -365,8 +379,17 @@ fn compare(before: &NodeData, now: &NodeData) -> Option<LayoutChange> {
     if before.first_child != *first_child || before.last_child != *last_child {
         return Some(LayoutChange::Box);
     }
-    (before.scroll_left != *scroll_left || before.scroll_top != *scroll_top)
-        .then_some(LayoutChange::Scroll)
+    // What scrolls in a box without child boxes is text of its own, such as a
+    // field's value, which only paint puts in its place.
+    let scrolled = !first_child.is_none()
+        && (before.scroll_left != *scroll_left || before.scroll_top != *scroll_top);
+    if scrolled && same_style {
+        Some(LayoutChange::Scroll)
+    } else if scrolled {
+        Some(LayoutChange::Box)
+    } else {
+        (!same_style).then_some(LayoutChange::Paint)
+    }
 }
 
 impl Document {
@@ -441,7 +464,7 @@ impl Document {
 
 #[cfg(test)]
 mod tests {
-    use super::LayoutChange::{Box, Subtree};
+    use super::LayoutChange::{Box, Paint, Scroll, Subtree};
     use crate::{Document, ElementTag, FormControlRole, NodeId, TopLayerBox};
     use div_geometry::Length;
     use div_style::{Color, ComputedStyle, ComputedStyleFields, Display};
@@ -474,6 +497,32 @@ mod tests {
     }
 
     #[test]
+    fn border_colors_are_layout_input_of_table_boxes_alone() {
+        for (display, expected) in [(Display::Block, Paint), (Display::TableCell, Box)] {
+            let mut doc = Document::new();
+            let root = doc.root();
+            let node = child(&mut doc, root);
+            doc.update_resolved_style(node, |style| style.display = display);
+            doc.take_layout_changes();
+            doc.update_resolved_style(node, |style| style.border_top_color = Color::RED.into());
+            assert_eq!(doc.take_layout_changes(), Some(vec![(node, expected)]));
+        }
+    }
+
+    #[test]
+    fn only_boxes_with_children_scroll_something_laid_out() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let outer = child(&mut doc, root);
+        let inner = child(&mut doc, outer);
+        doc.take_layout_changes();
+        doc.node_mut(inner).scroll_left = 9.0;
+        assert_eq!(doc.take_layout_changes(), Some(vec![]));
+        doc.node_mut(outer).scroll_left = 9.0;
+        assert_eq!(doc.take_layout_changes(), Some(vec![(outer, Scroll)]));
+    }
+
+    #[test]
     fn layout_sees_whether_a_box_is_translucent_and_not_how_much() {
         let mut doc = Document::new();
         let root = doc.root();
@@ -483,7 +532,10 @@ mod tests {
             doc.take_layout_changes()
         };
         change(&|style| style.opacity = 0.5);
-        assert_eq!(change(&|style| style.opacity = 0.6), Some(vec![]));
+        assert_eq!(
+            change(&|style| style.opacity = 0.6),
+            Some(vec![(node, Paint)])
+        );
         assert_eq!(
             change(&|style| style.opacity = 1.0),
             Some(vec![(node, Box)])
@@ -491,7 +543,7 @@ mod tests {
         change(&|style| style.background_color = Color::RED);
         assert_eq!(
             change(&|style| style.background_color = Color::BLUE),
-            Some(vec![])
+            Some(vec![(node, Paint)])
         );
         assert_eq!(
             change(&|style| style.background_color = Color::TRANSPARENT),

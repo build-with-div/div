@@ -31,8 +31,9 @@
 
 use std::cell::RefCell;
 
-use div_dom::{Document, LayoutChange, NodeId};
+use div_dom::{Document, ElementTag, LayoutChange, NodeId};
 use div_geometry::{BfcOffset, BoxStrut, LayoutUnit, MinMaxSizes};
+use div_style::{LineClamp, TextOverflow};
 
 use crate::intrinsic_sizing::IntrinsicSizes;
 use crate::layout_context::LayoutDocument;
@@ -122,9 +123,6 @@ impl Results {
 
     /// Drops every result that the changes can alter.
     fn drop_changed(&mut self, doc: &Document, changes: &[(NodeId, LayoutChange)]) {
-        let is_columns = |node: NodeId| {
-            crate::multicol::ColumnLayoutAlgorithm::from_style(&doc.node(node).style).is_some()
-        };
         // Nodes whose ancestors, and whose descendants, are done.
         let mut above = vec![false; doc.node_count()];
         let mut below = vec![false; doc.node_count()];
@@ -135,7 +133,7 @@ impl Results {
             let mut in_columns = false;
             let mut ancestor = node;
             while !ancestor.is_none() {
-                in_columns |= is_columns(ancestor);
+                in_columns |= is_columns(doc, ancestor);
                 if !std::mem::replace(&mut above[ancestor.index()], true) {
                     self.drop_box(ancestor);
                 }
@@ -156,6 +154,34 @@ impl Results {
             }
         }
     }
+}
+
+fn is_columns(doc: &Document, node: NodeId) -> bool {
+    crate::multicol::ColumnLayoutAlgorithm::from_style(&doc.node(node).style).is_some()
+}
+
+/// Whether a fragment can depend on how `node`'s box is painted: columns
+/// split a box by it, and the fragments of text, of an ellipsis and of a
+/// fieldset's content keep the style they were made with.
+fn fragments_keep_paint(doc: &Document, node: NodeId) -> bool {
+    let own = doc.node(node);
+    if matches!(own.tag, ElementTag::Text | ElementTag::Fieldset)
+        || own.style.text_overflow != TextOverflow::Clip
+    {
+        return true;
+    }
+    let mut around = node;
+    while !around.is_none() {
+        let data = doc.node(around);
+        if is_columns(doc, around)
+            || data.style.line_clamp != LineClamp::None
+            || data.style.legacy_webkit_line_clamp
+        {
+            return true;
+        }
+        around = data.parent;
+    }
+    false
 }
 
 struct Active {
@@ -385,8 +411,13 @@ impl LayoutCache {
     /// Lays the document out from its root. Nothing is reused if it is not
     /// the document of the last call.
     pub fn layout(&mut self, doc: &mut Document, space: &ConstraintSpace) -> Fragment {
-        let changes = doc.take_layout_changes();
+        let mut changes = doc.take_layout_changes();
         let doc = &*doc;
+        if let Some(changes) = &mut changes {
+            changes.retain(|(node, change)| {
+                *change != LayoutChange::Paint || fragments_keep_paint(doc, *node)
+            });
+        }
         let font_generation = doc.font_collection().generation();
         let results = &mut self.results;
         let known =

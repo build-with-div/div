@@ -125,7 +125,12 @@ impl Page {
             return;
         }
         let display = self.choices.of(&DISPLAYS);
-        let node = self.add(parent, ElementTag::Div, display);
+        let tag = if self.choices.one_in(12) {
+            ElementTag::Fieldset
+        } else {
+            ElementTag::Div
+        };
+        let node = self.add(parent, tag, display);
         for _ in 0..self.choices.below(4) {
             self.change_style(node);
         }
@@ -136,7 +141,7 @@ impl Page {
 
     /// Change one property of a box.
     fn change_style(&mut self, node: NodeId) {
-        let pick = self.choices.below(46);
+        let pick = self.choices.below(50);
         let (length, edge) = (self.length(), self.edge());
         let display = self.choices.of(&DISPLAYS);
         let position = self.choices.of(&[
@@ -236,6 +241,33 @@ impl Page {
                         degrees: 40.0,
                     }])
                 });
+            }
+            45 => {
+                style.box_shadow = vec![BoxShadow {
+                    offset_x: 0.0,
+                    offset_y: number,
+                    blur_radius: 4.0,
+                    spread_radius: if flag { 3.0 } else { 0.0 },
+                    color: Color::RED,
+                    inset: false,
+                }]
+            }
+            46 => style.border_top_color = if flag { Color::RED } else { Color::BLUE }.into(),
+            47 => {
+                style.text_overflow = if flag {
+                    TextOverflow::Ellipsis
+                } else {
+                    TextOverflow::Clip
+                };
+                style.white_space = WhiteSpace::Nowrap;
+                style.overflow_x = Overflow::Hidden;
+            }
+            48 => {
+                style.line_clamp = if flag {
+                    LineClamp::Lines(2)
+                } else {
+                    LineClamp::None
+                }
             }
             43 | 44 => {
                 style.perspective = if flag {
@@ -482,6 +514,67 @@ fn anonymous_tables_do_not_share_their_text() {
     let fragment = crate::block_layout(&page.doc, root, &page.space());
     texts(&fragment, &mut found);
     assert_eq!(found, ["one", "another", "a third"]);
+}
+
+/// How a box is painted is no input of layout, except where a fragment keeps
+/// it. The comparison with a full layout is part of every `layout` here.
+#[test]
+fn paint_counts_only_where_a_fragment_keeps_it() {
+    fn plain(_: &mut ComputedStyleFields) {}
+    fn ellipsis(style: &mut ComputedStyleFields) {
+        style.width = Length::px(60.0);
+        style.text_overflow = TextOverflow::Ellipsis;
+        style.overflow_x = Overflow::Hidden;
+    }
+    fn clamp(style: &mut ComputedStyleFields) {
+        style.line_clamp = LineClamp::Lines(1);
+    }
+    fn columns(style: &mut ComputedStyleFields) {
+        style.column_count = Some(2);
+        style.height = Length::px(30.0);
+    }
+    let cases: [(&str, ElementTag, fn(&mut ComputedStyleFields), bool); 5] = [
+        ("plain", ElementTag::Div, plain, false),
+        ("ellipsis", ElementTag::Div, ellipsis, true),
+        ("line clamp", ElementTag::Div, clamp, true),
+        ("fieldset", ElementTag::Fieldset, plain, true),
+        ("columns", ElementTag::Div, columns, true),
+    ];
+    for (name, tag, setup, kept) in cases {
+        let mut page = Page {
+            doc: Document::new_with_font_collection(div_text::FontCollection::deterministic_test()),
+            choices: Choices(0),
+            width: 420,
+        };
+        let root = page.doc.root();
+        let node = page.add(root, tag, Display::Block);
+        page.doc.update_resolved_style(node, setup);
+        let text = page.add(node, ElementTag::Text, Display::Inline);
+        page.doc.node_mut(text).text = Some("some words that take a few lines ".repeat(6));
+        page.doc.update_resolved_style(text, |style| {
+            style.white_space = if name == "ellipsis" {
+                WhiteSpace::Nowrap
+            } else {
+                WhiteSpace::Normal
+            };
+        });
+        let space = page.space();
+        let mut cache = LayoutCache::default();
+        cache.layout(&mut page.doc, &space);
+        page.doc.update_resolved_style(node, |style| {
+            style.border_top_color = Color::RED.into();
+            style.box_shadow = vec![BoxShadow {
+                offset_x: 0.0,
+                offset_y: 2.0,
+                blur_radius: 4.0,
+                spread_radius: 3.0,
+                color: Color::RED,
+                inset: false,
+            }];
+        });
+        cache.layout(&mut page.doc, &space);
+        assert_eq!(cache.is_unchanged(), !kept, "{name}");
+    }
 }
 
 #[test]
