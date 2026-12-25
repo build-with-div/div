@@ -15,8 +15,8 @@ use crate::font::features::{collect_font_features, tag_to_u32};
 use crate::font::{Font, FontPlatformData};
 use div_style::{FontFeature, FontOrientation, TextAutospace, TextSpacingTrim};
 
-use super::spacing::SpacingContext;
 use super::harfbuzz;
+use super::spacing::SpacingContext;
 
 mod small_caps;
 use super::shape_result::{

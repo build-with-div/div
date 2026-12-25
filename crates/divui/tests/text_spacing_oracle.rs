@@ -19,7 +19,8 @@ const GAPS: &[(&str, &str)] = &[(
 )];
 
 /// Probes whose result depends on the fallback font of the machine.
-/// Windows' own Devanagari font joins the conjunct into one glyph.
+/// The conjunct matches on Linux. On Windows it gets one spacing less, as if
+/// the font found there joins it; no Windows capture says what Chromium does.
 const LINUX_FONTS_ONLY: &[&str] = &["cluster/conjunct"];
 
 fn width(document: &Document, text: &str, direction: &str, styles: &[(&str, &str)]) -> f64 {
