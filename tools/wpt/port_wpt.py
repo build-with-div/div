@@ -10287,6 +10287,56 @@ def _filter_ws_only_text_nodes(node, inherited_white_space='normal'):
         _filter_ws_only_text_nodes(c, white_space)
 
 
+# The grid and box alignment properties of a container that aren't inherited,
+# with their initial values.
+_GRID_CONTAINER_INITIALS = {
+    'grid-template-areas': 'none',
+    'grid-template-columns': 'none',
+    'grid-template-rows': 'none',
+    'grid-auto-columns': 'auto',
+    'grid-auto-rows': 'auto',
+    'grid-auto-flow': 'row',
+    'place-content': 'normal',
+    'place-items': 'normal legacy',
+}
+
+
+def _resolve_grid_inherit(node, parent_styles):
+    """Replace `inherit` in the grid container properties by the declaration
+    of the parent element. One that the parent sets through another shorthand
+    stays unresolved, so it is still reported as unsupported."""
+    styles = node.styles or {}
+    for prop, initial in _GRID_CONTAINER_INITIALS.items():
+        if str(styles.get(prop, '')).strip() != 'inherit':
+            continue
+        if prop in parent_styles:
+            styles[prop] = parent_styles[prop]
+        elif not any(name in parent_styles for name in ('grid', 'grid-template', 'all')):
+            styles[prop] = initial
+    for child in node.children:
+        if not getattr(child, 'is_text', False):
+            _resolve_grid_inherit(child, styles)
+
+
+def _preformat_pre_elements(node):
+    """HTML's `pre` element keeps its white space, except a line break right
+    after the start tag (HTML, sections 13.2.6.4.7 and 15.3.3)."""
+    if getattr(node, 'is_text', False):
+        return
+    if node.tag == 'pre':
+        if node.styles is None:
+            node.styles = {}
+        if 'all' not in node.styles:
+            node.styles.setdefault('white-space', 'pre')
+        first = node.children[0] if node.children else None
+        if first is not None and getattr(first, 'is_text', False):
+            text = first.text_content or ''
+            if text.startswith('\n'):
+                first.text_content = text[1:]
+    for child in node.children:
+        _preformat_pre_elements(child)
+
+
 def generate_rust_fn(
     fn_name: str,
     root: DomNode,
@@ -10299,7 +10349,9 @@ def generate_rust_fn(
     global _ACTIVE_RESOURCE_BASE
     resource_base = getattr(root, 'resource_base', None)
     _ACTIVE_RESOURCE_BASE = Path(resource_base).resolve() if resource_base else None
+    _resolve_grid_inherit(root, {})
     if RETAIN_TEXT:
+        _preformat_pre_elements(root)
         _filter_ws_only_text_nodes(root)
         root_white_space = (root.styles or {}).get('white-space', 'normal').strip()
         root_preserves_segment_breaks = root_white_space in (

@@ -259,6 +259,26 @@ class Sp19ClosureAndPorterTests(unittest.TestCase):
         ):
             self.assertIsNone(parse(invalid), invalid)
 
+    def test_13d_grid_properties_inherit_the_parents_declaration(self):
+        parent, child, grandchild = (port_wpt.DomNode("div", {}, {}) for _ in range(3))
+        parent.styles = {"place-items": "center", "grid-template-areas": '"a b"'}
+        child.styles = {"place-items": "inherit", "grid-template-areas": "inherit"}
+        grandchild.styles = {"place-items": "inherit", "place-content": "inherit"}
+        parent.children, child.children = [child], [grandchild]
+        port_wpt._resolve_grid_inherit(parent, {})
+        self.assertEqual(child.styles, parent.styles)
+        self.assertEqual(
+            grandchild.styles, {"place-items": "center", "place-content": "normal"}
+        )
+
+    def test_13e_pre_elements_keep_their_white_space(self):
+        pre, text = port_wpt.DomNode("pre", {}, {}), port_wpt.DomNode("#text", {}, {})
+        text.is_text, text.text_content = True, "\n\na  b\n"
+        pre.styles, pre.children = {}, [text]
+        port_wpt._preformat_pre_elements(pre)
+        self.assertEqual(pre.styles, {"white-space": "pre"})
+        self.assertEqual(text.text_content, "\na  b\n")
+
     def test_14_grid_template_areas_preserve_empty_cells(self):
         areas = port_wpt.parse_grid_template_areas('"head head" "main ."')
         self.assertIn('Some("head".to_string())', areas)

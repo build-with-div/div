@@ -45,7 +45,7 @@ mod tests {
     fn the_box_of_the_ratio_follows_box_sizing() {
         let unit = LayoutUnit::from_i32;
         let limit = |auto_flag: bool, box_sizing: BoxSizing| {
-            let mut style = ComputedStyleBuilder::from(ComputedStyle::initial());
+            let mut style = ComputedStyleBuilder::from(&ComputedStyle::initial());
             style.aspect_ratio = Some(AspectRatio {
                 ratio: (2.0, 1.0),
                 auto_flag,
