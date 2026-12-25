@@ -15,13 +15,58 @@ pub(crate) fn track_list(input: &str) -> Option<GridTrackList> {
     }
     let parts = parts(input);
     if parts.first()?.is("subgrid") {
-        return parts[1..]
-            .iter()
-            .map(line_names)
-            .collect::<Option<Vec<_>>>()
-            .map(GridTrackList::Subgrid);
+        return subgrid(&parts[1..]);
     }
     components(&parts, true).map(GridTrackList::Tracks)
+}
+
+/// `[ <line-names> | repeat( [ <integer [1,∞]> | auto-fill ], <line-names>+ ) ]*`,
+/// with one `auto-fill` at most.
+fn subgrid(parts: &[Part]) -> Option<GridTrackList> {
+    let mut before = Vec::new();
+    let mut automatic: Option<(Vec<Vec<String>>, Vec<Vec<String>>)> = None;
+    for part in parts {
+        let mut names = Vec::new();
+        if part.text.starts_with('[') {
+            names.push(line_names(part)?);
+        } else {
+            let (name, body) = function(part.text)?;
+            if name != "repeat" {
+                return None;
+            }
+            let (count, repeated) = body.split_once(',')?;
+            let count = count.trim();
+            let repeated = crate::shorthand::parts(repeated)
+                .iter()
+                .map(line_names)
+                .collect::<Option<Vec<_>>>()?;
+            if repeated.is_empty() {
+                return None;
+            }
+            if count.eq_ignore_ascii_case("auto-fill") {
+                if automatic.replace((repeated, Vec::new())).is_some() {
+                    return None;
+                }
+                continue;
+            }
+            let count = crate::literals_misc::integer(count).filter(|count| *count > 0)?;
+            for _ in 0..count.min(4096) {
+                names.extend(repeated.iter().cloned());
+            }
+        }
+        match &mut automatic {
+            Some((_, after)) => after.extend(names),
+            None => before.extend(names),
+        }
+    }
+    Some(match automatic {
+        Some((repeated, after)) => GridTrackList::RepeatedSubgrid {
+            before,
+            repeated,
+            after,
+        },
+        None => GridTrackList::Subgrid(before),
+    })
 }
 
 /// `<track-size>+`, for the automatic tracks.

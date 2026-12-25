@@ -1,5 +1,7 @@
 //! The layout of one grid item and the size of the grid container.
 
+use std::sync::Arc;
+
 use div_dom::{ElementTag, NodeId};
 use div_geometry::{
     LayoutUnit, Length, LengthType, LogicalSize, PhysicalOffset, PhysicalRect, PhysicalSize,
@@ -14,6 +16,7 @@ use crate::layout_context::LayoutDocument;
 use crate::length_resolver::resolve_length;
 
 use super::compute_grid_intrinsic_sizes_with_layout;
+use super::subgrid::SubgridSpace;
 use super::template::RepeatSpace;
 
 pub(super) fn style_axis_size(style: &div_style::ComputedStyle, inline_axis: bool) -> &Length {
@@ -25,30 +28,13 @@ pub(super) fn style_axis_size(style: &div_style::ComputedStyle, inline_axis: boo
     }
 }
 
-/// The writing direction of the grid container that `node_id` is an item of.
-pub(super) fn container_writing_direction(
-    doc: &dyn LayoutDocument,
-    node_id: NodeId,
-) -> div_geometry::WritingDirectionMode {
-    let mut node = doc.node(node_id);
-    while !node.parent.is_none() {
-        node = doc.node(node.parent);
-        if node.style.display != Display::Contents {
-            break;
-        }
-    }
-    node.style
-        .direction
-        .writing_direction(node.style.writing_mode)
-}
-
 /// Whether the item is a replaced box or a form control laid out as one.
 pub(super) fn is_replaced_box(doc: &dyn LayoutDocument, node_id: NodeId) -> bool {
     let node = doc.node(node_id);
     node.replaced.is_some() || node.is_image_box()
 }
 
-pub(super) fn layout_grid_child(
+pub(super) fn layout_parallel_child(
     doc: &dyn LayoutDocument,
     child_id: NodeId,
     parent_space: &ConstraintSpace,
@@ -58,6 +44,7 @@ pub(super) fn layout_grid_child(
     percentage_block: LayoutUnit,
     stretch_inline: bool,
     stretch_block: bool,
+    subgrid: Option<&Arc<SubgridSpace>>,
 ) -> Fragment {
     let child_style = &doc.node(child_id).style;
     let mut available_inline = if doc.node(child_id).tag == ElementTag::Text && !stretch_inline {
@@ -122,7 +109,8 @@ pub(super) fn layout_grid_child(
             }
         }
     }
-    if (stretch_inline || auto_inline_fit) && doc.node(child_id).tag != ElementTag::Text {
+    let subgridded = subgrid.is_some_and(|subgrid| subgrid.columns.is_some());
+    if (stretch_inline || auto_inline_fit) && !subgridded && doc.node(child_id).tag != ElementTag::Text {
         available_inline = constrained_item_size(
             child_style,
             parent_space.writing_direction,
@@ -146,6 +134,7 @@ pub(super) fn layout_grid_child(
         true,
         child_direction,
     );
+    child_space.subgrid = subgrid.map(|subgrid| (child_id, subgrid.clone()));
     if stretch_inline {
         if orthogonal {
             child_space.stretch_block_size = true;
@@ -171,36 +160,45 @@ pub(super) fn layout_grid_child(
         }
     }
     if doc.node(child_id).tag == ElementTag::Text {
-        // Text directly exposed to a Grid container generates an anonymous
-        // grid item whose contents establish an inline formatting context.
-        // Laying out the Text node as a block would retain its advance for
-        // track sizing but produce an empty, zero-height paint fragment.
-        let mut fragment = crate::inline::algorithm::inline_layout_for_children_with_layout(
-            doc,
-            child_id,
-            &[child_id],
-            &child_space,
-        );
-        if !child_space.writing_direction.is_horizontal() {
-            let logical_size = LogicalSize::new(fragment.size.width, fragment.size.height);
-            let physical_size = WritingModeConverter::new(
-                child_space.writing_direction,
-                PhysicalSize::new(LayoutUnit::zero(), LayoutUnit::zero()),
-            )
-            .to_physical_size(logical_size);
-            for child in &mut fragment.children {
-                crate::block::project_logical_child_to_physical(
-                    child,
-                    child_space.writing_direction,
-                    physical_size,
-                );
-            }
-            fragment.size = physical_size;
-        }
-        fragment
+        layout_grid_text(doc, child_id, &child_space)
     } else {
         block_layout_with_layout(doc, child_id, &child_space)
     }
+}
+
+/// Lay out a text node as the anonymous item it generates.
+pub(super) fn layout_grid_text(
+    doc: &dyn LayoutDocument,
+    child_id: NodeId,
+    child_space: &ConstraintSpace,
+) -> Fragment {
+    // Text directly exposed to a Grid container generates an anonymous
+    // grid item whose contents establish an inline formatting context.
+    // Laying out the Text node as a block would retain its advance for
+    // track sizing but produce an empty, zero-height paint fragment.
+    let mut fragment = crate::inline::algorithm::inline_layout_for_children_with_layout(
+        doc,
+        child_id,
+        &[child_id],
+        child_space,
+    );
+    if !child_space.writing_direction.is_horizontal() {
+        let logical_size = LogicalSize::new(fragment.size.width, fragment.size.height);
+        let physical_size = WritingModeConverter::new(
+            child_space.writing_direction,
+            PhysicalSize::new(LayoutUnit::zero(), LayoutUnit::zero()),
+        )
+        .to_physical_size(logical_size);
+        for child in &mut fragment.children {
+            crate::block::project_logical_child_to_physical(
+                child,
+                child_space.writing_direction,
+                physical_size,
+            );
+        }
+        fragment.size = physical_size;
+    }
+    fragment
 }
 
 /// The definite content-box sizes that `[size, min-size, max-size]` give the

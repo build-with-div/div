@@ -131,6 +131,36 @@ impl TrackPositions {
         }
     }
 
+    /// Tracks between the given edges, in order. The tracks of a subgrid can
+    /// have gutters of different sizes.
+    pub(super) fn from_edges(edges: Vec<(LayoutUnit, LayoutUnit)>, collapsed: Vec<bool>) -> Self {
+        let end = edges.last().map_or(LayoutUnit::zero(), |edge| edge.1);
+        Self {
+            edges,
+            collapsed,
+            end,
+            last_line: end,
+        }
+    }
+
+    /// The edges of `span` tracks from `start`, from the start of their area.
+    /// `reversed` counts from its end.
+    pub(super) fn edges_from(
+        &self,
+        start: usize,
+        span: usize,
+        reversed: bool,
+    ) -> Vec<(LayoutUnit, LayoutUnit)> {
+        let (offset, size) = self.area(start, span);
+        let edges = self.edges.iter().skip(start).take(span);
+        if reversed {
+            let end = offset + size;
+            edges.rev().map(|edge| (end - edge.1, end - edge.0)).collect()
+        } else {
+            edges.map(|edge| (edge.0 - offset, edge.1 - offset)).collect()
+        }
+    }
+
     /// Where an area that starts at `line` begins: after the gutter, except at
     /// the end of the grid, which has none.
     pub(super) fn area_start(&self, line: usize) -> LayoutUnit {

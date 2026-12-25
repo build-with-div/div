@@ -55,6 +55,7 @@ impl SpaceKey {
         let ConstraintSpace {
             element_scrollbars,
             element_used_border,
+            subgrid,
             writing_direction,
             available_inline_size,
             available_block_size,
@@ -78,7 +79,8 @@ impl SpaceKey {
             line_clamp_context,
             first_line_context,
         } = space;
-        if exclusion_space.is_some()
+        if subgrid.is_some()
+            || exclusion_space.is_some()
             || line_clamp_context.is_some()
             || first_line_context.is_some()
             || *fragmentainer_block_size != LayoutUnit::zero()

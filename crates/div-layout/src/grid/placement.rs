@@ -7,7 +7,8 @@ use div_geometry::LayoutUnit;
 use div_style::{Display, GridLine, GridPlacement};
 
 use super::alignment::TrackPositions;
-use super::template::AxisTracks;
+use super::lines::{AxisLines, AxisPlacement};
+use super::subgrid::{automatic_span, subgridded_axes};
 use crate::layout_context::LayoutDocument;
 
 #[derive(Clone)]
@@ -71,192 +72,104 @@ pub(super) fn collect_grid_children(
     }
 }
 
-pub(super) fn named_line_index(
-    names: &[Vec<String>],
-    name: &str,
-    occurrence: i32,
-) -> Option<usize> {
-    let matching: Vec<usize> = names
-        .iter()
-        .enumerate()
-        .filter_map(|(index, line)| line.iter().any(|value| value == name).then_some(index))
-        .collect();
-    if occurrence < 0 {
-        matching
-            .len()
-            .checked_sub((-occurrence) as usize)
-            .and_then(|index| matching.get(index).copied())
-    } else {
-        matching.get(occurrence.max(1) as usize - 1).copied()
-    }
+/// Where an item is before automatic placement, in tracks of the implicit
+/// grid. `None` is an axis in which it is placed automatically.
+pub(super) struct ItemPlacement {
+    pub(super) node_id: NodeId,
+    pub(super) column: Option<AxisRange>,
+    pub(super) column_span: usize,
+    pub(super) row: Option<AxisRange>,
+    pub(super) row_span: usize,
 }
 
-pub(super) fn line_index(
-    line: &GridLine,
-    names: &[Vec<String>],
-    explicit_tracks: usize,
-) -> Option<usize> {
-    match line {
-        GridLine::Line { index, name } => {
-            if let Some(name) = name {
-                if let Some(value) = named_line_index(names, name, *index) {
-                    return Some(value);
-                }
-            }
-            if *index > 0 {
-                Some((*index as usize).saturating_sub(1))
-            } else if *index < 0 {
-                Some((explicit_tracks as i32 + 1 + *index).max(0) as usize)
-            } else {
-                None
-            }
-        }
-        _ => None,
-    }
-}
-
-pub(super) fn span_count(line: &GridLine) -> Option<usize> {
-    match line {
-        GridLine::Span { count, .. } => Some((*count as usize).max(1)),
-        _ => None,
-    }
-}
-
-pub(super) fn area_axis_range(
-    areas: &div_style::GridTemplateAreas,
-    name: &str,
-    columns: bool,
-) -> Option<AxisRange> {
-    let mut first = usize::MAX;
-    let mut last = 0usize;
-    for (row, values) in areas.rows.iter().enumerate() {
-        for (column, value) in values.iter().enumerate() {
-            if value.as_deref() == Some(name) {
-                let index = if columns { column } else { row };
-                first = first.min(index);
-                last = last.max(index + 1);
-            }
-        }
-    }
-    // Lazy: with no cell named `name`, `last - first` would underflow.
-    (first != usize::MAX).then(|| AxisRange {
-        start: first,
-        span: last - first,
-    })
-}
-
-pub(super) fn placement_name(placement: &GridPlacement) -> Option<&str> {
-    match (&placement.start, &placement.end) {
-        (
-            GridLine::Line {
-                name: Some(name), ..
-            },
-            _,
-        ) => Some(name),
-        (
-            _,
-            GridLine::Line {
-                name: Some(name), ..
-            },
-        ) => Some(name),
-        _ => None,
-    }
-}
-
-pub(super) fn resolve_axis_range(
-    placement: &GridPlacement,
-    names: &[Vec<String>],
-    explicit_tracks: usize,
-    area: Option<AxisRange>,
-) -> Option<AxisRange> {
-    if let Some(area) = area {
-        return Some(area);
-    }
-    let start = line_index(&placement.start, names, explicit_tracks);
-    let end = line_index(&placement.end, names, explicit_tracks);
-    let start_span = span_count(&placement.start);
-    let end_span = span_count(&placement.end);
-    match (start, end, start_span, end_span) {
-        (Some(start), Some(end), _, _) if end > start => Some(AxisRange {
-            start,
-            span: end - start,
-        }),
-        // An end line before the start line: the two swap (CSS Grid 2, 8.3.1).
-        (Some(start), Some(end), _, _) if end < start => Some(AxisRange {
-            start: end,
-            span: start - end,
-        }),
-        (Some(start), _, _, Some(span)) => Some(AxisRange { start, span }),
-        (_, Some(end), Some(span), _) => Some(AxisRange {
-            start: end.saturating_sub(span),
-            span,
-        }),
-        (Some(start), _, _, _) => Some(AxisRange { start, span: 1 }),
-        (_, Some(end), _, _) => Some(AxisRange {
-            start: end.saturating_sub(1),
-            span: 1,
-        }),
-        _ => None,
-    }
-}
-
-pub(super) fn placement_area(
+/// The items' placements, and how many implicit tracks they need before the
+/// explicit grid in each axis.
+pub(super) fn item_placements(
     doc: &dyn LayoutDocument,
-    child_id: NodeId,
-    style: &div_style::ComputedStyle,
-    columns: bool,
-) -> Option<AxisRange> {
-    let placement = if columns {
-        &doc.node(child_id).style.grid_column
-    } else {
-        &doc.node(child_id).style.grid_row
+    children: &[NodeId],
+    columns: &AxisLines,
+    rows: &AxisLines,
+    horizontal: bool,
+) -> (Vec<ItemPlacement>, usize, usize) {
+    let mut before = (0, 0);
+    let resolved: Vec<_> = children
+        .iter()
+        .filter(|child| !doc.node(**child).style.position.is_absolutely_positioned())
+        .map(|child| {
+            let style = &doc.node(*child).style;
+            let spans = automatic_spans(doc, *child, horizontal);
+            let column = columns.resolve(&with_automatic_span(&style.grid_column, spans.0));
+            let row = rows.resolve(&with_automatic_span(&style.grid_row, spans.1));
+            let missing = |placement| match placement {
+                AxisPlacement::Lines { start, .. } => (-start).max(0) as usize,
+                AxisPlacement::Auto { .. } => 0,
+            };
+            before = (before.0.max(missing(column)), before.1.max(missing(row)));
+            (*child, column, row)
+        })
+        .collect();
+    let range = |placement, before: usize| match placement {
+        AxisPlacement::Lines { start, end } => {
+            let span = (end - start) as usize;
+            let start = (start + before as i64) as usize;
+            (Some(AxisRange { start, span }), span)
+        }
+        AxisPlacement::Auto { span } => (None, span),
     };
-    placement_name(placement)
-        .and_then(|name| area_axis_range(&style.grid_template_areas, name, columns))
+    let items = resolved
+        .into_iter()
+        .map(|(node_id, column, row)| {
+            let (column, column_span) = range(column, before.0);
+            let (row, row_span) = range(row, before.1);
+            ItemPlacement {
+                node_id,
+                column,
+                column_span,
+                row,
+                row_span,
+            }
+        })
+        .collect();
+    (items, before.0, before.1)
 }
 
-/// The lines an absolutely positioned box is placed on, as `(start, end)`.
-/// `None` is an `auto` line, which stands for the container's padding edge.
-/// A line outside the grid, implicit tracks included, counts as `auto`, and so
-/// does a span that has no line to count from (CSS Grid 2, "With a Grid
-/// Container as Containing Block").
-pub(super) fn positioned_lines(
-    placement: &GridPlacement,
-    axis: &AxisTracks,
-    explicit_tracks: usize,
-    areas: &div_style::GridTemplateAreas,
-    columns: bool,
+/// The spans that the line names of a subgrid give it in the columns and the
+/// rows of its parent grid.
+fn automatic_spans(
+    doc: &dyn LayoutDocument,
+    child: NodeId,
+    horizontal: bool,
 ) -> (Option<usize>, Option<usize>) {
-    let track_count = axis.tracks.len();
-    let resolve = |line: &GridLine, end: bool| -> Option<usize> {
-        let GridLine::Line { index, name } = line else {
-            return None;
-        };
-        if let Some(name) = name {
-            if let Some(area) = area_axis_range(areas, name, columns) {
-                return Some(area.start + if end { area.span } else { 0 });
-            }
-            return named_line_index(&axis.line_names, name, *index);
-        }
-        line_index(line, &axis.line_names, explicit_tracks)
-    };
-    let inside = |line: usize| (line <= track_count).then_some(line);
-    let start = resolve(&placement.start, false);
-    let end = resolve(&placement.end, true);
-    match (start, end) {
-        (Some(start), Some(end)) if start > end => (inside(end), inside(start)),
-        // Equal lines drop the end line, and one track remains.
-        (Some(start), Some(end)) if start == end => (inside(start), inside(start + 1)),
-        (Some(start), None) => (
-            inside(start),
-            span_count(&placement.end).and_then(|span| inside(start + span)),
-        ),
-        (None, Some(end)) => (
-            span_count(&placement.start).and_then(|span| end.checked_sub(span)),
-            inside(end),
-        ),
-        (start, end) => (start.and_then(inside), end.and_then(inside)),
+    if subgridded_axes(doc, child) == (false, false) {
+        return (None, None);
     }
+    let style = &doc.node(child).style;
+    let columns = automatic_span(&style.grid_template_columns);
+    let rows = automatic_span(&style.grid_template_rows);
+    if style.writing_mode.is_horizontal() == horizontal {
+        (columns, rows)
+    } else {
+        (rows, columns)
+    }
+}
+
+fn with_automatic_span(placement: &GridPlacement, span: Option<usize>) -> GridPlacement {
+    let mut placement = placement.clone();
+    let has_span = [&placement.start, &placement.end]
+        .iter()
+        .any(|line| matches!(line, GridLine::Span { .. }));
+    if let Some(span) = span.filter(|_| !has_span) {
+        let span = GridLine::Span {
+            count: span as u32,
+            name: None,
+        };
+        if placement.end == GridLine::Auto {
+            placement.end = span;
+        } else if placement.start == GridLine::Auto {
+            placement.start = span;
+        }
+    }
+    placement
 }
 
 /// The start and the size of the area between two lines, in the coordinates
@@ -275,19 +188,53 @@ pub(super) fn positioned_area(
     (start, (end - start).clamp_negative_to_zero())
 }
 
-pub(super) fn cells_free(
-    occupied: &HashSet<(usize, usize)>,
-    column: AxisRange,
-    row: AxisRange,
-) -> bool {
-    (row.start..row.start + row.span)
-        .all(|r| (column.start..column.start + column.span).all(|c| !occupied.contains(&(r, c))))
+/// The cells that items occupy. An item over many cells is kept as one
+/// rectangle.
+#[derive(Default)]
+pub(super) struct Occupied {
+    cells: HashSet<(usize, usize)>,
+    areas: Vec<(AxisRange, AxisRange)>,
 }
 
-pub(super) fn occupy(occupied: &mut HashSet<(usize, usize)>, column: AxisRange, row: AxisRange) {
+const MANY_CELLS: usize = 4096;
+
+impl AxisRange {
+    fn meets(self, other: Self) -> bool {
+        self.start < other.start + other.span && other.start < self.start + self.span
+    }
+
+    fn holds(self, track: usize) -> bool {
+        (self.start..self.start + self.span).contains(&track)
+    }
+}
+
+pub(super) fn cells_free(occupied: &Occupied, column: AxisRange, row: AxisRange) -> bool {
+    if occupied
+        .areas
+        .iter()
+        .any(|(columns, rows)| columns.meets(column) && rows.meets(row))
+    {
+        return false;
+    }
+    if column.span.saturating_mul(row.span) > occupied.cells.len() {
+        return !occupied
+            .cells
+            .iter()
+            .any(|(r, c)| row.holds(*r) && column.holds(*c));
+    }
+    (row.start..row.start + row.span).all(|r| {
+        (column.start..column.start + column.span).all(|c| !occupied.cells.contains(&(r, c)))
+    })
+}
+
+pub(super) fn occupy(occupied: &mut Occupied, column: AxisRange, row: AxisRange) {
+    if column.span.saturating_mul(row.span) > MANY_CELLS {
+        occupied.areas.push((column, row));
+        return;
+    }
     for r in row.start..row.start + row.span {
         for c in column.start..column.start + column.span {
-            occupied.insert((r, c));
+            occupied.cells.insert((r, c));
         }
     }
 }

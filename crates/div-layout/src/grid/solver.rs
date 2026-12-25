@@ -1,0 +1,788 @@
+//! One grid container with its tracks and placed items, and how the items size
+//! the tracks (CSS Grid 2, sections 8, 9 and 12).
+
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use div_dom::NodeId;
+use div_geometry::{LayoutUnit, LengthType, WritingDirectionMode, INDEFINITE_SIZE};
+use div_style::{ComputedStyle, ItemPosition};
+
+use crate::block::{resolve_border, resolve_margins, resolve_padding};
+use crate::constraint_space::ConstraintSpace;
+use crate::intrinsic_sizing::{compute_child_intrinsic_contribution_with_layout, IntrinsicSizes};
+use crate::layout_context::LayoutDocument;
+
+use super::alignment::{resolved_self_alignment, visible_track_count, TrackPositions};
+use super::baseline::{item_baseline, BaselineKind, BaselinePosition, TrackBaselines};
+use super::container::{is_replaced_box, style_axis_size};
+use super::contribution::{Contribution, Minimum};
+use super::fragmentation::fragmented_inline_content_extent;
+use super::item_layout::layout_grid_child;
+use super::place_items;
+use super::placement::{collect_grid_children, item_placements, GridItem};
+use super::sizing::{size_tracks, Axis, SizingConstraint};
+use super::subgrid::{
+    runs_forward, subgridded_axes, with_subgrid, InheritedAxis, Report, SubgridEdges, SubgridSpace,
+};
+use super::template::{
+    add_implicit_tracks, collapse_empty_auto_fit_tracks, expand_tracks, AxisTracks, RepeatSpace,
+};
+use super::track_sizing::{
+    cyclic_ratio_contribution, cyclic_ratio_contribution_with_opposite_basis,
+    grid_item_min_contribution,
+};
+
+/// The space of a grid container in one axis, before its tracks have sizes.
+#[derive(Clone, Copy)]
+pub(super) struct AxisSpace {
+    pub(super) repeat: RepeatSpace,
+    pub(super) axis: Axis,
+}
+
+/// The two axes of a grid whose tracks have sizes.
+#[derive(Clone, Copy)]
+pub(super) struct SizedAxis<'a> {
+    pub(super) positions: &'a TrackPositions,
+    pub(super) baselines: &'a TrackBaselines,
+}
+
+/// A grid container with its placed items.
+pub(super) struct Grid<'a> {
+    doc: &'a dyn LayoutDocument,
+    style: &'a ComputedStyle,
+    direction: WritingDirectionMode,
+    pub(super) columns: AxisTracks,
+    pub(super) rows: AxisTracks,
+    pub(super) column_axis: Axis,
+    pub(super) row_axis: Axis,
+    pub(super) items: Vec<GridItem>,
+    /// The boxes in the container, positioned ones included.
+    pub(super) children: Vec<NodeId>,
+}
+
+/// The layouts that size the tracks of one grid.
+pub(super) struct Measure<'a> {
+    /// The space of the grid container. Without one its intrinsic sizes are
+    /// measured, which come from the intrinsic sizes of the items.
+    space: Option<&'a ConstraintSpace>,
+    /// The size percentages of rows resolve against, if the grid has one.
+    definite_block: bool,
+    blocks: HashMap<NodeId, MeasuredBlock>,
+    intrinsic: HashMap<NodeId, IntrinsicSizes>,
+}
+
+/// An item's outer size in an axis that follows its block axis.
+#[derive(Clone, Copy)]
+struct MeasuredBlock {
+    /// The area it was laid out in, in the other axis.
+    area: LayoutUnit,
+    size: LayoutUnit,
+    /// The size with its lines moved to whole fragmentainers.
+    fragmented: LayoutUnit,
+    first: LayoutUnit,
+    last: LayoutUnit,
+}
+
+impl<'a> Measure<'a> {
+    pub(super) fn new(space: Option<&'a ConstraintSpace>) -> Self {
+        Self {
+            space,
+            definite_block: false,
+            blocks: HashMap::new(),
+            intrinsic: HashMap::new(),
+        }
+    }
+
+    /// The rows' percentages have a definite basis from now on.
+    pub(super) fn set_definite_block(&mut self, definite: bool) {
+        self.definite_block = definite;
+    }
+
+    fn intrinsic(&mut self, doc: &dyn LayoutDocument, node: NodeId) -> IntrinsicSizes {
+        *self
+            .intrinsic
+            .entry(node)
+            .or_insert_with(|| compute_child_intrinsic_contribution_with_layout(doc, node))
+    }
+}
+
+impl<'a> Grid<'a> {
+    /// Expand the template and place the items.
+    pub(super) fn new(
+        doc: &'a dyn LayoutDocument,
+        node_id: NodeId,
+        style: &'a ComputedStyle,
+        columns: AxisSpace,
+        rows: AxisSpace,
+        inherited: Option<&SubgridSpace>,
+    ) -> Self {
+        let direction = style.direction.writing_direction(style.writing_mode);
+        let axis = |inherited: Option<&InheritedAxis>, space: AxisSpace, is_columns: bool| {
+            if let Some(inherited) = inherited {
+                return inherited.axis(style, is_columns);
+            }
+            let (template, automatic) = if is_columns {
+                (&style.grid_template_columns, &style.grid_auto_columns)
+            } else {
+                (&style.grid_template_rows, &style.grid_auto_rows)
+            };
+            expand_tracks(
+                template,
+                &style.grid_template_areas,
+                automatic,
+                is_columns,
+                space.axis.percentage_base,
+                space.axis.gap,
+                space.repeat,
+            )
+        };
+        let mut column_tracks = axis(inherited.and_then(|space| space.columns.as_ref()), columns, true);
+        let mut row_tracks = axis(inherited.and_then(|space| space.rows.as_ref()), rows, false);
+        let mut children = Vec::new();
+        collect_grid_children(doc, node_id, &mut children);
+        let (placements, before_columns, before_rows) = item_placements(
+            doc,
+            &children,
+            &column_tracks.lines,
+            &row_tracks.lines,
+            direction.is_horizontal(),
+        );
+        let mut items = place_items(
+            doc,
+            style,
+            before_columns + column_tracks.tracks.len(),
+            before_rows + row_tracks.tracks.len(),
+            &placements,
+        );
+        // A subgrid has no implicit tracks, so what doesn't fit is in its last
+        // ones.
+        for item in &mut items {
+            if column_tracks.lines.is_bounded() {
+                let count = column_tracks.tracks.len();
+                item.column_start = item.column_start.min(count - item.column_span.min(count));
+            }
+            if row_tracks.lines.is_bounded() {
+                let count = row_tracks.tracks.len();
+                item.row_start = item.row_start.min(count - item.row_span.min(count));
+            }
+        }
+        let column_count = items.iter().map(|item| item.column_start + item.column_span);
+        add_implicit_tracks(
+            &mut column_tracks,
+            before_columns,
+            column_count.max().unwrap_or(0),
+            &style.grid_auto_columns,
+            columns.axis.percentage_base,
+        );
+        let row_count = items.iter().map(|item| item.row_start + item.row_span);
+        add_implicit_tracks(
+            &mut row_tracks,
+            before_rows,
+            row_count.max().unwrap_or(0),
+            &style.grid_auto_rows,
+            rows.axis.percentage_base,
+        );
+        collapse_empty_auto_fit_tracks(&mut column_tracks.tracks, &items, true);
+        collapse_empty_auto_fit_tracks(&mut row_tracks.tracks, &items, false);
+        Self {
+            doc,
+            style,
+            direction,
+            columns: column_tracks,
+            rows: row_tracks,
+            column_axis: columns.axis,
+            row_axis: rows.axis,
+            items,
+            children,
+        }
+    }
+
+    fn axis(&self, columns: bool) -> (&AxisTracks, Axis) {
+        if columns {
+            (&self.columns, self.column_axis)
+        } else {
+            (&self.rows, self.row_axis)
+        }
+    }
+
+    /// Whether the inline axis of an item is the grid's.
+    pub(super) fn is_parallel(&self, node: NodeId) -> bool {
+        self.doc.node(node).style.writing_mode.is_horizontal() == self.direction.is_horizontal()
+    }
+
+    /// Whether the columns depend on the sizes of the rows: an item with a
+    /// perpendicular writing mode has the rows as its inline measure.
+    pub(super) fn columns_need_rows(&self) -> bool {
+        self.items.iter().any(|item| !self.is_parallel(item.node_id))
+    }
+
+    /// Size the tracks of one axis. `other` holds the tracks of the other one
+    /// once they have sizes. Returns the baseline groups, and the sizes of the
+    /// tracks before flexible ones were expanded.
+    pub(super) fn size_axis(
+        &mut self,
+        columns: bool,
+        other: Option<SizedAxis<'_>>,
+        constraint: SizingConstraint,
+        measure: &mut Measure<'_>,
+    ) -> (TrackBaselines, Vec<LayoutUnit>) {
+        let mut contributions = self.contributions(columns, other, measure);
+        let axis = self.axis(columns).1;
+        let tracks = if columns {
+            &mut self.columns.tracks
+        } else {
+            &mut self.rows.tracks
+        };
+        let baselines = TrackBaselines::new(&contributions, tracks.len());
+        baselines.add_shims(&mut contributions);
+        let sizes = size_tracks(tracks, &contributions, axis, constraint);
+        (baselines, sizes)
+    }
+
+    /// What the items ask of the tracks of one axis. A subgrid answers for its
+    /// own items.
+    pub(super) fn contributions(
+        &self,
+        columns: bool,
+        other: Option<SizedAxis<'_>>,
+        measure: &mut Measure<'_>,
+    ) -> Vec<Contribution> {
+        let (tracks, axis) = self.axis(columns);
+        let fragmented = !columns
+            && self.direction.is_horizontal()
+            && measure
+                .space
+                .is_some_and(ConstraintSpace::has_block_fragmentation);
+        let range = |item: &GridItem| {
+            if columns {
+                (item.column_start, item.column_start + item.column_span)
+            } else {
+                (item.row_start, item.row_start + item.row_span)
+            }
+        };
+        let mut items: Vec<&GridItem> = self.items.iter().collect();
+        // The rows as far as they are known, which fragmentation needs.
+        let mut flow: Vec<LayoutUnit> = Vec::new();
+        if fragmented {
+            items.sort_by_key(|item| {
+                let (start, end) = range(item);
+                let spanned = &tracks.tracks[start..end];
+                (
+                    spanned.iter().any(|track| track.flexible > 0.0),
+                    end - start,
+                )
+            });
+            flow = tracks.tracks.iter().map(|track| track.base).collect();
+        }
+        let mut result = Vec::with_capacity(items.len());
+        for item in items {
+            let (start, end) = range(item);
+            let subgridded = subgridded_axes(self.doc, item.node_id);
+            let own_columns = columns == self.is_parallel(item.node_id);
+            if if own_columns { subgridded.0 } else { subgridded.1 } {
+                result.extend(self.subgrid_contributions(item, columns, other, measure));
+                continue;
+            }
+            let flow_start = flow[..start.min(flow.len())]
+                .iter()
+                .fold(LayoutUnit::zero(), |sum, size| sum + *size)
+                + axis.gap * visible_track_count(&tracks.tracks[..start]);
+            let contribution = if own_columns {
+                self.inline_contribution(item, columns, other, measure)
+            } else {
+                self.block_contribution(item, columns, other, flow_start, measure)
+            };
+            if fragmented && end == start + 1 && !tracks.tracks[start].is_definite() {
+                flow[start] = flow[start].max_of(contribution.min_content);
+            }
+            result.push(contribution);
+        }
+        result
+    }
+
+    /// The space for a grid item that is a subgrid.
+    pub(super) fn subgrid_space(
+        &self,
+        item: &GridItem,
+        columns: Option<SizedAxis<'_>>,
+        rows: Option<SizedAxis<'_>>,
+        report: Option<Report>,
+    ) -> Option<Arc<SubgridSpace>> {
+        let own = subgridded_axes(self.doc, item.node_id);
+        if own == (false, false) {
+            return None;
+        }
+        let parallel = self.is_parallel(item.node_id);
+        let style = &self.doc.node(item.node_id).style;
+        let direction = style.direction.writing_direction(style.writing_mode);
+        let inherit = |own_columns: bool| {
+            let along_columns = own_columns == parallel;
+            let (tracks, axis) = self.axis(along_columns);
+            let (start, span, sized) = if along_columns {
+                (item.column_start, item.column_span, columns)
+            } else {
+                (item.row_start, item.row_span, rows)
+            };
+            InheritedAxis::new(
+                tracks,
+                start,
+                span,
+                runs_forward(direction, own_columns) != runs_forward(self.direction, along_columns),
+                axis.gap,
+                sized.map(|sized| (sized.positions, sized.baselines)),
+            )
+        };
+        Some(Arc::new(SubgridSpace {
+            columns: own.0.then(|| inherit(true)),
+            rows: own.1.then(|| inherit(false)),
+            report,
+        }))
+    }
+
+    fn subgrid_contributions(
+        &self,
+        item: &GridItem,
+        columns: bool,
+        other: Option<SizedAxis<'_>>,
+        measure: &Measure<'_>,
+    ) -> Vec<Contribution> {
+        let sized = if columns { (None, other) } else { (other, None) };
+        if columns == self.is_parallel(item.node_id) {
+            return self
+                .subgrid_space(item, sized.0, sized.1, None)
+                .map(|space| super::subgrid_column_contributions(self.doc, item.node_id, &space))
+                .unwrap_or_default();
+        }
+        let report = Report::default();
+        let space = self.subgrid_space(item, sized.0, sized.1, Some(report.clone()));
+        self.layout_item(item, sized.0, sized.1, space, measure);
+        let mut contributions = report
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        std::mem::take(&mut *contributions)
+    }
+
+    /// Lay an item out to measure it, in the area that is known so far.
+    fn layout_item(
+        &self,
+        item: &GridItem,
+        columns: Option<SizedAxis<'_>>,
+        rows: Option<SizedAxis<'_>>,
+        subgrid: Option<Arc<SubgridSpace>>,
+        measure: &Measure<'_>,
+    ) -> crate::fragment::Fragment {
+        let unlimited;
+        let space = match measure.space {
+            Some(space) => space,
+            None => {
+                unlimited = ConstraintSpace::for_block_child_with_writing_direction(
+                    INDEFINITE_SIZE,
+                    INDEFINITE_SIZE,
+                    LayoutUnit::zero(),
+                    INDEFINITE_SIZE,
+                    true,
+                    self.direction,
+                );
+                &unlimited
+            }
+        };
+        let area_inline = columns.map_or(INDEFINITE_SIZE, |sized| {
+            sized.positions.area(item.column_start, item.column_span).1
+        });
+        let area_block = rows.map_or(INDEFINITE_SIZE, |sized| {
+            sized.positions.area(item.row_start, item.row_span).1
+        });
+        layout_grid_child(
+            self.doc,
+            item.node_id,
+            space,
+            self.style,
+            (area_inline, area_block),
+            subgrid,
+        )
+    }
+
+    /// An item's margins in the grid's axes. Percentages resolve against the
+    /// inline size of its area.
+    pub(super) fn margins(
+        &self,
+        node: NodeId,
+        area_inline: LayoutUnit,
+    ) -> div_geometry::LogicalBoxStrut {
+        let base = if area_inline.is_indefinite() {
+            LayoutUnit::zero()
+        } else {
+            area_inline
+        };
+        resolve_margins(&self.doc.node(node).style, base).to_logical(self.direction)
+    }
+
+    /// The contribution in an axis along the item's inline axis, which comes
+    /// from its intrinsic sizes.
+    fn inline_contribution(
+        &self,
+        item: &GridItem,
+        columns: bool,
+        other: Option<SizedAxis<'_>>,
+        measure: &mut Measure<'_>,
+    ) -> Contribution {
+        let node = item.node_id;
+        let area_inline = match other {
+            Some(sized) if !columns => sized.positions.area(item.column_start, item.column_span).1,
+            _ => INDEFINITE_SIZE,
+        };
+        let margins = self.margins(node, area_inline);
+        let margins = if columns {
+            margins.inline_sum()
+        } else {
+            margins.block_sum()
+        };
+        let sized = if columns { (None, other) } else { (other, None) };
+        let subgrid = self.subgrid_space(item, sized.0, sized.1, None);
+        let horizontal = self.doc.node(node).style.writing_mode.is_horizontal();
+        let (base_content, min_content, max_content) = with_subgrid(node, subgrid.as_ref(), || {
+            if horizontal {
+                let intrinsic = measure.intrinsic(self.doc, node);
+                let minimum = grid_item_min_contribution(self.doc, node, intrinsic, true);
+                let cyclic = cyclic_ratio_contribution(self.doc, node, true);
+                let min = cyclic.unwrap_or(intrinsic.min_content_inline_size);
+                let max = cyclic.unwrap_or(intrinsic.max_content_inline_size);
+                let base = if is_replaced_box(self.doc, node) {
+                    minimum
+                } else {
+                    minimum.max_of(intrinsic.min_content_inline_size)
+                };
+                (base, min, max)
+            } else {
+                let (min, max) = vertical_inline_sizes(self.doc, node);
+                (min + margins, min + margins, max + margins)
+            }
+        });
+        let (floor, minimum) = self.minimum(node, columns, area_inline, margins);
+        let (start, span) = if columns {
+            (item.column_start, item.column_span)
+        } else {
+            (item.row_start, item.row_span)
+        };
+        Contribution {
+            start,
+            end: start + span,
+            floor,
+            minimum,
+            base_content,
+            min_content,
+            max_content,
+            baseline: None,
+        }
+    }
+
+    /// The outer size of an item without content, and what its minimum
+    /// contribution is (CSS Grid 2, section 6.6).
+    fn minimum(
+        &self,
+        node: NodeId,
+        columns: bool,
+        area_inline: LayoutUnit,
+        margins: LayoutUnit,
+    ) -> (LayoutUnit, Minimum) {
+        let style = &self.doc.node(node).style;
+        let base = if area_inline.is_indefinite() {
+            LayoutUnit::zero()
+        } else {
+            area_inline
+        };
+        let border = resolve_border(style).to_logical(self.direction);
+        let padding = resolve_padding(style, base).to_logical(self.direction);
+        let edges = if columns {
+            border.inline_sum() + padding.inline_sum()
+        } else {
+            border.block_sum() + padding.block_sum()
+        };
+        let floor = edges + margins;
+        let (preferred, minimum) = if columns == self.direction.is_horizontal() {
+            (&style.width, &style.min_width)
+        } else {
+            (&style.height, &style.min_height)
+        };
+        let is_percentage = |length: &div_geometry::Length| {
+            length.is_percent() || length.length_type() == LengthType::Calculated
+        };
+        if !preferred.is_auto() && !is_percentage(preferred) {
+            return (floor, Minimum::Content);
+        }
+        let minimum = if is_replaced_box(self.doc, node) {
+            if minimum.is_auto() {
+                Minimum::AutomaticReplaced
+            } else {
+                Minimum::Content
+            }
+        } else if minimum.is_fixed() {
+            let size = LayoutUnit::from_f32(minimum.value());
+            Minimum::Definite(
+                margins
+                    + if style.box_sizing == div_style::BoxSizing::BorderBox {
+                        size.max_of(edges)
+                    } else {
+                        size + edges
+                    },
+            )
+        } else if is_percentage(minimum) {
+            Minimum::Definite(floor)
+        } else if minimum.is_auto() {
+            Minimum::Automatic {
+                scroll_container: crate::scroll_area::is_scroll_container(self.doc, node),
+            }
+        } else {
+            Minimum::Content
+        };
+        (floor, minimum)
+    }
+
+    /// The contribution in an axis along the item's block axis: its size when
+    /// it is laid out in the area it has in the other axis.
+    fn block_contribution(
+        &self,
+        item: &GridItem,
+        columns: bool,
+        other: Option<SizedAxis<'_>>,
+        flow_start: LayoutUnit,
+        measure: &mut Measure<'_>,
+    ) -> Contribution {
+        let node = item.node_id;
+        let style = &self.doc.node(node).style;
+        let (start, span) = if columns {
+            (item.column_start, item.column_span)
+        } else {
+            (item.row_start, item.row_span)
+        };
+        let area = other.map_or(INDEFINITE_SIZE, |sized| {
+            let (start, span) = if columns {
+                (item.row_start, item.row_span)
+            } else {
+                (item.column_start, item.column_span)
+            };
+            sized.positions.area(start, span).1
+        });
+        let area_inline = if columns { INDEFINITE_SIZE } else { area };
+        let logical = self.margins(node, area_inline);
+        let (before, after) = if columns {
+            (logical.inline_start, logical.inline_end)
+        } else {
+            (logical.block_start, logical.block_end)
+        };
+        let margins = before + after;
+        let (floor, minimum) = self.minimum(node, columns, area_inline, margins);
+        let mut contribution = Contribution {
+            start,
+            end: start + span,
+            floor,
+            minimum,
+            base_content: floor,
+            min_content: floor,
+            max_content: floor,
+            baseline: None,
+        };
+        if measure.space.is_none() && !columns {
+            // The block size of a grid whose own size is still being measured.
+            let intrinsic = measure.intrinsic(self.doc, node);
+            let least = grid_item_min_contribution(self.doc, node, intrinsic, false);
+            contribution.base_content = least;
+            contribution.min_content = least;
+            contribution.max_content = cyclic_ratio_contribution(self.doc, node, false)
+                .unwrap_or(intrinsic.max_content_block_size)
+                .max_of(least);
+            return contribution;
+        }
+        // Fragmentation makes the size depend on where the row starts.
+        let fragmentation = measure
+            .space
+            .is_some_and(ConstraintSpace::has_block_fragmentation);
+        let known = measure
+            .blocks
+            .get(&node)
+            .copied()
+            .filter(|known| known.area == area && !fragmentation);
+        let measured = known.unwrap_or_else(|| {
+            let measured = self.measure_block(item, columns, other, area, flow_start, measure);
+            measure.blocks.insert(node, measured);
+            measured
+        });
+        let preferred = style_axis_size(style, false);
+        let is_percentage =
+            preferred.is_percent() || preferred.length_type() == LengthType::Calculated;
+        // A percentage depends on the row, so it behaved as `auto` in the
+        // layout above. In a grid of definite block size a replaced box with
+        // one is compressible (CSS Sizing 3, section 5.2.2). A block size from
+        // the content isn't a percentage basis for the items.
+        let compressible = measure.definite_block
+            && is_percentage
+            && !columns
+            && is_replaced_box(self.doc, node)
+            && measure
+                .space
+                .is_some_and(|space| !space.is_initial_block_size_indefinite);
+        let size = if compressible {
+            if style.min_height.is_content_or_intrinsic() {
+                let intrinsic = measure.intrinsic(self.doc, node);
+                grid_item_min_contribution(self.doc, node, intrinsic, false)
+            } else {
+                cyclic_ratio_contribution_with_opposite_basis(
+                    self.doc,
+                    node,
+                    false,
+                    Some(area_inline),
+                )
+                .unwrap_or(margins)
+            }
+        } else if measure.definite_block {
+            measured.size + margins
+        } else {
+            measured.fragmented + margins
+        };
+        contribution.base_content = size;
+        contribution.min_content = size;
+        contribution.max_content = size;
+        contribution.baseline = self.baseline_kind(item, columns).map(|kind| BaselinePosition {
+            kind,
+            distance: match kind {
+                BaselineKind::First => before + measured.first,
+                BaselineKind::Last => measured.last + after,
+            },
+        });
+        contribution
+    }
+
+    fn measure_block(
+        &self,
+        item: &GridItem,
+        columns: bool,
+        other: Option<SizedAxis<'_>>,
+        area: LayoutUnit,
+        flow_start: LayoutUnit,
+        measure: &Measure<'_>,
+    ) -> MeasuredBlock {
+        let sized = if columns { (None, other) } else { (other, None) };
+        let subgrid = self.subgrid_space(item, sized.0, sized.1, None);
+        let mut child = self.layout_item(item, sized.0, sized.1, subgrid, measure);
+        let horizontal = columns == self.direction.is_horizontal();
+        let fragmentation = measure
+            .space
+            .filter(|space| space.has_block_fragmentation() && self.direction.is_horizontal());
+        if let Some(space) = fragmentation {
+            crate::block::apply_forced_descendant_offsets_at(
+                &mut child,
+                self.doc,
+                space.fragmentainer_block_size,
+                flow_start,
+            );
+        }
+        let size = if horizontal {
+            child.size.width
+        } else {
+            child.size.height
+        };
+        let automatic = style_axis_size(&self.doc.node(item.node_id).style, false).is_auto();
+        let fragmented = fragmentation
+            .filter(|_| automatic)
+            .and_then(|space| {
+                fragmented_inline_content_extent(&child, space.fragmentainer_block_size, flow_start)
+            })
+            .unwrap_or(size);
+        let forward = runs_forward(self.direction, columns);
+        let (first, last) = item_baseline(self.doc, &child, horizontal, forward);
+        MeasuredBlock {
+            area,
+            size,
+            fragmented,
+            first,
+            last,
+        }
+    }
+
+    /// Which baseline the item shares in this axis, if it takes part in
+    /// baseline alignment. Automatic margins win over alignment.
+    pub(super) fn baseline_kind(&self, item: &GridItem, columns: bool) -> Option<BaselineKind> {
+        let style = &self.doc.node(item.node_id).style;
+        let position = if columns {
+            resolved_self_alignment(style.justify_self, self.style.justify_items, false)
+        } else {
+            resolved_self_alignment(style.align_self, self.style.align_items, false)
+        };
+        let kind = match position {
+            ItemPosition::Baseline => BaselineKind::First,
+            ItemPosition::LastBaseline => BaselineKind::Last,
+            _ => return None,
+        };
+        let automatic = if columns == self.direction.is_horizontal() {
+            style.margin_left.is_auto() || style.margin_right.is_auto()
+        } else {
+            style.margin_top.is_auto() || style.margin_bottom.is_auto()
+        };
+        (!automatic).then_some(kind)
+    }
+}
+
+/// The border-box min-content and max-content sizes of a box with a vertical
+/// writing mode in its inline axis.
+fn vertical_inline_sizes(doc: &dyn LayoutDocument, node: NodeId) -> (LayoutUnit, LayoutUnit) {
+    let style = &doc.node(node).style;
+    let sizes = crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(doc, node);
+    let edges = resolve_border(style).block_sum()
+        + resolve_padding(style, LayoutUnit::zero()).block_sum();
+    let border_box = |length: &div_geometry::Length| {
+        length.is_fixed().then(|| {
+            let size = LayoutUnit::from_f32(length.value());
+            if style.box_sizing == div_style::BoxSizing::BorderBox {
+                size.max_of(edges)
+            } else {
+                size + edges
+            }
+        })
+    };
+    let (mut min, mut max) = match border_box(&style.height) {
+        Some(size) => (size, size),
+        None => match style.height.length_type() {
+            LengthType::MinContent => (sizes.min, sizes.min),
+            LengthType::MaxContent => (sizes.max, sizes.max),
+            _ => (sizes.min, sizes.max),
+        },
+    };
+    if let Some(limit) = border_box(&style.max_height) {
+        (min, max) = (min.min_of(limit), max.min_of(limit));
+    }
+    if let Some(limit) = border_box(&style.min_height) {
+        (min, max) = (min.max_of(limit), max.max_of(limit));
+    }
+    (min, max)
+}
+
+/// The edges of a subgrid in one of its own axes.
+pub(super) fn subgrid_edges(
+    style: &ComputedStyle,
+    columns: bool,
+    margin_base: LayoutUnit,
+    scrollbars: div_geometry::LogicalBoxStrut,
+    gap: Option<LayoutUnit>,
+) -> SubgridEdges {
+    let direction = style.direction.writing_direction(style.writing_mode);
+    let base = if margin_base.is_indefinite() {
+        LayoutUnit::zero()
+    } else {
+        margin_base
+    };
+    let margin = resolve_margins(style, base).to_logical(direction);
+    let border = resolve_border(style).to_logical(direction);
+    let padding = resolve_padding(style, base).to_logical(direction);
+    let (start, end) = [margin, border, padding, scrollbars].iter().fold(
+        (LayoutUnit::zero(), LayoutUnit::zero()),
+        |(start, end), strut| {
+            if columns {
+                (start + strut.inline_start, end + strut.inline_end)
+            } else {
+                (start + strut.block_start, end + strut.block_end)
+            }
+        },
+    );
+    SubgridEdges { start, end, gap }
+}
