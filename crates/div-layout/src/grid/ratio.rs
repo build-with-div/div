@@ -10,7 +10,7 @@
 
 use div_dom::{ElementTag, NodeId};
 use div_geometry::{LayoutUnit, Length, LengthType, WritingDirectionMode, INDEFINITE_SIZE};
-use div_style::{BoxSizing, ComputedStyle, ItemPosition};
+use div_style::{BoxSizing, ComputedStyle, Display, ItemPosition};
 
 use crate::block::{resolve_border, resolve_padding};
 use crate::intrinsic_sizing::{
@@ -252,7 +252,37 @@ pub(super) fn depends_on_area(doc: &dyn LayoutDocument, node: NodeId, stretches:
 }
 
 fn holds_dependent_box(doc: &dyn LayoutDocument, node: NodeId) -> bool {
-    !doc.node(node).style.display.is_grid() && has_block_dependent_replaced_descendant(doc, node)
+    !doc.node(node).style.display.is_grid()
+        && (has_block_dependent_replaced_descendant(doc, node) || holds_ratio_box(doc, node))
+}
+
+/// Whether a box with a preferred ratio follows the block size of `node`, and
+/// nothing else in between is as wide as text or floats beside each other.
+fn holds_ratio_box(doc: &dyn LayoutDocument, node: NodeId) -> bool {
+    let display = doc.node(node).style.display;
+    if !(display.is_flex() || display == Display::Block || display == Display::FlowRoot) {
+        return false;
+    }
+    let mut found = false;
+    for child in doc.children(node) {
+        let child_node = doc.node(child);
+        let style = &child_node.style;
+        if style.display == Display::None || style.position.is_absolutely_positioned() {
+            continue;
+        }
+        if child_node.tag == ElementTag::Text
+            || style.display.is_inline_level()
+            || style.float != div_style::Float::None
+        {
+            return false;
+        }
+        let sizes = crate::ResolvedLogicalBox::from_style(style).sizes;
+        let depends = [sizes.block_size, sizes.min_block_size, sizes.max_block_size]
+            .into_iter()
+            .any(is_percentage);
+        found |= depends && (style.aspect_ratio.is_some() || holds_ratio_box(doc, child));
+    }
+    found
 }
 
 /// The border-box block size of an item, if it is definite in `area`.

@@ -91,6 +91,12 @@ fn layout(tree: &Value) -> Vec<[f64; 4]> {
 fn different(oracle: &str) -> Vec<String> {
     let oracle: Value = serde_json::from_str(oracle).unwrap();
     let only = std::env::var("GRID_CASE").ok();
+    // Another recording of the capture scripts, to look at new cases.
+    let other = std::env::var("GRID_ORACLE").map(|path| std::fs::read_to_string(path).unwrap());
+    let oracle = match &other {
+        Ok(other) => serde_json::from_str(other).unwrap(),
+        Err(_) => oracle,
+    };
     let mut different = Vec::new();
     for (name, case) in oracle["cases"].as_object().unwrap() {
         if only

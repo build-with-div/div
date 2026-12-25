@@ -445,8 +445,18 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
     // through the preferred ratio (100px wide square canvas => 100px
     // min-content height); without a ratio, retain the resource's natural
     // dimension.
+    // The keywords of the limits stand for sizes that the authored height has
+    // no part in.
+    let limit_keyword_content_height =
+        if style.width.is_auto() && authored_height.is_some() && has_natural_width {
+            intrinsic_ratio.map_or(natural_height, |(ratio_width, ratio_height)| {
+                height_from_width(natural_width, ratio_width, ratio_height)
+            })
+        } else {
+            intrinsic_keyword_content_height
+        };
     let intrinsic_keyword_width = intrinsic_keyword_content_width + inline_edges;
-    let intrinsic_keyword_height = intrinsic_keyword_content_height + block_edges;
+    let intrinsic_keyword_height = limit_keyword_content_height + block_edges;
     let control_intrinsic =
         (node.form_control == Some(div_dom::FormControlRole::Range)).then(|| {
             crate::intrinsic_sizing::compute_replaced_intrinsic_sizes_for_node_with_layout(
@@ -551,17 +561,28 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
     // are compatible. Two independently authored dimensions instead clamp
     // independently, because the preferred ratio is not controlling them. One
     // authored dimension is clamped first, and the other one follows from it.
+    // An intrinsic keyword, and the width with which a box without natural
+    // dimensions fills its line, are automatic in this sense.
+    let is_item = !node.parent.is_none() && {
+        let parent = &doc.node(node.parent).style.display;
+        parent.is_flex() || parent.is_grid()
+    };
+    let fills_line = style.width.is_auto()
+        && !(stretch_width || is_item || has_natural_width || has_natural_height);
+    let given_width =
+        specified_width.is_some() && !style.width.is_content_or_intrinsic() && !fills_line;
+    let given_height = specified_height.is_some() && !style.height.is_content_or_intrinsic();
     if let Some((ratio_width, ratio_height)) =
-        intrinsic_ratio.filter(|_| specified_width.is_some() != specified_height.is_some())
+        intrinsic_ratio.filter(|_| given_width != given_height)
     {
-        if specified_width.is_some() {
+        if given_width {
             content_width = content_width.clamp(min_width, max_width);
             content_height = height_from_width(content_width, ratio_width, ratio_height);
         } else {
             content_height = content_height.clamp(min_height, max_height);
             content_width = width_from_height(content_height, ratio_width, ratio_height);
         }
-    } else if intrinsic_ratio.is_some() && specified_width.is_none() {
+    } else if intrinsic_ratio.is_some() && !given_width {
         let width = content_width.to_f32();
         let height = content_height.to_f32();
         let mut downscale = 1.0_f32;

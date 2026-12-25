@@ -2540,6 +2540,13 @@ pub(crate) fn compute_child_intrinsic_contribution_with_layout(
             // Auto/intrinsic width (possibly AR-derived): use post-override values.
             (min_inline, max_inline)
         };
+    // A box that is as wide as its min-content or max-content size is that
+    // wide in both contributions (CSS Sizing 3, section 5.2).
+    let (min_inline, max_inline) = match child_style.width.length_type() {
+        LengthType::MinContent => (min_inline, min_inline),
+        LengthType::MaxContent => (max_inline, max_inline),
+        _ => (min_inline, max_inline),
+    };
     let min_inline = apply_min_max_inline(child_style, min_inline, intrinsic_for_keywords, false);
     let max_inline = apply_min_max_inline(child_style, max_inline, intrinsic_for_keywords, true);
 

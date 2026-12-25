@@ -33,7 +33,7 @@ use super::template::{
     add_implicit_tracks, collapse_empty_auto_fit_tracks, expand_tracks, AxisTracks, RepeatSpace,
 };
 use super::track_sizing::{
-    cyclic_ratio_contribution, cyclic_ratio_contribution_with_opposite_basis,
+    cyclic_ratio_contribution,
     grid_item_min_contribution,
 };
 use super::vertical_sizes::vertical_inline_sizes;
@@ -109,6 +109,15 @@ impl<'a> Measure<'a> {
             .entry(node)
             .or_insert_with(|| compute_child_intrinsic_contribution_with_layout(doc, node))
     }
+}
+
+/// Whether `overflow` makes the automatic minimum size of a replaced box zero.
+/// Its computed value counts, although such a box is no scroll container.
+fn clips_by_computed_value(style: &ComputedStyle) -> bool {
+    let (x, y) = crate::scroll_area::overflow_pair(style);
+    [x, y]
+        .iter()
+        .any(|value| matches!(value, Overflow::Hidden | Overflow::Auto | Overflow::Scroll))
 }
 
 impl<'a> Grid<'a> {
@@ -492,7 +501,7 @@ impl<'a> Grid<'a> {
             }
         });
         let own_area = self.own_area(item, columns, other, area_inline);
-        let (floor, minimum) = self.minimum(node, columns, area_inline, margins);
+        let (floor, minimum) = self.minimum(node, columns, true, area_inline, margins);
         let (base_content, min_content, max_content) =
             match super::ratio::inline_contribution(self.doc, node, own_area) {
                 Some((min, max)) => (
@@ -550,19 +559,15 @@ impl<'a> Grid<'a> {
         natural: LayoutUnit,
     ) -> LayoutUnit {
         let sizes = crate::ResolvedLogicalBox::from_style(&self.doc.node(node).style).sizes;
-        let is_percentage = sizes.inline_size.is_percent()
-            || sizes.inline_size.length_type() == LengthType::Calculated;
+        let is_percentage = [sizes.inline_size, sizes.max_inline_size]
+            .into_iter()
+            .any(|size| size.is_percent() || size.length_type() == LengthType::Calculated);
         if !is_replaced_box(self.doc, node) {
             min_content
         } else if is_percentage {
             empty
         } else if sizes.min_inline_size.is_auto() {
-            // `overflow` counts by its computed value: a canvas clips.
-            let (x, y) = crate::scroll_area::overflow_pair(&self.doc.node(node).style);
-            if [x, y]
-                .iter()
-                .any(|value| matches!(value, Overflow::Hidden | Overflow::Auto | Overflow::Scroll))
-            {
+            if clips_by_computed_value(&self.doc.node(node).style) {
                 empty
             } else {
                 min_content
@@ -608,11 +613,13 @@ impl<'a> Grid<'a> {
     }
 
     /// The outer size of an item without content, and what its minimum
-    /// contribution is (CSS Grid 2, section 6.6).
+    /// contribution is (CSS Grid 2, section 6.6). `along_inline` tells
+    /// whether the tracks are along the item's inline axis.
     fn minimum(
         &self,
         node: NodeId,
         columns: bool,
+        along_inline: bool,
         area_inline: LayoutUnit,
         margins: LayoutUnit,
     ) -> (LayoutUnit, Minimum) {
@@ -641,7 +648,8 @@ impl<'a> Grid<'a> {
         if !preferred.is_auto() && !is_percentage(preferred) {
             return (floor, Minimum::Content);
         }
-        let minimum = if is_replaced_box(self.doc, node) {
+        let replaced = is_replaced_box(self.doc, node);
+        let minimum = if replaced && along_inline {
             if minimum.is_auto() {
                 Minimum::AutomaticReplaced
             } else {
@@ -661,7 +669,11 @@ impl<'a> Grid<'a> {
             Minimum::Definite(floor)
         } else if minimum.is_auto() {
             Minimum::Automatic {
-                scroll_container: crate::scroll_area::is_scroll_container(self.doc, node),
+                scroll_container: if replaced {
+                    clips_by_computed_value(style)
+                } else {
+                    crate::scroll_area::is_scroll_container(self.doc, node)
+                },
             }
         } else {
             Minimum::Content
@@ -702,7 +714,7 @@ impl<'a> Grid<'a> {
             (logical.block_start, logical.block_end)
         };
         let margins = before + after;
-        let (floor, minimum) = self.minimum(node, columns, area_inline, margins);
+        let (floor, minimum) = self.minimum(node, columns, false, area_inline, margins);
         let mut contribution = Contribution {
             start,
             end: start + span,
@@ -739,34 +751,7 @@ impl<'a> Grid<'a> {
             measure.blocks.insert(node, measured);
             measured
         });
-        let preferred = style_axis_size(style, false);
-        let is_percentage =
-            preferred.is_percent() || preferred.length_type() == LengthType::Calculated;
-        // A percentage depends on the row, so it behaved as `auto` in the
-        // layout above. In a grid of definite block size a replaced box with
-        // one is compressible (CSS Sizing 3, section 5.2.2). A block size from
-        // the content isn't a percentage basis for the items.
-        let compressible = measure.definite_block
-            && is_percentage
-            && !columns
-            && is_replaced_box(self.doc, node)
-            && measure
-                .space
-                .is_some_and(|space| !space.is_initial_block_size_indefinite);
-        let size = if compressible {
-            if style.min_height.is_content_or_intrinsic() {
-                let intrinsic = measure.intrinsic(self.doc, node);
-                grid_item_min_contribution(self.doc, node, intrinsic, false)
-            } else {
-                cyclic_ratio_contribution_with_opposite_basis(
-                    self.doc,
-                    node,
-                    false,
-                    Some(area_inline),
-                )
-                .unwrap_or(margins)
-            }
-        } else if measure.definite_block {
+        let size = if measure.definite_block {
             measured.size + margins
         } else {
             measured.fragmented + margins
