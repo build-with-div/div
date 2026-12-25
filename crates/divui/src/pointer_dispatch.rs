@@ -168,6 +168,13 @@ impl Document {
             PointerInputKind::Cancel => "pointercancel",
             _ => "pointermove",
         };
+        // Light dismiss runs before a trusted press or release is dispatched.
+        if name == "pointerdown" || name == "pointerup" {
+            self.light_dismiss_popovers(target, name == "pointerdown")?;
+            if !self.target_is_live(target)? {
+                return self.finish_pointer(&step, input.kind, None, &update);
+            }
+        }
         // A listener can remove the target, so its path is read first.
         let path = self.target_path(target)?;
         let event = self.pointer_event(&step, name, target, step.changed, step.is_primary)?;
