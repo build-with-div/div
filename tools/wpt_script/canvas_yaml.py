@@ -27,9 +27,9 @@ from pathlib import Path
 
 YAML_DIR = "html/canvas/tools/yaml"
 ELEMENT_DIR = "html/canvas/element"
-TEMPLATE = re.compile(r"\{\{\s*(.*?)\s*\}\}")
+TEMPLATE = re.compile(r"\{\{\s*(.*?)\s*\}\}", re.DOTALL)
 INDEXED = re.compile(r"variant_names\[(\d+)\]")
-ENABLED_IN = re.compile(r"variant_names\[(\d+)\]\s+in\s+(\[.*\])")
+ENABLED_IN = re.compile(r"variant_names\[(\d+)\]\s+in\s+(\[.*\])", re.DOTALL)
 
 
 class CheckError(Exception):
@@ -115,7 +115,8 @@ def element_names(entry: dict) -> tuple[set[str], set[str]]:
         name = render(str(entry["name"]), params)
         if file_names and params.get("append_variants_to_name", True):
             name = f"{name}.{params['file_variant_name']}"
-        if params.get("manual"):
+        # `manual:` is set without a value; its presence counts.
+        if "manual" in params and params["manual"] is not False:
             name += "-manual"
         files[name] = files.get(name, False) or enabled(params)
     on = {name for name, is_on in files.items() if is_on}
@@ -173,6 +174,10 @@ def check(wpt_root: Path, generated: set[str], leftovers: set[str],
             for name in off:
                 disabled.add(f"{ELEMENT_DIR}/{directory(name, name2dir)}/{name}.html")
     expected = set(owners)
+    # A reftest's reference page (`-expected.html`) is generated with it and
+    # is named after it, so it is not compared on its own.
+    references = {page for page in generated if page.endswith("-expected.html")}
+    generated = generated - references
     for page, entries_of in sorted(owners.items()):
         if len(entries_of) > 1:
             failures.append(f"{page}: named by {len(entries_of)} entries")
