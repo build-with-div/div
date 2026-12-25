@@ -283,3 +283,38 @@ animation-direction: alternate-reverse, normal
 animation-fill-mode: both, forwards
 animation-play-state: paused, running
 animation-composition: add, accumulate, replace
+
+# Masks, blending, 3D and logical scroll longhands.
+mask-image-layers: linear-gradient(red, blue), none
+mask-position: left 10px, 50% 20px
+mask-size: cover, 10px auto
+mask-repeat: no-repeat, repeat-x
+mask-origin: content-box, border-box
+mask-clip: padding-box
+mask-composite: intersect, exclude
+background-blend-mode: multiply, normal
+perspective: 200px
+perspective: 10em
+perspective: none
+perspective-origin: left 10px
+transform-style: preserve-3d
+transform-box: fill-box
+backface-visibility: hidden
+zoom: 1.5
+zoom: 50%
+zoom: normal
+field-sizing: content
+print-color-adjust: exact
+-webkit-text-stroke-width: thin
+-webkit-text-stroke-width: 0.1em
+-webkit-text-stroke-color: red
+scroll-margin-block-start: 1.5rem
+scroll-margin-block-end: 1.5rem
+scroll-margin-inline-start: 1.5rem
+scroll-margin-inline-end: 1.5rem
+scroll-padding-block-start: 1.5rem
+scroll-padding-block-end: 50%
+scroll-padding-inline-start: auto
+scroll-padding-inline-end: 1.5rem
+overscroll-behavior-inline: none
+overscroll-behavior-block: contain
