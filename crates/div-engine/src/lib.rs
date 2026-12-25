@@ -68,6 +68,7 @@ mod select_input;
 mod select_keys;
 mod selected_paint;
 mod selector_match;
+mod sibling_index;
 mod svg_presentation;
 mod table_spans;
 mod text_caret;
@@ -549,6 +550,7 @@ pub struct Engine {
     page_selection: page_selection::PageSelectionState,
     /// The restyles that edits of children wait with while several run as one.
     child_edits: Option<rule_cascade::ChildEdits>,
+    sibling_index: sibling_index::SiblingIndex,
     hover_paths: HashMap<u64, Vec<NodeHandle>>,
     /// Each pressed pointer's press target, which a release activates.
     /// Removing it drops the entry, so that release clicks nothing.
@@ -695,6 +697,7 @@ impl Engine {
             text_entry: Default::default(),
             page_selection: Default::default(),
             child_edits: None,
+            sibling_index: Default::default(),
             hover_paths: HashMap::new(),
             active_pointers: HashMap::new(),
             active_chains: HashMap::new(),
@@ -1384,11 +1387,16 @@ impl Engine {
         self.move_selection_for_insertion(child_node);
         self.note_css_subtree(child_node);
         self.relocate_owned_scroll_buttons()?;
-        self.refresh_inherited_styles(child_node)?;
+        // Among its siblings a child inherits what it did, and matches what
+        // it did unless a selector reads its place.
+        let new_parent = former_parent != parent_node;
+        if new_parent {
+            self.refresh_inherited_styles(child_node)?;
+        }
         self.reconcile_radio_subtree(child_node)?;
         self.restyle_for_selectors(SelectorChange::Children {
             parent: parent_node,
-            placed: Some(child_node),
+            placed: new_parent.then_some(child_node),
         })?;
         if !former_parent.is_none() && former_parent != parent_node {
             self.restyle_for_selectors(SelectorChange::Children {

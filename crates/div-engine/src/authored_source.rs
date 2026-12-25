@@ -85,6 +85,7 @@ impl Engine {
         roots: &[NodeId],
         descend: bool,
     ) -> Result<Vec<CascadeUpdate>, EngineError> {
+        let _places = self.sibling_index.keep();
         let initial = ComputedStyle::initial();
         let viewport = self.css_viewport();
         let mut pending: Vec<_> = roots.iter().rev().copied().collect();
