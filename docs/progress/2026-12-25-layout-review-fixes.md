@@ -15,4 +15,5 @@ Branch `fix/layout`. All seven findings of the review held.
   - a spanning item grows a row past its fixed maximum when the rows' maximums differ;
   - in a grid with a definite height, a percentage-height item gives its auto row nothing.
 - **Subset `css_grid` against `next`** (SUBSET CHECK, NOT A CENSUS RESULT): 8 better, 24 now exact, 4 worse, none lost. The four are `reference_replaced-element-015-ref`, already wrong before: an SVG image with only a ratio is measured 300px wide in a 100px grid item.
+- **Subset `css_multicol` and `css_position`:** no change in 3880 comparisons.
 - **Clean-up:** nested content-sized scrollers are still laid out twice per level; `block.rs` keeps its own copy of the held-children loop.
