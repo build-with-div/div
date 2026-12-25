@@ -130,8 +130,9 @@ fn paint_backdrop(
     }
     let (x, y, box_width, box_height) = div_dom::backdrop_rect(style, width, height);
     let rect = Rect::from_xywh(x, y, box_width, box_height);
-    let layered = style.opacity < 1.0;
-    if layered {
+    let filtered = crate::effects::begin_backdrop_box(canvas, style, rect);
+    let layered = filtered || style.opacity < 1.0;
+    if layered && !filtered {
         canvas.save_layer_opacity_f(style.opacity);
     }
     if style.background_color.a > 0.0 {
