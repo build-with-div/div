@@ -16,7 +16,8 @@ const root = createRoot(main)
 flushSync(() => root.render(fixture.render(id.endsWith("-open"))))
 if (fixture.contextMenuAt) {
   const [x, y] = fixture.contextMenuAt
-  const target = document.elementFromPoint(x, y)!
+  // On the trigger itself: the first dump has no CSS, so the point may miss it.
+  const target = document.querySelector('[data-slot="context-menu-trigger"]')!
   target.dispatchEvent(
     new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 })
   )
