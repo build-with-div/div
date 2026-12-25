@@ -95,15 +95,6 @@
     ]
   },
   {
-    "kind": "rejected",
-    "reason": "counter styles in list markers belong to the user-agent lists work",
-    "cases": [
-      "list-style-type: lower-greek",
-      "list-style-type: \"- \"",
-      "list-style-type: foo"
-    ]
-  },
-  {
     "kind": "computed",
     "reason": "one value of the prefixed name stands for both axes in Chromium",
     "cases": [

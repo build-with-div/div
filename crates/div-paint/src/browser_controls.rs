@@ -158,7 +158,7 @@ pub(super) fn mark_color(doc: &Document, node: NodeId) -> Color {
 const DARK_FACE: u8 = 59;
 
 /// Whether the control's used `color-scheme` is dark.
-fn dark(doc: &Document, node: NodeId) -> bool {
+pub(super) fn dark(doc: &Document, node: NodeId) -> bool {
     control(doc, node).is_some_and(|control| control.dark)
 }
 
@@ -437,6 +437,28 @@ pub(super) fn replaces_decoration(doc: &Document, fragment: &Fragment) -> bool {
     }
 }
 
+/// The corner radius of the focus ring around a control that has the
+/// browser's own look. A select's ring is an ordinary box's.
+pub(crate) fn native_ring_radius(doc: &Document, id: NodeId) -> Option<f32> {
+    let node = doc.node(id);
+    if !draws(doc, id) || !node.form_control_native_appearance {
+        return None;
+    }
+    match node.form_control {
+        Some(
+            FormControlRole::Button
+            | FormControlRole::TextInput
+            | FormControlRole::TextArea
+            | FormControlRole::DateInput
+            | FormControlRole::ColorInput,
+        ) if node.style.native_frame => Some(doc.zoomed(2.0)),
+        Some(FormControlRole::Checkbox) => Some(doc.zoomed(2.0)),
+        // As round as it can be.
+        Some(FormControlRole::Radio) => Some(f32::MAX),
+        _ => None,
+    }
+}
+
 /// `style` without the background and border a native look replaces.
 pub(super) fn undecorated(style: &ComputedStyle) -> ComputedStyle {
     style.derive(|style| {
@@ -542,7 +564,7 @@ pub(super) fn paint_contents(
 }
 
 /// The content box of a control.
-fn content_box(fragment: &Fragment, offset: PhysicalOffset) -> Rect {
+pub(super) fn content_box(fragment: &Fragment, offset: PhysicalOffset) -> Rect {
     let (border, padding) = (&fragment.border, &fragment.padding);
     let (width, height) = (fragment.size.width, fragment.size.height);
     Rect::from_ltrb(
@@ -554,7 +576,7 @@ fn content_box(fragment: &Fragment, offset: PhysicalOffset) -> Rect {
 }
 
 /// `style` for a label: its colours under `opacity`, on one normal line.
-fn label_style(style: &ComputedStyle, opacity: f32) -> ComputedStyle {
+pub(super) fn label_style(style: &ComputedStyle, opacity: f32) -> ComputedStyle {
     style.derive(|style| {
         style.color.a *= opacity;
         if let div_style::StyleColor::Resolved(color) = &mut style.text_fill_color {
@@ -563,7 +585,7 @@ fn label_style(style: &ComputedStyle, opacity: f32) -> ComputedStyle {
     })
 }
 
-fn shaped(doc: &Document, style: &ComputedStyle, text: &str) -> ShapeResult {
+pub(super) fn shaped(doc: &Document, style: &ComputedStyle, text: &str) -> ShapeResult {
     let font = doc.resolve_font(crate::text_painter::style_to_font_description(style));
     let direction = if style.direction == Direction::Rtl {
         TextDirection::Rtl
@@ -910,6 +932,22 @@ pub(super) fn meter_value(doc: &Document, node: NodeId) -> (f32, MeterRank) {
     (fraction, rank)
 }
 
+/// The moving bar of a progress element without a value: a fifth of the
+/// track, with round ends, on whole pixels.
+pub(super) fn moving_bar(doc: &Document, node: NodeId, track: Rect) -> Option<RRect> {
+    let moving = control(doc, node)?.moving?;
+    let width = track.width() / 5.0;
+    let gone = div_dom::moving_bar_start(moving, track.width() - width);
+    let start = if doc.node(node).style.direction == div_style::Direction::Rtl {
+        track.right - gone - width
+    } else {
+        track.left + gone
+    };
+    let radius = track.height() / 2.0;
+    let bar = Rect::from_xywh(start, track.top, width, track.height());
+    Some(RRect::new_rect_xy(bar, radius, radius))
+}
+
 /// How far a progress bar is, or `None` without a `value` (HTML section
 /// 4.10.13).
 pub(super) fn progress_fraction(doc: &Document, node: NodeId) -> Option<f32> {
@@ -920,60 +958,4 @@ pub(super) fn progress_fraction(doc: &Document, node: NodeId) -> Option<f32> {
     let max = number("max").filter(|max| *max > 0.0).unwrap_or(1.0);
     doc.attribute(node, "value")?;
     Some((number("value").unwrap_or(0.0) / max).clamp(0.0, 1.0))
-}
-
-/// The parts of a date field, from the start of its content box.
-pub(super) fn paint_date(
-    canvas: &Canvas,
-    doc: &Document,
-    fragment: &Fragment,
-    offset: PhysicalOffset,
-    opacity: f32,
-) {
-    use div_layout::date_control::{date_parts, part_width, PART_PADDING};
-    let node = fragment.node_id;
-    let Some(top) = label_top(doc, fragment) else {
-        return;
-    };
-    let style = label_style(&doc.node(node).style, opacity);
-    let font = doc.resolve_font(crate::text_painter::style_to_font_description(&style));
-    let space = content_box(fragment, offset);
-    let baseline = (offset.top + top).to_f32() + label_line(doc, &style).0;
-    let mut left = space.left;
-    canvas.save();
-    canvas.clip_rect(space, ClipOp::Intersect, true);
-    for part in date_parts(doc.attribute(node, "value")) {
-        let padding = if part.editable {
-            doc.zoomed(PART_PADDING)
-        } else {
-            0.0
-        };
-        left += padding;
-        let shape = shaped(doc, &style, &part.text);
-        crate::text_painter::paint_text_tracked(canvas, &shape, (left, baseline), &style);
-        left += part_width(&font, &part.text) + padding;
-    }
-    canvas.restore();
-}
-
-/// The colour of a calendar button's pixel that is `level` on white: ink of
-/// that strength, light in the dark scheme.
-pub(super) fn picker_color(doc: &Document, node: NodeId, level: u8) -> Color {
-    let ink = if dark(doc, node) { 255 } else { 0 };
-    gray(ink, 255 - level)
-}
-
-/// Where the calendar button's ink starts: a pixel inside its glyph of one em,
-/// which ends the content box and is centred in it.
-pub(super) fn picker_origin(
-    doc: &Document,
-    fragment: &Fragment,
-    offset: PhysicalOffset,
-) -> (f32, f32) {
-    let glyph = doc.node(fragment.node_id).style.font_size;
-    let padding = doc.zoomed(div_layout::date_control::BUTTON_PADDING);
-    let space = content_box(fragment, offset);
-    let left = space.right - padding - glyph + doc.zoomed(1.0);
-    let top = space.top + (space.height() - glyph) / 2.0;
-    (left.round(), top.round())
 }

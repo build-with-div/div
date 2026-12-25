@@ -18,6 +18,7 @@ mod color;
 mod color_function;
 mod color_spaces;
 mod computed;
+pub mod counter_names;
 #[cfg(feature = "constructor-tokens")]
 #[doc(hidden)]
 pub mod constructor_tokens;
