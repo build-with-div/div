@@ -1503,6 +1503,14 @@ impl Document {
         })
     }
 
+    /// The counts of recording reuse since the last call, as text. For
+    /// measuring recording reuse, which is not on by default.
+    #[cfg(feature = "testing")]
+    #[doc(hidden)]
+    pub fn take_recording_reuse_report(&self) -> Result<String, Error> {
+        self.with_engine_mut(|engine| Ok(format!("{:?}", engine.take_recording_reuse_report())))
+    }
+
     /// Render a frame into a software bitmap, including its size, stride and viewport.
     pub fn render_to_bitmap(&self) -> Result<Bitmap, Error> {
         let scene = self.with_engine_mut(|engine| engine.scene())?;
@@ -1514,6 +1522,29 @@ impl Document {
             .get_or_insert_with(SoftwareCompositor::default)
             .render(&scene)?;
         let mut frame = frame;
+        self.overlay_popups(&mut crate::native_popup::Pixels {
+            bytes: &mut frame.pixels,
+            width: frame.width,
+            height: frame.height,
+            stride: frame.stride,
+            scale: frame.viewport.device_scale_factor(),
+        })?;
+        Ok(Bitmap {
+            pixels: frame.pixels,
+            width: frame.width,
+            height: frame.height,
+            stride: frame.stride,
+            viewport: frame.viewport,
+        })
+    }
+
+    /// Render the current frame again with a new compositor, which keeps
+    /// nothing of earlier frames: what [`Document::render_to_bitmap`] must
+    /// equal byte for byte. Not stable API: it exists for frame checks.
+    #[doc(hidden)]
+    pub fn render_fresh_to_bitmap(&self) -> Result<Bitmap, Error> {
+        let scene = self.with_engine_mut(|engine| engine.scene())?;
+        let mut frame = SoftwareCompositor::default().render(&scene)?;
         self.overlay_popups(&mut crate::native_popup::Pixels {
             bytes: &mut frame.pixels,
             width: frame.width,

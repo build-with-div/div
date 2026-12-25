@@ -307,7 +307,60 @@ fn an_inline_svg_does_not_widen_the_damage() {
                 let node = svg(engine, outer, "rect", &rect);
                 engine.set_attribute(node, attribute, value).unwrap();
             }
+            // A dash is made again in every recording, the same.
+            svg(engine, outer, "path", &dashed("M2 40h70"));
+            svg(
+                engine,
+                outer,
+                "circle",
+                &[[("r", "12")].as_slice(), &dashed("")[1..]].concat(),
+            );
         });
+    }
+}
+
+fn dashed(d: &str) -> [(&str, &str); 4] {
+    [
+        ("d", d),
+        ("stroke", "black"),
+        ("stroke-dasharray", "5 5"),
+        ("fill", "none"),
+    ]
+}
+
+/// A dashed stroke that changes damages the dashes' bounds, not the page.
+#[test]
+fn a_dashed_stroke_damages_only_its_bounds() {
+    for scale in [1.0, 2.0] {
+        let mut engine =
+            Engine::new(ViewportMetrics::from_logical_size(320.0, 240.0, scale).unwrap()).unwrap();
+        let root = engine.root();
+        engine
+            .set_renderer_style(root, RendererStyleValue::Display(Display::Block))
+            .unwrap();
+        let outer = svg(
+            &mut engine,
+            root,
+            "svg",
+            &[("width", "80"), ("height", "80")],
+        );
+        let path = svg(&mut engine, outer, "path", &dashed("M10 30h50v30"));
+        for (attribute, value) in [("stroke", "red"), ("stroke-dasharray", "3 2")] {
+            let before = engine.scene().unwrap();
+            engine.set_attribute(path, attribute, value).unwrap();
+            let after = engine.scene().unwrap();
+            let damage = after.physical_damage_since(&before);
+            let (changed, outside) = compare(&render(&before), &render(&after), &damage);
+            assert!(changed > 0, "{attribute} at {scale}");
+            assert_eq!(outside, 0, "{attribute} at {scale}");
+            let device = |css: f64| (css * scale) as u32;
+            for r in &damage {
+                assert!(
+                    r.width <= device(64.0) && r.height <= device(44.0),
+                    "{attribute} at {scale}: {damage:?}"
+                );
+            }
+        }
     }
 }
 

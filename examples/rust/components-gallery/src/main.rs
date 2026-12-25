@@ -1064,6 +1064,11 @@ mod frame_times {
 
     const FRAMES: usize = 60;
 
+    thread_local! {
+        /// `--check`: compare every frame with a fresh drawing of it.
+        static CHECK: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    }
+
     /// Every component in both themes on one long page. The sidebar shows one
     /// at a time, which would hide the cost of a full page.
     pub fn everything() -> ViewNode {
@@ -1090,7 +1095,60 @@ mod frame_times {
             })
             .collect::<Vec<_>>();
         view! {
-            <div style:font-family="Geist" style:line-height="1.5">{panels}</div>
+            <div style:font-family="Geist" style:line-height="1.5">{extras()}{panels}</div>
+        }
+    }
+
+    /// What the components don't show on their own: a box whose colour and
+    /// one whose opacity changes with a transition, and a long list in a box
+    /// of its own that scrolls.
+    fn extras() -> ViewNode {
+        let rows = (0..400)
+            .map(|index| {
+                view! {
+                    <div
+                        style:height="24px"
+                        style:padding-left="8px"
+                        style:border-bottom="1px solid #e4e4e7"
+                    >
+                        {format!("Row {index}")}
+                    </div>
+                }
+            })
+            .collect::<Vec<_>>();
+        view! {
+            <div style:display="flex" style:gap="16px" style:padding="24px">
+                <div
+                    data-slot="perf-colour"
+                    style:width="120px"
+                    style:height="40px"
+                    style:border-radius="6px"
+                    style:background-color="#2563eb"
+                    style:transition-property="background-color"
+                    style:transition-duration="240ms"
+                    style:transition-timing-function="linear"
+                ></div>
+                <div
+                    data-slot="perf-opacity"
+                    style:width="120px"
+                    style:height="40px"
+                    style:border-radius="6px"
+                    style:background-color="#db2777"
+                    style:opacity="1"
+                    style:transition-property="opacity"
+                    style:transition-duration="240ms"
+                    style:transition-timing-function="linear"
+                ></div>
+                <div
+                    data-slot="perf-list"
+                    style:width="320px"
+                    style:height="300px"
+                    style:overflow-y="auto"
+                    style:border="1px solid #e4e4e7"
+                >
+                    {rows}
+                </div>
+            </div>
         }
     }
 
@@ -1193,6 +1251,50 @@ mod frame_times {
         }
         std::hint::black_box(&buffer);
         let present_done = Instant::now();
+        if CHECK.with(std::cell::Cell::get) {
+            let fresh = document.render_fresh_to_bitmap().unwrap();
+            if fresh.pixels() != bitmap.pixels() {
+                let (mut count, mut low, mut high) = (0, (u32::MAX, u32::MAX), (0, 0));
+                for (index, (a, b)) in fresh
+                    .pixels()
+                    .chunks(4)
+                    .zip(bitmap.pixels().chunks(4))
+                    .enumerate()
+                {
+                    if a != b {
+                        let at = (index * 4 % bitmap.stride()) as u32 / 4;
+                        let row = (index * 4 / bitmap.stride()) as u32;
+                        count += 1;
+                        if count <= 8 {
+                            let hit = document
+                                .hit_test(at as f32 + 0.5, row as f32 + 0.5)
+                                .unwrap();
+                            let describe = |e: &Element| {
+                                format!(
+                                    "{:?} slot {:?} class {:?}",
+                                    e.tag_name().ok().flatten(),
+                                    e.get_attribute("data-slot").ok().flatten(),
+                                    e.get_attribute("class").ok().flatten()
+                                )
+                            };
+                            let parent = hit.as_ref().and_then(|e| e.parent().ok().flatten());
+                            println!(
+                                "pixel ({at}, {row}) fresh {a:?} retained {b:?} on {:?} in {:?}",
+                                hit.as_ref().map(describe),
+                                parent.as_ref().map(describe)
+                            );
+                        }
+                        low = (low.0.min(at), low.1.min(row));
+                        high = (high.0.max(at), high.1.max(row));
+                    }
+                }
+                panic!(
+                    "the retained frame at {time} ms differs from a fresh one in {count} pixels within {low:?}..={high:?}; damage {:?}",
+                    document.last_render_damage()
+                );
+            }
+            document.take_phase_times().unwrap();
+        }
         let all = [in_input, in_begin, in_render];
         let sum = |field: fn(&PhaseTimes) -> Duration| all.iter().map(field).sum::<Duration>();
         Frame {
@@ -1208,6 +1310,18 @@ mod frame_times {
         }
     }
 
+    /// Sum the rows of `name` into one.
+    fn merge<'a>(work: &mut Vec<(&'a str, u64, u64, u64)>, name: &'a str) {
+        let mut sum = (0, 0, 0);
+        work.retain(|row| {
+            if row.0 == name {
+                sum = (sum.0 + row.1, sum.1 + row.2, sum.2 + row.3);
+            }
+            row.0 != name
+        });
+        work.push((name, sum.0, sum.1, sum.2));
+    }
+
     fn median(frames: &mut [Frame], field: fn(&Frame) -> Duration) -> f64 {
         let mut values: Vec<Duration> = frames.iter().map(field).collect();
         values.sort();
@@ -1217,6 +1331,14 @@ mod frame_times {
     pub fn run(app: &HeadlessApp) -> Result<(), Error> {
         let document = app.document().clone();
         document.set_phase_timing(true)?;
+        CHECK.with(|check| check.set(std::env::args().any(|argument| argument == "--check")));
+        // `--reuse`: replay unchanged parts of the last frame's recording.
+        if std::env::args().any(|argument| argument == "--reuse") {
+            #[cfg(feature = "testing")]
+            document.set_recording_reuse(true)?;
+            #[cfg(not(feature = "testing"))]
+            panic!("--reuse needs the `testing` feature");
+        }
         let mut time = 0.0;
         // Settle the first frames: fonts, layout, the first raster.
         for _ in 0..3 {
@@ -1227,34 +1349,56 @@ mod frame_times {
                 .dispatch_mouse_event(kind, x, y, MouseButton::Main, Modifiers::NONE)
                 .unwrap()
         };
+        // Two buttons side by side, in the window: a point below its edge
+        // hovers nothing.
+        let first = find(&document.body(), "button", &mut 0).expect("a button");
+        show(&document, &mut time, &first);
         let buttons = [
             center(&document, "button", 0),
             center(&document, "button", 1),
         ];
+        assert!(
+            buttons
+                .iter()
+                .all(|at| document.hit_test(at.0, at.1).unwrap().is_some()),
+            "the buttons are in the window"
+        );
         // Work per scenario, which unlike time doesn't depend on the
         // machine's load: (name, frames, tiles, pixels rastered again).
         let mut work: Vec<(&str, u64, u64, u64)> = Vec::new();
         let mut counted = document.raster_stats();
-        let mut count = |name| {
-            let now = document.raster_stats();
-            work.push((
-                name,
-                now.0 - counted.0,
-                now.1 - counted.1,
-                now.2 - counted.2,
-            ));
-            counted = now;
-        };
+        macro_rules! count {
+            ($name:expr) => {{
+                let now = document.raster_stats();
+                work.push((
+                    $name,
+                    now.0 - counted.0,
+                    now.1 - counted.1,
+                    now.2 - counted.2,
+                ));
+                counted = now;
+            }};
+        }
         let mut rows: Vec<(&str, Vec<Frame>)> = Vec::new();
 
+        // The pointer rests on each button for 15 frames, as long as its
+        // colour transition: a pointer that moves every frame reverses each
+        // transition before it shows.
         let mut frames = Vec::new();
         for index in 0..FRAMES {
             frames.push(frame(&document, &mut time, || {
-                mouse(MouseEventType::Move, buttons[index % 2])
+                if index % 15 == 0 {
+                    mouse(MouseEventType::Move, buttons[(index / 15) % 2])
+                }
             }));
         }
         rows.push(("hover", frames));
-        count("hover");
+        count!("hover");
+        #[cfg(feature = "testing")]
+        if std::env::args().any(|argument| argument == "--reuse") {
+            let report = document.take_recording_reuse_report().unwrap();
+            println!("hover reuse: {}", &report[..report.len().min(3000)]);
+        }
         frame(&document, &mut time, || {
             mouse(MouseEventType::Move, buttons[0])
         });
@@ -1278,7 +1422,7 @@ mod frame_times {
             assert_ne!(state(), before, "a click turns the switch");
         }
         rows.push(("click a switch", frames));
-        count("click a switch");
+        count!("click a switch");
 
         let field = find(&document.body(), "input", &mut 0).expect("a text field");
         let input = show(&document, &mut time, &field);
@@ -1288,7 +1432,7 @@ mod frame_times {
         });
         let letters = || field.control_value().unwrap().unwrap_or_default().len();
         let before = letters();
-        count("focus");
+        count!("focus");
         let mut frames = Vec::new();
         for _ in 0..FRAMES {
             frames.push(frame(&document, &mut time, || {
@@ -1308,7 +1452,7 @@ mod frame_times {
         }
         assert_eq!(letters(), before + FRAMES, "each frame types a letter");
         rows.push(("type one letter", frames));
-        count("type one letter");
+        count!("type one letter");
 
         // One change each that layout has to follow: a title of another width
         // in a box that keeps its size, and a taller field, which moves all
@@ -1324,7 +1468,7 @@ mod frame_times {
             }));
         }
         rows.push(("change a title", frames));
-        count("change a title");
+        count!("change a title");
 
         show(&document, &mut time, &field);
         let mut frames = Vec::new();
@@ -1335,7 +1479,118 @@ mod frame_times {
             }));
         }
         rows.push(("resize a field", frames));
-        count("resize a field");
+        count!("resize a field");
+
+        // A menu opens with its motion (150 ms) and closes with its own:
+        // every frame of the opening counts.
+        let trigger = find(&document.body(), "dropdown-menu-trigger", &mut 0).expect("a menu");
+        let at = show(&document, &mut time, &trigger);
+        counted = document.raster_stats();
+        let key = |key: &str, code| {
+            document
+                .dispatch_key_input(KeyEventType::Down, code, Some(key), None, Modifiers::NONE)
+                .unwrap();
+            document
+                .dispatch_key_input(KeyEventType::Up, code, Some(key), None, Modifiers::NONE)
+                .unwrap();
+        };
+        let mut frames = Vec::new();
+        while frames.len() < FRAMES {
+            frames.push(frame(&document, &mut time, || {
+                mouse(MouseEventType::Down, at);
+                mouse(MouseEventType::Up, at);
+            }));
+            assert_eq!(
+                trigger.get_attribute("data-state").unwrap().as_deref(),
+                Some("open"),
+                "a click opens the menu"
+            );
+            for _ in 0..9 {
+                frames.push(frame(&document, &mut time, || {}));
+            }
+            count!("open a menu");
+            frame(&document, &mut time, || key("Escape", 27));
+            for _ in 0..12 {
+                frame(&document, &mut time, || {});
+            }
+            counted = document.raster_stats();
+        }
+        frames.truncate(FRAMES);
+        rows.push(("open a menu (motion)", frames));
+        merge(&mut work, "open a menu");
+
+        // A colour and an opacity transition of 240 ms: 15 frames each, one
+        // change every 15 frames.
+        for (name, slot, property, values) in [
+            (
+                "colour transition",
+                "perf-colour",
+                "background-color",
+                ["#16a34a", "#2563eb"],
+            ),
+            (
+                "opacity transition",
+                "perf-opacity",
+                "opacity",
+                ["0.2", "1"],
+            ),
+        ] {
+            let element = find(&document.body(), slot, &mut 0).expect("the box");
+            show(&document, &mut time, &element);
+            let property = div::typed_style::StyleProperty::from_css_name(property).unwrap();
+            counted = document.raster_stats();
+            let mut frames = Vec::new();
+            for index in 0..FRAMES {
+                frames.push(frame(&document, &mut time, || {
+                    if index % 15 == 0 {
+                        let value = values[(index / 15) % 2];
+                        let value = div::typed_style::parse_literal(property, value).unwrap();
+                        element.set_property(property, value).unwrap();
+                    }
+                }));
+            }
+            rows.push((name, frames));
+            count!(name);
+        }
+
+        let list = find(&document.body(), "perf-list", &mut 0).expect("the list");
+        let over = show(&document, &mut time, &list);
+        counted = document.raster_stats();
+        let mut frames = Vec::new();
+        for index in 0..FRAMES {
+            // Down for 40 frames, then back up.
+            let delta = if index < 40 { 40.0 } else { -80.0 };
+            frames.push(frame(&document, &mut time, || {
+                document
+                    .dispatch_wheel_event(over.0, over.1, 0.0, delta, Modifiers::NONE)
+                    .unwrap()
+            }));
+        }
+        rows.push(("scroll a long list 40px", frames));
+        count!("scroll a long list 40px");
+
+        // Dragging the window's edge: 4 px narrower each frame, then wider.
+        let mut frames = Vec::new();
+        for index in 0..FRAMES {
+            let width = SIZE.0
+                - 4.0
+                    * if index < 30 {
+                        index + 1
+                    } else {
+                        FRAMES - index
+                    } as f64;
+            frames.push(frame(&document, &mut time, || {
+                document
+                    .set_viewport(ViewportMetrics::from_logical_size(width, SIZE.1, 1.0).unwrap())
+                    .unwrap()
+            }));
+        }
+        document
+            .set_viewport(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
+            .unwrap();
+        frame(&document, &mut time, || {});
+        rows.push(("drag the window's size", frames));
+        count!("drag the window's size");
 
         let mut frames = Vec::new();
         for index in 0..FRAMES {
@@ -1347,7 +1602,7 @@ mod frame_times {
             }));
         }
         rows.push(("scroll 40px", frames));
-        count("scroll 40px");
+        count!("scroll 40px");
         let damage = document.last_render_damage().unwrap_or_default();
         println!(
             "one scroll frame: {} damage rects: {:?}",

@@ -43,6 +43,8 @@ pub struct Chart {
 const TOP: f64 = 10.0;
 /// Space below the plot for the category labels.
 const BOTTOM: f64 = 28.0;
+/// The height of a line of an axis label.
+const LINE: f64 = 16.0;
 /// Space between the value labels and the plot.
 const GUTTER: f64 = 10.0;
 /// The least space between two category labels.
@@ -314,15 +316,13 @@ pub fn cartesian(chart: Chart, table: Memo<Rc<Table>>, stacked: Signal<bool>) ->
                  on:pointermove={pointed} on:pointerdown={pointed}
                  on:pointerleave={move |_| hover.set(None)}
                  on:keydown={key} on:blur={move |_| hover.set(None)}>
-                {plot.drawing(steps)}
+                {plot.drawing(steps, labels, widest_label)}
                 <div class="ruler" aria-hidden="true" ref={measure(widest_value)}>
                     {ruler(move || steps.with(|steps| steps.iter().map(|step| (chart.format)(*step)).collect()))}
                 </div>
                 <div class="ruler" aria-hidden="true" ref={measure(widest_label)}>
                     {ruler(move || labels.get())}
                 </div>
-                {plot.value_labels(steps)}
-                {plot.category_labels(labels, widest_label)}
                 {tooltip}
             </div>
             {legend(id, series, choice, |_| String::new())}
@@ -357,7 +357,12 @@ impl Plot {
             .then_some(y)
     }
 
-    fn drawing(self, steps: Memo<Rc<Vec<f64>>>) -> ViewNode {
+    fn drawing(
+        self,
+        steps: Memo<Rc<Vec<f64>>>,
+        labels: Memo<Vec<String>>,
+        widest_label: Signal<(f64, f64)>,
+    ) -> ViewNode {
         let Chart {
             id, mark, series, ..
         } = self.chart;
@@ -412,6 +417,8 @@ impl Plot {
                 {marks}
                 {above}
                 <g class="dots" class:open={self.index.get().is_some()}>{dots}</g>
+                {self.value_labels(steps)}
+                {self.category_labels(labels, widest_label)}
             </svg>
         }
     }
@@ -480,14 +487,15 @@ impl Plot {
             move || steps.get().to_vec(),
             |step| step.to_bits(),
             move |step| {
-                let width = move || (self.frame.get().left - GUTTER).max(0.0);
+                let x = move || (self.frame.get().left - GUTTER).max(0.0);
                 // A label that the moving axis has not reached yet waits.
                 view! {
-                    <span class="value-label" class:off={self.y(step).is_none()}
-                          style:width={format!("{}px", width())}
-                          style:top={format!("{:.2}px", self.y(step).unwrap_or(0.0))}>
+                    <text class="value-label" class:off={self.y(step).is_none()}
+                          text-anchor="end" dominant-baseline="central"
+                          x={format!("{:.2}", x())}
+                          y={format!("{:.2}", self.y(step).unwrap_or(0.0))}>
                         {(self.chart.format)(step)}
-                    </span>
+                    </text>
                 }
             },
         )
@@ -503,9 +511,12 @@ impl Plot {
                 .collect::<Vec<_>>()
         };
         For(with_room, Clone::clone, move |(index, label)| {
+            // In the middle of the line under the plot.
+            let y = move || self.frame.get().bottom + BOTTOM - LINE / 2.0;
             view! {
-                <span class="category-label"
-                      style:left={format!("{:.2}px", self.frame.get().x(index))}>{label}</span>
+                <text class="category-label" text-anchor="middle" dominant-baseline="central"
+                      x={format!("{:.2}", self.frame.get().x(index))}
+                      y={format!("{:.2}", y())}>{label}</text>
             }
         })
     }
