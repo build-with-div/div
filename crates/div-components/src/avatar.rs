@@ -36,8 +36,8 @@ use crate::primitives::avatar::{
     delay_fallback, descendants_with_slot, follow_image, show_image_or_fallback, show_part,
     AVATAR_SLOT, FALLBACK_SLOT, IMAGE_SLOT,
 };
-use crate::states::ring;
-use crate::{current_theme, Theme};
+use crate::states::ring_of;
+use crate::theme::{look, Look};
 
 /// `size` of shadcn's `Avatar`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -101,10 +101,8 @@ const TEXT_SM: &[(&str, &str)] = &[("font-size", "14px"), ("line-height", "calc(
 const TEXT_XS: &[(&str, &str)] = &[("font-size", "12px"), ("line-height", "calc(1 / 0.75)")];
 
 /// `ring-2 ring-background`: `0 0 0 2px` in the page's background color.
-fn background_ring(element: &Element, theme: Theme) {
-    let mut layer = ring(theme.background.color());
-    layer.spread_radius = 2.0;
-    set_box_shadow(element, vec![layer]);
+fn background_ring(element: &Element, theme: Look) {
+    set_box_shadow(element, vec![ring_of(theme.background, 2.0)]);
 }
 
 /// A round avatar of `size` holding an [`AvatarImage`], an
@@ -248,7 +246,7 @@ pub fn AvatarImage(
 #[allow(non_snake_case)]
 #[component]
 pub fn AvatarFallback(#[prop(default = 0.0)] delay_ms: f64, children: Vec<ViewNode>) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     let fallback = element(
         "span",
         FALLBACK_SLOT,
@@ -276,7 +274,7 @@ pub fn AvatarFallback(#[prop(default = 0.0)] delay_ms: f64, children: Vec<ViewNo
 #[allow(non_snake_case)]
 #[component]
 pub fn AvatarBadge(#[prop(default = Vec::new())] children: Vec<ViewNode>) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     let badge = element(
         "span",
         "avatar-badge",
@@ -307,7 +305,7 @@ pub fn AvatarBadge(#[prop(default = Vec::new())] children: Vec<ViewNode>) -> Vie
 #[allow(non_snake_case)]
 #[component]
 pub fn AvatarGroup(children: Vec<ViewNode>) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     let group = element("div", "avatar-group", &[("display", "flex")]);
     mount(&group, children);
 
@@ -365,7 +363,7 @@ pub fn AvatarGroup(children: Vec<ViewNode>) -> ViewNode {
 #[allow(non_snake_case)]
 #[component]
 pub fn AvatarGroupCount(children: Vec<ViewNode>) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     let count = element(
         "div",
         "avatar-group-count",
@@ -395,6 +393,7 @@ mod tests {
     use super::*;
     use crate::primitives::avatar::{loading_status, ImageLoadingStatus};
     use crate::with_theme;
+    use crate::Theme;
 
     fn page(theme: Theme, build: impl FnOnce() -> ViewNode) -> Document {
         let document = Document::new(400, 300).unwrap();

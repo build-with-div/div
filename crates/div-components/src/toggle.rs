@@ -3,10 +3,11 @@
 use div::prelude::*;
 
 use crate::bool_prop::BoolProp;
-use crate::css::{black_shadow, set, set_transition, styled};
+use crate::css::{black_shadow, set, set_transition, styled, with_opacity};
 use crate::primitives::toggle::{ToggleGroupState, ToggleState};
-use crate::states::{ring, theme_name, translucent, StateRules, When};
-use crate::{current_theme, Orientation};
+use crate::states::{ring, theme_name, StateRules, When};
+use crate::theme::look;
+use crate::Orientation;
 
 /// The toggle's surface treatment.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -46,7 +47,7 @@ fn render(
     joined: Option<bool>,
     children: Vec<ViewNode>,
 ) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     let (name, height, padding) = match size {
         ToggleSize::Default => ("default", "36px", "8px"),
         ToggleSize::Sm => ("sm", "32px", "6px"),
@@ -92,7 +93,7 @@ fn render(
     } else {
         vec![]
     };
-    let mut focus = vec![ring(translucent(theme.ring, 0.5))];
+    let mut focus = vec![ring(with_opacity(theme.ring, 50))];
     focus.extend(shadow.iter().cloned());
     StateRules::default()
         .rule(&[], |r| {

@@ -13,8 +13,8 @@ use div::typed_style::{Length, LengthValue, StyleProperty};
 
 use crate::bool_prop::BoolProp;
 use crate::css::{element, set, set_border, set_transition, with_opacity};
-use crate::current_theme;
-use crate::states::{ring, theme_name, translucent, StateRules, Target, When};
+use crate::states::{ring, theme_name, StateRules, Target, When};
+use crate::theme::look;
 use crate::Token;
 
 /// `variant` in shadcn's `badgeVariants`.
@@ -45,7 +45,7 @@ pub fn Badge(
     #[prop(optional, into)] invalid: BoolProp,
     children: Vec<ViewNode>,
 ) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     let badge = element(
         if href.is_some() { "a" } else { "span" },
         "badge",
@@ -107,13 +107,8 @@ pub fn Badge(
             Some((faded(theme.secondary), None)),
         ),
         BadgeVariant::Destructive => (
-            if theme.dark {
-                with_opacity(theme.destructive, 60)
-            } else {
-                theme.destructive.css().to_owned()
-            },
+            theme.destructive.css().to_owned(),
             Some(white),
-            // `[a&]:hover:` names the tag, so it outranks `dark:`.
             Some((faded(theme.destructive), None)),
         ),
         BadgeVariant::Outline => (
@@ -140,6 +135,13 @@ pub fn Badge(
             None => rule,
         }
     });
+    if variant == BadgeVariant::Destructive {
+        // `dark:bg-destructive/60`. `[a&]:hover:` names the tag, so it
+        // outranks this: its rule comes after.
+        rules = rules.rule(&[When::Dark], |rule| {
+            rule.set("background-color", with_opacity(theme.destructive, 60))
+        });
+    }
     if link {
         rules = rules
             .rule(&[], |rule| {
@@ -157,19 +159,29 @@ pub fn Badge(
                 None => rule.set("text-decoration-line", "underline"),
             });
     }
-    let destructive_ring = translucent(theme.destructive, if theme.dark { 0.4 } else { 0.2 });
-    let focus_ring = match variant {
-        BadgeVariant::Destructive => destructive_ring,
-        _ => translucent(theme.ring, 0.5),
+    let destructive_ring = |percent| ring(with_opacity(theme.destructive, percent));
+    let destructive = variant == BadgeVariant::Destructive;
+    let focus_ring = if destructive {
+        destructive_ring(20)
+    } else {
+        ring(with_opacity(theme.ring, 50))
     };
     let invalid = When::Attribute("aria-invalid", "true");
+    rules = rules.rule(&[When::FocusVisible], |rule| {
+        rule.border_color(theme.ring).shadow(vec![focus_ring])
+    });
+    if destructive {
+        rules = rules.rule(&[When::Dark, When::FocusVisible], |rule| {
+            rule.shadow(vec![destructive_ring(40)])
+        });
+    }
     rules
-        .rule(&[When::FocusVisible], |rule| {
-            rule.border_color(theme.ring).shadow(vec![ring(focus_ring)])
-        })
         .rule(&[invalid], |rule| rule.border_color(theme.destructive))
         .rule(&[invalid, When::FocusVisible], |rule| {
-            rule.shadow(vec![ring(destructive_ring)])
+            rule.shadow(vec![destructive_ring(20)])
+        })
+        .rule(&[When::Dark, invalid, When::FocusVisible], |rule| {
+            rule.shadow(vec![destructive_ring(40)])
         })
         .rule_on(Target::Child("svg"), &[], |rule| {
             rule.set("pointer-events", "none")

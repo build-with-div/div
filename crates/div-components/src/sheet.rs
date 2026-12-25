@@ -20,7 +20,8 @@ use crate::dialog::{
     shadow_lg,
 };
 use crate::primitives::{DialogOptions, DialogState};
-use crate::{current_theme, ButtonSize, ButtonVariant};
+use crate::theme::look;
+use crate::{ButtonSize, ButtonVariant};
 
 /// The edge a sheet is pinned to.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -112,7 +113,7 @@ pub fn SheetContent(
 ) -> ViewNode {
     let state = state_of(state, "SheetContent");
     let side = side.unwrap_or_default();
-    let theme = current_theme();
+    let theme = look();
     let content = state.content();
     content
         .set_attribute("data-side", side.name())
@@ -257,7 +258,7 @@ pub fn SheetTitle(
     #[prop(optional, into)] state: Option<DialogState>,
     children: Vec<ViewNode>,
 ) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     let title = state_of(state, "SheetTitle").title();
     styled(
         &title,
@@ -282,7 +283,7 @@ pub fn SheetDescription(
     #[prop(optional, into)] state: Option<DialogState>,
     children: Vec<ViewNode>,
 ) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     let description = state_of(state, "SheetDescription").description();
     styled(
         &description,

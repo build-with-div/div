@@ -3,9 +3,9 @@
 use div::prelude::*;
 
 use crate::css::element;
-use crate::current_theme;
 use crate::landmark_parts::mount;
 use crate::states::{adopt_once, theme_name, StateRules};
+use crate::theme::look;
 
 // `font-sans`: the page's sans-serif face, or the text's own face on a page
 // without the theme's variables.
@@ -25,7 +25,7 @@ div::stylesheet!(keycap {
 #[allow(non_snake_case)]
 #[component]
 pub fn Kbd(children: Vec<ViewNode>) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     let node = element(
         "kbd",
         "kbd",
@@ -38,7 +38,7 @@ pub fn Kbd(children: Vec<ViewNode>) -> ViewNode {
             ("align-items", "center"),
             ("justify-content", "center"),
             ("gap", "4px"),
-            ("border-radius", &format!("{}px", theme.radius * 0.6)),
+            ("border-radius", &theme.radius(0.6)),
             ("padding-left", "4px"),
             ("padding-right", "4px"),
             ("font-size", "12px"),

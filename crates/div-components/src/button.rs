@@ -16,8 +16,8 @@ use div::typed_style::StyleProperty;
 
 use crate::bool_prop::BoolProp;
 use crate::css::{black_shadow, set, set_border, set_transition, styled, with_opacity};
-use crate::current_theme;
-use crate::states::{ring, theme_name, translucent, StateRules, Target, When};
+use crate::states::{ring, theme_name, StateRules, Target, When};
+use crate::theme::look;
 
 /// `variant` in shadcn's `buttonVariants`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -110,9 +110,9 @@ pub(crate) fn style_button(
     size: ButtonSize,
     disabled: impl Into<BoolProp>,
 ) {
-    let theme = current_theme();
+    let theme = look();
     // `rounded-md`: calc(var(--radius) * 0.8).
-    let radius = format!("{}px", theme.radius * 0.8);
+    let radius = theme.radius(0.8);
     styled(
         button,
         slot,
@@ -167,14 +167,9 @@ pub(crate) fn style_button(
 
     // The properties the states change are the state class's: its base
     // rule, then `hover:`, then `focus-visible:` (Tailwind's order), then
-    // the `dark:` variants, which outrank a plain `hover:` of the same
-    // specificity because they come later.
-    let accent_hover = |rule: crate::states::Rule, background: String| {
-        rule.set("background-color", background)
-            .set("color", theme.accent_foreground)
-    };
+    // the `dark:` variants.
+    let destructive_ring = |percent| ring(with_opacity(theme.destructive, percent));
     let mut shadow = Vec::new();
-    let mut border = None;
     let mut rules = StateRules::default();
     rules = match variant {
         ButtonVariant::Default => rules
@@ -185,56 +180,31 @@ pub(crate) fn style_button(
             .rule(&[When::Hover], |rule| {
                 rule.set("background-color", with_opacity(theme.primary, 90))
             }),
-        ButtonVariant::Destructive => {
-            // `text-white`: Tailwind's `--color-white`, #fff.
-            let base = rules.rule(&[], |rule| {
-                let background = if theme.dark {
-                    with_opacity(theme.destructive, 60)
-                } else {
-                    theme.destructive.css().to_owned()
-                };
-                rule.set("background-color", background)
+        // `text-white`: Tailwind's `--color-white`, #fff.
+        ButtonVariant::Destructive => rules
+            .rule(&[], |rule| {
+                rule.set("background-color", theme.destructive)
                     .set("color", "#fff")
-            });
-            // `dark:bg-destructive/60` comes after `hover:bg-destructive/90`
-            // with the same specificity, so a dark button keeps it.
-            if theme.dark {
-                base
-            } else {
-                base.rule(&[When::Hover], |rule| {
-                    rule.set("background-color", with_opacity(theme.destructive, 90))
-                })
-            }
-        }
+            })
+            .rule(&[When::Hover], |rule| {
+                rule.set("background-color", with_opacity(theme.destructive, 90))
+            }),
         ButtonVariant::Outline => {
             set_border(&button, "1");
-            // `dark:border-input` comes after the states' border colors with
-            // the same specificity, so a dark button keeps it.
-            border = theme.dark.then_some(theme.input);
             // `shadow-xs`: 0 1px 2px 0 rgb(0 0 0 / 0.05)
             shadow.push(black_shadow(0.0, 1.0, 2.0, 0.0, 0.05));
-            let layers = shadow.clone();
             rules
-                .rule(&[], move |rule| {
-                    let rule = rule.set("color", theme.foreground).shadow(layers);
-                    if theme.dark {
-                        rule.border_color(theme.input)
-                            .set("background-color", with_opacity(theme.input, 30))
-                    } else {
-                        // Every element's border is `--border` (shadcn's base
-                        // layer).
-                        rule.border_color(theme.border)
-                            .set("background-color", theme.background)
-                    }
+                .rule(&[], |rule| {
+                    // Every element's border is `--border` (shadcn's base
+                    // layer).
+                    rule.set("color", theme.foreground)
+                        .shadow(shadow.clone())
+                        .border_color(theme.border)
+                        .set("background-color", theme.background)
                 })
                 .rule(&[When::Hover], |rule| {
-                    // `dark:hover:bg-input/50` outranks `hover:bg-accent`.
-                    let background = if theme.dark {
-                        with_opacity(theme.input, 50)
-                    } else {
-                        theme.accent.css().to_owned()
-                    };
-                    accent_hover(rule, background)
+                    rule.set("background-color", theme.accent)
+                        .set("color", theme.accent_foreground)
                 })
         }
         ButtonVariant::Secondary => rules
@@ -251,13 +221,8 @@ pub(crate) fn style_button(
                     .set("color", theme.foreground)
             })
             .rule(&[When::Hover], |rule| {
-                // `dark:hover:bg-accent/50` outranks `hover:bg-accent`.
-                let background = if theme.dark {
-                    with_opacity(theme.accent, 50)
-                } else {
-                    theme.accent.css().to_owned()
-                };
-                accent_hover(rule, background)
+                rule.set("background-color", theme.accent)
+                    .set("color", theme.accent_foreground)
             }),
         ButtonVariant::Link => {
             set(&button, &[("text-underline-offset", "4px")]);
@@ -274,31 +239,58 @@ pub(crate) fn style_button(
     // `focus-visible:border-ring focus-visible:ring-[3px]` in
     // `ring-ring/50`, or for the destructive variant `ring-destructive/20`
     // (`dark:` /40).
-    let ring_color = match (variant, theme.dark) {
-        (ButtonVariant::Destructive, false) => translucent(theme.destructive, 0.2),
-        (ButtonVariant::Destructive, true) => translucent(theme.destructive, 0.4),
-        _ => translucent(theme.ring, 0.5),
+    let destructive = variant == ButtonVariant::Destructive;
+    let over_shadow = |ring: String| {
+        let mut layers = vec![ring];
+        layers.extend(shadow.iter().cloned());
+        layers
     };
-    let mut focused = vec![ring(ring_color)];
-    focused.extend(shadow.clone());
-    // `aria-invalid:ring-destructive/20` (`dark:` /40)
-    let invalid_ring = translucent(theme.destructive, if theme.dark { 0.4 } else { 0.2 });
-    let mut focused_invalid = vec![ring(invalid_ring)];
-    focused_invalid.extend(shadow);
+    let focus_ring = if destructive {
+        destructive_ring(20)
+    } else {
+        ring(with_opacity(theme.ring, 50))
+    };
     let invalid = When::Attribute("aria-invalid", "true");
-    rules
+    rules = rules
         .rule(&[When::FocusVisible], |rule| {
-            rule.border_color(border.unwrap_or(theme.ring))
-                .shadow(focused)
+            rule.border_color(theme.ring)
+                .shadow(over_shadow(focus_ring))
         })
         .rule(&[When::Disabled], |rule| {
             rule.set("pointer-events", "none").set("opacity", "0.5")
         })
-        .rule(&[invalid], |rule| {
-            rule.border_color(border.unwrap_or(theme.destructive))
-        })
+        .rule(&[invalid], |rule| rule.border_color(theme.destructive));
+    // The `dark:` variants have a plain state's specificity and come later,
+    // so a dark outline button keeps its border color while it is focused or
+    // invalid, and a dark destructive button its background while hovered.
+    rules = match variant {
+        ButtonVariant::Destructive => rules
+            .rule(&[When::Dark], |rule| {
+                rule.set("background-color", with_opacity(theme.destructive, 60))
+            })
+            .rule(&[When::Dark, When::FocusVisible], |rule| {
+                rule.shadow(over_shadow(destructive_ring(40)))
+            }),
+        ButtonVariant::Outline => rules
+            .rule(&[When::Dark], |rule| {
+                rule.border_color(theme.input)
+                    .set("background-color", with_opacity(theme.input, 30))
+            })
+            .rule(&[When::Dark, When::Hover], |rule| {
+                rule.set("background-color", with_opacity(theme.input, 50))
+            }),
+        ButtonVariant::Ghost => rules.rule(&[When::Dark, When::Hover], |rule| {
+            rule.set("background-color", with_opacity(theme.accent, 50))
+        }),
+        _ => rules,
+    };
+    // `aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40`
+    rules
         .rule(&[invalid, When::FocusVisible], |rule| {
-            rule.shadow(focused_invalid)
+            rule.shadow(over_shadow(destructive_ring(20)))
+        })
+        .rule(&[When::Dark, invalid, When::FocusVisible], |rule| {
+            rule.shadow(over_shadow(destructive_ring(40)))
         })
         .apply(
             &button,

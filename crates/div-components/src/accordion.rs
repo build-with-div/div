@@ -2,11 +2,11 @@
 
 use div::prelude::*;
 
-use crate::css::{element, set, set_border_color, set_color, styled};
-use crate::current_theme;
+use crate::css::{element, set, set_border_color, set_color, styled, with_opacity};
 use crate::icons::{icon_element, Icon};
 use crate::primitives::accordion::{AccordionItemState, AccordionState};
-use crate::states::{ring, theme_name, translucent, StateRules, When};
+use crate::states::{ring, theme_name, StateRules, When};
+use crate::theme::look;
 
 fn mount(parent: &Element, children: Vec<ViewNode>) {
     for child in children {
@@ -36,7 +36,7 @@ pub fn AccordionItem(
     let state = use_context::<AccordionState>().expect("AccordionItem needs Accordion");
     let item = state.item(value, disabled);
     let root = item.root();
-    let theme = current_theme();
+    let theme = look();
     root.set_attribute("data-slot", "accordion-item")
         .expect("accordion item slot");
     set_border_color(&root, theme.border);
@@ -61,7 +61,7 @@ pub fn AccordionTrigger(
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let state = use_context::<AccordionItemState>().expect("AccordionTrigger needs AccordionItem");
-    let theme = current_theme();
+    let theme = look();
     let header = state.header(level);
     set(&header, &[("display", "flex"), ("margin", "0px")]);
     let trigger = state.trigger();
@@ -101,7 +101,7 @@ pub fn AccordionTrigger(
             r.set("text-decoration-line", "underline")
         })
         .rule(&[When::FocusVisible], |r| {
-            r.shadow(vec![ring(translucent(theme.ring, 0.5))])
+            r.shadow(vec![ring(with_opacity(theme.ring, 50))])
         })
         .apply(
             &trigger,

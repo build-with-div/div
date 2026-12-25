@@ -22,8 +22,8 @@ use div::prelude::*;
 use div::typed_style::{Length, LengthValue, StyleProperty, StyleValue};
 
 use crate::css::{set, styled};
-use crate::current_theme;
 use crate::primitives::tooltip::{Side, TooltipOptions, TooltipState};
+use crate::theme::look;
 
 /// The tooltip root: provides `state` (a new uncontrolled tooltip with no
 /// delay when omitted) to the parts in `children`. It renders no element.
@@ -92,10 +92,10 @@ pub fn TooltipContent(
 ) -> ViewNode {
     let state = tooltip_state("TooltipContent");
     state.set_placement(side.unwrap_or_default(), side_offset.unwrap_or(0.0));
-    let theme = current_theme();
+    let theme = look();
     let content = state.content();
     // `rounded-md`: calc(var(--radius) * 0.8) in the pinned theme.
-    let radius = format!("{}px", theme.radius * 0.8);
+    let radius = theme.radius(0.8);
     styled(
         &content,
         "tooltip-content",

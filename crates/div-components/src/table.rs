@@ -32,8 +32,8 @@ use div::typed_style::{CaptionSide, RendererStyleValue, StyleProperty};
 use crate::css::{
     set, set_border, set_border_color, set_color, set_transition, set_typed, with_opacity, COLORS,
 };
-use crate::current_theme;
 use crate::states::{theme_name, StateRules, Target, When};
+use crate::theme::look;
 
 fn mount(parent: &Element, children: Vec<ViewNode>) {
     for child in children {
@@ -57,7 +57,7 @@ fn part(tag: &str, slot: &str, ruled: &[&str]) -> Element {
     if !ruled.contains(&"border") {
         set_border(&element, "0");
     }
-    set_border_color(&element, current_theme().border);
+    set_border_color(&element, look().border);
     element
 }
 
@@ -104,7 +104,7 @@ pub fn Table(children: Vec<ViewNode>) -> ViewNode {
 #[allow(non_snake_case)]
 #[component]
 pub fn TableHeader(children: Vec<ViewNode>) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     let header = part("thead", "table-header", &[]);
     // `[&_tr]:border-b`
     StateRules::default()
@@ -121,7 +121,7 @@ pub fn TableHeader(children: Vec<ViewNode>) -> ViewNode {
 #[allow(non_snake_case)]
 #[component]
 pub fn TableBody(children: Vec<ViewNode>) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     let body = part("tbody", "table-body", &[]);
     // `[&_tr:last-child]:border-0`
     StateRules::default()
@@ -143,7 +143,7 @@ pub fn TableBody(children: Vec<ViewNode>) -> ViewNode {
 #[allow(non_snake_case)]
 #[component]
 pub fn TableFooter(children: Vec<ViewNode>) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     let footer = part("tfoot", "table-footer", &["border"]);
     set(
         &footer,
@@ -176,7 +176,7 @@ pub fn TableFooter(children: Vec<ViewNode>) -> ViewNode {
 #[allow(non_snake_case)]
 #[component]
 pub fn TableRow(selected: Option<Signal<bool>>, children: Vec<ViewNode>) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     let row = part("tr", "table-row", &["border"]);
     if let Some(selected) = selected {
         let weak = row.downgrade();
@@ -239,7 +239,7 @@ pub fn TableHead(
     css: &'static [(&'static str, &'static str)],
     children: Vec<ViewNode>,
 ) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     let head = part("th", "table-head", &["padding"]);
     set(
         &head,
@@ -281,7 +281,7 @@ pub fn TableCell(
 #[allow(non_snake_case)]
 #[component]
 pub fn TableCaption(children: Vec<ViewNode>) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     let caption = part("caption", "table-caption", &[]);
     set(&caption, &[("margin-top", "16px")]);
     set(&caption, &TEXT_SM);

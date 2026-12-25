@@ -19,9 +19,9 @@ use div::prelude::*;
 
 use crate::bool_prop::BoolProp;
 use crate::css::{black_shadow, set_border, set_color, set_transition, styled, with_opacity};
-use crate::current_theme;
 use crate::primitives::{CheckboxState, CheckedState};
-use crate::states::{ring, theme_name, translucent, StateRules, When};
+use crate::states::{ring, theme_name, StateRules, When};
+use crate::theme::look;
 
 /// A shadcn/ui checkbox. `state` holds whether it is checked; see
 /// [`CheckboxState`]. `disabled` blocks it, as the state's option does;
@@ -36,7 +36,7 @@ pub fn Checkbox(
     #[prop(optional, into)] invalid: BoolProp,
     #[prop(optional, into)] id: String,
 ) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     state.disable_while(disabled.or(crate::form::field_disabled()));
     let root = state.root();
     // `peer`: a label after it follows its `:disabled`.
@@ -45,9 +45,6 @@ pub fn Checkbox(
         &root,
         "checkbox",
         &[
-            // Preflight for buttons: `background-color: transparent`,
-            // replaced below by the state's color.
-            ("background-color", "transparent"),
             ("width", "16px"),
             ("height", "16px"),
             ("flex-shrink", "0"),
@@ -62,23 +59,30 @@ pub fn Checkbox(
     }
     // `border`
     set_border(&root, "1");
-    // The border color and shadow are the state class's: `border-input` and
-    // `shadow-xs`, then the `focus-visible:` ring, then
+    // The border and background colors and the shadow are the state class's:
+    // `border-input`, preflight's transparent background and `shadow-xs`,
+    // then `dark:bg-input/30`, then the `focus-visible:` ring, then
     // `aria-invalid:border-destructive aria-invalid:ring-destructive/20`
-    // (`dark:` /40), then `data-[state=checked]:border-primary`, in
+    // (`dark:` /40), then `data-[state=checked]:border-primary
+    // data-[state=checked]:bg-primary` (`dark:` too), in
     // Tailwind's order: a checked checkbox keeps `border-primary` when it is
     // also invalid.
     // `shadow-xs`: 0 1px 2px 0 rgb(0 0 0 / 0.05)
     let shadow = black_shadow(0.0, 1.0, 2.0, 0.0, 0.05);
-    let invalid_ring = translucent(theme.destructive, if theme.dark { 0.4 } else { 0.2 });
+    let invalid_ring = |percent| ring(with_opacity(theme.destructive, percent));
     let invalid_state = When::Attribute("aria-invalid", "true");
     StateRules::default()
         .rule(&[], |rule| {
-            rule.border_color(theme.input).shadow(vec![shadow.clone()])
+            rule.border_color(theme.input)
+                .shadow(vec![shadow.clone()])
+                .set("background-color", "transparent")
+        })
+        .rule(&[When::Dark], |rule| {
+            rule.set("background-color", with_opacity(theme.input, 30))
         })
         .rule(&[When::FocusVisible], |rule| {
             rule.border_color(theme.ring)
-                .shadow(vec![ring(translucent(theme.ring, 0.5)), shadow.clone()])
+                .shadow(vec![ring(with_opacity(theme.ring, 50)), shadow.clone()])
         })
         .rule(&[When::Disabled], |rule| {
             rule.set("cursor", "not-allowed").set("opacity", "0.5")
@@ -87,11 +91,19 @@ pub fn Checkbox(
             rule.border_color(theme.destructive)
         })
         .rule(&[invalid_state, When::FocusVisible], |rule| {
-            rule.shadow(vec![ring(invalid_ring), shadow.clone()])
+            rule.shadow(vec![invalid_ring(20), shadow.clone()])
+        })
+        .rule(&[When::Dark, invalid_state, When::FocusVisible], |rule| {
+            rule.shadow(vec![invalid_ring(40), shadow.clone()])
         })
         .rule(&[When::Attribute("data-state", "checked")], |rule| {
             rule.border_color(theme.primary)
+                .set("background-color", theme.primary)
         })
+        .rule(
+            &[When::Dark, When::Attribute("data-state", "checked")],
+            |rule| rule.set("background-color", theme.primary),
+        )
         .apply(&root, &format!("div-checkbox-{}", theme_name(theme)));
     set_transition(&root, "box-shadow");
 
@@ -102,12 +114,6 @@ pub fn Checkbox(
         let Some(root) = weak_root.upgrade() else {
             return;
         };
-        let background = match (checked, theme.dark) {
-            (true, _) => theme.primary.css().to_owned(),
-            (false, false) => "transparent".to_owned(),
-            (false, true) => with_opacity(theme.input, 30),
-        };
-        set_color(&root, "background-color", background);
         // Preflight's `color: inherit`, or `text-primary-foreground` when
         // checked; the icon strokes in `currentColor`.
         let text = if checked {

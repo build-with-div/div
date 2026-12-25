@@ -3,12 +3,12 @@
 use div::prelude::*;
 use div::AccessibilityRole;
 
-use crate::css::{black_shadow, element, set, set_border, set_transition};
-use crate::current_theme;
+use crate::css::{black_shadow, element, set, set_border, set_transition, with_opacity};
 use crate::icons::{icon_element, Icon};
 use crate::landmark_parts::{decoration, mount, name};
 use crate::primitives::roving_focus::set_attribute;
-use crate::states::{adopt_once, ring, theme_name, translucent, StateRules, When};
+use crate::states::{adopt_once, ring, theme_name, StateRules, When};
+use crate::theme::look;
 
 div::stylesheet!(responsive {
     [data-slot="pagination-content"] { list-style: none }
@@ -64,7 +64,7 @@ pub fn PaginationItem(children: Vec<ViewNode>) -> ViewNode {
 }
 
 fn link(href: &str, active: bool) -> Element {
-    let theme = current_theme();
+    let theme = look();
     let node = element(
         "a",
         "pagination-link",
@@ -78,7 +78,7 @@ fn link(href: &str, active: bool) -> Element {
             ("line-height", "20px"),
             ("font-weight", "500"),
             ("white-space", "nowrap"),
-            ("border-radius", &format!("{}px", theme.radius * 0.8)),
+            ("border-radius", &theme.radius(0.8)),
         ],
     );
     if active {
@@ -90,7 +90,7 @@ fn link(href: &str, active: bool) -> Element {
     } else {
         vec![]
     };
-    let mut focus = vec![ring(translucent(theme.ring, 0.5))];
+    let mut focus = vec![ring(with_opacity(theme.ring, 50))];
     focus.extend(shadow.iter().cloned());
     StateRules::default()
         .rule(&[], |r| {

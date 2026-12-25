@@ -5,13 +5,13 @@ use std::rc::Rc;
 
 use div::prelude::*;
 
-use crate::css::{black_shadow, element, set, set_border, set_color};
-use crate::current_theme;
+use crate::css::{black_shadow, element, set, set_border, set_color, with_opacity};
 use crate::icons::{icon_element, Icon};
 use crate::landmark_parts::{mount, name};
 use crate::primitives::collection::sort_in_tree_order;
 use crate::primitives::id::unique_id;
 use crate::primitives::roving_focus::{listen, same, set_attribute};
+use crate::theme::look;
 
 // `list-none`, which the typed setters cannot express.
 div::stylesheet!(list {
@@ -19,7 +19,7 @@ div::stylesheet!(list {
 });
 use crate::primitives::timer::{after, FrameTimer};
 use crate::primitives::{Direction, Held, Key};
-use crate::states::{adopt_once, ring, theme_name, translucent, StateRules, When};
+use crate::states::{adopt_once, ring, theme_name, StateRules, When};
 
 #[derive(Clone)]
 struct Menu {
@@ -415,7 +415,7 @@ struct Panel;
 #[component]
 pub fn NavigationMenuContent(children: Children) -> ViewNode {
     let item = use_context::<Item>().expect("NavigationMenuContent needs NavigationMenuItem");
-    let theme = current_theme();
+    let theme = look();
     let panel = element(
         "div",
         "navigation-menu-content",
@@ -425,7 +425,7 @@ pub fn NavigationMenuContent(children: Children) -> ViewNode {
             ("inset-inline-start", "0px"),
             ("z-index", "10"),
             ("padding", "8px 10px 8px 8px"),
-            ("border-radius", &format!("{}px", theme.radius * 0.8)),
+            ("border-radius", &theme.radius(0.8)),
             ("width", "max-content"),
             ("overflow", "hidden"),
         ],
@@ -483,7 +483,7 @@ pub fn NavigationMenuContent(children: Children) -> ViewNode {
 }
 
 fn nav_surface(node: &Element, trigger: bool) {
-    let theme = current_theme();
+    let theme = look();
     set(
         node,
         &[
@@ -492,7 +492,7 @@ fn nav_surface(node: &Element, trigger: bool) {
             ("outline-style", "none"),
             (
                 "border-radius",
-                &format!("{}px", theme.radius * if trigger { 0.8 } else { 0.6 }),
+                &theme.radius(if trigger { 0.8 } else { 0.6 }),
             ),
         ],
     );
@@ -519,7 +519,7 @@ fn nav_surface(node: &Element, trigger: bool) {
         })
         .rule(&[When::FocusVisible], |r| {
             r.set("background-color", theme.accent)
-                .shadow(vec![ring(translucent(theme.ring, 0.5))])
+                .shadow(vec![ring(with_opacity(theme.ring, 50))])
         })
         .rule(&[When::Present("disabled")], |r| {
             r.set("pointer-events", "none").set("opacity", "0.5")

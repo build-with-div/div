@@ -21,7 +21,8 @@ use crate::dialog::{holding, part_button};
 use crate::primitives::tooltip::Side;
 use crate::primitives::Align;
 use crate::primitives::{PopoverOptions, PopoverState};
-use crate::{current_theme, ButtonSize, ButtonVariant};
+use crate::theme::look;
+use crate::{ButtonSize, ButtonVariant};
 
 /// The given state, else the nearest [`Popover`]'s.
 ///
@@ -73,9 +74,9 @@ pub fn PopoverTrigger(
 /// bg-popover p-4 text-popover-foreground shadow-md outline-hidden`, `width`
 /// wide (`w-72`, `w-64`), with tw-animate's popup animations.
 pub(crate) fn style_card(content: &Element, slot: &str, width: &str) {
-    let theme = current_theme();
+    let theme = look();
     // `rounded-md`: calc(var(--radius) * 0.8).
-    let radius = format!("{}px", theme.radius * 0.8);
+    let radius = theme.radius(0.8);
     styled(
         content,
         slot,
@@ -159,7 +160,7 @@ pub fn PopoverTitle(children: Vec<ViewNode>) -> ViewNode {
 #[component]
 pub fn PopoverDescription(children: Vec<ViewNode>) -> ViewNode {
     let description = crate::css::element("p", "popover-description", &[("margin", "0")]);
-    set_color(&description, "color", current_theme().muted_foreground);
+    set_color(&description, "color", look().muted_foreground);
     holding(description, children)
 }
 

@@ -10,8 +10,7 @@
 //! `box-sizing: border-box; margin: 0; padding: 0; border: 0 solid`.
 //! [`element`] applies the same reset.
 
-use div::prelude::Color;
-use div::typed_style::{parse_literal, BoxShadow, RendererStyleValue, StyleProperty, StyleValue};
+use div::typed_style::{parse_literal, RendererStyleValue, StyleProperty, StyleValue};
 use div::{current_document, Element, ViewNode};
 
 /// Create `tag` in the current document with shadcn's `data-slot` and
@@ -47,6 +46,12 @@ pub(crate) fn styled(element: &Element, slot: &str, declarations: &[(&str, &str)
 /// a value Div cannot parse is a bug here and panics with its name.
 pub(crate) fn set(element: &Element, declarations: &[(&str, &str)]) {
     for (name, value) in declarations {
+        if crate::states::refers_to_variables(value) {
+            element
+                .set_style(name, value)
+                .unwrap_or_else(|error| panic!("`{name}: {value}`: {error}"));
+            continue;
+        }
         let property = StyleProperty::from_css_name(name)
             .unwrap_or_else(|| panic!("Div has no CSS property `{name}`"));
         let parsed = parse_literal(property, value)
@@ -100,33 +105,24 @@ pub(crate) fn with_opacity(color: impl AsRef<str>, percent: u8) -> String {
 
 /// One `box-shadow` layer: `<x> <y> <blur> <spread> rgb(0 0 0 / <alpha>)`.
 ///
-/// Div has no `box-shadow` literal, so shadows are built as typed
-/// values. Tailwind's shadow utilities also list four transparent
-/// `0 0 #0000` layers (rings and inset shadows), which draw nothing and are
-/// left out.
-pub(crate) fn black_shadow(x: f32, y: f32, blur: f32, spread: f32, alpha: f32) -> BoxShadow {
-    BoxShadow {
-        offset_x: x,
-        offset_y: y,
-        blur_radius: blur,
-        spread_radius: spread,
-        color: Color {
-            r: 0.0,
-            g: 0.0,
-            b: 0.0,
-            a: alpha,
-        },
-        inset: false,
+/// Tailwind's shadow utilities also list four transparent `0 0 #0000` layers
+/// (rings and inset shadows), which draw nothing and are left out.
+pub(crate) fn black_shadow(x: f32, y: f32, blur: f32, spread: f32, alpha: f32) -> String {
+    format!("{x}px {y}px {blur}px {spread}px rgb(0 0 0 / {alpha})")
+}
+
+/// The `box-shadow` value with `layers`, the first on top.
+pub(crate) fn box_shadow(layers: &[String]) -> String {
+    if layers.is_empty() {
+        "none".to_owned()
+    } else {
+        layers.join(", ")
     }
 }
 
 /// Set `box-shadow` to `layers`, first layer on top.
-pub(crate) fn set_box_shadow(element: &Element, layers: Vec<BoxShadow>) {
-    set_typed(
-        element,
-        StyleProperty::BoxShadow,
-        RendererStyleValue::BoxShadow(layers),
-    );
+pub(crate) fn set_box_shadow(element: &Element, layers: Vec<String>) {
+    set(element, &[("box-shadow", &box_shadow(&layers))]);
 }
 
 /// Set a property Div has no literal for from its typed value.

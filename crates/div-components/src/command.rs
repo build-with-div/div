@@ -35,10 +35,9 @@
 //! icons `h-5 w-5`, the input `h-12` and the items `px-2 py-3`.
 
 use div::prelude::*;
-use div::typed_style::{Declaration, PseudoStyleTarget, Style, StyleProperty, StyleValue};
+use div::typed_style::{PseudoStyleTarget, Style};
 
 use crate::css::{set, set_border, set_color, styled};
-use crate::current_theme;
 use crate::dialog::{
     Dialog, DialogContent, DialogContentProps, DialogDescription, DialogDescriptionProps,
     DialogHeader, DialogHeaderProps, DialogProps, DialogTitle, DialogTitleProps,
@@ -47,7 +46,8 @@ use crate::icons::{icon_element, Icon};
 use crate::primitives::command::OnCommandSelect;
 use crate::primitives::DialogState;
 use crate::primitives::{ComboboxState, CommandOptions, CommandState};
-use crate::states::{adopt_once, theme_name, StateRules, Target, When};
+use crate::states::{adopt_once, declarations, theme_name, StateRules, Target, When};
+use crate::theme::look;
 
 /// Provided by [`CommandDialog`]: its parts take the dialog's sizes.
 #[derive(Clone, Copy)]
@@ -106,10 +106,10 @@ pub fn Command(
         .or_else(|| use_context::<ComboboxState>().map(|combobox| combobox.command().clone()))
         .unwrap_or_else(|| CommandState::new(CommandOptions::default()));
     provide_context(state.clone());
-    let theme = current_theme();
+    let theme = look();
     let root = state.root();
     // `rounded-md`: calc(var(--radius) * 0.8).
-    let radius = format!("{}px", theme.radius * 0.8);
+    let radius = theme.radius(0.8);
     styled(
         &root,
         "command",
@@ -201,7 +201,7 @@ pub fn CommandInput(
     #[prop(optional)] disabled: bool,
 ) -> ViewNode {
     let state = part_state("CommandInput");
-    let theme = current_theme();
+    let theme = look();
     let dialog = in_dialog();
     let wrapper = crate::css::element(
         "div",
@@ -223,7 +223,7 @@ pub fn CommandInput(
     wrapper.append_child(&icon).expect("hold the icon");
     let input = state.input();
     // `rounded-md`: calc(var(--radius) * 0.8).
-    let radius = format!("{}px", theme.radius * 0.8);
+    let radius = theme.radius(0.8);
     styled(
         &input,
         "command-input",
@@ -256,12 +256,9 @@ pub fn CommandInput(
         set(&input, &[("cursor", "not-allowed"), ("opacity", "0.5")]);
     }
     // `placeholder:text-muted-foreground`
-    let placeholder_style: Style = [Declaration {
-        property: StyleProperty::Color,
-        value: StyleValue::Color(theme.muted_foreground.color()),
-    }]
-    .into_iter()
-    .collect();
+    let placeholder_style: Style = declarations("color", theme.muted_foreground.css())
+        .into_iter()
+        .collect();
     input
         .set_pseudo_style(PseudoStyleTarget::Placeholder, &placeholder_style)
         .expect("set the placeholder style");
@@ -313,7 +310,7 @@ pub fn CommandGroup(
     #[prop(optional, into)] heading: Option<&'static str>,
     children: Vec<ViewNode>,
 ) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     let group = part_state("CommandGroup").group(heading);
     if in_dialog() {
         // As `styled`, but without `padding-top`, which comes from the
@@ -377,7 +374,7 @@ pub fn CommandSeparator() -> ViewNode {
         "command-separator",
         &[("margin", "0px -4px"), ("height", "1px")],
     );
-    set_color(&separator, "background-color", current_theme().border);
+    set_color(&separator, "background-color", look().border);
     ViewNode::Element(separator)
 }
 
@@ -411,9 +408,9 @@ pub fn CommandItem(
 
 /// The item's classes.
 pub(crate) fn style_item(item: &Element) {
-    let theme = current_theme();
+    let theme = look();
     // `rounded-sm`: calc(var(--radius) * 0.6).
-    let radius = format!("{}px", theme.radius * 0.6);
+    let radius = theme.radius(0.6);
     styled(
         item,
         "command-item",
@@ -466,7 +463,7 @@ pub fn CommandShortcut(children: Vec<ViewNode>) -> ViewNode {
             ("letter-spacing", "1.2px"),
         ],
     );
-    set_color(&shortcut, "color", current_theme().muted_foreground);
+    set_color(&shortcut, "color", look().muted_foreground);
     holding(shortcut, children)
 }
 

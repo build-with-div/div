@@ -3,10 +3,11 @@
 use div::prelude::*;
 
 use crate::bool_prop::BoolProp;
-use crate::css::{black_shadow, set, set_border, set_color, styled};
+use crate::css::{black_shadow, set, set_border, set_color, styled, with_opacity};
 use crate::primitives::slider::SliderState;
-use crate::states::{ring_of, theme_name, translucent, StateRules, When};
-use crate::{current_theme, Orientation};
+use crate::states::{ring_of, theme_name, StateRules, When};
+use crate::theme::look;
+use crate::Orientation;
 
 /// A slider. Supply accessible `labels` in thumb order; the number of values in `state`
 /// at construction determines the number of thumbs. `disabled` disables it, as the state's
@@ -19,7 +20,7 @@ pub fn Slider(
     #[prop(optional, into)] disabled: BoolProp,
 ) -> ViewNode {
     state.disable_while(disabled.or(crate::form::field_disabled()));
-    let theme = current_theme();
+    let theme = look();
     let root = state.root();
     let track = state.track();
     let range = state.range();
@@ -99,7 +100,7 @@ pub fn Slider(
         }
         set_border(&thumb, "1");
         let shadow = black_shadow(0.0, 1.0, 3.0, 0.0, 0.1);
-        let focus = ring_of(translucent(theme.ring, 0.5), 4.0);
+        let focus = ring_of(with_opacity(theme.ring, 50), 4.0);
         StateRules::default()
             .rule(&[], |r| {
                 r.border_color(theme.primary).shadow(vec![shadow.clone()])

@@ -195,31 +195,22 @@ pub use tooltip::{
     Tooltip, TooltipContent, TooltipContentProps, TooltipProps, TooltipTrigger, TooltipTriggerProps,
 };
 
-use std::cell::Cell;
-
-thread_local! {
-    static CURRENT_THEME: Cell<Theme> = const { Cell::new(Theme::LIGHT) };
-}
-
-/// The theme components read while they build their views.
+/// The theme [`with_theme`] builds with, or [`Theme::LIGHT`] outside it.
 ///
-/// The default is [`Theme::LIGHT`]. Use [`with_theme`] to override the
-/// build-time choice for a subtree.
+/// Its colors are fixed. A page's own markup follows the page, as the
+/// components do, when it writes `var(--muted-foreground)`.
 pub fn current_theme() -> Theme {
-    CURRENT_THEME.with(Cell::get)
+    theme::Look::current().theme().unwrap_or(Theme::LIGHT)
 }
 
-/// Build views with `theme` as the current theme, restoring the previous one
-/// afterwards.
+/// Build views that keep `theme`, whatever the page's own theme is or
+/// becomes: a dark sample on a light page, for example.
+///
+/// Without it components follow the page, as shadcn's do: `class="dark"` on
+/// an ancestor makes them dark, and a changed custom property
+/// (`--primary`) changes them, mounted or not.
 pub fn with_theme<R>(theme: Theme, build: impl FnOnce() -> R) -> R {
-    struct Restore(Theme);
-    impl Drop for Restore {
-        fn drop(&mut self) {
-            CURRENT_THEME.with(|current| current.set(self.0));
-        }
-    }
-    let _restore = Restore(CURRENT_THEME.with(|current| current.replace(theme)));
-    build()
+    theme::Look::pinned(theme).enter(build)
 }
 
 #[cfg(test)]

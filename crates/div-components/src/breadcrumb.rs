@@ -4,11 +4,11 @@ use div::prelude::*;
 use div::AccessibilityRole;
 
 use crate::css::{element, set_color, set_transition};
-use crate::current_theme;
 use crate::icons::{icon_element, Icon};
 use crate::landmark_parts::{decoration, mount, name};
 use crate::primitives::roving_focus::set_attribute;
 use crate::states::{adopt_once, theme_name, StateRules, When};
+use crate::theme::look;
 
 div::stylesheet!(responsive {
     [data-slot="breadcrumb-list"] { gap: 6px; list-style: none }
@@ -46,7 +46,7 @@ pub fn BreadcrumbList(children: Vec<ViewNode>) -> ViewNode {
         ],
     );
     crate::landmark_parts::role(&list, AccessibilityRole::List);
-    set_color(&list, "color", current_theme().muted_foreground);
+    set_color(&list, "color", look().muted_foreground);
     mount(list, children)
 }
 
@@ -72,7 +72,7 @@ pub fn BreadcrumbItem(children: Vec<ViewNode>) -> ViewNode {
 #[allow(non_snake_case)]
 #[component]
 pub fn BreadcrumbLink(#[prop(into)] href: String, children: Vec<ViewNode>) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     let link = element("a", "breadcrumb-link", &[("text-decoration-line", "none")]);
     set_attribute(&link, "href", &href);
     crate::landmark_parts::role(&link, AccessibilityRole::Link);
@@ -89,7 +89,7 @@ pub fn BreadcrumbLink(#[prop(into)] href: String, children: Vec<ViewNode>) -> Vi
 #[component]
 pub fn BreadcrumbPage(children: Vec<ViewNode>) -> ViewNode {
     let node = element("span", "breadcrumb-page", &[("font-weight", "400")]);
-    set_color(&node, "color", current_theme().foreground);
+    set_color(&node, "color", look().foreground);
     set_attribute(&node, "role", "link");
     set_attribute(&node, "aria-current", "page");
     set_attribute(&node, "aria-disabled", "true");

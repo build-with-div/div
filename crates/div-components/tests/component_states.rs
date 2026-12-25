@@ -506,6 +506,14 @@ fn page(theme: Theme, width: i32) -> Document {
     document
 }
 
+fn set_dark(root: &Element, dark: bool) {
+    if dark {
+        root.add_class("dark").unwrap();
+    } else {
+        root.remove_class("dark").unwrap();
+    }
+}
+
 fn move_mouse(document: &Document, x: f32, y: f32) {
     document
         .dispatch_mouse_event(
@@ -525,8 +533,29 @@ const GAPS: &[(&str, &str, &str)] = &[
     ("badge-default-icon", "icon", "flex-shrink"),
 ];
 
+/// How a control gets its theme.
+#[derive(Clone, Copy, PartialEq)]
+enum By {
+    /// [`with_theme`] builds it with the theme's values.
+    WithTheme,
+    /// It is mounted while the page has the other theme, and the class of the
+    /// page's root changes then.
+    SwitchedClass,
+}
+
 #[test]
 fn controls_look_as_in_chromium_in_every_state() {
+    compare_with_chromium(By::WithTheme);
+}
+
+/// Switching the page's class gives a mounted control every value that
+/// Chromium computes in the new theme, in every state.
+#[test]
+fn a_switched_class_gives_mounted_controls_the_look_of_the_other_theme() {
+    compare_with_chromium(By::SwitchedClass);
+}
+
+fn compare_with_chromium(by: By) {
     let oracle: Value = serde_json::from_str(ORACLE).unwrap();
     let recorded = oracle["cases"].as_object().unwrap();
     let mut seen = BTreeSet::new();
@@ -555,12 +584,23 @@ fn controls_look_as_in_chromium_in_every_state() {
             // Off the last case's target.
             move_mouse(&document, 799.0, 299.0);
             let build = &case.build;
+            let root = document.document_element();
+            if by == By::SwitchedClass {
+                set_dark(&root, !theme.dark);
+            }
             with_document(&document, || {
-                let main =
-                    view! { <main style:padding="16px">{with_theme(theme, || build())}</main> };
+                let control = match by {
+                    By::WithTheme => with_theme(theme, || build()),
+                    By::SwitchedClass => build(),
+                };
+                let main = view! { <main style:padding="16px">{control}</main> };
                 mount_view(&document.body(), main);
             });
             settle(&document);
+            if by == By::SwitchedClass {
+                set_dark(&root, theme.dark);
+                settle(&document);
+            }
             let target = find(&document.body(), &|element| {
                 element.get_attribute("data-slot").unwrap().as_deref() == Some(case.slot)
             })

@@ -12,7 +12,8 @@ use crate::primitives::id::unique_id;
 use crate::primitives::roving_focus::{is_primary_press, listen, set_attribute};
 use crate::primitives::{Direction, Held, Key};
 use crate::states::{ring_of, theme_name, StateRules, When};
-use crate::{current_theme, Orientation};
+use crate::theme::look;
+use crate::Orientation;
 
 /// Constraints and starting position of the primary panel, in percent of the group.
 #[derive(Clone, Copy, Debug)]
@@ -211,7 +212,7 @@ pub fn ResizableHandle(
     #[prop(optional)] with_handle: bool,
 ) -> ViewNode {
     let state = use_context::<ResizableState>().expect("ResizableHandle needs ResizablePanelGroup");
-    let theme = current_theme();
+    let theme = look();
     let horizontal = state.options.orientation == Orientation::Horizontal;
     let handle = element(
         "div",
@@ -300,7 +301,7 @@ pub fn ResizableHandle(
     }
     StateRules::default()
         .rule(&[When::FocusVisible], |r| {
-            r.shadow(vec![ring_of(theme.ring.color(), 1.0)])
+            r.shadow(vec![ring_of(theme.ring, 1.0)])
         })
         .apply(
             &handle,
