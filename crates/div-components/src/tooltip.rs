@@ -196,12 +196,18 @@ mod tests {
         /// An outline button "Hover" 200px into the page, with the content
         /// "Add to library" on `side`, `side_offset` away.
         fn new(side: Side, side_offset: f32, options: TooltipOptions) -> Self {
+            Self::at("200px", side, side_offset, options)
+        }
+
+        /// The same with the trigger's wrapper given `padding`.
+        fn at(padding: &str, side: Side, side_offset: f32, options: TooltipOptions) -> Self {
             let document = Document::new(800, 600).unwrap();
+            let padding = padding.to_owned();
             let state = TooltipState::new(options);
             let wrapper = with_document(&document, || {
                 let state = state.clone();
                 let view = view! {
-                    <div style:padding="200px">
+                    <div style:padding={padding}>
                         <Tooltip state={state}>
                             <TooltipTrigger>
                                 <Button
@@ -644,5 +650,46 @@ mod tests {
             "above the trigger: {tooltip:?} over {trigger:?}"
         );
         assert!(near(tooltip.center().0, trigger.center().0));
+    }
+
+    #[test]
+    fn the_content_flips_when_it_fits_only_across() {
+        let page = Page::at("4px 300px", Side::Top, 0.0, TooltipOptions::default());
+        page.hover_trigger();
+        let content = page.content().expect("open");
+        assert_eq!(
+            content.get_attribute("data-side").unwrap().as_deref(),
+            Some("bottom"),
+            "no room above"
+        );
+        let (anchor, own) = (Edges::of(&page.trigger), Edges::of(&content));
+        assert!(
+            near(own.top, anchor.bottom + ARROW_HEIGHT),
+            "{own:?} under {anchor:?}"
+        );
+        let arrow = Edges::of(&content.last_child_element());
+        assert!(
+            near(arrow.center().1, own.top + 2.0),
+            "the arrow faces the trigger"
+        );
+    }
+
+    #[test]
+    fn the_content_shifts_into_the_viewport() {
+        let page = Page::at("200px 0 0 720px", Side::Top, 0.0, TooltipOptions::default());
+        page.hover_trigger();
+        let content = page.content().expect("open");
+        let (anchor, own) = (Edges::of(&page.trigger), Edges::of(&content));
+        assert!(
+            anchor.right <= 800.0,
+            "the trigger is on the page: {anchor:?}"
+        );
+        assert!(near(own.right, 800.0), "at the right edge: {own:?}");
+        assert!(near(own.bottom + ARROW_HEIGHT, anchor.top), "still above");
+        let arrow = Edges::of(&content.last_child_element());
+        assert!(
+            near(arrow.center().0, anchor.center().0),
+            "the arrow points at the trigger: {arrow:?}, {anchor:?}"
+        );
     }
 }
