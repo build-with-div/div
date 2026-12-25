@@ -262,8 +262,8 @@ impl Engine {
                 let mut choices = Vec::new();
                 let chosen = self.chosen_options(handle)?;
                 for option in self.list_of_options(handle)? {
-                    let text = self.option_label(option)?;
-                    if chosen.contains(&option) {
+                    let text = self.option_text(option)?;
+                    if chosen.first() == Some(&option) {
                         label.clone_from(&text);
                     }
                     // The list indents a group's options by four spaces, for

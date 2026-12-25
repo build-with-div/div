@@ -1,5 +1,6 @@
 //! Actual-box transform resolution shared by painting and native geometry.
 
+use crate::fragment_children::Stage;
 use crate::layout_context::LayoutDocument;
 use crate::perspective::Perspective;
 use crate::Fragment;
@@ -167,23 +168,30 @@ pub(crate) fn finalize_fragment_transforms_with_layout(
     document: &dyn LayoutDocument,
     fragment: &mut Fragment,
 ) {
-    finalize_seen_from(document, fragment, None);
+    finalize_transforms(document, fragment, None, false);
 }
 
-/// `eye` is the perspective the fragment is in, in its own coordinates.
-fn finalize_seen_from(
+/// The same for the tree of a layout. `eye` is the perspective the fragment
+/// is in, in its own coordinates. With `keeps`, as in
+/// [`crate::FragmentChildren::settle`], it leaves out what it has been over.
+pub(crate) fn finalize_transforms(
     document: &dyn LayoutDocument,
     fragment: &mut Fragment,
     eye: Option<Perspective>,
+    keeps: bool,
 ) {
     fragment.resolved_transform = fragment
         .owns_element_box()
         .then(|| crate::perspective::seen(fragment, &document.node(fragment.node_id).style, eye));
     let eye = Perspective::for_children(document, fragment, eye);
-    for child in &mut fragment.children {
-        let eye = eye.map(|eye| eye.from_child(child.offset));
-        finalize_seen_from(document, child, eye);
-    }
+    // What an eye sees depends on more than the tree of the children.
+    let settles = keeps && eye.is_none();
+    fragment
+        .children
+        .settle(Stage::Transforms, settles, |child| {
+            let eye = eye.map(|eye| eye.from_child(child.offset));
+            finalize_transforms(document, child, eye, keeps);
+        });
 }
 
 /// Project one overflow quad with the pinned cc::MathUtil positive-w clipping.

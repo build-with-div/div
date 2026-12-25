@@ -176,18 +176,6 @@ impl Engine {
         })
     }
 
-    /// An option's text: its `label`, else what it contains with single spaces.
-    pub(crate) fn option_label(&self, option: NodeHandle) -> Result<String, EngineError> {
-        Ok(match self.attribute(option, "label")? {
-            Some(text) if !text.is_empty() => text.to_owned(),
-            _ => self
-                .text_content(option)?
-                .split_ascii_whitespace()
-                .collect::<Vec<_>>()
-                .join(" "),
-        })
-    }
-
     /// The rows of a select's list, without the ones that aren't rendered.
     pub fn select_rows(&self, select: NodeHandle) -> Result<Vec<SelectRow>, EngineError> {
         let mut rows = Vec::new();
@@ -243,7 +231,7 @@ impl Engine {
         if self.is_shown_row(option)? {
             rows.push(SelectRow {
                 node: option,
-                label: self.option_label(option)?,
+                label: self.option_text(option)?,
                 index: Some(index),
                 disabled: self.is_effectively_disabled(option)?,
                 grouped,
@@ -411,17 +399,6 @@ impl Engine {
     pub fn is_dark(&self, handle: NodeHandle) -> Result<bool, EngineError> {
         let scheme = self.computed_style(handle)?.color_scheme;
         Ok(scheme.is_dark(self.color_scheme == div_style::media_query::ColorScheme::Dark))
-    }
-
-    /// A form control that takes the focus: the options of a list belong to
-    /// their select, which has it.
-    pub(crate) fn is_focusable_control(&self, handle: NodeHandle) -> bool {
-        self.controls.get(&handle.index).is_some_and(|control| {
-            !matches!(
-                control.role,
-                FormControlRole::Option | FormControlRole::OptGroup
-            )
-        })
     }
 
     /// How many rows a list box shows (HTML's display size).

@@ -4,10 +4,11 @@
 //! a native `<dialog>` as a modal over the `bg-black/50` backdrop, here
 //! pinned to the chosen side.
 //!
-//! The class lists are shadcn's `sheet.tsx` from the public registry
-//! (`ui.shadcn.com/r/styles/new-york-v4/sheet.json`, read 24 December
-//! 2026). Not built: the slide animations and the close button's lucide
-//! `XIcon` (it waits for inline SVG drawing).
+//! The class lists are `sheet.tsx` of shadcn/ui at tag `shadcn@4.23.0`
+//! (commit 96da9cc, MIT), vendored in
+//! `tests/fidelity/components/reference/shadcn/ui/`. Not built: the slide animations; the close button's
+//! `data-[state=open]:bg-secondary`, which never applies (Radix's close
+//! button has no `data-state`). The close button draws Lucide's `XIcon`.
 
 use div::prelude::*;
 
@@ -344,6 +345,16 @@ mod tests {
         let style = content.computed_style().unwrap();
         assert_eq!(style.border_left_width, 1);
         assert_eq!(style.border_right_width, 0);
+    }
+
+    /// `absolute top-4 right-4`: a right sheet has no top or right
+    /// border, so the close button is 16px from the viewport's corner.
+    #[test]
+    fn the_close_button_sits_16px_from_the_top_right_padding_edge() {
+        let (_document, content) = open(800, SheetSide::Right);
+        let close = last_child(&content).bounding_rect().unwrap().unwrap();
+        assert_eq!(close.y, 16.0, "top-4");
+        assert_eq!(close.x + close.width, 800.0 - 16.0, "right-4");
     }
 
     #[test]

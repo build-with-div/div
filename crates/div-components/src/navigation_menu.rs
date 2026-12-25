@@ -54,6 +54,7 @@ struct Item {
     content_id: String,
     trigger: Rc<RefCell<Option<WeakElement>>>,
     links: Rc<RefCell<Vec<WeakElement>>>,
+    controls: Rc<crate::landmark_parts::Controls>,
     menu: Menu,
 }
 
@@ -165,6 +166,7 @@ pub fn NavigationMenu(
         ],
     );
     name(&root, &label);
+    crate::landmark_parts::role(&root, div::AccessibilityRole::Navigation);
     set_attribute(&root, "dir", dir.name());
     set_attribute(
         &root,
@@ -239,6 +241,7 @@ pub fn NavigationMenuItem(children: Children) -> ViewNode {
         content_id: unique_id("nav-panel"),
         trigger: Default::default(),
         links: Default::default(),
+        controls: crate::landmark_parts::Controls::named_target().into(),
         menu,
     });
     mount(root, children.build())
@@ -271,6 +274,7 @@ pub fn NavigationMenuTrigger(
     set_attribute(&trigger, "type", "button");
     set_attribute(&trigger, "id", &item.trigger_id);
     set_attribute(&trigger, "aria-controls", &item.content_id);
+    item.controls.controller(&trigger);
     if disabled {
         set_attribute(&trigger, "disabled", "");
     }
@@ -330,6 +334,8 @@ pub fn NavigationMenuTrigger(
                 Some(Key::ArrowDown | Key::ArrowUp) => {
                     let last = Key::of(event) == Some(Key::ArrowUp);
                     if keyboard.is_open() {
+                        keyboard.menu.stop_timer();
+                        keyboard.menu.hover_open.set(false);
                         keyboard.focus_link(last);
                     } else {
                         keyboard.menu.show(Some(keyboard.key.clone()), false);
@@ -421,6 +427,8 @@ pub fn NavigationMenuContent(children: Children) -> ViewNode {
     crate::css::set_box_shadow(&panel, vec![black_shadow(0.0, 4.0, 6.0, -1.0, 0.1)]);
     set_attribute(&panel, "id", &item.content_id);
     set_attribute(&panel, "role", "group");
+    crate::landmark_parts::role(&panel, div::AccessibilityRole::Group);
+    item.controls.target(&panel);
     set_attribute(&panel, "aria-labelledby", &item.trigger_id);
     let weak = panel.downgrade();
     let visible = item.clone();
@@ -534,6 +542,7 @@ pub fn NavigationMenuLink(
         ],
     );
     set_attribute(&node, "href", &href);
+    crate::landmark_parts::role(&node, div::AccessibilityRole::Link);
     if active {
         set_attribute(&node, "aria-current", "page");
         set_attribute(&node, "data-active", "true");

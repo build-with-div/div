@@ -768,3 +768,23 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+### `css/css-color/parsing/color-invalid-hsl.html` and `html/canvas/element/text/2d.text.drawing.style.font-relative.spacing.html` and `html/canvas/element/text/2d.text.fontVariantCaps2.html` and `html/canvas/tools/yaml/fill-and-stroke-styles.yaml` and `html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-1.html` and `html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-2.html` and `html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-4.html` and `html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-6.html` and `html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-9.html` and `html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-4.html` and `html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-clamp-negative-saturation.html` and `html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-1.html` and `html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-alpha-2.html` and `html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-eof.html` and `html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-solid-3.html` and `html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.html` and `html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.currentcolor.html` and `html/canvas/element/fill-and-stroke-styles/2d.fillStyle.relativecolor.html` and `html/canvas/element/fill-and-stroke-styles/2d.fillStyle.relativecolor.currentcolor.html` and `html/canvas/element/fill-and-stroke-styles/2d.gradient.colormix.html` and `html/canvas/element/fill-and-stroke-styles/2d.gradient.relativecolor.html` (L0253, L0257, L0258, L0261, L0265, L0266, L0268, L0270, L0273, L0277, L0280, L0282, L0285, L0286, L0288, L0294, L0295, L0296, L0297, L0298, L0299)
+
+Revision 09d377d9438dc95267369f74a073acd81bdde38f. Ported to `src/context/color_parse_tests.rs` and `src/context/text_spacing_caps_tests.rs`.
+
+web-platform-tests' LICENSE.md.
+
+```text
+# The 3-Clause BSD License
+
+Copyright © web-platform-tests contributors
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```

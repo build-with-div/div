@@ -87,6 +87,7 @@ impl<'a> Painter<'a> {
                     ))
                 }
             })?,
+            Kind::Text => self.text_bounds(element, viewport, kind != Bounds::Fill),
             Kind::Shape => self.shape_bounds(element, viewport, kind),
         }
     }
@@ -223,7 +224,7 @@ impl<'a> Painter<'a> {
     ) -> Option<usize> {
         match self.kind(element.node) {
             Kind::Nothing => Some(0),
-            Kind::Viewport => None,
+            Kind::Viewport | Kind::Text => None,
             Kind::Group => self
                 .rendered_children(element)
                 .iter()

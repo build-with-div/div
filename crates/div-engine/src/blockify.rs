@@ -26,11 +26,13 @@ pub(crate) fn blockified(display: Display) -> Display {
         Display::InlineFlex => Display::Flex,
         Display::InlineGrid => Display::Grid,
         Display::InlineTable => Display::Table,
+        Display::WebkitInlineBox => Display::WebkitBox,
         Display::None
         | Display::Block
         | Display::Flex
         | Display::Grid
         | Display::FlowRoot
+        | Display::WebkitBox
         | Display::Table
         | Display::ListItem
         | Display::Contents => display,
@@ -61,7 +63,11 @@ impl Engine {
                 || Some(node) == self.document.document_element()
                 || self.is_flex_or_grid_item(node, &parent_display));
         let display = if blockify {
-            blockified(original)
+            if *style.webkit_box_display() && original == Display::InlineBlock {
+                Display::FlowRoot
+            } else {
+                blockified(original)
+            }
         } else {
             original
         };

@@ -116,7 +116,7 @@ mod tests {
         };
         let mut line = part(0.0, 15.0);
         line.baseline_offset = 7.0;
-        line.children = vec![part(2.0, 10.0), part(3.5, 7.0)];
+        line.children = vec![part(2.0, 10.0), part(3.5, 7.0)].into();
         mirror(&mut line);
         assert_eq!(line.children[0].offset.top, px(3.0));
         assert_eq!(line.children[1].offset.top, px(4.5));

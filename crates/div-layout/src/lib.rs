@@ -6,15 +6,19 @@ mod authored_projection;
 pub mod bfc_resolution;
 pub mod block;
 pub mod browser_control;
-pub mod date_control;
 mod constraint_space;
 mod containment;
 pub mod css_sizing;
+pub mod date_control;
 pub mod exclusions;
 pub mod flex;
 mod fragment;
+mod fragment_changes;
+mod fragment_children;
 mod fragment_geometry;
 pub use authored_projection::AuthoredProjection;
+#[doc(hidden)]
+pub mod field_content_size;
 pub mod fragmentation;
 pub mod grid;
 pub mod inflow_position;
@@ -32,6 +36,11 @@ mod pass_cache;
 mod perspective;
 pub mod relative;
 mod resolved_table_borders;
+mod retained;
+#[cfg(any(test, feature = "check-retained-layout"))]
+mod retained_check;
+#[cfg(test)]
+mod retained_tests;
 pub mod ruby;
 mod scroll_area;
 mod scrollbars;
@@ -41,8 +50,6 @@ mod sticky_layout;
 pub mod table;
 pub mod spin_button;
 pub mod text_control;
-#[doc(hidden)]
-pub mod field_content_size;
 mod transform;
 mod viewport;
 
@@ -65,6 +72,7 @@ pub use fragment::{
     StickyTimelineGeometry, TableColumnBackgroundPositioning, TextRunOrientation,
     ViewportScrollport,
 };
+pub use fragment_children::FragmentChildren;
 pub use fragmentation::{
     BlockBreakToken, BreakAppeal, BreakToken, FragmentainerSpace, InlineBreakToken,
 };
@@ -89,6 +97,7 @@ pub use resolved_table_borders::{
     CollapsedTableBorderData, CollapsedTableSectionData, PhysicalBorderSide,
     ResolvedCollapsedBorders, ResolvedEdge,
 };
+pub use retained::{LayoutCache, LayoutCacheStats};
 pub use ruby::{clamp_overhang, compute_ruby_layout, max_ruby_overhang, RubyInfo, RubyLayout};
 pub use scroll_area::{
     overflow_pair as computed_overflow_pair, refresh_fragment_overflow, used_overflow_pair,

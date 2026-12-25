@@ -12,13 +12,13 @@
 //! `tests/fidelity/fixtures/text-control-v1`.
 
 use std::cell::RefCell;
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 
 use div_dom::{Document, FormControlRole, NodeId};
 use div_geometry::LayoutUnit;
 use div_style::{ComputedStyle, Direction, LineHeight, OverflowWrap, TabSize, TextAlign, UnicodeBidi};
 use div_text::shaping::ShapeResult;
-use div_text::{BidiParagraph, Font, TextDirection, TextShaper};
+use div_text::{BidiParagraph, Font, FontCollection, TextDirection, TextShaper};
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::fragment::Fragment;
@@ -624,11 +624,21 @@ thread_local! {
 }
 const RECENT_LAYOUTS: usize = 16;
 
+/// A font collection at one generation. Weak: the collection's address can't
+/// go to another one while a key names it.
+struct FontsKey(Weak<FontCollection>, u64);
+
+impl PartialEq for FontsKey {
+    fn eq(&self, other: &Self) -> bool {
+        Weak::ptr_eq(&self.0, &other.0) && self.1 == other.1
+    }
+}
+
 #[derive(PartialEq)]
 struct Key {
     text: String,
     options: EditorOptions,
-    fonts: (usize, u64),
+    fonts: FontsKey,
     style: ComputedStyle,
 }
 
@@ -639,7 +649,7 @@ fn cached_layout(
     options: EditorOptions,
 ) -> Arc<EditorLayout> {
     let fonts = doc.font_collection();
-    let fonts = (Arc::as_ptr(fonts) as usize, fonts.generation());
+    let fonts = FontsKey(Arc::downgrade(fonts), fonts.generation());
     let known = RECENT.with(|recent| {
         let mut recent = recent.borrow_mut();
         let at = recent.iter().position(|(key, _)| {
@@ -799,4 +809,23 @@ pub(crate) fn textarea_extent(doc: &Document, fragment: &Fragment) -> Option<(f3
     let editor = value_editor(doc, fragment)?;
     let (left, right) = editor.layout.overflow;
     Some((left, right, editor.layout.height()))
+}
+
+#[cfg(test)]
+mod fonts_key_tests {
+    use super::*;
+
+    /// A document's collection goes when the document does. The next one
+    /// often gets its address, at the same generation.
+    #[test]
+    fn a_kept_key_never_matches_a_later_collection() {
+        let mut kept: Vec<FontsKey> = Vec::new();
+        for _ in 0..64 {
+            let fonts = FontCollection::system();
+            let key = FontsKey(Arc::downgrade(&fonts), fonts.generation());
+            assert!(!kept.contains(&key));
+            assert!(key == FontsKey(Arc::downgrade(&fonts), fonts.generation()));
+            kept.push(key);
+        }
+    }
 }

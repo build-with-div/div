@@ -192,9 +192,14 @@ pub fn Toggle(
     state: ToggleState,
     #[prop(optional)] variant: ToggleVariant,
     #[prop(optional)] size: ToggleSize,
+    #[prop(optional, into)] label: String,
     children: Vec<ViewNode>,
 ) -> ViewNode {
-    render(state.root(), "toggle", variant, size, None, children)
+    let root = state.root();
+    if !label.is_empty() {
+        crate::landmark_parts::name(&root, &label);
+    }
+    render(root, "toggle", variant, size, None, children)
 }
 
 /// A group of toggles sharing appearance and arrow-key navigation. `spacing` is in 4px units.
@@ -205,9 +210,13 @@ pub fn ToggleGroup(
     #[prop(optional)] variant: ToggleVariant,
     #[prop(optional)] size: ToggleSize,
     #[prop(optional)] spacing: u16,
+    #[prop(optional, into)] label: String,
     children: Children,
 ) -> ViewNode {
     let root = state.root();
+    if !label.is_empty() {
+        crate::landmark_parts::name(&root, &label);
+    }
     styled(
         &root,
         "toggle-group",
@@ -241,10 +250,14 @@ pub fn ToggleGroup(
 pub fn ToggleGroupItem(
     #[prop(into)] value: String,
     #[prop(optional)] disabled: bool,
+    #[prop(optional, into)] label: String,
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let group = use_context::<GroupStyle>().expect("ToggleGroupItem needs ToggleGroup");
     let item = group.state.item(value, disabled);
+    if !label.is_empty() {
+        crate::landmark_parts::name(&item, &label);
+    }
     item.set_attribute("data-spacing", &group.spacing.to_string())
         .expect("spacing");
     render(

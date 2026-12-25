@@ -231,6 +231,8 @@ pub struct ControlState {
     pub(crate) date_outdated: bool,
     /// When the moving bar of a progress element started.
     pub(crate) moving_since: Option<f64>,
+    /// The start of an option's text typed in a select, and when.
+    pub(crate) typed: Option<(String, std::time::Instant)>,
     pending_user_edit: bool,
     /// The authored `value`, which `value` returns to when its form is
     /// reset. The live value shares the `value` attribute with it.
@@ -292,6 +294,7 @@ impl ControlState {
             spinning: None,
             date_outdated: false,
             moving_since: None,
+            typed: None,
             pending_user_edit: false,
             user_edited: false,
             custom_validity: String::new(),
@@ -900,6 +903,7 @@ impl Engine {
     pub fn focus_visible(&self) -> bool {
         self.focused.is_some_and(|focused| {
             self.may_trigger_virtual_keyboard(focused)
+                || self.focus_visible_after_pointer(focused)
                 || !self.last_focus_from_pointer
                 || self.had_keyboard_event
         })
@@ -1768,27 +1772,9 @@ impl Engine {
                 self.activate(target)
             }
             FormControlRole::Select => {
-                let rows = self.select_rows(handle)?;
-                let options: Vec<_> = rows.iter().filter(|row| !row.disabled).collect();
-                if options.is_empty() {
-                    return Ok(ActivationResult { changed: vec![] });
-                }
-                let chosen = self.selected_indices(handle)?.first().copied();
-                let current = options.iter().position(|row| row.index == chosen);
-                let target = match adjustment {
-                    ControlAdjustment::Previous | ControlAdjustment::PageBackward => {
-                        current.unwrap_or(0).saturating_sub(1)
-                    }
-                    ControlAdjustment::Next | ControlAdjustment::PageForward => {
-                        current.map_or(0, |current| (current + 1).min(options.len() - 1))
-                    }
-                    ControlAdjustment::Minimum => 0,
-                    ControlAdjustment::Maximum => options.len() - 1,
-                };
-                let (option, index) = (options[target].node, options[target].index);
-                let changed = self.choose_options(handle, index.as_slice())?;
+                let chosen = self.step_select(handle, adjustment)?;
                 Ok(ActivationResult {
-                    changed: if changed { vec![option, handle] } else { vec![] },
+                    changed: if chosen { vec![handle] } else { Vec::new() },
                 })
             }
             _ => Ok(ActivationResult { changed: vec![] }),

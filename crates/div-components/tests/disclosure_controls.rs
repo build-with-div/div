@@ -110,6 +110,15 @@ fn slider_keyboard_sets_aria_value() {
     assert_eq!(attr(&thumb, "aria-valuenow").as_deref(), Some("6"));
     key(&doc, "End");
     assert_eq!(attr(&thumb, "aria-valuenow").as_deref(), Some("10"));
+    let tree = doc.accessibility_update().unwrap();
+    let slider = tree
+        .nodes
+        .iter()
+        .map(|(_, node)| node)
+        .find(|node| node.role() == div::AccessibilityRole::Slider)
+        .unwrap();
+    assert_eq!(slider.label(), Some("Volume"));
+    assert_eq!(slider.value(), Some("10"));
 }
 
 #[test]
@@ -118,10 +127,10 @@ fn toggle_reports_pressed_and_group_moves_focus() {
     let doc = page(|| {
         view! { <div>
             <Toggle state={ToggleState::new(Default::default())}>"Mute"</Toggle>
-            <ToggleGroup state={ToggleGroupState::new(Default::default())}>
+            <ToggleGroup state={ToggleGroupState::new(Default::default())} label="Align">
                 <ToggleGroupItem value="first">"First"</ToggleGroupItem>
                 <ToggleGroupItem value="disabled" disabled={true}>"Disabled"</ToggleGroupItem>
-                <ToggleGroupItem value="last">"Last"</ToggleGroupItem>
+                <ToggleGroupItem value="last" label="Align end">"Last"</ToggleGroupItem>
             </ToggleGroup>
         </div> }
     });
@@ -132,6 +141,11 @@ fn toggle_reports_pressed_and_group_moves_focus() {
     key(&doc, "Enter");
     assert_eq!(attr(&mute, "aria-pressed").as_deref(), Some("true"));
     let group = child(&root, 1);
+    assert_eq!(attr(&group, "aria-label").as_deref(), Some("Align"));
+    assert_eq!(
+        attr(&child(&group, 2), "aria-label").as_deref(),
+        Some("Align end")
+    );
     child(&group, 0).focus().unwrap();
     key(&doc, "ArrowRight");
     assert_eq!(

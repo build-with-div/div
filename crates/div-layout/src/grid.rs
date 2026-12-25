@@ -30,7 +30,7 @@ mod template;
 mod track_sizing;
 
 use self::alignment::{
-    content_alignment, item_alignment_offset, resolve_gap, resolved_self_alignment,
+    align_tracks_in_container, item_alignment_offset, resolve_gap, resolved_self_alignment,
     tracks_used_size, TrackPositions,
 };
 use self::container::{
@@ -49,8 +49,9 @@ use self::template::{
 };
 use self::track_sizing::{
     content_sized_tracks, distribute_flexible_tracks, grid_item_min_contribution,
-    grow_spanning_tracks, intrinsic_growth_limits, maximize_fixed_max_tracks, maximize_tracks,
-    size_intrinsic_tracks, size_row_tracks_from_layout, PlannedSizes,
+    grow_base_sizes_to_limits, grow_spanning_tracks, maximize_fixed_max_tracks,
+    resolve_intrinsic_growth_limits, size_intrinsic_tracks, size_row_tracks_from_layout,
+    PlannedSizes,
 };
 
 fn place_items(
@@ -465,7 +466,7 @@ pub(crate) fn grid_layout_contents(
     } else {
         // An `auto` column beside a `1fr` column grows toward its max-content
         // contribution here, before the flexible tracks take what is left.
-        let limits = intrinsic_growth_limits(
+        let limits = resolve_intrinsic_growth_limits(
             doc,
             &items,
             &columns.tracks,
@@ -475,13 +476,13 @@ pub(crate) fn grid_layout_contents(
             content_inline,
             &mut intrinsic_cache,
         );
-        maximize_tracks(&mut columns.tracks, &limits, content_inline, column_gap);
+        grow_base_sizes_to_limits(&mut columns.tracks, &limits, content_inline, column_gap);
     }
     distribute_flexible_tracks(&mut columns.tracks, content_inline, column_gap);
     // Column-axis content alignment is part of the inline track result seen
     // by row sizing. In particular, `justify-content: normal` stretches an
     // auto column before a wrapping item's block contribution is measured.
-    let (column_initial, column_between) = content_alignment(
+    let (column_initial, column_between) = align_tracks_in_container(
         style.justify_content,
         content_inline,
         &mut columns.tracks,
@@ -565,7 +566,7 @@ pub(crate) fn grid_layout_contents(
         }
     }
 
-    let (row_initial, row_between) = content_alignment(
+    let (row_initial, row_between) = align_tracks_in_container(
         style.align_content,
         content_block,
         &mut rows.tracks,
@@ -1182,7 +1183,7 @@ mod tests {
         // StretchAutoTracks then splits the last 100px equally.
         let mut tracks = vec![auto_track(50), auto_track(50)];
         let limits = [LayoutUnit::from_i32(100), LayoutUnit::from_i32(300)];
-        maximize_tracks(
+        grow_base_sizes_to_limits(
             &mut tracks,
             &limits,
             LayoutUnit::from_i32(500),
@@ -1190,7 +1191,7 @@ mod tests {
         );
         assert_eq!(tracks[0].base, LayoutUnit::from_i32(100));
         assert_eq!(tracks[1].base, LayoutUnit::from_i32(300));
-        content_alignment(
+        align_tracks_in_container(
             ContentAlignment::default(),
             LayoutUnit::from_i32(500),
             &mut tracks,
@@ -1207,7 +1208,7 @@ mod tests {
         // last the remaining 2/64px, so the tracks fill the container.
         let mut tracks = vec![auto_track(50), auto_track(50)];
         let available = LayoutUnit::from_i32(100) + LayoutUnit::from_raw(3);
-        content_alignment(
+        align_tracks_in_container(
             ContentAlignment::default(),
             available,
             &mut tracks,
@@ -1227,7 +1228,7 @@ mod tests {
     fn maximize_stops_at_the_free_space() {
         let mut tracks = vec![auto_track(50), auto_track(50)];
         let limits = [LayoutUnit::from_i32(100), LayoutUnit::from_i32(300)];
-        maximize_tracks(
+        grow_base_sizes_to_limits(
             &mut tracks,
             &limits,
             LayoutUnit::from_i32(180),

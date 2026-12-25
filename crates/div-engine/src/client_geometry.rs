@@ -159,6 +159,16 @@ fn collect_sources(
     }
 }
 
+/// Whether any box in the tree can have rectangles in source coordinates:
+/// only continuations and boxes with promoted ancestors do.
+fn has_source_coordinates(fragment: &Fragment) -> bool {
+    !fragment.promoted_transform_ancestors.is_empty()
+        || fragment
+            .box_geometry
+            .is_some_and(|data| data.continuation_record)
+        || fragment.children.iter().any(has_source_coordinates)
+}
+
 fn source_world(
     node: NodeId,
     sources: &HashMap<NodeId, SourceBox>,
@@ -259,6 +269,9 @@ pub(crate) fn fragment_client_rects(
     document: &Document,
     fragment: &Fragment,
 ) -> HashMap<NodeId, Vec<SceneRect>> {
+    if !has_source_coordinates(fragment) {
+        return HashMap::new();
+    }
     let mut sources = HashMap::new();
     collect_sources(document, fragment, (0.0, 0.0), None, &mut sources);
     let mut rects = HashMap::new();
