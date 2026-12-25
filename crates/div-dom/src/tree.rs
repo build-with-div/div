@@ -294,6 +294,15 @@ impl std::fmt::Debug for LocalName {
     }
 }
 
+/// Caret state of a text control that its value and selection don't tell.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct TextCaret {
+    /// The caret is in the off phase of its blink.
+    pub hidden: bool,
+    /// Where a line wraps, the caret is at the end of the earlier line.
+    pub upstream: bool,
+}
+
 /// Generated pseudo-element identity stored on an ordinary arena node.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PseudoElementKind {
@@ -397,6 +406,9 @@ pub struct NodeData {
     /// For text nodes: the text content.
     pub text: Option<String>,
 
+    /// How a focused text control's caret is shown.
+    pub text_caret: TextCaret,
+
     /// User-defined debug label (optional, for test output).
     pub label: Option<String>,
 }
@@ -459,6 +471,7 @@ impl NodeData {
             next_sibling: NodeId::NONE,
             prev_sibling: NodeId::NONE,
             text: None,
+            text_caret: TextCaret::default(),
             label: None,
         }
     }

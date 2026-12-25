@@ -51,7 +51,9 @@ use skia_safe::{
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use unicode_segmentation::UnicodeSegmentation;
+
+#[path = "text_control_painter.rs"]
+mod text_control_painter;
 
 type Canvas = dyn crate::paint_record::PaintCanvas;
 
@@ -2788,7 +2790,7 @@ fn paint_form_control(
             doc.node(fragment.node_id).form_control_native_appearance,
         ),
         Some(FormControlRole::TextInput) => {
-            paint_text_input_control(canvas, fragment, doc, abs_offset, opacity_multiplier)
+            text_control_painter::paint(canvas, fragment, doc, abs_offset, opacity_multiplier)
         }
         Some(FormControlRole::ColorInput) => {
             if doc.zoom() == 1.0 {
@@ -2819,7 +2821,7 @@ fn paint_form_control(
                 abs_offset,
                 opacity_multiplier,
             );
-            paint_textarea_contents(canvas, fragment, doc, abs_offset, opacity_multiplier)
+            text_control_painter::paint(canvas, fragment, doc, abs_offset, opacity_multiplier)
         }
         Some(FormControlRole::Select) => {
             paint_select_contents(canvas, fragment, doc, abs_offset, opacity_multiplier);
@@ -4038,44 +4040,6 @@ fn paint_control_text_lines(
     canvas.restore();
 }
 
-fn paint_textarea_contents(
-    canvas: &Canvas,
-    fragment: &Fragment,
-    doc: &Document,
-    abs_offset: PhysicalOffset,
-    opacity_multiplier: f32,
-) {
-    let authored = doc
-        .attribute(fragment.node_id, "value")
-        .or_else(|| first_descendant_text(doc, fragment.node_id))
-        .unwrap_or_default();
-    let showing_placeholder = authored.is_empty();
-    let text = if showing_placeholder {
-        doc.attribute(fragment.node_id, "placeholder")
-            .unwrap_or_default()
-    } else {
-        authored
-    };
-    paint_control_text_lines(
-        canvas,
-        fragment,
-        doc,
-        abs_offset,
-        opacity_multiplier,
-        text,
-        0.0,
-        false,
-        showing_placeholder
-            .then(|| {
-                doc.node(fragment.node_id)
-                    .style
-                    .placeholder_style
-                    .as_deref()
-            })
-            .flatten(),
-    );
-}
-
 fn paint_select_contents(
     canvas: &Canvas,
     fragment: &Fragment,
@@ -4259,188 +4223,6 @@ fn paint_checkable_control(
 /// child available to the compact layout tree.  Its initial value is still
 /// deterministic: shape it with the control's computed font and clip it to the
 /// CSS padding box, exactly like the anonymous editing host would be.
-fn paint_text_input_control(
-    canvas: &Canvas,
-    fragment: &Fragment,
-    doc: &Document,
-    abs_offset: PhysicalOffset,
-    opacity_multiplier: f32,
-) {
-    let node = doc.node(fragment.node_id);
-    let authored = doc
-        .attribute(fragment.node_id, "value")
-        .filter(|value| !value.is_empty());
-    let placeholder = doc
-        .attribute(fragment.node_id, "placeholder")
-        .filter(|value| !value.is_empty());
-    let focused = doc
-        .attribute(fragment.node_id, "data-divui-focused")
-        .is_some();
-    let Some(authored_value) = authored.or(placeholder).or_else(|| focused.then_some("")) else {
-        return;
-    };
-    let showing_placeholder = authored.is_none() && placeholder.is_some();
-    let is_password = doc
-        .attribute(fragment.node_id, "type")
-        .is_some_and(|input_type| input_type.eq_ignore_ascii_case("password"));
-    let masked_value;
-    let value = if is_password {
-        masked_value = "\u{2022}".repeat(authored_value.graphemes(true).count());
-        masked_value.as_str()
-    } else {
-        authored_value
-    };
-    let mut control_style = if showing_placeholder {
-        node.style
-            .placeholder_style
-            .as_deref()
-            .cloned()
-            .unwrap_or_else(|| node.style.clone())
-    } else {
-        node.style.clone()
-    };
-    control_style.update_derived(|control_style| {
-        control_style.native_button_text_metrics = true;
-        if showing_placeholder && node.style.placeholder_style.is_none() {
-            control_style.color = Color::from_rgba8(117, 117, 117, 255);
-        }
-    });
-    let style = &control_style;
-    let font = doc.resolve_font(crate::text_painter::style_to_font_description(style));
-    let direction = if style.direction == Direction::Rtl {
-        TextDirection::Rtl
-    } else {
-        TextDirection::Ltr
-    };
-    let shaped = TextShaper::new().shape(value, &font, direction);
-    let metrics = font.font_metrics().copied().unwrap_or_default();
-    let line_metrics =
-        div_text::used_line_height_metrics(&metrics, &style.line_height, style.font_size);
-    let content_left =
-        abs_offset.left.to_f32() + fragment.border.left.to_f32() + fragment.padding.left.to_f32();
-    let content_top = abs_offset.top.to_f32() + fragment.border.top.to_f32();
-    let content_right = (abs_offset.left + fragment.size.width - fragment.border.right).to_f32();
-    let content_bottom = (abs_offset.top + fragment.size.height - fragment.border.bottom).to_f32();
-    if content_right <= content_left || content_bottom <= content_top {
-        return;
-    }
-
-    canvas.save();
-    canvas.clip_rect(
-        Rect::from_ltrb(content_left, content_top, content_right, content_bottom),
-        ClipOp::Intersect,
-        false,
-    );
-    let text_style = style.derive(|text_style| {
-        text_style.color.a *= opacity_multiplier;
-        if let div_style::StyleColor::Resolved(color) = &mut text_style.text_fill_color {
-            color.a *= opacity_multiplier;
-        }
-    });
-    let content_height = content_bottom - content_top;
-    let line_height = line_metrics.ascent + line_metrics.descent;
-    let line_top = content_top + ((content_height - line_height) / 2.0).max(0.0);
-    let source_offset_to_character = |offset: usize| {
-        let mut offset = offset.min(authored_value.len());
-        while !authored_value.is_char_boundary(offset) {
-            offset -= 1;
-        }
-        if is_password {
-            authored_value[..offset].graphemes(true).count()
-        } else {
-            authored_value[..offset].chars().count()
-        }
-    };
-    let selection_anchor = doc
-        .attribute(fragment.node_id, "data-divui-selection-anchor")
-        .and_then(|value| value.parse::<usize>().ok())
-        .unwrap_or(0);
-    let selection_focus = doc
-        .attribute(fragment.node_id, "data-divui-selection-focus")
-        .and_then(|value| value.parse::<usize>().ok())
-        .unwrap_or(selection_anchor);
-    let (selection_start, selection_end) = if selection_anchor <= selection_focus {
-        (selection_anchor, selection_focus)
-    } else {
-        (selection_focus, selection_anchor)
-    };
-    let start_character = source_offset_to_character(selection_start);
-    let end_character = source_offset_to_character(selection_end);
-    let selection_left = content_left + shaped.width_for_range(0, start_character);
-    let selection_right = content_left + shaped.width_for_range(0, end_character);
-    if focused && selection_start != selection_end {
-        let mut selection_paint = Paint::default();
-        selection_paint.set_style(PaintStyle::Fill);
-        set_paint_css_color_with_alpha(
-            &mut selection_paint,
-            &Color::from_rgba8(51, 103, 209, 120),
-            opacity_multiplier,
-        );
-        canvas.draw_rect(
-            Rect::from_ltrb(
-                selection_left.min(selection_right),
-                line_top,
-                selection_left.max(selection_right),
-                line_top + line_height,
-            ),
-            &selection_paint,
-        );
-    }
-    // Blink's single-line inner editor is one line tall and clips its own
-    // overflow. Glyph ink above or below that line box, such as the
-    // grid-fitted Ahem row above the ascent, stays hidden even when the
-    // input's padding box would show it.
-    canvas.save();
-    canvas.clip_rect(
-        Rect::from_ltrb(
-            content_left,
-            line_top,
-            content_right,
-            line_top + line_height,
-        ),
-        ClipOp::Intersect,
-        false,
-    );
-    crate::text_painter::paint_text_tracked(
-        canvas,
-        &shaped,
-        (content_left, line_top + line_metrics.ascent),
-        &text_style,
-    );
-    canvas.restore();
-    if focused && selection_start == selection_end && !showing_placeholder {
-        let mut caret = Paint::default();
-        caret.set_style(PaintStyle::Stroke);
-        caret.set_stroke_width(line_width(doc));
-        set_paint_css_color_with_alpha(&mut caret, &style.color, opacity_multiplier);
-        canvas.draw_line(
-            (selection_left, line_top),
-            (selection_left, line_top + line_height),
-            &caret,
-        );
-    }
-    let composition_start = doc
-        .attribute(fragment.node_id, "data-divui-composition-start")
-        .and_then(|value| value.parse::<usize>().ok());
-    let composition_end = doc
-        .attribute(fragment.node_id, "data-divui-composition-end")
-        .and_then(|value| value.parse::<usize>().ok());
-    if let (Some(start), Some(end)) = (composition_start, composition_end) {
-        let left = content_left + shaped.width_for_range(0, source_offset_to_character(start));
-        let right = content_left + shaped.width_for_range(0, source_offset_to_character(end));
-        let mut composition = Paint::default();
-        composition.set_style(PaintStyle::Stroke);
-        composition.set_stroke_width(line_width(doc));
-        set_paint_css_color_with_alpha(&mut composition, &style.color, opacity_multiplier);
-        canvas.draw_line(
-            (left.min(right), line_top + line_height),
-            (left.max(right), line_top + line_height),
-            &composition,
-        );
-    }
-    canvas.restore();
-}
-
 fn paint_single_line_control_text(
     canvas: &Canvas,
     doc: &Document,
