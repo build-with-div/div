@@ -620,6 +620,26 @@ approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner na
 "<port claim without a file>" = 1
 
 [[file]]
+path = "tools/qualification/native_collapsed_tables/pinned-source-receipt.json"
+class = "R"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+"third_party/blink/renderer/core/dom/element.cc" = 2
+"third_party/blink/renderer/core/dom/element.h" = 2
+"third_party/blink/renderer/core/html/html_table_cell_element.cc" = 2
+"third_party/blink/renderer/core/html/html_table_cell_element.h" = 2
+"third_party/blink/renderer/core/html/html_table_cell_element.idl" = 2
+"third_party/blink/renderer/core/html/html_table_col_element.cc" = 2
+"third_party/blink/renderer/core/html/html_table_col_element.h" = 2
+"third_party/blink/renderer/core/html/html_table_col_element.idl" = 2
+"third_party/blink/renderer/core/html/parser/html_parser_idioms.cc" = 2
+"third_party/blink/renderer/core/html/parser/html_parser_idioms.h" = 2
+"third_party/blink/renderer/core/html/resources/html.css" = 2
+"third_party/blink/renderer/core/html/table_constants.h" = 2
+"third_party/blink/renderer/platform/wtf/text/string_to_number.cc" = 2
+"third_party/blink/renderer/platform/wtf/text/string_to_number.h" = 2
+
+[[file]]
 path = "tools/qualification/reproducers/oklch_chromium_emulation.py"
 class = "P"
 owner = "fidelity"
