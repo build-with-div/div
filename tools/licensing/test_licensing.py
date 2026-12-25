@@ -728,6 +728,23 @@ class ProvenanceTests(unittest.TestCase):
         self.commit()
         self.assertIn("crates/plain/src/lib.rs: 20% of the substantive lines", self.check("--base", base)[1])
 
+    def test_common_lines_are_not_taken_for_copies(self):
+        common = "".join(f"use crate::shared::module_number_{i};\n" for i in range(6))
+        write(self.root, {"crates/plain/src/other.rs": common})
+        self.commit()
+        write(self.root, {"crates/plain/src/lib.rs": common + self.LINES})
+        self.commit()
+        base = self.seed("R crates/plain/src/lib.rs")
+        write(self.root, {"crates/plain/src/new.rs": common + "fn own_code_written_here() {}\n"})
+        self.commit()
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 0, output)
+        # Moving the file still counts every line.
+        git(self.root, "mv", "crates/plain/src/lib.rs", "crates/plain/src/moved.rs")
+        self.check("--shrink-baseline")
+        self.commit()
+        self.assertIn("crates/plain/src/lib.rs: 83% of the substantive lines", self.check("--base", base)[1])
+
     def test_deleted_class_r_content_cannot_come_back_later(self):
         self.class_r_file()
         (self.root / "crates/plain/src/lib.rs").unlink()

@@ -328,13 +328,19 @@ def parse_approvals(text: str) -> tuple[list[Approval], list[str]]:
 
 
 def read_blobs(root: Path, revision: str, paths: list[str]) -> dict[str, bytes]:
-    """The contents of `paths` at `revision`, read in one git process; absent paths are left out."""
+    """The contents of `paths` at `revision`, read in one git process per
+    thousand paths; absent paths are left out."""
+    if len(paths) > 1000:
+        blobs: dict[str, bytes] = {}
+        for at in range(0, len(paths), 1000):
+            blobs.update(read_blobs(root, revision, paths[at:at + 1000]))
+        return blobs
     if not paths:
         return {}
     request = "".join(f"{revision}:{path}\n" for path in paths).encode("utf-8")
     output = subprocess.run(["git", "cat-file", "--batch"], cwd=root, input=request, capture_output=True,
                             check=True).stdout
-    blobs: dict[str, bytes] = {}
+    blobs = {}
     at = 0
     for path in paths:
         end = output.index(b"\n", at)
@@ -368,6 +374,25 @@ class Scanner:
 
     def violations(self, path: str, raw: bytes) -> list[Violation]:
         return provenance_violations(self.ledger, self.findings(path, raw))
+
+
+def shared_at_base(root: Path, base: str, prints: set[str]) -> dict[str, set[str]]:
+    """For each fingerprint in `prints`, the text files at `base` (up to 1 MB) that hold it."""
+    listing = git(root, "ls-tree", "-r", "-l", "-z", base).stdout.decode("utf-8", errors="replace")
+    paths = []
+    for record in listing.split("\0"):
+        meta, _, path = record.partition("\t")
+        fields = meta.split()
+        if len(fields) == 4 and fields[1] == "blob" and fields[3].isdigit() and int(fields[3]) <= 1 << 20:
+            paths.append(path)
+    holders: dict[str, set[str]] = collections.defaultdict(set)
+    for at in range(0, len(paths), 1000):
+        for path, raw in read_blobs(root, base, paths[at:at + 1000]).items():
+            if b"\0" in raw[:8000]:
+                continue
+            for fingerprint in fingerprints(raw).keys() & prints:
+                holders[fingerprint].add(path)
+    return holders
 
 
 def class_r_change(scanner: Scanner, path: str, old: bytes, new: bytes) -> str | None:
@@ -439,8 +464,8 @@ def ratchet(root: Path, base: str, baseline: dict[str, Entry], scanner: Scanner)
 
     frozen = {path for path, entry in old.items() if entry.klass == "R"}
     changed: list[str] = []
-    for line in git(root, "diff", "--name-status", "--no-renames", base, "HEAD").stdout.decode("utf-8").splitlines():
-        status, _, path = line.partition("\t")
+    fields = git(root, "diff", "--name-status", "--no-renames", "-z", base, "HEAD").stdout.decode("utf-8").split("\0")
+    for status, path in zip(fields[0::2], fields[1::2]):
         if not status.startswith("D"):
             changed.append(path)
     head = read_blobs(root, "HEAD", sorted(set(changed) | frozen | set(old_origins)))
@@ -458,31 +483,40 @@ def ratchet(root: Path, base: str, baseline: dict[str, Entry], scanner: Scanner)
     # Follow each class R file's lines into the changed files. A change is
     # refused when it raises the share those files hold above the limit; the
     # class R file itself counts in full, its base copy not at all, and it is
-    # left out while it changes by additions alone.
+    # left out while it changes by additions alone. In other files only the
+    # file's own lines count: lines no other file held at the base, so that
+    # common lines (imports, attributes) are not taken for copies.
     head_prints = {path: fingerprints(raw) for path, raw in head.items() if path in changed}
     base_prints = {path: fingerprints(raw) for path, raw in based.items() if path in changed}
     origins = {path: old_origins.get(path) or fingerprints(based[path])
                for path in frozen | set(old_origins) if path in old_origins or path in based}
+    holders_at_base = shared_at_base(root, base, set().union(*origins.values())) if origins else {}
     for path, origin in sorted(origins.items()):
         total = sum(origin.values())
         if not total:
             continue
+        own = collections.Counter({fp: n for fp, n in origin.items() if holders_at_base.get(fp, set()) <= {path}})
         now: collections.Counter = collections.Counter()
         then: collections.Counter = collections.Counter()
         holders = []
         for other, prints in head_prints.items():
-            if other == path and path in additions:
-                continue
-            if prints & origin:
+            if other == path:
+                if path in additions:
+                    continue
+                counted = prints & origin
+            else:
+                counted = prints & own
+                then += base_prints.get(other, collections.Counter()) & own
+            if counted:
                 holders.append(other)
-            now += prints
-            if other != path:
-                then += base_prints.get(other, collections.Counter())
+            now += counted
         kept, before = sum((now & origin).values()), sum((then & origin).values())
         if kept / total > MAX_KEPT_SHARE and kept > before:
+            shown = sorted(holders)
+            named = ", ".join(shown[:10]) + (f" and {len(shown) - 10} more" if len(shown) > 10 else "")
             errors.append(f"{path}: {kept / total:.0%} of the substantive lines this class R file had when it "
-                          f"entered the baseline are in changed files ({', '.join(sorted(holders))}); its lines "
-                          f"may not move, be split off, be copied or come back")
+                          f"entered the baseline are in changed files ({named}); its lines may not move, be "
+                          f"split off, be copied or come back")
 
     # A class R entry leaves only when the rules can see why.
     for path, before in sorted(old.items()):
