@@ -19,6 +19,7 @@ pub mod primitives;
 mod separator;
 mod states;
 mod switch;
+mod table;
 mod tabs;
 mod textarea;
 mod theme;
@@ -41,6 +42,11 @@ pub use input::{Input, InputProps};
 pub use label::{Label, LabelProps};
 pub use separator::{Orientation, Separator, SeparatorProps};
 pub use switch::{Switch, SwitchProps, SwitchSize};
+pub use table::{
+    Table, TableBody, TableBodyProps, TableCaption, TableCaptionProps, TableCell, TableCellProps,
+    TableFooter, TableFooterProps, TableHead, TableHeadProps, TableHeader, TableHeaderProps,
+    TableProps, TableRow, TableRowProps,
+};
 pub use tabs::{
     Tabs, TabsContent, TabsContentProps, TabsList, TabsListProps, TabsProps, TabsTrigger,
     TabsTriggerProps,
