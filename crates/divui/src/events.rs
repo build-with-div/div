@@ -160,6 +160,7 @@ impl EventState {
                     | "focusout"
                     | "input"
                     | "change"
+                    | "search"
                     | "select"
                     | "selectionchange"
                     | "scroll"

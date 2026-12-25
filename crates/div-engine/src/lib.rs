@@ -46,6 +46,10 @@ mod keyboard_scroll;
 mod native_pickers;
 pub use native_pickers::{day_date, day_number, week_of_year, RangeMove, SelectRow};
 mod cursor_auto;
+mod search_field;
+mod details_summary;
+mod inert_attribute;
+mod find_text;
 mod links;
 mod match_media;
 mod node_tree;
@@ -967,6 +971,7 @@ impl Engine {
             let mut first_summary_seen = false;
             let children: Vec<_> = self.document.children(details).collect();
             for child in children {
+                if self.is_generated_child(child) { continue; }
                 if self.document.node(child).tag == ElementTag::Summary && !first_summary_seen {
                     first_summary_seen = true;
                     continue;
