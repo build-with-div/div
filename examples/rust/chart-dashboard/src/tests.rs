@@ -36,14 +36,28 @@ fn pixel(app: &TestApp, x: f64, y: f64) -> [u8; 3] {
     bitmap.pixels()[at..at + 3].try_into().unwrap()
 }
 
+/// The axis labels of a chart.
+fn labels(app: &TestApp, chart: &str) -> Vec<Element> {
+    let mut found = Vec::new();
+    let mut open = vec![app.by_id(chart)];
+    while let Some(element) = open.pop() {
+        let mut child = element.first_child().unwrap();
+        while let Some(element) = child {
+            child = element.next_sibling().unwrap();
+            open.push(element);
+        }
+        let is = |class| element.has_class(class).unwrap();
+        if is("value-label") || is("category-label") {
+            found.push(element);
+        }
+    }
+    found
+}
+
 /// The middle of the axis label `text` of a chart.
 fn label(app: &TestApp, chart: &str, text: &str) -> (f64, f64) {
-    let labels = app
-        .by_id(chart)
-        .query_selector_all(".value-label, .category-label")
-        .unwrap();
-    let label = labels
-        .iter()
+    let label = labels(app, chart)
+        .into_iter()
         .find(|label| label.text_content().unwrap() == text)
         .unwrap_or_else(|| panic!("no label {text} in {chart}"));
     let rect = label.bounding_rect().unwrap().unwrap();
@@ -154,16 +168,13 @@ fn the_legend_and_the_controls_change_the_marks() {
 #[test]
 fn charts_follow_the_width_of_the_window() {
     let mut app = app(Theme::Light);
-    let labels = |app: &TestApp| {
-        let labels = app.by_id("visitors").query_selector_all(".category-label");
-        labels.unwrap().len()
-    };
-    let (wide, many) = (rect(&app, "sales").width, labels(&app));
+    let count = |app: &TestApp| labels(app, "visitors").len();
+    let (wide, many) = (rect(&app, "sales").width, count(&app));
     let small = ViewportMetrics::from_logical_size(460.0, 900.0, 1.0).unwrap();
     app.document().set_viewport(small).unwrap();
     settle(&mut app);
     assert!(rect(&app, "sales").width < wide);
-    assert!(labels(&app) < many);
+    assert!(count(&app) < many);
     let plot = rect(&app, "sales");
     let bars = rect(&app, "sales-body-0");
     assert!(bars.x > plot.x && bars.x + bars.width <= plot.x + plot.width);

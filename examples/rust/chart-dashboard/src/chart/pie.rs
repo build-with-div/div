@@ -61,7 +61,7 @@ pub fn pie(pie: Pie, values: Memo<Values>) -> ViewNode {
     let Pie { id, series, .. } = pie;
     let choice = Choice::new(series.len());
     let hover = create_signal(None::<Hover>);
-    let size = create_signal((0.0, 0.0));
+    let size = create_signal((0.0_f64, 0.0_f64));
     let target = create_memo(move || {
         let values = values.get();
         choice.hidden.with(|hidden| Rc::new(shares(&values, hidden)))

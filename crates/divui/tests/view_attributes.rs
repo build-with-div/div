@@ -436,6 +436,30 @@ fn styles_take_typed_values_text_and_options() {
     assert_eq!(*style.background_color(), Color::TRANSPARENT);
 }
 
+/// An inset, and a property whose value is a list, take text that follows a
+/// signal as every other property does.
+#[test]
+fn insets_and_lists_take_text_too() {
+    let left = create_signal(10);
+    let (_app, item) = mounted(|| {
+        view! {
+            <div
+                style:position="absolute"
+                style:left={format!("{}px", left.get())}
+                style:top={LengthValue::px(4.0)}
+                style:transition-duration={"150ms"}
+            />
+        }
+    });
+    let place = || {
+        let style = item.computed_style().unwrap();
+        (*style.left(), *style.top())
+    };
+    assert_eq!(place(), (Length::px(10.0), Length::px(4.0)));
+    left.set(25);
+    assert_eq!(place(), (Length::px(25.0), Length::px(4.0)));
+}
+
 #[test]
 fn a_style_block_follows_a_signal_and_bad_text_is_reported() {
     let compact = create_signal(false);

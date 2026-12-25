@@ -101,6 +101,12 @@ pub(crate) fn dynamic_type_tokens(value: div_style::StyleProperty) -> TokenStrea
         "Edges<LengthValue>" => {
             quote!(::div::typed_style::Edges<::div::typed_style::LengthValue>)
         }
+        // The insets keep a `Length`, but take any `LengthValue`.
+        "Length" => quote!(::div::typed_style::LengthValue),
+        // Lists, options and pairs have no conversion of their own.
+        name if syn::parse_str::<Ident>(name).is_err() => {
+            quote!(::div::typed_style::StyleValue)
+        }
         name => {
             let ty = format_ident!("{name}");
             quote!(::div::typed_style::#ty)
