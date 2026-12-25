@@ -131,9 +131,10 @@ impl Engine {
         if control.role == FormControlRole::Select {
             // The value of the first option that is chosen, by the user, a
             // program, or because one always is.
-            if let Some(&option) = self.chosen_options(handle)?.first() {
-                return self.option_value(option).map(Some);
-            }
+            return match self.chosen_options(handle)?.first() {
+                Some(&option) => self.option_value(option).map(Some),
+                None => Ok(Some(String::new())),
+            };
         }
         if !self.is_text_control(handle) {
             return Ok(Some(control.value.clone()));

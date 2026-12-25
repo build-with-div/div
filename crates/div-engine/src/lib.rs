@@ -49,6 +49,7 @@ mod page_selection;
 mod page_text;
 mod popover;
 mod progress_motion;
+mod select_keys;
 mod removed_nodes;
 mod resize_observation;
 mod rule_cascade;
