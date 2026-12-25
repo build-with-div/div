@@ -707,6 +707,10 @@ fn set(
         "fontVariantCaps" => ctx.set_font_variant_caps(text()?),
         "textRendering" => ctx.set_text_rendering(text()?),
         "lang" => ctx.set_lang(text()?),
+        "shadowColor" => ctx.set_shadow_color(text()?),
+        "shadowBlur" => ctx.set_shadow_blur(num()?),
+        "shadowOffsetX" => ctx.set_shadow_offset_x(num()?),
+        "shadowOffsetY" => ctx.set_shadow_offset_y(num()?),
         other => return Err(format!("unsupported attribute {other}")),
     }
     Ok(())
@@ -738,6 +742,10 @@ fn get(
         "fontVariantCaps" => json!(ctx.font_variant_caps()),
         "textRendering" => json!(ctx.text_rendering()),
         "lang" => json!(ctx.lang()),
+        "shadowColor" => json!(ctx.shadow_color()),
+        "shadowBlur" => encode_number(ctx.shadow_blur()),
+        "shadowOffsetX" => encode_number(ctx.shadow_offset_x()),
+        "shadowOffsetY" => encode_number(ctx.shadow_offset_y()),
         other => return Err(format!("unsupported attribute {other}")),
     })
 }
