@@ -6836,7 +6836,13 @@ fn layout_block_child(
         || doc.node(child_id).tag == ElementTag::Fieldset
         || doc.node(child_id).tag == ElementTag::Html
         || child_direction.is_horizontal() != space.writing_direction.is_horizontal();
-    let mut child_space = crate::block_child_constraint_space(
+    let parent_kind = if doc.node(container).tag == ElementTag::Viewport {
+        crate::logical_geometry::Parent::Viewport
+    } else {
+        crate::logical_geometry::Parent::Box
+    };
+    let mut child_space = crate::logical_geometry::child_space_in(
+        parent_kind,
         space,
         child_style,
         child_constrained_inline,
