@@ -6,6 +6,7 @@
 //! with shadcn/ui rendered by Chromium; see `crates/div-components/README.md` for the
 //! harness and `docs/progress/tracks/components.md` for measured results.
 
+mod avatar;
 mod badge;
 mod button;
 mod card;
@@ -19,8 +20,14 @@ mod separator;
 mod states;
 mod switch;
 mod tabs;
+mod textarea;
 mod theme;
 
+pub use avatar::{
+    Avatar, AvatarBadge, AvatarBadgeProps, AvatarFallback, AvatarFallbackProps, AvatarGroup,
+    AvatarGroupCount, AvatarGroupCountProps, AvatarGroupProps, AvatarImage, AvatarImageProps,
+    AvatarProps, AvatarSize,
+};
 pub use badge::{Badge, BadgeProps, BadgeVariant};
 pub use button::{Button, ButtonProps, ButtonSize, ButtonVariant};
 pub use card::{
@@ -38,6 +45,7 @@ pub use tabs::{
     Tabs, TabsContent, TabsContentProps, TabsList, TabsListProps, TabsProps, TabsTrigger,
     TabsTriggerProps,
 };
+pub use textarea::{Textarea, TextareaProps};
 pub use theme::{Theme, Token};
 
 use std::cell::Cell;

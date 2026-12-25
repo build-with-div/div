@@ -109,15 +109,15 @@ The second command compiles the engine as a release build does with regard to
 assertions, without optimizing it. `cargo test --release -p div-engine --test
 removed_node_reuse` tests the same.
 
-On 25 December, on Windows, with the final code: the unit tests of `div-engine` and
-`div-paint` (125 and 288 passed, one ignored as before), `removed_node_reuse` with and
-without debug assertions (6 passed each), and seven more test targets that paint, damage and retain scenes (28 passed).
-Before the last changes to the caches and the marker groups: the unit tests of
-`div-dom` (24 passed), and 11 of the engine's integration tests, 66 tests, both with
-and without debug assertions. Not run: the other integration tests, `div-layout`,
-`divui`, Linux, and an optimized build.
+On Windows, rebased on `main` at c6e6bdd: the unit tests of `div-dom`, `div-engine` and
+`div-paint` (24, 128 and 295 passed, one ignored as before); `removed_node_reuse` with
+and without debug assertions (6 passed each); three `div-paint` test targets, recording
+reuse among them (15 passed); and 15 more of the engine's test targets, for canvas,
+columns, damage, retained scenes, focus, dialogs and the cascade (88 passed, one ignored
+as before). `divui` and `div-ffi` compile. Not run: the other integration tests, the
+`div-layout` and `divui` tests, Linux, and an optimized build.
 
-The repository check found nothing in one run over 803 files (22 assertions). That is
+The repository check found nothing in one run over 816 files (23 assertions). That is
 its default set without 10 files that were left out by name; the default run over every
 file is still to do.
 

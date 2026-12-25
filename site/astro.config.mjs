@@ -49,6 +49,7 @@ export default defineConfig({
           items: [
             { label: 'Introduction', link: '/docs/' },
             { label: 'Getting started', link: '/docs/getting-started/' },
+            { label: 'Tutorial: a small app', link: '/docs/tutorial/' },
           ],
         },
         {

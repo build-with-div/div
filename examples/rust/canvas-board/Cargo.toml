@@ -6,8 +6,8 @@ publish = false
 
 [features]
 default = []
-linux = ["divui/linux"]
-windows = ["divui/windows"]
+linux = ["divui/linux", "divui/dialog"]
+windows = ["divui/windows", "divui/dialog"]
 
 [dependencies]
 divui = { version = "=0.2.0", path = "../../../crates/divui" }
