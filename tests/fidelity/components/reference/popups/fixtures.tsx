@@ -103,7 +103,7 @@ const dialog = (open: boolean) => (
     <DialogTrigger asChild>
       <Button variant="outline">Edit Profile</Button>
     </DialogTrigger>
-    <DialogContent className="sm:max-w-[425px]">
+    <DialogContent>
       <DialogHeader>
         <DialogTitle>Edit profile</DialogTitle>
         <DialogDescription>Make changes to your profile here.</DialogDescription>
@@ -186,7 +186,7 @@ const dropdownMenu = (open: boolean) => (
     <DropdownMenuTrigger asChild>
       <Button variant="outline">Open</Button>
     </DropdownMenuTrigger>
-    <DropdownMenuContent align="start" className="w-56">
+    <DropdownMenuContent align="start">
       <DropdownMenuLabel>My Account</DropdownMenuLabel>
       <DropdownMenuItem>
         Profile
@@ -205,7 +205,7 @@ const contextMenu = () => (
     <ContextMenuTrigger className="flex h-[150px] w-[300px] items-center justify-center rounded-md border border-dashed text-sm">
       Right click here
     </ContextMenuTrigger>
-    <ContextMenuContent className="w-52">
+    <ContextMenuContent>
       <ContextMenuItem>
         Back
         <ContextMenuShortcut>⌘[</ContextMenuShortcut>
@@ -258,10 +258,10 @@ const tooltip = (open: boolean) => (
   <TooltipProvider>
     <Tooltip open={open}>
       <TooltipTrigger asChild>
-        <Button variant="outline">Hover</Button>
+        <span className="flex h-9 w-[120px] items-center text-sm">Hover</span>
       </TooltipTrigger>
-      <TooltipContent side="bottom" align="start">
-        <p>Add to library</p>
+      <TooltipContent side="bottom">
+        <p className="w-[96px]">Add to library</p>
       </TooltipContent>
     </Tooltip>
   </TooltipProvider>
@@ -283,10 +283,11 @@ export const popupFixtures: PopupFixture[] = [
   ...both("sheet", "Sheet from the right with a header and a footer", sheet),
   ...both("popover", "Popover with a header, aligned to the start", popover, [16, 56]),
   ...both("hover-card", "Hover card, aligned to the start", hoverCard, [16, 56]),
-  ...both("dropdown-menu", "Dropdown menu, w-56, aligned to the start", dropdownMenu, [16, 56]),
+  ...both("dropdown-menu", "Dropdown menu, aligned to the start", dropdownMenu, [16, 56]),
   ...both("menubar", "Menubar with the File menu", menubar, [17, 57]),
   ...both("select", "Select, popper position, aligned to the start", select, [16, 52]),
-  ...both("tooltip", "Tooltip below, aligned to the start", tooltip, [16, 57]),
+  // Trigger 120px and content 96px + px-3: centred equals aligned to the start.
+  ...both("tooltip", "Tooltip below a 120px trigger, as wide as it", tooltip, [16, 57]),
   {
     id: "context-menu-closed",
     component: "context-menu",

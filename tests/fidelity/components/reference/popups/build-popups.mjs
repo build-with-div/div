@@ -156,12 +156,12 @@ function dump(file) {
       "--dump-dom",
       pathToFileURL(file).href,
     ],
-    { encoding: "utf8", maxBuffer: 64 << 20 }
+    { encoding: "utf8", maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "ignore"] }
   )
 }
 
 // The wrapper Floating UI positions, moved to `anchor`.
-const WRAPPER = /(<div data-radix-popper-content-wrapper="" style=")([^"]*)(")/g
+const WRAPPER = /(<div data-radix-popper-content-wrapper=""[^>]*? style=")([^"]*)(")/g
 
 function staticPage(fixture, theme, dom) {
   if (!dom.includes("data-popup-ready")) throw new Error(`${fixture.id}-${theme}: never ready`)
@@ -179,7 +179,10 @@ function staticPage(fixture, theme, dom) {
   })
   const open = fixture.id.endsWith("-open")
   if (open && fixture.anchor && wrappers !== 1) {
-    throw new Error(`${fixture.id}-${theme}: ${wrappers} popper wrappers`)
+    const at = dom.indexOf("data-radix-popper")
+    throw new Error(
+      `${fixture.id}-${theme}: ${wrappers} popper wrappers near ${dom.slice(Math.max(0, at - 80), at + 200)}`
+    )
   }
   html = html.replace("</head>", `${STATIC_STYLE}\n</head>`)
   return "<!DOCTYPE html>\n" + html.replace(/^<!DOCTYPE html>\s*/i, "") + "\n"
