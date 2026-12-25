@@ -1,6 +1,6 @@
 # everyday-css-paint-v1
 
-What pinned Chromium draws for everyday CSS effects: 156 small trees of
+What pinned Chromium draws for everyday CSS effects: 161 small trees of
 elements without text (gradients, background layers, borders, outlines,
 shadows, transforms, 3D scenes, filters, blending, clips, masks, `zoom`,
 images from `url()`, sizes, colours).
