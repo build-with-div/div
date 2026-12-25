@@ -90,6 +90,9 @@ pub use accessibility::{
     AccessibilityRole, AccessibilityScrollDirection, AccessibilityToggled, AccessibilityTreeUpdate,
 };
 
+#[doc(hidden)]
+pub use div_paint::image_resource::decoded_image_cache_entries;
+
 pub use animation_timeline::{
     AnimationAttachmentSnapshot, AnimationResolvedTimelineRanges, AnimationTimelineSnapshot,
 };
