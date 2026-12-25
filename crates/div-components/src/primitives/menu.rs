@@ -372,42 +372,33 @@ impl MenuState {
             set_attribute(area, "data-disabled", "");
             return;
         }
+        // Div sends `contextmenu` for a secondary press and, as pinned
+        // Chrome 147 on Windows, for Shift+F10 (after its keydown) and the
+        // context menu key (after its keyup), at the focused element's
+        // centre or a text field's caret. A keyboard one has no button:
+        // the first item takes focus, as Radix focuses it when the keyboard
+        // opened the menu.
         let state = self.clone();
         listen(area, "contextmenu", move |event| {
             event.prevent_default();
-            if let Some(point) = pointer_point(event) {
-                state.open_at(point, Entry::Content);
+            let Some(point) = pointer_point(event) else {
+                return;
+            };
+            let from_keyboard = event
+                .pointer_info()
+                .map(|info| &info.mouse)
+                .or_else(|| event.mouse_info())
+                .is_some_and(|mouse| mouse.button.is_none());
+            if from_keyboard && state.is_open() {
+                return;
             }
+            let entry = if from_keyboard {
+                Entry::First
+            } else {
+                Entry::Content
+            };
+            state.open_at(point, entry);
         });
-        // As pinned Chrome 147 on Windows: Shift+F10 opens on its keydown,
-        // the context menu key on its keyup.
-        for kind in ["keydown", "keyup"] {
-            let state = self.clone();
-            listen(area, kind, move |event| {
-                let held = Held::of(event);
-                let asks = match (Key::of(event), event.event_type.as_str()) {
-                    (Some(Key::F10), "keydown") => {
-                        held.shift && !held.ctrl && !held.alt && !held.meta
-                    }
-                    (Some(Key::ContextMenu), "keyup") => true,
-                    _ => false,
-                };
-                if !asks || state.is_open() {
-                    return;
-                }
-                event.prevent_default();
-                let Some(target) = event.target() else {
-                    return;
-                };
-                let Ok(Some(rect)) = target.bounding_rect() else {
-                    return;
-                };
-                // Chrome's point for a focused element: the centre of its
-                // border box.
-                let point = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
-                state.open_at(point, Entry::First);
-            });
-        }
     }
 
     /// Make the menu non-modal ([`Popup::set_modal`]), as a menubar's.
@@ -1366,10 +1357,11 @@ mod context_tests {
         assert_eq!(
             origin(&page.content),
             (
-                button.x + button.width / 2.0 + 2.0,
-                button.y + button.height / 2.0
+                (button.x + button.width / 2.0).trunc() + 2.0,
+                (button.y + button.height / 2.0).trunc()
             ),
-            "at the centre of the focused element's border box, as Chrome"
+            "at the centre of the focused element's border box, in whole \
+             pixels, as Chrome"
         );
         assert!(
             focused_is(&page, &page.items[0]),
