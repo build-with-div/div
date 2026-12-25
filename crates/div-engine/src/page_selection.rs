@@ -114,7 +114,7 @@ fn autoscroll_step(at: f32, start: f32, size: f32) -> f64 {
 }
 
 impl Engine {
-    fn page_point(&self, (node, offset): Place) -> Option<PagePoint> {
+    pub(crate) fn page_point(&self, (node, offset): Place) -> Option<PagePoint> {
         let index = self.node_slots.get(&node)?;
         Some(PagePoint {
             node: self.handle_for_slot(*index),
@@ -147,8 +147,8 @@ impl Engine {
         })
     }
 
-    /// The page's selection. An end whose node is gone takes the selection
-    /// with it, and an offset stays inside its node.
+    /// The page's selection. An end in a tree that left the document takes
+    /// the selection with it, and an offset stays inside its node.
     pub fn page_selection(&self) -> Option<PageSelection> {
         let selection = self.page_selection.selection?;
         let live = |point: PagePoint| {
@@ -170,6 +170,88 @@ impl Engine {
             anchor: live(selection.anchor)?,
             focus: live(selection.focus)?,
         })
+    }
+
+    /// Each end of the selection, and of what a drag extends from.
+    fn selection_ends(&mut self) -> impl Iterator<Item = &mut PagePoint> {
+        let state = &mut self.page_selection;
+        let selection = state.selection.iter_mut();
+        let origin = state.origin.iter_mut();
+        selection
+            .flat_map(|selection| [&mut selection.anchor, &mut selection.focus])
+            .chain(origin.flat_map(|origin| [&mut origin.start, &mut origin.end]))
+    }
+
+    /// The parent of `node`, how many children are before it, and whether
+    /// the selection has to follow a change there.
+    fn selection_place(&self, node: NodeId) -> Option<(NodeHandle, usize)> {
+        let state = &self.page_selection;
+        if state.selection.is_none() && state.origin.is_none() {
+            return None;
+        }
+        let parent = self.document.node(node).parent;
+        let handle = self.handle_for_slot(*self.node_slots.get(&parent)?);
+        let index = authored_children(&self.document, parent).position(|child| child == node)?;
+        Some((handle, index))
+    }
+
+    /// `node` is about to leave its place. An end inside it goes to the
+    /// place it had, and an end behind it in its parent moves up (DOM §5.5,
+    /// live range pre-remove steps). `selectionchange` is not sent for this
+    /// (`tests/fidelity/fixtures/list-rows-v1`).
+    pub(crate) fn move_selection_for_removal(&mut self, node: NodeId) {
+        let Some((parent, index)) = self.selection_place(node) else {
+            return;
+        };
+        let inside: Vec<bool> = self
+            .selection_ends()
+            .map(|end| end.node)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .map(|end| {
+                let mut current = self.resolve(end).unwrap_or(NodeId::NONE);
+                while !current.is_none() && current != node {
+                    current = self.document.node(current).parent;
+                }
+                current == node
+            })
+            .collect();
+        for (end, inside) in self.selection_ends().zip(inside) {
+            if inside {
+                *end = PagePoint {
+                    node: parent,
+                    offset: index,
+                };
+            } else if end.node == parent && end.offset > index {
+                end.offset -= 1;
+            }
+        }
+    }
+
+    /// `node` came to its place: an end behind it in its parent moves down
+    /// (DOM §4.2.3, insert).
+    pub(crate) fn move_selection_for_insertion(&mut self, node: NodeId) {
+        let Some((parent, index)) = self.selection_place(node) else {
+            return;
+        };
+        for end in self.selection_ends() {
+            if end.node == parent && end.offset > index {
+                end.offset += 1;
+            }
+        }
+    }
+
+    /// The text of `node` was replaced: an end in it goes to its start (DOM
+    /// §4.10, replace data).
+    pub(crate) fn reset_selection_in_text(&mut self, node: NodeHandle) {
+        let mut changed = false;
+        for end in self.selection_ends() {
+            if end.node == node && end.offset != 0 {
+                end.offset = 0;
+                changed = true;
+            }
+        }
+        self.page_selection.changed |= changed;
     }
 
     /// Select from `anchor` to `focus`, as script does. Returns whether the
@@ -250,6 +332,10 @@ impl Engine {
     /// `user-select` in effect on a node, and the outermost element that is
     /// selected only as a whole with it.
     pub(crate) fn effective_user_select(&self, node: NodeId) -> (UserSelect, Option<NodeId>) {
+        // Inert content can't be selected (form-extras-v1, `inert`).
+        if self.node_has_inert_attribute(node) {
+            return (UserSelect::None, None);
+        }
         let mut effective = None;
         let mut whole = None;
         let mut current = node;
@@ -482,6 +568,14 @@ impl Engine {
     /// Whether the button that began a selection is still down.
     pub fn is_selecting_page(&self) -> bool {
         self.page_selection.origin.is_some_and(|origin| origin.held)
+    }
+
+    /// Whether the main button went down on the selection and is still down:
+    /// moving it drags the selected text.
+    pub fn pressing_page_selection(&self) -> bool {
+        self.page_selection
+            .origin
+            .is_some_and(|origin| origin.held && origin.on_selection)
     }
 
     /// The pointer moved. If the button that selects is down, extend the

@@ -1,0 +1,15 @@
+# Pages that looked worse than on main (25 December 2026)
+
+- **Tables:** new column widths and row heights (CSS Tables 3) in `table_columns.rs` and `table_rows.rs`: lengths, percentages, `calc()`, limits, `<col>`s, spans and both layouts. Percentages don't widen flex and grid containers around a table. 354 captured trees, 2 named gaps.
+- **Images:** one with a percentage width or maximum width shrinks with its container; a given width or height ignores the limits of the other. 397 captured trees, 1 named gap.
+- **Controls:** which of them a percentage width compresses, and to what: 630 captured trees, no gap. A percentage maximum compresses no control, unlike an image.
+- **Flexbox and grid:** containers in the other writing direction add up their items, columns are looked at again when a row decides a width, stretched and shrunk images keep their ratio.
+- **Text and forms:** `white-space: pre` in textareas, line breaks before padded inline boxes, no height at font size 0, checkbox and radio lines at 1.5x, native buttons at other display scales.
+- **Painting:** gradients with one alpha, border images and their area, images cut by their box.
+- **The comparison tool** runs on a thread with a 64 MB stack: a page of 1,300 elements is one function whose frame alone took 9 MB.
+- **Transforms and stacking:** a stacking context keeps its positioned boxes, so they move with its transform; a box that a clip took out is painted once.
+- **Whole comparison with main** (commit 37c1c903, every page, both sides 0 errors): exact at 1x 6,711 (main 6,509) and at 1.5x 6,448 (main 3,291); 35 results lost exactness and 54 more got worse. Three of those pages (`intrinsic-percent-replaced-029` and `-030`, `stretch_replaced-next-to-float-2`) are fixed since; commit 7105e2d5 was compared again on them, on ten other pages and on all of `html_dialog`, and nothing is worse there at either scale.
+- **Left on purpose:** the broken-image sign, which Div draws itself. In 54 of the 89 results no other place got worse, and `abspos-staticpos-*-img-*` have rows of touching signs.
+- **Left at 1x:** `crashtests_firefox-bug-1906768`; `firefox-bug-1881495`, `grid-align-baseline-line-clamp-001` and `grid-align-baseline-table-002` (wrong on main too, baselines in grids); `position-absolute-semi-replaced-stretch-input` (96 pixels more); `grid-minimum-size-grid-items-008`, whose page still writes the alternative text as children of the image: the engine's own missing image has the right width.
+- **Left at 1.5x only:** one row or column of pixels in `svg-with-transform`, `transform-019`, `grid-large-end-border-crash`, `table-grid-paint-vrl-rtl`, `anonymous-grid-items-002-ref`, `multicol-span-all-block-sibling-003`, `line-clamp-auto-with-ruby-003` and two in `subgrid_auto-track-sizing-003`; `border-width-pixel-snapping-001-a` and `display-contents-table-001/002`, whose pages lost the fractions of their border widths.
+- **Verify:** `div.py cargo TASK test -p divui --features async,testing --test table_columns_oracle`, `-p div-engine --test worse_than_main`, and `subset.py TASK --base c6e6bdd --test '*' --scale 1 --scale 1.5`.

@@ -6,7 +6,7 @@ use std::rc::Rc;
 use div::prelude::*;
 
 use crate::button::style_button;
-use crate::css::{element, set, set_border, set_color};
+use crate::css::{element, set, set_border, set_color, with_opacity};
 use crate::dialog::{black_backdrop, corner_close, display_when_open};
 use crate::icons::{icon_element, Icon};
 use crate::landmark_parts::{mount, name};
@@ -349,8 +349,8 @@ pub fn Sidebar(#[prop(into)] label: String, children: Vec<ViewNode>) -> ViewNode
     ViewNode::Element(frame)
 }
 
-/// A button that toggles the panel or drawer. Put it outside the sidebar so it
-/// remains reachable when the sidebar is closed.
+/// A button that toggles the panel or drawer: the panel icon, or `children`.
+/// Put it outside the sidebar so it remains reachable when the sidebar is closed.
 #[allow(non_snake_case)]
 #[component]
 pub fn SidebarTrigger(
@@ -372,32 +372,29 @@ pub fn SidebarTrigger(
     if disabled {
         set_attribute(&button, "disabled", "");
     }
+    // `size="icon"` with `size-7`. Children of its own may be wider.
+    set_attribute(&button, "data-size", "icon");
+    let own_width = if children.is_empty() {
+        "28px"
+    } else {
+        "fit-content"
+    };
     set(
         &button,
         &[
             ("height", "28px"),
+            ("width", own_width),
             ("min-width", "28px"),
             ("padding", "0px"),
         ],
     );
     let weak = button.downgrade();
     *context.trigger.borrow_mut() = Some(weak.clone());
-    let chevron = children
-        .is_empty()
-        .then(|| icon_element(Icon::ChevronRight, 16.0));
-    let weak_chevron = chevron.as_ref().map(Element::downgrade);
     let state = context.clone();
     create_effect(move || {
         let mobile = state.mobile.get();
         let open = state.is_open();
         let target = state.target.get().and_then(|weak| weak.upgrade());
-        if let Some(chevron) = weak_chevron.as_ref().and_then(WeakElement::upgrade) {
-            let leftward = (state.desktop.side == SidebarSide::Left) == open;
-            set(
-                &chevron,
-                &[("transform", if leftward { "scaleX(-1)" } else { "none" })],
-            );
-        }
         if let Some(button) = weak.upgrade() {
             if let Some(target) = target {
                 button
@@ -428,8 +425,10 @@ pub fn SidebarTrigger(
         }
     });
     listen(&button, "click", move |_| context.toggle());
-    if let Some(chevron) = chevron {
-        button.append_child(&chevron).expect("sidebar trigger icon");
+    if children.is_empty() {
+        button
+            .append_child(&icon_element(Icon::PanelLeft, 16.0))
+            .expect("sidebar trigger icon");
     }
     mount(button, children)
 }
@@ -438,19 +437,23 @@ pub fn SidebarTrigger(
 #[allow(non_snake_case)]
 #[component]
 pub fn SidebarInset(children: Vec<ViewNode>) -> ViewNode {
-    mount(
-        element(
-            "main",
-            "sidebar-inset",
-            &[
-                ("display", "flex"),
-                ("flex-direction", "column"),
-                ("flex-grow", "1"),
-                ("min-width", "0px"),
-            ],
-        ),
-        children,
-    )
+    // `relative flex w-full flex-1 flex-col bg-background`.
+    let inset = element(
+        "main",
+        "sidebar-inset",
+        &[
+            ("position", "relative"),
+            ("display", "flex"),
+            ("flex-direction", "column"),
+            ("flex-grow", "1"),
+            ("flex-shrink", "1"),
+            ("flex-basis", "0%"),
+            ("width", "100%"),
+            ("min-width", "0px"),
+        ],
+    );
+    set_color(&inset, "background-color", current_theme().background);
+    mount(inset, children)
 }
 
 fn region(slot: &str, children: Vec<ViewNode>) -> ViewNode {
@@ -508,28 +511,48 @@ pub fn SidebarContent(children: Vec<ViewNode>) -> ViewNode {
 #[allow(non_snake_case)]
 #[component]
 pub fn SidebarGroup(children: Vec<ViewNode>) -> ViewNode {
-    region("sidebar-group", children)
+    // `relative flex w-full min-w-0 flex-col p-2`.
+    mount(
+        element(
+            "div",
+            "sidebar-group",
+            &[
+                ("position", "relative"),
+                ("display", "flex"),
+                ("flex-direction", "column"),
+                ("width", "100%"),
+                ("min-width", "0px"),
+                ("padding", "8px"),
+            ],
+        ),
+        children,
+    )
 }
 
 /// A visible group caption. Use the group's items' own labels in a collapsed rail.
 #[allow(non_snake_case)]
 #[component]
 pub fn SidebarGroupLabel(children: Vec<ViewNode>) -> ViewNode {
-    mount(
-        element(
-            "div",
-            "sidebar-group-label",
-            &[
-                ("display", "flex"),
-                ("align-items", "center"),
-                ("height", "32px"),
-                ("padding-left", "8px"),
-                ("font-size", "12px"),
-                ("font-weight", "500"),
-            ],
-        ),
-        children,
-    )
+    let theme = current_theme();
+    let label = element(
+        "div",
+        "sidebar-group-label",
+        &[
+            ("display", "flex"),
+            ("flex-shrink", "0"),
+            ("align-items", "center"),
+            ("height", "32px"),
+            ("padding", "0px 8px"),
+            ("border-radius", &format!("{}px", theme.radius * 0.8)),
+            // `text-xs`: 0.75rem with line-height calc(1 / 0.75).
+            ("font-size", "12px"),
+            ("line-height", "calc(1 / 0.75)"),
+            ("font-weight", "500"),
+        ],
+    );
+    // `text-sidebar-foreground/70`.
+    set_color(&label, "color", with_opacity(theme.sidebar_foreground, 70));
+    mount(label, children)
 }
 
 /// A native list of sidebar navigation items.

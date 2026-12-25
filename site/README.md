@@ -74,8 +74,8 @@ site CI never builds Rust or Skia.
 | --- | --- |
 | `showcase/src/main.rs` | The scenes: the dashboard on the home page and the component tiles, light and dark, at device scale 2; then every docs example |
 | `showcase/src/example.rs` | The card in the home page's code example, built from base elements; the page shows this file's source next to its render |
-| `showcase/src/docs/` | The docs examples. `Example.astro` shows each file whole next to its render, `docs-<name>-light.png` |
-| `showcase/src/snippets/` | Code the docs show that cannot be drawn headless (windows, menus, dialogs, HTTP, tests), and `fragments.rs`, which holds the short inline fragments from the docs pages. Compiled, never run; `Snippet.astro` shows a file whole |
+| `showcase/src/docs/` | The docs examples. `Example.astro` shows each file whole next to its render, `docs-<name>-light.png`. Those marked `browser` in `mod.rs` are drawn with `StylePreset::BROWSER`, and the page says so |
+| `showcase/src/snippets/` | Code the docs show that cannot be drawn headless (windows, menus, dialogs, HTTP, tests), and `fragments.rs`, which holds the short inline fragments from the docs pages. Compiled, never shown on screen; `Snippet.astro` shows a file whole |
 | `showcase/render.ps1` | Builds the renderer (and compiles its tests) with the CI Skia flags and the shared prebuilt Skia, and writes every scene and docs example (Windows) |
 | `showcase/reference/example.html` | The same card as HTML, with Geist and a small reset that matches Div's lack of default styles |
 | `showcase/capture.py` | Draws that page with the pinned Chromium through the components harness (Linux or WSL) |
@@ -86,19 +86,25 @@ powershell -File site\showcase\render.ps1 app team   # some scenes
 powershell -File site\showcase\render.ps1 docs       # only the docs examples
 ```
 
-So every example on the site compiles against the checked-out `divui` and
-is drawn by it. When a page's inline fragment changes, change it in
-`showcase/src/snippets/fragments.rs` too.
+Every Rust sample on the site is compiled by a test. A page's inline fragment
+has to be a part of a compiled file, white space aside: change
+`showcase/src/snippets/fragments.rs` with the page, or
+`crates/div-components/tests/site_page.rs` for `components.mdx`.
+
+```sh
+cargo test -p divui --features async,http,testing,dialog,menu --test site_pages --test element_pages --test guides
+cargo test -p div-components --test site_page
+```
+
+`element_pages` holds what the element pages say about Div where no recorded
+comparison with Chrome does. When it fails, a page has to change too.
 
 ```sh
 python3 site/showcase/capture.py   # example-chromium-light.png
 ```
 
 `showcase` is its own Cargo workspace, like `components/`, and uses only the
-public `divui` crate and `div-components`. Its scenes stack content in
-block flow and use flex only for rows: Div's column flex boxes still
-size text items as if at their min-content width, which is also why the
-`Card` component is not used in them yet.
+public `divui` crate and `div-components`.
 
 ## Generated tables
 
@@ -108,7 +114,7 @@ Rust source, so they list exactly what `main` supports.
 | File | Written by | Checked |
 | --- | --- | --- |
 | `src/data/elements.json` (tags, kinds, default display, roles, input types) | `npm run reference` (`scripts/gen-reference.mjs`, which reads `divui` and `div-engine` source) | In CI, by `npm run check-reference`, which also fails if a tag in `tag_definition` produces no row (`npm test` covers the parser) |
-| `src/data/properties.json` (238 style properties, their literal grammar, Rust types and setters) | `site/tools/style-table`, which runs `div-style`'s parser | Locally: rerun it and commit when `div-style` changes, since site CI builds no Rust |
+| `src/data/properties.json` (370 style properties, their literal grammar, Rust types and setters) | `site/tools/style-table`, which runs `div-style`'s parser | Locally: rerun it and commit when `div-style` changes, since site CI builds no Rust |
 
 ```sh
 cargo build --release --locked --manifest-path site/tools/style-table/Cargo.toml

@@ -1,0 +1,92 @@
+{
+ "schema": "div-components-traces-v1",
+ "description": "Behavior traces of the popup components. As traces.json, except that every element with a data-slot in the body is recorded (popups are portaled out of <main>), and that each step is followed by a settled state: animations are off in Chromium (the runner-built trace page), and Div runs `settle_ms` of frames, past every open and close animation. The Chromium side runs on the GitHub runner, with our own recording script on a temporary branch, and comes back as snapshots only.",
+ "scope": "body",
+ "settle_ms": 1000,
+ "attributes": [
+  "role",
+  "type",
+  "dir",
+  "tabindex",
+  "hidden",
+  "disabled",
+  "value",
+  "placeholder",
+  "aria-invalid",
+  "aria-selected",
+  "aria-checked",
+  "aria-required",
+  "aria-orientation",
+  "aria-controls",
+  "aria-labelledby",
+  "data-state",
+  "data-orientation",
+  "data-disabled",
+  "data-variant",
+  "data-size",
+  "data-radix-collection-item",
+  "aria-haspopup",
+  "aria-expanded",
+  "aria-describedby",
+  "aria-modal",
+  "open"
+ ],
+ "id_references": [
+  "aria-controls",
+  "aria-labelledby",
+  "aria-describedby"
+ ],
+ "traces": [
+  {
+   "id": "dialog-keyboard",
+   "fixture": "popup-dialog",
+   "description": "Tab to the trigger, Enter opens (focus moves into the dialog), Tab cycles inside the dialog and wraps, Shift+Tab back, Escape closes and focus returns to the trigger, Space opens again",
+   "steps": [
+    {
+     "press": "Tab"
+    },
+    {
+     "press": "Enter"
+    },
+    {
+     "press": "Tab"
+    },
+    {
+     "press": "Tab"
+    },
+    {
+     "press": "Tab"
+    },
+    {
+     "press": "Tab",
+     "shift": true
+    },
+    {
+     "press": "Escape"
+    },
+    {
+     "press": " "
+    }
+   ]
+  },
+  {
+   "id": "dialog-pointer",
+   "fixture": "popup-dialog",
+   "description": "Click the trigger to open, click Cancel (dialog-close#0, a DialogClose around a Button) to close, click the trigger again and close with the X (dialog-close#1)",
+   "steps": [
+    {
+     "click": "dialog-trigger#0"
+    },
+    {
+     "click": "dialog-close#0"
+    },
+    {
+     "click": "dialog-trigger#0"
+    },
+    {
+     "click": "dialog-close#1"
+    }
+   ]
+  }
+ ]
+}

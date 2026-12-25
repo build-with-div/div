@@ -26,9 +26,10 @@ use super::controllable::{Controllable, OnChange};
 use super::id::unique_id;
 use super::keys::Key;
 use super::roving_focus::{
-    is_primary_press, is_target, listen, set_attribute, Direction, ItemOptions, RovingFocusGroup,
+    is_primary_press, is_target, listen, set_attribute, Direction, RovingFocusGroup,
     RovingFocusOptions,
 };
+use crate::bool_prop::{BoolProp, DISABLED};
 use crate::Orientation;
 
 /// When a focused trigger selects its tab.
@@ -171,15 +172,13 @@ impl TabsState {
 
     /// Radix's `TabsTrigger` for the tab `value`: a `button` with
     /// `role="tab"` that is an item of the list's roving focus group.
-    pub fn trigger(&self, value: &str, disabled: bool) -> Element {
+    pub fn trigger(&self, value: &str, disabled: impl Into<BoolProp>) -> Element {
+        let disabled = disabled.into();
         let trigger = create("button");
         set_attribute(&trigger, "type", "button");
         set_attribute(&trigger, "role", "tab");
         set_attribute(&trigger, "aria-controls", &self.content_id(value));
-        if disabled {
-            set_attribute(&trigger, "data-disabled", "");
-            set_attribute(&trigger, "disabled", "");
-        }
+        disabled.attributes(&trigger, DISABLED);
         trigger
             .set_id(&self.trigger_id(value))
             .expect("set the trigger id");
@@ -200,8 +199,9 @@ impl TabsState {
         let state = self.clone();
         let weak = trigger.downgrade();
         let tab = value.to_owned();
+        let blocked = disabled.clone();
         listen(&trigger, "mousedown", move |event| {
-            if !disabled && is_primary_press(event) {
+            if !blocked.get_untracked() && is_primary_press(event) {
                 if let Some(trigger) = weak.upgrade() {
                     let _ = trigger.focus();
                 }
@@ -214,11 +214,12 @@ impl TabsState {
         let state = self.clone();
         let weak = trigger.downgrade();
         let tab = value.to_owned();
+        let blocked = disabled.clone();
         listen(&trigger, "keydown", move |event| {
             let on_trigger = weak
                 .upgrade()
                 .is_some_and(|trigger| is_target(event, &trigger));
-            if disabled || !on_trigger {
+            if blocked.get_untracked() || !on_trigger {
                 return;
             }
             if matches!(Key::of(event), Some(Key::Space | Key::Enter)) {
@@ -228,22 +229,21 @@ impl TabsState {
 
         let state = self.clone();
         let tab = value.to_owned();
+        let blocked = disabled.clone();
         listen(&trigger, "focusin", move |_| {
             let automatic = state.tabs.activation_mode != ActivationMode::Manual;
-            if !state.is_selected(&tab) && !disabled && automatic {
+            if !state.is_selected(&tab) && !blocked.get_untracked() && automatic {
                 state.select(&tab);
             }
         });
 
         let state = self.clone();
         let tab = value.to_owned();
-        self.tabs.roving.attach_item(
+        self.tabs.roving.attach(
             &trigger,
-            ItemOptions {
-                tab_stop_id: None,
-                focusable: !disabled,
-                active: Rc::new(move || state.is_selected(&tab)),
-            },
+            None,
+            disabled,
+            Rc::new(move || state.is_selected(&tab)),
         );
         trigger
     }

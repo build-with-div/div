@@ -93,8 +93,9 @@ left, 1 middle, 2 right), `key_text` (such as `"Enter"` or `"a"`),
   `control_value()`, which returns `Result<Option<String>>`.
 - Setting values from code (`set_control_value`, `set_checked`,
   `set_open`) fires no events.
-- There is no two-way binding: keep a signal in step with an `input`
-  handler, as above.
+- Binding goes one way at a time: an `input` handler keeps the signal in step
+  with the field, as above, and `prop:value={draft.get()}` the field with the
+  signal.
 </Aside>
 
 ## Lists and conditions

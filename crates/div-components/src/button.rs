@@ -7,15 +7,17 @@
 //! background-color: transparent`). Div's literals have no `inherit`;
 //! its button already inherits the font, and the text color is set from the
 //! theme, which is what `inherit` gives on a page whose text is
-//! `--foreground`. Hover, focus and `aria-invalid` styles
-//! are interactive and not built yet. The icon sizes (`icon`, `icon-xs`,
-//! `icon-sm`, `icon-lg`) are left out until Div can draw Lucide icons.
+//! `--foreground`. What a state or an icon inside changes is a style rule
+//! ([`crate::states`]): `hover:`, `focus-visible:`, `disabled:`,
+//! `aria-invalid:`, `has-[>svg]:` and `[&_svg]:`.
 
 use div::prelude::*;
+use div::typed_style::StyleProperty;
 
+use crate::bool_prop::BoolProp;
 use crate::css::{black_shadow, set, set_border, set_transition, styled, with_opacity};
 use crate::current_theme;
-use crate::states::{ring, theme_name, translucent, StateRules, When};
+use crate::states::{ring, theme_name, translucent, StateRules, Target, When};
 
 /// `variant` in shadcn's `buttonVariants`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -35,28 +37,45 @@ pub enum ButtonVariant {
     Link,
 }
 
-/// `size` in shadcn's `buttonVariants`, except the icon sizes.
+/// `size` in shadcn's `buttonVariants`. An icon directly in the button
+/// narrows the padding of the sizes for text.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum ButtonSize {
-    /// `h-9 px-4 py-2`
+    /// `h-9 px-4 py-2 has-[>svg]:px-3`
     #[default]
     Default,
-    /// `h-6 gap-1 px-2 text-xs`
+    /// `h-6 gap-1 px-2 text-xs has-[>svg]:px-1.5`, with 12px icons.
     Xs,
-    /// `h-8 gap-1.5 px-3`
+    /// `h-8 gap-1.5 px-3 has-[>svg]:px-2.5`
     Sm,
-    /// `h-10 px-6`
+    /// `h-10 px-6 has-[>svg]:px-4`
     Lg,
+    /// `size-9`, for a button that holds only an icon.
+    Icon,
+    /// `size-6`, with a 12px icon.
+    IconXs,
+    /// `size-8`
+    IconSm,
+    /// `size-10`
+    IconLg,
 }
 
 /// A shadcn/ui button holding `children`. In a form it submits; `button_type`
 /// is `"reset"` or `"button"` for one that doesn't.
+///
+/// `disabled` and `invalid` (`aria-invalid="true"`) can follow a signal: see
+/// [`BoolProp`]. `label` names a button that holds only an icon
+/// (`aria-label`). A [`LucideIcon`](crate::LucideIcon) inside is as large as
+/// `size` makes it, unless it has a size of its own.
 #[allow(non_snake_case)]
 #[component]
 pub fn Button(
-    variant: ButtonVariant,
-    size: ButtonSize,
-    disabled: bool,
+    #[prop(optional)] variant: ButtonVariant,
+    #[prop(optional)] size: ButtonSize,
+    #[prop(optional, into)] disabled: BoolProp,
+    #[prop(optional, into)] invalid: BoolProp,
+    #[prop(optional, into)] label: String,
+    #[prop(optional, into)] id: String,
     #[prop(default = "submit")] button_type: &'static str,
     children: Vec<ViewNode>,
 ) -> ViewNode {
@@ -67,7 +86,14 @@ pub fn Button(
             .set_attribute("type", button_type)
             .expect("set the button's type");
     }
+    if !label.is_empty() {
+        crate::landmark_parts::name(&button, &label);
+    }
+    if !id.is_empty() {
+        button.set_id(&id).expect("set the id");
+    }
     style_button(&button, "button", variant, size, disabled);
+    invalid.attributes(&button, &[("aria-invalid", "true")]);
     for child in children {
         mount_view(&button, child);
     }
@@ -82,7 +108,7 @@ pub(crate) fn style_button(
     slot: &str,
     variant: ButtonVariant,
     size: ButtonSize,
-    disabled: bool,
+    disabled: impl Into<BoolProp>,
 ) {
     let theme = current_theme();
     // `rounded-md`: calc(var(--radius) * 0.8).
@@ -119,24 +145,25 @@ pub(crate) fn style_button(
         .expect("set data-size");
 
     match size {
-        ButtonSize::Default => set(&button, &[("height", "36px"), ("padding", "8px 16px")]),
+        ButtonSize::Default => set(&button, &[("height", "36px")]),
         ButtonSize::Xs => set(
             &button,
             &[
                 ("height", "24px"),
                 ("gap", "4px"),
-                ("padding", "0 8px"),
                 // `text-xs`: 0.75rem with line-height calc(1 / 0.75).
                 ("font-size", "12px"),
                 ("line-height", "calc(1 / 0.75)"),
             ],
         ),
-        ButtonSize::Sm => set(
-            &button,
-            &[("height", "32px"), ("gap", "6px"), ("padding", "0 12px")],
-        ),
-        ButtonSize::Lg => set(&button, &[("height", "40px"), ("padding", "0 24px")]),
+        ButtonSize::Sm => set(&button, &[("height", "32px"), ("gap", "6px")]),
+        ButtonSize::Lg => set(&button, &[("height", "40px")]),
+        ButtonSize::Icon => set(&button, &[("width", "36px"), ("height", "36px")]),
+        ButtonSize::IconXs => set(&button, &[("width", "24px"), ("height", "24px")]),
+        ButtonSize::IconSm => set(&button, &[("width", "32px"), ("height", "32px")]),
+        ButtonSize::IconLg => set(&button, &[("width", "40px"), ("height", "40px")]),
     }
+    apply_size_rules(&button, size);
 
     // The properties the states change are the state class's: its base
     // rule, then `hover:`, then `focus-visible:` (Tailwind's order), then
@@ -147,6 +174,7 @@ pub(crate) fn style_button(
             .set("color", theme.accent_foreground)
     };
     let mut shadow = Vec::new();
+    let mut border = None;
     let mut rules = StateRules::default();
     rules = match variant {
         ButtonVariant::Default => rules
@@ -180,6 +208,9 @@ pub(crate) fn style_button(
         }
         ButtonVariant::Outline => {
             set_border(&button, "1");
+            // `dark:border-input` comes after the states' border colors with
+            // the same specificity, so a dark button keeps it.
+            border = theme.dark.then_some(theme.input);
             // `shadow-xs`: 0 1px 2px 0 rgb(0 0 0 / 0.05)
             shadow.push(black_shadow(0.0, 1.0, 2.0, 0.0, 0.05));
             let layers = shadow.clone();
@@ -249,10 +280,25 @@ pub(crate) fn style_button(
         _ => translucent(theme.ring, 0.5),
     };
     let mut focused = vec![ring(ring_color)];
-    focused.extend(shadow);
+    focused.extend(shadow.clone());
+    // `aria-invalid:ring-destructive/20` (`dark:` /40)
+    let invalid_ring = translucent(theme.destructive, if theme.dark { 0.4 } else { 0.2 });
+    let mut focused_invalid = vec![ring(invalid_ring)];
+    focused_invalid.extend(shadow);
+    let invalid = When::Attribute("aria-invalid", "true");
     rules
         .rule(&[When::FocusVisible], |rule| {
-            rule.border_color(theme.ring).shadow(focused)
+            rule.border_color(border.unwrap_or(theme.ring))
+                .shadow(focused)
+        })
+        .rule(&[When::Disabled], |rule| {
+            rule.set("pointer-events", "none").set("opacity", "0.5")
+        })
+        .rule(&[invalid], |rule| {
+            rule.border_color(border.unwrap_or(theme.destructive))
+        })
+        .rule(&[invalid, When::FocusVisible], |rule| {
+            rule.shadow(focused_invalid)
         })
         .apply(
             &button,
@@ -260,10 +306,55 @@ pub(crate) fn style_button(
         );
     set_transition(&button, "all");
 
-    if disabled {
-        button.set_attribute("disabled", "").expect("set disabled");
-        set(&button, &[("pointer-events", "none"), ("opacity", "0.5")]);
+    disabled.into().attributes(&button, &[("disabled", "")]);
+}
+
+/// The side padding of a size for text, which an icon directly in the button
+/// narrows (`has-[>svg]:`), and the size of its icons (`[&_svg]:`).
+fn apply_size_rules(button: &Element, size: ButtonSize) {
+    let padding = match size {
+        ButtonSize::Default => Some(("16px", "12px")),
+        ButtonSize::Xs => Some(("8px", "6px")),
+        ButtonSize::Sm => Some(("12px", "10px")),
+        ButtonSize::Lg => Some(("24px", "16px")),
+        ButtonSize::Icon | ButtonSize::IconXs | ButtonSize::IconSm | ButtonSize::IconLg => None,
+    };
+    let icon = match size {
+        ButtonSize::Xs | ButtonSize::IconXs => "12px",
+        _ => "16px",
+    };
+    let mut rules = StateRules::default();
+    if let Some((text, with_icon)) = padding {
+        // `styled` reset the padding inline, which outranks the rules. The
+        // top and bottom are set as longhands because a `padding` with sides
+        // removed still sets all four.
+        let vertical = if size == ButtonSize::Default {
+            "8px"
+        } else {
+            "0"
+        };
+        set(
+            button,
+            &[("padding-top", vertical), ("padding-bottom", vertical)],
+        );
+        for side in [StyleProperty::PaddingLeft, StyleProperty::PaddingRight] {
+            button.remove_property(side).expect("reset the padding");
+        }
+        for (conditions, padding) in [(&[][..], text), (&[When::HasChild("svg")][..], with_icon)] {
+            rules = rules.rule(conditions, |rule| {
+                rule.set("padding-left", padding)
+                    .set("padding-right", padding)
+            });
+        }
     }
+    rules
+        .rule_on(Target::Descendant("svg"), &[], |rule| {
+            rule.set("pointer-events", "none").set("flex-shrink", "0")
+        })
+        .rule_on(Target::UnsizedIcon, &[], |rule| {
+            rule.set("width", icon).set("height", icon)
+        })
+        .apply(button, &format!("div-button-size-{}", size.name()));
 }
 
 impl ButtonVariant {
@@ -288,6 +379,10 @@ impl ButtonSize {
             Self::Xs => "xs",
             Self::Sm => "sm",
             Self::Lg => "lg",
+            Self::Icon => "icon",
+            Self::IconXs => "icon-xs",
+            Self::IconSm => "icon-sm",
+            Self::IconLg => "icon-lg",
         }
     }
 }

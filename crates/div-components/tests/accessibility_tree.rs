@@ -115,6 +115,11 @@ pub(crate) fn wide_field(label: &'static str, input: ViewNode) -> ViewNode {
     field(label, input)
 }
 
+/// The gallery shows both themes beside each other; a case has one.
+pub(crate) fn both_themes() -> impl Fn() -> bool {
+    || false
+}
+
 /// The components that have no gallery section of their own.
 fn controls() -> ViewNode {
     view! {

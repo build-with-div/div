@@ -11147,7 +11147,10 @@ def generate_rust_fn(
                         if (
                             name == 'width'
                             and 'height' not in node.styles
+                            # A height limit passes through the ratio only
+                            # while the width is automatic.
                             and 'max-height' not in node.styles
+                            and 'min-height' not in node.styles
                             and 'height' not in node.attrs
                         ):
                             # An outer SVG with only a viewBox uses stretch-fit

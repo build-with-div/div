@@ -81,6 +81,12 @@ impl Document {
         let mut now = Vec::with_capacity(open.len());
         for popup in &open {
             popup.document.update_all()?;
+            if self.popups_in_windows() {
+                // Shown in windows of their own (`popup_windows`).
+                let generations = popup.document.with_engine(generations)?;
+                now.push((popup.id, generations, (0, 0, 0, 0)));
+                continue;
+            }
             let bitmap = popup.document.render_to_bitmap()?;
             let place = popup.place.get();
             let left = (f64::from(place.x) * pixels.scale).round() as u32;

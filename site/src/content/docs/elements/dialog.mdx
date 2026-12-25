@@ -1,15 +1,31 @@
 ---
 title: dialog
-description: A box that stays hidden until it has the open attribute. It can be opened modally with show_modal.
+description: A box above the page. show_modal opens it with a backdrop and blocks the page behind it.
 ---
 
 import ElementTable from '../../../components/ElementTable.astro';
 
-`<dialog>` is a box that stays hidden until it has the `open` attribute.
-`Element::show_modal()` opens it above the page, makes the rest of the page
-inert and moves focus into it. `show()` opens it without blocking the page,
-and `close()` and `request_close()` close it. `beforetoggle`, `toggle`,
-`cancel` and `close` events are sent.
+`<dialog>` is a box that stays hidden until it is opened.
+`Element::show_modal()` opens it above everything else, makes the page behind
+it inert, moves the focus into it and keeps it there. Escape closes it, and the
+focus returns to where it was. `show()` opens it without blocking the page.
+
+```rust
+let dialog = create_node_ref();
+view! {
+    <button on:click={move |_| dialog.get().unwrap().show_modal().unwrap()}>"Delete…"</button>
+    <dialog ref={dialog} aria-label="Delete the file?" on:close={move |event: &Event| {
+        let dialog = event.target().expect("the dialog");
+        answer.set(dialog.return_value().unwrap_or_default());
+    }}>
+        <form method="dialog">
+            <p>"Delete the file?"</p>
+            <button value="cancel">"Keep it"</button>
+            <button value="delete">"Delete"</button>
+        </form>
+    </dialog>
+}
+```
 
 This page is about the HTML element. For the system's file pickers, see
 [Dialogs](/docs/services/dialogs/).
@@ -19,15 +35,23 @@ This page is about the HTML element. For the system's file pickers, see
 The table's `display` is that of an open dialog. Without `open`, it is
 `none`.
 
-## Attributes
+## Attributes and methods
 
 | | Effect |
 | --- | --- |
-| `open` | Present means shown; the default is hidden. |
+| `show_modal()`, `show()` | Open it, above the page or in it. |
+| `close(value)` | Closes it, and sets `return_value()` if there is a value. |
+| `request_close(value)` | Fires `cancel` first, which can prevent the closing. |
+| `open` | Present means shown. Prefer the methods: the attribute moves no focus and fires no `close`. |
+| `<form method="dialog">` | A submit button in it closes the dialog with the button's `value`. |
 
-Set and remove it with `set_attribute("open", "")` and
-`remove_attribute("open")`. `Element::set_open` is for `<details>` and
-returns an error on a dialog. Setting the attribute does not move focus.
+## Events
+
+| Event | When |
+| --- | --- |
+| `beforetoggle`, `toggle` | Before and after it opens or closes. |
+| `cancel` | Escape or `request_close` is about to close it; `prevent_default()` keeps it open. |
+| `close` | It was closed. |
 
 ## Styling
 
@@ -36,7 +60,10 @@ containing block. It is as wide and as tall as its content, with a 3px solid
 border in the current color, `1em` of padding, a white background and black
 text. Any rule of your own overrides these.
 
-The background and text stay white and black in a dark color scheme for now.
+In a dark color scheme the background is dark and the text light.
+
+`::backdrop` styles the layer between a modal dialog and the page; it is a
+light gray veil by default. Both can have transitions and animations.
 
 ## Accessibility
 
@@ -51,9 +78,6 @@ reads. It does not make the page behind the dialog inert.
 
 | HTML | Div |
 | --- | --- |
-| `show()`, `showModal()`, `close()`, `requestClose()` and `returnValue` | Not available from `divui` yet |
-| `beforetoggle`, `toggle`, `cancel` and `close` events | Not available yet |
-| Escape closes a modal dialog | Not available yet |
-| A modal dialog is painted in the top layer, above the page | Not painted there yet |
-| `::backdrop` | Not available yet |
-| `Canvas` and `CanvasText` colors | White and black |
+| `showModal()`, `requestClose()`, `returnValue` | `show_modal()`, `request_close()`, `return_value()` |
+| `closedby` | None: listen for `cancel`, or for a click outside |
+| `command` and `commandfor` on a button | None: call the method in `on:click` |

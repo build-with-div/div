@@ -16,14 +16,13 @@ use std::rc::{Rc, Weak};
 
 use crate::context::current_document;
 use crate::effect::create_effect;
-use crate::element::{Element, WeakElement};
-use crate::node::Node;
+use crate::region::{Content, Region};
+use crate::renderer::longest_increasing;
 use crate::runtime::{current_scope, ScopeId};
 use crate::scope::{create_kept_scope, dispose_scope};
 use crate::signal::{create_signal, Signal};
-use crate::view_node::{mount_view, IntoView, ViewNode};
-use crate::{provide_context, use_context};
-use div_style::{Display, StyleProperty};
+use crate::view_node::{IntoView, ViewNode};
+use crate::{provide_context, use_context, Document};
 
 /// When a [`PresenceFor`] builds new children while others are leaving.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -147,11 +146,12 @@ struct Item<K> {
     id: u64,
     key: K,
     scope: ScopeId,
-    wrapper: WeakElement,
+    content: Rc<Content>,
     presence: Presence,
 }
 
 struct List<K> {
+    region: Region,
     items: RefCell<Vec<Item<K>>>,
     next_id: Cell<u64>,
     /// Changes when the last leaving child is gone, for `Wait`.
@@ -175,8 +175,8 @@ impl<K> List<K> {
             items.remove(index)
         };
         dispose_scope(item.scope);
-        if let Some(wrapper) = item.wrapper.upgrade() {
-            wrapper.remove().expect("PresenceFor: remove a child");
+        if let Some(document) = self.region.document() {
+            self.region.remove(&document, &[item.content]);
         }
         if !self.is_leaving() && self.settled.try_get().is_some() {
             self.settled.update(|count| *count += 1);
@@ -203,7 +203,8 @@ fn merged_order(leaving: &[bool], wanted: Vec<usize>) -> Vec<usize> {
 }
 
 /// A keyed list, as [`For`](crate::renderer::For), whose removed children
-/// stay mounted until their [holds](Presence::hold) are released.
+/// stay mounted until their [holds](Presence::hold) are released. The
+/// children go straight into the parent, as those of `For` do.
 ///
 /// A leaving child keeps its place behind the child it followed. When its key
 /// comes back before it is gone, the same child stays. Of children with equal
@@ -232,10 +233,11 @@ where
     CF: Fn(T) -> V + 'static,
     V: IntoView,
 {
-    let container = transparent_element();
-    let weak = container.downgrade();
+    let region = Region::new(&current_document());
+    let shown = region.clone();
     let owner = current_scope();
     let list = Rc::new(List {
+        region: region.clone(),
         items: RefCell::new(Vec::<Item<K>>::new()),
         next_id: Cell::new(0),
         settled: create_signal(0),
@@ -246,7 +248,7 @@ where
         if mode == PresenceMode::Wait {
             list.settled.get();
         }
-        let Some(container) = weak.upgrade() else {
+        let Some(document) = region.document() else {
             return;
         };
 
@@ -279,12 +281,10 @@ where
             if known || !build {
                 continue;
             }
-            let item = build_child(&list, owner, key.clone(), || children(item).into_view());
-            if let Some(wrapper) = item.wrapper.upgrade() {
-                container
-                    .append_child(&wrapper)
-                    .expect("PresenceFor: append a child");
-            }
+            let item = build_child(&list, &document, owner, key.clone(), || {
+                children(item).into_view()
+            });
+            region.add(&document, item.content.clone());
             list.items.borrow_mut().push(item);
         }
 
@@ -300,26 +300,42 @@ where
             .filter_map(|key| old.iter().position(|item| item.key == *key))
             .collect();
         let mut old: Vec<Option<Item<K>>> = old.into_iter().map(Some).collect();
-        *items = merged_order(&gone, order)
-            .into_iter()
-            .filter_map(|index| old[index].take())
+        let order = merged_order(&gone, order);
+        let known: Vec<usize> = order
+            .iter()
+            .copied()
+            .filter(|index| *index < first_new)
             .collect();
-        place(&container, &items);
+        let mut in_order = longest_increasing(&known).into_iter();
+        let mut contents = Vec::with_capacity(order.len());
+        for index in order {
+            let stays = index < first_new && in_order.next().unwrap_or(false);
+            if let Some(item) = old[index].take() {
+                contents.push((item.content.clone(), stays));
+                items.push(item);
+            }
+        }
+        // Placing a child can run listeners of the app.
+        drop(items);
+        region
+            .arrange(&document, contents)
+            .expect("PresenceFor: place the children");
     });
 
-    ViewNode::Element(container)
+    ViewNode::Region(shown)
 }
 
 /// Build one child in a scope that lives until the child is unmounted.
 fn build_child<K: 'static>(
     list: &Rc<List<K>>,
+    document: &Document,
     owner: Option<ScopeId>,
     key: K,
     view: impl FnOnce() -> ViewNode,
 ) -> Item<K> {
     let id = list.next_id.get();
     list.next_id.set(id + 1);
-    let wrapper = transparent_element();
+    let mut content = Content::default();
     let mut presence = None;
     let scope = create_kept_scope(owner, || {
         let weak = Rc::downgrade(list);
@@ -336,46 +352,15 @@ fn build_child<K: 'static>(
         }));
         provide_context(handle.clone());
         presence = Some(handle);
-        mount_view(&wrapper, view());
+        content = Content::new(document, view());
     });
     Item {
         id,
         key,
         scope,
-        wrapper: wrapper.downgrade(),
+        content: Rc::new(content),
         presence: presence.expect("the scope ran"),
     }
-}
-
-/// Put the children in order, moving only those out of place.
-fn place<K>(container: &Element, items: &[Item<K>]) {
-    let mut after: Option<Element> = None;
-    for wrapper in items.iter().rev().filter_map(|item| item.wrapper.upgrade()) {
-        let next = wrapper.next_sibling().expect("PresenceFor: find a child");
-        let in_place = match (&next, &after) {
-            (None, None) => true,
-            (Some(next), Some(after)) => {
-                next.is_same_node(after).expect("PresenceFor: find a child")
-            }
-            _ => false,
-        };
-        if !in_place {
-            let before = after.as_ref().map(Node::from);
-            container
-                .move_before(&wrapper, before.as_ref())
-                .expect("PresenceFor: move a child");
-        }
-        after = Some(wrapper);
-    }
-}
-
-fn transparent_element() -> Element {
-    let element =
-        Element::create(&current_document(), "div").expect("PresenceFor: create an element");
-    element
-        .set_property(StyleProperty::Display, Display::Contents.into())
-        .expect("PresenceFor: set transparent layout");
-    element
 }
 
 /// Show a view while `when` is true, as [`Show`](crate::renderer::Show), and

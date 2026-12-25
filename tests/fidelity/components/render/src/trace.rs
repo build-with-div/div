@@ -5,7 +5,7 @@ use div::prelude::*;
 use div_components::primitives::Key;
 use div_components::Theme;
 
-use crate::fixtures::trace_fixtures;
+use crate::fixtures::{popup_trace_fixtures, trace_fixtures};
 use crate::mount_page;
 
 pub(crate) type Json = serde_json::Value;
@@ -32,16 +32,36 @@ pub(crate) fn trace(path: &str, trace_id: &str) -> Result<Json, Box<dyn std::err
         .as_str()
         .ok_or("the trace has no fixture")?;
     let fixture = trace_fixtures()
+        .chain(popup_trace_fixtures())
         .find_map(|(id, fixture)| (*id == fixture_id).then_some(*fixture))
         .ok_or_else(|| format!("no trace fixture {fixture_id}"))?;
-    // The primitives spawn no tasks, so updating the document settles it.
+    // `scope: "body"` records every slotted element in the body, popups
+    // included; by default, those under the fixture root.
+    let whole_body = traces["scope"] == "body";
+    // `settle_ms`: frames run after each step, past the animations. Without
+    // it the primitives spawn no tasks, so updating the document settles it.
+    let settle_ms = traces["settle_ms"].as_f64().unwrap_or(0.0);
     let app = mount_page(fixture_id, fixture, true, Theme::LIGHT, 800.0, 600.0, 1.0)?;
-    app.document().update_all()?;
-    let mut snapshots = vec![snapshot(app.document(), &attributes, &references)?];
+    let mut clock = Clock {
+        time: 0.0,
+        settle_ms,
+    };
+    clock.settle(app.document())?;
+    let mut snapshots = vec![snapshot(
+        app.document(),
+        whole_body,
+        &attributes,
+        &references,
+    )?];
     for step in script["steps"].as_array().into_iter().flatten() {
-        perform(app.document(), step)?;
-        app.document().update_all()?;
-        snapshots.push(snapshot(app.document(), &attributes, &references)?);
+        perform(app.document(), whole_body, step)?;
+        clock.settle(app.document())?;
+        snapshots.push(snapshot(
+            app.document(),
+            whole_body,
+            &attributes,
+            &references,
+        )?);
     }
     Ok(serde_json::json!({
         "trace": trace_id,
@@ -50,15 +70,40 @@ pub(crate) fn trace(path: &str, trace_id: &str) -> Result<Json, Box<dyn std::err
     }))
 }
 
-/// The elements with a `data-slot` under the fixture root, in tree order,
-/// each named `slot#k` for the k-th with that slot.
+/// The page's frame clock while a trace runs.
+struct Clock {
+    time: f64,
+    settle_ms: f64,
+}
+
+impl Clock {
+    fn settle(&mut self, document: &Document) -> Result<(), Box<dyn std::error::Error>> {
+        document.update_all()?;
+        let end = self.time + self.settle_ms;
+        while self.time < end {
+            self.time += 16.0;
+            document.begin_frame(self.time)?;
+        }
+        document.update_all()?;
+        Ok(())
+    }
+}
+
+/// The elements with a `data-slot` under the fixture root (with
+/// `whole_body`, in the whole body), in tree order, each named `slot#k`
+/// for the k-th with that slot.
 pub(crate) fn slotted(
     document: &Document,
+    whole_body: bool,
 ) -> Result<Vec<(String, Element)>, Box<dyn std::error::Error>> {
-    let root = document
-        .body()
-        .first_child()?
-        .ok_or("the fixture root is missing")?;
+    let root = if whole_body {
+        document.body()
+    } else {
+        document
+            .body()
+            .first_child()?
+            .ok_or("the fixture root is missing")?
+    };
     let mut counts = std::collections::HashMap::<String, usize>::new();
     let mut named = Vec::new();
     let mut stack = vec![root];
@@ -83,10 +128,11 @@ pub(crate) fn slotted(
 /// of `references` attributes are ids, recorded as the elements' names.
 pub(crate) fn snapshot(
     document: &Document,
+    whole_body: bool,
     attributes: &[String],
     references: &[String],
 ) -> Result<Json, Box<dyn std::error::Error>> {
-    let named = slotted(document)?;
+    let named = slotted(document, whole_body)?;
     let mut ids = std::collections::HashMap::new();
     for (name, element) in &named {
         if let Some(id) = element.get_attribute("id")? {
@@ -141,7 +187,11 @@ pub(crate) fn snapshot(
 /// One step of a trace: `{"press": key, "shift": bool}` presses and
 /// releases a key named as `KeyboardEvent.key`; `{"click": name}` clicks
 /// the centre of a slotted element.
-pub(crate) fn perform(document: &Document, step: &Json) -> Result<(), Box<dyn std::error::Error>> {
+pub(crate) fn perform(
+    document: &Document,
+    whole_body: bool,
+    step: &Json,
+) -> Result<(), Box<dyn std::error::Error>> {
     if let Some(name) = step["press"].as_str() {
         let key = Key::from_text(name).ok_or_else(|| format!("unknown key {name:?}"))?;
         let modifiers = if step["shift"].as_bool() == Some(true) {
@@ -156,7 +206,7 @@ pub(crate) fn perform(document: &Document, step: &Json) -> Result<(), Box<dyn st
     }
     if let Some(name) = step["click"].as_str() {
         document.update_all()?;
-        let element = slotted(document)?
+        let element = slotted(document, whole_body)?
             .into_iter()
             .find_map(|(slotted, element)| (slotted == name).then_some(element))
             .ok_or_else(|| format!("no element {name}"))?;

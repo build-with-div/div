@@ -22,6 +22,7 @@
 
 use div::prelude::*;
 
+use crate::bool_prop::BoolProp;
 use crate::css::{black_shadow, set_border, set_border_color, set_box_shadow, set_color, styled};
 use crate::current_theme;
 use crate::dropdown_menu::{
@@ -182,7 +183,7 @@ pub fn MenubarContent(
 pub fn MenubarItem(
     #[prop(optional)] variant: DropdownMenuItemVariant,
     #[prop(optional)] inset: bool,
-    #[prop(optional)] disabled: bool,
+    #[prop(optional, into)] disabled: BoolProp,
     #[prop(optional, into)] on_select: OnSelect,
     children: Vec<ViewNode>,
 ) -> ViewNode {
@@ -196,7 +197,7 @@ pub fn MenubarCheckboxItem(
     #[prop(optional)] default_checked: bool,
     #[prop(optional, into)] checked: Option<Signal<bool>>,
     #[prop(optional, into)] on_checked_change: Option<OnChange<bool>>,
-    #[prop(optional)] disabled: bool,
+    #[prop(optional, into)] disabled: BoolProp,
     #[prop(optional, into)] on_select: OnSelect,
     children: Vec<ViewNode>,
 ) -> ViewNode {
@@ -228,7 +229,7 @@ pub fn MenubarRadioGroup(
 #[component]
 pub fn MenubarRadioItem(
     #[prop(into)] value: String,
-    #[prop(optional)] disabled: bool,
+    #[prop(optional, into)] disabled: BoolProp,
     #[prop(optional, into)] on_select: OnSelect,
     children: Vec<ViewNode>,
 ) -> ViewNode {
@@ -286,7 +287,7 @@ pub fn MenubarSub(
 #[component]
 pub fn MenubarSubTrigger(
     #[prop(optional)] inset: bool,
-    #[prop(optional)] disabled: bool,
+    #[prop(optional, into)] disabled: BoolProp,
     children: Vec<ViewNode>,
 ) -> ViewNode {
     menu_sub_trigger(FAMILY, inset, disabled, children)
