@@ -3839,3 +3839,21 @@ used_by = [
     "tests/fidelity/fixtures/device-pixel-boxes-v1",
     "tools/qualification/capture_device_pixel_boxes_oracle.py",
 ]
+
+[[fact]]
+id = "F0007"
+kind = "observed"
+subject = "What the pinned Chrome 147 does when a window loses the focus and gets it back"
+facts = [
+    "losing it fires change for an edit, blur and focusout on the focused element, blur on the window, then compositionend, and keeps the composition's text",
+    "getting it back fires focus on the window, then focus and focusin on the focused element",
+    "while it is away the focused element stays, and nothing matches :focus, :focus-visible or :focus-within",
+    "a pressed button stops matching :active for good and its ancestors do not; a held Space key makes the button alone match :active, until the window loses the focus",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_app_services_oracle.py)."
+used_by = [
+    "crates/div-engine/src/window_focus.rs",
+    "crates/divui/src/window_focus.rs",
+    "tests/fidelity/fixtures/app-services-v1",
+    "tools/qualification/capture_app_services_oracle.py",
+]

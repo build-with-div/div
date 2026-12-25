@@ -183,9 +183,11 @@ impl std::fmt::Debug for WindowCommand {
                 .field(id)
                 .field(title)
                 .finish(),
-            Self::SetIcon(id, icon) => {
-                formatter.debug_tuple("SetIcon").field(id).field(icon).finish()
-            }
+            Self::SetIcon(id, icon) => formatter
+                .debug_tuple("SetIcon")
+                .field(id)
+                .field(icon)
+                .finish(),
             Self::SetMenu(id, entries) => formatter
                 .debug_tuple("SetMenu")
                 .field(id)
