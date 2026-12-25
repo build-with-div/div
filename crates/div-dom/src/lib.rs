@@ -12,10 +12,12 @@ mod attributes;
 mod identity;
 mod image_registry;
 mod namespace;
+mod selected_text;
 mod top_layer;
 mod tree;
 
 pub use attributes::{Attribute, Attributes};
+pub use selected_text::SelectedText;
 pub use namespace::{
     attribute_name_parts, element_name_parts, is_valid_element_name, AttributeNamespace, NameError,
     Namespace,
