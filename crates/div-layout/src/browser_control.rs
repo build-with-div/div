@@ -24,6 +24,25 @@ pub fn label_line(doc: &Document, style: &ComputedStyle) -> (f32, f32) {
     (line.ascent, line.ascent + line.descent)
 }
 
+/// The style of a file field's button. Chromium gives
+/// `::file-selector-button` the controls' family, Arial, at the field's size
+/// and with a normal line height, whatever family the field has
+/// (`native-control-boxes-v1`, case `input_file`).
+pub fn file_button_style(style: &ComputedStyle) -> ComputedStyle {
+    style.derive(|button| {
+        button.font_family = div_style::FontFamilyList::single("Arial");
+        button.line_height = div_style::LineHeight::Normal;
+    })
+}
+
+/// The space between a file field's button text and the button's edge,
+/// across and down: a 2px border in whole device pixels, rounded down, and
+/// padding of 6px across and 1px down as it is.
+pub fn file_button_space(doc: &Document) -> (f32, f32) {
+    let border = doc.zoomed(2.0).floor();
+    (border + doc.zoomed(6.0), border + doc.zoomed(1.0))
+}
+
 /// Where the first line of a control's label starts below the control's top
 /// border edge: the lines are centred in the content box.
 pub fn label_top(doc: &Document, fragment: &Fragment) -> Option<LayoutUnit> {
