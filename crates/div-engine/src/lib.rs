@@ -294,6 +294,22 @@ pub struct LifecycleStats {
     pub scenes: u64,
 }
 
+/// Time spent in each phase of [`Engine::update`] since the last
+/// [`Engine::take_phase_times`]: what a frame costs, split by phase.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct PhaseTimes {
+    /// Font synchronisation and pending selector restyles.
+    pub style: std::time::Duration,
+    /// Layout, including relayouts for clamped scroll offsets and snapping.
+    pub layout: std::time::Duration,
+    /// Recording the paint program.
+    pub paint_recording: std::time::Duration,
+    /// Building the retained scene from the recording.
+    pub scene: std::time::Duration,
+    /// Everything else in `update`: hit testing, scroll buttons, animations.
+    pub other: std::time::Duration,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct EngineOptions {
     pub raster_configuration: RasterConfiguration,
@@ -509,6 +525,10 @@ pub struct Engine {
     /// `matchMedia()` lists, in creation order.
     match_media_lists: match_media::MatchMediaLists,
     stats: LifecycleStats,
+    phase_times: PhaseTimes,
+    /// Whether `update` measures its phases; off by default, and free when
+    /// off.
+    phase_timing: bool,
     rule_set: rule_cascade::RuleSet,
     /// Interaction or form state changed under rules that read it.
     selector_restyle_pending: bool,
@@ -627,6 +647,8 @@ impl Engine {
             color_scheme: Default::default(),
             match_media_lists: Default::default(),
             stats: LifecycleStats::default(),
+            phase_times: PhaseTimes::default(),
+            phase_timing: false,
             rule_set: Default::default(),
             selector_restyle_pending: false,
             _thread_affine: PhantomData,
@@ -653,6 +675,15 @@ impl Engine {
     }
     pub fn stats(&self) -> LifecycleStats {
         self.stats
+    }
+    /// Starts or stops measuring the phases of [`Engine::update`].
+    pub fn set_phase_timing(&mut self, on: bool) {
+        self.phase_timing = on;
+    }
+    /// Time per phase of [`Engine::update`] since the last call, while
+    /// [`Engine::set_phase_timing`] is on.
+    pub fn take_phase_times(&mut self) -> PhaseTimes {
+        std::mem::take(&mut self.phase_times)
     }
     pub fn object_counts(&self) -> EngineObjectCounts {
         let font_stats = self.document.font_collection().stats();
@@ -3212,6 +3243,22 @@ impl Engine {
     }
 
     pub fn update(&mut self) -> Result<&SceneSnapshot, EngineError> {
+        if !self.phase_timing {
+            self.update_timed()?;
+            return Ok(self.latest_scene.as_ref().expect("scene assigned"));
+        }
+        let started = std::time::Instant::now();
+        let before = self.phase_times;
+        let result = self.update_timed();
+        let measured = self.phase_times;
+        let phases = (measured.style + measured.layout + measured.paint_recording + measured.scene)
+            .saturating_sub(before.style + before.layout + before.paint_recording + before.scene);
+        self.phase_times.other += started.elapsed().saturating_sub(phases);
+        result?;
+        Ok(self.latest_scene.as_ref().expect("scene assigned"))
+    }
+
+    fn update_timed(&mut self) -> Result<(), EngineError> {
         // Freeze one post-layout progress-timeline snapshot per native barrier.
         // A layout-affecting sample gets a second layout without recursively
         // re-snapshotting a feedback-dependent view timeline in this barrier.
@@ -3223,13 +3270,17 @@ impl Engine {
         if self.dirty.visual() {
             self.update_once()?;
         }
-        Ok(self.latest_scene.as_ref().expect("scene assigned"))
+        Ok(())
     }
 
     fn update_once(&mut self) -> Result<&SceneSnapshot, EngineError> {
+        let phase = self.phase_timing.then(std::time::Instant::now);
         self.synchronize_font_collection()?;
         self.apply_pending_selector_restyle()?;
         self.update_css_animations()?;
+        if let Some(phase) = phase {
+            self.phase_times.style += phase.elapsed();
+        }
         if !self.dirty.layout && self.dirty.visual() {
             fn source_policy_changed(document: &NativeDocument, fragment: &Fragment) -> bool {
                 fragment
@@ -3273,6 +3324,7 @@ impl Engine {
         let unboxed_svg_content = self.hide_unboxed_svg_content();
         let viewport = self.device_viewport();
         let (width, height) = viewport.logical_size();
+        let phase = self.phase_timing.then(std::time::Instant::now);
         if self.dirty.layout || self.latest_fragment.is_none() {
             self.relocate_owned_scroll_buttons()?;
             self.refresh_native_control_geometry();
@@ -3338,6 +3390,9 @@ impl Engine {
             self.release_nodes_of_replaced_layout();
             self.scroll_buttons.dirty = true;
         }
+        if let Some(phase) = phase {
+            self.phase_times.layout += phase.elapsed();
+        }
         self.refresh_scroll_button_states();
         let fragment = self
             .latest_fragment
@@ -3350,6 +3405,7 @@ impl Engine {
             changes =
                 div_paint::RecordingChanges::Unknown(div_paint::FullRecordReason::Unattributed);
         }
+        let phase = self.phase_timing.then(std::time::Instant::now);
         let recording = if self.layered_paint_capture_enabled {
             self.recording_reuse.forget();
             record_fragment_with_program(&self.document, &fragment, viewport)
@@ -3368,6 +3424,10 @@ impl Engine {
         self.restore_unboxed_svg_content(unboxed_svg_content);
         self.restore_closed_details_content(hidden_details_content);
         let (recording, capture) = recording.map_err(EngineError::Render)?;
+        if let Some(phase) = phase {
+            self.phase_times.paint_recording += phase.elapsed();
+        }
+        let phase = self.phase_timing.then(std::time::Instant::now);
         self.stats.paints += 1;
         let generation = SceneGeneration(self.stats.scenes + 1);
         let damage = vec![SceneRect {
@@ -3390,6 +3450,9 @@ impl Engine {
             other => EngineError::Render(other.to_string()),
         })?;
         self.latest_scene = Some(scene);
+        if let Some(phase) = phase {
+            self.phase_times.scene += phase.elapsed();
+        }
         self.stats.scenes += 1;
         let accessibility = self.dirty.accessibility;
         self.dirty = DirtyState {

@@ -19624,9 +19624,11 @@ fn paint_box_shadows(
 
         if shadow.blur_radius > 0.0 {
             let sigma = css_shadow_blur_sigma(shadow.blur_radius);
-            if let Some(filter) =
-                skia_safe::MaskFilter::blur(skia_safe::BlurStyle::Normal, sigma, true)
-            {
+            if let Some(filter) = crate::blur_mask_filters::blur_mask_filter(
+                skia_safe::BlurStyle::Normal,
+                sigma,
+                true,
+            ) {
                 paint.set_mask_filter(filter);
             }
         }

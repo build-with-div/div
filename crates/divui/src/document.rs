@@ -1303,6 +1303,66 @@ impl Document {
         Ok(())
     }
 
+    /// Starts or stops measuring the engine's update phases (off by
+    /// default). For measuring frame costs; not stable API.
+    #[doc(hidden)]
+    pub fn set_phase_timing(&self, on: bool) -> Result<(), Error> {
+        self.with_engine_mut(|engine| {
+            engine.set_phase_timing(on);
+            Ok(())
+        })
+    }
+
+    /// Time per engine update phase since the last call (style, layout,
+    /// paint recording, scene), while phase timing is on. For measuring
+    /// frame costs; not stable API.
+    #[doc(hidden)]
+    pub fn take_phase_times(&self) -> Result<crate::PhaseTimes, Error> {
+        self.with_engine_mut(|engine| Ok(engine.take_phase_times()))
+    }
+
+    /// Partially rastered frames and their tiles so far, and the damaged
+    /// physical area of the last render (`None`: all of it). For measuring
+    /// frame costs; not stable API.
+    #[doc(hidden)]
+    pub fn raster_stats(&self) -> (u64, u64, Option<u64>) {
+        let compositor = self.inner.compositor.borrow();
+        let Some(compositor) = compositor.as_ref() else {
+            return (0, 0, None);
+        };
+        let partial = compositor.partial_raster_stats();
+        let damage = compositor.last_render_damage().map(|rects| {
+            rects
+                .iter()
+                .map(|rect| u64::from(rect.width) * u64::from(rect.height))
+                .sum()
+        });
+        (partial.frames, partial.tiles, damage)
+    }
+
+    /// The physical rects the last render re-rastered (`None`: all). For
+    /// measuring frame costs; not stable API.
+    #[doc(hidden)]
+    pub fn last_render_damage(&self) -> Option<Vec<(u32, u32, u32, u32)>> {
+        let compositor = self.inner.compositor.borrow();
+        compositor.as_ref()?.last_render_damage().map(|rects| {
+            rects
+                .iter()
+                .map(|r| (r.x, r.y, r.width, r.height))
+                .collect()
+        })
+    }
+
+    /// The font instance cache's hits, misses and size. For measuring frame
+    /// costs; not stable API.
+    #[doc(hidden)]
+    pub fn font_cache_stats(&self) -> Result<(u64, u64, usize), Error> {
+        self.with_engine(|engine| {
+            let stats = engine.font_collection().stats();
+            (stats.cache_hits, stats.cache_misses, stats.cached_instances)
+        })
+    }
+
     pub fn render_to_bitmap(&self) -> Result<Bitmap, Error> {
         let scene = self.with_engine_mut(|engine| engine.scene())?;
         self.dispatch_animation_events()?;
