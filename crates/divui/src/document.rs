@@ -1297,8 +1297,19 @@ impl Document {
         Ok(())
     }
 
+    /// Starts or stops measuring the engine's update phases (off by
+    /// default). For measuring frame costs; not stable API.
+    #[doc(hidden)]
+    pub fn set_phase_timing(&self, on: bool) -> Result<(), Error> {
+        self.with_engine_mut(|engine| {
+            engine.set_phase_timing(on);
+            Ok(())
+        })
+    }
+
     /// Time per engine update phase since the last call (style, layout,
-    /// paint recording, scene). For measuring frame costs; not stable API.
+    /// paint recording, scene), while phase timing is on. For measuring
+    /// frame costs; not stable API.
     #[doc(hidden)]
     pub fn take_phase_times(&self) -> Result<crate::PhaseTimes, Error> {
         self.with_engine_mut(|engine| Ok(engine.take_phase_times()))

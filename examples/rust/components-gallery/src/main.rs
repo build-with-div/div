@@ -452,6 +452,7 @@ mod frame_times {
 
     pub fn run(app: &HeadlessApp) -> Result<(), Error> {
         let document = app.document().clone();
+        document.set_phase_timing(true)?;
         let mut time = 0.0;
         // Settle the first frames: fonts, layout, the first raster.
         for _ in 0..3 {
