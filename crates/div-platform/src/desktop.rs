@@ -93,7 +93,8 @@ struct OpenGlPresenter {
     texture_size: Option<(u32, u32)>,
     vertex_array: u32,
     vertex_buffer: u32,
-    window: Arc<Window>,
+    // Keep the native handle valid until the GL surface is dropped.
+    _window: Arc<Window>,
 }
 
 impl Drop for OpenGlPresenter {
@@ -255,7 +256,7 @@ impl OpenGlPresenter {
                 texture_size: None,
                 vertex_array,
                 vertex_buffer,
-                window,
+                _window: window,
             },
         ))
     }
@@ -1942,6 +1943,16 @@ fn softbuffer_rects(damage: &[DamageRect], width: u32, height: u32) -> Vec<softb
             height: NonZeroU32::new(rect.height).expect("clipped rects are not empty"),
         })
         .collect()
+}
+
+#[cfg(test)]
+fn empty_tree_update() -> accesskit::TreeUpdate {
+    accesskit::TreeUpdate {
+        nodes: Vec::new(),
+        tree: None,
+        tree_id: accesskit::TreeId::ROOT,
+        focus: accesskit::NodeId(0),
+    }
 }
 
 #[cfg(test)]
