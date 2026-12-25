@@ -1,27 +1,24 @@
 use div::prelude::*;
 
-// Each form is its own scope for radio groups, even with the same name.
 pub fn example() -> ViewNode {
+    let sent = create_signal(String::from("Nothing sent yet."));
+    let submit = move |event: &Event| {
+        event.prevent_default();
+        let form = event.target().expect("the form");
+        let data = form.form_data(event.submitter().as_ref()).expect("a form");
+        let name = data.get("name").unwrap_or_default();
+        let speed = data.get("speed").unwrap_or_default();
+        sent.set(format!("Sent to {name}, {speed}."));
+    };
     view! {
-        <div style:display="flex" style:gap="32px" style:font-size="14px">
-            <form>
-                <p style:margin="0 0 6px" style:font-weight="500">"Shipping"</p>
-                <div style:display="flex" style:align-items="center" style:gap="8px">
-                    <input type="radio" name="speed" checked style:width="14px" style:height="14px" />
-                    "Standard"
-                    <input type="radio" name="speed" style:width="14px" style:height="14px" />
-                    "Express"
-                </div>
-            </form>
-            <form>
-                <p style:margin="0 0 6px" style:font-weight="500">"Returns"</p>
-                <div style:display="flex" style:align-items="center" style:gap="8px">
-                    <input type="radio" name="speed" style:width="14px" style:height="14px" />
-                    "Standard"
-                    <input type="radio" name="speed" checked style:width="14px" style:height="14px" />
-                    "Express"
-                </div>
-            </form>
-        </div>
+        <form style:font-size="14px" on:submit={submit}>
+            <p><label>"Name " <input name="name" value="Ada" required /></label></p>
+            <p>
+                <label><input type="radio" name="speed" value="standard" checked /> "Standard"</label>
+                <label><input type="radio" name="speed" value="express" /> "Express"</label>
+            </p>
+            <button>"Send"</button> " " <button type="reset">"Reset"</button>
+            <p>{sent.get()}</p>
+        </form>
     }
 }

@@ -23,23 +23,17 @@ page covers what they share.
   reads a tag as one word, so a hyphenated name needs `Element::create`. A
   few names Div has no behavior for, such as `<script>`, compile and then
   panic when the view is built.
-- **Tags are kinds.** `h1`, `p`, `section` and `nav` all create the same
-  block element, and `strong`, `em` and `a` the same inline element. The
-  tag picks the kind and its default `display`; the name is kept, and
-  `Element::local_name` returns it.
-- **Unstyled by default.** Every element starts from a clean slate,
-  CSS's initial values, with no margin, padding or border and 16px black
-  `sans-serif` text, so nothing shows up that you didn't write. Style
-  elements yourself, or start from the [component library](/components/).
-  With no browser stylesheet underneath, headings are the size of body
-  text and links look like the text around them until you style them.
-- **No selectors.** Styles are set on each element, with `style:` in
-  `view!` or with setters from code. `class` and `id` are stored for
-  lookup only.
+- **Tags have a kind.** `h1`, `p`, `section` and `nav` are block elements, and
+  `strong`, `em` and `a` inline ones. The tag gives the element its role and
+  its behavior, and `Element::local_name` returns its name.
+- **You choose the starting style.** A document starts without any: no margin,
+  padding or border, and 16px black `sans-serif` text. With
+  `StylePreset::BROWSER` headings, lists, links, tables and controls look as in
+  Chrome. The [reference](/elements/#two-starting-styles) shows both.
 - **Behavior is built in, not scripted.** Text fields edit, checkboxes
-  toggle and `<details>` opens on its own; your code listens to events and
-  reads values. Some HTML behaviors are not there yet, and each element's
-  page says which.
+  toggle, labels click their control, forms submit and `<details>` opens on its
+  own; your code listens to events and reads values. Each element's page says
+  what differs from HTML.
 
 ## Getting hold of an element
 
@@ -80,7 +74,9 @@ component prop. A one-line component does it:
 fn Slot(child: ViewNode) -> ViewNode {
     child
 }
+```
 
+```rust
 view! { <div><Slot child={field} /></div> }
 ```
 
@@ -97,14 +93,16 @@ Every method returns `Result<_, div::Error>`. The main groups:
 | Attributes | `set_attribute`, `get_attribute`, `remove_attribute`, `set_id`, `set_class`, `add_class`, `remove_class`, `has_class` |
 | Text | `set_text`, `text_content`, `append_text_node`, `create_text_child` |
 | Tree | `append_child`, `insert_before`, `remove_child`, `remove`, `detach`, `clone_subtree`, `parent`, `first_child`, `next_sibling`, `remove_all_children` |
-| Style | [`set_style`, `remove_style`, `set_custom_property`](/docs/concepts/styling/#changing-styles-while-the-app-runs), 258 `set_<property>` setters, one for each of the 238 properties (for example `set_width`, `set_color`) and 20 with no CSS name (for example `set_border_top_left_radius_x`, `set_filter_blur`), `set_property`, `remove_property`, `apply_style`, `computed_style`, `set_pseudo_style` |
+| Style | [`set_style`, `remove_style`, `set_custom_property`](/docs/concepts/styling/#changing-styles-while-the-app-runs), a `set_<property>` setter for each CSS property (for example `set_width`, `set_color`), `set_property`, `remove_property`, `apply_style`, `computed_style`, `set_pseudo_style` |
 | Geometry | `bounding_rect`, `client_rects`, `width`, `height`, `client_width`, `scroll_width`, `scroll_metrics` |
 | Scrolling | `scroll_to`, `scroll_by`, `scroll_left`, `scroll_top`, `scroll_into_view`, `smooth_scroll_to` |
-| Controls | `control_value`, `set_control_value`, `is_checked`, `set_checked`, `set_indeterminate`, `is_open`, `set_open`, `is_selected`, `selection`, `set_selection_range`, `edit_text` |
+| Controls | `control_value`, `set_control_value`, `is_checked`, `set_checked`, `set_indeterminate`, `is_open`, `set_open`, `is_selected`, `selection`, `set_selection_range`, `edit_text`, `files`, `show_picker`, `step_up`, `value_as_number` |
+| Forms | `form_data`, `request_submit`, `reset`, `check_validity`, `validation_message`, `set_custom_validity`, `on_form_reset`, `associated_form`, `labeled_control` |
+| Dialogs and popovers | `show_modal`, `show`, `close`, `request_close`, `return_value`, `show_popover`, `hide_popover`, `toggle_popover` |
 | State | `focus`, `blur`, `has_focus`, `is_hovered`, `is_active`, `is_own_disabled`, `is_effectively_disabled`, `is_connected` |
 | Events | `on`, `on_capture`, `remove_event`, `click`, `dispatch_click_event`, `set_pointer_capture` |
 | Accessibility | `set_accessibility_role`, `set_accessibility_label`, `set_accessibility_description`, `set_accessibility_value`, `set_accessibility_live`, `set_accessibility_hidden`, `set_accessibility_relation`, `perform_accessibility_action` |
-| Images | [`set_image`](/docs/services/images/) |
+| Images | [`set_image`](/docs/services/images/), `complete`, `natural_width`, `natural_height`, `current_src`, `decode` |
 | Animation | `animate`, `transition`, `animate_on_scroll`, `animate_on_view` |
 
 <Aside type="note" title="Setting values from code fires no events">

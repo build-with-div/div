@@ -70,10 +70,17 @@ fn Stat(label: String, value: String) -> ViewNode {
         </div>
     }
 }
+```
 
-// In a view:
+Use it as a tag in a view:
+
+```rust
 <Stat label={"Uptime".to_string()} value={"99.98%".to_string()} />
-// Or as a plain call:
+```
+
+or call it as a function:
+
+```rust
 Stat(StatProps { label: "Uptime".into(), value: "99.98%".into() })
 ```
 

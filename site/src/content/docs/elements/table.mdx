@@ -36,14 +36,14 @@ different thing: the CSS `column-span` of multi-column layout.)
 
 ## Styling
 
-There are no default borders, spacing or padding, and `<th>` is neither
-bold nor centered, so style the cells:
+With [`StylePreset::BROWSER`](/elements/#two-starting-styles) cells have the
+browser's spacing and padding, and `<th>` is bold and centered. Without a
+preset there is none of that, so style the cells:
 
 - `border-collapse="collapse"` on the table, with borders on rows or cells,
   for ruled tables; `border-spacing` for separated ones.
 - `padding` and `text-align` on cells. `vertical-align` applies to cells.
-- `table-layout` and `caption-side` are typed styles (`set_table_layout`,
-  `set_caption_side`).
+- `table-layout: fixed` on the table, and `caption-side` on the caption.
 
 ## Events
 
@@ -62,6 +62,5 @@ are `GenericContainer`.
 
 | HTML | Div |
 | --- | --- |
-| Default `border-spacing`, cell padding, bold centered `th` | None |
+| Cells always start with spacing and padding, and `th` bold and centered | Only with the browser preset |
 | The parser adds a missing `tbody` | Elements nest exactly as written |
-| `th` can be a row header (`scope`) | Always `ColumnHeader` |
