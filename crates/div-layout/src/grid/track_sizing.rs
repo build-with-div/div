@@ -1,188 +1,20 @@
 //! The track sizing algorithm: base sizes, growth limits and flexible tracks.
 
-use std::collections::HashMap;
 use std::ops::Range;
 
 use div_dom::NodeId;
-use div_geometry::{LayoutUnit, Length, LengthType, INDEFINITE_SIZE};
+use div_geometry::{LayoutUnit, LengthType};
 use div_style::{BoxSizing, GridTrackBreadth, GridTrackSize};
 
 use crate::block::{resolve_border, resolve_margins, resolve_padding};
-use crate::constraint_space::ConstraintSpace;
-use crate::intrinsic_sizing::{compute_child_intrinsic_contribution_with_layout, IntrinsicSizes};
+use crate::intrinsic_sizing::IntrinsicSizes;
 use crate::layout_context::LayoutDocument;
 use crate::length_resolver::resolve_length;
 
-use super::alignment::{gutters_size, tracks_used_size, visible_track_count, TrackPositions};
-use super::container::{
-    container_writing_direction, is_replaced_box, layout_grid_child, style_axis_size,
-};
-use super::fragmentation::fragmented_inline_content_extent;
-use super::placement::GridItem;
+use super::alignment::{gutters_size, tracks_used_size};
+use super::container::is_replaced_box;
+use super::contribution::Contribution;
 use super::template::{fixed_track_length, Track};
-
-pub(super) fn track_limit(track: Track, percentage_base: LayoutUnit) -> Option<LayoutUnit> {
-    match track.sizing {
-        GridTrackSize::Breadth(GridTrackBreadth::FitContent(length)) => {
-            fixed_track_length(length, percentage_base)
-        }
-        GridTrackSize::MinMax {
-            max: GridTrackBreadth::Length(length),
-            ..
-        } => fixed_track_length(length, percentage_base),
-        _ => None,
-    }
-}
-
-/// The base size of a track that follows its items once they need `contribution`.
-fn grown_base(track: Track, contribution: LayoutUnit, percentage_base: LayoutUnit) -> LayoutUnit {
-    // An intrinsic minimum floors the growth limit. In
-    // `minmax(min-content, 10px)`, for example, the fixed maximum is raised
-    // to the min-content contribution rather than capping the track at 10px.
-    let value = if track.intrinsic_minimum {
-        contribution
-    } else {
-        track_limit(track, percentage_base).map_or(contribution, |limit| contribution.min_of(limit))
-    };
-    track.base.max_of(value)
-}
-
-/// The tracks in `range` whose size can follow their items at all.
-pub(super) fn content_sized_tracks(tracks: &[Track], range: Range<usize>) -> Vec<usize> {
-    range
-        .filter(|index| !tracks[*index].is_definite())
-        .collect()
-}
-
-/// The tracks in `range` whose base sizes an item that spans them can raise:
-/// those with an intrinsic minimum, and of these only the flexible ones when
-/// the item spans a flexible track (CSS Grid 2, section 12.5). A fixed minimum
-/// is the base size, whatever the items need.
-fn base_sized_tracks(tracks: &[Track], range: Range<usize>) -> Vec<usize> {
-    let spans_flexible = spans_flexible_track(&tracks[range.clone()]);
-    range
-        .filter(|index| {
-            let track = tracks[*index];
-            track.intrinsic_minimum && (track.flexible > 0.0 || !spans_flexible)
-        })
-        .collect()
-}
-
-fn spans_flexible_track(tracks: &[Track]) -> bool {
-    tracks.iter().any(|track| track.flexible > 0.0)
-}
-
-/// The base sizes planned for the tracks while the items of one group size
-/// them. The items of a group don't see each other's growth, so a track gets
-/// the largest size that one of them needs (CSS Grid 2, section 12.5.1).
-pub(super) struct PlannedSizes {
-    bases: Vec<LayoutUnit>,
-    group: (bool, usize),
-}
-
-impl PlannedSizes {
-    pub(super) fn new(tracks: &[Track]) -> Self {
-        Self {
-            bases: tracks.iter().map(|track| track.base).collect(),
-            group: (false, 0),
-        }
-    }
-
-    /// Start with the item that spans `range`. When it is the first of its
-    /// group, the tracks take the sizes that the group before planned.
-    fn start_item(&mut self, tracks: &mut [Track], range: &Range<usize>) {
-        let group = item_group(tracks, range);
-        if group != self.group {
-            self.apply(tracks);
-            self.group = group;
-        }
-    }
-
-    pub(super) fn apply(&self, tracks: &mut [Track]) {
-        for (track, base) in tracks.iter_mut().zip(&self.bases) {
-            track.base = *base;
-        }
-    }
-}
-
-/// Items size tracks in groups: by span, and after all others those that span
-/// a flexible track.
-fn item_group(tracks: &[Track], range: &Range<usize>) -> (bool, usize) {
-    if spans_flexible_track(&tracks[range.clone()]) {
-        (true, 0)
-    } else {
-        (false, range.len())
-    }
-}
-
-/// Plan to raise the `growable` tracks until those in `range` hold
-/// `contribution`.
-pub(super) fn grow_spanning_tracks(
-    tracks: &[Track],
-    planned: &mut PlannedSizes,
-    range: Range<usize>,
-    growable: &[usize],
-    contribution: LayoutUnit,
-    gap: LayoutUnit,
-    percentage_base: LayoutUnit,
-) {
-    let Range { start, end } = range;
-    let current = tracks[start..end]
-        .iter()
-        .map(|track| track.base)
-        .fold(LayoutUnit::zero(), |sum, value| sum + value)
-        + gutters_size(&tracks[start..end], gap);
-    let deficit = contribution - current;
-    if deficit <= LayoutUnit::zero() {
-        return;
-    }
-    if growable.is_empty() {
-        return;
-    }
-    // Tracks with a fixed maximum grow up to it first, and share what is left.
-    let potential = |index: usize| match tracks[index].sizing {
-        GridTrackSize::MinMax {
-            max: GridTrackBreadth::Length(length),
-            ..
-        } => fixed_track_length(length, percentage_base)
-            .map(|limit| (limit - tracks[index].base).clamp_negative_to_zero()),
-        _ => None,
-    };
-    let mut rest = deficit;
-    let mut increases = vec![LayoutUnit::zero(); tracks.len()];
-    if growable.iter().any(|index| potential(*index).is_some()) {
-        let mut order = growable.to_vec();
-        sort_by_growth_potential(&mut order, potential);
-        distribute_space_to_growable_tracks(&mut rest, &order, potential, &mut increases);
-    }
-    // Flexible tracks share it by their factors.
-    let factors: f32 = growable.iter().map(|index| tracks[*index].flexible).sum();
-    let by_factor = growable.iter().all(|index| tracks[*index].flexible > 0.0);
-    let mut carry = 0.0;
-    for &index in growable {
-        let share = if by_factor {
-            flexible_share(rest.to_f32() / factors * tracks[index].flexible, &mut carry)
-        } else {
-            rest / growable.len() as i32
-        };
-        let target = tracks[index].base + increases[index] + share;
-        planned.bases[index] =
-            planned.bases[index].max_of(grown_base(tracks[index], target, percentage_base));
-    }
-}
-
-pub(super) fn axis_contribution(
-    intrinsic: IntrinsicSizes,
-    columns: bool,
-    max_content: bool,
-) -> LayoutUnit {
-    match (columns, max_content) {
-        (true, true) => intrinsic.max_content_inline_size,
-        (true, false) => intrinsic.min_content_inline_size,
-        (false, true) => intrinsic.max_content_block_size,
-        (false, false) => intrinsic.min_content_block_size,
-    }
-}
 
 /// Resolve the preferred-ratio contribution that survives a cyclic percentage
 /// in the axis being intrinsically sized. CSS Grid treats the percentage as
@@ -359,191 +191,6 @@ pub(super) fn grid_item_min_contribution(
     }
 }
 
-pub(super) fn size_intrinsic_tracks(
-    doc: &dyn LayoutDocument,
-    items: &[GridItem],
-    tracks: &mut [Track],
-    columns: bool,
-    gap: LayoutUnit,
-    percentage_base: LayoutUnit,
-    cache: &mut HashMap<NodeId, IntrinsicSizes>,
-) {
-    let mut planned = PlannedSizes::new(tracks);
-    for (item, range) in items_by_group(items, tracks, columns) {
-        planned.start_item(tracks, &range);
-        // While the container's own intrinsic size is measured, every track
-        // that isn't fixed grows with its items.
-        let growable = if percentage_base.is_indefinite() {
-            content_sized_tracks(tracks, range.clone())
-        } else {
-            base_sized_tracks(tracks, range.clone())
-        };
-        if growable.is_empty() {
-            continue;
-        }
-        let intrinsic = *cache
-            .entry(item.node_id)
-            .or_insert_with(|| compute_child_intrinsic_contribution_with_layout(doc, item.node_id));
-        let contribution = base_size_contribution(
-            doc,
-            item.node_id,
-            intrinsic,
-            &tracks[range.clone()],
-            columns,
-            gap,
-            percentage_base,
-        );
-        grow_spanning_tracks(
-            tracks,
-            &mut planned,
-            range,
-            &growable,
-            contribution,
-            gap,
-            percentage_base,
-        );
-    }
-    planned.apply(tracks);
-}
-
-/// The items with the tracks they span, in the order in which they size them.
-fn items_by_group<'a>(
-    items: &'a [GridItem],
-    tracks: &[Track],
-    columns: bool,
-) -> Vec<(&'a GridItem, Range<usize>)> {
-    let mut ordered: Vec<_> = items
-        .iter()
-        .map(|item| {
-            let (start, span) = if columns {
-                (item.column_start, item.column_span)
-            } else {
-                (item.row_start, item.row_span)
-            };
-            (item, start..(start + span).min(tracks.len()))
-        })
-        .filter(|(_, range)| range.start < range.end)
-        .collect();
-    ordered.sort_by_key(|(_, range)| item_group(tracks, range));
-    ordered
-}
-
-/// The contribution with which `size_intrinsic_tracks` grows the base sizes
-/// of the tracks `slice` that an item spans.
-pub(super) fn base_size_contribution(
-    doc: &dyn LayoutDocument,
-    node_id: NodeId,
-    intrinsic: IntrinsicSizes,
-    slice: &[Track],
-    columns: bool,
-    gap: LayoutUnit,
-    percentage_base: LayoutUnit,
-) -> LayoutUnit {
-    let fixed_max_cap = fixed_maximum_size(slice, gap, percentage_base);
-    let auto_minimum = if percentage_base.is_indefinite() {
-        slice
-            .iter()
-            .all(|track| track.is_definite() || track.has_auto_minimum())
-    } else {
-        let growable = base_sized_tracks(slice, 0..slice.len());
-        !growable.is_empty()
-            && growable
-                .iter()
-                .all(|index| slice[*index].has_auto_minimum())
-    };
-    let minimum_contribution = || {
-        let margins = resolve_margins(&doc.node(node_id).style, LayoutUnit::zero());
-        definite_minimum_contribution(
-            doc,
-            node_id,
-            columns,
-            if columns {
-                margins.inline_sum()
-            } else {
-                margins.block_sum()
-            },
-            LayoutUnit::zero(),
-            slice,
-            fixed_max_cap,
-        )
-    };
-    let mut min = grid_item_min_contribution(doc, node_id, intrinsic, columns);
-    if !percentage_base.is_indefinite() {
-        let content = axis_contribution(intrinsic, columns, false);
-        if auto_minimum {
-            min = minimum_contribution().map_or(min, |minimum| minimum.min_of(min.max_of(content)));
-        } else if !is_replaced_box(doc, node_id) {
-            min = min.max_of(content);
-        }
-    } else if auto_minimum && fixed_max_cap.is_some() {
-        min = minimum_contribution().map_or(min, |minimum| minimum.min_of(min));
-    }
-    let max = cyclic_ratio_contribution(doc, node_id, columns)
-        .unwrap_or_else(|| axis_contribution(intrinsic, columns, true));
-    if let Some(cap) = fixed_max_cap.filter(|_| percentage_base.is_indefinite()) {
-        // Under a max-content constraint a fixed max track grows through
-        // its growth limit, while an intrinsic minimum may still raise
-        // that limit.  This is the maximize-tracks step for
-        // `minmax(min-content|auto, <length>)`.
-        min.max_of(max.min_of(cap))
-    } else if slice.iter().any(|track| {
-        if percentage_base.is_indefinite() {
-            matches!(
-                track.sizing,
-                GridTrackSize::Breadth(GridTrackBreadth::Auto | GridTrackBreadth::MaxContent)
-                    | GridTrackSize::MinMax {
-                        max: GridTrackBreadth::Auto | GridTrackBreadth::MaxContent,
-                        ..
-                    }
-            )
-        } else {
-            track.has_max_content_minimum()
-        }
-    }) {
-        max
-    } else {
-        min
-    }
-}
-
-/// CSS Grid track sizing's maximize step for intrinsic-minimum tracks with a
-/// fixed maximum. Grow toward each fixed growth limit, bounded by the
-/// container when its size is definite.
-pub(super) fn maximize_fixed_max_tracks(
-    tracks: &mut [Track],
-    available: LayoutUnit,
-    gap: LayoutUnit,
-    percentage_base: LayoutUnit,
-) {
-    let mut free = if available.is_indefinite() {
-        LayoutUnit::max()
-    } else {
-        (available - tracks_used_size(tracks, gap)).clamp_negative_to_zero()
-    };
-    for track in tracks {
-        if free <= LayoutUnit::zero() {
-            break;
-        }
-        if !matches!(
-            track.sizing,
-            GridTrackSize::MinMax {
-                max: GridTrackBreadth::Length(_),
-                ..
-            }
-        ) {
-            continue;
-        }
-        let Some(limit) = track_limit(*track, percentage_base) else {
-            continue;
-        };
-        let growth = (limit - track.base).clamp_negative_to_zero().min_of(free);
-        track.base = track.base + growth;
-        if !available.is_indefinite() {
-            free = free - growth;
-        }
-    }
-}
-
 /// A track's max track sizing function, as the growth limit steps of CSS
 /// Grid track sizing see it.
 #[derive(Clone, Copy, PartialEq)]
@@ -625,86 +272,51 @@ pub(super) fn sort_by_growth_potential(
     });
 }
 
-/// Resolve each track's growth limit for the two maximum steps of CSS Grid 2
-/// §12.5. Items not spanning a flexible track, grouped by span, first raise
-/// intrinsic maximums by their min-content contribution, then `auto`,
-/// `max-content` and `fit-content` maximums by their max-content contribution.
-/// The base sizes are the ones `size_intrinsic_tracks` already resolved.
-/// A limit that stays infinite becomes the base size; no limit is below it.
-pub(super) fn resolve_intrinsic_growth_limits(
-    doc: &dyn LayoutDocument,
-    items: &[GridItem],
+/// The growth limits before any item: a fixed maximum, and none otherwise.
+pub(super) fn initial_growth_limits(
     tracks: &[Track],
-    columns: bool,
-    horizontal: bool,
-    gap: LayoutUnit,
     percentage_base: LayoutUnit,
-    cache: &mut HashMap<NodeId, IntrinsicSizes>,
-) -> Vec<LayoutUnit> {
-    let sizing: Vec<MaxSizing> = tracks
+) -> Vec<Option<LayoutUnit>> {
+    tracks
         .iter()
-        .map(|track| max_sizing(*track, percentage_base))
-        .collect();
-    let mut limits: Vec<Option<LayoutUnit>> = tracks
-        .iter()
-        .zip(&sizing)
-        .map(|(track, sizing)| match sizing {
+        .map(|track| match max_sizing(*track, percentage_base) {
             MaxSizing::Fixed(value) => Some(value.max_of(track.base)),
             _ => None,
         })
+        .collect()
+}
+
+/// Raise the growth limits by the items of one group, for the two maximum
+/// steps of CSS Grid 2 §12.5: first intrinsic maximums by the min-content
+/// contributions, then `auto`, `max-content` and `fit-content` maximums by the
+/// max-content contributions. The base sizes already hold the group.
+pub(super) fn resolve_intrinsic_growth_limits(
+    tracks: &[Track],
+    limits: &mut [Option<LayoutUnit>],
+    items: &[&Contribution],
+    gap: LayoutUnit,
+    percentage_base: LayoutUnit,
+) {
+    // `size_tracks` calls this for one group of items at a time, all of the
+    // same span, once the base sizes are resolved for that group.
+    let sizing: Vec<MaxSizing> = tracks
+        .iter()
+        .map(|track| max_sizing(*track, percentage_base))
         .collect();
 
     // (span, start, end, min-content contribution, max-content contribution)
     let mut contributions = Vec::new();
     for item in items {
-        let (start, span) = if columns {
-            (item.column_start, item.column_span)
-        } else {
-            (item.row_start, item.row_span)
-        };
-        let end = (start + span).min(tracks.len());
-        if start >= end
-            || sizing[start..end]
-                .iter()
-                .any(|sizing| *sizing == MaxSizing::Flexible)
-        {
-            continue;
-        }
-        let intrinsic = *cache
-            .entry(item.node_id)
-            .or_insert_with(|| compute_child_intrinsic_contribution_with_layout(doc, item.node_id));
         // An orthogonal item contributes the same block size to both maximum
         // steps, laid out at the size of the tracks it spans in the other axis.
-        // The intrinsic sizes here are not measured that way, so such an item
-        // contributes the size it gave the base sizes and does not grow its
-        // tracks past them.
-        let item_style = &doc.node(item.node_id).style;
-        let orthogonal = item_style
-            .direction
-            .writing_direction(item_style.writing_mode)
-            .is_horizontal()
-            != horizontal;
-        let (min, max) = if orthogonal {
-            let base = base_size_contribution(
-                doc,
-                item.node_id,
-                intrinsic,
-                &tracks[start..end],
-                columns,
-                gap,
-                percentage_base,
-            );
-            (base, base)
-        } else {
-            let cyclic = cyclic_ratio_contribution(doc, item.node_id, columns);
-            (
-                cyclic.unwrap_or_else(|| axis_contribution(intrinsic, columns, false)),
-                cyclic.unwrap_or_else(|| axis_contribution(intrinsic, columns, true)),
-            )
-        };
-        contributions.push((span, start, end, min, max));
+        contributions.push((
+            item.span(),
+            item.start,
+            item.end,
+            item.min_content,
+            item.max_content,
+        ));
     }
-    contributions.sort_by_key(|contribution| contribution.0);
 
     let count = tracks.len();
     let mut group_start = 0;
@@ -795,12 +407,6 @@ pub(super) fn resolve_intrinsic_growth_limits(
         }
         group_start = group_end;
     }
-
-    limits
-        .into_iter()
-        .zip(tracks)
-        .map(|(limit, track)| limit.unwrap_or(track.base).max_of(track.base))
-        .collect()
 }
 
 /// Maximize tracks (CSS Grid 2 §12.6) at a definite available size by
@@ -825,264 +431,6 @@ pub(super) fn grow_base_sizes_to_limits(
     for (track, increase) in tracks.iter_mut().zip(increases) {
         track.base = track.base + increase;
     }
-}
-
-/// The size of `tracks` at their maximum sizes, if those are all fixed.
-fn fixed_maximum_size(
-    tracks: &[Track],
-    gap: LayoutUnit,
-    percentage_base: LayoutUnit,
-) -> Option<LayoutUnit> {
-    tracks
-        .iter()
-        .map(|track| match track.sizing {
-            GridTrackSize::MinMax {
-                max: GridTrackBreadth::Length(length),
-                ..
-            }
-            | GridTrackSize::Breadth(GridTrackBreadth::Length(length)) => {
-                fixed_track_length(length, percentage_base)
-            }
-            _ => None,
-        })
-        .try_fold(gutters_size(tracks, gap), |sum, size| Some(sum + size?))
-}
-
-/// The minimum contribution of an item to `auto` tracks (CSS Grid 2, section
-/// 6.6) where it isn't its content size: the minimum size of an item whose
-/// preferred size is `auto` or a percentage. A percentage counts as zero, and
-/// so does the automatic minimum size of a scroll container, and of an item
-/// that spans several `tracks` of which one is flexible. `maximum_area` is the
-/// size of the grid area at the fixed maximum sizes of its tracks.
-fn definite_minimum_contribution(
-    doc: &dyn LayoutDocument,
-    node_id: NodeId,
-    columns: bool,
-    margins: LayoutUnit,
-    percentage_inline: LayoutUnit,
-    tracks: &[Track],
-    maximum_area: Option<LayoutUnit>,
-) -> Option<LayoutUnit> {
-    let style = &doc.node(node_id).style;
-    // The tracks follow the writing mode of the grid, not the item's.
-    let writing_direction = container_writing_direction(doc, node_id);
-    let (preferred, minimum) = if columns == writing_direction.is_horizontal() {
-        (&style.width, &style.min_width)
-    } else {
-        (&style.height, &style.min_height)
-    };
-    let percentage =
-        |length: &Length| length.is_percent() || length.length_type() == LengthType::Calculated;
-    let spans_flexible = tracks.len() > 1 && spans_flexible_track(tracks);
-    if !(preferred.is_auto() || percentage(preferred))
-        || (is_replaced_box(doc, node_id) && !(spans_flexible && minimum.is_auto()))
-    {
-        return None;
-    }
-    let minimum = if minimum.is_fixed() {
-        LayoutUnit::from_f32(minimum.value())
-    } else if minimum.is_auto()
-        && !spans_flexible
-        && !crate::scroll_area::is_scroll_container(doc, node_id)
-    {
-        // The automatic minimum size is the content size, but not more than
-        // fits into tracks that all have a fixed maximum.
-        return maximum_area;
-    } else if percentage(minimum) || minimum.is_auto() {
-        LayoutUnit::zero()
-    } else {
-        return None;
-    };
-    let border = resolve_border(style).to_logical(writing_direction);
-    let padding = resolve_padding(style, percentage_inline).to_logical(writing_direction);
-    let border_padding = if columns {
-        border.inline_sum() + padding.inline_sum()
-    } else {
-        border.block_sum() + padding.block_sum()
-    };
-    let border_box = if style.box_sizing == BoxSizing::BorderBox {
-        minimum.max_of(border_padding)
-    } else {
-        minimum + border_padding
-    };
-    Some(border_box + margins)
-}
-
-/// Size `rows` from the laid out items. In a grid of definite block size this
-/// leaves out the flexible tracks. Otherwise they are expanded too; the result
-/// is the base size each row had before that.
-pub(super) fn size_row_tracks_from_layout(
-    doc: &dyn LayoutDocument,
-    items: &[GridItem],
-    rows: &mut [Track],
-    columns: &TrackPositions,
-    row_gap: LayoutUnit,
-    container_inline: LayoutUnit,
-    percentage_block_size: LayoutUnit,
-    space: &ConstraintSpace,
-    writing_direction: div_geometry::WritingDirectionMode,
-    measured: &mut HashMap<NodeId, LayoutUnit>,
-) -> Vec<LayoutUnit> {
-    // The rows sized by content contributions alone: their growth limits.
-    let mut content_rows = rows.to_vec();
-    let mut planned = PlannedSizes::new(rows);
-    let mut planned_content = PlannedSizes::new(rows);
-    // The rows and the content size of each item that spans a flexible row.
-    let mut flexible_items = Vec::new();
-    for (item, range) in items_by_group(items, rows, false) {
-        planned.start_item(rows, &range);
-        planned_content.start_item(&mut content_rows, &range);
-        let (_, area_inline) = columns.area(item.column_start, item.column_span);
-        let margins = resolve_margins(&doc.node(item.node_id).style, container_inline)
-            .to_logical(writing_direction);
-        let available_inline =
-            (area_inline - margins.inline_start - margins.inline_end).clamp_negative_to_zero();
-        let row_flow_start = rows[..item.row_start]
-            .iter()
-            .zip(planned.bases.iter().zip(&planned_content.bases))
-            .map(|(_, (base, content))| base.max_of(*content))
-            .fold(LayoutUnit::zero(), |sum, value| sum + value)
-            + row_gap * visible_track_count(&rows[..item.row_start]);
-        let measure = || {
-            let mut child = layout_grid_child(
-                doc,
-                item.node_id,
-                space,
-                available_inline,
-                INDEFINITE_SIZE,
-                area_inline,
-                INDEFINITE_SIZE,
-                false,
-                false,
-            );
-            if writing_direction.is_horizontal() && space.has_block_fragmentation() {
-                crate::block::apply_forced_descendant_offsets_at(
-                    &mut child,
-                    doc,
-                    space.fragmentainer_block_size,
-                    row_flow_start,
-                );
-            }
-            let child_block = if writing_direction.is_horizontal() {
-                child.size.height
-            } else {
-                child.size.width
-            };
-            if percentage_block_size.is_indefinite()
-                && style_axis_size(&doc.node(item.node_id).style, false).is_auto()
-            {
-                fragmented_inline_content_extent(
-                    &child,
-                    space.fragmentainer_block_size,
-                    row_flow_start,
-                )
-                .unwrap_or(child_block)
-            } else {
-                child_block
-            }
-        };
-        // Fragmentation makes the size depend on where the row starts.
-        let fragmented_block = if space.has_block_fragmentation() {
-            measure()
-        } else {
-            *measured.entry(item.node_id).or_insert_with(measure)
-        };
-        let child_block_size = style_axis_size(&doc.node(item.node_id).style, false);
-        // A percentage depends on the row, so it behaved as `auto` in the
-        // layout above. In a grid of definite block size a replaced box with
-        // one is compressible (CSS Sizing 3, section 5.2.2). A block size from
-        // the content isn't a percentage basis for the items.
-        let compressible = !percentage_block_size.is_indefinite()
-            && !space.is_initial_block_size_indefinite
-            && is_replaced_box(doc, item.node_id)
-            && (child_block_size.is_percent()
-                || child_block_size.length_type() == LengthType::Calculated);
-        let contribution = if compressible {
-            if doc
-                .node(item.node_id)
-                .style
-                .min_height
-                .is_content_or_intrinsic()
-            {
-                let intrinsic = compute_child_intrinsic_contribution_with_layout(doc, item.node_id);
-                grid_item_min_contribution(doc, item.node_id, intrinsic, false)
-            } else {
-                cyclic_ratio_contribution_with_opposite_basis(
-                    doc,
-                    item.node_id,
-                    false,
-                    Some(area_inline),
-                )
-                .unwrap_or(margins.block_start + margins.block_end)
-            }
-        } else {
-            fragmented_block + margins.block_start + margins.block_end
-        };
-        let growable = base_sized_tracks(rows, range.clone());
-        let spanned = &rows[range.clone()];
-        let spans_flexible = spans_flexible_track(spanned);
-        let minimum = if growable.iter().all(|index| rows[*index].has_auto_minimum()) {
-            definite_minimum_contribution(
-                doc,
-                item.node_id,
-                false,
-                margins.block_start + margins.block_end,
-                area_inline,
-                spanned,
-                fixed_maximum_size(spanned, row_gap, percentage_block_size),
-            )
-            .map_or(contribution, |minimum| minimum.min_of(contribution))
-        } else {
-            contribution
-        };
-        grow_spanning_tracks(
-            rows,
-            &mut planned,
-            range.clone(),
-            &growable,
-            minimum,
-            row_gap,
-            percentage_block_size,
-        );
-        if spans_flexible {
-            flexible_items.push((range, contribution));
-        } else {
-            let growable = content_sized_tracks(&content_rows, range.clone());
-            grow_spanning_tracks(
-                &content_rows,
-                &mut planned_content,
-                range,
-                &growable,
-                contribution,
-                row_gap,
-                percentage_block_size,
-            );
-        }
-    }
-    planned.apply(rows);
-    planned_content.apply(&mut content_rows);
-    let limits: Vec<LayoutUnit> = rows
-        .iter()
-        .zip(&content_rows)
-        .map(|(row, content)| {
-            match max_sizing(*row, percentage_block_size) {
-                MaxSizing::Flexible => row.base,
-                MaxSizing::Fixed(limit) => limit,
-                MaxSizing::FitContent(Some(limit)) => content.base.min_of(limit),
-                _ => content.base,
-            }
-            .max_of(row.base)
-        })
-        .collect();
-    if !percentage_block_size.is_indefinite() {
-        grow_base_sizes_to_limits(rows, &limits, percentage_block_size, row_gap);
-        return rows.iter().map(|row| row.base).collect();
-    }
-    for (row, limit) in rows.iter_mut().zip(&limits) {
-        row.base = *limit;
-    }
-    expand_flexible_tracks_to_content(rows, &flexible_items, row_gap);
-    limits
 }
 
 /// The size of `1fr` with which `tracks` fill `space` (CSS Grid 2, section
@@ -1131,7 +479,7 @@ fn expand_flexible_tracks(tracks: &mut [Track], fraction: f32) {
 /// `share` in layout units, with `carry`, what truncation took from the shares
 /// before it. The sums are in single precision: the fixture's `rounding` cases
 /// depend on it.
-fn flexible_share(share: f32, carry: &mut f32) -> LayoutUnit {
+pub(super) fn flexible_share(share: f32, carry: &mut f32) -> LayoutUnit {
     let exact = share + *carry;
     let size = LayoutUnit::from_f32(exact);
     *carry = exact - size.to_f32();
@@ -1153,7 +501,7 @@ pub(super) fn distribute_flexible_tracks(
 /// Expand the flexible tracks of a grid sized by its content: `1fr` is large
 /// enough for every track and for the content of every item in `items`, given
 /// with the tracks it spans (CSS Grid 2, section 12.7).
-fn expand_flexible_tracks_to_content(
+pub(super) fn expand_flexible_tracks_to_content(
     tracks: &mut [Track],
     items: &[(Range<usize>, LayoutUnit)],
     gap: LayoutUnit,
