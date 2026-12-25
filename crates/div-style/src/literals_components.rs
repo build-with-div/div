@@ -37,17 +37,8 @@ pub(crate) fn literal(property: StyleProperty, input: &str) -> Option<Option<Sty
         P::WebkitTapHighlightColor => {
             color(input).map(|color| R::WebkitTapHighlightColor(Some(color.into())))
         }
-        P::ListStyleType if input.starts_with("disclosure-") => {
-            return Some(
-                keyword(
-                    input,
-                    &[
-                        ("disclosure-open", crate::ListStyleType::DisclosureOpen),
-                        ("disclosure-closed", crate::ListStyleType::DisclosureClosed),
-                    ],
-                )
-                .map(StyleValue::ListStyle),
-            )
+        P::ListStyleType => {
+            return Some(crate::counter_names::list_style_type(input).map(StyleValue::ListStyle))
         }
         P::ShapeOutside => shape_outside(input).map(R::ShapeOutside),
         P::FontSize => {

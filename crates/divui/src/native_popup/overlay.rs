@@ -21,16 +21,18 @@ const SHADOW: f64 = 6.0;
 /// An area of a frame, in its pixels: left, top, width and height.
 type Area = (u32, u32, u32, u32);
 
+/// A popup's id, the state of its document and the area it covers.
+type DrawnPopup = (u64, [u64; 5], Area);
+
 /// What the last frame had over it.
 #[derive(Default)]
 pub(super) struct Drawn {
-    popups: Vec<(u64, [u64; 5], Area)>,
+    popups: Vec<DrawnPopup>,
 }
 
-/// What laying the popups over a frame did.
+/// The popups that were laid over a frame.
 pub(crate) struct Overlaid {
-    /// The areas that differ from the last frame because of a popup.
-    pub changed: Vec<(u32, u32, u32, u32)>,
+    popups: Vec<DrawnPopup>,
 }
 
 /// A frame's pixels: rows of RGBA with premultiplied colours.
@@ -94,7 +96,16 @@ impl Document {
             let generations = popup.document.with_engine(generations)?;
             now.push((popup.id, generations, area));
         }
-        let before = std::mem::replace(&mut popups.drawn.borrow_mut().popups, now.clone());
+        Ok(Overlaid { popups: now })
+    }
+
+    /// The window shows a frame with these popups. Returns the areas that
+    /// changed since the frame before it.
+    #[cfg_attr(not(feature = "desktop"), allow(dead_code))]
+    pub(crate) fn note_drawn_popups(&self, overlaid: Overlaid) -> Vec<Area> {
+        let now = overlaid.popups;
+        let drawn = &self.inner.native_popups.drawn;
+        let before = std::mem::replace(&mut drawn.borrow_mut().popups, now.clone());
         let mut changed = Vec::new();
         for (index, popup) in before.iter().enumerate() {
             if now.get(index) != Some(popup) {
@@ -106,7 +117,7 @@ impl Document {
                 changed.push(popup.2);
             }
         }
-        Ok(Overlaid { changed })
+        changed
     }
 }
 

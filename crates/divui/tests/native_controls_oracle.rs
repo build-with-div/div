@@ -15,6 +15,8 @@ use std::rc::Rc;
 
 const CONTROLS: &str =
     include_str!("../../../tests/fidelity/fixtures/native-popups-v1/controls-linux.json");
+const VALUES: &str =
+    include_str!("../../../tests/fidelity/fixtures/native-popups-v1/values-linux.json");
 const PICKERS: &str =
     include_str!("../../../tests/fidelity/fixtures/native-popups-v1/pickers-linux.json");
 
@@ -436,4 +438,42 @@ fn native_controls_do_what_chromium_records() {
 #[test]
 fn open_pickers_do_what_chromium_records() {
     compare(PICKERS);
+}
+
+/// What setting `value` makes of a text, and `valueAsNumber` of the result.
+#[test]
+fn values_are_sanitized_as_chromium_records() {
+    let fixture: Value = serde_json::from_str(VALUES).unwrap();
+    let app = TestApp::new(LogicalSize::new(400.0, 300.0)).style_preset(StylePreset::BROWSER);
+    let mut problems = Vec::new();
+    let mut count = 0;
+    for (kind, sets) in fixture["cases"].as_object().unwrap() {
+        for set in sets.as_array().unwrap() {
+            for entry in set["values"].as_array().unwrap() {
+                let field = Element::create(app.document(), "input").unwrap();
+                field.set_attribute("type", kind).unwrap();
+                for (name, value) in set["attributes"].as_object().unwrap() {
+                    field.set_attribute(name, value.as_str().unwrap()).unwrap();
+                }
+                app.document().body().append_child(&field).unwrap();
+                field.set_control_value(entry[0].as_str().unwrap()).unwrap();
+                let value = field.control_value().unwrap().unwrap_or_default();
+                let number = field.value_as_number().unwrap();
+                count += 1;
+                if entry[1] != value.as_str() || entry[2].as_f64() != number {
+                    problems.push(format!(
+                        "{kind} {} {entry} div [{value:?}, {number:?}]",
+                        set["attributes"]
+                    ));
+                }
+                field.remove().unwrap();
+            }
+        }
+    }
+    assert!(
+        problems.is_empty(),
+        "{} of {count} differ:\n{}",
+        problems.len(),
+        problems.join("\n")
+    );
 }
