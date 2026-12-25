@@ -129,6 +129,7 @@ def classes(name: str, slot: str) -> str:
 
 GROUPS = [
     (r"(gap|rounded|h|px|py|size)-.*", r"\1"), (r"text-(xs|sm|base)", "font-size"), (r"text-.*", "text-color"),
+    (r"leading-.*", "leading"),
     (r"border-[a-z].*", "border-color"), (r"ring-\[.*", "ring-width"), (r"ring-.*", "ring-color"), (r"bg-.*", "bg"),
 ]
 
@@ -235,8 +236,9 @@ def all_cases() -> dict[str, dict]:
     peer = '<button type="button" class="{0}"{1}></button>'
     checkbox = html.escape(classes("checkbox", "checkbox"))
     input_class = html.escape(classes("input", "input"))
-    field_label = html.escape("group/field-label peer/field-label flex w-fit gap-2 leading-snug "
-                              "group-data-[disabled=true]/field:opacity-50")
+    # `FieldLabel` renders a `Label` with classes of its own.
+    field_label = html.escape(merged(classes("label", "label"), "group/field-label peer/field-label flex w-fit gap-2 "
+                                     "leading-snug group-data-[disabled=true]/field:opacity-50"))
     add("label-plain", label_html)
     add("label-after-checkbox", peer.format(checkbox, "") + label_html)
     add("label-after-disabled-checkbox", peer.format(checkbox, " disabled") + label_html)

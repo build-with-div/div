@@ -469,11 +469,8 @@ fn a_removed_component_stops_disabling_its_state() {
         *parts.borrow_mut() = Some((shown, state.clone()));
         Show(
             move || shown.get(),
-            {
-                let state = state.clone();
-                move || view! { <Checkbox state={state.clone()} disabled=true /> }
-            },
             || view! { <span>"none"</span> },
+            move || view! { <Checkbox state={state.clone()} disabled=true /> },
         )
     });
     let (shown, state) = parts.borrow().clone().unwrap();

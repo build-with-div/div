@@ -12,6 +12,7 @@
 //! `aria-invalid:`, `has-[>svg]:` and `[&_svg]:`.
 
 use div::prelude::*;
+use div::typed_style::StyleProperty;
 
 use crate::bool_prop::BoolProp;
 use crate::css::{black_shadow, set, set_border, set_transition, styled, with_opacity};
@@ -333,6 +334,10 @@ fn apply_size_rules(button: &Element, size: ButtonSize) {
     };
     let mut rules = StateRules::default();
     if let Some((text, with_icon)) = padding {
+        // `styled` reset them inline, which would outrank the rules.
+        for side in [StyleProperty::PaddingLeft, StyleProperty::PaddingRight] {
+            button.remove_property(side).expect("reset the padding");
+        }
         for (conditions, padding) in [(&[][..], text), (&[When::HasChild("svg")][..], with_icon)] {
             rules = rules.rule(conditions, |rule| {
                 rule.set("padding-left", padding)

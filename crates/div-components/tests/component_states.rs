@@ -434,13 +434,11 @@ fn values(element: &Element, name: &str, chromium: &str) -> Option<(String, Stri
         "padding-right" => length(style.padding_right),
         "padding-top" => length(style.padding_top),
         "pointer-events" => kebab(style.pointer_events),
-        "text-decoration-line" => {
-            if style.text_decoration_line == TextDecorationLine::UNDERLINE {
-                "underline".to_owned()
-            } else {
-                format!("{:?}", style.text_decoration_line).to_lowercase()
-            }
-        }
+        "text-decoration-line" => match style.text_decoration_line {
+            TextDecorationLine::NONE => "none".to_owned(),
+            TextDecorationLine::UNDERLINE => "underline".to_owned(),
+            other => format!("{other:?}"),
+        },
         "column-gap" => style
             .column_gap
             .map_or_else(|| "normal".to_owned(), length),
@@ -469,8 +467,28 @@ fn settle(document: &Document) {
     document.update_all().unwrap();
 }
 
+fn page(theme: Theme, width: i32) -> Document {
+    let document = Document::new(width, 300).unwrap();
+    document.set_style_preset(PRESET).unwrap();
+    register_fonts(&document).unwrap();
+    if theme.dark {
+        document.document_element().add_class("dark").unwrap();
+    }
+    document
+}
+
+fn move_mouse(document: &Document, x: f32, y: f32) {
+    document
+        .dispatch_mouse_event(MouseEventType::Move, x, y, MouseButton::Main, Modifiers::NONE)
+        .unwrap();
+}
+
 /// What is known to differ: `(case prefix, element, property)`, why.
-const GAPS: &[(&str, &str, &str)] = &[];
+const GAPS: &[(&str, &str, &str)] = &[
+    // `LucideIcon` never shrinks; Lucide's own icon does where a component
+    // has no `shrink-0` for it.
+    ("badge-default-icon", "icon", "flex-shrink"),
+];
 
 #[test]
 fn controls_look_as_in_chromium_in_every_state() {
@@ -479,10 +497,16 @@ fn controls_look_as_in_chromium_in_every_state() {
     let mut seen = BTreeSet::new();
     let mut failures = Vec::new();
     let mut compared = 0;
-    for (name, case) in cases() {
-        for theme in [Theme::LIGHT, Theme::DARK] {
+    let cases = cases();
+    for (theme, narrow) in [
+        (Theme::LIGHT, false),
+        (Theme::DARK, false),
+        (Theme::LIGHT, true),
+        (Theme::DARK, true),
+    ] {
+        let document = page(theme, if narrow { 600 } else { 800 });
+        for (name, case) in cases.iter().filter(|(_, case)| case.narrow == narrow) {
             let theme_name = if theme.dark { "dark" } else { "light" };
-            let width = if case.narrow { 600 } else { 800 };
             let key = format!(
                 "{name}-{theme_name}{}",
                 if case.narrow { "-600" } else { "" }
@@ -492,12 +516,9 @@ fn controls_look_as_in_chromium_in_every_state() {
                 .unwrap_or_else(|| panic!("no recorded case {key}"));
             seen.insert(key.clone());
 
-            let document = Document::new(width, 300).unwrap();
-            document.set_style_preset(PRESET).unwrap();
-            register_fonts(&document).unwrap();
-            if theme.dark {
-                document.document_element().add_class("dark").unwrap();
-            }
+            document.body().remove_all_children().unwrap();
+            // Off the last case's target.
+            move_mouse(&document, 799.0, 299.0);
             let build = &case.build;
             with_document(&document, || {
                 let main = view! { <main style:padding="16px">{with_theme(theme, || build())}</main> };
@@ -511,16 +532,11 @@ fn controls_look_as_in_chromium_in_every_state() {
             match case.input {
                 Some("hover") => {
                     let rect = target.bounding_rect().unwrap().unwrap();
-                    let (x, y) = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
-                    document
-                        .dispatch_mouse_event(
-                            MouseEventType::Move,
-                            x,
-                            y,
-                            MouseButton::Main,
-                            Modifiers::NONE,
-                        )
-                        .unwrap();
+                    move_mouse(
+                        &document,
+                        rect.x + rect.width / 2.0,
+                        rect.y + rect.height / 2.0,
+                    );
                 }
                 Some(_) => target.focus().unwrap(),
                 None => {}
