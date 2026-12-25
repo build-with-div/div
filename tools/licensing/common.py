@@ -379,6 +379,13 @@ class Source:
     cited_as: list[str] = field(default_factory=list)
     copyright: str = ""
     note: str = ""
+    # The commit that replaced the Div files with Div's own code. A retired
+    # record keeps its text; its files are history, not current uses.
+    retired_in: str = ""
+
+    @property
+    def retired(self) -> bool:
+        return bool(self.retired_in)
 
     @property
     def uses(self) -> list[str]:
@@ -530,13 +537,15 @@ def validate_ledger(ledger: Ledger, root: Path = ROOT) -> list[str]:
                 errors.append(f"{where}: cited_as repeats the path")
         if not source.licence_evidence:
             errors.append(f"{where}: licence_evidence is required")
+        if source.retired_in and not re.fullmatch(r"[0-9a-f]{7,40}", source.retired_in):
+            errors.append(f"{where}: retired_in must be the commit that replaced the file (7 to 40 hex digits)")
         if not source.uses:
             errors.append(f"{where}: lists no Div file")
         for name, files in (("ported_to", source.ported_to), ("referenced_by", source.referenced_by)):
             if files != sorted(set(files)):
                 errors.append(f"{where}: {name} must be sorted and unique")
             for file in files:
-                if not (root / file).is_file():
+                if not source.retired and not (root / file).is_file():
                     errors.append(f"{where}: {file} does not exist")
         overlap = set(source.ported_to) & set(source.referenced_by)
         if overlap:

@@ -154,8 +154,9 @@ class Violation:
 
 
 def provenance_violations(ledger: Ledger, findings: list[citations.Finding]) -> list[Violation]:
-    listed: set[str] = {file for source in ledger.sources for file in source.uses}
-    ported: set[str] = {file for source in ledger.sources for file in source.ported_to}
+    active = [source for source in ledger.sources if not source.retired]
+    listed: set[str] = {file for source in active for file in source.uses}
+    ported: set[str] = {file for source in active for file in source.ported_to}
     out: list[Violation] = []
     for finding in findings:
         if finding.name is None:
@@ -163,9 +164,15 @@ def provenance_violations(ledger: Ledger, findings: list[citations.Finding]) -> 
                 out.append(Violation(finding.path, finding.line, finding.key(),
                                      "port-style wording in a file the ledger does not list"))
             continue
-        matches = [s for s in ledger.sources if s.matches(finding.name)]
+        matches = [s for s in active if s.matches(finding.name)]
         if not matches:
-            out.append(Violation(finding.path, finding.line, finding.key(), "no allowlisted ledger source"))
+            retired = [s for s in ledger.sources if s.retired and s.matches(finding.name)]
+            if retired:
+                ids = ", ".join(f"{s.id} was retired in {s.retired_in[:12]}" for s in retired)
+                out.append(Violation(finding.path, finding.line, finding.key(),
+                                     f"{ids}; a new use needs a new record"))
+            else:
+                out.append(Violation(finding.path, finding.line, finding.key(), "no allowlisted ledger source"))
             continue
         if finding.wording == "port":
             if not any(finding.path in s.ported_to for s in matches):
@@ -836,6 +843,8 @@ def ratchet(root: Path, base: str, baseline: dict[str, Entry], scanner: Scanner)
                           f"entered the baseline are in changed files ({named}); its lines may not move, be "
                           f"split off, be copied or come back")
 
+    errors += ledger_records_kept(root, base)
+
     # A class R entry leaves only when the rules can see why.
     for path, before in sorted(old.items()):
         if path in baseline or before.klass != "R" or path not in head or (path, "remove") in granted:
@@ -848,6 +857,43 @@ def ratchet(root: Path, base: str, baseline: dict[str, Entry], scanner: Scanner)
         if share > MAX_KEPT_SHARE or scanner.violations(path, head[path]):
             errors.append(f"{path}: a class R entry leaves the baseline while the file keeps its lines; that needs "
                           f"a structured approval: a new row in {APPROVALS} with change = \"remove\"")
+    return errors
+
+
+LEDGER_FILE = "licensing/ledger.toml"
+
+
+def ledger_records_kept(root: Path, base: str) -> list[str]:
+    """No ledger record is deleted, and a retired record keeps its text: a
+    record that is retired gains only `retired_in`, and one that was retired
+    stays as it was."""
+    raw = show(root, base, LEDGER_FILE)
+    current = root / LEDGER_FILE
+    if raw is None or not current.is_file():
+        return []
+    try:
+        before = tomllib.loads(raw.decode("utf-8"))
+        after = tomllib.loads(current.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError:
+        return []
+    errors = []
+    for table in ("source", "material", "fact"):
+        rows = {row.get("id"): row for row in after.get(table, [])}
+        for old in before.get(table, []):
+            identifier = old.get("id")
+            new = rows.get(identifier)
+            if new is None:
+                errors.append(f"{LEDGER_FILE}: {identifier} was removed; records are never deleted"
+                              + (". Set retired_in on it instead" if table == "source" else ""))
+                continue
+            if table != "source" or not (old.get("retired_in") or new.get("retired_in")):
+                continue
+            ignored = set() if old.get("retired_in") else {"retired_in"}
+            changed = sorted(key for key in set(old) | set(new) - ignored
+                             if key not in ignored and old.get(key) != new.get(key))
+            if changed:
+                errors.append(f"{LEDGER_FILE}: {identifier}: a retired record keeps its text; only retired_in is "
+                              f"added ({', '.join(changed)} changed)")
     return errors
 
 

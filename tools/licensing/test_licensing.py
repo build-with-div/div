@@ -440,6 +440,35 @@ class LedgerAndNoticeTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("not produced by the ledger", err)
 
+    RETIRED = 'retired_in = "0123456789abcdef0123456789abcdef01234567"\n'
+
+    def retire(self, identifier, after):
+        self.edit(after, after + self.RETIRED)
+
+    def test_retired_record_without_a_div_file_passes(self):
+        self.retire("L0002", 'ported_to = ["crates/demo/src/b.rs"]\nreferenced_by = ["crates/other/src/lib.rs"]\n')
+        (self.root / "crates/demo/src/b.rs").unlink()
+        ledger = self.load()
+        self.assertTrue(ledger.source("L0002").retired)
+        self.assertEqual(self.generate()[0], 0)
+        self.assertEqual(self.generate("--check")[0], 0)
+        demo = (self.root / "crates/demo/THIRD_PARTY.md").read_text()
+        current, _, earlier = demo.partition("## Earlier versions")
+        self.assertNotIn("L0002", current)
+        self.assertIn("| L0002 | `third_party/x/b.h` | 147.0.7727.50 | `src/b.rs` | 0123456789ab |", earlier)
+        self.assertIn("Own licence.", earlier)  # the licence's notice stays
+        notice = (self.root / "NOTICE").read_text()
+        self.assertIn("L0002  third_party/x/b.h @ 147.0.7727.50", notice)
+        self.assertIn("ported to crates/demo/src/b.rs in earlier versions; replaced in 0123456789ab", notice)
+        self.assertIn("Own licence.", notice)
+
+    def test_a_retired_record_needs_a_commit(self):
+        self.edit('ported_to = ["crates/demo/src/b.rs"]\n',
+                  'ported_to = ["crates/demo/src/b.rs"]\nretired_in = "yesterday"\n')
+        with self.assertRaises(common.LedgerError) as caught:
+            self.load()
+        self.assertIn("source L0002: retired_in must be the commit that replaced the file", str(caught.exception))
+
 
 class RepositoryTests(unittest.TestCase):
     def test_repository_ledger_is_valid_and_notices_are_current(self):
@@ -662,6 +691,69 @@ class ProvenanceTests(unittest.TestCase):
         self.check("--shrink-baseline")
         self.commit()
         self.assertEqual(self.check("--base", base)[0], 0)
+
+    def ledger_edit(self, old, new):
+        path = self.root / "licensing/ledger.toml"
+        text = path.read_text()
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new, 1))
+
+    def test_a_retired_record_whose_file_comes_back_fails(self):
+        self.ledger_edit('ported_to = ["crates/demo/src/a.rs"]\nreferenced_by = []\n',
+                         'ported_to = ["crates/demo/src/a.rs"]\nreferenced_by = []\n'
+                         'retired_in = "0123456789abcdef0123456789abcdef01234567"\n')
+        write(self.root, {"crates/demo/src/a.rs": "fn written_from_the_specification() {}\n"})
+        self.commit()
+        code, output = self.check()
+        self.assertEqual(code, 0, output)
+        # The upstream file comes back into Div: cited again.
+        write(self.root, {"crates/demo/src/a.rs": "// Ported from Chromium's third_party/x/a.cc.\nfn a() {}\n"})
+        self.commit()
+        code, output = self.check()
+        self.assertEqual(code, 1)
+        self.assertIn("crates/demo/src/a.rs:1: third_party/x/a.cc: L0001 was retired in 0123456789ab; "
+                      "a new use needs a new record", output)
+        # Or listed again by the retired record itself.
+        write(self.root, {"crates/demo/src/a.rs": "fn written_from_the_specification() {}\n"})
+        self.ledger_edit('ported_to = ["crates/demo/src/a.rs"]\nreferenced_by = []\nretired_in',
+                         'ported_to = ["crates/demo/src/a.rs"]\nreferenced_by = ["crates/demo/src/lib.rs"]\nretired_in')
+        self.commit()
+        self.assertIn("licensing/ledger.toml: L0001: a retired record keeps its text; only retired_in is added "
+                      "(referenced_by changed)", self.check("--base", "HEAD~1")[1])
+
+    def test_a_deleted_record_fails(self):
+        base = self.commit()
+        ledger = (self.root / "licensing/ledger.toml").read_text()
+        start = ledger.index('[[source]]\nid = "L0003"')
+        end = ledger.index("[[material]]")
+        (self.root / "licensing/ledger.toml").write_text(ledger[:start] + ledger[end:])
+        write(self.root, {"crates/other/src/lib.rs": "fn own() {}\n"})
+        self.commit()
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 1)
+        self.assertIn("licensing/ledger.toml: L0003 was removed; records are never deleted. Set retired_in "
+                      "on it instead", output)
+
+    def test_retiring_a_record_changes_nothing_else(self):
+        base = self.commit()
+        self.ledger_edit('path = "third_party/x/a.cc"\n', 'path = "third_party/x/a2.cc"\n')
+        self.ledger_edit('ported_to = ["crates/demo/src/a.rs"]\nreferenced_by = []\n',
+                         'ported_to = ["crates/demo/src/a.rs"]\nreferenced_by = []\n'
+                         'retired_in = "0123456789abcdef0123456789abcdef01234567"\n')
+        write(self.root, {"crates/demo/src/a.rs": "fn written_from_the_specification() {}\n"})
+        self.commit()
+        self.assertIn("licensing/ledger.toml: L0001: a retired record keeps its text; only retired_in is added "
+                      "(path changed)", self.check("--base", base)[1])
+        self.ledger_edit('path = "third_party/x/a2.cc"\n', 'path = "third_party/x/a.cc"\n')
+        retired = self.commit()
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 0, output)
+        # Once retired, a record does not change.
+        self.ledger_edit('retired_in = "0123456789abcdef0123456789abcdef01234567"',
+                         'retired_in = "fedcba9876543210fedcba9876543210fedcba98"')
+        self.commit()
+        self.assertIn("L0001: a retired record keeps its text; only retired_in is added (retired_in changed)",
+                      self.check("--base", retired)[1])
 
     def test_copyleft_grants_fail_and_mentions_do_not(self):
         write(self.root, {"tools/describe.py": f'"""Classifies headers that name the {GENERAL}."""\n'})
