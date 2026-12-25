@@ -142,7 +142,7 @@ pub fn Input(
         .rule(&[invalid_state, When::FocusVisible], |rule| {
             rule.shadow(vec![ring(invalid_ring), shadow.clone()])
         })
-        .apply(&input, &format!("div-input-{}", theme_name(theme.dark)));
+        .apply(&input, &format!("div-input-{}", theme_name(theme)));
     set_transition(&input, "color, box-shadow");
 
     ViewNode::Element(input)

@@ -134,7 +134,7 @@ pub fn RadioGroupItem(
         })
         .apply(
             &item,
-            &format!("div-radio-group-item-{}", theme_name(theme.dark)),
+            &format!("div-radio-group-item-{}", theme_name(theme)),
         );
     set_transition(&item, "color, box-shadow");
     if disabled || state.disabled() {
