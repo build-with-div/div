@@ -49,7 +49,10 @@ jobs:
           git -C "$chromium_src" sparse-checkout init --cone
           git -C "$chromium_src" sparse-checkout set \
             third_party/blink/web_tests/external/wpt/html/canvas \
-            third_party/blink/web_tests/external/wpt/resources
+            third_party/blink/web_tests/external/wpt/resources \
+            third_party/blink/web_tests/external/wpt/images \
+            third_party/blink/web_tests/external/wpt/fonts \
+            third_party/blink/web_tests/external/wpt/media
           git -C "$chromium_src" fetch --depth 1 --filter=blob:none origin "$chromium_commit"
           git -C "$chromium_src" checkout --detach --quiet FETCH_HEAD
           test "$(git -C "$chromium_src" rev-parse HEAD)" = "$chromium_commit"
