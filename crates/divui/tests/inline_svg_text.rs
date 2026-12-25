@@ -13,13 +13,18 @@ fn svg(document: &Document, parent: &Element, name: &str, attrs: &[(&str, &str)]
     element
 }
 
-#[test]
-fn svg_text_positions_and_paints_styled_spans_and_text_on_a_path() {
+fn ahem_document() -> Document {
     let document = Document::new(100, 70).unwrap();
     let ahem = include_bytes!("../../div-text/fonts/Ahem.ttf").as_slice();
     document
         .register_font_face(ahem, FontFaceDescriptor::new("Ahem"))
         .unwrap();
+    document
+}
+
+#[test]
+fn svg_text_positions_and_paints_styled_spans_and_text_on_a_path() {
+    let document = ahem_document();
     let body = document.body();
     body.set_attribute("style", "margin:0;background:white")
         .unwrap();
@@ -88,4 +93,71 @@ fn svg_text_positions_and_paints_styled_spans_and_text_on_a_path() {
     assert_eq!(rgb(45, 51), [0, 255, 0]);
     assert_eq!(rgb(55, 51), [0, 255, 0]);
     assert_eq!(rgb(35, 51), [255, 255, 255]);
+}
+
+#[test]
+fn text_length_positions_or_stretches_glyphs_and_preserves_span_opacity() {
+    let document = ahem_document();
+    let body = document.body();
+    body.set_attribute("style", "margin:0;background:white")
+        .unwrap();
+    let root = svg(
+        &document,
+        &body,
+        "svg",
+        &[
+            ("width", "100"),
+            ("height", "70"),
+            ("style", "font:10px Ahem"),
+        ],
+    );
+    let spaced = svg(
+        &document,
+        &root,
+        "text",
+        &[("x", "10"), ("y", "15"), ("textLength", "40")],
+    );
+    spaced.append_text_node("XX").unwrap();
+    let stretched = svg(
+        &document,
+        &root,
+        "text",
+        &[
+            ("x", "10"),
+            ("y", "30"),
+            ("textLength", "40"),
+            ("lengthAdjust", "spacingAndGlyphs"),
+        ],
+    );
+    stretched.append_text_node("XX").unwrap();
+    let rotated = svg(
+        &document,
+        &root,
+        "text",
+        &[("x", "60 70"), ("y", "15 35"), ("rotate", "90 0")],
+    );
+    rotated.append_text_node("XX").unwrap();
+    let parent = svg(&document, &root, "text", &[("x", "10"), ("y", "45")]);
+    let hidden = svg(&document, &parent, "tspan", &[("style", "opacity:0")]);
+    svg(&document, &hidden, "tspan", &[])
+        .append_text_node("X")
+        .unwrap();
+    parent.append_text_node("X").unwrap();
+    let bitmap = document.render_to_bitmap().unwrap();
+    let black = |x: usize, y: usize| bitmap.pixels()[y * bitmap.stride() + x * 4];
+    // SVG 2 §11.5: first spacing keeps 10px glyphs and adds 20px between
+    // them; spacingAndGlyphs doubles both 10px glyphs instead.
+    assert_eq!(black(15, 10), 0);
+    assert_eq!(black(25, 10), 255);
+    assert_eq!(black(45, 10), 0);
+    assert_eq!(black(25, 25), 0);
+    assert_eq!(black(45, 25), 0);
+    assert_eq!(black(55, 25), 255);
+    // Around (60,15) the first square now runs down and to the right;
+    // the second square remains upright at a fresh absolute position.
+    assert_eq!(black(65, 20), 0);
+    assert_eq!(black(65, 10), 255);
+    assert_eq!(black(75, 30), 0);
+    assert_eq!(black(15, 40), 255);
+    assert_eq!(black(25, 40), 0);
 }

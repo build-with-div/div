@@ -28,9 +28,22 @@ impl<'a> Painter<'a> {
                 .map(|p| map_rect(&p.transform, p.cell))
                 .reduce(union);
             let inverse_scale = Matrix::scale(1.0 / f64::from(scale), 1.0 / f64::from(scale));
+            let mut layers = Vec::new();
             for piece in pieces {
                 if *piece.owner.props.visibility != Visibility::Visible {
                     continue;
+                }
+                let common = layers
+                    .iter()
+                    .zip(piece.opacity.iter())
+                    .take_while(|(active, (node, _))| *active == node)
+                    .count();
+                for _ in layers.drain(common..) {
+                    canvas.restore();
+                }
+                for &(node, opacity) in &piece.opacity[common..] {
+                    canvas.save_layer_alpha_f(None, opacity);
+                    layers.push(node);
                 }
                 let transform = piece.transform.then_apply(&inverse_scale);
                 canvas.save();
@@ -48,6 +61,9 @@ impl<'a> Painter<'a> {
                         }
                     }
                 }
+                canvas.restore();
+            }
+            for _ in layers {
                 canvas.restore();
             }
         }
