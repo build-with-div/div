@@ -500,6 +500,8 @@ impl TextShaper {
         let mut result =
             self.shape_with_font_data(text, Arc::clone(&font_data), font.description(), direction);
 
+        self.apply_unicode_ranges(&mut result, text, font, direction);
+
         // ── Font fallback for missing glyphs ────────────────────────────
         // Scan for runs with glyph_id == 0 (.notdef) and attempt to
         // re-shape those character ranges with fallback fonts.
@@ -558,6 +560,39 @@ impl TextShaper {
             &features,
         );
         ShapeCollector::new(Arc::clone(&font_data), direction, runs).into_shape_result(text)
+    }
+
+    /// Shape the characters again that belong to a face with a
+    /// `unicode-range` (CSS Fonts 4, section 5.3): such a face draws them
+    /// also when the first font has their glyphs.
+    fn apply_unicode_ranges(
+        &self,
+        result: &mut ShapeResult,
+        text: &str,
+        font: &Font,
+        direction: TextDirection,
+    ) {
+        let segments = font
+            .collection()
+            .unicode_range_segments(text, font.description());
+        if segments.is_empty() {
+            return;
+        }
+        for (range, face) in segments {
+            let start = text[..range.start].chars().count();
+            let end = start + text[range.clone()].chars().count();
+            let shaped = self.shape_with_font_data(
+                &text[range],
+                Arc::clone(&face),
+                font.description(),
+                direction,
+            );
+            if !shaped.runs.is_empty() {
+                Self::splice_fallback_runs(result, start, end, shaped, face);
+            }
+        }
+        Self::rebuild_character_data(result, text);
+        result.width = ShapeResult::width_of_inserted_runs(result.runs.iter());
     }
 
     /// Re-shape character ranges that have missing glyphs (glyph_id == 0)
