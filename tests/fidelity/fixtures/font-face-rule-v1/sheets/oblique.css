@@ -1,0 +1,9 @@
+@font-face {
+  font-family: T;
+  src: url("../../../../../crates/div-text/fonts/DejaVuSans.ttf");
+}
+@font-face {
+  font-family: T;
+  src: url("../../../../../crates/div-text/fonts/Ahem.ttf");
+  font-style: oblique 10deg 20deg;
+}

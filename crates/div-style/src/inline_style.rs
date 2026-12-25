@@ -88,10 +88,12 @@ pub fn parse_value(property: StyleProperty, text: &str) -> Result<StyleValue, St
             return Ok(value);
         }
     }
-    Err(error)
+    crate::contextual::parse(property, text)
+        .or_else(|| crate::contextual::parse(property, &lowercase))
+        .ok_or(error)
 }
 
-fn lowercase_outside_strings(text: &str) -> String {
+pub(crate) fn lowercase_outside_strings(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut quote = None;
     let mut escaped = false;
@@ -323,7 +325,9 @@ fn parse_segment(cleaned: &str, segment: Segment, parsed: &mut ParsedStyleAttrib
     let mut value = collapse_whitespace(value);
     value.extend(segment.closers.iter().map(|&byte| byte as char));
     let lowercase = value.to_ascii_lowercase();
-    if lowercase.contains("env(") || lowercase.contains("attr(") {
+    // `attr()` in `content` is the attribute's text (CSS 2.2, 12.2).
+    let attribute = lowercase.contains("attr(") && !name.eq_ignore_ascii_case("content");
+    if lowercase.contains("env(") || attribute {
         return drop(
             parsed,
             format!("`{value}`: `env()` and `attr()` are not supported yet"),

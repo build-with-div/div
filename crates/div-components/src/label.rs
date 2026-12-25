@@ -1,18 +1,26 @@
 //! Label: shadcn/ui `label.tsx` over Radix `Label.Root`, a `<label>`.
 //!
 //! Classes: `flex items-center gap-2 text-sm leading-none font-medium
-//! select-none`. Div has no `user-select` property, which does not
-//! change the pixels; the disabled-peer styles are interactive and not
-//! built yet.
+//! select-none`. The disabled-peer styles are interactive and not built yet.
 
 use div::prelude::*;
 
 use crate::css::element;
 
-/// A shadcn/ui label holding `children`.
+/// A shadcn/ui label holding `children`. `html_for` is the id of the control
+/// that a click on it reaches (`for`); without it, the control inside it.
 #[allow(non_snake_case)]
 #[component]
-pub fn Label(children: Vec<ViewNode>) -> ViewNode {
+pub fn Label(#[prop(optional, into)] html_for: String, children: Vec<ViewNode>) -> ViewNode {
+    let label = label_element(children);
+    if !html_for.is_empty() {
+        label.set_attribute("for", &html_for).expect("set for");
+    }
+    ViewNode::Element(label)
+}
+
+/// The styled `<label>` holding `children`.
+pub(crate) fn label_element(children: Vec<ViewNode>) -> Element {
     let label = element(
         "label",
         "label",
@@ -24,10 +32,11 @@ pub fn Label(children: Vec<ViewNode>) -> ViewNode {
             // `leading-none` wins over `text-sm`'s line height.
             ("line-height", "1"),
             ("font-weight", "500"),
+            ("user-select", "none"),
         ],
     );
     for child in children {
         mount_view(&label, child);
     }
-    ViewNode::Element(label)
+    label
 }

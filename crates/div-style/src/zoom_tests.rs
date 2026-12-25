@@ -149,6 +149,89 @@ fn line_widths_are_whole_device_pixels() {
     assert_eq!(widths(0.5), [1, 1, 1, 0, 2, 1]);
 }
 
+/// The computed line widths of Chromium 147 (`style-fixes-v1`) times the
+/// scale. `divui` checks the whole table.
+#[test]
+fn fractional_line_widths_round_once_in_device_pixels() {
+    for (width, zoom, device) in [
+        ("0.1px", 2.0, 1),
+        ("0.5px", 2.0, 1),
+        ("1.2px", 2.0, 2),
+        ("1.5px", 2.0, 3),
+        ("2.5px", 2.0, 5),
+        ("0.8px", 3.0, 2),
+        ("0.05em", 3.0, 2),
+        ("1.5px", 1.25, 1),
+        ("1.9px", 1.25, 2),
+        ("3.4px", 1.5, 5),
+        ("2.5px", 1.0, 2),
+    ] {
+        let names = [
+            "border-top-width",
+            "border-right-width",
+            "border-bottom-width",
+            "border-left-width",
+            "outline-width",
+            "column-rule-width",
+        ];
+        let used = styled(ComputedStyle::initial(), &names.map(|name| (name, width))).zoomed(zoom);
+        let widths = [
+            used.border_top_width,
+            used.border_right_width,
+            used.border_bottom_width,
+            used.border_left_width,
+            used.outline_width,
+            used.column_rule_width,
+        ];
+        assert_eq!(widths, [device; 6], "{width} at {zoom}");
+    }
+}
+
+#[test]
+fn a_typed_border_has_the_width_of_the_same_text() {
+    for width in [0.0, 0.5, 1.0, 1.5, 2.5] {
+        let mut typed = ComputedStyle::initial();
+        let border = crate::StyleValue::Border(crate::Border {
+            width,
+            style: crate::BorderStyle::Solid,
+            color: Color::BLACK,
+        });
+        apply_to_computed(&mut typed, StyleProperty::Border, &border, VIEWPORT).unwrap();
+        let text = styled(
+            ComputedStyle::initial(),
+            &[("border-top-width", &format!("{width}px"))],
+        );
+        for zoom in [1.0, 2.0] {
+            assert_eq!(
+                typed.zoomed(zoom).border_top_width,
+                text.zoomed(zoom).border_top_width,
+                "{width} at {zoom}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_later_whole_width_replaces_a_fraction() {
+    let style = styled(
+        ComputedStyle::initial(),
+        &[("border-top-width", "1.5px"), ("border-top-width", "1px")],
+    );
+    assert_eq!(style.zoomed(2.0).border_top_width, 2);
+}
+
+#[test]
+fn a_reference_and_a_typed_clip_or_mask_replace_each_other() {
+    let mut style = ComputedStyle::initial();
+    style.update_derived(|fields| {
+        fields.clip_path_inset = Some([Length::px(1.0); 4]);
+        fields.mask_layers = vec![crate::BackgroundLayer::new(CssImage::Raster(ImageResourceId(1)))];
+    });
+    assert!(style.has_clip_path() && style.has_mask());
+    let style = styled(style, &[("clip-path", "none"), ("mask-image", "none")]);
+    assert!(!style.has_clip_path() && !style.has_mask());
+}
+
 #[test]
 fn text_lengths_follow_the_zoom() {
     let mut style = ComputedStyle::initial();

@@ -10,7 +10,11 @@
 //!   next option whose text starts with what was typed in the last second.
 //! - The value part shows the chosen option's text, else the placeholder.
 //! - The list (`role="listbox"`) shows in a popup below the trigger
-//!   ([`super::popup`]), at least as wide as the trigger. Opening focuses
+//!   ([`super::popup`]), at least as wide as the trigger. In the
+//!   item-aligned position ([`SelectState::set_item_aligned`]) it lies over
+//!   the trigger instead, the chosen option (else the first enabled one)
+//!   level with the trigger and its text where the value's text starts;
+//!   where that does not fit in the viewport it goes below as before. Opening focuses
 //!   the chosen option, else the first enabled one. ArrowDown and ArrowUp
 //!   move focus without wrapping; Home and End go to the first and last;
 //!   typing moves focus as on the trigger. Enter, Space and a click choose
@@ -23,18 +27,21 @@
 //!   Moving the pointer over an option focuses it; leaving it focuses the
 //!   list.
 //!
-//! Not built: the item-aligned position (the list over the trigger with
-//! the chosen option over the value), a press, drag and release choosing
-//! in one gesture, the scroll buttons, form participation (`name`,
-//! `required` and the hidden native select), right-to-left.
+//! Not built: scrolling the list in the item-aligned position to keep the
+//! chosen option over the trigger near the viewport's edges (it goes below
+//! the trigger instead), a press, drag and release choosing
+//! in one gesture, the scroll buttons, right-to-left.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use div::prelude::{create_effect, current_document, Element, Event, Signal, WeakElement};
+use div::prelude::{
+    create_effect, current_document, on_cleanup, Element, Event, Signal, WeakElement,
+};
 
 use super::collection::sort_in_tree_order;
 use super::controllable::{Controllable, OnChange};
+use super::form_input::FormInput;
 use super::id::unique_id;
 use super::keys::{Held, Key};
 use super::popup::{Align, Popup};
@@ -57,6 +64,13 @@ pub struct SelectOptions {
     pub on_open_change: Option<OnChange<bool>>,
     /// Whether the select takes no input.
     pub disabled: bool,
+    /// Whether the form needs a value; also sets `aria-required="true"`.
+    pub required: bool,
+    /// The name the form's data has the value under. Without one, and
+    /// outside a named field, nothing is sent.
+    pub name: Option<String>,
+    /// The id of the form that owns the control, when that isn't an ancestor.
+    pub form: Option<String>,
 }
 
 struct Option_ {
@@ -69,6 +83,11 @@ struct Select {
     value: Controllable<Option<String>>,
     open: Controllable<bool>,
     disabled: bool,
+    required: bool,
+    name: Option<String>,
+    form: Option<String>,
+    /// The value a reset of the form returns to.
+    initial: Option<String>,
     content_id: String,
     trigger: RefCell<Option<WeakElement>>,
     content: RefCell<Option<Element>>,
@@ -76,6 +95,9 @@ struct Select {
     options: RefCell<Vec<Option_>>,
     search: RefCell<(String, f64)>,
     refresh: RefCell<Vec<Rc<dyn Fn()>>>,
+    /// The value part, whose text the item-aligned position lines up with.
+    value_span: RefCell<Option<WeakElement>>,
+    item_aligned: Cell<bool>,
 }
 
 /// The state of one select, shared by its parts. Clones share it.
@@ -95,16 +117,23 @@ impl SelectState {
             Some(signal) => Controllable::controlled(signal, options.on_open_change),
             None => Controllable::uncontrolled(options.default_open, options.on_open_change),
         };
+        let initial = value.get_untracked();
         Self {
             select: Rc::new(Select {
                 value,
                 open,
                 disabled: options.disabled,
+                required: options.required,
+                name: options.name,
+                form: options.form,
+                initial,
                 content_id: unique_id("select-content"),
                 trigger: RefCell::new(None),
                 content: RefCell::new(None),
                 popup: RefCell::new(None),
                 options: RefCell::new(Vec::new()),
+                value_span: RefCell::new(None),
+                item_aligned: Cell::new(false),
                 search: RefCell::new((String::new(), f64::NEG_INFINITY)),
                 refresh: RefCell::new(Vec::new()),
             }),
@@ -148,6 +177,9 @@ impl SelectState {
         set_attribute(&trigger, "role", "combobox");
         set_attribute(&trigger, "aria-controls", &self.select.content_id);
         set_attribute(&trigger, "aria-autocomplete", "none");
+        if self.select.required {
+            set_attribute(&trigger, "aria-required", "true");
+        }
         if self.select.disabled {
             set_attribute(&trigger, "disabled", "");
             set_attribute(&trigger, "data-disabled", "");
@@ -212,11 +244,36 @@ impl SelectState {
         trigger
     }
 
+    /// The native select that the control's form reads, for right after
+    /// `trigger` in the document ([`super::form_input`]). `name` stands in
+    /// for the option. `None` when the form has no use for one: no name, and
+    /// not required.
+    pub fn form_input(&self, trigger: &Element, name: Option<&str>) -> Option<Element> {
+        let own = &self.select;
+        let name = own.name.as_deref().or(name);
+        if name.is_none() && !own.required {
+            return None;
+        }
+        let options = FormInput {
+            kind: "select",
+            name,
+            form: own.form.as_deref(),
+            required: own.required,
+            disabled: own.disabled,
+        };
+        let state = self.clone();
+        let value = move || state.value();
+        let state = self.clone();
+        let reset = move || state.select.value.restore(state.select.initial.clone());
+        Some(options.select(trigger, value, reset))
+    }
+
     /// The value part: a `span` showing the chosen option's text, else
     /// `placeholder`.
     pub fn value_text(&self, placeholder: &str) -> Element {
         let span = create("span");
         set_attribute(&span, "data-slot", "select-value");
+        *self.select.value_span.borrow_mut() = Some(span.downgrade());
         set(&span, &[("pointer-events", "none")]);
         let state = self.clone();
         let weak = span.downgrade();
@@ -254,6 +311,13 @@ impl SelectState {
             popup.set_trigger(&trigger);
         }
         popup.set_placement(Align::Start, 4.0);
+        let select = Rc::downgrade(&self.select);
+        popup.align_over(move |anchor, natural| {
+            let state = SelectState {
+                select: select.upgrade()?,
+            };
+            state.aligned_position(anchor, natural)
+        });
         *self.select.popup.borrow_mut() = Some(popup);
         *self.select.content.borrow_mut() = Some(content.clone());
 
@@ -264,7 +328,68 @@ impl SelectState {
             let open = state.is_open();
             state.sync(open);
         });
+        // The popup lives on the body, outside the component: take it away
+        // with the component, even while open.
+        let state = self.clone();
+        on_cleanup(move || {
+            if let Some(popup) = state.select.popup.borrow().clone() {
+                popup.dispose();
+            }
+        });
         content
+    }
+
+    /// Whether the list lies over the trigger, the chosen option level with
+    /// it (shadcn's default `item-aligned` position), rather than below it.
+    pub fn set_item_aligned(&self, item_aligned: bool) {
+        self.select.item_aligned.set(item_aligned);
+    }
+
+    /// Where the list goes in the item-aligned position, measured with the
+    /// list at the origin (`natural`): its option to line up (the chosen
+    /// one, else the first enabled one) level with the trigger, and that
+    /// option's text, after its left padding, under the value's text.
+    fn aligned_position(&self, anchor: div::Rect, natural: div::Rect) -> Option<(f32, f32)> {
+        if !self.select.item_aligned.get() {
+            return None;
+        }
+        let options = self.enabled_options();
+        let chosen = self.value();
+        let item = options
+            .iter()
+            .find(|(_, value)| Some(value) == chosen.as_ref())
+            .or_else(|| options.first())
+            .map(|(element, _)| element.clone())?;
+        let rect = item.bounding_rect().ok()??;
+        let padding = item.computed_style().ok()?.padding_left.value();
+        let text_start = rect.x + padding - natural.x;
+        let value_start = self
+            .select
+            .value_span
+            .borrow()
+            .as_ref()
+            .and_then(WeakElement::upgrade)
+            .and_then(|span| span.bounding_rect().ok().flatten())
+            .map_or(anchor.x, |span| span.x);
+        let middle = rect.y - natural.y + rect.height / 2.0;
+        Some((
+            value_start - text_start,
+            anchor.y + anchor.height / 2.0 - middle,
+        ))
+    }
+
+    /// Place the open list again, as a page scroll does.
+    #[cfg(test)]
+    pub(crate) fn place_popup(&self) {
+        if let Some(popup) = self.select.popup.borrow().clone() {
+            popup.place();
+        }
+    }
+
+    /// Whether the popup is open, false once its signal is gone: for frame
+    /// callbacks that may outlive the component.
+    fn is_still_open(&self) -> bool {
+        self.select.open.try_get().unwrap_or(false)
     }
 
     /// Run `hook` with the list and the trigger's box before each
@@ -299,6 +424,20 @@ impl SelectState {
             value: value.to_owned(),
             disabled,
         });
+        // Options built again (a reloaded list) must not leave their old
+        // entries ahead of the new ones.
+        let state = self.clone();
+        let mine = option.downgrade();
+        on_cleanup(move || {
+            let mine = mine.upgrade();
+            state.select.options.borrow_mut().retain(|entry| {
+                match (entry.element.upgrade(), &mine) {
+                    (Some(element), Some(mine)) => !element.is_same_node(mine).unwrap_or(false),
+                    (Some(_), None) => true,
+                    (None, _) => false,
+                }
+            });
+        });
         let state = self.clone();
         let weak = option.downgrade();
         listen(&option, "pointermove", move |_| {
@@ -331,9 +470,12 @@ impl SelectState {
         }
     }
 
+    /// Close the list, then take `value`: a change that removes the
+    /// select (say, a theme switch that rebuilds the view) leaves nothing
+    /// open.
     fn choose(&self, value: String) {
-        self.set_value(Some(value));
         self.set_open(false);
+        self.set_value(Some(value));
     }
 
     fn option_text(&self, value: &str) -> Option<String> {
@@ -341,8 +483,8 @@ impl SelectState {
             .options
             .borrow()
             .iter()
-            .find(|option| option.value == value)
-            .and_then(|option| option.element.upgrade())
+            .filter(|option| option.value == value)
+            .find_map(|option| option.element.upgrade())
             .and_then(|element| element.text_content().ok())
     }
 
@@ -497,7 +639,7 @@ impl SelectState {
                 // the document.
                 let state = self.clone();
                 current_document().request_animation_frame(move |_| {
-                    if state.is_open() {
+                    if state.is_still_open() {
                         state.sync(true);
                     }
                 });

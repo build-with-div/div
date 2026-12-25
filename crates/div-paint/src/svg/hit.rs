@@ -24,6 +24,9 @@ pub fn svg_element_at(
     y: f32,
 ) -> Option<NodeId> {
     let source = Source { doc };
+    if !source.conditions_hold(fragment.node_id) {
+        return None;
+    }
     let root = root(source, fragment, offset)?;
     let painter = Painter::new(source);
     if painter.clips(fragment.node_id) && !contains(root.clip, Point::new(x, y)) {

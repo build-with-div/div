@@ -5,13 +5,20 @@
 //! Div has no popover API and no anchor positioning, so this does what a
 //! browser page does without them:
 //!
-//! - the wrapper is appended to the body on [`Popup::show`] and detached on
-//!   [`Popup::hide`], which first returns focus to the trigger;
-//! - it is placed below the trigger, `side_offset` pixels away, aligned at
-//!   the trigger's start, center or end; flipped above the trigger when it
-//!   does not fit below and fits above; shifted to stay inside the viewport;
-//!   and given a `max-height` of the room left on its side. It is placed
-//!   again when anything scrolls;
+//! - the wrapper is appended to the body on [`Popup::show`] (or to the
+//!   open modal dialog holding the trigger, which makes the rest of the page
+//!   inert) and detached on [`Popup::hide`], which first returns focus to
+//!   the trigger;
+//! - it is placed on a side of the trigger (below unless told otherwise),
+//!   `side_offset` pixels away, aligned at the trigger's start, center or
+//!   end (moved `align_offset` pixels along it); flipped to the opposite
+//!   side when it does not fit on its own and fits there; shifted to stay
+//!   inside the viewport; and given a `max-height` of the room left (above
+//!   or below) or of the viewport (left or right). It is placed again when
+//!   anything scrolls;
+//! - a nested popup (a submenu) is mounted inside its parent's wrapper, so
+//!   a press in it is inside the parent too; only the outermost popup makes
+//!   the page inert and listens for presses outside;
 //! - while it shows, the body has `pointer-events: none` and the wrapper
 //!   `auto`, so the page under a press outside receives nothing, and a
 //!   press outside the wrapper and the trigger calls the popup's
@@ -20,7 +27,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use div::prelude::{current_document, Element, Event, WeakElement};
+use div::prelude::{current_document, Document, Element, Event, WeakElement};
 use div::typed_style::StyleProperty;
 use div::{ListenerHandle, Rect};
 
@@ -50,23 +57,196 @@ impl Align {
     }
 }
 
+/// The side of the trigger a popup is placed on.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Side {
+    /// Above the trigger, the tooltip's default.
+    #[default]
+    Top,
+    /// To the right of the trigger.
+    Right,
+    /// Below the trigger.
+    Bottom,
+    /// To the left of the trigger.
+    Left,
+}
+
+impl Side {
+    /// The `data-side` value.
+    pub fn name(self) -> &'static str {
+        match self {
+            Side::Top => "top",
+            Side::Right => "right",
+            Side::Bottom => "bottom",
+            Side::Left => "left",
+        }
+    }
+
+    /// The side across the trigger.
+    pub fn opposite(self) -> Side {
+        match self {
+            Side::Top => Side::Bottom,
+            Side::Right => Side::Left,
+            Side::Bottom => Side::Top,
+            Side::Left => Side::Right,
+        }
+    }
+
+    fn is_vertical(self) -> bool {
+        matches!(self, Side::Top | Side::Bottom)
+    }
+}
+
+/// Where a popup goes, in viewport coordinates.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Placed {
+    /// The side it ended up on, after any flip.
+    pub(crate) side: Side,
+    /// Its left edge.
+    pub(crate) x: f32,
+    /// Its top edge.
+    pub(crate) y: f32,
+    /// The height it may take, when it is taller than the room it has.
+    pub(crate) max_height: Option<f32>,
+}
+
+/// The placement request: a side, an alignment and their offsets.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Placement {
+    pub(crate) side: Side,
+    pub(crate) align: Align,
+    pub(crate) side_offset: f32,
+    pub(crate) align_offset: f32,
+}
+
+/// Place a `width` by `height` box against `anchor` in a viewport of
+/// `viewport` (width, height; 0 when unknown, which turns off flipping and
+/// shifting): on `placement.side`, flipped when it fits only across, its
+/// cross position shifted into the viewport.
+pub(crate) fn place_box(
+    placement: Placement,
+    anchor: Rect,
+    (width, height): (f32, f32),
+    (viewport_width, viewport_height): (f32, f32),
+) -> Placed {
+    let offset = placement.side_offset;
+    let room = |side: Side| match side {
+        Side::Bottom => viewport_height - (anchor.y + anchor.height + offset),
+        Side::Top => anchor.y - offset,
+        Side::Right => viewport_width - (anchor.x + anchor.width + offset),
+        Side::Left => anchor.x - offset,
+    };
+    let known = |side: Side| {
+        if side.is_vertical() {
+            viewport_height > 0.0
+        } else {
+            viewport_width > 0.0
+        }
+    };
+    let main = |side: Side| if side.is_vertical() { height } else { width };
+    let mut side = placement.side;
+    if known(side) && main(side) > room(side) && main(side) <= room(side.opposite()) {
+        side = side.opposite();
+    }
+    // The cross axis: start, center or end along the trigger, moved by the
+    // align offset, then shifted into the viewport.
+    let along = |start: f32, length: f32, size: f32| match placement.align {
+        Align::Start => start + placement.align_offset,
+        Align::Center => start + (length - size) / 2.0,
+        Align::End => start + length - size - placement.align_offset,
+    };
+    let shift = |position: f32, size: f32, limit: f32| {
+        if limit > 0.0 {
+            position.min(limit - size).max(0.0)
+        } else {
+            position
+        }
+    };
+    if side.is_vertical() {
+        let available = room(side).max(0.0);
+        let max_height = (viewport_height > 0.0 && height > available).then_some(available);
+        let shown = max_height.unwrap_or(height);
+        let y = if side == Side::Bottom {
+            anchor.y + anchor.height + offset
+        } else {
+            anchor.y - offset - shown
+        };
+        let x = shift(along(anchor.x, anchor.width, width), width, viewport_width);
+        Placed {
+            side,
+            x,
+            y,
+            max_height,
+        }
+    } else {
+        let max_height =
+            (viewport_height > 0.0 && height > viewport_height).then_some(viewport_height);
+        let shown = max_height.unwrap_or(height);
+        let x = if side == Side::Right {
+            anchor.x + anchor.width + offset
+        } else {
+            anchor.x - offset - width
+        };
+        let y = shift(
+            along(anchor.y, anchor.height, shown),
+            shown,
+            viewport_height,
+        );
+        Placed {
+            side,
+            x,
+            y,
+            max_height,
+        }
+    }
+}
+
+/// The open modal `dialog` holding `element`, if any: a popup for a
+/// trigger inside it must be mounted in it, because a modal dialog makes
+/// everything outside it inert and paints above it (HTML's top layer).
+pub(crate) fn top_layer_of(element: &Element) -> Option<Element> {
+    let mut current = element.parent().ok().flatten();
+    while let Some(node) = current {
+        if node.local_name().ok().flatten().as_deref() == Some("dialog")
+            && node.backdrop_style().ok().flatten().is_some()
+        {
+            return Some(node);
+        }
+        current = node.parent().ok().flatten();
+    }
+    None
+}
+
 /// Called with the trigger's box before each placement.
 type BeforePlace = Box<dyn Fn(&Element, Rect)>;
 
+/// Called with the trigger's box and the content's box measured at the
+/// origin: where the content goes instead of beside the trigger, or `None`.
+type Aligner = Box<dyn Fn(Rect, Rect) -> Option<(f32, f32)>>;
+
 pub(crate) struct Popup {
+    /// Its document: disposing may run where no document is current (a
+    /// scope's cleanup as the app goes away).
+    document: Document,
     wrapper: Element,
     content: Element,
     trigger: RefCell<Option<WeakElement>>,
+    side: Cell<Side>,
     align: Cell<Align>,
     side_offset: Cell<f32>,
+    align_offset: Cell<f32>,
+    /// Whether it is mounted in another popup (a submenu).
+    nested: Cell<bool>,
     listeners: RefCell<Vec<ListenerHandle>>,
     before_place: RefCell<Option<BeforePlace>>,
+    aligner: RefCell<Option<Aligner>>,
 }
 
 impl Popup {
     /// A hidden popup holding `content`.
     pub(crate) fn new(content: &Element) -> Rc<Self> {
-        let wrapper = Element::create(&current_document(), "div").expect("create the wrapper");
+        let document = current_document();
+        let wrapper = Element::create(&document, "div").expect("create the wrapper");
         set(
             &wrapper,
             &[
@@ -79,13 +259,18 @@ impl Popup {
         );
         wrapper.append_child(content).expect("hold the content");
         Rc::new(Self {
+            document,
             wrapper,
             content: content.clone(),
             trigger: RefCell::new(None),
+            side: Cell::new(Side::Bottom),
             align: Cell::new(Align::Start),
             side_offset: Cell::new(4.0),
+            align_offset: Cell::new(0.0),
+            nested: Cell::new(false),
             listeners: RefCell::new(Vec::new()),
             before_place: RefCell::new(None),
+            aligner: RefCell::new(None),
         })
     }
 
@@ -105,14 +290,35 @@ impl Popup {
         self.side_offset.set(side_offset);
     }
 
+    /// The side it goes on (below by default) and how far it moves along
+    /// the trigger from its alignment.
+    pub(crate) fn set_side(&self, side: Side, align_offset: f32) {
+        self.side.set(side);
+        self.align_offset.set(align_offset);
+    }
+
+    /// The wrapper, which holds the content and any nested popups.
+    pub(crate) fn wrapper(&self) -> &Element {
+        &self.wrapper
+    }
+
     /// Run `hook` with the content and the trigger's box before each
     /// placement, to size the content from the trigger.
     pub(crate) fn before_place(&self, hook: impl Fn(&Element, Rect) + 'static) {
         *self.before_place.borrow_mut() = Some(Box::new(hook));
     }
 
+    /// Whether the wrapper is mounted: on the body, in a dialog, or (for a
+    /// nested popup) in its parent's wrapper, shown or not.
+    /// Place the content where `hook` says (the select's item-aligned
+    /// position) when it returns a point and the content fits there,
+    /// shifted sideways into the viewport; otherwise beside the trigger.
+    pub(crate) fn align_over(&self, hook: impl Fn(Rect, Rect) -> Option<(f32, f32)> + 'static) {
+        *self.aligner.borrow_mut() = Some(Box::new(hook));
+    }
+
     pub(crate) fn is_shown(&self) -> bool {
-        self.wrapper.is_connected().unwrap_or(false)
+        self.wrapper.parent().ok().flatten().is_some()
     }
 
     /// Whether the trigger is in the document, so the popup can show.
@@ -127,9 +333,15 @@ impl Popup {
         if self.is_shown() {
             return;
         }
-        let document = current_document();
+        let document = self.document.clone();
         let body = document.body();
-        body.append_child(&self.wrapper).expect("attach the popup");
+        let parent = self
+            .trigger()
+            .and_then(|trigger| top_layer_of(&trigger))
+            .unwrap_or_else(|| body.clone());
+        parent
+            .append_child(&self.wrapper)
+            .expect("attach the popup");
         set(&body, &[("pointer-events", "none")]);
         self.place();
         let popup = Rc::downgrade(self);
@@ -147,13 +359,49 @@ impl Popup {
             .expect("listen for presses");
         let popup = Rc::downgrade(self);
         let scrolled = document
-            .on_capture("scroll", move |_| {
+            .on_capture("scroll", move |event| {
                 if let Some(popup) = popup.upgrade() {
-                    popup.place();
+                    // The list scrolling itself leaves the trigger where it
+                    // is: placing again would only undo its scroll.
+                    let inside = event
+                        .target()
+                        .is_some_and(|target| popup.wrapper.contains(&target).unwrap_or(false));
+                    if !inside {
+                        popup.place();
+                    }
                 }
             })
             .expect("listen for scrolls");
         self.listeners.borrow_mut().extend([pressed, scrolled]);
+    }
+
+    /// Mount the popup inside `parent`'s wrapper and place it: a press in it
+    /// is a press inside `parent`, which handles presses outside.
+    pub(crate) fn show_nested(self: &Rc<Self>, parent: &Popup) {
+        if self.is_shown() {
+            return;
+        }
+        self.nested.set(true);
+        parent
+            .wrapper
+            .append_child(&self.wrapper)
+            .expect("attach the nested popup");
+        self.place();
+        let popup = Rc::downgrade(self);
+        let scrolled = self
+            .document
+            .on_capture("scroll", move |event| {
+                if let Some(popup) = popup.upgrade() {
+                    let inside = event
+                        .target()
+                        .is_some_and(|target| popup.wrapper.contains(&target).unwrap_or(false));
+                    if !inside {
+                        popup.place();
+                    }
+                }
+            })
+            .expect("listen for scrolls");
+        self.listeners.borrow_mut().push(scrolled);
     }
 
     /// Focus the trigger and detach the popup.
@@ -161,16 +409,35 @@ impl Popup {
         if !self.is_shown() {
             return;
         }
-        for listener in self.listeners.borrow_mut().drain(..) {
-            let _ = listener.remove();
-        }
-        let _ = current_document()
-            .body()
-            .remove_property(StyleProperty::PointerEvents);
+        self.release();
         if let Some(trigger) = self.trigger() {
             let _ = trigger.focus();
         }
         self.wrapper.detach().expect("detach the popup");
+    }
+
+    /// Detach the popup without moving focus, for a component that goes
+    /// away while its popup shows: the wrapper, the listeners and the
+    /// body's `pointer-events: none` would otherwise stay behind.
+    pub(crate) fn dispose(&self) {
+        if !self.is_shown() {
+            return;
+        }
+        self.release();
+        let _ = self.wrapper.detach();
+    }
+
+    fn release(&self) {
+        for listener in self.listeners.borrow_mut().drain(..) {
+            let _ = listener.remove();
+        }
+        if self.nested.get() {
+            return;
+        }
+        let _ = self
+            .document
+            .body()
+            .remove_property(StyleProperty::PointerEvents);
     }
 
     fn is_outside(&self, event: &Event) -> bool {
@@ -198,55 +465,213 @@ impl Popup {
         // Measure at the origin, where the fixed wrapper's shrink-to-fit
         // width is the content's own (Div has no `min-width: max-content`
         // literal to keep it so elsewhere).
+        // Measuring at the natural height clamps the list's scroll offset
+        // to 0 (the content's, or its viewport's); keep them.
+        let mut scrolled = Vec::new();
+        let mut child = self.content.first_child().ok().flatten();
+        for element in std::iter::once(self.content.clone()).chain(std::iter::from_fn(|| {
+            let current = child.take()?;
+            child = current.next_sibling().ok().flatten();
+            Some(current)
+        })) {
+            let top = element.scroll_top().unwrap_or(0.0);
+            if top > 0.0 {
+                scrolled.push((element, top));
+            }
+        }
         let _ = self.content.remove_property(StyleProperty::MaxHeight);
         set(&self.wrapper, &[("left", "0px"), ("top", "0px")]);
         let Ok(Some(natural)) = self.wrapper.bounding_rect() else {
             return;
         };
-        let root = current_document().document_element();
-        let viewport_width = root.client_width().unwrap_or(0) as f32;
-        let viewport_height = root.client_height().unwrap_or(0) as f32;
-        let offset = self.side_offset.get();
-        let below = anchor.y + anchor.height + offset;
-        let room_below = viewport_height - below;
-        let room_above = anchor.y - offset;
-        let above =
-            viewport_height > 0.0 && natural.height > room_below && natural.height <= room_above;
-        let available = if above { room_above } else { room_below };
-        if viewport_height > 0.0 && natural.height > available {
-            set(
-                &self.content,
-                &[("max-height", &format!("{}px", available.max(0.0)))],
-            );
-        }
-        let height = if viewport_height > 0.0 {
-            natural.height.min(available.max(0.0))
-        } else {
-            natural.height
-        };
-        let top = if above {
-            anchor.y - offset - height
-        } else {
-            below
-        };
+        let root = self.document.document_element();
+        let viewport = (
+            root.client_width().unwrap_or(0) as f32,
+            root.client_height().unwrap_or(0) as f32,
+        );
         let align = self.align.get();
-        let mut left = match align {
-            Align::Start => anchor.x,
-            Align::Center => anchor.x + (anchor.width - natural.width) / 2.0,
-            Align::End => anchor.x + anchor.width - natural.width,
+        let (width, height) = viewport;
+        let over = self
+            .aligner
+            .borrow()
+            .as_ref()
+            .and_then(|hook| hook(anchor, natural))
+            .map(|(left, top)| {
+                let left = if width > 0.0 {
+                    left.min(width - natural.width).max(0.0)
+                } else {
+                    left
+                };
+                (left, top)
+            })
+            .filter(|&(_, top)| height <= 0.0 || (top >= 0.0 && top + natural.height <= height));
+        let (x, y) = match over {
+            Some(point) => {
+                let _ = self.content.remove_attribute("data-side");
+                point
+            }
+            None => {
+                let placed = place_box(
+                    Placement {
+                        side: self.side.get(),
+                        align,
+                        side_offset: self.side_offset.get(),
+                        align_offset: self.align_offset.get(),
+                    },
+                    anchor,
+                    (natural.width, natural.height),
+                    viewport,
+                );
+                if let Some(max_height) = placed.max_height {
+                    set(&self.content, &[("max-height", &format!("{max_height}px"))]);
+                }
+                set_attribute(&self.content, "data-side", placed.side.name());
+                (placed.x, placed.y)
+            }
         };
-        if viewport_width > 0.0 {
-            left = left.min(viewport_width - natural.width).max(0.0);
-        }
+        // `natural` was measured at left 0, top 0: its corner is the origin
+        // of the wrapper's containing block, the viewport's on the body and
+        // the dialog's in a transformed top-layer dialog.
+        let (left, top) = (x - natural.x, y - natural.y);
         set(
             &self.wrapper,
             &[("left", &format!("{left}px")), ("top", &format!("{top}px"))],
         );
-        set_attribute(
-            &self.content,
-            "data-side",
-            if above { "top" } else { "bottom" },
-        );
         set_attribute(&self.content, "data-align", align.name());
+        for (element, top) in scrolled {
+            let _ = element.scroll_to(0.0, top);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rect(x: f32, y: f32, width: f32, height: f32) -> Rect {
+        Rect {
+            x,
+            y,
+            width,
+            height,
+        }
+    }
+
+    fn placement(side: Side, align: Align) -> Placement {
+        Placement {
+            side,
+            align,
+            side_offset: 4.0,
+            align_offset: 0.0,
+        }
+    }
+
+    #[test]
+    fn a_popup_goes_on_its_side_aligned_with_the_trigger() {
+        let anchor = rect(100.0, 100.0, 80.0, 30.0);
+        let viewport = (800.0, 600.0);
+        let below = place_box(
+            placement(Side::Bottom, Align::Start),
+            anchor,
+            (120.0, 50.0),
+            viewport,
+        );
+        assert_eq!(
+            (below.side, below.x, below.y, below.max_height),
+            (Side::Bottom, 100.0, 134.0, None)
+        );
+        let above = place_box(
+            placement(Side::Top, Align::Center),
+            anchor,
+            (120.0, 50.0),
+            viewport,
+        );
+        assert_eq!((above.side, above.x, above.y), (Side::Top, 80.0, 46.0));
+        let right = place_box(
+            placement(Side::Right, Align::End),
+            anchor,
+            (120.0, 50.0),
+            viewport,
+        );
+        assert_eq!((right.side, right.x, right.y), (Side::Right, 184.0, 80.0));
+        let left = place_box(
+            placement(Side::Left, Align::Start),
+            anchor,
+            (60.0, 50.0),
+            viewport,
+        );
+        assert_eq!((left.side, left.x, left.y), (Side::Left, 36.0, 100.0));
+    }
+
+    #[test]
+    fn a_popup_flips_only_when_it_fits_across() {
+        let viewport = (800.0, 600.0);
+        let low = rect(100.0, 500.0, 80.0, 30.0);
+        let flipped = place_box(
+            placement(Side::Bottom, Align::Start),
+            low,
+            (120.0, 200.0),
+            viewport,
+        );
+        assert_eq!(
+            (flipped.side, flipped.y, flipped.max_height),
+            (Side::Top, 296.0, None)
+        );
+        let tall = place_box(
+            placement(Side::Bottom, Align::Start),
+            low,
+            (120.0, 700.0),
+            viewport,
+        );
+        assert_eq!(tall.side, Side::Bottom, "fits neither side: stays");
+        assert_eq!(tall.max_height, Some(66.0), "with the room left");
+        let edge = rect(700.0, 100.0, 80.0, 30.0);
+        let left = place_box(
+            placement(Side::Right, Align::Start),
+            edge,
+            (120.0, 50.0),
+            viewport,
+        );
+        assert_eq!((left.side, left.x), (Side::Left, 576.0));
+    }
+
+    #[test]
+    fn a_popup_shifts_into_the_viewport() {
+        let viewport = (800.0, 600.0);
+        let near_right = rect(760.0, 100.0, 30.0, 30.0);
+        let below = place_box(
+            placement(Side::Bottom, Align::Start),
+            near_right,
+            (120.0, 50.0),
+            viewport,
+        );
+        assert_eq!(below.x, 680.0);
+        let near_left = rect(5.0, 100.0, 30.0, 30.0);
+        let centered = place_box(
+            placement(Side::Bottom, Align::Center),
+            near_left,
+            (120.0, 50.0),
+            viewport,
+        );
+        assert_eq!(centered.x, 0.0);
+        let near_bottom = rect(100.0, 580.0, 80.0, 16.0);
+        let right = place_box(
+            placement(Side::Right, Align::Start),
+            near_bottom,
+            (120.0, 100.0),
+            viewport,
+        );
+        assert_eq!(right.y, 500.0);
+        let unknown = place_box(
+            placement(Side::Bottom, Align::Start),
+            near_right,
+            (120.0, 50.0),
+            (0.0, 0.0),
+        );
+        assert_eq!(
+            (unknown.x, unknown.side),
+            (760.0, Side::Bottom),
+            "no viewport: as asked"
+        );
     }
 }

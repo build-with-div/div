@@ -265,3 +265,51 @@ fn a_start_keeps_a_pending_hover_restyle_of_a_sibling() {
     e.update().unwrap();
     assert_eq!(e.computed_style(b).unwrap().color, Color::RED);
 }
+
+/// A tick with a hover restyle pending runs that restyle incrementally:
+/// `.b` turns red, and an element outside the hovered element's parent,
+/// whose state didn't change and which isn't animated, isn't restyled (it used to restyle every
+/// root, 50 ms a frame on the components gallery after a click).
+#[test]
+fn a_tick_with_a_pending_hover_restyles_only_what_changed() {
+    let mut e = engine();
+    let root = e.root();
+    let wrap = child(&mut e, root);
+    let a = child(&mut e, wrap);
+    let b = child(&mut e, wrap);
+    let still = child(&mut e, root);
+    e.set_attribute(a, "class", "a").unwrap();
+    e.set_attribute(b, "class", "b").unwrap();
+    for node in [a, b, still] {
+        for property in [StyleProperty::Width, StyleProperty::Height] {
+            let value = parse_literal(property, "40px").unwrap();
+            e.set_property(node, property, value).unwrap();
+        }
+    }
+    let rule = StyleRule::new(
+        parse_selector_list(".a:hover ~ .b", None).unwrap(),
+        Style::default().color(Color::RED),
+    );
+    e.adopt_style_sheet(&StyleSheet::new(CascadeOrigin::Author).with_rule(rule))
+        .unwrap();
+    animate_opacity(&mut e, a);
+    // The pointer is over the wrapper beside `.a` first, so moving onto `.a`
+    // changes the hover state of `.a` alone, as a click on a page under the
+    // pointer changes only the control's state.
+    e.pointer_event(MOUSE_POINTER_ID, PointerEventKind::Move, 120.0, 10.0)
+        .unwrap();
+    e.update().unwrap();
+    e.pointer_event(MOUSE_POINTER_ID, PointerEventKind::Move, 10.0, 10.0)
+        .unwrap();
+    e.record_selector_restyles();
+    e.set_animation_time(250.0).unwrap();
+    let log = restyled(&mut e);
+    assert!(log.contains(&a), "the animated target is restyled: {log:?}");
+    assert!(
+        !log.contains(&still),
+        "an unrelated element is restyled: {log:?}"
+    );
+    e.update().unwrap();
+    assert_eq!(e.computed_style(b).unwrap().color, Color::RED);
+    assert_eq!(e.computed_style(a).unwrap().opacity, 0.25);
+}

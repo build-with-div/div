@@ -29,20 +29,35 @@
 //!   (`menuitemradio`, in a `group`) choose their group's value, with
 //!   `aria-checked` and `data-state`.
 //!
-//! Not built: submenus, the `loop` option (arrows always wrap, as the
-//! task's APG reading asks), a non-modal menu, right-to-left placement, side
-//! choices other than below (with the flip above).
+//! - Submenus ([`MenuState::sub`]): the submenu's trigger is an item of
+//!   its parent (`aria-haspopup="menu"`, `aria-expanded`). Moving the pointer
+//!   over it opens the submenu without moving focus; ArrowRight, Enter and
+//!   Space open it focusing its first item, and a click opens it. The
+//!   submenu goes on the trigger's right, its first item level with the
+//!   trigger, flipped left when it fits only there. ArrowLeft and Escape
+//!   close it and focus its trigger (the APG's reading of Escape); Tab and
+//!   choosing an item close every menu. Moving the pointer over another
+//!   item of the parent closes the submenu, except while the pointer heads
+//!   for it: from leaving the trigger, for 300ms, moves inside the polygon
+//!   between the leaving point and the submenu's box are ignored (the
+//!   pointer grace area).
+//!
+//! Not built: the `loop` option (arrows always wrap, as the task's APG
+//! reading asks), a non-modal menu, right-to-left placement, side choices
+//! other than below for the root menu (with the flip above).
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use div::prelude::{create_effect, current_document, Element, Event, WeakElement};
+use std::rc::Weak;
+
+use div::prelude::{create_effect, current_document, on_cleanup, Element, Event, WeakElement};
 
 use super::collection::sort_in_tree_order;
 use super::controllable::{Controllable, OnChange};
 use super::id::unique_id;
 use super::keys::{Held, Key};
-use super::popup::Popup;
+use super::popup::{Popup, Side};
 use super::roving_focus::{is_primary_press, listen, same, set_attribute};
 use crate::css::set;
 
@@ -89,12 +104,28 @@ enum Entry {
     Content,
     First,
     Last,
+    /// Focus stays where it is (a submenu opened by the pointer).
+    Stay,
+}
+
+/// How long the pointer grace area lasts after the pointer leaves a
+/// submenu's trigger, in milliseconds.
+const GRACE_MS: f64 = 300.0;
+
+/// Where the pointer may move toward an open submenu without closing it.
+struct Grace {
+    /// The submenu's trigger.
+    owner: WeakElement,
+    polygon: Vec<(f32, f32)>,
+    until: f64,
 }
 
 struct Item {
     element: WeakElement,
     disabled: bool,
     action: Rc<dyn Fn()>,
+    /// The submenu this item opens, for a submenu's trigger.
+    submenu: Option<Weak<Menu>>,
 }
 
 struct Menu {
@@ -107,7 +138,16 @@ struct Menu {
     items: RefCell<Vec<Item>>,
     entry: Cell<Entry>,
     placement: Cell<(Align, f32)>,
+    side: Cell<(Side, f32)>,
     search: RefCell<(String, f64)>,
+    /// The menu this one is a submenu of.
+    parent: Option<MenuState>,
+    /// This menu's submenus.
+    subs: RefCell<Vec<Weak<Menu>>>,
+    grace: RefCell<Option<Grace>>,
+    /// The pointer's last position over a submenu's trigger: where the
+    /// grace area starts (a `pointerleave` reports the new position).
+    last_point: Cell<Option<(f32, f32)>>,
 }
 
 /// The state of one dropdown menu, shared by its parts. Clones share it.
@@ -140,10 +180,15 @@ impl MenuState {
     /// A new menu in the current document, aligned at the start and 4px
     /// below its trigger until [`Self::set_placement`] says otherwise.
     pub fn new(options: MenuOptions) -> Self {
+        Self::with_parent(options, None)
+    }
+
+    fn with_parent(options: MenuOptions, parent: Option<MenuState>) -> Self {
         let open = match options.open {
             Some(signal) => Controllable::controlled(signal, options.on_open_change),
             None => Controllable::uncontrolled(options.default_open, options.on_open_change),
         };
+        let nested = parent.is_some();
         Self {
             menu: Rc::new(Menu {
                 open,
@@ -154,9 +199,46 @@ impl MenuState {
                 content: RefCell::new(None),
                 items: RefCell::new(Vec::new()),
                 entry: Cell::new(Entry::Content),
-                placement: Cell::new((Align::Start, 4.0)),
+                placement: Cell::new((Align::Start, if nested { 0.0 } else { 4.0 })),
+                side: Cell::new(if nested {
+                    (Side::Right, 0.0)
+                } else {
+                    (Side::Bottom, 0.0)
+                }),
                 search: RefCell::new((String::new(), f64::NEG_INFINITY)),
+                parent,
+                subs: RefCell::new(Vec::new()),
+                grace: RefCell::new(None),
+                last_point: Cell::new(None),
             }),
+        }
+    }
+
+    /// A submenu of this menu: build its trigger with
+    /// [`Self::sub_trigger`] among this menu's items and its content with
+    /// [`Self::content`]. It opens on the trigger's right.
+    pub fn sub(&self, options: MenuOptions) -> MenuState {
+        let sub = Self::with_parent(options, Some(self.clone()));
+        self.menu.subs.borrow_mut().push(Rc::downgrade(&sub.menu));
+        sub
+    }
+
+    /// The outermost menu.
+    fn root(&self) -> MenuState {
+        let mut menu = self.clone();
+        while let Some(parent) = menu.menu.parent.clone() {
+            menu = parent;
+        }
+        menu
+    }
+
+    /// The side the content goes on and how far it moves along the
+    /// trigger: a submenu moves up by its content's top padding and border,
+    /// so its first item is level with its trigger.
+    pub fn set_side(&self, side: Side, align_offset: f32) {
+        self.menu.side.set((side, align_offset));
+        if let Some(popup) = self.menu.popup.borrow().as_ref() {
+            popup.set_side(side, align_offset);
         }
     }
 
@@ -199,25 +281,7 @@ impl MenuState {
         if let Some(content) = self.content_element() {
             set_attribute(&content, "aria-labelledby", &self.menu.trigger_id.borrow());
         }
-        set_attribute(trigger, "aria-haspopup", "menu");
-        *self.menu.trigger.borrow_mut() = Some(trigger.downgrade());
-        if let Some(popup) = self.menu.popup.borrow().as_ref() {
-            popup.set_trigger(trigger);
-        }
-        let state = self.clone();
-        let weak = trigger.downgrade();
-        create_effect(move || {
-            let open = state.is_open();
-            if let Some(trigger) = weak.upgrade() {
-                set_attribute(&trigger, "aria-expanded", bool_name(open));
-                set_attribute(&trigger, "data-state", state_name(open));
-                if open {
-                    set_attribute(&trigger, "aria-controls", &state.menu.content_id);
-                } else {
-                    let _ = trigger.remove_attribute("aria-controls");
-                }
-            }
-        });
+        self.adopt_trigger(trigger);
         let state = self.clone();
         listen(trigger, "pointerdown", move |event| {
             if !is_primary_press(event) {
@@ -251,6 +315,150 @@ impl MenuState {
         });
     }
 
+    /// Take `trigger` as the element that opens the menu: its ARIA
+    /// attributes and `data-state` follow the menu's.
+    fn adopt_trigger(&self, trigger: &Element) {
+        set_attribute(trigger, "aria-haspopup", "menu");
+        *self.menu.trigger.borrow_mut() = Some(trigger.downgrade());
+        if let Some(popup) = self.menu.popup.borrow().as_ref() {
+            popup.set_trigger(trigger);
+        }
+        let state = self.clone();
+        let weak = trigger.downgrade();
+        create_effect(move || {
+            let open = state.is_open();
+            if let Some(trigger) = weak.upgrade() {
+                set_attribute(&trigger, "aria-expanded", bool_name(open));
+                set_attribute(&trigger, "data-state", state_name(open));
+                if open {
+                    set_attribute(&trigger, "aria-controls", &state.menu.content_id);
+                } else {
+                    let _ = trigger.remove_attribute("aria-controls");
+                }
+            }
+        });
+    }
+
+    /// A submenu's trigger: a `role="menuitem"` of the parent menu that
+    /// opens this submenu. Call it on the state [`Self::sub`] returned.
+    pub fn sub_trigger(&self, disabled: bool) -> Element {
+        let parent = self
+            .menu
+            .parent
+            .clone()
+            .expect("sub_trigger is for a submenu's state");
+        let item = create("div");
+        set_attribute(&item, "role", "menuitem");
+        set_attribute(&item, "id", &self.menu.trigger_id.borrow());
+        self.adopt_trigger(&item);
+        let sub = self.clone();
+        parent.register_item(
+            &item,
+            disabled,
+            Rc::new(move || sub.open_sub(Entry::First)),
+            Some(Rc::downgrade(&self.menu)),
+        );
+        if !disabled {
+            let sub = self.clone();
+            listen(&item, "pointermove", move |_| {
+                if !sub.is_open() {
+                    sub.open_sub(Entry::Stay);
+                }
+            });
+        }
+        item
+    }
+
+    /// Open this submenu, closing its open siblings first.
+    fn open_sub(&self, entry: Entry) {
+        if let Some(parent) = &self.menu.parent {
+            parent.close_subs(Some(&self.menu));
+        }
+        if self.is_open() {
+            if entry == Entry::First {
+                if let Some(first) = self.enabled_items().first() {
+                    let _ = first.focus();
+                }
+            }
+            return;
+        }
+        self.menu.entry.set(entry);
+        self.set_open(true);
+    }
+
+    /// Close this menu's open submenus, except `keep`.
+    fn close_subs(&self, keep: Option<&Rc<Menu>>) {
+        let subs: Vec<Rc<Menu>> = self
+            .menu
+            .subs
+            .borrow()
+            .iter()
+            .filter_map(Weak::upgrade)
+            .collect();
+        for menu in subs {
+            if keep.is_some_and(|keep| Rc::ptr_eq(keep, &menu)) {
+                continue;
+            }
+            let sub = MenuState { menu };
+            if sub.is_still_open() {
+                sub.set_open(false);
+            }
+        }
+        *self.menu.grace.borrow_mut() = None;
+    }
+
+    /// Whether `event` is a pointer move inside the grace area toward an
+    /// open submenu whose trigger is not `item`.
+    fn in_grace(&self, event: &Event, item: &Element) -> bool {
+        let grace = self.menu.grace.borrow();
+        let Some(grace) = grace.as_ref() else {
+            return false;
+        };
+        if grace
+            .owner
+            .upgrade()
+            .is_some_and(|owner| same(&owner, item))
+        {
+            return false;
+        }
+        let Some(point) = pointer_point(event) else {
+            return false;
+        };
+        Self::event_time(event) <= grace.until && inside_polygon(point, &grace.polygon)
+    }
+
+    /// Start the grace area as the pointer leaves `trigger`, the open
+    /// submenu `sub`'s trigger.
+    fn start_grace(&self, event: &Event, trigger: &Element, sub: &MenuState) {
+        let point = self.menu.last_point.get().or_else(|| pointer_point(event));
+        let (Some((x, y)), Some(content)) = (point, sub.content_element()) else {
+            return;
+        };
+        let Ok(Some(rect)) = content.bounding_rect() else {
+            return;
+        };
+        let right = rect.x >= x;
+        // From a point a little behind the pointer, so a move straight
+        // across stays inside, to the submenu's near and far edges.
+        let (behind, near, far) = if right {
+            (x - 5.0, rect.x, rect.x + rect.width)
+        } else {
+            (x + 5.0, rect.x + rect.width, rect.x)
+        };
+        let polygon = vec![
+            (behind, y),
+            (near, rect.y),
+            (far, rect.y),
+            (far, rect.y + rect.height),
+            (near, rect.y + rect.height),
+        ];
+        *self.menu.grace.borrow_mut() = Some(Grace {
+            owner: trigger.downgrade(),
+            polygon,
+            until: Self::event_time(event) + GRACE_MS,
+        });
+    }
+
     /// The content: a `role="menu"` element, shown in a fixed wrapper
     /// appended to the body while the menu is open. Build one per state.
     pub fn content(&self) -> Element {
@@ -268,18 +476,47 @@ impl MenuState {
         if let Some(trigger) = self.trigger_element() {
             popup.set_trigger(&trigger);
         }
+        let (side, align_offset) = self.menu.side.get();
+        popup.set_side(side, align_offset);
         *self.menu.popup.borrow_mut() = Some(popup);
         *self.menu.content.borrow_mut() = Some(content.clone());
 
         let state = self.clone();
         listen(&content, "keydown", move |event| state.key_down(event));
+        if let Some(parent) = self.menu.parent.clone() {
+            // The pointer reached the submenu: the grace area is done.
+            listen(&content, "pointermove", move |_| {
+                *parent.menu.grace.borrow_mut() = None;
+            });
+            // A submenu closes with its parent.
+            let (sub, parent) = (self.clone(), self.menu.parent.clone().expect("a parent"));
+            create_effect(move || {
+                if !parent.is_open() && sub.is_still_open() {
+                    sub.set_open(false);
+                }
+            });
+        }
 
         let state = self.clone();
         create_effect(move || {
             let open = state.is_open();
             state.sync(open);
         });
+        // The popup lives on the body, outside the component: take it away
+        // with the component, even while open.
+        let state = self.clone();
+        on_cleanup(move || {
+            if let Some(popup) = state.menu.popup.borrow().clone() {
+                popup.dispose();
+            }
+        });
         content
+    }
+
+    /// Whether the popup is open, false once its signal is gone: for frame
+    /// callbacks that may outlive the component.
+    fn is_still_open(&self) -> bool {
+        self.menu.open.try_get().unwrap_or(false)
     }
 
     /// A `role="menuitem"` that runs `on_select` and closes the menu when
@@ -376,28 +613,52 @@ impl MenuState {
         on_select: Option<OnSelect>,
         action: Rc<dyn Fn()>,
     ) {
-        set_attribute(item, "tabindex", "-1");
-        if disabled {
-            set_attribute(item, "aria-disabled", "true");
-            set_attribute(item, "data-disabled", "");
-        }
         let action: Rc<dyn Fn()> = Rc::new(move || {
             action();
             if let Some(on_select) = &on_select {
                 on_select.call();
             }
         });
+        self.register_item(item, disabled, action, None);
+    }
+
+    /// Record `item` and give it the pointer behaviour of an item: an
+    /// item that runs `action` and closes every menu, or with `submenu`
+    /// the trigger whose `action` opens that submenu.
+    fn register_item(
+        &self,
+        item: &Element,
+        disabled: bool,
+        action: Rc<dyn Fn()>,
+        submenu: Option<Weak<Menu>>,
+    ) {
+        set_attribute(item, "tabindex", "-1");
+        if disabled {
+            set_attribute(item, "aria-disabled", "true");
+            set_attribute(item, "data-disabled", "");
+        }
+        let opens = submenu.clone();
         self.menu.items.borrow_mut().push(Item {
             element: item.downgrade(),
             disabled,
             action: action.clone(),
+            submenu,
         });
         let state = self.clone();
         let weak = item.downgrade();
-        listen(item, "pointermove", move |_| {
+        let is_trigger = opens.is_some();
+        listen(item, "pointermove", move |event| {
             let Some(item) = weak.upgrade() else {
                 return;
             };
+            if state.in_grace(event, &item) {
+                return;
+            }
+            if is_trigger {
+                state.menu.last_point.set(pointer_point(event));
+            } else {
+                state.close_subs(None);
+            }
             if disabled {
                 state.focus_content();
             } else if !item.has_focus().unwrap_or(false) {
@@ -405,19 +666,45 @@ impl MenuState {
             }
         });
         let state = self.clone();
-        listen(item, "pointerleave", move |_| state.focus_content());
+        let weak = item.downgrade();
+        let sub = opens.clone();
+        listen(item, "pointerleave", move |event| {
+            let Some(item) = weak.upgrade() else {
+                return;
+            };
+            if state.in_grace(event, &item) {
+                return;
+            }
+            let open_sub = sub
+                .as_ref()
+                .and_then(Weak::upgrade)
+                .map(|menu| MenuState { menu })
+                .filter(MenuState::is_still_open);
+            match open_sub {
+                // Heading for the submenu, perhaps: focus stays on its
+                // trigger.
+                Some(sub) => state.start_grace(event, &item, &sub),
+                None => state.focus_content(),
+            }
+        });
         let state = self.clone();
         listen(item, "click", move |_| {
-            if !disabled {
-                state.choose(&action);
+            if disabled {
+                return;
+            }
+            match opens.as_ref().and_then(Weak::upgrade) {
+                Some(menu) => MenuState { menu }.open_sub(Entry::Stay),
+                None => state.choose(&action),
             }
         });
     }
 
-    /// Run an item's action, then close the menu.
+    /// Close the menu, then run the item's action: the trigger has focus
+    /// again before the action runs, so a dialog it opens returns focus
+    /// there, and an action that removes the menu leaves nothing open.
     fn choose(&self, action: &Rc<dyn Fn()>) {
+        self.root().set_open(false);
         action();
-        self.set_open(false);
     }
 
     fn focus_content(&self) {
@@ -460,14 +747,27 @@ impl MenuState {
         let target = event.target();
         let on_content = target.as_ref().is_none_or(|target| same(target, &content));
         match Key::of(event) {
+            // In a submenu, Escape closes only the submenu (the APG).
             Some(Key::Escape) => {
                 event.prevent_default();
                 self.set_open(false);
                 return;
             }
+            Some(Key::ArrowLeft) if self.menu.parent.is_some() => {
+                event.prevent_default();
+                self.set_open(false);
+                return;
+            }
+            Some(Key::ArrowRight) => {
+                if let Some(sub) = target.as_ref().and_then(|target| self.submenu_of(target)) {
+                    event.prevent_default();
+                    sub.open_sub(Entry::First);
+                }
+                return;
+            }
             // The APG's Tab: close, and let focus move on from the trigger.
             Some(Key::Tab) => {
-                self.set_open(false);
+                self.root().set_open(false);
                 return;
             }
             Some(Key::Space) if self.searching(event) => {}
@@ -476,7 +776,7 @@ impl MenuState {
                 let Some(target) = target else {
                     return;
                 };
-                let action = self
+                let found = self
                     .menu
                     .items
                     .borrow()
@@ -488,9 +788,12 @@ impl MenuState {
                                 .upgrade()
                                 .is_some_and(|element| same(&element, &target))
                     })
-                    .map(|item| item.action.clone());
-                if let Some(action) = action {
-                    self.choose(&action);
+                    .map(|item| (item.action.clone(), item.submenu.is_some()));
+                match found {
+                    // A submenu's trigger opens it.
+                    Some((action, true)) => action(),
+                    Some((action, false)) => self.choose(&action),
+                    None => {}
                 }
                 return;
             }
@@ -533,6 +836,23 @@ impl MenuState {
             return;
         }
         self.typeahead(event, character);
+    }
+
+    /// The enabled submenu that `item` opens, if it is a submenu's trigger.
+    fn submenu_of(&self, item: &Element) -> Option<MenuState> {
+        self.menu
+            .items
+            .borrow()
+            .iter()
+            .filter(|entry| !entry.disabled)
+            .find(|entry| {
+                entry
+                    .element
+                    .upgrade()
+                    .is_some_and(|element| same(&element, item))
+            })
+            .and_then(|entry| entry.submenu.as_ref().and_then(Weak::upgrade))
+            .map(|menu| MenuState { menu })
     }
 
     /// The time of `event` in milliseconds: the native timestamp, else the
@@ -609,15 +929,21 @@ impl MenuState {
                 // the document.
                 let state = self.clone();
                 current_document().request_animation_frame(move |_| {
-                    if state.is_open() {
+                    if state.is_still_open() {
                         state.sync(true);
                     }
                 });
                 return;
             }
-            let state = self.clone();
-            popup.show(move || state.set_open(false));
+            match self.parent_popup() {
+                Some(parent) => popup.show_nested(&parent),
+                None => {
+                    let state = self.clone();
+                    popup.show(move || state.set_open(false));
+                }
+            }
             match self.menu.entry.replace(Entry::Content) {
+                Entry::Stay => {}
                 Entry::Content => {
                     let _ = content.focus();
                 }
@@ -632,10 +958,52 @@ impl MenuState {
                 }
             }
         } else if !open && popup.is_shown() {
-            popup.hide();
+            // A submenu returns focus to its trigger only if it holds focus:
+            // the pointer may have moved it to a sibling of the trigger.
+            let holds_focus = current_document()
+                .focused_element()
+                .ok()
+                .flatten()
+                .is_some_and(|focused| popup.wrapper().contains(&focused).unwrap_or(false));
+            if self.menu.parent.is_none() || holds_focus {
+                popup.hide();
+            } else {
+                popup.dispose();
+            }
             self.menu.search.borrow_mut().0.clear();
         }
     }
+
+    /// The parent menu's popup, for a submenu.
+    fn parent_popup(&self) -> Option<Rc<Popup>> {
+        self.menu
+            .parent
+            .as_ref()
+            .and_then(|parent| parent.menu.popup.borrow().clone())
+    }
+}
+
+/// The pointer's position in the viewport, for a pointer or mouse event.
+fn pointer_point(event: &Event) -> Option<(f32, f32)> {
+    let mouse = event
+        .pointer_info()
+        .map(|info| &info.mouse)
+        .or_else(|| event.mouse_info())?;
+    Some((mouse.client.x as f32, mouse.client.y as f32))
+}
+
+/// Whether `point` is inside `polygon` (even-odd rule).
+fn inside_polygon((x, y): (f32, f32), polygon: &[(f32, f32)]) -> bool {
+    let mut inside = false;
+    let mut previous = polygon.len().wrapping_sub(1);
+    for (index, &(xi, yi)) in polygon.iter().enumerate() {
+        let (xj, yj) = polygon[previous];
+        if (yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi {
+            inside = !inside;
+        }
+        previous = index;
+    }
+    inside
 }
 
 fn create(tag: &str) -> Element {

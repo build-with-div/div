@@ -1,5 +1,6 @@
 //! Select: shadcn/ui `select.tsx` over the select primitive
-//! ([`SelectState`]), with the list in the popper position.
+//! ([`SelectState`]), with the list in the item-aligned position by
+//! default, as shadcn's, or in the popper position.
 //!
 //! Classes (new-york-v4): the trigger `flex w-fit items-center
 //! justify-between gap-2 rounded-md border border-input bg-transparent px-3
@@ -26,21 +27,27 @@
 //! side offset here: the list is drawn at the same place, but its room in
 //! the viewport is measured from the moved edge.
 //!
-//! Not built: the lucide icons (the trigger's chevron, the item's check),
-//! which wait for inline SVG drawing; `w-fit` on the trigger (Div's
+//! In the item-aligned position the list lies over the trigger, at least as
+//! wide, the chosen item's text where the value's text is; where that does
+//! not fit in the viewport it is placed as in the popper position.
+//!
+//! The trigger ends in Lucide's chevron and the chosen item shows a check.
+//! Not built: `w-fit` on the trigger (Div's
 //! `fit-content` length is `fit-content(0px)`; a trigger outside a flex or
 //! inline context fills its line unless given `width`); the popper
 //! viewport's `h-[var(--radix-select-trigger-height)]`, which its `flex: 1`
 //! overrides in a column content; `select-none`; the scroll buttons;
-//! animations; the item-aligned position.
+//! animations; scrolling an item-aligned list to keep the chosen item
+//! over the trigger near the viewport's edges.
 
 use div::prelude::*;
 
 use crate::css::{
-    black_shadow, set, set_border, set_border_color, set_box_shadow, set_color, styled,
-    with_opacity,
+    black_shadow, set, set_border, set_border_color, set_box_shadow, set_color, set_transition,
+    styled, with_opacity,
 };
 use crate::current_theme;
+use crate::icons::{icon_element, item_indicator, Icon};
 use crate::primitives::select::SelectState;
 use crate::states::{ring, theme_name, translucent, StateRules, When};
 
@@ -86,13 +93,16 @@ pub fn Select(state: SelectState, children: Children) -> ViewNode {
 
 /// The button showing the value, holding a [`SelectValue`]. `invalid` sets
 /// `aria-invalid="true"`; `width` is a CSS width for the trigger (shadcn's
-/// usage gives it `w-[180px]`), else it fits its content.
+/// usage gives it `w-[180px]`), else it fits its content. `id` lets a
+/// `<label for>` name it. With a name, `required` or a field around it, a
+/// hidden native select follows it for the form.
 #[allow(non_snake_case)]
 #[component]
 pub fn SelectTrigger(
     #[prop(optional)] size: SelectSize,
     #[prop(optional)] invalid: bool,
     #[prop(optional, into)] width: String,
+    #[prop(optional, into)] id: String,
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let state = part_state("SelectTrigger");
@@ -130,10 +140,8 @@ pub fn SelectTrigger(
     trigger
         .set_attribute("data-size", size.name())
         .expect("set data-size");
-    if invalid {
-        trigger
-            .set_attribute("aria-invalid", "true")
-            .expect("set aria-invalid");
+    if !id.is_empty() {
+        trigger.set_id(&id).expect("set the id");
     }
     if !width.is_empty() {
         set(&trigger, &[("width", &width)]);
@@ -179,9 +187,18 @@ pub fn SelectTrigger(
         })
         .apply(
             &trigger,
-            &format!("div-select-trigger-{}", theme_name(theme.dark)),
+            &format!("div-select-trigger-{}", theme_name(theme)),
         );
-    holding(trigger, children)
+    // `transition-[color,box-shadow]`.
+    set_transition(&trigger, "color, box-shadow");
+    holding(trigger.clone(), children);
+    // `<ChevronDownIcon className="size-4 opacity-50" />` after the value.
+    let chevron = icon_element(Icon::ChevronDown, 16.0);
+    set(&chevron, &[("opacity", "0.5"), ("pointer-events", "none")]);
+    trigger.append_child(&chevron).expect("attach the chevron");
+    let input = state.form_input(&trigger, crate::form::field_name().as_deref());
+    crate::form::connect(&trigger, input.as_ref(), invalid);
+    crate::css::with_form_input(trigger, input)
 }
 
 /// The chosen option's text, else `placeholder`.
@@ -205,13 +222,27 @@ pub fn SelectValue(#[prop(optional, into)] placeholder: String) -> ViewNode {
     ViewNode::Element(value)
 }
 
-/// The list of options, shown over the page below the trigger while the
-/// select is open; in place it renders nothing.
+/// Where a [`SelectContent`] shows.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum SelectPosition {
+    /// Over the trigger, the chosen item level with it (shadcn's default).
+    #[default]
+    ItemAligned,
+    /// Below the trigger, 4px away, flipped above when it fits only there.
+    Popper,
+}
+
+/// The list of options, shown over the page while the select is open, in
+/// `position`; in place it renders nothing.
 #[allow(non_snake_case)]
 #[component]
-pub fn SelectContent(children: Vec<ViewNode>) -> ViewNode {
+pub fn SelectContent(
+    #[prop(optional)] position: SelectPosition,
+    children: Vec<ViewNode>,
+) -> ViewNode {
     let state = part_state("SelectContent");
     let theme = current_theme();
+    state.set_item_aligned(position == SelectPosition::ItemAligned);
     let content = state.content();
     // `rounded-md`: calc(var(--radius) * 0.8).
     let radius = format!("{}px", theme.radius * 0.8);
@@ -262,7 +293,8 @@ pub fn SelectContent(children: Vec<ViewNode>) -> ViewNode {
         .set_attribute("role", "presentation")
         .expect("set role");
     content.append_child(&viewport).expect("hold the viewport");
-    // `min-w-[var(--radix-select-trigger-width)]`.
+    // `min-w-[var(--radix-select-trigger-width)]` in the popper position;
+    // item-aligned, the list covers the trigger too.
     let sized = viewport.clone();
     state.before_place(move |_, trigger| {
         set(&sized, &[("min-width", &format!("{}px", trigger.width))]);
@@ -344,11 +376,15 @@ pub fn SelectItem(
             rule.set("background-color", theme.accent)
                 .set("color", theme.accent_foreground)
         })
-        .apply(
-            &item,
-            &format!("div-select-item-{}", theme_name(theme.dark)),
-        );
-    holding(item, children)
+        .apply(&item, &format!("div-select-item-{}", theme_name(theme)));
+    // `<span className="absolute right-2 flex size-3.5 items-center
+    // justify-center"><ItemIndicator><CheckIcon className="size-4" />`.
+    item_indicator(&item, true, Icon::Check, 16.0, false, "aria-selected");
+    let view = holding(item, children);
+    // The trigger shows the chosen option's text: an option built after
+    // the content (a list that loads later) may be the one it names.
+    state.refresh_value_text();
+    view
 }
 
 /// A line between groups of options.
@@ -390,18 +426,29 @@ mod tests {
     /// "Theme" over Light, Dark and System, plus a disabled option, 100px
     /// from the top.
     fn select(theme: Theme, options: SelectOptions) -> Page {
+        select_with(theme, options, SelectPosition::Popper, "100px 200px")
+    }
+
+    /// The same list in `position`, its wrapper given `padding`.
+    fn select_with(
+        theme: Theme,
+        options: SelectOptions,
+        position: SelectPosition,
+        padding: &str,
+    ) -> Page {
         let document = Document::new(800, 600).unwrap();
+        let padding = padding.to_owned();
         let state = with_document(&document, || SelectState::new(options));
         let given = state.clone();
         with_document(&document, || {
             let view = with_theme(theme, || {
                 view! {
-                    <div style:padding="100px 200px">
+                    <div style:padding={padding}>
                         <Select state={given}>
                             <SelectTrigger width={"180px"}>
                                 <SelectValue placeholder={"Theme"} />
                             </SelectTrigger>
-                            <SelectContent>
+                            <SelectContent position={position}>
                                 <SelectItem value={"light"}>"Light"</SelectItem>
                                 <SelectItem value={"dark"}>"Dark"</SelectItem>
                                 <SelectItem value={"high-contrast"} disabled={true}>"High contrast"</SelectItem>
@@ -577,6 +624,8 @@ mod tests {
         assert_eq!(page.state.value().as_deref(), Some("system"));
         assert_eq!(page.shown(), "System");
         assert_eq!(attr(&page.trigger, "data-placeholder"), None);
+        // The color transitions (`transition-[color,box-shadow]`).
+        crate::states::settle(&page.document);
         assert_eq!(
             page.trigger.computed_style().unwrap().color,
             Theme::LIGHT.foreground.color()
@@ -690,5 +739,348 @@ mod tests {
         page.press(Key::Enter);
         assert!(!page.is_open());
         assert!(page.listbox().is_none());
+    }
+
+    /// A long list scrolled by the user keeps its scroll: the popup's
+    /// scroll listener ignores the list's own scrolling (and placing again
+    /// keeps the offset).
+    #[test]
+    fn a_long_list_keeps_its_scroll() {
+        let document = Document::new(800, 300).unwrap();
+        let state = with_document(&document, || SelectState::new(SelectOptions::default()));
+        let given = state.clone();
+        with_document(&document, || {
+            let view = with_theme(Theme::LIGHT, || {
+                view! {
+                    <div style:padding="20px">
+                        <Select state={given}>
+                            <SelectTrigger width={"180px"}>
+                                <SelectValue placeholder={"Time zone"} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {(0..40)
+                                    .map(|index| view! {
+                                        <SelectItem value={format!("zone-{index}")}>{format!("Zone {index}")}</SelectItem>
+                                    })
+                                    .collect::<Vec<_>>()}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                }
+            });
+            mount_view(&document.body(), view);
+        });
+        document.update_all().unwrap();
+        with_document(&document, || state.set_open(true));
+        document.begin_frame(16.0).unwrap();
+        let listbox = find(&document.body(), &|element| {
+            attr(element, "role").as_deref() == Some("listbox")
+        })
+        .expect("an open list");
+        let rect = listbox.bounding_rect().unwrap().expect("a box");
+        assert!(rect.height < 300.0, "the list is clamped: {rect:?}");
+        let viewport = find(&listbox, &|element| {
+            attr(element, "data-slot").as_deref() == Some("select-viewport")
+        })
+        .expect("the viewport");
+        with_document(&document, || viewport.scroll_to(0.0, 200.0).unwrap());
+        document.begin_frame(33.0).unwrap();
+        document.update_all().unwrap();
+        assert_eq!(viewport.scroll_top().unwrap(), 200.0);
+        // Placing again, as a page scroll does, keeps it too.
+        with_document(&document, || state.place_popup());
+        document.update_all().unwrap();
+        assert_eq!(viewport.scroll_top().unwrap(), 200.0);
+    }
+
+    /// A select that goes away while its list is open takes the list with
+    /// it, and the page takes presses again.
+    #[test]
+    fn a_select_disposed_while_open_leaves_nothing_behind() {
+        let document = Document::new(800, 600).unwrap();
+        let mut wrapper = None;
+        let scope = with_document(&document, || {
+            div::prelude::create_scope(|| {
+                let state = SelectState::new(SelectOptions::default());
+                let view = with_theme(Theme::LIGHT, || {
+                    view! {
+                        <div>
+                            <Select state={state}>
+                                <SelectTrigger width={"180px"}>
+                                    <SelectValue placeholder={"Theme"} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value={"light"}>"Light"</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    }
+                });
+                let ViewNode::Element(element) = view else {
+                    panic!("an element");
+                };
+                wrapper = Some(element);
+            })
+        });
+        let wrapper = wrapper.expect("the view");
+        document.body().append_child(&wrapper).unwrap();
+        document.update_all().unwrap();
+        let trigger = find(&wrapper, &|element| {
+            attr(element, "data-slot").as_deref() == Some("select-trigger")
+        })
+        .expect("a trigger");
+        let page = Page {
+            document: document.clone(),
+            trigger: trigger.clone(),
+            state: with_document(&document, || SelectState::new(SelectOptions::default())),
+        };
+        page.click_at(&trigger);
+        assert!(page.listbox().is_some(), "the list opens");
+        // Outside any document, as when the app goes away with it open.
+        wrapper.detach().unwrap();
+        div::prelude::dispose_scope(scope);
+        assert!(page.listbox().is_none(), "the list went with the select");
+        let clicks = std::rc::Rc::new(std::cell::Cell::new(0));
+        let button = with_document(&document, || {
+            let button = Element::create(&document, "button").unwrap();
+            button.set_text("Page").unwrap();
+            let count = clicks.clone();
+            button
+                .on("click", move |_| count.set(count.get() + 1))
+                .unwrap();
+            document.body().append_child(&button).unwrap();
+            button
+        });
+        document.update_all().unwrap();
+        page.click_at(&button);
+        assert_eq!(clicks.get(), 1, "the page takes presses again");
+        document.begin_frame(16.0).unwrap();
+    }
+
+    /// Options built again, or built after the content, still name the
+    /// chosen value in the trigger.
+    #[test]
+    fn options_built_later_or_again_name_the_value() {
+        let document = Document::new(800, 600).unwrap();
+        let loaded = with_document(&document, || create_signal(false));
+        let state = with_document(&document, || {
+            SelectState::new(SelectOptions {
+                default_value: Some("dark".to_owned()),
+                ..SelectOptions::default()
+            })
+        });
+        let given = state.clone();
+        with_document(&document, || {
+            let view = with_theme(Theme::LIGHT, || {
+                view! {
+                    <div>
+                        <Select state={given}>
+                            <SelectTrigger width={"180px"}>
+                                <SelectValue placeholder={"Theme"} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {Show(
+                                    move || loaded.get(),
+                                    || ViewNode::Empty,
+                                    || view! {
+                                        <div>
+                                            <SelectItem value={"light"}>"Light"</SelectItem>
+                                            <SelectItem value={"dark"}>"Dark"</SelectItem>
+                                        </div>
+                                    },
+                                )}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                }
+            });
+            mount_view(&document.body(), view);
+        });
+        document.update_all().unwrap();
+        let trigger = find(&document.body(), &|element| {
+            attr(element, "data-slot").as_deref() == Some("select-trigger")
+        })
+        .expect("a trigger");
+        assert_eq!(trigger.text_content().unwrap(), "Theme", "no options yet");
+        with_document(&document, || loaded.set(true));
+        document.update_all().unwrap();
+        assert_eq!(
+            trigger.text_content().unwrap(),
+            "Dark",
+            "the options loaded"
+        );
+        // Reload the same values: the old options go, new ones come.
+        with_document(&document, || {
+            loaded.set(false);
+            loaded.set(true);
+            state.set_value(Some("light".to_owned()));
+        });
+        document.update_all().unwrap();
+        assert_eq!(trigger.text_content().unwrap(), "Light");
+        with_document(&document, || state.set_value(Some("dark".to_owned())));
+        document.update_all().unwrap();
+        assert_eq!(trigger.text_content().unwrap(), "Dark");
+    }
+
+    /// A select inside an open dialog opens its list in the dialog, below
+    /// its trigger, where it can take focus and presses.
+    #[test]
+    fn a_select_in_a_dialog_opens_in_the_dialog() {
+        use crate::primitives::{DialogOptions, DialogState};
+        use crate::{
+            Dialog, DialogContent, DialogContentProps, DialogProps, DialogTitle, DialogTitleProps,
+        };
+        let document = Document::new(800, 600).unwrap();
+        let dialog = with_document(&document, || DialogState::new(DialogOptions::default()));
+        let given = dialog.clone();
+        let role = with_document(&document, || SelectState::new(SelectOptions::default()));
+        with_document(&document, || {
+            let view = with_theme(Theme::LIGHT, || {
+                view! {
+                    <div>
+                        <Dialog state={given}>
+                            <DialogContent>
+                                <DialogTitle>"Edit profile"</DialogTitle>
+                                <Select state={role}>
+                                    <SelectTrigger width={"180px"}>
+                                        <SelectValue placeholder={"Role"} />
+                                    </SelectTrigger>
+                                    <SelectContent position={SelectPosition::Popper}>
+                                        <SelectItem value={"admin"}>"Admin"</SelectItem>
+                                        <SelectItem value={"member"}>"Member"</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </DialogContent>
+                        </Dialog>
+                    </div>
+                }
+            });
+            mount_view(&document.body(), view);
+        });
+        with_document(&document, || dialog.set_open(true));
+        document.update_all().unwrap();
+        let trigger = find(&document.body(), &|element| {
+            attr(element, "data-slot").as_deref() == Some("select-trigger")
+        })
+        .expect("a trigger");
+        let page = Page {
+            document: document.clone(),
+            trigger: trigger.clone(),
+            state: with_document(&document, || SelectState::new(SelectOptions::default())),
+        };
+        page.click_at(&trigger);
+        let listbox = page.listbox().expect("an open list");
+        let content = find(&document.body(), &|element| {
+            attr(element, "data-slot").as_deref() == Some("dialog-content")
+        })
+        .expect("the dialog");
+        assert!(
+            content.contains(&listbox).unwrap(),
+            "the list is in the dialog"
+        );
+        let below = trigger.bounding_rect().unwrap().unwrap();
+        let list = listbox.bounding_rect().unwrap().unwrap();
+        assert!(
+            (list.y - (below.y + below.height + 4.0)).abs() < 0.5 && (list.x - below.x).abs() < 0.5,
+            "the list sits 4px below the trigger: {list:?} under {below:?}"
+        );
+        assert_eq!(page.focused(), "Admin", "focus moves into the list");
+        page.click_at(&page.option("Member"));
+        assert_eq!(page.shown(), "Member");
+        assert!(dialog.is_open(), "the dialog stays open");
+    }
+
+    /// The value's text and the item's text: where each starts, and the
+    /// item's vertical middle against the trigger's.
+    fn text_start(element: &Element) -> f32 {
+        let rect = element.bounding_rect().unwrap().unwrap();
+        let padding = element.computed_style().unwrap().padding_left.value();
+        rect.x + padding
+    }
+
+    #[test]
+    fn an_item_aligned_list_puts_the_chosen_item_over_the_value() {
+        let page = select_with(
+            Theme::LIGHT,
+            SelectOptions {
+                default_value: Some("dark".into()),
+                ..SelectOptions::default()
+            },
+            SelectPosition::ItemAligned,
+            "250px 200px",
+        );
+        page.click_at(&page.trigger);
+        assert_eq!(page.focused(), "Dark");
+        let listbox = page.listbox().unwrap();
+        assert_eq!(
+            attr(&listbox, "data-side"),
+            None,
+            "over the trigger, no side"
+        );
+        let trigger = page.trigger.bounding_rect().unwrap().unwrap();
+        let dark = page.option("Dark");
+        let item = dark.bounding_rect().unwrap().unwrap();
+        assert!(
+            ((item.y + item.height / 2.0) - (trigger.y + trigger.height / 2.0)).abs() < 0.5,
+            "the chosen item is level with the trigger: {item:?}, {trigger:?}"
+        );
+        let value = find(&page.trigger, &|element| {
+            attr(element, "data-slot").as_deref() == Some("select-value")
+        })
+        .unwrap();
+        let value_start = value.bounding_rect().unwrap().unwrap().x;
+        assert!(
+            (text_start(&dark) - value_start).abs() < 0.5,
+            "its text starts where the value's does"
+        );
+        let list = listbox.bounding_rect().unwrap().unwrap();
+        assert!(list.width >= trigger.width, "it covers the trigger");
+        page.click_at(&page.option("System"));
+        assert_eq!(page.shown(), "System");
+        page.click_at(&page.trigger);
+        let system = page.option("System").bounding_rect().unwrap().unwrap();
+        assert!(
+            ((system.y + system.height / 2.0) - (trigger.y + trigger.height / 2.0)).abs() < 0.5,
+            "the newly chosen item is the one over the trigger"
+        );
+    }
+
+    #[test]
+    fn an_item_aligned_list_without_a_value_aligns_the_first_item() {
+        let page = select_with(
+            Theme::LIGHT,
+            SelectOptions::default(),
+            SelectPosition::ItemAligned,
+            "250px 200px",
+        );
+        page.click_at(&page.trigger);
+        let trigger = page.trigger.bounding_rect().unwrap().unwrap();
+        let light = page.option("Light").bounding_rect().unwrap().unwrap();
+        assert!(((light.y + light.height / 2.0) - (trigger.y + trigger.height / 2.0)).abs() < 0.5);
+    }
+
+    #[test]
+    fn an_item_aligned_list_that_does_not_fit_goes_below() {
+        // The last item level with a trigger near the top would put the list's
+        // top above the viewport.
+        let page = select_with(
+            Theme::LIGHT,
+            SelectOptions {
+                default_value: Some("system".into()),
+                ..SelectOptions::default()
+            },
+            SelectPosition::ItemAligned,
+            "10px 200px",
+        );
+        page.click_at(&page.trigger);
+        let listbox = page.listbox().unwrap();
+        assert_eq!(attr(&listbox, "data-side").as_deref(), Some("bottom"));
+        let trigger = page.trigger.bounding_rect().unwrap().unwrap();
+        let list = listbox.bounding_rect().unwrap().unwrap();
+        assert_eq!(
+            list.y,
+            trigger.y + trigger.height + 4.0,
+            "as in the popper position"
+        );
     }
 }

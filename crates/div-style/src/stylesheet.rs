@@ -134,6 +134,24 @@ pub struct StyleSheet {
     origin: CascadeOrigin,
     layers: Vec<String>,
     rules: Vec<StyleRule>,
+    keyframes: Vec<LayeredKeyframes>,
+    font_faces: Vec<LayeredFontFace>,
+}
+
+/// An `@font-face` rule of a sheet, with the layer and media queries it is in.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LayeredFontFace {
+    pub rule: crate::font_face_rule::FontFaceRule,
+    pub layer: Option<String>,
+    pub media: Vec<MediaQueryListData>,
+}
+
+/// An `@keyframes` rule of a sheet, with the layer and media queries it is in.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LayeredKeyframes {
+    pub rule: crate::KeyframesRule,
+    pub layer: Option<String>,
+    pub media: Vec<MediaQueryListData>,
 }
 
 impl StyleSheet {
@@ -142,7 +160,56 @@ impl StyleSheet {
             origin,
             layers: Vec::new(),
             rules: Vec::new(),
+            keyframes: Vec::new(),
+            font_faces: Vec::new(),
         }
+    }
+
+    /// Append an `@keyframes` rule. Of the rules with one name, the last in
+    /// cascade order is used.
+    pub fn push_keyframes(&mut self, rule: crate::KeyframesRule) {
+        self.push_layered_keyframes(LayeredKeyframes {
+            rule,
+            layer: None,
+            media: Vec::new(),
+        });
+    }
+
+    /// Append an `@keyframes` rule inside `@layer` or `@media`.
+    pub fn push_layered_keyframes(&mut self, keyframes: LayeredKeyframes) {
+        if let Some(layer) = &keyframes.layer {
+            self.declare_layers([layer.clone()]);
+        }
+        self.keyframes.push(keyframes);
+    }
+
+    /// The sheet's `@keyframes` rules, in order.
+    pub fn keyframes(&self) -> &[LayeredKeyframes] {
+        &self.keyframes
+    }
+
+    /// Append an `@font-face` rule. Adopting the sheet makes its font
+    /// available. Of the rules for the same characters of one family, weight,
+    /// width and style, the last in cascade order is used.
+    pub fn push_font_face(&mut self, rule: crate::font_face_rule::FontFaceRule) {
+        self.push_layered_font_face(LayeredFontFace {
+            rule,
+            layer: None,
+            media: Vec::new(),
+        });
+    }
+
+    /// Append an `@font-face` rule inside `@layer` or `@media`.
+    pub fn push_layered_font_face(&mut self, font_face: LayeredFontFace) {
+        if let Some(layer) = &font_face.layer {
+            self.declare_layers([layer.clone()]);
+        }
+        self.font_faces.push(font_face);
+    }
+
+    /// The sheet's `@font-face` rules, in order.
+    pub fn font_faces(&self) -> &[LayeredFontFace] {
+        &self.font_faces
     }
 
     /// Declare layers in order without adding rules, as `@layer a, b;` does.
