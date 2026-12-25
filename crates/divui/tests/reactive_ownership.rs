@@ -20,7 +20,9 @@ fn Counter(start: i32) -> ViewNode {
     provide_context(count);
     create_effect(move || {
         let nested = create_signal(count.get());
-        create_effect(move || drop(nested.get()));
+        create_effect(move || {
+            let _ = nested.get();
+        });
         on_cleanup(move || nested.set(0));
     });
     on_cleanup(move || count.set(doubled.get()));
@@ -152,7 +154,9 @@ fn a_run_of_an_effect_owns_what_it_creates() {
                 source.get();
                 inner.set(inner.get() + 1);
             });
-            create_scope(|| drop(create_memo(move || source.get())));
+            create_scope(|| {
+                let _ = create_memo(move || source.get());
+            });
         });
     });
     let first = live_counts();
@@ -264,19 +268,23 @@ fn a_signal_that_outlives_its_scope_is_reported_by_name() {
     // Take its slot, so a stale handle would find another value.
     let _other = create_signal(String::new());
     let attempts: [(&str, u32, &dyn Fn()); 8] = [
-        ("Signal::get:", line, &|| drop(signal.get())),
+        ("Signal::get:", line, &|| {
+            let _ = signal.get();
+        }),
         ("Signal::with:", line, &|| signal.with(|_| ())),
         ("Signal::get_untracked:", line, &|| {
-            drop(signal.get_untracked())
+            let _ = signal.get_untracked();
         }),
         ("Signal::with_untracked:", line, &|| {
             signal.with_untracked(|_| ())
         }),
         ("Signal::update:", line, &|| signal.update(|_| ())),
-        ("Memo::get:", line + 1, &|| drop(memo.get())),
+        ("Memo::get:", line + 1, &|| {
+            let _ = memo.get();
+        }),
         ("Memo::with:", line + 1, &|| memo.with(|_| ())),
         ("Memo::get_untracked:", line + 1, &|| {
-            drop(memo.get_untracked())
+            let _ = memo.get_untracked();
         }),
     ];
     for (operation, line, attempt) in attempts {
@@ -343,7 +351,14 @@ fn a_resource_that_outlives_its_scope_is_reported_by_name() {
     dispose_scope(scope);
     let resource: div::Resource<i32, String> = slot.get().unwrap();
     resource.refetch();
-    let attempts: [&dyn Fn(); 2] = [&|| drop(resource.get()), &|| drop(resource.loading())];
+    let attempts: [&dyn Fn(); 2] = [
+        &|| {
+            let _ = resource.get();
+        },
+        &|| {
+            let _ = resource.loading();
+        },
+    ];
     for attempt in attempts {
         let panic = catch_unwind(AssertUnwindSafe(attempt)).expect_err("it is gone");
         let message = panic.downcast_ref::<String>().unwrap();

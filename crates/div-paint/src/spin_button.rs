@@ -89,7 +89,7 @@ pub(super) fn paint(
     let height = (area.height() / 2.0).floor();
     let (base, starts) = arrow(area.width() as i32, height as i32);
     let rows = (base + 1) / 2;
-    let middle = area.left + (area.width() / 2.0).floor();
+    let start_of_base = area.left + ((area.width() - base as f32) / 2.0).floor();
     for (up, start) in [(true, starts[0]), (false, starts[1])] {
         let color = if control.spinning == Some(up) {
             pressed
@@ -100,7 +100,7 @@ pub(super) fn paint(
         for row in 0..rows.min(height as i32) {
             // The apex is one pixel wide on an odd base, two on an even one.
             let span = 2 - base % 2 + 2 * row;
-            let left = middle - (span / 2) as f32;
+            let left = start_of_base + ((base - span) / 2) as f32;
             let down = (start + row) as f32;
             let top = if up {
                 area.top + down

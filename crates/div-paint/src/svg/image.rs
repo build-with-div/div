@@ -310,7 +310,10 @@ fn build(events: Vec<Event>) -> Result<(Document, NodeId, Sheet), String> {
                     css.push_str(&text);
                 } else if skipped == 0 {
                     if let Some(&parent) = parents.last().filter(|&&parent| {
-                        matches!(document.node(parent).local_name(), Some("text" | "tspan" | "textPath" | "a"))
+                        matches!(
+                            document.node(parent).local_name(),
+                            Some("text" | "tspan" | "textPath" | "a")
+                        )
                     }) {
                         let node = document.create_node(ElementTag::Text);
                         document.node_mut(node).text = Some(text);

@@ -225,7 +225,9 @@ fn a_reference_and_a_typed_clip_or_mask_replace_each_other() {
     let mut style = ComputedStyle::initial();
     style.update_derived(|fields| {
         fields.clip_path_inset = Some([Length::px(1.0); 4]);
-        fields.mask_layers = vec![crate::BackgroundLayer::new(CssImage::Raster(ImageResourceId(1)))];
+        fields.mask_layers = vec![crate::BackgroundLayer::new(CssImage::Raster(
+            ImageResourceId(1),
+        ))];
     });
     assert!(style.has_clip_path() && style.has_mask());
     let style = styled(style, &[("clip-path", "none"), ("mask-image", "none")]);

@@ -9,7 +9,7 @@ use std::borrow::Cow;
 
 use div_style::{
     font_keyword, is_only_monospace, AuthoredStyleContribution, CanonicalStyleField, ComputedStyle,
-    CssWideKeyword, FontKeyword, FontSizeBasis, FontWeight, LengthValue, StyleProperty, StyleValue,
+    CssWideKeyword, FontKeyword, FontSizeBasis, FontWeight, LengthValue, StyleValue,
 };
 
 /// How an element's font size follows from its family.
@@ -135,6 +135,7 @@ impl crate::Engine {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use div_style::StyleProperty;
 
     #[test]
     fn keywords_parse_only_for_their_property() {

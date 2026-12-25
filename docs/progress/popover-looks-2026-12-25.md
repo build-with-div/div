@@ -1,0 +1,22 @@
+# Popover and Hover Card looks (components, 25 December 2026)
+
+- **New styled parts** (`crates/div-components/src/popover.rs`, `hover_card.rs`), from the pinned `popover.tsx` and `hover-card.tsx` (shadcn@4.23.0, 96da9cc, MIT):
+  - `Popover`, `PopoverTrigger`, `PopoverContent` (`w-72 rounded-md border bg-popover p-4 text-popover-foreground shadow-md outline-hidden`, centred 4px below), `PopoverHeader` (`flex flex-col gap-1 text-sm`), `PopoverTitle` (`font-medium`), `PopoverDescription` (`text-muted-foreground`);
+  - `HoverCard` (700/300 ms), `HoverCardTrigger` (`asChild` for a single element, else an `a`), `HoverCardContent` (`w-64`, the same card);
+  - both use tw-animate's popup motion and `origin-(--radix-*-transform-origin)`.
+- **Dismissing through the state:** the Popover and Hover Card primitives now use `popover="manual"` with a new `primitives::dismiss::Layer` (Radix's documented `DismissableLayer`):
+  - a press outside the content and trigger, or Escape on the topmost layer, closes them through their state, so every close animates out (before, the platform's light dismiss hid them at once);
+  - focus inside returns to the trigger after the exit;
+  - a select or menu inside handles its own Escape first;
+  - a Dialog around an open layer leaves Escape to it.
+- **Gallery:** "Popover" (the Dimensions form) and "Hover Card" (a profile card) pages, opened in the pictures. Measured in the picture:
+  - Popover: card 288px wide, centred on the trigger, top 4px below it, title at border + 16px;
+  - Hover Card: 256px wide, centred.
+- **Engine gap (suspected, reported):** a grid item around a `width: 100%` text input keeps the input's intrinsic width as its automatic minimum. Chrome's compressible-element rule gives 0. The gallery uses shadcn's own shape (the input's `min-w-0` on the grid item).
+- **Tests:**
+  - styled: size, offset, padding, gap and radius; the exit animation on a trigger press; the 700/300 ms hover card;
+  - layers: nested popovers close one Escape at a time with focus going back; a popover in a dialog takes Escape before the dialog.
+- **Verification:**
+  - `div.py cargo --windows gallery-nav test -p div-components --lib`: 218 passed, 2 ignored, 2 failed (`primitives::toggle`, big/more-components);
+  - `test -p components-gallery`: 9 + 1 passed; pictures rendered.
+- **Needs census:** no.

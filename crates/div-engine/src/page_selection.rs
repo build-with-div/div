@@ -160,7 +160,9 @@ impl Engine {
                 Some(text) => {
                     crate::interaction::scalar_boundary(text, point.offset.min(text.len()))
                 }
-                None => point.offset.min(authored_children(&self.document, node).count()),
+                None => point
+                    .offset
+                    .min(authored_children(&self.document, node).count()),
             };
             Some(PagePoint { offset, ..point })
         };
@@ -247,7 +249,7 @@ impl Engine {
 
     /// `user-select` in effect on a node, and the outermost element that is
     /// selected only as a whole with it.
-    fn effective_user_select(&self, node: NodeId) -> (UserSelect, Option<NodeId>) {
+    pub(crate) fn effective_user_select(&self, node: NodeId) -> (UserSelect, Option<NodeId>) {
         let mut effective = None;
         let mut whole = None;
         let mut current = node;
@@ -267,7 +269,7 @@ impl Engine {
     }
 
     /// Whether a press on the node belongs to a control and not to the text.
-    fn is_in_control(&self, mut node: NodeId) -> bool {
+    pub(crate) fn is_in_control(&self, mut node: NodeId) -> bool {
         while !node.is_none() {
             let data = self.document.node(node);
             if data.form_control.is_some() || data.tag == ElementTag::Button {
@@ -302,7 +304,7 @@ impl Engine {
         let node = self.resolve(target)?;
         if self.is_in_control(node)
             || self.effective_user_select(node).0 == UserSelect::None
-            || self.hits_scrollbar(target, x, y)?
+            || self.hits_scrollbar_at(target, x, y)?
         {
             return Ok(None);
         }
@@ -665,16 +667,14 @@ impl Engine {
                 let line = page.line_of(gap).and_then(|line| page.line_edges(line));
                 line.map_or(gap, side)
             }
-            SelectionMove::Document => {
-                page.first_gap().zip(page.last_gap()).map_or(gap, side)
-            }
+            SelectionMove::Document => page.first_gap().zip(page.last_gap()).map_or(gap, side),
         };
         let places = self
             .point_place(&page, selection.anchor, anchor)
             .zip(page.start_place(next));
-        let Some(extended) = places.and_then(|(from, to)| {
-            self.page_selection_between(&page, (anchor, from), (next, to))
-        }) else {
+        let Some(extended) = places
+            .and_then(|(from, to)| self.page_selection_between(&page, (anchor, from), (next, to)))
+        else {
             return Ok(None);
         };
         self.page_selection.origin = None;

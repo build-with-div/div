@@ -294,10 +294,7 @@ impl SyntaxType {
                 .filter(|name| is_custom_ident(name))
                 .map(str::to_owned),
             Self::Text => matches!(token, Some(Token::String(_))).then(|| text.clone()),
-            Self::Word(word) => value
-                .ident()
-                .filter(|name| name == word)
-                .map(str::to_owned),
+            Self::Word(word) => value.ident().filter(|name| name == word).map(str::to_owned),
             Self::TransformList => None,
         }
     }
@@ -324,8 +321,8 @@ impl PropertyRegistration {
                 .find(|(name, _)| name.eq_ignore_ascii_case(wanted))
                 .map(|(_, value)| value.trim())
         };
-        let syntax = descriptor("syntax")
-            .ok_or_else(|| format!("`@property {name}` needs a `syntax`"))?;
+        let syntax =
+            descriptor("syntax").ok_or_else(|| format!("`@property {name}` needs a `syntax`"))?;
         let syntax_text = match component_values(syntax).as_slice() {
             [ComponentValue::Token(Token::String(text))] => text.clone(),
             _ => {
@@ -410,7 +407,11 @@ mod tests {
             ("<length>", "calc(1rem + 4px)", Some("20px")),
             ("<length>", "10%", None),
             ("<length> | <percentage>", "10%", Some("10%")),
-            ("<length-percentage>", "calc(10% + 1em)", Some("calc(10% + 20px)")),
+            (
+                "<length-percentage>",
+                "calc(10% + 1em)",
+                Some("calc(10% + 20px)"),
+            ),
             ("<number>", "0.5", Some("0.5")),
             ("<integer>", "1.5", None),
             ("<angle>", "0.5turn", Some("180deg")),
@@ -458,6 +459,9 @@ mod tests {
         assert!(of(&[length, ("initial-value", "1px")]).is_err());
         assert!(of(&[length, inherits, ("initial-value", "1em")]).is_err());
         assert!(of(&[length, inherits, ("initial-value", "red")]).is_err());
-        assert!(of(&[("syntax", "\"*\""), inherits]).unwrap().initial.is_none());
+        assert!(of(&[("syntax", "\"*\""), inherits])
+            .unwrap()
+            .initial
+            .is_none());
     }
 }

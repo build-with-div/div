@@ -5,11 +5,10 @@ use std::rc::Rc;
 
 use crate::byte_lru::ByteLru;
 use div_dom::{Document, EncodedImageResource};
-use div_style::{parse_literal, Color, ImageResourceId, StyleProperty, StyleValue};
+use div_style::{Color, ImageResourceId};
 use skia_safe::image::CachingHint;
 use skia_safe::{
-    surfaces, AlphaType, Canvas, ClipOp, ColorSpace, ColorType, Data, Image, ImageInfo, Paint,
-    PaintStyle, Rect,
+    surfaces, AlphaType, Canvas, ClipOp, ColorSpace, ColorType, Data, Image, ImageInfo, Rect,
 };
 
 use crate::svg::SvgImage;

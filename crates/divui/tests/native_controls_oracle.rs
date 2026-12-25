@@ -3,7 +3,6 @@
 //! by `tools/qualification/capture_native_popups_oracle.py`.
 #![cfg(feature = "testing")]
 
-use div::prelude::*;
 use div::testing::TestApp;
 use div::{
     Document, Element, Error, Key, KeyEventType, LogicalSize, Modifiers, MouseButton, Point,

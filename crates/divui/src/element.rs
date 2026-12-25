@@ -2070,6 +2070,7 @@ mod tests {
 #[cfg(test)]
 mod native_node_query_guards {
     use super::*;
+    #[cfg(feature = "ffi-integration")]
     use std::cell::RefCell;
 
     #[test]

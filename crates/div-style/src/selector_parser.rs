@@ -105,22 +105,67 @@ fn split_commas(text: &str) -> Vec<Range<usize>> {
 /// Pseudo-classes of Selectors 4, HTML and the other CSS specifications that
 /// Div does not implement.
 const KNOWN_PSEUDO_CLASSES: &[&str] = &[
-    "active-view-transition", "active-view-transition-type", "autofill", "buffering", "default", "defined", "dir",
-    "fullscreen", "host", "host-context", "in-range", "muted", "out-of-range", "paused",
-    "picture-in-picture", "playing", "seeking", "stalled", "state", "target", "target-current",
-    "user-invalid", "user-valid", "volume-locked", "xr-overlay",
+    "active-view-transition",
+    "active-view-transition-type",
+    "autofill",
+    "buffering",
+    "default",
+    "defined",
+    "dir",
+    "fullscreen",
+    "host",
+    "host-context",
+    "in-range",
+    "muted",
+    "out-of-range",
+    "paused",
+    "picture-in-picture",
+    "playing",
+    "seeking",
+    "stalled",
+    "state",
+    "target",
+    "target-current",
+    "user-invalid",
+    "user-valid",
+    "volume-locked",
+    "xr-overlay",
 ];
 
 /// Pseudo-elements of CSS Pseudo-Elements 4 and later specifications that
 /// Div does not implement. A name that starts with `-webkit-` is valid too
 /// (Selectors 4, appendix on legacy syntax).
 const KNOWN_PSEUDO_ELEMENTS: &[&str] = &[
-    "after", "backdrop", "before", "checkmark", "column", "cue", "details-content",
-    "file-selector-button", "first-letter", "first-line", "grammar-error", "highlight", "marker",
-    "part", "picker", "picker-icon", "placeholder", "scroll-button", "scroll-marker",
-    "scroll-marker-group", "search-text", "selection", "slotted", "spelling-error", "target-text",
-    "view-transition", "view-transition-group", "view-transition-image-pair",
-    "view-transition-new", "view-transition-old",
+    "after",
+    "backdrop",
+    "before",
+    "checkmark",
+    "column",
+    "cue",
+    "details-content",
+    "file-selector-button",
+    "first-letter",
+    "first-line",
+    "grammar-error",
+    "highlight",
+    "marker",
+    "part",
+    "picker",
+    "picker-icon",
+    "placeholder",
+    "scroll-button",
+    "scroll-marker",
+    "scroll-marker-group",
+    "search-text",
+    "selection",
+    "slotted",
+    "spelling-error",
+    "target-text",
+    "view-transition",
+    "view-transition-group",
+    "view-transition-image-pair",
+    "view-transition-new",
+    "view-transition-old",
 ];
 
 #[derive(Clone, Copy)]
@@ -525,7 +570,8 @@ impl<'a> Parser<'a> {
             return Ok(pseudo);
         }
         let lower = name.to_ascii_lowercase();
-        let known = lower.starts_with("-webkit-") || KNOWN_PSEUDO_ELEMENTS.contains(&lower.as_str());
+        let known =
+            lower.starts_with("-webkit-") || KNOWN_PSEUDO_ELEMENTS.contains(&lower.as_str());
         if known && self.peek() == Some('(') {
             self.position = self.matching_paren()? + 1;
         }
