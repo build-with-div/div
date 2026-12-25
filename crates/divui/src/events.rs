@@ -18,6 +18,12 @@ pub enum InputType {
     DeleteWordForward,
     DeleteByCut,
     InsertFromPaste,
+    /// An input method's preview or its final text.
+    InsertCompositionText,
+    /// Selected text that the mouse drags away.
+    DeleteByDrag,
+    /// Dragged text where the mouse drops it.
+    InsertFromDrop,
 }
 
 impl InputType {
@@ -34,6 +40,9 @@ impl InputType {
             Self::DeleteWordForward => "deleteWordForward",
             Self::DeleteByCut => "deleteByCut",
             Self::InsertFromPaste => "insertFromPaste",
+            Self::InsertCompositionText => "insertCompositionText",
+            Self::DeleteByDrag => "deleteByDrag",
+            Self::InsertFromDrop => "insertFromDrop",
         }
     }
 }
@@ -105,6 +114,7 @@ struct EventState {
     current_target: RefCell<Option<WeakElement>>,
     related_target: RefCell<Option<WeakElement>>,
     submitter: Option<WeakElement>,
+    toggle_source: Option<WeakElement>,
 }
 
 impl EventState {
@@ -387,9 +397,11 @@ impl Event {
     ) -> Self {
         let mut event = Self::keyboard(event_type, key_code, key_text, modifiers);
         event.is_composing = is_composing;
-        Rc::get_mut(&mut event.state)
-            .expect("new event state is uniquely owned")
-            .input_info = Some(InputEventInfo {
+        let state = Rc::get_mut(&mut event.state).expect("new event state is uniquely owned");
+        // Input Events Level 2, section 4.1.2: an app can't cancel the text of
+        // a composition.
+        state.cancelable &= input_type != InputType::InsertCompositionText;
+        state.input_info = Some(InputEventInfo {
             input_type,
             data: data.map(str::to_owned),
             is_composing,
@@ -512,6 +524,22 @@ impl Event {
         event
     }
 
+    /// A popover's `beforetoggle` or `toggle` event, with the element that
+    /// showed or hid it.
+    pub(crate) fn popover_toggle(
+        event_type: &str,
+        cancelable: bool,
+        old_state: &str,
+        new_state: &str,
+        source: Option<WeakElement>,
+    ) -> Self {
+        let mut event = Self::toggle(event_type, cancelable, old_state, new_state);
+        Rc::get_mut(&mut event.state)
+            .expect("new event state")
+            .toggle_source = source;
+        event
+    }
+
     pub(crate) fn submit(submitter: Option<WeakElement>) -> Self {
         let mut event = Self::new("submit", true, true);
         Rc::get_mut(&mut event.state)
@@ -622,6 +650,15 @@ impl Event {
         self.state.submitter.as_ref()?.upgrade()
     }
 
+    /// The element a popover's `beforetoggle` or `toggle` event comes
+    /// from, as the DOM's `ToggleEvent.source`: the `popovertarget` button,
+    /// or the source given to [`Element::show_popover`] or
+    /// [`Element::toggle_popover`]. `None` otherwise. Like
+    /// [`Self::target`], it doesn't keep the element alive.
+    pub fn source(&self) -> Option<Element> {
+        self.state.toggle_source.as_ref()?.upgrade()
+    }
+
     #[cfg(feature = "ffi-integration")]
     #[doc(hidden)]
     pub fn related_node_for_native_facade(&self) -> Option<div_engine::NodeHandle> {
@@ -678,6 +715,9 @@ impl Event {
     pub(crate) fn composition(event_type: &str, text: &str) -> Self {
         let mut event = Self::keyboard(event_type, 0, Some(text), Modifiers::NONE);
         event.is_composing = event_type != "compositionend";
+        let state = Rc::get_mut(&mut event.state).expect("new event state");
+        // UI Events 5.7.2: only the start can be cancelled.
+        state.cancelable = event_type == "compositionstart";
         event
     }
 }

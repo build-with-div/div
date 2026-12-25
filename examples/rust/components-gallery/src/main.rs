@@ -1091,6 +1091,25 @@ mod tests {
         assert!(text.contains("Chosen: Profile"), "{text:?}");
     }
 
+    /// The submenu opens from its trigger and its item chooses.
+    #[test]
+    fn the_dropdown_submenu_opens_and_chooses() {
+        let (_app, document) = page("Dropdown Menu");
+        let trigger =
+            first_slot(&document.body(), "dropdown-menu-trigger").expect("a menu trigger");
+        click(&document, &trigger);
+        let sub_trigger =
+            first_slot(&document.body(), "dropdown-menu-sub-trigger").expect("a submenu trigger");
+        click(&document, &sub_trigger);
+        let email = slot_with_text(&document.body(), "dropdown-menu-item", "Email")
+            .expect("an open submenu");
+        click(&document, &email);
+        assert!(first_slot(&document.body(), "dropdown-menu-content").is_none());
+        assert!(first_slot(&document.body(), "dropdown-menu-sub-content").is_none());
+        let text = document.body().text_content().unwrap();
+        assert!(text.contains("Chosen: Email"), "{text:?}");
+    }
+
     /// The first select opens from the keyboard on its first option, and
     /// Enter chooses it and shows it in the trigger.
     #[test]

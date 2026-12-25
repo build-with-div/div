@@ -138,7 +138,7 @@ impl Document {
             EnterKeyAction::None => Ok(()),
             EnterKeyAction::Click => self.dispatch_keyboard_click(target, modifiers),
             EnterKeyAction::LineBreak if edits => {
-                self.dispatch_text_input_with_type("\n", InputType::InsertLineBreak, None)
+                self.enter_line_break()
             }
             EnterKeyAction::LineBreak => Ok(()),
             EnterKeyAction::Submit { text_field } => {
