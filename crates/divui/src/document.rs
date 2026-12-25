@@ -27,6 +27,10 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+#[path = "form_submission.rs"]
+mod form_submission;
+#[path = "label_activation.rs"]
+mod label_activation;
 #[cfg(test)]
 #[path = "listener_tests.rs"]
 mod listener_tests;
@@ -142,6 +146,7 @@ pub(crate) struct DocumentInner {
     pub(crate) error_handlers: RefCell<crate::reported_error::ErrorHandlers>,
     pub(crate) media_query_listeners: RefCell<crate::media_query_list::MediaQueryListeners>,
     active_clicks: RefCell<HashSet<NodeHandle>>,
+    form_events: form_submission::FormEvents,
     pointers: RefCell<pointer_dispatch::PointerDispatchState>,
     selection_tasks: selection_tasks::SelectionTasks,
     pub(crate) dialog_events: crate::dialog_element::DialogEvents,
@@ -277,6 +282,7 @@ impl Document {
                 error_handlers: RefCell::default(),
                 media_query_listeners: RefCell::default(),
                 active_clicks: RefCell::new(HashSet::new()),
+                form_events: Default::default(),
                 pointers: RefCell::default(),
                 selection_tasks: selection_tasks::SelectionTasks::default(),
                 dialog_events: Default::default(),
@@ -329,6 +335,7 @@ impl Document {
                 error_handlers: RefCell::default(),
                 media_query_listeners: RefCell::default(),
                 active_clicks: RefCell::new(HashSet::new()),
+                form_events: Default::default(),
                 pointers: RefCell::default(),
                 selection_tasks: selection_tasks::SelectionTasks::default(),
                 dialog_events: Default::default(),
@@ -1675,6 +1682,10 @@ impl Document {
         if event.default_prevented() {
             return Ok(());
         }
+        // Enter breaks a line, clicks or submits a form (form_submission.rs).
+        if char_code == 13 {
+            return self.enter_key_default(target, key_code, key_text, modifiers);
+        }
         // keypress's default action inserts the character, and on a space
         // that nothing consumed scrolls a page (`KeyboardEventManager::
         // DefaultSpaceEventHandler`): Shift pages back; Ctrl, Alt and Meta
@@ -1961,60 +1972,11 @@ impl Document {
                 return Ok(KeyDefault::Handled);
             }
         }
-        if key_code == 13 || key_code == 32 || key == "Enter" || key == " " {
-            let role = self.with_engine(|engine| {
-                engine
-                    .control_state(target)
-                    .ok()
-                    .flatten()
-                    .map(|state| state.role)
-            })?;
+        if is_space {
             if matches!(
                 role,
-                Some(FormControlRole::TextInput | FormControlRole::TextArea)
-            ) {
-                if role == Some(FormControlRole::TextInput)
-                    && (key_code == 13 || key == "Enter")
-                    && self.with_engine(Engine::focused)? == Some(target)
-                    && self.is_editable_target(target)?
-                {
-                    let before = Event::input(
-                        "beforeinput",
-                        key_code,
-                        key_text,
-                        modifiers,
-                        InputType::InsertLineBreak,
-                        None,
-                        false,
-                    );
-                    self.dispatch_to(target, &before)?;
-                    if !before.default_prevented()
-                        && self.with_engine(Engine::focused)? == Some(target)
-                        && self.is_editable_target(target)?
-                    {
-                        self.commit_text_edit(target)?;
-                    }
-                }
-                // Text controls edit through the same cancelable input path
-                // as native committed text; these keys do not activate them.
-                if role == Some(FormControlRole::TextArea)
-                    && (key_code == 13 || key == "Enter")
-                    && self.with_engine(Engine::focused)? == Some(target)
-                {
-                    self.dispatch_text_input_with_type("\n", InputType::InsertLineBreak, None)?;
-                }
-                return Ok(KeyDefault::Unhandled);
-            }
-            if is_space
-                && matches!(
-                    role,
-                    Some(
-                        FormControlRole::Button
-                            | FormControlRole::Checkbox
-                            | FormControlRole::Radio
-                    )
-                )
-                && self.with_engine(Engine::focused)? == Some(target)
+                Some(FormControlRole::Button | FormControlRole::Checkbox | FormControlRole::Radio)
+            ) && self.with_engine(Engine::focused)? == Some(target)
                 && self.with_engine(|engine| engine.can_focus(target))??
             {
                 let generation = self
@@ -2026,8 +1988,6 @@ impl Document {
                 self.inner
                     .keyboard_activation
                     .set(Some((target, generation)));
-            } else if (key_code == 13 || key == "Enter") && role == Some(FormControlRole::Button) {
-                self.dispatch_keyboard_click(target, modifiers)?;
             }
             return Ok(KeyDefault::Unhandled);
         }
@@ -2856,6 +2816,7 @@ impl Document {
             for changed in changed.changed {
                 self.notify_control_activation(changed)?;
             }
+            self.run_click_activation(target, event)?;
         }
         Ok(())
     }

@@ -91,6 +91,7 @@ struct EventState {
     target: RefCell<Option<WeakElement>>,
     current_target: RefCell<Option<WeakElement>>,
     related_target: RefCell<Option<WeakElement>>,
+    submitter: Option<WeakElement>,
 }
 
 impl EventState {
@@ -473,6 +474,14 @@ impl Event {
         event
     }
 
+    pub(crate) fn submit(submitter: Option<WeakElement>) -> Self {
+        let mut event = Self::new("submit", true, true);
+        Rc::get_mut(&mut event.state)
+            .expect("new event state")
+            .submitter = submitter;
+        event
+    }
+
     pub(crate) fn set_phase(&self, phase: EventPhase) {
         self.state.phase.set(Some(phase));
         self.state.last_dispatch_phase.set(Some(phase));
@@ -564,6 +573,15 @@ impl Event {
     /// after either is destroyed.
     pub fn related_target(&self) -> Option<Element> {
         self.state.related_target.borrow().as_ref()?.upgrade()
+    }
+
+    /// The submit button a `submit` event comes from, as the DOM's
+    /// `SubmitEvent.submitter`. `None` when the form was submitted without
+    /// one, by Enter in a form that has no submit button or by
+    /// [`Element::request_submit`] without a submitter, and for other event
+    /// types. Like [`Self::target`], it doesn't keep the element alive.
+    pub fn submitter(&self) -> Option<Element> {
+        self.state.submitter.as_ref()?.upgrade()
     }
 
     #[cfg(feature = "ffi-integration")]

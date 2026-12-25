@@ -38,6 +38,7 @@ pub use scroll_button::{
 
 pub use canvas_element::CanvasContextSettings;
 pub use focus_navigation::PressFocus;
+pub use forms::{ClickActivation, EnterKeyAction, ImplicitSubmission};
 pub use keyboard_scroll::ScrollGranularity;
 pub use match_media::MediaQueryListId;
 pub use offset_metrics::OffsetMetrics;
@@ -1651,6 +1652,9 @@ impl Engine {
         value: String,
     ) -> Result<(), EngineError> {
         let node = self.resolve(handle)?;
+        if namespace == AttributeNamespace::None {
+            self.note_control_default(handle, name, Some(&value));
+        }
         let attributes = &mut self.document.node_mut(node).attributes;
         if attributes.get_ns(namespace, name) == Some(&value) {
             if namespace == AttributeNamespace::None {
@@ -1757,6 +1761,7 @@ impl Engine {
         name: &str,
     ) -> Result<bool, EngineError> {
         let node = self.resolve(handle)?;
+        self.note_control_default(handle, &name.to_ascii_lowercase(), None);
         let previous = self
             .document
             .node_mut(node)
