@@ -25,3 +25,4 @@ font_size_basis,"Records whether the font size came from a keyword or an absolut
 decorations,"The text decorations that ancestors and the element itself draw on its text, which CSS propagates outside inheritance."
 outline_auto,"Marks `outline-style: auto`, which borders cannot have, beside the solid style the outline's width is computed with."
 native_frame,"Marks a form control whose frame the browser draws, because its cascade has no author background or border."
+line_width_fractions,Retains line widths before they are rounded to whole CSS pixels so that the root zoom rounds them once in device pixels.

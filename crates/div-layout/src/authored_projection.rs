@@ -276,8 +276,8 @@ fn eligible_parent(
         && !style.has_compositing_effect()
         && style.filter_blur <= 0.0
         && style.filter_grayscale <= 0.0
-        && style.clip_path_inset.is_none()
-        && style.mask_layers.is_empty()
+        && !style.has_clip_path()
+        && !style.has_mask()
         && !style.has_paint_containment()
         && !style.has_layout_containment()
         && !style.has_block_size_containment()
@@ -338,8 +338,8 @@ fn eligible_subtree(
             || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
-            || style.clip_path_inset.is_some()
-            || !style.mask_layers.is_empty()
+            || style.has_clip_path()
+            || style.has_mask()
             || style.has_paint_containment()
             || style.has_layout_containment()
             || style.has_block_size_containment()

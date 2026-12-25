@@ -23,12 +23,15 @@ mod forms;
 mod hit_geometry;
 mod html_hints;
 mod image;
+#[doc(hidden)]
+pub use div_paint::RecordingReuseMode;
 pub use image::{image_as_icon, probe_image, ImageFile};
 mod interaction;
 mod keyboard_scroll;
 mod match_media;
 mod node_tree;
 mod offset_metrics;
+mod popover;
 mod removed_nodes;
 mod resize_observation;
 mod rule_cascade;
@@ -40,6 +43,8 @@ mod scroll_overflow;
 mod selector_match;
 mod svg_presentation;
 mod table_spans;
+mod text_caret;
+mod text_entry;
 mod top_layer;
 mod window_focus;
 mod zoom;
@@ -49,12 +54,13 @@ pub use scroll_button::{
     ScrollButtonAvailability, ScrollButtonDirection, ScrollButtonState, ScrollSnapStrictness,
 };
 
-pub use canvas_element::CanvasContextSettings;
+pub use canvas_element::{CanvasContextSettings, CanvasSource};
 pub use focus_navigation::PressFocus;
 pub use forms::{ClickActivation, EnterKeyAction, ImplicitSubmission};
 pub use keyboard_scroll::ScrollGranularity;
 pub use match_media::MediaQueryListId;
 pub use offset_metrics::OffsetMetrics;
+pub use popover::{PopoverMode, PopoverState, PopoverTargetAction, PopoverValidity};
 pub use resize_observation::{LogicalBoxSize, ResizeObservation};
 pub use rule_cascade::{StyleSheetError, StyleSheetId};
 
@@ -82,6 +88,9 @@ pub use interaction::{
     EditCommand, EventPhase, EventRoute, FocusOrigin, PointerEventKind, PointerUpdate,
     RangeSelectionMode, RouteStep, SelectionDirection, TextDirection, TextUnit, MOUSE_POINTER_ID,
 };
+
+pub use text_caret::CaretMove;
+pub use text_entry::{TextEdit, TextEntry};
 
 use authored_source::NativeStyleSource;
 use div_compositor::{SceneGeneration, SceneRect, SceneSnapshot};
@@ -379,12 +388,16 @@ struct HitClip {
     clip_y: bool,
     radii: [(f32, f32); 4],
     structural_projection: Option<div_layout::AuthoredProjection>,
+    /// A `clip-path` reference, in the same coordinates.
+    region: Option<div_paint::BoxClipRegion>,
 }
 
 impl HitClip {
     fn contains(&self, x: f32, y: f32) -> bool {
         let (x, y) = self.world_to_local.project_point(x, y);
-        if self.clip_x && self.clip_y {
+        if let Some(region) = &self.region {
+            region.contains(x, y)
+        } else if self.clip_x && self.clip_y {
             rounded_rect_contains(x, y, self.width, self.height, self.radii)
         } else {
             (!self.clip_x || (x >= 0.0 && x < self.width))
@@ -485,6 +498,7 @@ pub struct Engine {
     /// to. Changes only when pending capture is processed.
     pointer_capture: HashMap<u64, NodeHandle>,
     pointers: interaction::PointerStates,
+    text_entry: text_caret::TextPress,
     hover_paths: HashMap<u64, Vec<NodeHandle>>,
     /// Each pressed pointer's press target, which a release activates.
     /// Removing it drops the entry, so that release clicks nothing.
@@ -515,6 +529,7 @@ pub struct Engine {
     focus_before_modal: Option<NodeHandle>,
     /// The top layer and its dialogs (`dialog.rs`).
     top_layer: dialog::TopLayer,
+    popovers: popover::Popovers,
     backdrops: top_layer::Backdrops,
     animation_time_ms: f64,
     css_animations: css_animations::CssAnimations,
@@ -622,6 +637,7 @@ impl Engine {
             window_focus: Default::default(),
             pointer_capture: HashMap::new(),
             pointers: interaction::PointerStates::default(),
+            text_entry: Default::default(),
             hover_paths: HashMap::new(),
             active_pointers: HashMap::new(),
             active_chains: HashMap::new(),
@@ -639,6 +655,7 @@ impl Engine {
             modal_root: None,
             focus_before_modal: None,
             top_layer: dialog::TopLayer::default(),
+            popovers: popover::Popovers::default(),
             backdrops: top_layer::Backdrops::default(),
             animation_time_ms: 0.0,
             css_animations: Default::default(),
@@ -1111,6 +1128,7 @@ impl Engine {
         self.refresh_inherited_styles(child_node)?;
         self.reconcile_radio_subtree(child_node)?;
         self.restyle_for_selectors(SelectorChange::Children(parent_node))?;
+        self.text_children_changed(parent_node)?;
         self.mark_dirty(InvalidationClass::Subtree);
         Ok(())
     }
@@ -1252,6 +1270,7 @@ impl Engine {
     /// What removing a node and inserting it again loses in the browser.
     fn forget_moved_state(&mut self, child: NodeHandle, child_node: NodeId) {
         self.note_top_layer_move(child);
+        self.note_popover_move(child);
         if !self.document.node(child_node).parent.is_none() {
             self.reset_subtree_scroll(child_node);
         }
@@ -1295,6 +1314,10 @@ impl Engine {
             // A moved node takes its state along, so the ancestors above
             // both parents can start or stop matching `:focus-within`.
             self.note_selector_state_change();
+        }
+        self.text_children_changed(parent_node)?;
+        if former_parent != parent_node {
+            self.text_children_changed(former_parent)?;
         }
         self.mark_dirty(InvalidationClass::Subtree);
         Ok(())
@@ -1568,6 +1591,7 @@ impl Engine {
         {
             self.modal_root = None;
         }
+        self.note_popover_removal(handles);
         self.note_top_layer_removal(handles);
     }
 
@@ -1625,6 +1649,7 @@ impl Engine {
         self.scroll_notifications.retire(&removed_handles);
         if !former_parent.is_none() {
             self.restyle_for_selectors(SelectorChange::Children(former_parent))?;
+            self.text_children_changed(former_parent)?;
         }
         self.note_selector_state_change();
         self.mark_dirty(InvalidationClass::Subtree);
@@ -1644,6 +1669,7 @@ impl Engine {
             return Ok(());
         }
         self.document.node_mut(node).text = Some(text);
+        self.text_children_changed(self.document.node(node).parent)?;
         self.mark_dirty(InvalidationClass::Intrinsic);
         Ok(())
     }
@@ -1761,6 +1787,9 @@ impl Engine {
         }
         self.svg_attribute_changed(handle, name, Some(&value))?;
         self.sync_control_attribute(handle, name, &value);
+        if name == "popover" {
+            self.note_popover_attribute()?;
+        }
         let table_span = self.sync_table_span_attribute(node, name, Some(&value));
         self.restyle_for_selectors(SelectorChange::Attribute {
             node,
@@ -2208,7 +2237,8 @@ impl Engine {
         } else {
             substituted
         };
-        let bound = self.bind_contextual_values(&substituted, &style, parent, is_root);
+        let bound = 
+            self.bind_contextual_values(&substituted, &style, parent, root_font, is_root);
         let declarations: &[AuthoredStyleContribution] = bound.as_deref().unwrap_or(&substituted);
         let parent_font = parent.font_size;
         let parent_metrics = declarations
@@ -2988,7 +3018,13 @@ impl Engine {
         self.mark_dirty_node(
             if sticky {
                 InvalidationClass::Layout
-            } else if holds_viewport_fixed {
+            } else if holds_viewport_fixed
+                || matches!(
+                    self.document.node(node).form_control,
+                    Some(FormControlRole::TextInput | FormControlRole::TextArea)
+                )
+            {
+                // A text control paints its own text at the scroll offset.
                 InvalidationClass::Paint
             } else {
                 InvalidationClass::Composite
@@ -3009,7 +3045,7 @@ impl Engine {
     }
 
     /// The legal offset nearest to one in device pixels.
-    fn clamp_scroll_offset(
+    pub(crate) fn clamp_scroll_offset(
         &mut self,
         handle: NodeHandle,
         x: f64,
@@ -3017,6 +3053,9 @@ impl Engine {
     ) -> Result<(f32, f32), EngineError> {
         let node = self.resolve(handle)?;
         self.update()?;
+        if let Some((left, right)) = self.text_line_scroll_range(node) {
+            return Ok(((x as f32).clamp(left, right), 0.0));
+        }
         Ok(self
             .layout_scroll_area(node)
             .map_or((0.0, 0.0), |area| area.clamp_offset(x, y)))
@@ -3338,6 +3377,8 @@ impl Engine {
         }
         if self.dirty.hit_test && !self.dirty.layout {
             if let Some(fragment) = self.latest_fragment.clone() {
+                // The list holds the backdrops' boxes.
+                self.sync_top_layer_to_document()?;
                 self.rebuild_hit_test(&fragment);
             }
             self.dirty.hit_test = false;
@@ -3378,8 +3419,15 @@ impl Engine {
                 if let Some(area) = fragment.scroll_area.filter(|_| fragment.owns_scroll_box()) {
                     if seen.insert(fragment.node_id) {
                         let node = document.node(fragment.node_id);
-                        let (x, y) =
-                            area.clamp_offset(node.scroll_left as f64, node.scroll_top as f64);
+                        let line = (node.scroll_left != 0.0)
+                            .then(|| div_layout::text_control::line_scroll_range(document, fragment))
+                            .flatten();
+                        let (x, y) = match line {
+                            Some((left, right)) => (node.scroll_left.clamp(left, right), 0.0),
+                            None => {
+                                area.clamp_offset(node.scroll_left as f64, node.scroll_top as f64)
+                            }
+                        };
                         if (node.scroll_left, node.scroll_top) != (x, y) {
                             changes.push((fragment.node_id, x, y));
                         }
@@ -3714,7 +3762,10 @@ impl Engine {
 
     /// Marks a change of `node` only (its subtree may follow from it).
     fn mark_dirty_node(&mut self, class: InvalidationClass, node: NodeId) {
-        self.paint_changes.note(class, Some(node));
+        // Another element may draw an SVG element through a reference, so its
+        // change is not attributed to it alone.
+        let referable = self.document.node(node).namespace == div_dom::Namespace::Svg;
+        self.paint_changes.note(class, (!referable).then_some(node));
         self.mark_dirty_flags(class);
     }
 
@@ -3868,8 +3919,31 @@ impl Engine {
                             clip_y: true,
                             radii: [(0.0, 0.0); 4],
                             structural_projection: None,
+                            region: None,
                         });
                     }
+                }
+                let region = (owns_box && style.clip_path != div_style::SvgReference::None)
+                    .then(|| {
+                        div_paint::BoxClipRegion::of(
+                            document,
+                            fragment.node_id,
+                            box_width,
+                            box_height,
+                        )
+                    })
+                    .flatten();
+                if let Some((region, inverse)) = region.zip(box_world.inverse()) {
+                    own_clips.push(HitClip {
+                        world_to_local: inverse,
+                        width: box_width,
+                        height: box_height,
+                        clip_x: true,
+                        clip_y: true,
+                        radii: [(0.0, 0.0); 4],
+                        structural_projection: None,
+                        region: Some(region),
+                    });
                 }
                 let pointer_eligible = subtree_hittable
                     && owns_box
@@ -3926,6 +4000,7 @@ impl Engine {
                             clip_y: axes.1,
                             radii,
                             structural_projection: structural_projection.clone(),
+                            region: None,
                         });
                     }
                 };

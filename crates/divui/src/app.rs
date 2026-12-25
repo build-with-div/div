@@ -151,6 +151,11 @@ impl AppBuilder {
                 all(feature = "linux", target_os = "linux"),
                 all(feature = "windows", target_os = "windows")
             ))]
+            caret_blink: Default::default(),
+            #[cfg(any(
+                all(feature = "linux", target_os = "linux"),
+                all(feature = "windows", target_os = "windows")
+            ))]
             pointer_ids: PlatformPointerIds::default(),
         };
         // The document starts with the operating system's color scheme and
@@ -216,6 +221,11 @@ pub struct App {
         all(feature = "windows", target_os = "windows")
     ))]
     rendered_generations: Cell<Option<[u64; 5]>>,
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    caret_blink: crate::caret_blink::CaretBlink,
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
         all(feature = "windows", target_os = "windows")
@@ -318,6 +328,11 @@ impl App {
                 all(feature = "windows", target_os = "windows")
             ))]
             rendered_generations: Cell::new(None),
+            #[cfg(any(
+                all(feature = "linux", target_os = "linux"),
+                all(feature = "windows", target_os = "windows")
+            ))]
+            caret_blink: Default::default(),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
                 all(feature = "windows", target_os = "windows")
@@ -617,6 +632,20 @@ impl div_platform::PlatformApplication for App {
         self.exit_requested()
     }
 
+    fn next_wakeup(&mut self) -> Option<std::time::Instant> {
+        self.caret_blink.advance(
+            &self.document,
+            std::time::Instant::now(),
+            div_platform::caret_blink_interval,
+        )
+    }
+
+    fn text_input_area(&mut self) -> Result<Option<div_platform::TextInputArea>, String> {
+        self.document
+            .text_input_area()
+            .map_err(|error| error.to_string())
+    }
+
     fn dispatch_pending_events(&mut self) -> Result<bool, String> {
         self.document
             .dispatch_pending_events()
@@ -626,17 +655,7 @@ impl div_platform::PlatformApplication for App {
             .map_err(|error| error.to_string())
     }
 
-    fn clipboard_text(&self) -> Result<String, String> {
-        self.document
-            .clipboard_text()
-            .map_err(|error| error.to_string())
-    }
 
-    fn set_clipboard_text(&mut self, text: String) -> Result<(), String> {
-        self.document
-            .set_clipboard_text(text)
-            .map_err(|error| error.to_string())
-    }
 
     fn is_animating(&self) -> bool {
         self.document.is_animating().unwrap_or(false)
@@ -871,6 +890,11 @@ impl HeadlessApp {
                     all(feature = "windows", target_os = "windows")
                 ))]
                 rendered_generations: Cell::new(None),
+                #[cfg(any(
+                    all(feature = "linux", target_os = "linux"),
+                    all(feature = "windows", target_os = "windows")
+                ))]
+                caret_blink: Default::default(),
                 #[cfg(any(
                     all(feature = "linux", target_os = "linux"),
                     all(feature = "windows", target_os = "windows")

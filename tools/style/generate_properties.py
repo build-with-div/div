@@ -118,6 +118,25 @@ CHROMIUM_147_TYPOGRAPHY = frozenset(
 )
 
 
+# The order of `ComputedStyleFields::line_width_fractions`.
+LINE_WIDTHS = ("BorderTopWidth", "BorderRightWidth", "BorderBottomWidth", "BorderLeftWidth",
+               "OutlineWidth", "ColumnRuleWidth")
+
+
+def companion_fields() -> dict[str, list[str]]:
+    """Fields a property resets besides those its canonical row names.
+
+    `clip-path` and `mask-image` have a field for references and one for the
+    typed values, and a line width has its fraction.
+    """
+    fields = {
+        "ClipPath": ["clip_path_inset"], "ClipPathInset": ["clip_path"],
+        "MaskImage": ["mask_layers"], "MaskLayers": ["mask_image"],
+    }
+    fields.update((name, [f"line_width_fractions[{index}]"]) for index, name in enumerate(LINE_WIDTHS))
+    return fields
+
+
 def computed_fields() -> dict[str, str]:
     text = COMPUTED.read_text()
     start = text.index("pub struct ComputedStyleFields {")
@@ -144,6 +163,8 @@ def canonical_group_fields(schema: list[dict[str, str]]) -> dict[str, list[str]]
     groups["BackgroundColor"] += ["background_current_color"]
     groups["OutlineStyle"] += ["outline_auto"]
     groups["Transform"] += ["native_transform", "transform_matrix"]
+    for name, fields in companion_fields().items():
+        groups[name] += fields
     for name, field in GRID_LINES.items():
         groups[name] = [field]
     corners = ["BorderTopLeftRadius", "BorderTopRightRadius", "BorderBottomRightRadius", "BorderBottomLeftRadius"]
@@ -180,6 +201,8 @@ def canonical_rows(schema: list[dict[str, str]]) -> list[dict[str, str]]:
             raise SystemExit("canonical owner has no projection: " + row["property"])
         expected = list(dict.fromkeys(field for name in names for field in groups[name]))
         writes = [] if row["mutation_fields"] == "-" else row["mutation_fields"].split(";")
+        writes += [field for name in names for field in companion_fields().get(name, []) if field not in writes]
+        row["mutation_fields"] = ";".join(writes) or "-"
         if set(writes) != set(expected) or len(writes) != len(set(writes)):
             raise SystemExit("canonical mutation fields disagree for " + row["property"])
         for field in writes:
@@ -190,6 +213,7 @@ def canonical_rows(schema: list[dict[str, str]]) -> list[dict[str, str]]:
             radius_arrays = {"border_radius_percent", "border_radius_lengths"}
             allowed = {f"{name}[{i}]{suffix}" for name in radius_arrays for i in range(4) for suffix in ("", ".0", ".1")}
             allowed |= {f"{name}.{axis}" for name in radius_numeric for axis in range(2)}
+            allowed |= {f"line_width_fractions[{index}]" for index in range(len(LINE_WIDTHS))}
             if ("[" in field or "." in field) and field not in allowed:
                 raise SystemExit("invalid canonical component projection: " + field)
     return parsed

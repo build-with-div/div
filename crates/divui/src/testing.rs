@@ -693,6 +693,12 @@ fn difference(expected: &Image, actual: &Image) -> Option<String> {
     ))
 }
 
+/// The SHA-256 digest of `bytes` in lowercase hexadecimal, as Div names an
+/// image by its bytes. Test harnesses use it to check resource files.
+pub fn sha256_hex(bytes: &[u8]) -> String {
+    crate::sha256::sha256(bytes)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

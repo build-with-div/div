@@ -590,19 +590,19 @@ mod desktop {
             self.with(|app| app.key_input(input))
         }
 
+        fn next_wakeup(&mut self) -> Option<std::time::Instant> {
+            self.app.next_wakeup()
+        }
+
+        fn text_input_area(&mut self) -> Result<Option<div_platform::TextInputArea>, String> {
+            self.app.text_input_area()
+        }
+
         fn dispatch_pending_events(&mut self) -> Result<bool, String> {
             let dispatched = self.with(|app| app.dispatch_pending_events())?;
             #[cfg(feature = "menu")]
             self.run_chosen()?;
             Ok(dispatched)
-        }
-
-        fn clipboard_text(&self) -> Result<String, String> {
-            self.app.clipboard_text()
-        }
-
-        fn set_clipboard_text(&mut self, text: String) -> Result<(), String> {
-            self.with(|app| app.set_clipboard_text(text))
         }
 
         fn is_animating(&self) -> bool {

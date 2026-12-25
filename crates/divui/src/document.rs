@@ -44,6 +44,8 @@ mod raw_event_tests;
 mod scroll_notification_tests;
 #[path = "selection_tasks.rs"]
 mod selection_tasks;
+#[path = "text_editing.rs"]
+mod text_editing;
 
 type ListenerKey = (NodeHandle, String);
 type ResourceProvider = dyn Fn(&str) -> Option<Vec<u8>>;
@@ -139,6 +141,8 @@ pub(crate) struct DocumentInner {
     pub(crate) keyboard_activation: Cell<Option<(NodeHandle, u64)>>,
     keyboard_activation_generation: Cell<u64>,
     composition_generation: Cell<u64>,
+    /// What the composition is doing, and the generation that does it.
+    composition_step: Cell<(text_editing::CompositionStep, u64)>,
     modal_generation: Cell<u64>,
     animation_events: RefCell<Vec<AnimationEvent>>,
     pub(crate) animation_frames: RefCell<crate::animation_frame::AnimationFrameCallbacks>,
@@ -276,6 +280,7 @@ impl Document {
                 keyboard_activation: Cell::new(None),
                 keyboard_activation_generation: Cell::new(0),
                 composition_generation: Cell::new(0),
+                composition_step: Default::default(),
                 modal_generation: Cell::new(0),
                 animation_events: RefCell::new(Vec::new()),
                 animation_frames: RefCell::default(),
@@ -329,6 +334,7 @@ impl Document {
                 keyboard_activation: Cell::new(None),
                 keyboard_activation_generation: Cell::new(0),
                 composition_generation: Cell::new(0),
+                composition_step: Default::default(),
                 modal_generation: Cell::new(0),
                 animation_events: RefCell::new(Vec::new()),
                 animation_frames: RefCell::default(),
@@ -646,11 +652,31 @@ impl Document {
         name: &str,
         value: &str,
     ) -> Result<(), Error> {
+        let popover = self.popover_state_before(target, name)?;
         self.with_engine_mut(|engine| {
             engine.set_attribute(target, name.to_owned(), value.to_owned())
         })?;
         self.follow_image_attribute(target, name, Some(value))?;
-        self.settle_focus_after_attribute(name)
+        self.settle_focus_after_attribute(name)?;
+        match popover {
+            Some(old) => self.popover_attribute_changed(target, old),
+            None => Ok(()),
+        }
+    }
+
+    /// The popover state before a change to the attribute `name`, when it
+    /// is `popover`.
+    fn popover_state_before(
+        &self,
+        target: NodeHandle,
+        name: &str,
+    ) -> Result<Option<div_engine::PopoverState>, Error> {
+        if !name.eq_ignore_ascii_case("popover") {
+            return Ok(None);
+        }
+        Ok(Some(
+            self.with_engine(|engine| engine.popover_state(target))??,
+        ))
     }
 
     pub(crate) fn remove_element_attribute(
@@ -658,10 +684,14 @@ impl Document {
         target: NodeHandle,
         name: &str,
     ) -> Result<bool, Error> {
+        let popover = self.popover_state_before(target, name)?;
         let removed = self.with_engine_mut(|engine| engine.remove_attribute(target, name))?;
         if removed {
             self.follow_image_attribute(target, name, None)?;
             self.settle_focus_after_attribute(name)?;
+            if let Some(old) = popover {
+                self.popover_attribute_changed(target, old)?;
+            }
         }
         Ok(removed)
     }
@@ -1351,6 +1381,22 @@ impl Document {
         })
     }
 
+    /// Replays unchanged recordings from the previous frame, or records every
+    /// frame anew. For tests of recording reuse, which is not on by default.
+    #[cfg(feature = "testing")]
+    #[doc(hidden)]
+    pub fn set_recording_reuse(&self, reuse: bool) -> Result<(), Error> {
+        let mode = if reuse {
+            div_engine::RecordingReuseMode::On
+        } else {
+            div_engine::RecordingReuseMode::Off
+        };
+        self.with_engine_mut(|engine| {
+            engine.set_recording_reuse_mode(mode);
+            Ok(())
+        })
+    }
+
     pub fn render_to_bitmap(&self) -> Result<Bitmap, Error> {
         let scene = self.with_engine_mut(|engine| engine.scene())?;
         self.dispatch_animation_events()?;
@@ -1926,7 +1972,6 @@ impl Document {
                 _ => {}
             }
         }
-        let extend = modifiers.contains(Modifiers::SHIFT);
         let adjustment = match (key_code, key.to_ascii_lowercase().as_str()) {
             (37 | 38, _) | (_, "arrowleft" | "arrowup") => Some(ControlAdjustment::Previous),
             (39 | 40, _) | (_, "arrowright" | "arrowdown") => Some(ControlAdjustment::Next),
@@ -1978,67 +2023,16 @@ impl Document {
                 return self.adjust_focused(adjustment).map(|_| KeyDefault::Handled);
             }
         }
-        // Text controls and editable content keep their caret keys: arrows,
-        // Home and End move the caret and never scroll; Page Up and Page Down
-        // still scroll (keyboard-scroll-v1 `text_field` and `textarea`).
+        // Text controls keep their caret keys: arrows, Home and End move the
+        // caret and never scroll the page. Page Up and Page Down move the
+        // caret of a text area that has another line, else they scroll
+        // (keyboard-scroll-v1 `text_field` and `textarea`).
         let text_control = matches!(
             role,
             Some(FormControlRole::TextInput | FormControlRole::TextArea)
-        ) || self.is_editable_target(target)?;
-        let command = match (key_code, key.to_ascii_lowercase().as_str()) {
-            (8, _) | (_, "backspace") => Some(EditCommand::Delete {
-                direction: TextDirection::Backward,
-                unit: if modifiers.contains(Modifiers::CTRL) {
-                    TextUnit::Word
-                } else {
-                    TextUnit::Grapheme
-                },
-            }),
-            (46, _) | (_, "delete") => Some(EditCommand::Delete {
-                direction: TextDirection::Forward,
-                unit: if modifiers.contains(Modifiers::CTRL) {
-                    TextUnit::Word
-                } else {
-                    TextUnit::Grapheme
-                },
-            }),
-            (37, _) | (_, "arrowleft") => Some(EditCommand::Move {
-                direction: TextDirection::Backward,
-                unit: if modifiers.contains(Modifiers::CTRL) {
-                    TextUnit::Word
-                } else {
-                    TextUnit::Grapheme
-                },
-                extend,
-            }),
-            (39, _) | (_, "arrowright") => Some(EditCommand::Move {
-                direction: TextDirection::Forward,
-                unit: if modifiers.contains(Modifiers::CTRL) {
-                    TextUnit::Word
-                } else {
-                    TextUnit::Grapheme
-                },
-                extend,
-            }),
-            (36, _) | (_, "home") => Some(EditCommand::Move {
-                direction: TextDirection::Backward,
-                unit: TextUnit::Line,
-                extend,
-            }),
-            (35, _) | (_, "end") => Some(EditCommand::Move {
-                direction: TextDirection::Forward,
-                unit: TextUnit::Line,
-                extend,
-            }),
-            _ => None,
-        };
-        if text_control {
-            if let Some(command) = command {
-                return self.edit_focused(command).map(|_| KeyDefault::Handled);
-            }
-            if matches!(key_code, 38 | 40) || matches!(key, "ArrowUp" | "ArrowDown") {
-                return Ok(KeyDefault::Handled);
-            }
+        );
+        if text_control && self.text_key(target, key_code, key, modifiers)? {
+            return Ok(KeyDefault::Handled);
         }
         if is_space {
             if matches!(
@@ -2175,177 +2169,12 @@ impl Document {
         Ok(())
     }
 
-    pub fn dispatch_text_input(&self, text: &str) -> Result<(), Error> {
-        self.dispatch_text_input_with_type(text, InputType::InsertText, Some(text))
-    }
-
-    fn dispatch_text_input_with_type(
-        &self,
-        text: &str,
-        input_type: InputType,
-        data: Option<&str>,
-    ) -> Result<(), Error> {
-        let Some(target) = self.with_engine(|engine| engine.focused())? else {
-            return Ok(());
-        };
-        if !self.is_editable_target(target)? {
-            return Ok(());
-        }
-        let before = Event::input(
-            "beforeinput",
-            0,
-            Some(text),
-            Modifiers::NONE,
-            input_type,
-            data,
-            false,
-        );
-        self.dispatch_to(target, &before)?;
-        if !before.default_prevented()
-            && self.with_engine(Engine::focused)? == Some(target)
-            && self.is_editable_target(target)?
-        {
-            self.mutate_control(target, false, |engine| engine.insert_text(target, text))?;
-            self.dispatch_to(
-                target,
-                &Event::input(
-                    "input",
-                    0,
-                    Some(text),
-                    Modifiers::NONE,
-                    input_type,
-                    data,
-                    false,
-                ),
-            )?;
-        }
-        Ok(())
-    }
-
-    /// Begin an IME edit on the focused, enabled text control. Focus changes
-    /// cancel the edit; later updates cannot move it to a different control.
-    pub fn dispatch_composition_start(&self) -> Result<(), Error> {
-        self.dispatch_composition_cancel()?;
-        let Some(target) = self.with_engine(Engine::focused)? else {
-            return Ok(());
-        };
-        if !self.is_editable_target(target)? {
-            return Ok(());
-        }
-        let generation = self.inner.composition_generation.get().wrapping_add(1);
-        self.inner.composition_generation.set(generation);
-        self.inner.composition_target.set(Some(target));
-        let event = Event::composition("compositionstart", "");
-        self.dispatch_to(target, &event)?;
-        if event.default_prevented() && self.inner.composition_generation.get() == generation {
-            self.dispatch_composition_cancel()?;
-        }
-        Ok(())
-    }
-
-    /// Replace the active edit's preview. An empty preview clears its visible
-    /// text while retaining the edit for a later commit or cancellation.
-    pub fn dispatch_composition_update(&self, text: &str) -> Result<(), Error> {
-        let Some(target) = self.active_composition_target()? else {
-            return Ok(());
-        };
-        let generation = self.inner.composition_generation.get();
-        let event = Event::composition("compositionupdate", text);
-        self.dispatch_to(target, &event)?;
-        if !event.default_prevented()
-            && self.inner.composition_generation.get() == generation
-            && self.active_composition_target()? == Some(target)
-        {
-            self.mutate_control(target, false, |engine| {
-                engine.update_composition(target, text)
-            })?;
-        }
-        Ok(())
-    }
-
-    /// Commit the final text, which may differ from the last preview. Empty
-    /// text cancels the edit. A native `beforeinput` callback may cancel it too.
-    pub fn dispatch_composition_end(&self, text: &str) -> Result<(), Error> {
-        if text.is_empty() {
-            return self.dispatch_composition_cancel();
-        }
-        let Some(target) = self.active_composition_target()? else {
-            return Ok(());
-        };
-        let generation = self.inner.composition_generation.get();
-        let before = Event::keyboard("beforeinput", 0, Some(text), Modifiers::NONE);
-        self.dispatch_to(target, &before)?;
-        if self.inner.composition_generation.get() != generation {
-            return Ok(());
-        }
-        if before.default_prevented() {
-            return self.dispatch_composition_cancel();
-        }
-        if self.active_composition_target()? != Some(target) {
-            return Ok(());
-        }
-        self.mutate_control(target, false, |engine| {
-            engine.commit_composition(target, text)
-        })?;
-        self.inner.composition_target.set(None);
-        self.dispatch_to(target, &Event::composition("compositionend", text))?;
-        if self.target_is_live(target)? {
-            self.dispatch_to(
-                target,
-                &Event::keyboard("input", 0, Some(text), Modifiers::NONE),
-            )?;
-        }
-        Ok(())
-    }
-
-    /// Cancel an active IME edit without generating an `input` event or an
-    /// undo entry. Native platform adapters also call this on focus loss.
-    pub fn dispatch_composition_cancel(&self) -> Result<(), Error> {
-        let Some(target) = self.inner.composition_target.take() else {
-            return Ok(());
-        };
-        if !self.target_is_live(target)? {
-            return Ok(());
-        }
-        self.mutate_control(target, false, |engine| engine.cancel_composition(target))?;
-        self.dispatch_to(target, &Event::composition("compositionend", ""))
-    }
-
-    fn active_composition_target(&self) -> Result<Option<NodeHandle>, Error> {
-        let Some(target) = self.inner.composition_target.get() else {
-            return Ok(None);
-        };
-        if self.with_engine(Engine::focused)? == Some(target) && self.is_editable_target(target)? {
-            return Ok(Some(target));
-        }
-        self.dispatch_composition_cancel()?;
-        Ok(None)
-    }
-
     pub(crate) fn target_is_live(&self, target: NodeHandle) -> Result<bool, Error> {
         self.with_engine(|engine| target.downgrade().upgrade(engine).is_ok())
     }
 
     fn is_editable_target(&self, target: NodeHandle) -> Result<bool, Error> {
         self.with_engine(|engine| engine.can_edit_text(target).unwrap_or(false))
-    }
-
-    pub fn clipboard_text(&self) -> Result<String, Error> {
-        Ok(self
-            .inner
-            .clipboard
-            .try_borrow()
-            .map_err(|_| Error::ReentrantMutation)?
-            .clone())
-    }
-
-    pub fn set_clipboard_text(&self, text: impl Into<String>) -> Result<(), Error> {
-        *self
-            .inner
-            .clipboard
-            .try_borrow_mut()
-            .map_err(|_| Error::ReentrantMutation)? = text.into();
-        Ok(())
     }
 
     pub fn set_resource_provider<F>(&self, callback: F) -> Result<(), Error>
@@ -3090,7 +2919,7 @@ impl Document {
             .get()
             .is_some_and(|target| Some(target) != next)
         {
-            self.dispatch_composition_cancel()?;
+            self.commit_composition_preview()?;
         }
         if self.inner.modal_generation.get() != modal_generation {
             return Ok(());
@@ -3101,7 +2930,10 @@ impl Document {
             return Ok(());
         }
         if let Some(current) = current {
-            self.with_engine_mut(|engine| engine.blur(current))?;
+            self.with_engine_mut(|engine| {
+                engine.blur(current)?;
+                engine.blur_text(current)
+            })?;
             self.commit_text_edit(current)?;
             if self.target_is_live(current)? {
                 self.dispatch_focus_event(current, "blur", next)?;
@@ -3133,6 +2965,9 @@ impl Document {
                 return Ok(());
             }
             self.with_engine_mut(|engine| engine.focus_with_origin(next, origin))?;
+            // The Tab key selects a field's whole text.
+            let select_all = matches!(origin, FocusOrigin::Keyboard);
+            self.mutate_control(next, true, |engine| engine.focus_text(next, select_all))?;
             self.dispatch_focus_event(next, "focus", previous)?;
             // The focus callback may redirect, disable or destroy this target.
             // The pending focusin belongs only to the still-current focus.
@@ -3202,146 +3037,6 @@ impl Document {
             }
         }
         Ok(())
-    }
-
-    pub(crate) fn edit_focused(&self, command: EditCommand) -> Result<(), Error> {
-        self.edit_focused_with_type(command, Self::edit_input_type(command))
-    }
-
-    fn edit_focused_with_type(
-        &self,
-        command: EditCommand,
-        input_type: Option<InputType>,
-    ) -> Result<(), Error> {
-        let Some(target) = self.with_engine(|engine| engine.focused())? else {
-            return Ok(());
-        };
-        if matches!(
-            command,
-            EditCommand::Delete { .. } | EditCommand::Undo | EditCommand::Redo
-        ) {
-            if !self.is_editable_target(target)? {
-                return Ok(());
-            }
-            let before = if let Some(input_type) = input_type {
-                Event::input(
-                    "beforeinput",
-                    0,
-                    None,
-                    Modifiers::NONE,
-                    input_type,
-                    None,
-                    false,
-                )
-            } else {
-                Event::keyboard("beforeinput", 0, None, Modifiers::NONE)
-            };
-            self.dispatch_to(target, &before)?;
-            if before.default_prevented()
-                || self.with_engine(Engine::focused)? != Some(target)
-                || !self.is_editable_target(target)?
-            {
-                return Ok(());
-            }
-        }
-        match self.edit_control_with_type(target, command, input_type) {
-            // Keyboard editing on a noneditable focused control has no effect.
-            Err(Error::Engine(div_engine::EngineError::NotEditable)) => Ok(()),
-            result => result,
-        }
-    }
-
-    pub(crate) fn edit_control(
-        &self,
-        target: NodeHandle,
-        command: EditCommand,
-    ) -> Result<(), Error> {
-        self.edit_control_with_type(target, command, Self::edit_input_type(command))
-    }
-
-    fn edit_control_with_type(
-        &self,
-        target: NodeHandle,
-        command: EditCommand,
-        input_type: Option<InputType>,
-    ) -> Result<(), Error> {
-        let changed = self.with_engine(|engine| {
-            engine
-                .control_state(target)
-                .map(|state| state.map(|state| state.value.clone()))
-        })??;
-        self.mutate_control(target, true, |engine| engine.edit_text(target, command))?;
-        let after = self.with_engine(|engine| {
-            engine
-                .control_state(target)
-                .map(|state| state.map(|state| state.value.clone()))
-        })??;
-        if changed != after {
-            let event = if let Some(input_type) = input_type {
-                Event::input("input", 0, None, Modifiers::NONE, input_type, None, false)
-            } else {
-                Event::keyboard("input", 0, None, Modifiers::NONE)
-            };
-            self.dispatch_to(target, &event)?;
-        }
-        Ok(())
-    }
-
-    fn edit_input_type(command: EditCommand) -> Option<InputType> {
-        match command {
-            EditCommand::Delete {
-                direction: TextDirection::Backward,
-                unit: TextUnit::Grapheme,
-            } => Some(InputType::DeleteContentBackward),
-            EditCommand::Delete {
-                direction: TextDirection::Forward,
-                unit: TextUnit::Grapheme,
-            } => Some(InputType::DeleteContentForward),
-            EditCommand::Delete {
-                direction: TextDirection::Backward,
-                unit: TextUnit::Word,
-            } => Some(InputType::DeleteWordBackward),
-            EditCommand::Delete {
-                direction: TextDirection::Forward,
-                unit: TextUnit::Word,
-            } => Some(InputType::DeleteWordForward),
-            EditCommand::Undo => Some(InputType::HistoryUndo),
-            EditCommand::Redo => Some(InputType::HistoryRedo),
-            _ => None,
-        }
-    }
-
-    pub(crate) fn copy_selection(&self, cut: bool) -> Result<(), Error> {
-        let Some(target) = self.with_engine(|engine| engine.focused())? else {
-            return Ok(());
-        };
-        let selection = self.with_engine(|engine| {
-            engine.control_state(target).map(|state| {
-                state.map(|state| {
-                    let (start, end) = state.selection();
-                    state.value[start..end].to_owned()
-                })
-            })
-        })??;
-        let Some(selection) = selection else {
-            return Ok(());
-        };
-        self.set_clipboard_text(selection)?;
-        if cut {
-            self.edit_focused_with_type(
-                EditCommand::Delete {
-                    direction: TextDirection::Backward,
-                    unit: TextUnit::Grapheme,
-                },
-                Some(InputType::DeleteByCut),
-            )?;
-        }
-        Ok(())
-    }
-
-    pub(crate) fn paste_clipboard(&self) -> Result<(), Error> {
-        let text = self.clipboard_text()?;
-        self.dispatch_text_input_with_type(&text, InputType::InsertFromPaste, Some(&text))
     }
 
     fn adjust_focused(&self, adjustment: ControlAdjustment) -> Result<(), Error> {

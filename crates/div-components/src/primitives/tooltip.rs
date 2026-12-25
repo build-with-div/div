@@ -25,11 +25,6 @@
 //! while open when the trigger moves, a grace area across the gap between
 //! trigger and content, and the provider's skip-delay window between
 //! tooltips.
-//!
-//! Engine gap: Div moves a `position: fixed` box with the viewport's scroll
-//! (in `bounding_rect` and in paint), where CSS 2.1 section 9.6.1 keeps it
-//! in place, so in a scrolled page the content lands the scroll distance
-//! above where it belongs.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;

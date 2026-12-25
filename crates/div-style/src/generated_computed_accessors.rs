@@ -658,6 +658,10 @@ impl ComputedStyle {
         &self.fields.line_height
     }
     #[inline]
+    pub fn line_width_fractions(&self) -> &[Option<f32>; 6] {
+        &self.fields.line_width_fractions
+    }
+    #[inline]
     pub fn list_item_is_flow_root(&self) -> &bool {
         &self.fields.list_item_is_flow_root
     }

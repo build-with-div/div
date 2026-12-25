@@ -93,14 +93,6 @@ const KNOWN_DIFFERENCES: &[(&str, &[(&str, &str)])] = &[
         )],
     ),
     (
-        "focus() puts the caret after the value, where Chromium puts it before",
-        &[
-            ("enter_on_reset/1/controls", r#"{"t":{"value":"vx"}}"#),
-            ("enter_on_reset/2/controls", r#"{"t":{"value":"vx"}}"#),
-            ("reset_edited/1/controls", r#"{"t":{"value":"onex"}}"#),
-        ],
-    ),
-    (
         "removing a value attribute keeps the live value, also without an edit",
         &[
             (

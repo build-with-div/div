@@ -37,8 +37,8 @@
 use div::prelude::*;
 
 use crate::css::{
-    black_shadow, set, set_border, set_border_color, set_box_shadow, set_color, styled,
-    with_opacity,
+    black_shadow, set, set_border, set_border_color, set_box_shadow, set_color, set_transition,
+    styled, with_opacity,
 };
 use crate::current_theme;
 use crate::icons::{icon_element, item_indicator, Icon};
@@ -182,6 +182,8 @@ pub fn SelectTrigger(
             &trigger,
             &format!("div-select-trigger-{}", theme_name(theme)),
         );
+    // `transition-[color,box-shadow]`.
+    set_transition(&trigger, "color, box-shadow");
     let view = holding(trigger.clone(), children);
     // `<ChevronDownIcon className="size-4 opacity-50" />` after the value.
     let chevron = icon_element(Icon::ChevronDown, 16.0);
@@ -587,6 +589,8 @@ mod tests {
         assert_eq!(page.state.value().as_deref(), Some("system"));
         assert_eq!(page.shown(), "System");
         assert_eq!(attr(&page.trigger, "data-placeholder"), None);
+        // The color transitions (`transition-[color,box-shadow]`).
+        crate::states::settle(&page.document);
         assert_eq!(
             page.trigger.computed_style().unwrap().color,
             Theme::LIGHT.foreground.color()
