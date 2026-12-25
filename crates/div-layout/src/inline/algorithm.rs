@@ -21,6 +21,7 @@ use div_text::{
     used_line_height, used_line_height_metrics, Font, FontBaseline, FontMetrics, ShapeResult,
     TextShaper, UsedLineHeightMetrics,
 };
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use unicode_segmentation::UnicodeSegmentation;
@@ -1761,7 +1762,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
     // the items in [item_start..item_end). The line breaker and layout
     // functions work on item indices relative to the data's items array.
     let working_items_data = if item_start == 0 && item_end == items_data.items.len() {
-        items_data.clone()
+        Cow::Borrowed(items_data)
     } else {
         // Create a filtered copy with only the items in the requested range.
         let mut filtered = items_data.clone();
@@ -1778,8 +1779,9 @@ pub(crate) fn inline_layout_from_items_with_layout(
             })
             .collect();
         filtered.block_in_inline = Vec::new(); // already handled by caller
-        filtered
+        Cow::Owned(filtered)
     };
+    let working_items_data: &InlineItemsData = &working_items_data;
     // Ordinary vertical RTL lines cross the logical-to-physical boundary in
     // their owning block. Keep the established positioned-inline path when
     // out-of-flow placeholders are present: their static positions already
@@ -1805,14 +1807,14 @@ pub(crate) fn inline_layout_from_items_with_layout(
         .min();
     let locale = effective_locale(doc, node_id, style);
     let balanced_width = balanced_wrap_width(
-        &working_items_data,
+        working_items_data,
         available_inline_size,
         style,
         space,
         first_float_text_offset,
         locale,
     );
-    let mut line_breaker = LineBreaker::new(&working_items_data, available_inline_size);
+    let mut line_breaker = LineBreaker::new(working_items_data, available_inline_size);
     configure_line_breaker(
         &mut line_breaker,
         style,
@@ -1983,16 +1985,14 @@ pub(crate) fn inline_layout_from_items_with_layout(
                 );
             }
             for float in &inline_float_placeholders {
-                if line_reaches_float_source(&line_info, &working_items_data, float) {
+                if line_reaches_float_source(&line_info, working_items_data, float) {
                     consumed_inline_floats.insert(float.node_id);
                 }
             }
             let line_items_data = if is_first_line {
-                first_line_items_data
-                    .as_ref()
-                    .unwrap_or(&working_items_data)
+                first_line_items_data.as_ref().unwrap_or(working_items_data)
             } else {
-                &working_items_data
+                working_items_data
             };
             if is_first_line && first_line_breaker.is_some() {
                 line_breaker.seek_after_line(&line_info);
@@ -2405,7 +2405,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
         doc,
         node_id,
         space,
-        &working_items_data,
+        working_items_data,
         &line_item_bounds,
         &line_static_inline_data,
         intrinsic_block_size,
@@ -4597,7 +4597,7 @@ fn create_line_box(
         let last_style = line_info
             .items
             .last()
-            .map(|r| &items_data.styles[items_data.items[r.item_index].style_index])
+            .map(|r| items_data.styles[items_data.items[r.item_index].style_index].as_ref())
             .unwrap_or(block_style);
         let hyphen_font_desc = style_to_font_description(last_style);
         let hyphen_font = doc.resolve_font(hyphen_font_desc);
@@ -4975,7 +4975,7 @@ fn create_line_box(
                 // inline item stream. Preserve that resolved style on the
                 // fragment; looking the DOM node up again during paint would
                 // lose pseudo colors, backgrounds, shadows, and decorations.
-                text_fragment.inherited_style = Some(Arc::new(style.clone()));
+                text_fragment.inherited_style = Some(Arc::clone(style));
                 text_fragment.offset = PhysicalOffset::new(inline_offset, text_top);
                 // Store the baseline offset (distance from fragment top to baseline)
                 // so paint can use it directly instead of recomputing from metrics.
@@ -5391,7 +5391,7 @@ fn create_line_box(
             Arc::clone(hyphen_sr),
             hyphen_text.clone(),
         );
-        hyphen_fragment.inherited_style = Some(Arc::new(hyphen_style.clone()));
+        hyphen_fragment.inherited_style = Some(Arc::clone(hyphen_style));
         hyphen_fragment.baseline_offset = (hyphen_baseline - hyphen_top).to_f32();
         hyphen_fragment.text_run_orientation =
             resolve_text_run_orientation(hyphen_style, hyphen_text);

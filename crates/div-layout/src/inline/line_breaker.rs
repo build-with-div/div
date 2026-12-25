@@ -1945,7 +1945,7 @@ impl<'a> LineBreaker<'a> {
 /// handled correctly.
 fn uses_truncated_collapsible_boundary(
     items: &[InlineItem],
-    styles: &[ComputedStyle],
+    styles: &[Arc<ComputedStyle>],
     item_index: usize,
     text: &str,
 ) -> bool {
@@ -1974,7 +1974,7 @@ fn strip_trailing_spaces(
     line: &mut LineInfo,
     items: &[InlineItem],
     text: &str,
-    styles: &[ComputedStyle],
+    styles: &[Arc<ComputedStyle>],
 ) {
     // Walk items from the end; skip close/open tags; find last text item index.
     let target_idx = {
@@ -3347,7 +3347,7 @@ mod tests {
                 bidi_level: 0,
                 intrinsic_inline_size: None,
             }],
-            styles: vec![style],
+            styles: vec![Arc::new(style)],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -3526,7 +3526,7 @@ mod tests {
                 bidi_level: 0,
                 intrinsic_inline_size: None,
             }],
-            styles: vec![style],
+            styles: vec![Arc::new(style)],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -3756,7 +3756,7 @@ mod tests {
             font_collection: div_text::FontCollection::system(),
             text: text.to_string(),
             items: vec![item],
-            styles: vec![style],
+            styles: vec![Arc::new(style)],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -4270,7 +4270,7 @@ mod tests {
         // Empty line: nothing to strip.
         let mut line = LineInfo::new(LayoutUnit::from_f32(200.0));
         let items: Vec<InlineItem> = vec![];
-        let styles: Vec<ComputedStyle> = vec![];
+        let styles: Vec<Arc<ComputedStyle>> = vec![];
         strip_trailing_spaces(&mut line, &items, "", &styles);
 
         assert_eq!(line.hang_width, LayoutUnit::zero());
@@ -4441,7 +4441,7 @@ mod tests {
             font_collection: div_text::FontCollection::system(),
             text: text.to_string(),
             items: vec![item],
-            styles: vec![ComputedStyle::default()],
+            styles: vec![Arc::new(ComputedStyle::default())],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -4492,7 +4492,7 @@ mod tests {
             font_collection: div_text::FontCollection::system(),
             text: text.to_string(),
             items: vec![item],
-            styles: vec![ComputedStyle::default()],
+            styles: vec![Arc::new(ComputedStyle::default())],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -4548,7 +4548,7 @@ mod tests {
             font_collection: div_text::FontCollection::system(),
             text: text.to_string(),
             items: vec![item],
-            styles: vec![ComputedStyle::default()],
+            styles: vec![Arc::new(ComputedStyle::default())],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -4637,7 +4637,7 @@ mod tests {
                 bidi_level: 0,
                 intrinsic_inline_size: None,
             }],
-            styles: vec![ComputedStyle::default()],
+            styles: vec![Arc::new(ComputedStyle::default())],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -4681,7 +4681,7 @@ mod tests {
                 bidi_level: 0,
                 intrinsic_inline_size: None,
             }],
-            styles: vec![ComputedStyle::default()],
+            styles: vec![Arc::new(ComputedStyle::default())],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -4719,7 +4719,7 @@ mod tests {
                 bidi_level: 0,
                 intrinsic_inline_size: None,
             }],
-            styles: vec![ComputedStyle::default()],
+            styles: vec![Arc::new(ComputedStyle::default())],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -4802,7 +4802,10 @@ mod tests {
                     intrinsic_inline_size: None,
                 },
             ],
-            styles: vec![ComputedStyle::default(), ComputedStyle::default()],
+            styles: vec![
+                Arc::new(ComputedStyle::default()),
+                Arc::new(ComputedStyle::default()),
+            ],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -4882,7 +4885,10 @@ mod tests {
                     intrinsic_inline_size: None,
                 },
             ],
-            styles: vec![ComputedStyle::default(), ComputedStyle::default()],
+            styles: vec![
+                Arc::new(ComputedStyle::default()),
+                Arc::new(ComputedStyle::default()),
+            ],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -4938,7 +4944,7 @@ mod tests {
                         intrinsic_inline_size: None,
                     })
                     .collect(),
-                styles: vec![ComputedStyle::default()],
+                styles: vec![Arc::new(ComputedStyle::default())],
                 oof_children: Vec::new(),
                 block_in_inline: Vec::new(),
             };
@@ -4999,7 +5005,7 @@ mod tests {
                     intrinsic_inline_size: None,
                 })
                 .collect(),
-            styles: vec![ComputedStyle::default()],
+            styles: vec![Arc::new(ComputedStyle::default())],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -5054,12 +5060,12 @@ mod tests {
                 5,
             ),
         ] {
-            data.styles[0] = ComputedStyle::default().derive(|style| {
+            data.styles[0] = Arc::new(ComputedStyle::default().derive(|style| {
                 style.word_break = word_break;
                 style.overflow_wrap = overflow_wrap;
                 style.line_break = line_break;
                 style.white_space = white_space;
-            });
+            }));
             let mut breaker = LineBreaker::new(&data, width);
             let first = breaker.next_line(width).unwrap();
             assert_eq!(
