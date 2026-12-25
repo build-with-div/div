@@ -118,6 +118,7 @@ impl Rt {
             "left" => StyleProperty::Left,
             "top" => StyleProperty::Top,
             "writingMode" => StyleProperty::WritingMode,
+            "color" => StyleProperty::Color,
             other => return Err(Throw::unsupported(format!("surface:.style.{other}="))),
         };
         let text = self.to_string(value)?;
