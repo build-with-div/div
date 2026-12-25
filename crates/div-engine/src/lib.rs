@@ -2898,7 +2898,8 @@ impl Engine {
 
     pub fn scroll_offset(&self, handle: NodeHandle) -> Result<(f64, f64), EngineError> {
         let (x, y) = self.device_scroll_offset(handle)?;
-        Ok((self.css_scroll(x), self.css_scroll(y)))
+        let zoom = self.document.element_zoom(self.resolve(handle)?);
+        Ok((self.css_scroll(x / zoom), self.css_scroll(y / zoom)))
     }
 
     /// The retained scroll offset, in the layout's device pixels.
@@ -2924,11 +2925,13 @@ impl Engine {
         };
         let client = area.client_rect.size;
         let content = area.content_rect.size;
+        let zoom = self.document.element_zoom(node);
+        let css = |value: div_geometry::LayoutUnit| self.css_px(value.to_f64() / zoom);
         Ok(Some(ScrollMetrics {
-            client_width: self.css_px(client.width.to_f64()),
-            client_height: self.css_px(client.height.to_f64()),
-            scroll_width: self.css_px(content.width.to_f64()),
-            scroll_height: self.css_px(content.height.to_f64()),
+            client_width: css(client.width),
+            client_height: css(client.height),
+            scroll_width: css(content.width),
+            scroll_height: css(content.height),
         }))
     }
 
@@ -2936,7 +2939,8 @@ impl Engine {
         if !x.is_finite() || !y.is_finite() {
             return Err(EngineError::Render("scroll offsets must be finite".into()));
         }
-        self.scroll_to_device(handle, self.device_px(x), self.device_px(y))
+        let zoom = self.document.element_zoom(self.resolve(handle)?);
+        self.scroll_to_device(handle, self.device_px(x * zoom), self.device_px(y * zoom))
     }
 
     /// [`Self::scroll_to`] with an offset in device pixels.
@@ -3944,12 +3948,7 @@ impl Engine {
                 }
                 let region = (owns_box && style.clip_path != div_style::SvgReference::None)
                     .then(|| {
-                        div_paint::BoxClipRegion::of(
-                            document,
-                            fragment.node_id,
-                            box_width,
-                            box_height,
-                        )
+                        div_paint::BoxClipRegion::of(document, fragment, box_width, box_height)
                     })
                     .flatten();
                 if let Some((region, inverse)) = region.zip(box_world.inverse()) {

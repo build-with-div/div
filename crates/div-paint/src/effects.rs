@@ -313,10 +313,7 @@ pub(crate) fn begin(
         canvas.save();
         effects.layers += 1;
         if let ClipShape::Box(area) = shape {
-            let area = crate::painter::background_box_rect(*area, border_box, Some(fragment));
-            let radii =
-                crate::painter::background_clip_radii(style, Some(fragment), border_box, area);
-            let shape = RRect::new_rect_radii(area, &radii);
+            let shape = box_shape(*area, style, fragment, border_box);
             canvas.clip_rrect(shape, ClipOp::Intersect, true);
         } else {
             canvas.clip_path(&clip_shape(shape, border_box), ClipOp::Intersect, true);
@@ -361,6 +358,30 @@ pub(crate) fn has_translucent_stop(
     current: &div_style::Color,
 ) -> bool {
     stops.iter().any(|stop| stop.color.resolve(current).a < 1.0)
+}
+
+/// The box `area` names, with its corners.
+fn box_shape(
+    area: div_style::BackgroundClip,
+    style: &ComputedStyle,
+    fragment: &Fragment,
+    border_box: Rect,
+) -> RRect {
+    let area = crate::painter::background_box_rect(area, border_box, Some(fragment));
+    let radii = crate::painter::background_clip_radii(style, Some(fragment), border_box, area);
+    RRect::new_rect_radii(area, &radii)
+}
+
+/// What the shape in an element's `clip-path` leaves of its box, for the
+/// pointer.
+pub(crate) fn clip_region(doc: &Document, fragment: &Fragment, border_box: Rect) -> Option<Path> {
+    let style = &doc.node(fragment.node_id).style;
+    Some(match style.clip_path.shape()? {
+        ClipShape::Box(area) => {
+            Path::rrect(box_shape(*area, style, fragment, border_box), None)
+        }
+        shape => clip_shape(shape, border_box),
+    })
 }
 
 fn clip_shape(shape: &ClipShape, area: Rect) -> Path {

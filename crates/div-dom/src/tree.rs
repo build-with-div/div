@@ -856,6 +856,11 @@ impl Document {
         node.computed = Some(Box::new(style));
     }
 
+    /// The CSS `zoom` of `node` and of the elements around it, multiplied.
+    pub fn element_zoom(&self, node: NodeId) -> f64 {
+        self.nodes[node.index()].element_zoom
+    }
+
     /// Record what `style`'s `zoom` makes of the zoom around `node`, and
     /// return it with the document's: used pixels per CSS pixel of the style.
     /// The parent's style is installed before those of its children.

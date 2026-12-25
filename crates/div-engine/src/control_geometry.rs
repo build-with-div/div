@@ -296,7 +296,9 @@ impl Engine {
             .or_else(|| attribute("placeholder"))
             .unwrap_or_default();
         let lines = text.split('\n');
-        let widest = lines.clone().map(|line| font.width(line)).fold(0.0, f32::max);
+        let shaper = div_text::TextShaper::new();
+        let width = |line| shaper.shape(line, font, div_text::TextDirection::Ltr).width();
+        let widest = lines.clone().map(width).fold(0.0, f32::max);
         // An empty field has room for the caret (`field-*` in
         // everyday-css-boxes-v1).
         let width = if text.is_empty() { 1.0 } else { widest };
