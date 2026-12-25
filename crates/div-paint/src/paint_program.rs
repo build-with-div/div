@@ -252,7 +252,8 @@ impl OwnedDraw {
 pub(crate) enum ProgramOperation {
     Save,
     OpacityBarrier,
-    SaveLayerAlpha(Option<Rect>, f32),
+    /// Its bounds, its alpha, and whether text in it keeps LCD antialiasing.
+    SaveLayerAlpha(Option<Rect>, f32, bool),
     SaveLayer {
         bounds: Option<Rect>,
         paint: Option<Paint>,
@@ -449,8 +450,8 @@ pub(crate) fn replay_operations_with<'a, E>(
             ProgramOperation::OpacityBarrier => {
                 tracked.legacy_helper_boundary();
             }
-            ProgramOperation::SaveLayerAlpha(bounds, alpha) => {
-                tracked.save_layer_alpha_f(*bounds, *alpha);
+            ProgramOperation::SaveLayerAlpha(bounds, alpha, preserve_lcd_text) => {
+                tracked.save_alpha_layer_tracked(*bounds, *alpha, *preserve_lcd_text);
             }
             ProgramOperation::SaveLayer {
                 bounds,

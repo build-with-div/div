@@ -31,13 +31,14 @@
 //! precision ([`Matrix`]) and set with [`to_sk_matrix`], as Chromium
 //! composes its paint property transforms before handing Skia one matrix.
 
+use crate::canvas::Canvas;
 use crate::geometry::{dash_intervals, total_length, FillRule, LineCap, LineJoin, StrokeStyle};
 use crate::paint_server::PaintServer;
 use crate::shapes::{Geometry, Shape};
 use crate::transform::Matrix;
 use crate::Rect;
 use skia_safe::{
-    Canvas, ClipOp, Color4f, Paint, PaintCap, PaintJoin, PaintStyle, PathEffect, PathFillType,
+    ClipOp, Color4f, Paint, PaintCap, PaintJoin, PaintStyle, PathEffect, PathFillType,
     Rect as SkRect,
 };
 use std::sync::Arc;
@@ -235,12 +236,12 @@ pub fn dash_scale_factor(shape: &Shape) -> f32 {
 /// The stroke is then drawn as the path mapped into that space, on a
 /// canvas carrying the inverse. If the transform is not invertible, the
 /// shape's remaining layers are not painted, as in Chromium.
-pub fn paint_shape(
-    canvas: &Canvas,
+pub fn paint_shape<C: Canvas + ?Sized>(
+    canvas: &C,
     shape: &Shape,
     style: &SvgPaintStyle,
     non_scaling_transform: Option<&Matrix>,
-    markers: &mut dyn FnMut(&Canvas),
+    markers: &mut dyn FnMut(&C),
 ) {
     // SVG 2 and 1.1: shapes with a zero width or radius, and empty paths,
     // do not render.
@@ -368,7 +369,7 @@ fn sk_rect(rect: Rect) -> SkRect {
 }
 
 /// `SVGShapePainter::FillShape`.
-fn fill_shape(canvas: &Canvas, shape: &Shape, flags: &Paint, rule: FillRule) {
+fn fill_shape<C: Canvas + ?Sized>(canvas: &C, shape: &Shape, flags: &Paint, rule: FillRule) {
     match shape.geometry {
         Geometry::Rectangle => {
             canvas.draw_rect(sk_rect(shape.bbox), flags);
@@ -388,7 +389,7 @@ fn fill_shape(canvas: &Canvas, shape: &Shape, flags: &Paint, rule: FillRule) {
 }
 
 /// `SVGShapePainter::StrokeShape` for a scaling stroke.
-fn stroke_shape(canvas: &Canvas, shape: &Shape, flags: &Paint) {
+fn stroke_shape<C: Canvas + ?Sized>(canvas: &C, shape: &Shape, flags: &Paint) {
     match shape.geometry {
         Geometry::Rectangle => {
             canvas.draw_rect(sk_rect(shape.bbox), flags);
@@ -448,7 +449,7 @@ pub fn root_transform(root: &RootBox, local_to_border_box: &Matrix) -> Matrix {
 /// `svg`'s viewport when its `overflow` is hidden (Chromium's overflow clip
 /// paint property, which `SVGContainerPainter` applies). The canvas carries
 /// the transform of the space the rectangle is in.
-pub fn clip_viewport(canvas: &Canvas, viewport: Rect, anti_alias: bool) {
+pub fn clip_viewport<C: Canvas + ?Sized>(canvas: &C, viewport: Rect, anti_alias: bool) {
     canvas.clip_rect(sk_rect(viewport), ClipOp::Intersect, anti_alias);
 }
 
