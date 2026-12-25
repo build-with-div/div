@@ -11,7 +11,9 @@
 
 use crate::layout_context::LayoutDocument;
 use div_dom::{Document, ElementTag, NodeId, PseudoElementKind};
-use div_geometry::{BoxStrut, LayoutUnit, PhysicalOffset, PhysicalSize, WritingModeConverter};
+use div_geometry::{
+    BoxStrut, LayoutUnit, PhysicalOffset, PhysicalRect, PhysicalSize, WritingModeConverter,
+};
 use div_style::{
     BoxDecorationBreak, Clear, ComputedStyle, Direction, Display, Float, FontFamily, LineHeight,
     TextAlign, TextAlignLast, TextBoxEdgeKeyword, TextBoxTrim, TextJustify, VerticalAlign,
@@ -1082,6 +1084,7 @@ struct InlineLineBox {
     has_left_edge: bool,
     has_right_edge: bool,
     children: Vec<InlineLineChild>,
+    forced_break: Option<(NodeId, PhysicalRect)>,
 }
 
 fn attach_inline_line_child(
@@ -1247,6 +1250,11 @@ fn materialize_inline_line_child(
             fragment.is_first_for_node = record.is_first;
             fragment.is_last_for_node = record.is_last;
             fragment.is_inline_box_fragment = true;
+            fragment.forced_break = record.forced_break.map(|(node, mut place)| {
+                place.offset.left = place.offset.left - record.border_start;
+                place.offset.top = place.offset.top - box_top;
+                Box::new((node, place))
+            });
             super::line_sides::apply_relative_offset(
                 &mut fragment,
                 style,
@@ -4659,8 +4667,10 @@ fn create_line_box(
                             .relative_to_baseline(ifc_baseline);
                         compute_line_height_metrics(&metrics, &style.line_height, style.font_size)
                     };
-                    line_ascent = line_ascent.max(item_lh.ascent);
-                    line_descent = line_descent.max(item_lh.descent);
+                    // In a raised or lowered inline box the break moves with it.
+                    let shift = inline_shift_stack.last().unwrap_or(&0.0);
+                    line_ascent = line_ascent.max(item_lh.ascent - shift);
+                    line_descent = line_descent.max(item_lh.descent + shift);
                 }
             }
             // BlockInInline: handled separately in block layout.
@@ -4870,6 +4880,7 @@ fn create_line_box(
     let mut children: Vec<Fragment> = Vec::new();
     let mut line_oof_candidates: Vec<OutOfFlowCandidate> = Vec::new();
     let mut inline_boxes: Vec<InlineLineBox> = Vec::new();
+    let mut line_forced_break = None;
     let mut inline_box_roots: Vec<InlineLineChild> = Vec::new();
     let mut inline_box_record_stack: Vec<usize> = Vec::new();
     let physical_text_indent = physical_text_indent_offset(block_style.direction, text_indent);
@@ -4916,6 +4927,7 @@ fn create_line_box(
             has_left_edge: open_box.box_decoration_break == BoxDecorationBreak::Clone,
             has_right_edge: false,
             children: Vec::new(),
+            forced_break: None,
         });
         attach_inline_line_child(
             &inline_box_record_stack,
@@ -5198,6 +5210,7 @@ fn create_line_box(
                     has_left_edge,
                     has_right_edge: false,
                     children: Vec::new(),
+                    forced_break: None,
                 });
                 attach_inline_line_child(
                     &inline_box_record_stack,
@@ -5263,6 +5276,25 @@ fn create_line_box(
             }
             InlineItemType::Control => {
                 // <br> — no visual contribution, line break already handled.
+                // Its box is as high as its font and has no width.
+                if item.is_end_collapsible_newline
+                    && doc.node(item.node_id).tag == div_dom::ElementTag::Break
+                    && space.writing_direction.is_horizontal()
+                {
+                    let style = &items_data.styles[item.style_index];
+                    let metrics = collected_items::primary_font_metrics(doc, style);
+                    let (top, bottom) = inline_decoration_content_bounds(baseline, &metrics);
+                    let place = PhysicalRect::new(
+                        PhysicalOffset::new(inline_offset, top),
+                        PhysicalSize::new(LayoutUnit::zero(), bottom - top),
+                    );
+                    match inline_box_record_stack.last() {
+                        Some(&index) => {
+                            inline_boxes[index].forced_break = Some((item.node_id, place));
+                        }
+                        None => line_forced_break = Some((item.node_id, place)),
+                    }
+                }
                 // Reset inter-character tracking so no boundary gap is added
                 // between text items separated by a control.
                 inter_char_chars_before = 0;
@@ -5706,6 +5738,7 @@ fn create_line_box(
     line_fragment.offset = PhysicalOffset::new(LayoutUnit::zero(), block_offset);
     line_fragment.baseline_offset = baseline.to_f32();
     line_fragment.children = children;
+    line_fragment.forced_break = line_forced_break.map(Box::new);
     line_fragment.oof_candidates = line_oof_candidates;
     if !space.writing_direction.is_horizontal()
         && super::line_sides::is_mirrored(block_style.writing_mode)

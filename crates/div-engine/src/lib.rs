@@ -4189,6 +4189,17 @@ impl Engine {
                     .push(box_world.map_rect(box_width, box_height));
                 box_worlds.entry(fragment.node_id).or_insert(box_world);
             }
+            if let Some((node, place)) = fragment.forced_break.as_deref() {
+                let world = world.then(WorldTransform::translate(
+                    place.offset.left.to_f64(),
+                    place.offset.top.to_f64(),
+                ));
+                let (width, height) = (place.size.width, place.size.height);
+                rects
+                    .entry(*node)
+                    .or_default()
+                    .push(world.map_rect(width.to_f32(), height.to_f32()));
+            }
             // Blink rejects the complete CSS transform before plane
             // projection. A flat child must not revive a singular ancestor.
             // Geometry queries still retain all of the layout rectangles.
