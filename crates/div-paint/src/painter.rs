@@ -6086,7 +6086,7 @@ fn paint_missing_image(
             .is_some_and(|alt| !alt.is_empty());
     let source_less_sized = doc.attribute(fragment.node_id, "src").is_none()
         && (!style.width.is_auto() || !style.height.is_auto());
-    if node.tag != ElementTag::Image
+    if !node.is_image_box()
         || node.replaced.is_some()
         || (doc.attribute(fragment.node_id, "src").is_none()
             && !source_less_alt
@@ -6922,6 +6922,54 @@ fn paint_canvas_slot(
     canvas.restore();
 }
 
+/// An `img` element without a source draws a silver line along the inside of
+/// its content box.
+fn paint_image_outline(
+    canvas: &Canvas,
+    fragment: &Fragment,
+    doc: &Document,
+    style: &ComputedStyle,
+    abs_offset: PhysicalOffset,
+    opacity_multiplier: f32,
+) {
+    let content = resource_content_rect(fragment, abs_offset);
+    let edges = Rect::from_ltrb(
+        content.left.round(),
+        content.top.round(),
+        content.right.round(),
+        content.bottom.round(),
+    );
+    if edges.is_empty() {
+        return;
+    }
+    let line = line_width(doc);
+    canvas.save();
+    if style.has_border_radius() && !fragment.ignore_border_radius {
+        let clip = build_clip_rrect(
+            &content,
+            fragment,
+            style,
+            OverflowClipBox::ContentBox,
+            0.0,
+            0.0,
+        );
+        canvas.clip_rrect(clip, ClipOp::Intersect, true);
+    }
+    let mut silver = Paint::default();
+    silver.set_style(PaintStyle::Stroke);
+    silver.set_stroke_width(line);
+    silver.set_anti_alias(true);
+    silver.set_color4f(
+        Color4f::new(0.7529412, 0.7529412, 0.7529412, opacity_multiplier),
+        None::<&ColorSpace>,
+    );
+    canvas.draw_rect(
+        edges.with_inset((line / 2.0, line / 2.0)),
+        &silver,
+    );
+    canvas.restore();
+}
+
 fn paint_replaced_content(
     canvas: &Canvas,
     fragment: &Fragment,
@@ -6943,6 +6991,27 @@ fn paint_replaced_content(
         | ReplacedResourceKind::StaticSvg(id)
         | ReplacedResourceKind::MediaPoster(id) => id,
         ReplacedResourceKind::TransparentCanvas | ReplacedResourceKind::PackagedDocument(_) => {
+            return;
+        }
+        ReplacedResourceKind::MissingImage => {
+            paint_image_outline(canvas, fragment, doc, style, abs_offset, opacity_multiplier);
+            return;
+        }
+        ReplacedResourceKind::BrokenImageIcon => {
+            if let Some(icon) = broken_image_resource(doc.zoom()) {
+                let place = resource_content_rect(fragment, abs_offset);
+                paint_broken_image_resource(
+                    canvas,
+                    icon,
+                    doc,
+                    style,
+                    place.left.round(),
+                    place.top.round(),
+                    opacity_multiplier,
+                    None,
+                    None,
+                );
+            }
             return;
         }
         ReplacedResourceKind::InlineSvg => {

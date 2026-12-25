@@ -3570,7 +3570,7 @@ fn resolve_main_axis_min_max(
                 // replaced box. It has no packaged resource metadata, but it
                 // must retain the same flex automatic minimum as a decoded
                 // image instead of shrinking as an empty non-replaced box.
-                let source_less_sized_image = doc.node(child_id).tag == ElementTag::Image
+                let source_less_sized_image = doc.node(child_id).is_image_box()
                     && doc.node(child_id).replaced.is_none()
                     && doc.attribute(child_id, "src").is_none();
                 let specified_content = if source_less_sized_image {

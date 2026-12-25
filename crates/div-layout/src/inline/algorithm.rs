@@ -4227,7 +4227,7 @@ fn create_line_box(
                                             // A failed image exports the
                                             // baseline of its anonymous
                                             // alternative-text run.
-                                            (doc.node(result.node_id).tag == ElementTag::Image
+                                            (doc.node(result.node_id).is_image_box()
                                                 && doc.node(result.node_id).replaced.is_none())
                                             .then_some(result.first_baseline)
                                             .flatten()
@@ -5122,7 +5122,7 @@ fn create_line_box(
                             {
                                 inline_block_last_line_baseline(doc, result)
                                     .or_else(|| {
-                                        (doc.node(result.node_id).tag == ElementTag::Image
+                                        (doc.node(result.node_id).is_image_box()
                                             && doc.node(result.node_id).replaced.is_none())
                                         .then_some(result.first_baseline)
                                         .flatten()

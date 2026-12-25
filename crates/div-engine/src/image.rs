@@ -50,6 +50,7 @@ impl Engine {
                 return Err(EngineError::UnknownResource);
             }
         }
+        self.end_image_fallback(handle)?;
         self.release_canvas_slot(node);
         self.document.set_replaced_content(
             node,

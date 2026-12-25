@@ -19,7 +19,9 @@ mod foreign_elements;
 mod forms;
 mod hit_geometry;
 mod image;
+mod image_fallback;
 pub use image::{image_as_icon, probe_image, ImageFile};
+pub use image_fallback::MissingImage;
 mod interaction;
 mod keyboard_scroll;
 mod match_media;
@@ -460,6 +462,7 @@ pub struct Engine {
     raster_configuration: RasterConfiguration,
     font_collection_generation: u64,
     document: NativeDocument,
+    image_fallbacks: image_fallback::ImageFallbacks,
     slots: Vec<Slot>,
     free_slots: Vec<u32>,
     node_slots: HashMap<NodeId, u32>,
@@ -597,6 +600,7 @@ impl Engine {
             free_slots: Vec::new(),
             node_slots: HashMap::from([(root_node, 0)]),
             removed_nodes: Default::default(),
+            image_fallbacks: Default::default(),
             dirty: DirtyState {
                 layout: true,
                 paint: true,
@@ -941,8 +945,7 @@ impl Engine {
             ElementTag::TableFoot => Display::TableFooterGroup,
             ElementTag::TableRow => Display::TableRow,
             ElementTag::TableCell | ElementTag::TableHeaderCell => Display::TableCell,
-            ElementTag::Image
-            | ElementTag::Canvas
+            ElementTag::Canvas
             | ElementTag::Svg
             | ElementTag::IFrame
             | ElementTag::Object
@@ -956,6 +959,7 @@ impl Engine {
             | ElementTag::Select
             | ElementTag::Embed => Display::InlineBlock,
             ElementTag::Span
+            | ElementTag::Image
             | ElementTag::Text
             | ElementTag::Break
             | ElementTag::WordBreak
@@ -963,7 +967,11 @@ impl Engine {
             | ElementTag::RubyText
             | ElementTag::Style => Display::Inline,
         };
-        self.create_native_element_with_display_default(tag, display)
+        let handle = self.create_native_element_with_display_default(tag, display)?;
+        if tag == ElementTag::Image {
+            self.show_missing_image(handle, MissingImage::NoSource)?;
+        }
+        Ok(handle)
     }
 
     /// Create a native alias with its constructor-owned display default.
@@ -1335,6 +1343,7 @@ impl Engine {
             .filter_map(|child| self.node_slots.get(&child))
             .map(|index| self.handle_for_slot(*index))
             .filter(|handle| !self.scroll_buttons.bindings.contains_key(handle))
+            .filter(|_| !self.document.node(node).image_fallback)
             .collect())
     }
 
@@ -1371,6 +1380,7 @@ impl Engine {
             data.next_sibling = NodeId::NONE;
             data.prev_sibling = NodeId::NONE;
             data.pseudo_origin = NodeId::NONE;
+            data.image_fallback = false;
             data.scroll_left = 0.0;
             data.scroll_top = 0.0;
             // Snap mode follows the copied native authored style. Target IDs,
@@ -1385,6 +1395,9 @@ impl Engine {
                 self.document.install_computed_style(duplicate_node, base);
             }
             self.finish_canvas_clone(duplicate_node, fresh_replaced);
+            if let Some(reason) = self.missing_image(original) {
+                self.show_missing_image(duplicate, reason)?;
+            }
             self.slots[duplicate.index as usize].native_source =
                 self.slots[original.index as usize].native_source.clone();
             self.slots[duplicate.index as usize].authored = authored;
@@ -2576,6 +2589,8 @@ impl Engine {
                         | ReplacedResourceKind::MediaPoster(id)
                         | ReplacedResourceKind::PackagedDocument(id) => Some(id),
                         ReplacedResourceKind::TransparentCanvas
+                        | ReplacedResourceKind::MissingImage
+                        | ReplacedResourceKind::BrokenImageIcon
                         | ReplacedResourceKind::InlineSvg => None,
                         // A canvas slot is only ever the node's own: a forged
                         // or stale id would alias another canvas.
@@ -2771,6 +2786,7 @@ impl Engine {
             control.native_intrinsic_sizing = false;
             control.intrinsic_capture_scrollbar_width = None;
         }
+        self.end_image_fallback(handle)?;
         self.release_canvas_slot(node);
         self.document.set_replaced_content(
             node,
@@ -3298,6 +3314,7 @@ impl Engine {
         self.synchronize_font_collection()?;
         self.apply_pending_selector_restyle()?;
         self.update_css_animations()?;
+        self.update_image_fallbacks()?;
         if let Some(phase) = phase {
             self.phase_times.style += phase.elapsed();
         }
@@ -3342,6 +3359,7 @@ impl Engine {
         let hidden_details_content = self.hide_closed_details_content();
         self.sync_top_layer_to_document()?;
         let unboxed_svg_content = self.hide_unboxed_svg_content();
+        let image_styles = self.use_image_fallback_styles();
         let viewport = self.device_viewport();
         let (width, height) = viewport.logical_size();
         let phase = self.phase_timing.then(std::time::Instant::now);
@@ -3441,6 +3459,7 @@ impl Engine {
             )
             .map(|recording| (recording, None))
         };
+        self.restore_image_styles(image_styles);
         self.restore_unboxed_svg_content(unboxed_svg_content);
         self.restore_closed_details_content(hidden_details_content);
         let (recording, capture) = recording.map_err(EngineError::Render)?;
@@ -3869,7 +3888,7 @@ impl Engine {
                     .filter(|_| pointer_eligible && box_width > 0.0 && box_height > 0.0)
                 {
                     out.push(HitEntry {
-                        node: fragment.node_id,
+                        node: Engine::image_of_fallback(document, fragment.node_id),
                         world_to_local,
                         width: box_width,
                         height: box_height,

@@ -627,7 +627,7 @@ fn missing_image_layout(
             .is_some_and(|alt| !alt.is_empty());
     let source_less_sized = doc.attribute(node_id, "src").is_none()
         && (!node.style.width.is_auto() || !node.style.height.is_auto());
-    if node.tag != ElementTag::Image
+    if !node.is_image_box()
         || node.replaced.is_some()
         || doc.children(node_id).next().is_some()
         || (doc.attribute(node_id, "src").is_none() && !source_less_alt && !source_less_sized)
@@ -7450,7 +7450,7 @@ fn subtree_has_style_monolithic_descendant(doc: &dyn LayoutDocument, node_id: No
 fn subtree_has_unbacked_image_descendant(doc: &dyn LayoutDocument, node_id: NodeId) -> bool {
     doc.children(node_id).any(|child| {
         let node = doc.node(child);
-        (node.tag == ElementTag::Image && node.replaced.is_none())
+        (node.is_image_box() && node.replaced.is_none())
             || subtree_has_unbacked_image_descendant(doc, child)
     })
 }
@@ -30484,7 +30484,7 @@ fn layout_multicol(
                                         // fragment to that ink extent changes
                                         // its continuation geometry and
                                         // repeats its decoration.
-                                        if doc.node(unit_id).tag != ElementTag::Image
+                                        if !doc.node(unit_id).is_image_box()
                                             || doc.node(unit_id).replaced.is_some()
                                         {
                                             oversized_monolithic_visual_part = Some(
