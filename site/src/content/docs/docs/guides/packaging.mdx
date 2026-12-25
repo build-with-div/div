@@ -1,13 +1,18 @@
 ---
-title: Guide: packaging
+title: "Guide: packaging"
 description: Name, identify and build an app into a folder you can ship.
 ---
 
 import Guide from '../../../../components/Guide.astro';
 
+Start with `div new notes --template minimal` and replace `src/main.rs`
+with this file. To run its headless test, add `"testing"` to Div's feature
+list alongside `"desktop"`.
+
 <Guide name="packaging" />
 
-`Cargo.toml` of the app:
+Add these fields to the existing `[package.metadata.div]` table in
+`Cargo.toml`. Only set `icon` if you supply that file.
 
 ```toml
 [package.metadata.div]
