@@ -129,6 +129,7 @@ impl StateRules {
             let selector = Selector {
                 subject: Compound { simple },
                 ancestors: Vec::new(),
+                pseudo_element: None,
             };
             let style = declarations
                 .iter()
