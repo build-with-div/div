@@ -37,9 +37,10 @@ const TYPES: [&str; 19] = [
 type Log = Rc<RefCell<Vec<Value>>>;
 
 fn page() -> (Document, Log) {
-    let document =
-        Document::with_viewport_metrics(ViewportMetrics::from_logical_size(400.0, 300.0, 1.0).unwrap())
-            .unwrap();
+    let document = Document::with_viewport_metrics(
+        ViewportMetrics::from_logical_size(400.0, 300.0, 1.0).unwrap(),
+    )
+    .unwrap();
     let log = Log::default();
     for (id, left) in [("a", 20.0), ("b", 120.0)] {
         let node = Element::create(&document, "div").unwrap();
@@ -88,7 +89,11 @@ fn input(step: &[Value]) -> PointerInput {
         } else {
             PointerType::Mouse
         },
-        pointer_id: if touch { PointerId(2) } else { PointerId::MOUSE },
+        pointer_id: if touch {
+            PointerId(2)
+        } else {
+            PointerId::MOUSE
+        },
         ..PointerInput::mouse(PointerInputKind::Move, number(x), number(y))
     }
 }

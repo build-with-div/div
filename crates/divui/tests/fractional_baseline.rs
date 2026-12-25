@@ -17,10 +17,22 @@ const CASES: &str =
 const INTER: &[u8] =
     include_bytes!("../../../tests/fidelity/components/assets/fonts/inter/InterVariable.woff2");
 const PICTURES: [(&str, &[u8]); 4] = [
-    ("1", include_bytes!("../../../tests/fidelity/fixtures/fractional-baseline-v1/1.png")),
-    ("1.25", include_bytes!("../../../tests/fidelity/fixtures/fractional-baseline-v1/1.25.png")),
-    ("1.5", include_bytes!("../../../tests/fidelity/fixtures/fractional-baseline-v1/1.5.png")),
-    ("2", include_bytes!("../../../tests/fidelity/fixtures/fractional-baseline-v1/2.png")),
+    (
+        "1",
+        include_bytes!("../../../tests/fidelity/fixtures/fractional-baseline-v1/1.png"),
+    ),
+    (
+        "1.25",
+        include_bytes!("../../../tests/fidelity/fixtures/fractional-baseline-v1/1.25.png"),
+    ),
+    (
+        "1.5",
+        include_bytes!("../../../tests/fidelity/fixtures/fractional-baseline-v1/1.5.png"),
+    ),
+    (
+        "2",
+        include_bytes!("../../../tests/fidelity/fixtures/fractional-baseline-v1/2.png"),
+    ),
 ];
 const WIDTH: f64 = 490.0;
 const HEIGHT: f64 = 520.0;

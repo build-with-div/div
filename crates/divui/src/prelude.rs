@@ -13,7 +13,6 @@ pub use crate::app_spec::AppSpec;
 pub use crate::children::Children;
 pub use crate::context::{current_document, with_document};
 pub use crate::document::{Document, FormData};
-pub use crate::FocusOptions;
 pub use crate::element::{Element, WeakElement};
 pub use crate::error_boundary::{use_error_boundary, ErrorBoundary, ErrorBoundaryHandle};
 pub use crate::events::*;
@@ -40,6 +39,7 @@ pub use crate::typed_style::*;
 pub use crate::view_node::{mount_view, IntoView, ViewNode};
 pub use crate::window::{Close, WindowHandle, WindowKey, WindowSpec};
 pub use crate::ElementTag;
+pub use crate::FocusOptions;
 pub use crate::{expect_context, provide_context, use_context};
 pub use crate::{
     AccessibilityAction, AccessibilityLive, AccessibilityRelation, AccessibilityRole, EditCommand,

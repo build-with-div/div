@@ -14,9 +14,10 @@ div::stylesheet!(states {
 });
 
 fn page() -> Document {
-    let document =
-        Document::with_viewport_metrics(ViewportMetrics::from_logical_size(800.0, 600.0, 1.0).unwrap())
-            .unwrap();
+    let document = Document::with_viewport_metrics(
+        ViewportMetrics::from_logical_size(800.0, 600.0, 1.0).unwrap(),
+    )
+    .unwrap();
     document.adopt_stylesheet(&states::SHEET).unwrap();
     let node = |id: &str, parent: &Element, style: &Style| {
         let node = Element::create(&document, "div").unwrap();
@@ -31,12 +32,32 @@ fn page() -> Document {
         &body,
         &style! { position: absolute; left: 0; top: 0; width: 200px; height: 100px; overflow: auto },
     );
-    let tall = node("tall", &scroller, &style! { position: relative; height: 1000px });
+    let tall = node(
+        "tall",
+        &scroller,
+        &style! { position: relative; height: 1000px },
+    );
     let targets = [
-        node("near", &tall, &style! { position: absolute; left: 10px; top: 90px; width: 50px; height: 20px }),
-        node("low", &tall, &style! { position: absolute; left: 10px; top: 500px; width: 50px; height: 20px }),
-        node("button", &body, &style! { position: absolute; left: 220px; top: 0; width: 80px; height: 30px }),
-        node("other", &body, &style! { position: absolute; left: 220px; top: 80px; width: 80px; height: 30px }),
+        node(
+            "near",
+            &tall,
+            &style! { position: absolute; left: 10px; top: 90px; width: 50px; height: 20px },
+        ),
+        node(
+            "low",
+            &tall,
+            &style! { position: absolute; left: 10px; top: 500px; width: 50px; height: 20px },
+        ),
+        node(
+            "button",
+            &body,
+            &style! { position: absolute; left: 220px; top: 0; width: 80px; height: 30px },
+        ),
+        node(
+            "other",
+            &body,
+            &style! { position: absolute; left: 220px; top: 80px; width: 80px; height: 30px },
+        ),
     ];
     for target in targets {
         target.set_attribute("tabindex", "0").unwrap();
@@ -65,7 +86,10 @@ fn focus_options_equal_chromium() {
         for (step, expected) in steps.iter().zip(scenario["states"].as_array().unwrap()) {
             let chosen = options(&oracle["options"][step[2].as_str().unwrap_or("none")]);
             let mouse = |kind| {
-                let (x, y) = (step[1].as_f64().unwrap() as f32, step[2].as_f64().unwrap() as f32);
+                let (x, y) = (
+                    step[1].as_f64().unwrap() as f32,
+                    step[2].as_f64().unwrap() as f32,
+                );
                 document
                     .dispatch_pointer_input(PointerInput::mouse(kind, x, y))
                     .unwrap();
@@ -117,6 +141,11 @@ fn focus_options_equal_chromium() {
             }
         }
     }
-    assert!(wrong.is_empty(), "{} differ:\n{}", wrong.len(), wrong.join("\n"));
+    assert!(
+        wrong.is_empty(),
+        "{} differ:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
     assert_eq!(scenarios.len(), 58);
 }
