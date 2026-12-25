@@ -293,3 +293,17 @@
 | 288 | `marker-start` | `marker_start` | `SvgReference` | `none` | true | paint | discrete |
 | 289 | `marker-mid` | `marker_mid` | `SvgReference` | `none` | true | paint | discrete |
 | 290 | `marker-end` | `marker_end` | `SvgReference` | `none` | true | paint | discrete |
+| 291 | `transition-property` | `transition_property` | `AnimationList<TransitionTarget>` | `renderer-initial` | false | composite | discrete |
+| 292 | `transition-duration` | `transition_duration` | `AnimationList<AnimationTime>` | `renderer-initial` | false | composite | discrete |
+| 293 | `transition-timing-function` | `transition_timing_function` | `AnimationList<Easing>` | `renderer-initial` | false | composite | discrete |
+| 294 | `transition-delay` | `transition_delay` | `AnimationList<AnimationTime>` | `renderer-initial` | false | composite | discrete |
+| 295 | `transition-behavior` | `transition_behavior` | `AnimationList<TransitionBehavior>` | `renderer-initial` | false | composite | discrete |
+| 296 | `animation-name` | `animation_name` | `AnimationList<AnimationName>` | `renderer-initial` | false | composite | discrete |
+| 297 | `animation-duration` | `animation_duration` | `AnimationList<AnimationTime>` | `renderer-initial` | false | composite | discrete |
+| 298 | `animation-timing-function` | `animation_timing_function` | `AnimationList<Easing>` | `renderer-initial` | false | composite | discrete |
+| 299 | `animation-delay` | `animation_delay` | `AnimationList<AnimationTime>` | `renderer-initial` | false | composite | discrete |
+| 300 | `animation-iteration-count` | `animation_iteration_count` | `AnimationList<IterationCount>` | `renderer-initial` | false | composite | discrete |
+| 301 | `animation-direction` | `animation_direction` | `AnimationList<PlaybackDirection>` | `renderer-initial` | false | composite | discrete |
+| 302 | `animation-fill-mode` | `animation_fill_mode` | `AnimationList<FillMode>` | `renderer-initial` | false | composite | discrete |
+| 303 | `animation-play-state` | `animation_play_state` | `AnimationList<PlayState>` | `renderer-initial` | false | composite | discrete |
+| 304 | `animation-composition` | `animation_composition` | `AnimationList<CompositeOperation>` | `renderer-initial` | false | composite | discrete |

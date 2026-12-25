@@ -134,6 +134,15 @@ pub struct StyleSheet {
     origin: CascadeOrigin,
     layers: Vec<String>,
     rules: Vec<StyleRule>,
+    keyframes: Vec<LayeredKeyframes>,
+}
+
+/// An `@keyframes` rule of a sheet, with the layer and media queries it is in.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LayeredKeyframes {
+    pub rule: crate::KeyframesRule,
+    pub layer: Option<String>,
+    pub media: Vec<MediaQueryListData>,
 }
 
 impl StyleSheet {
@@ -142,7 +151,31 @@ impl StyleSheet {
             origin,
             layers: Vec::new(),
             rules: Vec::new(),
+            keyframes: Vec::new(),
         }
+    }
+
+    /// Append an `@keyframes` rule. Of the rules with one name, the last in
+    /// cascade order is used.
+    pub fn push_keyframes(&mut self, rule: crate::KeyframesRule) {
+        self.push_layered_keyframes(LayeredKeyframes {
+            rule,
+            layer: None,
+            media: Vec::new(),
+        });
+    }
+
+    /// Append an `@keyframes` rule inside `@layer` or `@media`.
+    pub fn push_layered_keyframes(&mut self, keyframes: LayeredKeyframes) {
+        if let Some(layer) = &keyframes.layer {
+            self.declare_layers([layer.clone()]);
+        }
+        self.keyframes.push(keyframes);
+    }
+
+    /// The sheet's `@keyframes` rules, in order.
+    pub fn keyframes(&self) -> &[LayeredKeyframes] {
+        &self.keyframes
     }
 
     /// Declare layers in order without adding rules, as `@layer a, b;` does.

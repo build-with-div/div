@@ -20,9 +20,8 @@
 //! viewport, which the primitive sets. A disabled item's styles are inline:
 //! nothing changes them while it is built.
 //!
-//! Not built: the lucide icons (the checkbox item's check, the radio item's
-//! circle, the sub-trigger's chevron), which wait for inline SVG drawing;
-//! `select-none` (Div has no `user-select`); the open and close animations;
+//! Checked items show Lucide's check, the chosen radio item its circle.
+//! Not built: `select-none` (Div has no `user-select`); the open and close animations;
 //! submenus.
 
 use div::prelude::*;
@@ -31,6 +30,7 @@ use crate::css::{
     black_shadow, set, set_border, set_border_color, set_box_shadow, set_color, styled,
     with_opacity,
 };
+use crate::icons::{item_indicator, Icon};
 use crate::primitives::menu::{Align, MenuOptions, MenuRadioGroup, MenuState, OnSelect};
 use crate::primitives::{Controllable, OnChange};
 use crate::states::{theme_name, StateRules, When};
@@ -310,6 +310,10 @@ pub fn DropdownMenuCheckboxItem(
         DropdownMenuItemVariant::Default,
         disabled,
     );
+    // `<span className="pointer-events-none absolute left-2 flex size-3.5
+    // items-center justify-center"><ItemIndicator><CheckIcon
+    // className="size-4" />`.
+    item_indicator(&item, false, Icon::Check, 16.0, false, "aria-checked");
     holding(item, children)
 }
 
@@ -357,6 +361,8 @@ pub fn DropdownMenuRadioItem(
         DropdownMenuItemVariant::Default,
         disabled,
     );
+    // The same span holding `<CircleIcon className="size-2 fill-current" />`.
+    item_indicator(&item, false, Icon::Circle, 8.0, true, "aria-checked");
     holding(item, children)
 }
 

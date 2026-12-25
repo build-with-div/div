@@ -22,14 +22,14 @@
 //! (`[&_tr]:`, `[&_tr:last-child]:`, `[&>tr]:last:`) as descendant and
 //! child selectors, as Tailwind compiles them.
 //!
-//! Not built: `transition-colors`; `[&>[role=checkbox]]:translate-y-[2px]`
+//! Not built: `[&>[role=checkbox]]:translate-y-[2px]`
 //! (Div has no `translate` property).
 
 use div::prelude::*;
 
 use div::typed_style::{CaptionSide, RendererStyleValue, StyleProperty};
 
-use crate::css::{set, set_border, set_border_color, set_color, set_typed, with_opacity};
+use crate::css::{COLORS, set, set_border, set_border_color, set_color, set_transition, set_typed, with_opacity};
 use crate::current_theme;
 use crate::states::{theme_name, StateRules, Target, When};
 
@@ -219,6 +219,7 @@ pub fn TableRow(selected: Option<Signal<bool>>, children: Vec<ViewNode>) -> View
             rule.set("background-color", theme.muted)
         })
         .apply(&row, &format!("div-table-row-{}", theme_name(theme.dark)));
+    set_transition(&row, COLORS);
     mount(&row, children);
     ViewNode::Element(row)
 }
@@ -299,6 +300,7 @@ mod tests {
     use div::{Modifiers, MouseButton, MouseEventType};
 
     use super::*;
+    use crate::states::settle;
     use crate::{with_theme, Theme};
 
     fn cells(texts: &'static [&'static str]) -> Vec<ViewNode> {
@@ -378,7 +380,7 @@ mod tests {
                 Modifiers::NONE,
             )
             .unwrap();
-        document.update_all().unwrap();
+        settle(document);
     }
 
     fn center(element: &Element) -> (f32, f32) {
@@ -425,7 +427,7 @@ mod tests {
 
         move_to(&document, 790.0, 590.0);
         selected.set(false);
-        document.update_all().unwrap();
+        settle(&document);
         assert_eq!(row.get_attribute("data-state").unwrap(), None);
         assert_eq!(background(&row).a, 0.0);
     }

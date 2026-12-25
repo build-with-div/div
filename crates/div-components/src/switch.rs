@@ -12,13 +12,11 @@
 //!
 //! The `data-state` colors are set inline by an effect on the state; the
 //! `focus-visible` ring and border color are style rules on a state class
-//! ([`crate::states`]). Not built: the `transition-all` and
-//! `transition-transform` animations. `ring-0`
-//! is a zero-width shadow that draws nothing and is left out.
+//! ([`crate::states`]). `ring-0` is a zero-width shadow that draws nothing and is left out.
 
 use div::prelude::*;
 
-use crate::css::{black_shadow, set, set_border, set_color, styled, with_opacity};
+use crate::css::{black_shadow, set, set_border, set_color, set_transition, styled, with_opacity};
 use crate::current_theme;
 use crate::primitives::SwitchState;
 use crate::states::{ring, theme_name, translucent, StateRules, When};
@@ -101,6 +99,7 @@ pub fn Switch(state: SwitchState, size: SwitchSize) -> ViewNode {
                 .shadow(vec![ring(translucent(theme.ring, 0.5)), shadow.clone()])
         })
         .apply(&root, &format!("div-switch-{}", theme_name(theme.dark)));
+    set_transition(&root, "all");
     if state.disabled() {
         set(&root, &[("cursor", "not-allowed"), ("opacity", "0.5")]);
     }
@@ -118,6 +117,8 @@ pub fn Switch(state: SwitchState, size: SwitchSize) -> ViewNode {
             ("height", &side),
         ],
     );
+    // `transition-transform`.
+    set_transition(&thumb, "transform, translate, scale, rotate");
     root.append_child(&thumb).expect("attach the thumb");
 
     let weak_root = root.downgrade();

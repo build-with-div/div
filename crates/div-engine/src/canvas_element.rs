@@ -407,6 +407,9 @@ impl Engine {
         };
         self.canvases
             .decoded
+            .retain(|sha256, _| self.document.has_image_content(sha256));
+        self.canvases
+            .decoded
             .insert(resource.sha256.clone(), image.clone());
         Ok(Some(image))
     }

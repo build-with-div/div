@@ -294,6 +294,20 @@ pub enum StyleProperty {
     MarkerStart = 288,
     MarkerMid = 289,
     MarkerEnd = 290,
+    TransitionProperty = 291,
+    TransitionDuration = 292,
+    TransitionTimingFunction = 293,
+    TransitionDelay = 294,
+    TransitionBehavior = 295,
+    AnimationName = 296,
+    AnimationDuration = 297,
+    AnimationTimingFunction = 298,
+    AnimationDelay = 299,
+    AnimationIterationCount = 300,
+    AnimationDirection = 301,
+    AnimationFillMode = 302,
+    AnimationPlayState = 303,
+    AnimationComposition = 304,
 }
 
 /// Schema-generated values for renderer longhands appended after the stable
@@ -566,6 +580,20 @@ pub enum RendererStyleValue {
     MarkerStart(crate::SvgReference),
     MarkerMid(crate::SvgReference),
     MarkerEnd(crate::SvgReference),
+    TransitionProperty(crate::AnimationList<crate::TransitionTarget>),
+    TransitionDuration(crate::AnimationList<crate::AnimationTime>),
+    TransitionTimingFunction(crate::AnimationList<crate::Easing>),
+    TransitionDelay(crate::AnimationList<crate::AnimationTime>),
+    TransitionBehavior(crate::AnimationList<crate::TransitionBehavior>),
+    AnimationName(crate::AnimationList<crate::AnimationName>),
+    AnimationDuration(crate::AnimationList<crate::AnimationTime>),
+    AnimationTimingFunction(crate::AnimationList<crate::Easing>),
+    AnimationDelay(crate::AnimationList<crate::AnimationTime>),
+    AnimationIterationCount(crate::AnimationList<crate::IterationCount>),
+    AnimationDirection(crate::AnimationList<crate::PlaybackDirection>),
+    AnimationFillMode(crate::AnimationList<crate::FillMode>),
+    AnimationPlayState(crate::AnimationList<crate::PlayState>),
+    AnimationComposition(crate::AnimationList<crate::CompositeOperation>),
 }
 
 impl PartialEq for RendererStyleValue {
@@ -845,6 +873,20 @@ impl RendererStyleValue {
             Self::MarkerStart(..) => StyleProperty::MarkerStart,
             Self::MarkerMid(..) => StyleProperty::MarkerMid,
             Self::MarkerEnd(..) => StyleProperty::MarkerEnd,
+            Self::TransitionProperty(..) => StyleProperty::TransitionProperty,
+            Self::TransitionDuration(..) => StyleProperty::TransitionDuration,
+            Self::TransitionTimingFunction(..) => StyleProperty::TransitionTimingFunction,
+            Self::TransitionDelay(..) => StyleProperty::TransitionDelay,
+            Self::TransitionBehavior(..) => StyleProperty::TransitionBehavior,
+            Self::AnimationName(..) => StyleProperty::AnimationName,
+            Self::AnimationDuration(..) => StyleProperty::AnimationDuration,
+            Self::AnimationTimingFunction(..) => StyleProperty::AnimationTimingFunction,
+            Self::AnimationDelay(..) => StyleProperty::AnimationDelay,
+            Self::AnimationIterationCount(..) => StyleProperty::AnimationIterationCount,
+            Self::AnimationDirection(..) => StyleProperty::AnimationDirection,
+            Self::AnimationFillMode(..) => StyleProperty::AnimationFillMode,
+            Self::AnimationPlayState(..) => StyleProperty::AnimationPlayState,
+            Self::AnimationComposition(..) => StyleProperty::AnimationComposition,
         }
     }
 
@@ -1119,6 +1161,20 @@ impl RendererStyleValue {
             (StyleProperty::MarkerStart, Self::MarkerStart(value)) => { style.fields.marker_start = value.clone(); true },
             (StyleProperty::MarkerMid, Self::MarkerMid(value)) => { style.fields.marker_mid = value.clone(); true },
             (StyleProperty::MarkerEnd, Self::MarkerEnd(value)) => { style.fields.marker_end = value.clone(); true },
+            (StyleProperty::TransitionProperty, Self::TransitionProperty(value)) => { style.fields.transition_property = value.clone(); true },
+            (StyleProperty::TransitionDuration, Self::TransitionDuration(value)) => { style.fields.transition_duration = value.clone(); true },
+            (StyleProperty::TransitionTimingFunction, Self::TransitionTimingFunction(value)) => { style.fields.transition_timing_function = value.clone(); true },
+            (StyleProperty::TransitionDelay, Self::TransitionDelay(value)) => { style.fields.transition_delay = value.clone(); true },
+            (StyleProperty::TransitionBehavior, Self::TransitionBehavior(value)) => { style.fields.transition_behavior = value.clone(); true },
+            (StyleProperty::AnimationName, Self::AnimationName(value)) => { style.fields.animation_name = value.clone(); true },
+            (StyleProperty::AnimationDuration, Self::AnimationDuration(value)) => { style.fields.animation_duration = value.clone(); true },
+            (StyleProperty::AnimationTimingFunction, Self::AnimationTimingFunction(value)) => { style.fields.animation_timing_function = value.clone(); true },
+            (StyleProperty::AnimationDelay, Self::AnimationDelay(value)) => { style.fields.animation_delay = value.clone(); true },
+            (StyleProperty::AnimationIterationCount, Self::AnimationIterationCount(value)) => { style.fields.animation_iteration_count = value.clone(); true },
+            (StyleProperty::AnimationDirection, Self::AnimationDirection(value)) => { style.fields.animation_direction = value.clone(); true },
+            (StyleProperty::AnimationFillMode, Self::AnimationFillMode(value)) => { style.fields.animation_fill_mode = value.clone(); true },
+            (StyleProperty::AnimationPlayState, Self::AnimationPlayState(value)) => { style.fields.animation_play_state = value.clone(); true },
+            (StyleProperty::AnimationComposition, Self::AnimationComposition(value)) => { style.fields.animation_composition = value.clone(); true },
             _ => false,
         }
     }
@@ -1631,6 +1687,20 @@ impl RendererStyleValue {
             StyleProperty::MarkerStart => Some(Self::MarkerStart(style.fields.marker_start.clone())),
             StyleProperty::MarkerMid => Some(Self::MarkerMid(style.fields.marker_mid.clone())),
             StyleProperty::MarkerEnd => Some(Self::MarkerEnd(style.fields.marker_end.clone())),
+            StyleProperty::TransitionProperty => Some(Self::TransitionProperty(style.fields.transition_property.clone())),
+            StyleProperty::TransitionDuration => Some(Self::TransitionDuration(style.fields.transition_duration.clone())),
+            StyleProperty::TransitionTimingFunction => Some(Self::TransitionTimingFunction(style.fields.transition_timing_function.clone())),
+            StyleProperty::TransitionDelay => Some(Self::TransitionDelay(style.fields.transition_delay.clone())),
+            StyleProperty::TransitionBehavior => Some(Self::TransitionBehavior(style.fields.transition_behavior.clone())),
+            StyleProperty::AnimationName => Some(Self::AnimationName(style.fields.animation_name.clone())),
+            StyleProperty::AnimationDuration => Some(Self::AnimationDuration(style.fields.animation_duration.clone())),
+            StyleProperty::AnimationTimingFunction => Some(Self::AnimationTimingFunction(style.fields.animation_timing_function.clone())),
+            StyleProperty::AnimationDelay => Some(Self::AnimationDelay(style.fields.animation_delay.clone())),
+            StyleProperty::AnimationIterationCount => Some(Self::AnimationIterationCount(style.fields.animation_iteration_count.clone())),
+            StyleProperty::AnimationDirection => Some(Self::AnimationDirection(style.fields.animation_direction.clone())),
+            StyleProperty::AnimationFillMode => Some(Self::AnimationFillMode(style.fields.animation_fill_mode.clone())),
+            StyleProperty::AnimationPlayState => Some(Self::AnimationPlayState(style.fields.animation_play_state.clone())),
+            StyleProperty::AnimationComposition => Some(Self::AnimationComposition(style.fields.animation_composition.clone())),
             _ => None,
         }
     }
@@ -1742,6 +1812,13 @@ fn parse_renderer_author_literal(property: StyleProperty, input: &str) -> Option
             "avoid-column" => Some(BreakInside::AvoidColumn),
             _ => None,
         }).map(|value| StyleValue::Renderer(RendererStyleValue::BreakInside(value))),
+        StyleProperty::Clear => (match input.trim() {
+            "none" => Some(Clear::None),
+            "left" => Some(Clear::Left),
+            "right" => Some(Clear::Right),
+            "both" => Some(Clear::Both),
+            _ => None,
+        }).map(|value| StyleValue::Renderer(RendererStyleValue::Clear(value))),
         StyleProperty::ColumnFill => (match input.trim() {
             "balance" => Some(ColumnFill::Balance),
             "balance-all" => Some(ColumnFill::BalanceAll),
@@ -1778,6 +1855,12 @@ fn parse_renderer_author_literal(property: StyleProperty, input: &str) -> Option
         }).map(|value| StyleValue::Renderer(RendererStyleValue::ColumnWrap(value))),
         StyleProperty::FilterBlur => input.parse::<f32>().ok().filter(|value| value.is_finite()).map(StyleValue::Number),
         StyleProperty::FilterGrayscale => input.parse::<f32>().ok().filter(|value| value.is_finite()).map(StyleValue::Number),
+        StyleProperty::Float => (match input.trim() {
+            "none" => Some(Float::None),
+            "left" => Some(Float::Left),
+            "right" => Some(Float::Right),
+            _ => None,
+        }).map(|value| StyleValue::Renderer(RendererStyleValue::Float(value))),
         StyleProperty::JustifyItems => item_alignment_literal(input).map(StyleValue::ItemAlignment),
         StyleProperty::JustifySelf => item_alignment_literal(input).map(StyleValue::ItemAlignment),
         StyleProperty::Left => length(input).map(StyleValue::Length),
@@ -1896,6 +1979,7 @@ pub enum RendererInternalStyleValue {
     LegacyWebkitBox(bool),
     LegacyWebkitLineClamp(bool),
     ListItemIsFlowRoot(bool),
+    OriginalDisplay(Option<Display>),
     MarkerStyle(Option<Box<ComputedStyle>>),
     NativeButtonTextMetrics(bool),
     NativeControlText(bool),
@@ -1923,6 +2007,7 @@ impl RendererInternalStyleValue {
             Self::LegacyWebkitBox(value) => style.legacy_webkit_box = value,
             Self::LegacyWebkitLineClamp(value) => style.legacy_webkit_line_clamp = value,
             Self::ListItemIsFlowRoot(value) => style.list_item_is_flow_root = value,
+            Self::OriginalDisplay(value) => style.original_display = value,
             Self::MarkerStyle(value) => style.marker_style = value,
             Self::NativeButtonTextMetrics(value) => style.native_button_text_metrics = value,
             Self::NativeControlText(value) => style.native_control_text = value,
@@ -2339,6 +2424,20 @@ impl StyleProperty {
             Self::MarkerStart => &["marker_start"],
             Self::MarkerMid => &["marker_mid"],
             Self::MarkerEnd => &["marker_end"],
+            Self::TransitionProperty => &["transition_property"],
+            Self::TransitionDuration => &["transition_duration"],
+            Self::TransitionTimingFunction => &["transition_timing_function"],
+            Self::TransitionDelay => &["transition_delay"],
+            Self::TransitionBehavior => &["transition_behavior"],
+            Self::AnimationName => &["animation_name"],
+            Self::AnimationDuration => &["animation_duration"],
+            Self::AnimationTimingFunction => &["animation_timing_function"],
+            Self::AnimationDelay => &["animation_delay"],
+            Self::AnimationIterationCount => &["animation_iteration_count"],
+            Self::AnimationDirection => &["animation_direction"],
+            Self::AnimationFillMode => &["animation_fill_mode"],
+            Self::AnimationPlayState => &["animation_play_state"],
+            Self::AnimationComposition => &["animation_composition"],
         }
     }
 
@@ -2622,6 +2721,20 @@ impl StyleProperty {
             "marker-start" => Some(Self::MarkerStart),
             "marker-mid" => Some(Self::MarkerMid),
             "marker-end" => Some(Self::MarkerEnd),
+            "transition-property" => Some(Self::TransitionProperty),
+            "transition-duration" => Some(Self::TransitionDuration),
+            "transition-timing-function" => Some(Self::TransitionTimingFunction),
+            "transition-delay" => Some(Self::TransitionDelay),
+            "transition-behavior" => Some(Self::TransitionBehavior),
+            "animation-name" => Some(Self::AnimationName),
+            "animation-duration" => Some(Self::AnimationDuration),
+            "animation-timing-function" => Some(Self::AnimationTimingFunction),
+            "animation-delay" => Some(Self::AnimationDelay),
+            "animation-iteration-count" => Some(Self::AnimationIterationCount),
+            "animation-direction" => Some(Self::AnimationDirection),
+            "animation-fill-mode" => Some(Self::AnimationFillMode),
+            "animation-play-state" => Some(Self::AnimationPlayState),
+            "animation-composition" => Some(Self::AnimationComposition),
             _ => None,
         }
     }
@@ -5532,6 +5645,146 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
         invalidation: InvalidationClass::Paint,
         interpolation: InterpolationKind::Discrete,
     },
+    PropertyMetadata {
+        property: StyleProperty::TransitionProperty,
+        css_name: "transition-property",
+        rust_type: "AnimationList<TransitionTarget>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::TransitionDuration,
+        css_name: "transition-duration",
+        rust_type: "AnimationList<AnimationTime>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::TransitionTimingFunction,
+        css_name: "transition-timing-function",
+        rust_type: "AnimationList<Easing>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::TransitionDelay,
+        css_name: "transition-delay",
+        rust_type: "AnimationList<AnimationTime>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::TransitionBehavior,
+        css_name: "transition-behavior",
+        rust_type: "AnimationList<TransitionBehavior>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationName,
+        css_name: "animation-name",
+        rust_type: "AnimationList<AnimationName>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationDuration,
+        css_name: "animation-duration",
+        rust_type: "AnimationList<AnimationTime>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationTimingFunction,
+        css_name: "animation-timing-function",
+        rust_type: "AnimationList<Easing>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationDelay,
+        css_name: "animation-delay",
+        rust_type: "AnimationList<AnimationTime>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationIterationCount,
+        css_name: "animation-iteration-count",
+        rust_type: "AnimationList<IterationCount>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationDirection,
+        css_name: "animation-direction",
+        rust_type: "AnimationList<PlaybackDirection>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationFillMode,
+        css_name: "animation-fill-mode",
+        rust_type: "AnimationList<FillMode>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationPlayState,
+        css_name: "animation-play-state",
+        rust_type: "AnimationList<PlayState>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationComposition,
+        css_name: "animation-composition",
+        rust_type: "AnimationList<CompositeOperation>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
 ];
 
 /// Schema names that are not CSS properties. [`StyleProperty::from_css_name`]
@@ -5854,6 +6107,20 @@ pub const INTERNAL_CSS_NAMES: &[&str] = &[
 ///     let _ = Style::default().marker_start(());
 ///     let _ = Style::default().marker_mid(());
 ///     let _ = Style::default().marker_end(());
+///     let _ = Style::default().transition_property(());
+///     let _ = Style::default().transition_duration(());
+///     let _ = Style::default().transition_timing_function(());
+///     let _ = Style::default().transition_delay(());
+///     let _ = Style::default().transition_behavior(());
+///     let _ = Style::default().animation_name(());
+///     let _ = Style::default().animation_duration(());
+///     let _ = Style::default().animation_timing_function(());
+///     let _ = Style::default().animation_delay(());
+///     let _ = Style::default().animation_iteration_count(());
+///     let _ = Style::default().animation_direction(());
+///     let _ = Style::default().animation_fill_mode(());
+///     let _ = Style::default().animation_play_state(());
+///     let _ = Style::default().animation_composition(());
 /// }
 /// ```
 #[doc(hidden)]
@@ -6155,6 +6422,20 @@ mod generated_property_compile_pass {
         let _ = Style::default().marker_start(unimplemented!());
         let _ = Style::default().marker_mid(unimplemented!());
         let _ = Style::default().marker_end(unimplemented!());
+        let _ = Style::default().transition_property(unimplemented!());
+        let _ = Style::default().transition_duration(unimplemented!());
+        let _ = Style::default().transition_timing_function(unimplemented!());
+        let _ = Style::default().transition_delay(unimplemented!());
+        let _ = Style::default().transition_behavior(unimplemented!());
+        let _ = Style::default().animation_name(unimplemented!());
+        let _ = Style::default().animation_duration(unimplemented!());
+        let _ = Style::default().animation_timing_function(unimplemented!());
+        let _ = Style::default().animation_delay(unimplemented!());
+        let _ = Style::default().animation_iteration_count(unimplemented!());
+        let _ = Style::default().animation_direction(unimplemented!());
+        let _ = Style::default().animation_fill_mode(unimplemented!());
+        let _ = Style::default().animation_play_state(unimplemented!());
+        let _ = Style::default().animation_composition(unimplemented!());
     }
 }
 
@@ -7029,5 +7310,47 @@ impl Style {
     }
     pub fn marker_end(self, value: SvgReference) -> Self {
         self.with_renderer(StyleProperty::MarkerEnd, RendererStyleValue::MarkerEnd(value))
+    }
+    pub fn transition_property(self, value: AnimationList<TransitionTarget>) -> Self {
+        self.with_renderer(StyleProperty::TransitionProperty, RendererStyleValue::TransitionProperty(value))
+    }
+    pub fn transition_duration(self, value: AnimationList<AnimationTime>) -> Self {
+        self.with_renderer(StyleProperty::TransitionDuration, RendererStyleValue::TransitionDuration(value))
+    }
+    pub fn transition_timing_function(self, value: AnimationList<Easing>) -> Self {
+        self.with_renderer(StyleProperty::TransitionTimingFunction, RendererStyleValue::TransitionTimingFunction(value))
+    }
+    pub fn transition_delay(self, value: AnimationList<AnimationTime>) -> Self {
+        self.with_renderer(StyleProperty::TransitionDelay, RendererStyleValue::TransitionDelay(value))
+    }
+    pub fn transition_behavior(self, value: AnimationList<TransitionBehavior>) -> Self {
+        self.with_renderer(StyleProperty::TransitionBehavior, RendererStyleValue::TransitionBehavior(value))
+    }
+    pub fn animation_name(self, value: AnimationList<AnimationName>) -> Self {
+        self.with_renderer(StyleProperty::AnimationName, RendererStyleValue::AnimationName(value))
+    }
+    pub fn animation_duration(self, value: AnimationList<AnimationTime>) -> Self {
+        self.with_renderer(StyleProperty::AnimationDuration, RendererStyleValue::AnimationDuration(value))
+    }
+    pub fn animation_timing_function(self, value: AnimationList<Easing>) -> Self {
+        self.with_renderer(StyleProperty::AnimationTimingFunction, RendererStyleValue::AnimationTimingFunction(value))
+    }
+    pub fn animation_delay(self, value: AnimationList<AnimationTime>) -> Self {
+        self.with_renderer(StyleProperty::AnimationDelay, RendererStyleValue::AnimationDelay(value))
+    }
+    pub fn animation_iteration_count(self, value: AnimationList<IterationCount>) -> Self {
+        self.with_renderer(StyleProperty::AnimationIterationCount, RendererStyleValue::AnimationIterationCount(value))
+    }
+    pub fn animation_direction(self, value: AnimationList<PlaybackDirection>) -> Self {
+        self.with_renderer(StyleProperty::AnimationDirection, RendererStyleValue::AnimationDirection(value))
+    }
+    pub fn animation_fill_mode(self, value: AnimationList<FillMode>) -> Self {
+        self.with_renderer(StyleProperty::AnimationFillMode, RendererStyleValue::AnimationFillMode(value))
+    }
+    pub fn animation_play_state(self, value: AnimationList<PlayState>) -> Self {
+        self.with_renderer(StyleProperty::AnimationPlayState, RendererStyleValue::AnimationPlayState(value))
+    }
+    pub fn animation_composition(self, value: AnimationList<CompositeOperation>) -> Self {
+        self.with_renderer(StyleProperty::AnimationComposition, RendererStyleValue::AnimationComposition(value))
     }
 }
