@@ -150,6 +150,7 @@ pub(crate) struct DocumentInner {
     pointers: RefCell<pointer_dispatch::PointerDispatchState>,
     selection_tasks: selection_tasks::SelectionTasks,
     pub(crate) dialog_events: crate::dialog_element::DialogEvents,
+    pub(crate) image_elements: crate::image_element::ImageElements,
     transaction_depth: Cell<usize>,
     /// The compositor `render_to_bitmap` keeps between frames, so a frame
     /// rasters only the tiles its damage meets (RFC 0006 A2). It goes with
@@ -288,6 +289,7 @@ impl Document {
                 pointers: RefCell::default(),
                 selection_tasks: selection_tasks::SelectionTasks::default(),
                 dialog_events: Default::default(),
+                image_elements: Default::default(),
                 transaction_depth: Cell::new(0),
                 compositor: RefCell::new(None),
                 style_preset: Cell::new(crate::StylePreset::NONE),
@@ -342,6 +344,7 @@ impl Document {
                 pointers: RefCell::default(),
                 selection_tasks: selection_tasks::SelectionTasks::default(),
                 dialog_events: Default::default(),
+                image_elements: Default::default(),
                 transaction_depth: Cell::new(0),
                 compositor: RefCell::new(None),
                 style_preset: Cell::new(crate::StylePreset::NONE),
@@ -494,14 +497,18 @@ impl Document {
     /// mutations may leave tasks for a later turn; recursive pumping does no work.
     ///
     /// The turn ends with the `<dialog>` events queued before it: `toggle`
-    /// and `close` ([`Element::show_modal`] and its siblings).
+    /// and `close` ([`Element::show_modal`] and its siblings), and the `load`
+    /// and `error` events of `<img>`.
     pub fn dispatch_pending_events(&self) -> Result<(), Error> {
         self.inner.selection_tasks.dispatch(self)?;
-        self.dispatch_dialog_events()
+        self.dispatch_dialog_events()?;
+        self.dispatch_image_events()?;
+        self.start_image_loads()
     }
     pub fn has_pending_events(&self) -> Result<bool, Error> {
         Ok(self.inner.selection_tasks.is_pending()?
             || self.inner.dialog_events.is_pending()?
+            || self.inner.image_elements.is_pending()
             || self.with_engine(Engine::has_pending_scroll_events)?)
     }
     fn control_selection_snapshot(
@@ -1192,6 +1199,7 @@ impl Document {
     }
 
     pub fn update_all(&self) -> Result<(), Error> {
+        self.start_image_loads()?;
         self.with_engine_mut(|engine| engine.update().map(|_| ()))?;
         self.dispatch_animation_events()
     }

@@ -182,6 +182,7 @@ impl Element {
         let handle = self
             .document
             .with_engine_mut(|engine| engine.clone_subtree(self.handle))?;
+        self.document.load_cloned_images(handle)?;
         Ok(Self::from_handle(self.document.clone(), handle))
     }
 
