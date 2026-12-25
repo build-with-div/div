@@ -2007,10 +2007,25 @@ impl Engine {
 
     pub(crate) fn remove_control_attribute(&mut self, handle: NodeHandle, name: &str) {
         let is_input = self.element_tag(handle) == Ok(ElementTag::Input);
+        // A text area without the attribute has its text as its value.
+        let default_text = (name == "value")
+            .then(|| self.default_text(handle).ok().flatten())
+            .flatten()
+            .and_then(|text| self.sanitized_value(handle, text).ok());
         let Some(control) = self.controls.get_mut(&handle.index) else {
             return;
         };
         match name {
+            // The value is not dirty here. A select's value is its chosen
+            // option's, whatever attribute it carries.
+            "value" if control.role != FormControlRole::Select => {
+                control.clear_composition();
+                let text = match default_text {
+                    None if control.role == FormControlRole::Range => control.middle_value(),
+                    text => text.unwrap_or_default(),
+                };
+                control.set_default_text(text);
+            }
             "disabled" => control.disabled = false,
             "checked" => {}
             "selected" => control.selected = false,

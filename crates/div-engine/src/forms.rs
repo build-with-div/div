@@ -236,6 +236,7 @@ impl Engine {
                     text_field: self.is_text_field(handle)?,
                 },
             },
+            _ if self.is_link(handle) => EnterKeyAction::Click,
             _ => EnterKeyAction::None,
         })
     }

@@ -581,6 +581,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "chart-dashboard"
+version = "0.2.0"
+dependencies = [
+ "divui",
+]
+
+[[package]]
 name = "charts"
 version = "0.2.0"
 dependencies = [

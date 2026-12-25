@@ -163,6 +163,13 @@ struct Menu {
     last_point: Cell<Option<(f32, f32)>>,
     /// Whether the trigger is a context menu's area.
     context: Cell<bool>,
+    /// Whether the page takes no pointer input while the menu shows.
+    modal: Cell<bool>,
+    /// Whether the next close skips returning focus to the trigger.
+    quiet_close: Cell<bool>,
+    /// Called with `true` for ArrowRight and `false` for ArrowLeft when
+    /// the arrow leaves the menu sideways (a menubar's menu).
+    across: RefCell<Option<Rc<dyn Fn(bool)>>>,
 }
 
 /// The state of one dropdown menu, shared by its parts. Clones share it.
@@ -226,6 +233,9 @@ impl MenuState {
                 grace: RefCell::new(None),
                 last_point: Cell::new(None),
                 context: Cell::new(false),
+                modal: Cell::new(true),
+                quiet_close: Cell::new(false),
+                across: RefCell::new(None),
             }),
         }
     }
@@ -394,6 +404,51 @@ impl MenuState {
             };
             state.open_at((rect.x.max(0.0), y.max(0.0)), Entry::First);
         });
+    }
+
+    /// Make the menu non-modal ([`Popup::set_modal`]), as a menubar's.
+    pub(crate) fn set_modal(&self, modal: bool) {
+        self.menu.modal.set(modal);
+        if let Some(popup) = self.menu.popup.borrow().as_ref() {
+            popup.set_modal(modal);
+        }
+    }
+
+    /// Call `across` when ArrowRight or ArrowLeft leaves the menu sideways:
+    /// ArrowLeft in this menu, ArrowRight on an item that opens no submenu
+    /// (here or in a submenu).
+    pub(crate) fn on_across(&self, across: impl Fn(bool) + 'static) {
+        *self.menu.across.borrow_mut() = Some(Rc::new(across));
+    }
+
+    /// Whether `other` is this menu's state.
+    pub(crate) fn same_as(&self, other: &MenuState) -> bool {
+        Rc::ptr_eq(&self.menu, &other.menu)
+    }
+
+    /// Open the menu as a key does: focusing the first item, or the last
+    /// for `first == false`.
+    pub(crate) fn open_from_keyboard(&self, first: bool) {
+        self.menu
+            .entry
+            .set(if first { Entry::First } else { Entry::Last });
+        self.set_open(true);
+    }
+
+    /// Open the menu as the pointer does, focusing the menu.
+    pub(crate) fn open_from_pointer(&self) {
+        self.menu.entry.set(Entry::Content);
+        self.set_open(true);
+    }
+
+    /// Close the menu without moving focus back to its trigger, when
+    /// another menu takes over.
+    pub(crate) fn close_without_focus(&self) {
+        if self.is_still_open() {
+            // The close consumes the flag.
+            self.menu.quiet_close.set(true);
+            self.set_open(false);
+        }
     }
 
     /// Open the context menu at `point`, or move it there if open.
@@ -611,6 +666,7 @@ impl MenuState {
                 self.configure_context_popup(&popup, &area);
             }
         }
+        popup.set_modal(self.menu.modal.get());
         *self.menu.popup.borrow_mut() = Some(popup);
         *self.menu.content.borrow_mut() = Some(content.clone());
 
@@ -648,7 +704,7 @@ impl MenuState {
 
     /// Whether the popup is open, false once its signal is gone: for frame
     /// callbacks that may outlive the component.
-    fn is_still_open(&self) -> bool {
+    pub(crate) fn is_still_open(&self) -> bool {
         self.menu.open.try_get().unwrap_or(false)
     }
 
@@ -891,10 +947,24 @@ impl MenuState {
                 self.set_open(false);
                 return;
             }
+            Some(Key::ArrowLeft) => {
+                let across = self.menu.across.borrow().clone();
+                if let Some(across) = across {
+                    event.prevent_default();
+                    across(false);
+                }
+                return;
+            }
             Some(Key::ArrowRight) => {
                 if let Some(sub) = target.as_ref().and_then(|target| self.submenu_of(target)) {
                     event.prevent_default();
                     sub.open_sub(Entry::First);
+                } else {
+                    let across = self.root().menu.across.borrow().clone();
+                    if let Some(across) = across {
+                        event.prevent_default();
+                        across(true);
+                    }
                 }
                 return;
             }
@@ -1098,7 +1168,9 @@ impl MenuState {
                 .ok()
                 .flatten()
                 .is_some_and(|focused| popup.wrapper().contains(&focused).unwrap_or(false));
-            if self.menu.parent.is_none() || holds_focus {
+            if self.menu.quiet_close.replace(false) {
+                popup.dispose();
+            } else if self.menu.parent.is_none() || holds_focus {
                 popup.hide();
             } else {
                 popup.dispose();

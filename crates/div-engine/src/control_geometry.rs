@@ -130,9 +130,9 @@ impl Engine {
 
     pub(crate) fn control_attribute_changes_geometry(&self, node: NodeId, name: &str) -> bool {
         let data = self.document.node(node);
-        if data.style.field_sizing == div_style::FieldSizing::Content
-            && matches!(name, "value" | "placeholder")
-        {
+        // The text a control shows is laid out with the page, as after
+        // `set_control_value`.
+        if data.form_control.is_some() && matches!(name, "value" | "placeholder") {
             return true;
         }
         match data.tag {
