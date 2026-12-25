@@ -20,6 +20,7 @@ pub mod fonts;
 mod icons;
 mod input;
 mod label;
+mod preset;
 pub mod primitives;
 mod progress;
 mod radio_group;
@@ -79,6 +80,7 @@ pub use fonts::register_fonts;
 pub use icons::{Icon, LucideIcon, LucideIconProps};
 pub use input::{Input, InputProps};
 pub use label::{Label, LabelProps};
+pub use preset::PRESET;
 pub use progress::{Progress, ProgressProps};
 pub use radio_group::{RadioGroup, RadioGroupItem, RadioGroupItemProps, RadioGroupProps};
 pub use select::{

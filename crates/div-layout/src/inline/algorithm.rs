@@ -4641,8 +4641,12 @@ fn create_line_box(
     };
     // In `vertical-lr` the side above the text is the line's far side, so the
     // near side has the larger half of the leading.
-    let baseline = if space.writing_direction.is_flipped_lines() && line_has_content {
-        baseline + LayoutUnit::from_f32(strut.descent - strut.ascent)
+    let baseline = if block_style.writing_mode == div_style::WritingMode::VerticalLr
+        && line_has_content
+    {
+        let above = strut.ascent - block_metrics.ascent;
+        let below = strut.descent - block_metrics.descent;
+        baseline + LayoutUnit::from_f32(below - above)
     } else {
         baseline
     };

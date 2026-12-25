@@ -303,7 +303,7 @@ def look_cases() -> dict[str, dict]:
     def page(looks: dict[str, str], extra: str) -> str:
         style, attribute = ("", extra) if extra.startswith(" ") else (";" + extra, "")
         return "".join(
-            f'<div style="position:absolute;left:{20 + index % 3 * 250}px;top:{20 + index // 3 * 90}px">'
+            f'<div style="position:absolute;left:{40 + index % 3 * 250}px;top:{20 + index // 3 * 90}px">'
             + html % f' id={name} style="font-family:Probe{style}"{attribute}' + "</div>"
             for index, (name, html) in enumerate(looks.items()))
     cases: dict[str, dict] = {}
@@ -327,7 +327,41 @@ def look_cases() -> dict[str, dict]:
     return cases
 
 
+SHEET_CASES = False
+# A page of plain HTML under shadcn/ui's compiled style sheet (`--sheet`).
+SHEET = ROOT / "tests/fidelity/components/reference/pages/reference.css"
+
+
+def sheet_cases() -> dict[str, dict]:
+    text = """<main id=main>
+<h1 id=h1>Heading</h1><h2 id=h2>Heading</h2><h3 id=h3>Heading</h3><h6 id=h6>Heading</h6>
+<p id=p>Text <a id=a href="https://example.com/">link</a> <b id=b>bold</b> <strong id=strong>strong</strong>
+<em id=em>em</em> <small id=small>small</small> x<sub id=sub>2</sub> x<sup id=sup>2</sup> <code id=code>code</code>
+<kbd id=kbd>kbd</kbd> <abbr id=abbr title=t>abbr</abbr> <abbr id=plain>abbr</abbr> <u id=u>u</u> <mark id=mark>mark</mark></p>
+<pre id=pre>pre  text
+line</pre><hr id=hr><blockquote id=quote>Quote</blockquote><figure id=figure><figcaption id=caption>Caption</figcaption></figure>
+<address id=address>Address</address><dl id=dl><dt id=dt>Term<dd id=dd>Details</dl><p id=hidden hidden>Hidden</p></main>"""
+    lists = """<ul id=ul><li id=one>One<ul id=inner><li id=nested>Two</ul></ul><ol id=ol start=3><li id=three>Three</ol>
+<menu id=menu><li id=item>Item</menu><details id=details open><summary id=summary>Summary</summary><p id=content>Content</p></details>"""
+    table = """<table id=table><caption id=caption>Caption</caption><thead id=head><tr id=row><th id=th>Head<th id=th2>B</thead>
+<tbody id=body><tr id=row2><td id=td>Cell<td id=td2>B</tbody></table>"""
+    forms = """<form id=form><label id=label>Label <input id=input></label><button id=button>Button</button>
+<input type=submit id=submit value=Send><input type=checkbox id=checkbox><input type=radio id=radio><input type=range id=range>
+<select id=select><option id=option>One<option>Two</select><textarea id=textarea></textarea>
+<fieldset id=fieldset><legend id=legend>Legend</legend><input type=email id=email></fieldset>
+<progress id=progress value=.5></progress><meter id=meter value=.5></meter></form>"""
+    dark = """<div id=dark class=dark><p id=p>Dark</p><hr id=hr><button id=button>Button</button>
+<div id=card style="background-color:var(--card);color:var(--card-foreground);border:1px solid;border-radius:var(--radius)">Card</div>
+<div id=primary style="background-color:var(--primary);color:var(--primary-foreground);padding:calc(var(--spacing) * 4)">Primary</div></div>
+<div id=light style="background-color:var(--muted);color:var(--muted-foreground);font-size:var(--text-sm)">Light</div>"""
+    media = """<img id=img width=40 height=30><p id=p>x<img id=inner width=20 height=10></p><canvas id=canvas width=30 height=20></canvas>"""
+    return {name: {"probe": True, "html": html} for name, html in (
+        ("text", text), ("lists", lists), ("table", table), ("forms", forms), ("dark", dark), ("media", media))}
+
+
 def all_cases() -> dict[str, dict]:
+    if SHEET_CASES:
+        return sheet_cases()
     return {**text_cases(), **line_cases(), **list_cases(), **table_cases(), **form_cases(), **look_cases()}
 
 
@@ -437,6 +471,8 @@ def capture(browser_class, chrome: Path) -> dict:
                         continue
                     face = (f"<style>@font-face {{ font-family: Probe; src: url('{FONT.as_uri()}') }}</style>"
                             if case.get("probe") else "")
+                    if SHEET_CASES:
+                        face = f"<link rel=stylesheet href='{SHEET.as_uri()}'>"
                     page = Path(directory) / f"{case_id}.html"
                     page.write_text(f"<!DOCTYPE html><html><head><title>ua</title>{face}</head>"
                                     f"<body>{case['html']}<x-ref>x</x-ref></body></html>", encoding="utf-8")
@@ -479,7 +515,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--chrome", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--sheet", action="store_true", help="record the pages under shadcn/ui's style sheet instead")
     args = parser.parse_args()
+    global SHEET_CASES
+    SHEET_CASES = args.sheet
     if args.output.exists():
         raise SystemExit(f"{args.output} exists")
     if os.name == "nt":

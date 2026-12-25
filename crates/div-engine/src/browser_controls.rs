@@ -7,11 +7,15 @@
 
 use std::collections::HashSet;
 
-use div_dom::{BrowserControl, ElementTag, FormControlRole, NodeId, ReplacedContent, ReplacedResourceKind};
-use div_layout::browser_control::{is_list_box, label_line, DROP_DOWN_SPACE};
+use div_dom::{
+    BrowserControl, ElementTag, FormControlRole, NodeId, ReplacedContent, ReplacedResourceKind,
+};
 use div_geometry::Length;
+use div_layout::browser_control::{is_list_box, label_line, DROP_DOWN_SPACE};
 use div_style::media_query::ColorScheme;
-use div_style::{AuthoredStyleDeclarations, BorderStyle, ComputedStyle, InvalidationClass, StyleProperty};
+use div_style::{
+    AuthoredStyleDeclarations, BorderStyle, ComputedStyle, InvalidationClass, StyleProperty,
+};
 use div_text::FontDescription;
 
 use crate::{Engine, EngineError, NodeHandle};
@@ -29,6 +33,12 @@ pub(crate) fn sets_frame(declarations: &AuthoredStyleDeclarations) -> bool {
         .contributions()
         .iter()
         .any(|contribution| is_frame_property(contribution.property()))
+}
+
+/// The height of a line whose `line-height` is `normal`.
+fn normal_line(document: &div_dom::Document, style: &ComputedStyle) -> f32 {
+    let normal = style.derive(|style| style.line_height = div_style::LineHeight::Normal);
+    label_line(document, &normal).1
 }
 
 fn content(width: f32, height: f32) -> ReplacedContent {
@@ -68,9 +78,23 @@ impl Engine {
             data.form_control,
             Some(FormControlRole::Checkbox | FormControlRole::Radio)
         ) && style.appearance != div_style::Appearance::None;
-        if style.native_frame != native || checkable {
+        // A drop-down, its options and a native push button that an `input`
+        // makes don't take a line height (Chromium 147, measured).
+        let fixed_line = self.browser_defaults()
+            && match data.form_control {
+                Some(FormControlRole::Select) => {
+                    style.appearance != div_style::Appearance::None
+                        && !is_list_box(&self.document, node)
+                }
+                Some(FormControlRole::Button) => native && data.tag == div_dom::ElementTag::Input,
+                _ => matches!(data.local_name(), Some("option")),
+            };
+        if style.native_frame != native || checkable || fixed_line {
             style.update_derived(|style| {
                 style.native_frame = native;
+                if fixed_line {
+                    style.line_height = div_style::LineHeight::Normal;
+                }
                 if checkable && self.browser_defaults() {
                     // Such a control computes to no border and no padding,
                     // whatever its author set.
@@ -78,6 +102,10 @@ impl Engine {
                     style.border_right_style = BorderStyle::None;
                     style.border_bottom_style = BorderStyle::None;
                     style.border_left_style = BorderStyle::None;
+                    style.border_top_color = div_style::StyleColor::CurrentColor;
+                    style.border_right_color = div_style::StyleColor::CurrentColor;
+                    style.border_bottom_color = div_style::StyleColor::CurrentColor;
+                    style.border_left_color = div_style::StyleColor::CurrentColor;
                     style.padding_top = Length::zero();
                     style.padding_right = Length::zero();
                     style.padding_bottom = Length::zero();
@@ -243,7 +271,13 @@ impl Engine {
             .resolve_font(FontDescription::from_computed_style(style));
         let line = label_line(&self.document, style).1;
         let widest = |texts: &mut dyn Iterator<Item = &str>| {
-            texts.map(|text| font.width(text)).fold(0.0, f32::max)
+            texts
+                .map(|text| {
+                    div_text::TextShaper::new()
+                        .shape(text, &font, div_text::TextDirection::Ltr)
+                        .width()
+                })
+                .fold(0.0, f32::max)
         };
         let (width, height) = match role {
             FormControlRole::Select => {
@@ -261,7 +295,7 @@ impl Engine {
             // A file field is as wide as 34 digits and as high as its button.
             FormControlRole::FileInput => (
                 (font.width("0") * 34.0).ceil(),
-                line + self.document.zoomed(6.0),
+                line.max(normal_line(&self.document, style) + self.document.zoomed(6.0)),
             ),
             _ => (
                 // Rounded up to the layout grid, so the text always fits.

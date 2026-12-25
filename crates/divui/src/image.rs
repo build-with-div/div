@@ -264,6 +264,33 @@ impl Document {
             None => engine
                 .remove_presentational_hint(target, property)
                 .map(drop),
+        })?;
+        self.follow_image_ratio(target)
+    }
+
+    /// HTML Standard, 15.4.3: `width` and `height` together also say the
+    /// ratio of an image that has none of its own yet (`aspect-ratio: auto
+    /// w / h`), so `height: auto` keeps its place while it loads.
+    fn follow_image_ratio(&self, target: NodeHandle) -> Result<(), Error> {
+        self.with_engine_mut(|engine| {
+            let mut side = |name| -> Result<_, div_engine::EngineError> {
+                Ok(match engine.attribute(target, name)?.and_then(dimension) {
+                    Some(size) if size.is_fixed() => Some(size.value()),
+                    _ => None,
+                })
+            };
+            let ratio = side("width")?.zip(side("height")?).and_then(|(w, h)| {
+                div_style::parse_literal(StyleProperty::AspectRatio, &format!("auto {w} / {h}"))
+                    .ok()
+            });
+            match ratio {
+                Some(ratio) => {
+                    engine.set_presentational_hint(target, StyleProperty::AspectRatio, ratio)
+                }
+                None => engine
+                    .remove_presentational_hint(target, StyleProperty::AspectRatio)
+                    .map(drop),
+            }
         })
     }
 

@@ -16,16 +16,11 @@ use crate::Fragment;
 /// arrow), and above and below it, in CSS pixels.
 pub const DROP_DOWN_SPACE: (f32, f32, f32) = (4.0, 16.0, 1.0);
 
-/// Ascent and height of one line of a control's label. A label's line height
-/// is always `normal`.
+/// Ascent and height of one line of a control's label.
 pub fn label_line(doc: &Document, style: &ComputedStyle) -> (f32, f32) {
     let font = doc.resolve_font(style_to_font_description(style));
     let metrics = font.font_metrics().copied().unwrap_or_default();
-    let line = div_text::used_line_height_metrics(
-        &metrics,
-        &div_style::LineHeight::Normal,
-        style.font_size,
-    );
+    let line = div_text::used_line_height_metrics(&metrics, &style.line_height, style.font_size);
     (line.ascent, line.ascent + line.descent)
 }
 
@@ -33,7 +28,13 @@ pub fn label_line(doc: &Document, style: &ComputedStyle) -> (f32, f32) {
 /// border edge: the lines are centred in the content box.
 pub fn label_top(doc: &Document, fragment: &Fragment) -> Option<LayoutUnit> {
     let node = doc.node(fragment.node_id);
-    let lines = node.browser_control.as_ref()?.label.as_ref()?.split('\n').count();
+    let lines = node
+        .browser_control
+        .as_ref()?
+        .label
+        .as_ref()?
+        .split('\n')
+        .count();
     let edges = |side: fn(&div_geometry::BoxStrut) -> LayoutUnit| {
         side(&fragment.border) + side(&fragment.padding)
     };
@@ -95,8 +96,7 @@ pub(crate) fn list_box_height(
     {
         return None;
     }
-    let row = first_option(doc, children).unwrap_or_else(|| {
-        LayoutUnit::from_f32(label_line(doc, &node.style).1 + doc.zoomed(1.0))
-    });
+    let row = first_option(doc, children)
+        .unwrap_or_else(|| LayoutUnit::from_f32(label_line(doc, &node.style).1 + doc.zoomed(1.0)));
     Some(row * display_size(doc, select) as i32)
 }

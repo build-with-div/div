@@ -19419,6 +19419,27 @@ fn paint_box_shadows(
     inset_only: bool,
     ignore_border_radius: bool,
 ) {
+    paint_box_shadows_around(
+        canvas,
+        style,
+        border_rect,
+        inset_only,
+        ignore_border_radius,
+        false,
+    );
+}
+
+/// `under_native_look`: the box has an opaque background that a control's
+/// native look replaces, so the pixel of shadow that is kept under the edge of
+/// such a background shows (ua-defaults-v1, cases `look-*shadow`).
+fn paint_box_shadows_around(
+    canvas: &Canvas,
+    style: &ComputedStyle,
+    border_rect: Rect,
+    inset_only: bool,
+    ignore_border_radius: bool,
+    under_native_look: bool,
+) {
     let has_border_radius = style.has_border_radius() && !ignore_border_radius;
     for shadow in style.box_shadow.iter().rev() {
         if shadow.inset != inset_only {
@@ -19591,7 +19612,9 @@ fn paint_box_shadows(
                 let flat_opaque_shadow = shadow.blur_radius == 0.0
                     && shadow.color.is_opaque()
                     && rectangular_ancestor_clip;
-                let exclusion_rect = if style.background_color.is_opaque() && flat_opaque_shadow {
+                let exclusion_rect = if under_native_look {
+                    border_rect.with_inset((1.0, 1.0))
+                } else if style.background_color.is_opaque() && flat_opaque_shadow {
                     flat_shadow_exclusion_rect(border_rect, style.device_scale_factor)
                 } else if style.background_color.is_opaque() {
                     // When an opaque box fill follows the shadow, Blink's
@@ -20243,7 +20266,20 @@ fn paint_fragment_box_decoration(
     }
     let fragment = fieldset_decoration_fragment.as_ref().unwrap_or(fragment);
     if browser_controls::replaces_decoration(doc, fragment) {
-        let plain = browser_controls::undecorated(style);
+        let mut plain = browser_controls::undecorated(style);
+        if style.background_color.is_opaque()
+            && style.visibility == Visibility::Visible
+            && !style.box_shadow.is_empty()
+        {
+            let rect = Rect::from_ltrb(
+                abs_offset.left.round().to_f32(),
+                abs_offset.top.round().to_f32(),
+                (abs_offset.left + fragment.size.width).round().to_f32(),
+                (abs_offset.top + fragment.size.height).round().to_f32(),
+            );
+            paint_box_shadows_around(canvas, style, rect, false, false, true);
+            plain = plain.derive(|plain| plain.box_shadow.retain(|shadow| shadow.inset));
+        }
         paint_box_decoration_background(
             canvas,
             fragment,
