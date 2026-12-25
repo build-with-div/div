@@ -99,7 +99,7 @@ def pages(wpt_root: Path) -> tuple[list[str], list[dict]]:
         elif relative.endswith("-manual.html"):
             excluded.append({"file": relative, "reason": "manual: a person judges the output"})
         elif "/resources/testharness.js" not in text:
-            excluded.append({"file": relative, "reason": "reftest (T3f-3)"})
+            excluded.append({"file": relative, "reason": "reftest or reference page (T3f-3)"})
         else:
             run.append(relative)
     return run, excluded
@@ -126,6 +126,74 @@ def test_name(relative: str, used: set[str]) -> str:
     return name
 
 
+FUNCTION_TYPES = ("FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression")
+
+
+def simple_default(node) -> bool:
+    """A default value whose evaluation has no effect and reads no binding,
+    so evaluating it in the body instead of the parameter scope is exact."""
+    kind = node["type"]
+    if kind == "Literal":
+        return "regex" not in node
+    if kind == "Identifier":
+        return node["name"] == "undefined"
+    if kind == "UnaryExpression":
+        return node["operator"] in ("-", "+", "!") and simple_default(node["argument"])
+    if kind == "ArrayExpression":
+        return all(e is not None and simple_default(e) for e in node["elements"])
+    if kind == "ObjectExpression":
+        return all(p["type"] == "Property" and not p["computed"] and p["kind"] == "init"
+                   and not p["method"] and simple_default(p["value"]) for p in node["properties"])
+    return False
+
+
+def lower_defaults(node) -> None:
+    """`function f(a, b = 1) {...}` becomes `function f(a, b) { if (b ===
+    undefined) b = 1; ...}` when the default is a constant: the parameter is
+    then exactly the argument or the constant. Other defaults stay patterns,
+    which the compiler reports. Edits the AST in place."""
+    if isinstance(node, list):
+        for item in node:
+            lower_defaults(item)
+        return
+    if not isinstance(node, dict):
+        return
+    for value in node.values():
+        if isinstance(value, (dict, list)):
+            lower_defaults(value)
+    if node.get("type") not in FUNCTION_TYPES:
+        return
+    params = node["params"]
+    if not params or not all(p["type"] == "Identifier" or (
+            p["type"] == "AssignmentPattern" and p["left"]["type"] == "Identifier"
+            and simple_default(p["right"])) for p in params):
+        return
+    checks = []
+    for index, param in enumerate(params):
+        if param["type"] != "AssignmentPattern":
+            continue
+        name = param["left"]
+        params[index] = name
+        checks.append({"type": "IfStatement", "test": {
+            "type": "BinaryExpression", "operator": "===", "left": dict(name),
+            "right": {"type": "Identifier", "name": "undefined"}},
+            "consequent": {"type": "ExpressionStatement", "expression": {
+                "type": "AssignmentExpression", "operator": "=", "left": dict(name),
+                "right": param["right"]}}, "alternate": None})
+    if not checks:
+        return
+    body = node["body"]
+    if body["type"] != "BlockStatement":
+        body = {"type": "BlockStatement", "body": [{"type": "ReturnStatement", "argument": body}]}
+        node["body"] = body
+        node["expression"] = False
+    # After a directive prologue, so `"use strict"` stays one.
+    split = 0
+    while split < len(body["body"]) and body["body"][split].get("directive") is not None:
+        split += 1
+    body["body"][split:split] = checks
+
+
 def parse(acorn: str, payload: list[dict]) -> dict[str, dict]:
     result = subprocess.run(
         ["node", str(TOOL / "translate.mjs"), acorn, "--ast"], input=json.dumps(payload),
@@ -134,6 +202,7 @@ def parse(acorn: str, payload: list[dict]) -> dict[str, dict]:
     for file, record in parsed.items():
         if "parse_error" in record:
             raise SystemExit(f"{file}: {record['parse_error']}")
+        lower_defaults(record["programs"])
     return parsed
 
 
