@@ -501,4 +501,149 @@ mod tests {
             child
         }
     }
+
+    /// A tooltip whose component goes away while it is open goes with it,
+    /// and a later Escape is harmless (the state's signal is gone then).
+    #[test]
+    fn a_tooltip_disposed_while_open_leaves_nothing_behind() {
+        let document = Document::new(800, 600).unwrap();
+        let mut wrapper = None;
+        let scope = with_document(&document, || {
+            div::prelude::create_scope(|| {
+                let view = view! {
+                    <div style:padding="200px">
+                        <Tooltip>
+                            <TooltipTrigger>
+                                <Button
+                                    variant={ButtonVariant::Outline}
+                                    size={ButtonSize::Default}
+                                    disabled={false}
+                                >
+                                    "Delete"
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <p>"Delete the row"</p>
+                            </TooltipContent>
+                        </Tooltip>
+                    </div>
+                };
+                let ViewNode::Element(element) = view else {
+                    panic!("an element");
+                };
+                wrapper = Some(element);
+            })
+        });
+        let wrapper = wrapper.expect("the view");
+        document.body().append_child(&wrapper).unwrap();
+        document.begin_frame(16.0).unwrap();
+        let trigger = wrapper.first_child().unwrap().expect("the trigger");
+        with_document(&document, || trigger.focus().unwrap());
+        document.begin_frame(33.0).unwrap();
+        let tooltips = || {
+            let mut found = 0;
+            let mut stack = vec![document.body()];
+            while let Some(element) = stack.pop() {
+                if element.get_attribute("role").unwrap().as_deref() == Some("tooltip") {
+                    found += 1;
+                }
+                let mut child = element.first_child().unwrap();
+                while let Some(node) = child {
+                    stack.push(node.clone());
+                    child = node.next_sibling().unwrap();
+                }
+            }
+            found
+        };
+        assert_eq!(tooltips(), 1, "focus opens it");
+        with_document(&document, || {
+            wrapper.detach().unwrap();
+            div::prelude::dispose_scope(scope);
+        });
+        assert_eq!(tooltips(), 0, "the content went with the component");
+        with_document(&document, || {
+            for kind in [KeyEventType::Down, KeyEventType::Up] {
+                document
+                    .dispatch_key(kind, InputKey::Escape, Modifiers::NONE, false)
+                    .unwrap();
+            }
+        });
+        document.begin_frame(50.0).unwrap();
+    }
+
+    /// A tooltip on a button inside an open dialog shows in the dialog,
+    /// above its trigger.
+    #[test]
+    fn a_tooltip_in_a_dialog_shows_in_the_dialog() {
+        use crate::primitives::{DialogOptions, DialogState};
+        use crate::{Dialog, DialogContent, DialogContentProps, DialogProps};
+        let document = Document::new(800, 600).unwrap();
+        let dialog = with_document(&document, || DialogState::new(DialogOptions::default()));
+        let given = dialog.clone();
+        with_document(&document, || {
+            let view = view! {
+                <div>
+                    <Dialog state={given}>
+                        <DialogContent>
+                            <Tooltip>
+                                <TooltipTrigger>
+                                    <Button variant={ButtonVariant::Outline} size={ButtonSize::Default} disabled={false}>
+                                        "Copy"
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>"Copy the link"</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </DialogContent>
+                    </Dialog>
+                </div>
+            };
+            mount_view(&document.body(), view);
+        });
+        with_document(&document, || dialog.set_open(true));
+        document.begin_frame(16.0).unwrap();
+        let mut stack = vec![document.body()];
+        let (mut trigger, mut dialog_content) = (None, None);
+        while let Some(element) = stack.pop() {
+            match element.get_attribute("data-slot").unwrap().as_deref() {
+                Some("button") => trigger = Some(element.clone()),
+                Some("dialog-content") => dialog_content = Some(element.clone()),
+                _ => {}
+            }
+            let mut child = element.first_child().unwrap();
+            while let Some(node) = child {
+                stack.push(node.clone());
+                child = node.next_sibling().unwrap();
+            }
+        }
+        let (trigger, dialog_content) = (trigger.unwrap(), dialog_content.unwrap());
+        with_document(&document, || trigger.focus().unwrap());
+        document.begin_frame(33.0).unwrap();
+        let content = document
+            .body()
+            .first_child()
+            .unwrap()
+            .and_then(|_| {
+                let mut stack = vec![dialog_content.clone()];
+                while let Some(element) = stack.pop() {
+                    if element.get_attribute("role").unwrap().as_deref() == Some("tooltip") {
+                        return Some(element);
+                    }
+                    let mut child = element.first_child().unwrap();
+                    while let Some(node) = child {
+                        stack.push(node.clone());
+                        child = node.next_sibling().unwrap();
+                    }
+                }
+                None
+            })
+            .expect("the tooltip is in the dialog");
+        let (trigger, tooltip) = (Edges::of(&trigger), Edges::of(&content));
+        assert!(
+            near(tooltip.bottom + ARROW_HEIGHT, trigger.top),
+            "above the trigger: {tooltip:?} over {trigger:?}"
+        );
+        assert!(near(tooltip.center().0, trigger.center().0));
+    }
 }

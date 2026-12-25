@@ -12,7 +12,7 @@ updates and cancels the effects at each `update()`, and they run in the engine b
 - Animations follow CSS Animations 1 and 2: matched by name, retimed in place, missing 0% and 100% keyframes, `var()`,
   `animation-composition`, order below transitions' and `!important` declarations.
 - An effect that starts between two frames begins its time at the next frame. An app is asked for frames only while one runs.
-- Buttons, inputs, checkboxes, radio items, switches, tabs, table rows and progress bars have shadcn's transitions; Skeleton's
+- Buttons, badges, inputs, checkboxes, radio items, switches, tabs, table rows and progress bars have shadcn's transitions; Skeleton's
   pulse is an `@keyframes` rule.
 
 Evidence: `tests/fidelity/fixtures/css-animations-v1`, captured from Chromium 147.0.7727.50 by
@@ -28,6 +28,8 @@ Gaps:
 - Stepped in Div although CSS interpolates them: grid tracks, `aspect-ratio`, `object-position`, background layers and
   gradients, `font-variation-settings`.
 - An ancestor's running CSS animation is not taken into account when a descendant's after-change style is worked out.
+- The select trigger and the dialog's close button have no transition yet: the vendored reference pages hold neither, so
+  their classes must be read from the registry first. The popups' `animate-in` and `animate-out` are not built.
 
 Clean-up: `transition: all` compares every property of a changed element; each element's animations are found by a linear
 scan; the 22 value cases use one shared probe page.

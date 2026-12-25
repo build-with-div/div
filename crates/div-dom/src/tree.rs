@@ -1644,11 +1644,11 @@ fn resolve_generated_items(
         match item {
             GeneratedContentItem::String(value) => output.push_str(value),
             GeneratedContentItem::Attribute(name) => {
+                // A name without a prefix is one without a namespace (CSS
+                // Values 5, "attr()"), in the letter case of the element.
                 if !origin.is_none() {
-                    if let Some(value) = nodes[origin.index()]
-                        .attributes
-                        .get(&name.to_ascii_lowercase())
-                    {
+                    let origin = &nodes[origin.index()];
+                    if let Some(value) = origin.plain_attribute(&origin.attribute_name(name)) {
                         output.push_str(value);
                     }
                 }
@@ -2041,6 +2041,36 @@ mod tests {
         let after_text = doc.children(after).next().unwrap();
         assert_eq!(doc.node(before_text).text.as_deref(), Some("value:"));
         assert_eq!(doc.node(after_text).text.as_deref(), Some("A"));
+    }
+
+    #[test]
+    fn attr_text_matches_names_in_the_letter_case_of_the_element() {
+        for (namespace, stored, asked, text) in [
+            (Namespace::Html, "dataLabel", "DATALABEL", "x"),
+            (Namespace::Svg, "dataLabel", "dataLabel", "x"),
+            (Namespace::MathMl, "dataLabel", "dataLabel", "x"),
+            (Namespace::MathMl, "dataLabel", "datalabel", ""),
+        ] {
+            let mut doc = Document::new();
+            let origin = doc.create_node(ElementTag::Div);
+            doc.node_mut(origin).namespace = namespace;
+            doc.append_child(doc.root(), origin);
+            doc.set_attribute(origin, stored, "x");
+            let before = doc.insert_pseudo_element(origin, PseudoElementKind::Before);
+            doc.update_resolved_style(before, |style| {
+                style.content = Some(vec![
+                    GeneratedContentItem::String(">".into()),
+                    GeneratedContentItem::Attribute(asked.into()),
+                ])
+            });
+            doc.materialize_generated_content();
+            let node = doc.children(before).next().unwrap();
+            assert_eq!(
+                doc.node(node).text.as_deref(),
+                Some(format!(">{text}").as_str()),
+                "attr({asked}) of {stored} in {namespace:?}"
+            );
+        }
     }
 
     #[test]

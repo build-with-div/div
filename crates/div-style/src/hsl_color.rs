@@ -115,12 +115,10 @@ pub(crate) fn hsl_color(input: &str) -> Option<Color> {
         modern_components(body)?
     };
     let [r, g, b] = hsl_to_srgb(h, s.max(0.0) / 100.0, l / 100.0);
-    Some(Color::from_rgba_f32(
-        r.clamp(0.0, 1.0) as f32,
-        g.clamp(0.0, 1.0) as f32,
-        b.clamp(0.0, 1.0) as f32,
-        a as f32,
-    ))
+    // An sRGB colour of these names has 8 bits a channel
+    // (`everyday-css-v1`: `hsl(120, 100%, 25%)` computes to 128/255).
+    let byte = |value: f64| ((value.clamp(0.0, 1.0) * 255.0).round() / 255.0) as f32;
+    Some(Color::from_rgba_f32(byte(r), byte(g), byte(b), byte(a)))
 }
 
 /// Hue in degrees, saturation and lightness in percent, and alpha.

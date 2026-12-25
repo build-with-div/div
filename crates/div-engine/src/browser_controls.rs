@@ -30,13 +30,6 @@ pub(crate) fn sets_frame(declarations: &AuthoredStyleDeclarations) -> bool {
         .any(|contribution| is_frame_property(contribution.property()))
 }
 
-fn native_checkable(node: &div_dom::NodeData) -> bool {
-    matches!(
-        node.form_control,
-        Some(FormControlRole::Checkbox | FormControlRole::Radio)
-    ) && node.form_control_native_appearance
-}
-
 impl Engine {
     /// Record in a control's style whether the browser draws its frame.
     pub(crate) fn set_native_frame(
@@ -49,8 +42,11 @@ impl Engine {
         let native = self.browser_defaults()
             && !author_frame
             && data.form_control.is_some()
-            && data.form_control_native_appearance;
-        let checkable = native_checkable(data);
+            && style.appearance != div_style::Appearance::None;
+        let checkable = matches!(
+            data.form_control,
+            Some(FormControlRole::Checkbox | FormControlRole::Radio)
+        ) && style.appearance != div_style::Appearance::None;
         if style.native_frame != native || checkable {
             style.update_derived(|style| {
                 style.native_frame = native;
@@ -88,6 +84,7 @@ impl Engine {
         }
         pressed.extend(self.window_focus.key_pressed);
         let mut changes = Vec::new();
+        let mut appearances = Vec::new();
         for (&index, control) in &self.controls {
             let Some(node) = self.slots[index as usize].node else {
                 continue;
@@ -104,9 +101,21 @@ impl Engine {
             } else {
                 None
             };
-            if self.document.node(node).browser_control != wanted {
+            let data = self.document.node(node);
+            // `appearance` decides, but a file field has its button either way.
+            let native = on
+                && (control.role == FormControlRole::FileInput
+                    || data.style.appearance != div_style::Appearance::None);
+            if on && data.form_control_native_appearance != native {
+                appearances.push((node, native));
+            }
+            if data.browser_control != wanted {
                 changes.push((node, wanted));
             }
+        }
+        for (node, native) in appearances {
+            self.document.node_mut(node).form_control_native_appearance = native;
+            self.mark_dirty(InvalidationClass::Intrinsic);
         }
         for (node, wanted) in changes {
             let data = self.document.node_mut(node);

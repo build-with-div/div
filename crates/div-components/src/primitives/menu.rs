@@ -36,7 +36,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use div::prelude::{create_effect, current_document, Element, Event, WeakElement};
+use div::prelude::{create_effect, current_document, on_cleanup, Element, Event, WeakElement};
 
 use super::collection::sort_in_tree_order;
 use super::controllable::{Controllable, OnChange};
@@ -279,7 +279,21 @@ impl MenuState {
             let open = state.is_open();
             state.sync(open);
         });
+        // The popup lives on the body, outside the component: take it away
+        // with the component, even while open.
+        let state = self.clone();
+        on_cleanup(move || {
+            if let Some(popup) = state.menu.popup.borrow().clone() {
+                popup.dispose();
+            }
+        });
         content
+    }
+
+    /// Whether the popup is open, false once its signal is gone: for frame
+    /// callbacks that may outlive the component.
+    fn is_still_open(&self) -> bool {
+        self.menu.open.try_get().unwrap_or(false)
     }
 
     /// A `role="menuitem"` that runs `on_select` and closes the menu when
@@ -414,10 +428,12 @@ impl MenuState {
         });
     }
 
-    /// Run an item's action, then close the menu.
+    /// Close the menu, then run the item's action: the trigger has focus
+    /// again before the action runs, so a dialog it opens returns focus
+    /// there, and an action that removes the menu leaves nothing open.
     fn choose(&self, action: &Rc<dyn Fn()>) {
-        action();
         self.set_open(false);
+        action();
     }
 
     fn focus_content(&self) {
@@ -609,7 +625,7 @@ impl MenuState {
                 // the document.
                 let state = self.clone();
                 current_document().request_animation_frame(move |_| {
-                    if state.is_open() {
+                    if state.is_still_open() {
                         state.sync(true);
                     }
                 });

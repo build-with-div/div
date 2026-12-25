@@ -197,8 +197,8 @@ pub use div_dom::{AttributeNamespace, ElementTag, Namespace};
 pub use document::Document;
 pub use element::{Element, WeakElement};
 pub use events::{
-    Event, EventPhase, AnimationEventInfo, InputEventInfo, InputType, KeyEventType, ListenerHandle, ListenerOptions,
-    Modifiers, MouseButton, MouseEventType, WheelDeltaMode,
+    AnimationEventInfo, Event, EventPhase, InputEventInfo, InputType, KeyEventType, ListenerHandle,
+    ListenerOptions, Modifiers, MouseButton, MouseEventType, WheelDeltaMode,
 };
 pub use keyboard::Key;
 pub use node::{Node, NodeType};

@@ -85,7 +85,12 @@ pub(super) fn face_color(doc: &Document, node: NodeId) -> Color {
 
 /// The accent of a control in its state.
 pub(super) fn accent_color(doc: &Document, node: NodeId) -> Color {
-    let accent = doc.form_control_accent();
+    let style = &doc.node(node).style;
+    let own = style.accent_color.as_ref().map(|color| match color {
+        div_style::StyleColor::Resolved(color) => *color,
+        div_style::StyleColor::CurrentColor => style.color,
+    });
+    let accent = own.unwrap_or_else(|| doc.form_control_accent());
     let lighter = match state(doc, node) {
         State::Disabled if doc.node(node).form_control == Some(FormControlRole::Range) => {
             return gray(203, 255);
@@ -94,7 +99,7 @@ pub(super) fn accent_color(doc: &Document, node: NodeId) -> Color {
         State::Hovered => -0.11,
         State::Pressed => 0.11,
     };
-    if doc.platform_accent_color().is_none() {
+    if own.is_none() && doc.platform_accent_color().is_none() {
         // The default accent has its own two shades.
         return if lighter < 0.0 {
             Color::from_rgba8(0, 92, 200, 255)

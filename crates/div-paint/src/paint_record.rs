@@ -607,6 +607,23 @@ impl dyn PaintCanvas + '_ {
         );
         paint_program::save_layer(c, bounds, paint, flags)
     }
+    /// A layer that starts with the pixels under it, through `backdrop`.
+    pub(crate) fn save_layer_backdrop(
+        &self,
+        paint: &Paint,
+        backdrop: &skia_safe::ImageFilter,
+    ) -> usize {
+        let c = self.ordinary_draw_target();
+        paint_program::record_operation(
+            c,
+            ProgramOperation::SaveLayerBackdrop(paint.clone(), backdrop.clone()),
+        );
+        c.save_layer(
+            &skia_safe::canvas::SaveLayerRec::default()
+                .paint(paint)
+                .backdrop(backdrop),
+        )
+    }
     pub(crate) fn concat_44(&self, matrix: &M44) -> &Self {
         let c = self.ordinary_draw_target();
         paint_program::record_operation(c, ProgramOperation::Concat44(matrix.clone()));

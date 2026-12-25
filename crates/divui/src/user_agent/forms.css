@@ -10,10 +10,8 @@
  * `control-inherit`; ledger F0004). They are Linux Chrome's; windows.css has
  * what differs on Windows.
  *
- * Left out, each a named gap: `vertical-align: -0.2em` on gauges and
- * `min-width: min-content` on `fieldset` (Div's sheets read neither yet),
- * `align-content` (Chromium computes `normal`),
- * `field-sizing`, `appearance` (it waits for the property), `user-select`,
+ * Left out, each a named gap: `min-width: min-content` on `fieldset`,
+ * `align-content` (Chromium computes `normal`), `field-sizing`, `user-select`,
  * and `-webkit-text-security`, which the painter does for passwords. */
 
 input, button, textarea, select {
@@ -29,6 +27,9 @@ input, button, textarea, select {
   text-align: start;
   cursor: default;
 }
+
+input:not([type=file i], [type=image i], [type=hidden i]),
+button, textarea, select, progress, meter { appearance: auto; }
 
 /* Text fields. */
 
@@ -184,6 +185,7 @@ progress, meter {
   display: inline-block;
   box-sizing: border-box;
   height: 1em;
+  vertical-align: -0.2em;
 }
 progress { width: 10em; }
 meter { width: 5em; }

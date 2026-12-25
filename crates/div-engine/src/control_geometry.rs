@@ -95,8 +95,7 @@ impl Engine {
         } else {
             self.document.node(data.parent).computed_style().clone()
         };
-        let root = self.document.node(self.document.root());
-        let root_font = root.computed_style().font_size;
+        let root_font = self.root_font_size();
         for (property, value) in
             self.animation_values_for_node(index, &style, &parent, root_font, viewport, false)
         {
@@ -178,9 +177,17 @@ impl Engine {
             })
             .collect();
         for (index, node) in nodes {
-            let mut style = self.document.node(node).computed_style().clone();
+            let data = self.document.node(node);
+            // Content without a box, such as that of a closed `details`, is
+            // hidden for this update in the used style only.
+            let hidden = data.style.display == Display::None;
+            let mut style = data.computed_style().clone();
             self.adjust_native_control_style(index, node, &mut style);
             self.document.install_computed_style(node, style);
+            if hidden {
+                self.document
+                    .update_resolved_style(node, |style| style.display = Display::None);
+            }
             let metadata = self.native_control_metadata(node);
             self.release_overwritten_canvas_slot(node, metadata);
             self.document.set_used_replaced_content(node, metadata);

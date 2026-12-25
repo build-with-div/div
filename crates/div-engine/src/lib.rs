@@ -10,6 +10,7 @@ mod browser_controls;
 mod canvas_element;
 mod client_geometry;
 mod compositor_scene;
+mod contextual_values;
 mod control_geometry;
 mod css_animations;
 mod custom_properties;
@@ -70,11 +71,11 @@ pub use animation_timeline::{
     AnimationAttachmentSnapshot, AnimationResolvedTimelineRanges, AnimationTimelineSnapshot,
 };
 
-pub use css_animations::{CssAnimationEvent, CssAnimationEventKind};
 pub use animation::{
     AnimationEvent, AnimationEventKind, AnimationId, AnimationState, AnimationTimeline,
     AnimationTimelineSource, ScrollAnimationId,
 };
+pub use css_animations::{CssAnimationEvent, CssAnimationEventKind};
 
 pub use interaction::{
     ActivationResult, CaptureChange, CheckableActivation, ControlAdjustment, ControlState,
@@ -2026,7 +2027,7 @@ impl Engine {
         }
         self.commit_intrinsic_capture_width(handle.index, &value);
         if let Some((old_policy, old_value)) = old_transform {
-            let style = self.document.node(node).style.clone();
+            let style = self.document.node(node).computed_style().clone();
             self.invalidate_transform_containing_block_change(node, old_policy, &style);
             if div_style::value_from_computed(&style, property) == old_value {
                 return Ok(());
@@ -2185,6 +2186,11 @@ impl Engine {
             fields.custom_properties = custom;
             fields.font_size_basis = font_rule.basis;
         });
+        // Flow-relative properties become physical ones, in their order.
+        let substituted = match div_style::settle_virtual_properties(&substituted, &style, parent) {
+            Some(settled) => std::borrow::Cow::Owned(settled),
+            None => substituted,
+        };
         let substituted = if substituted
             .iter()
             .any(|contribution| matches!(contribution.value(), StyleValue::Wide(_)))
@@ -2202,7 +2208,8 @@ impl Engine {
         } else {
             substituted
         };
-        let declarations: &[AuthoredStyleContribution] = &substituted;
+        let bound = self.bind_contextual_values(&substituted, &style, parent, is_root);
+        let declarations: &[AuthoredStyleContribution] = bound.as_deref().unwrap_or(&substituted);
         let parent_font = parent.font_size;
         let parent_metrics = declarations
             .iter()
@@ -2381,6 +2388,7 @@ impl Engine {
                 }
             });
         }
+        style.compose_authored_boxes();
         style.resolve_current_color_dependencies();
         Ok(style)
     }
@@ -2455,6 +2463,9 @@ impl Engine {
             )
         };
         match value {
+            StyleValue::Contextual(value) => {
+                contextual_values::resolve(property, value, font, root_font, viewport, metrics)
+            }
             StyleValue::Length(value)
                 if property == StyleProperty::LineHeight && !value.is_valid_for_line_height() =>
             {
@@ -2961,15 +2972,24 @@ impl Engine {
             }
             false
         }
-        let sticky = self
+        let scroll_box = self
             .latest_fragment
             .as_ref()
-            .and_then(|root| root.find_scroll_box(node))
-            .is_some_and(|box_| contains_sticky(box_, &self.document));
+            .and_then(|root| root.find_scroll_box(node));
+        let sticky = scroll_box.is_some_and(|box_| contains_sticky(box_, &self.document));
+        // The root scroller's contents are one layer; a box fixed to the
+        // viewport paints in it with the scroll offset undone, so it repaints.
+        let holds_viewport_fixed = scroll_box.is_some_and(|box_| {
+            box_.children
+                .iter()
+                .any(|child| child.ignores_root_scroll(&self.document))
+        });
         self.dirty.hit_test = true;
         self.mark_dirty_node(
             if sticky {
                 InvalidationClass::Layout
+            } else if holds_viewport_fixed {
+                InvalidationClass::Paint
             } else {
                 InvalidationClass::Composite
             },
@@ -3925,6 +3945,7 @@ impl Engine {
             // Authored effects keep their ordinary flattening boundary even
             // when scroll state belongs to an anonymous content descendant.
             let child_world = if owns_box { world.flattened() } else { world };
+            let unscrolled_child_world = child_world;
             let child_world = if fragment.owns_scroll_box() {
                 let node = document.node(fragment.node_id);
                 child_world.then(WorldTransform::translate(
@@ -3959,7 +3980,11 @@ impl Engine {
                 walk(
                     document,
                     child,
-                    child_world,
+                    if child.ignores_root_scroll(document) {
+                        unscrolled_child_world
+                    } else {
+                        child_world
+                    },
                     paint_offset,
                     subtree_hittable,
                     &own_clips,

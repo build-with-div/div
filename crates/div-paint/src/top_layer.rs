@@ -85,7 +85,7 @@ pub(crate) fn paint_page_and_top_layer(
         if find_fragment(fragment, entry.node, PhysicalOffset::zero()).is_none() {
             continue;
         }
-        paint_backdrop(canvas, doc, &entry.backdrop, width, height);
+        paint_backdrop(canvas, doc, &entry.used_backdrop, width, height);
         paint_layer(canvas, fragment, doc, nodes, PhysicalOffset::zero());
     }
 }
@@ -113,7 +113,8 @@ fn paint_layer(
     }
 }
 
-/// A `::backdrop`, at its box in the viewport.
+/// A `::backdrop`, at its box in the viewport. `style` is its used style, in
+/// device pixels like the viewport.
 fn paint_backdrop(
     canvas: &(dyn PaintCanvas + 'static),
     doc: &Document,
@@ -127,8 +128,7 @@ fn paint_backdrop(
     {
         return;
     }
-    let (x, y, box_width, box_height) =
-        div_dom::backdrop_rect(style, width, height, doc.zoom() as f32);
+    let (x, y, box_width, box_height) = div_dom::backdrop_rect(style, width, height);
     let rect = Rect::from_xywh(x, y, box_width, box_height);
     let layered = style.opacity < 1.0;
     if layered {

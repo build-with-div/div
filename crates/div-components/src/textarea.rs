@@ -138,10 +138,7 @@ pub fn Textarea(
         .rule(&[invalid_state, When::FocusVisible], |rule| {
             rule.shadow(vec![ring(invalid_ring), shadow.clone()])
         })
-        .apply(
-            &textarea,
-            &format!("div-textarea-{}", theme_name(theme.dark)),
-        );
+        .apply(&textarea, &format!("div-textarea-{}", theme_name(theme)));
     set_transition(&textarea, "color, box-shadow");
 
     ViewNode::Element(textarea)

@@ -2912,6 +2912,9 @@ mod tests {
         for (literal, argb) in [
             ("#008080", 0xff008080),
             ("#088", 0xff008888),
+            // Out of sRGB, so clipped to it (CSS Color 4, 10.2 and 13).
+            ("color(display-p3 1 0 0)", 0xffff0000),
+            ("rgb(from teal r g b)", 0xff008080),
             ("#00808080", 0x80008080),
             ("#0888", 0x88008888),
             ("teal", 0xff008080),
@@ -2927,14 +2930,7 @@ mod tests {
                 "{literal}"
             );
         }
-        for literal in [
-            "none",
-            "currentColor",
-            "unknown-color",
-            "rgb(1,2)",
-            "color(display-p3 1 0 0)",
-            "rgb(from teal r g b)",
-        ] {
+        for literal in ["none", "currentColor", "unknown-color", "rgb(1,2)"] {
             assert_eq!(parse_svg_color(literal), None, "{literal}");
         }
     }
