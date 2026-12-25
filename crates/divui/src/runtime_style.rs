@@ -49,7 +49,8 @@ impl Element {
     /// ```
     ///
     /// It writes the same declarations as [`Self::set_property`] and
-    /// [`Self::apply_style`]: the last write of a property wins. Text that
+    /// [`Self::apply_style`]: the last write of a property wins, over the
+    /// `style` attribute's value too, `!important` or not. Text that
     /// is not a value of the property is an [`Error::InvalidStyle`] and
     /// changes nothing. An empty value removes the property, as in the DOM.
     pub fn set_style(&self, name: &str, value: &str) -> Result<(), Error> {
@@ -59,9 +60,9 @@ impl Element {
         self.apply_style(&declaration(name, value)?)
     }
 
-    /// Remove what [`Self::set_style`], [`Self::set_property`] or
-    /// [`Self::apply_style`] set for a property, a shorthand or a custom
-    /// property. Returns whether there was anything.
+    /// Remove what [`Self::set_style`], [`Self::set_property`],
+    /// [`Self::apply_style`] or the `style` attribute set for a property, a
+    /// shorthand or a custom property. Returns whether there was anything.
     pub fn remove_style(&self, name: &str) -> Result<bool, Error> {
         if name.trim().starts_with("--") {
             return self.remove_custom_property(name.trim());

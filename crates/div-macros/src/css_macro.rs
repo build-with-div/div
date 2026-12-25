@@ -42,7 +42,7 @@ pub(crate) fn expand(input: TokenStream, source: Option<String>) -> TokenStream 
     let mut rules = Vec::with_capacity(items.len());
     for item in &items {
         let SheetItem::Rule(rule) = item else {
-            return error("css!: `@layer`, `@keyframes` and `@font-face` belong in `stylesheet!`".into());
+            return error("css!: `@layer`, `@keyframes`, `@property` and `@font-face` belong in `stylesheet!`".into());
         };
         // A `}` too many would end the scope and start a rule for the page.
         if !class_names(std::slice::from_ref(item)).contains(&class) {

@@ -675,6 +675,10 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         marker_mid: _,
         marker_end: _,
         custom_properties: _,
+        font_size_basis: _,
+        outline_auto: _,
+        native_frame: _,
+        decorations,
     } = fields;
 
     *raster_configuration = raster_configuration.at_display_scale(zoom);
@@ -838,6 +842,7 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
     if let LineHeight::Length(value) = line_height {
         *value = px(*value, zoom);
     }
+    *decorations = crate::decorations::zoomed(decorations, zoom as f32);
     if let TextDecorationThickness::Length(value) = text_decoration_thickness {
         *value = px(*value, zoom);
     }

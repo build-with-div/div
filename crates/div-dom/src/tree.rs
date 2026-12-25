@@ -387,6 +387,7 @@ pub struct NodeData {
     /// Whether the platform-native form-control appearance remains enabled
     /// after the authored `appearance` cascade.
     pub form_control_native_appearance: bool,
+    pub browser_control: Option<Box<crate::BrowserControl>>,
     /// Whether the HTML control is disabled. Native appearance and text
     /// colors consume this state without a script/event runtime.
     pub form_control_disabled: bool,
@@ -473,6 +474,7 @@ impl NodeData {
             embedded_canvas_color: None,
             form_control: None,
             form_control_native_appearance: true,
+            browser_control: None,
             form_control_disabled: false,
             form_control_checked: None,
             form_control_indeterminate: None,
@@ -534,6 +536,11 @@ pub struct Document {
     image_resources: ImageRegistry,
     /// Each canvas slot's current frame, indexed by [`CanvasSlotId`].
     canvas_frames: Vec<Option<CanvasFrame>>,
+    /// Whether the root element's `color-scheme` is dark, which makes the
+    /// canvas under its background dark (CSS Color Adjustment 1, 2.3).
+    pub dark_canvas: bool,
+    /// Whether the user prefers dark colours, for `color-scheme: light dark`.
+    pub prefers_dark: bool,
     legacy_canvas_body: Option<NodeId>,
     font_collection: std::sync::Arc<div_text::FontCollection>,
     raster_configuration: RasterConfiguration,
@@ -576,6 +583,8 @@ impl Document {
             root: NodeId::NONE,
             image_resources: ImageRegistry::default(),
             canvas_frames: Vec::new(),
+            dark_canvas: false,
+            prefers_dark: false,
             legacy_canvas_body: None,
             font_collection,
             raster_configuration,
@@ -1700,7 +1709,7 @@ fn format_counter(value: i32, style: CounterStyle) -> String {
     }
 }
 
-fn format_alpha(mut value: i32, upper: bool) -> String {
+pub(crate) fn format_alpha(mut value: i32, upper: bool) -> String {
     if value <= 0 {
         return value.to_string();
     }
@@ -1714,7 +1723,7 @@ fn format_alpha(mut value: i32, upper: bool) -> String {
     String::from_utf8(bytes).expect("ASCII alphabetic counter")
 }
 
-fn format_roman(value: i32, upper: bool) -> String {
+pub(crate) fn format_roman(value: i32, upper: bool) -> String {
     if !(1..=3999).contains(&value) {
         return value.to_string();
     }

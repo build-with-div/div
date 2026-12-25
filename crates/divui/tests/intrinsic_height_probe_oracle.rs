@@ -49,8 +49,7 @@ const LEFT_OUT: &[&str] = &["F01", "F02", "F03", "F04"];
 
 /// Cases that differ from Chromium, as (case, what differs). M16's line
 /// holds a 30px inline-block, and its height is Chromium's line metrics
-/// against Div's (div-layout, inline). Div measured it with Linux's fonts,
-/// as Chromium did, so only Linux expects it.
+/// against Div's (div-layout, inline). Div gives the same on Windows.
 const GAPS: &[(&str, &str)] = &[("M16", "height 54.5 (Chromium 55)")];
 
 fn set(element: &Element, declarations: &str) {
@@ -241,17 +240,7 @@ fn intrinsic_heights_match_chromium() {
     }
     let expected: Vec<String> = GAPS
         .iter()
-        .filter(|_| cfg!(target_os = "linux"))
         .map(|(id, what)| format!("{id}: {what}"))
-        .collect();
-    let differences: Vec<String> = differences
-        .into_iter()
-        .filter(|difference| {
-            cfg!(target_os = "linux")
-                || !GAPS
-                    .iter()
-                    .any(|(id, _)| difference.starts_with(&format!("{id}:")))
-        })
         .collect();
     assert_eq!(
         differences, expected,

@@ -8,6 +8,7 @@ use div_wpt_script::runtime::*;
 #[rustfmt::skip]
 fn page_2d_imagedata_create_and_resize() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.create.and.resize"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.create.and.resize.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -59,6 +60,7 @@ fn page_2d_imagedata_create_and_resize() {
 #[rustfmt::skip]
 fn page_2d_imagedata_create1_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.create1.basic"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.create1.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -95,6 +97,7 @@ fn page_2d_imagedata_create1_basic() {
 #[rustfmt::skip]
 fn page_2d_imagedata_create1_initial() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.create1.initial"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.create1.initial.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -155,6 +158,7 @@ fn page_2d_imagedata_create1_initial() {
 #[rustfmt::skip]
 fn page_2d_imagedata_create1_this() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.create1.this"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.create1.this.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -206,6 +210,7 @@ fn page_2d_imagedata_create1_this() {
 #[rustfmt::skip]
 fn page_2d_imagedata_create1_type() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.create1.type"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.create1.type.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -249,6 +254,7 @@ fn page_2d_imagedata_create1_type() {
 #[rustfmt::skip]
 fn page_2d_imagedata_create1_zero() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.create1.zero"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.create1.zero.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -288,6 +294,7 @@ fn page_2d_imagedata_create1_zero() {
 #[rustfmt::skip]
 fn page_2d_imagedata_create2_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.create2.basic"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.create2.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -324,6 +331,7 @@ fn page_2d_imagedata_create2_basic() {
 #[rustfmt::skip]
 fn page_2d_imagedata_create2_double() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.create2.double"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.create2.double.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -367,6 +375,7 @@ fn page_2d_imagedata_create2_double() {
 #[rustfmt::skip]
 fn page_2d_imagedata_create2_initial() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.create2.initial"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.create2.initial.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -423,6 +432,7 @@ fn page_2d_imagedata_create2_initial() {
 #[rustfmt::skip]
 fn page_2d_imagedata_create2_large() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.create2.large"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.create2.large.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -479,6 +489,7 @@ fn page_2d_imagedata_create2_large() {
 #[rustfmt::skip]
 fn page_2d_imagedata_create2_negative() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.create2.negative"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.create2.negative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -525,6 +536,7 @@ fn page_2d_imagedata_create2_negative() {
 #[rustfmt::skip]
 fn page_2d_imagedata_create2_nonfinite() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.create2.nonfinite"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.create2.nonfinite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -633,6 +645,7 @@ fn page_2d_imagedata_create2_nonfinite() {
 #[rustfmt::skip]
 fn page_2d_imagedata_create2_round() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.create2.round"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.create2.round.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -674,6 +687,7 @@ fn page_2d_imagedata_create2_round() {
 #[rustfmt::skip]
 fn page_2d_imagedata_create2_this() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.create2.this"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.create2.this.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -723,6 +737,7 @@ fn page_2d_imagedata_create2_this() {
 #[rustfmt::skip]
 fn page_2d_imagedata_create2_type() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.create2.type"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.create2.type.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -766,6 +781,7 @@ fn page_2d_imagedata_create2_type() {
 #[rustfmt::skip]
 fn page_2d_imagedata_create2_zero() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.create2.zero"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.create2.zero.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -821,6 +837,7 @@ fn page_2d_imagedata_create2_zero() {
 #[rustfmt::skip]
 fn page_2d_imagedata_createimagebitmap_p3_rgba_unorm8() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.createImageBitmap.p3.rgba.unorm8"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.createImageBitmap.p3.rgba.unorm8.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -856,6 +873,7 @@ fn page_2d_imagedata_createimagebitmap_p3_rgba_unorm8() {
 #[rustfmt::skip]
 fn page_2d_imagedata_createimagebitmap_srgb_rgba_float16() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.createImageBitmap.srgb.rgba.float16"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.createImageBitmap.srgb.rgba.float16.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -891,6 +909,7 @@ fn page_2d_imagedata_createimagebitmap_srgb_rgba_float16() {
 #[rustfmt::skip]
 fn page_2d_imagedata_createimagebitmap_srgb_rgba_unorm8() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.createImageBitmap.srgb.rgba.unorm8"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.createImageBitmap.srgb.rgba.unorm8.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -926,6 +945,7 @@ fn page_2d_imagedata_createimagebitmap_srgb_rgba_unorm8() {
 #[rustfmt::skip]
 fn page_2d_imagedata_get_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.get.basic"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.get.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -962,6 +982,7 @@ fn page_2d_imagedata_get_basic() {
 #[rustfmt::skip]
 fn page_2d_imagedata_get_clamp() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.get.clamp"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.get.clamp.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1011,6 +1032,7 @@ fn page_2d_imagedata_get_clamp() {
 #[rustfmt::skip]
 fn page_2d_imagedata_get_double() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.get.double"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.get.double.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1054,6 +1076,7 @@ fn page_2d_imagedata_get_double() {
 #[rustfmt::skip]
 fn page_2d_imagedata_get_invalid() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.get.invalid"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.get.invalid.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1114,6 +1137,7 @@ fn page_2d_imagedata_get_invalid() {
 #[rustfmt::skip]
 fn page_2d_imagedata_get_large_crash() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.get.large.crash"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.get.large.crash.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1153,6 +1177,7 @@ fn page_2d_imagedata_get_large_crash() {
 #[rustfmt::skip]
 fn page_2d_imagedata_get_length() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.get.length"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.get.length.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1191,6 +1216,7 @@ fn page_2d_imagedata_get_length() {
 #[rustfmt::skip]
 fn page_2d_imagedata_get_nonfinite() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.get.nonfinite"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.get.nonfinite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1427,6 +1453,7 @@ fn page_2d_imagedata_get_nonfinite() {
 #[rustfmt::skip]
 fn page_2d_imagedata_get_nonpremul() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.get.nonpremul"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.get.nonpremul.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1471,6 +1498,7 @@ fn page_2d_imagedata_get_nonpremul() {
 #[rustfmt::skip]
 fn page_2d_imagedata_get_order_alpha() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.get.order.alpha"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.get.order.alpha.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1512,6 +1540,7 @@ fn page_2d_imagedata_get_order_alpha() {
 #[rustfmt::skip]
 fn page_2d_imagedata_get_order_cols() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.get.order.cols"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.get.order.cols.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1556,6 +1585,7 @@ fn page_2d_imagedata_get_order_cols() {
 #[rustfmt::skip]
 fn page_2d_imagedata_get_order_rgb() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.get.order.rgb"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.get.order.rgb.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1603,6 +1633,7 @@ fn page_2d_imagedata_get_order_rgb() {
 #[rustfmt::skip]
 fn page_2d_imagedata_get_order_rows() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.get.order.rows"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.get.order.rows.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1647,6 +1678,7 @@ fn page_2d_imagedata_get_order_rows() {
 #[rustfmt::skip]
 fn page_2d_imagedata_get_range() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.get.range"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.get.range.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1692,6 +1724,7 @@ fn page_2d_imagedata_get_range() {
 #[rustfmt::skip]
 fn page_2d_imagedata_get_rounding() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.get.rounding"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.get.rounding.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1748,6 +1781,7 @@ fn page_2d_imagedata_get_rounding() {
 #[rustfmt::skip]
 fn page_2d_imagedata_get_source_negative() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.get.source.negative"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.get.source.negative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1803,6 +1837,7 @@ fn page_2d_imagedata_get_source_negative() {
 #[rustfmt::skip]
 fn page_2d_imagedata_get_source_outside() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.get.source.outside"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.get.source.outside.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1898,6 +1933,7 @@ fn page_2d_imagedata_get_source_outside() {
 #[rustfmt::skip]
 fn page_2d_imagedata_get_source_size() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.get.source.size"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.get.source.size.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1939,6 +1975,7 @@ fn page_2d_imagedata_get_source_size() {
 #[rustfmt::skip]
 fn page_2d_imagedata_get_type() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.get.type"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.get.type.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1982,6 +2019,7 @@ fn page_2d_imagedata_get_type() {
 #[rustfmt::skip]
 fn page_2d_imagedata_get_unaffected() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.get.unaffected"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.get.unaffected.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2038,6 +2076,7 @@ fn page_2d_imagedata_get_unaffected() {
 #[rustfmt::skip]
 fn page_2d_imagedata_get_zero() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.get.zero"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.get.zero.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2101,6 +2140,7 @@ fn page_2d_imagedata_get_zero() {
 #[rustfmt::skip]
 fn page_2d_imagedata_object_clamp() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.object.clamp"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.object.clamp.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2162,6 +2202,7 @@ fn page_2d_imagedata_object_clamp() {
 #[rustfmt::skip]
 fn page_2d_imagedata_object_ctor_array_bounds() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.object.ctor.array.bounds"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.object.ctor.array.bounds.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2222,6 +2263,7 @@ fn page_2d_imagedata_object_ctor_array_bounds() {
 #[rustfmt::skip]
 fn page_2d_imagedata_object_ctor_array() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.object.ctor.array"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.object.ctor.array.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2265,6 +2307,7 @@ fn page_2d_imagedata_object_ctor_array() {
 #[rustfmt::skip]
 fn page_2d_imagedata_object_ctor_basics() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.object.ctor.basics"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.object.ctor.basics.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2474,6 +2517,7 @@ fn page_2d_imagedata_object_ctor_basics() {
 #[rustfmt::skip]
 fn page_2d_imagedata_object_ctor_pixelformat() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.object.ctor.pixelFormat"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.object.ctor.pixelFormat.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2615,6 +2659,7 @@ fn page_2d_imagedata_object_ctor_pixelformat() {
 #[rustfmt::skip]
 fn page_2d_imagedata_object_ctor_size() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.object.ctor.size"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.object.ctor.size.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2669,6 +2714,7 @@ fn page_2d_imagedata_object_ctor_size() {
 #[rustfmt::skip]
 fn page_2d_imagedata_object_nan() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.object.nan"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.object.nan.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2712,6 +2758,7 @@ fn page_2d_imagedata_object_nan() {
 #[rustfmt::skip]
 fn page_2d_imagedata_object_properties() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.object.properties"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.object.properties.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2754,6 +2801,7 @@ fn page_2d_imagedata_object_properties() {
 #[rustfmt::skip]
 fn page_2d_imagedata_object_readonly() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.object.readonly"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.object.readonly.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2807,6 +2855,7 @@ fn page_2d_imagedata_object_readonly() {
 #[rustfmt::skip]
 fn page_2d_imagedata_object_round() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.object.round"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.object.round.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2872,6 +2921,7 @@ fn page_2d_imagedata_object_round() {
 #[rustfmt::skip]
 fn page_2d_imagedata_object_set() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.object.set"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.object.set.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2913,6 +2963,7 @@ fn page_2d_imagedata_object_set() {
 #[rustfmt::skip]
 fn page_2d_imagedata_object_string() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.object.string"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.object.string.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2959,6 +3010,7 @@ fn page_2d_imagedata_object_string() {
 #[rustfmt::skip]
 fn page_2d_imagedata_object_undefined() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.object.undefined"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.object.undefined.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2999,6 +3051,7 @@ fn page_2d_imagedata_object_undefined() {
 #[rustfmt::skip]
 fn page_2d_imagedata_put_alpha() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.put.alpha"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.put.alpha.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3046,6 +3099,7 @@ fn page_2d_imagedata_put_alpha() {
 #[rustfmt::skip]
 fn page_2d_imagedata_put_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.put.basic"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.put.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3093,6 +3147,7 @@ fn page_2d_imagedata_put_basic() {
 #[rustfmt::skip]
 fn page_2d_imagedata_put_basic_rgba_float16() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.put.basic.rgba.float16"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.put.basic.rgba.float16.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3141,6 +3196,7 @@ fn page_2d_imagedata_put_basic_rgba_float16() {
 #[rustfmt::skip]
 fn page_2d_imagedata_put_clip() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.put.clip"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.put.clip.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3192,6 +3248,7 @@ fn page_2d_imagedata_put_clip() {
 #[rustfmt::skip]
 fn page_2d_imagedata_put_created() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.put.created"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.put.created.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3253,6 +3310,7 @@ fn page_2d_imagedata_put_created() {
 #[rustfmt::skip]
 fn page_2d_imagedata_put_cross() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.put.cross"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.put.cross.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3304,6 +3362,7 @@ fn page_2d_imagedata_put_cross() {
 #[rustfmt::skip]
 fn page_2d_imagedata_put_dirty_negative() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.put.dirty.negative"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.put.dirty.negative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3359,6 +3418,7 @@ fn page_2d_imagedata_put_dirty_negative() {
 #[rustfmt::skip]
 fn page_2d_imagedata_put_dirty_outside() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.put.dirty.outside"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.put.dirty.outside.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3415,6 +3475,7 @@ fn page_2d_imagedata_put_dirty_outside() {
 #[rustfmt::skip]
 fn page_2d_imagedata_put_dirty_rect1() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.put.dirty.rect1"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.put.dirty.rect1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3470,6 +3531,7 @@ fn page_2d_imagedata_put_dirty_rect1() {
 #[rustfmt::skip]
 fn page_2d_imagedata_put_dirty_rect2() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.put.dirty.rect2"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.put.dirty.rect2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3525,6 +3587,7 @@ fn page_2d_imagedata_put_dirty_rect2() {
 #[rustfmt::skip]
 fn page_2d_imagedata_put_dirty_zero() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.put.dirty.zero"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.put.dirty.zero.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3572,6 +3635,7 @@ fn page_2d_imagedata_put_dirty_zero() {
 #[rustfmt::skip]
 fn page_2d_imagedata_put_modified() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.put.modified"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.put.modified.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -3635,6 +3699,7 @@ fn page_2d_imagedata_put_modified() {
 #[rustfmt::skip]
 fn page_2d_imagedata_put_nonfinite() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.put.nonfinite"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.put.nonfinite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4002,6 +4067,7 @@ fn page_2d_imagedata_put_nonfinite() {
 #[rustfmt::skip]
 fn page_2d_imagedata_put_null() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.put.null"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.put.null.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4041,6 +4107,7 @@ fn page_2d_imagedata_put_null() {
 #[rustfmt::skip]
 fn page_2d_imagedata_put_path() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.put.path"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.put.path.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4089,6 +4156,7 @@ fn page_2d_imagedata_put_path() {
 #[rustfmt::skip]
 fn page_2d_imagedata_put_unaffected() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.put.unaffected"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.put.unaffected.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4142,6 +4210,7 @@ fn page_2d_imagedata_put_unaffected() {
 #[rustfmt::skip]
 fn page_2d_imagedata_put_unchanged() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.put.unchanged"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.put.unchanged.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -4234,6 +4303,7 @@ fn page_2d_imagedata_put_unchanged() {
 #[rustfmt::skip]
 fn page_2d_imagedata_put_wrongtype() {
     let rt = Rt::new(Some("Canvas test: 2d.imageData.put.wrongtype"));
+    rt.set_page_path("html/canvas/element/pixel-manipulation/2d.imageData.put.wrongtype.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);

@@ -13,10 +13,7 @@
 //! `data-state` change, are style rules on a state class
 //! ([`crate::states`]).
 //!
-//! Lucide's check is an inline `<svg>` with one stroked `<path>`. Div
-//! creates the outer `svg` element, a replaced box, but no SVG shapes yet
-//! (RFC 0009, V1 stage 1), so the icon's box is laid out and its stroke is
-//! not drawn.
+//! Lucide's check is an inline `<svg>` with one stroked `<path>`.
 
 use div::prelude::*;
 

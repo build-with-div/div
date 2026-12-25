@@ -111,7 +111,11 @@ pub(super) fn paint_order(order: SvgPaintOrder) -> PaintOrder {
 }
 
 /// A computed length as `div-svg` resolves it; `None` for `auto`.
-fn svg_length(length: &StyleLength, axis: Axis, context: &LengthContext) -> Option<Length> {
+pub(super) fn svg_length(
+    length: &StyleLength,
+    axis: Axis,
+    context: &LengthContext,
+) -> Option<Length> {
     if length.is_fixed() {
         return Some(Length {
             value: length.value(),

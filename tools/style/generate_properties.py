@@ -165,6 +165,7 @@ def field_names(row: dict[str, str]) -> list[str]:
 def canonical_group_fields(schema: list[dict[str, str]]) -> dict[str, list[str]]:
     groups = {row["rust_name"]: field_names(row) for row in schema}
     groups["BackgroundColor"] += ["background_current_color"]
+    groups["OutlineStyle"] += ["outline_auto"]
     groups["Transform"] += ["native_transform", "transform_matrix"]
     for name, fields in companion_fields().items():
         groups[name] += fields

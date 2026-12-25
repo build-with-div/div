@@ -31,12 +31,32 @@
   - Negative control: with one page removed on the runner, the check names that page and fails.
   - Reference pages (`-expected.html`) are set aside rather than matched to their reftests.
 
+**WPT resource files** (the orchestrator's ruling of 25 December).
+- The runner returns `tests/wpt-script/expected/canvas-resources.tsv`: the WPT path, byte size and sha256 of each file the pages name, or `absent` for a path the WPT server lacks (a 404). No file and none of its data is committed.
+- At run time (`runtime/resources.rs`) the files come from the WPT folder that `WPT_RESOURCE_ROOT` names. This PC uses the census copy, read only: `/mnt/e/open-ui/out/chromium-wpt/third_party/blink/web_tests/external/wpt`.
+- A wrong size or hash stops the run. With no root, or no file, the subtest is `NOTRUN` (`not-run:resource:<path>`), never passed.
+- Two expectation files keep the two kinds of run apart: `canvas.tsv` (no root) and `canvas-with-resources.tsv` (`--summary with-resources`).
+- Div's own loaders do the work:
+  - `<img>`, `new Image()` and `img.src=` go through the document's resource provider, which serves only checked bytes;
+  - `drawImage` and `createPattern` take the `<img>` element.
+- `fetch(url)` is a harness-side read, used only where a page needs bytes for `createImageBitmap`. The response has `blob()` only, and `createImageBitmap(blob)` decodes with `CanvasImage::decode`. The ledger marks those pages with `fetch_for_bytes`.
+- Div fix: an SVG `<img>` with zero width or height is usable but bad (nothing drawn, `createPattern` gives null), not broken (`div-engine/src/canvas_element.rs`).
+- Licence for the guard (nothing committed): the four `fonts/CanvasTest*.ttf` (2,480 bytes each) are MIT. The record is the fonts' own name table: "Copyright (c) 2010 Philip Taylor. Released under the MIT License". `CanvasTest-nospace.ttf` adds "Modified … Jonathan Kew, 2023". WPT's `fonts/README.md` says nothing about them. WPT's `LICENSE.md` is BSD-3.
+
+**Result with the files** (`WPT_RESOURCE_ROOT` set, after merging `next` with fix/canvas).
+- Pages: 1,084. Every subtest passes on 905 (83.5%). Without the files: 815 (75.2%), with 95 subtests not run.
+- Subtests: 964 pass, 14 fail, 243 unsupported, 1 not run (a page whose promise never settles).
+- Nine of the failures also fail in Chromium, the same nine as before: colour objects (4), stroke pruning of `arc`, `line` and `curve` (3), and `direction` (2).
+- fix/canvas turned nine image FAILs into passes (empty, missing and broken `src`). `pattern.image.nosrc` now gets past that and stops at `document.createElementNS` (unsupported).
+- Five fail in Div only, all for one cause: Div loads an image synchronously when `src` is set, so it has no "still loading" state. A browser draws nothing for an image still loading; Div already has the 404 and throws `InvalidStateError`. The pages: `drawImage.incomplete.immediate` and `.reload`, `pattern.image.incomplete.immediate` and `.reload`, and `pattern.image.nonexistent-but-loading`. Owner: the engine's image loading.
+
 **Named gaps.**
 - Unsupported:
-  - WPT image files: `fetch` 56, `<img>` 42, `Image` 7, `src=` 5. Fetching them needs a ruling: the runner brings back no WPT files.
-  - Test fonts: `@font-face`, 47 subtests.
+  - Test fonts: `web-feature:@font-face`, 47 subtests. Div's stylesheets reject `@font-face`; fonts register only through `Document::register_font_face`. `FontFaceSet` is missing too.
+  - `element.onload=` (5): Div fires no image `load` event.
+  - SVG `<image>` as a canvas image source (3).
   - `ctx.filter`: Chrome exposes it; Div does not render filters yet.
-  - `CanvasPattern.setTransform`: waits for the fix/canvas branch, which edits the pattern code.
+  - `CanvasPattern.setTransform` (2).
   - Interface prototypes and `ImageData` prototype extension.
   - `OffscreenCanvas`.
   - Colour spaces and colour types: left out on purpose.
@@ -47,10 +67,11 @@
   - `CanvasFilter`.
 - The YAML check runs only in the temporary runner workflow. The `python-accountability` job has no WPT checkout.
 
-**Verify.** Run `python C:/div-out/swarm/bin/div.py linux <task> test -p div-wpt-script --test canvas`, then `python tools/wpt_script/canvas.py --summary`. Regenerating needs the runner workflow (`.github/workflows/port-canvas-tmp.yml` on the temporary branch).
+**Verify.** Run `python C:/div-out/swarm/bin/div.py linux <task> test -p div-wpt-script --test canvas`, then `python tools/wpt_script/canvas.py --summary`. With the files, add `--env WPT_RESOURCE_ROOT=<wpt folder>` (from Git Bash, with `MSYS_NO_PATHCONV=1`) and use `--summary with-resources`. Regenerating needs the runner workflow (`.github/workflows/port-canvas-tmp.yml` on the temporary branch).
 
 **Follow-ups.**
 - The PyYAML name check (CI only).
 - The per-page bitmap oracle.
 - Reftests (T3f-3).
-- A ruling on whether pixel data decoded from WPT images may come back from the runner as test data.
+- An image "loading" state in Div, for the five failures above.
+- `@font-face` in Div's stylesheets, for the 47 font pages.

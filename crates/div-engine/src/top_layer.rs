@@ -7,11 +7,15 @@
 //! default backdrop dims the page with `rgba(0, 0, 0, 0.1)`.
 
 use crate::hit_geometry::WorldTransform;
+use crate::rule_cascade::fold;
 use crate::{Engine, EngineError, HitEntry, NodeHandle};
 use div_dom::{NodeId, TopLayerBox};
-use div_style::selector::{Compound, PseudoClass, Selector, SimpleSelector};
+use div_style::selector::{Compound, PseudoClass, PseudoElement, Selector, SimpleSelector};
 use div_style::stylesheet::{CascadeOrigin, StyleRule, StyleSheet};
-use div_style::{parse_style_attribute, ComputedStyle, Declaration, InvalidationClass, Style};
+use div_style::{
+    parse_style_attribute, AuthoredStyleDeclarations, ComputedStyle, Declaration,
+    InvalidationClass, Style,
+};
 use std::collections::HashMap;
 
 /// Every `::backdrop` in the user agent rules: a fixed box over the
@@ -174,7 +178,8 @@ impl Engine {
 
     /// `::backdrop` inherits from its element (CSS Position 4): the user
     /// agent's declarations, then the style sheets' `::backdrop` rules, then
-    /// what [`Engine::set_backdrop_style`] set, like a `style` attribute.
+    /// what [`Engine::set_backdrop_style`] set, like a `style` attribute:
+    /// over normal rules and under important ones.
     fn compute_backdrop(
         &self,
         handle: NodeHandle,
@@ -186,47 +191,52 @@ impl Engine {
             self.viewport.logical_width() as f32,
             self.viewport.logical_height() as f32,
         );
-        let mut backdrop = ComputedStyle::for_pseudo(&origin);
-        backdrop.inherit_properties_from(&origin);
-        let mut user_agent = vec![BACKDROP_DECLARATIONS];
+        // One cascade: a custom property's winner is known before any
+        // `var()` is replaced (CSS Variables 1).
+        let none = AuthoredStyleDeclarations::default();
+        let user_agent = |text| Self::canonical_declarations(&user_agent_declarations(text)?);
+        let mut base = user_agent(BACKDROP_DECLARATIONS)?;
         // A dialog shown as a popover keeps the popover's transparent
         // backdrop (`:popover-open::backdrop`).
-        if self.is_modal_dialog(handle)? {
-            user_agent.push(DIALOG_BACKDROP_DECLARATIONS);
+        let is_modal = self.is_modal_dialog(handle)?;
+        if is_modal {
+            let dialog = user_agent(DIALOG_BACKDROP_DECLARATIONS)?;
+            fold(&dialog, &mut base, &none, &none)?;
         }
-        for text in user_agent {
-            let declarations = Self::canonical_declarations(&user_agent_declarations(text)?)?;
-            backdrop = self.resolve_native_declarations(
-                backdrop,
-                &declarations,
-                &origin,
-                root_font,
-                viewport,
-                false,
-            )?;
-        }
-        for author in self.backdrop_rule_declarations(handle)? {
-            backdrop = self.resolve_native_declarations(
-                backdrop, &author, &origin, root_font, viewport, false,
-            )?;
-        }
-        if let Some(author) = self.backdrops.authored.get(&handle) {
-            let author = Self::canonical_declarations(author)?;
-            backdrop = self.resolve_native_declarations(
-                backdrop, &author, &origin, root_font, viewport, false,
-            )?;
-        }
+        let authored = self.backdrops.authored.get(&handle);
+        let declared = authored.map(Self::canonical_declarations).transpose()?;
+        let ruled = self.pseudo_element_declarations(
+            handle,
+            PseudoElement::Backdrop,
+            base.clone(),
+            declared.as_ref(),
+        )?;
+        let mut declarations = match ruled {
+            Some(ruled) => ruled,
+            None => {
+                let mut out = base.clone();
+                if let Some(declared) = &declared {
+                    fold(declared, &mut out, &base, &none)?;
+                }
+                out
+            }
+        };
         // A popover's backdrop is never hit: the user agent's
         // `pointer-events: none !important` wins over author rules.
-        if self.is_popover_showing(handle)? && !self.is_modal_dialog(handle)? {
-            let important = Self::canonical_declarations(&user_agent_declarations(
-                crate::popover::POPOVER_BACKDROP_DECLARATIONS,
-            )?)?;
-            backdrop = self.resolve_native_declarations(
-                backdrop, &important, &origin, root_font, viewport, false,
-            )?;
+        if self.is_popover_showing(handle)? && !is_modal {
+            let important = user_agent(crate::popover::POPOVER_BACKDROP_DECLARATIONS)?;
+            fold(&important, &mut declarations, &none, &none)?;
         }
-        Ok(backdrop)
+        let mut backdrop = ComputedStyle::for_pseudo(&origin);
+        backdrop.inherit_properties_from(&origin);
+        self.resolve_native_declarations(
+            backdrop,
+            &declarations,
+            &origin,
+            root_font,
+            viewport,
+            false,
+        )
     }
 
     /// The hit-test list with the top layer last, in its order. Each
@@ -278,6 +288,8 @@ impl Engine {
                     width,
                     height,
                     clips: Vec::new(),
+                    takes_hits: true,
+                    outer_svg: false,
                 });
             }
             page.extend(layer);

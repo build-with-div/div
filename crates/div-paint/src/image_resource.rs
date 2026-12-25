@@ -1,6 +1,7 @@
 //! Deterministic decoding for document-owned CSS image resources.
 
 use std::cell::RefCell;
+use std::rc::Rc;
 
 use crate::byte_lru::ByteLru;
 use div_dom::{Document, EncodedImageResource};
@@ -11,10 +12,12 @@ use skia_safe::{
     PaintStyle, Rect,
 };
 
+use crate::svg::SvgImage;
+
 thread_local! {
     static IMAGE_CACHE: RefCell<ByteLru<DecodedImageKey, Image>> =
         RefCell::new(ByteLru::new(DECODED_IMAGE_BUDGET));
-    static SVG_CACHE: RefCell<ByteLru<String, StaticSvg>> =
+    static SVG_CACHE: RefCell<ByteLru<String, Rc<SvgImage>>> =
         RefCell::new(ByteLru::new(PARSED_SVG_BUDGET));
 }
 
@@ -209,23 +212,6 @@ pub fn decode_raster_resource_for_draw(
     Ok(decoded)
 }
 
-#[derive(Clone, Debug)]
-struct StaticSvg {
-    width: Option<f32>,
-    height: Option<f32>,
-    view_box: Option<Rect>,
-    background: Option<skia_safe::Color>,
-    shapes: Vec<StaticSvgShape>,
-}
-
-#[derive(Clone, Debug)]
-struct StaticSvgShape {
-    rect: Rect,
-    color: skia_safe::Color,
-    stroke_color: Option<skia_safe::Color>,
-    stroke_width: f32,
-}
-
 /// Decode one registered raster, decoded media frame, or limited static SVG
 /// resource.
 ///
@@ -248,7 +234,7 @@ pub fn decode_image_resource(doc: &Document, id: ImageResourceId) -> Result<Imag
         "image/x-openui-rgba8" => decode_rgba8_resource(resource)?,
         "image/svg+xml" => {
             let svg = parsed_svg_resource(resource)?;
-            rasterize_static_svg(&svg, &resource.source, None)?
+            rasterize_svg(&svg, &resource.source, None)?
         }
         mime => {
             return Err(format!(
@@ -454,7 +440,8 @@ pub fn decode_image_resource_at_size(
     if resource.mime_type != "image/svg+xml" {
         return decode_image_resource(doc, id);
     }
-    if svg_has_explicit_dimension(&resource.bytes) {
+    let svg = parsed_svg_resource(resource)?;
+    if svg.width.is_some() || svg.height.is_some() {
         return decode_image_resource(doc, id);
     }
     let width = width.max(1);
@@ -463,8 +450,7 @@ pub fn decode_image_resource_at_size(
     if let Some(image) = cached_image(&key) {
         return Ok(image);
     }
-    let svg = parsed_svg_resource(resource)?;
-    let image = rasterize_static_svg(&svg, &resource.source, Some((width, height)))?;
+    let image = rasterize_svg(&svg, &resource.source, Some((width, height)))?;
     cache_image(key, &image);
     Ok(image)
 }
@@ -581,7 +567,7 @@ pub fn paint_svg_resource_patch(
                 destination.height() / source.height(),
             ));
             canvas.translate((-source.left, -source.top));
-            paint_static_svg(canvas, &svg, concrete_width, concrete_height, Some(source));
+            svg.paint(canvas, concrete_width, concrete_height);
             if segment_opacity < 1.0 {
                 canvas.restore();
             }
@@ -672,24 +658,7 @@ pub fn static_svg_full_viewport_color(
     if resource.mime_type != "image/svg+xml" {
         return None;
     }
-    let svg = parsed_svg_resource(resource).ok()?;
-    if svg.background.is_some() || svg.shapes.len() != 1 {
-        return None;
-    }
-    let shape = &svg.shapes[0];
-    if shape.stroke_color.is_some() || shape.color.a() != 255 {
-        return None;
-    }
-    let viewport = svg.view_box.unwrap_or_else(|| {
-        let (width, height) = static_svg_intrinsic_size(&svg);
-        Rect::from_xywh(0.0, 0.0, width, height)
-    });
-    let close = |left: f32, right: f32| (left - right).abs() <= 1.0 / 1024.0;
-    (close(shape.rect.left, viewport.left)
-        && close(shape.rect.top, viewport.top)
-        && close(shape.rect.right, viewport.right)
-        && close(shape.rect.bottom, viewport.bottom))
-    .then_some(shape.color)
+    parsed_svg_resource(resource).ok()?.solid_color()
 }
 
 /// Resize a repeated raster image with Chromium's 4-bit bilinear phase.
@@ -2250,41 +2219,64 @@ fn physical_quantized_image_patch_with_color_order(
     ))
 }
 
-fn parsed_svg_resource(resource: &EncodedImageResource) -> Result<StaticSvg, String> {
+fn parsed_svg_resource(resource: &EncodedImageResource) -> Result<Rc<SvgImage>, String> {
     if let Some(svg) = SVG_CACHE.with(|cache| cache.borrow_mut().reuse(&resource.sha256)) {
         return Ok(svg);
     }
-    let svg = parse_static_svg(&resource.bytes).map_err(|reason| {
+    let svg = SvgImage::read(&resource.bytes).map_err(|reason| {
         format!(
             "failed to decode SVG resource {}: {reason}",
             resource.source
         )
     })?;
-    let bytes =
-        std::mem::size_of::<StaticSvg>() + svg.shapes.len() * std::mem::size_of::<StaticSvgShape>();
+    let svg = Rc::new(svg);
     SVG_CACHE.with(|cache| {
         cache
             .borrow_mut()
-            .insert(resource.sha256.clone(), svg.clone(), bytes);
+            .insert(resource.sha256.clone(), svg.clone(), svg.byte_size());
     });
     Ok(svg)
 }
 
-fn rasterize_static_svg(
-    svg: &StaticSvg,
+fn rasterize_svg(
+    svg: &SvgImage,
     source: &str,
     concrete_size: Option<(i32, i32)>,
 ) -> Result<Image, String> {
-    let (intrinsic_width, intrinsic_height) = static_svg_intrinsic_size(svg);
-    let (width, height) = concrete_size.unwrap_or((
-        intrinsic_width.ceil().max(1.0) as i32,
-        intrinsic_height.ceil().max(1.0) as i32,
-    ));
+    let (width, height) = concrete_size.unwrap_or_else(|| {
+        let (width, height) = svg.default_size();
+        (width.ceil().max(1.0) as i32, height.ceil().max(1.0) as i32)
+    });
     let mut surface = surfaces::raster_n32_premul((width, height))
         .ok_or_else(|| format!("failed to allocate SVG surface for {source}"))?;
     surface.canvas().clear(skia_safe::Color::TRANSPARENT);
-    paint_static_svg(surface.canvas(), svg, width as f32, height as f32, None);
+    svg.paint(surface.canvas(), width as f32, height as f32);
     Ok(surface.image_snapshot())
+}
+
+/// Fill `bounds` with an SVG file that repeats every `period` from `phase`.
+pub(crate) fn paint_svg_tiles(
+    canvas: &Canvas,
+    doc: &Document,
+    id: ImageResourceId,
+    tile: (f32, f32),
+    period: (f32, f32),
+    phase: (f32, f32),
+    bounds: Rect,
+    opacity: f32,
+) {
+    let svg = doc.image_resource(id).map(parsed_svg_resource);
+    if let Some(Ok(svg)) = svg {
+        svg.paint_tiles(canvas, tile, period, phase, bounds, opacity);
+    }
+}
+
+/// The size an SVG file has by itself, with the default object size for what
+/// it does not state.
+pub(crate) fn svg_default_size(doc: &Document, id: ImageResourceId) -> Option<(f32, f32)> {
+    let svg = parsed_svg_resource(doc.image_resource(id)?).ok()?;
+    let (width, height) = svg.default_size();
+    Some((width.ceil().max(1.0), height.ceil().max(1.0)))
 }
 
 /// An SVG resource as a picture in a box of its natural size, for a drawing
@@ -2297,16 +2289,10 @@ pub fn svg_resource_picture(
         .image_resource(id)
         .ok_or_else(|| format!("missing image resource {}", id.0))?;
     let svg = parsed_svg_resource(resource)?;
-    let (width, height) = static_svg_intrinsic_size(&svg);
+    let (width, height) = svg.default_size();
     let bounds = Rect::from_wh(width, height);
     let mut recorder = skia_safe::PictureRecorder::new();
-    paint_static_svg(
-        recorder.begin_recording(bounds, false),
-        &svg,
-        width,
-        height,
-        None,
-    );
+    svg.paint(recorder.begin_recording(bounds, false), width, height);
     recorder
         .finish_recording_as_picture(Some(&bounds))
         .map(|picture| (picture, width, height))
@@ -2317,539 +2303,9 @@ pub fn svg_resource_picture(
 pub(crate) fn svg_natural_size(
     bytes: &[u8],
 ) -> Result<(Option<f32>, Option<f32>, Option<(f32, f32)>), String> {
-    let svg = parse_static_svg(bytes)?;
-    let view_box = svg.view_box.map(|size| (size.width(), size.height()));
+    let svg = SvgImage::read(bytes)?;
+    let view_box = svg.view_box.map(|size| (size.width, size.height));
     Ok((svg.width, svg.height, view_box))
-}
-
-fn static_svg_intrinsic_size(svg: &StaticSvg) -> (f32, f32) {
-    let view_box_size = svg
-        .view_box
-        .map(|view_box| (view_box.width(), view_box.height()));
-    match (svg.width, svg.height, view_box_size) {
-        (Some(width), Some(height), _) => (width, height),
-        (Some(width), None, Some((view_width, view_height))) => {
-            (width, width * view_height / view_width)
-        }
-        (None, Some(height), Some((view_width, view_height))) => {
-            (height * view_width / view_height, height)
-        }
-        (None, None, Some((view_width, view_height))) => {
-            // CSS Images' default object size is 300x150. With only a natural
-            // ratio, contain that ratio in the default rectangle.
-            let scale = (300.0 / view_width).min(150.0 / view_height);
-            (view_width * scale, view_height * scale)
-        }
-        (Some(width), None, None) => (width, 150.0),
-        (None, Some(height), None) => (300.0, height),
-        (None, None, None) => (300.0, 150.0),
-    }
-}
-
-fn paint_static_svg(
-    canvas: &Canvas,
-    svg: &StaticSvg,
-    viewport_width: f32,
-    viewport_height: f32,
-    concrete_subset: Option<Rect>,
-) {
-    if let Some(color) = svg.background {
-        let mut paint = Paint::default();
-        paint.set_style(PaintStyle::Fill);
-        paint.set_color(color);
-        canvas.draw_rect(
-            Rect::from_xywh(0.0, 0.0, viewport_width, viewport_height),
-            &paint,
-        );
-    }
-
-    let user_viewport = svg.view_box.unwrap_or_else(|| {
-        let (width, height) = static_svg_intrinsic_size(svg);
-        Rect::from_xywh(0.0, 0.0, width, height)
-    });
-    let scale =
-        (viewport_width / user_viewport.width()).min(viewport_height / user_viewport.height());
-    let translate_x =
-        (viewport_width - user_viewport.width() * scale) * 0.5 - user_viewport.left * scale;
-    let translate_y =
-        (viewport_height - user_viewport.height() * scale) * 0.5 - user_viewport.top * scale;
-
-    canvas.save();
-    canvas.translate((translate_x, translate_y));
-    canvas.scale((scale, scale));
-    for shape in &svg.shapes {
-        if concrete_subset.is_some_and(|subset| {
-            let stroke_outset = if shape.stroke_color.is_some() {
-                shape.stroke_width.max(0.0) * scale * 0.5
-            } else {
-                0.0
-            };
-            let concrete_shape = Rect::from_ltrb(
-                translate_x + shape.rect.left * scale - stroke_outset,
-                translate_y + shape.rect.top * scale - stroke_outset,
-                translate_x + shape.rect.right * scale + stroke_outset,
-                translate_y + shape.rect.bottom * scale + stroke_outset,
-            );
-            concrete_shape.right <= subset.left
-                || concrete_shape.left >= subset.right
-                || concrete_shape.bottom <= subset.top
-                || concrete_shape.top >= subset.bottom
-        }) {
-            continue;
-        }
-        let mut paint = Paint::default();
-        paint.set_style(PaintStyle::Fill);
-        paint.set_anti_alias(true);
-        paint.set_color(shape.color);
-        canvas.draw_rect(shape.rect, &paint);
-        if let Some(stroke_color) = shape.stroke_color {
-            if shape.stroke_width > 0.0 {
-                paint.set_style(PaintStyle::Stroke);
-                paint.set_stroke_width(shape.stroke_width);
-                paint.set_anti_alias(false);
-                paint.set_color(stroke_color);
-                canvas.draw_rect(shape.rect, &paint);
-            }
-        }
-    }
-    canvas.restore();
-}
-
-fn parse_static_svg(bytes: &[u8]) -> Result<StaticSvg, String> {
-    let text = sanitize_static_svg(bytes);
-    let root_start = text.find("<svg").ok_or("missing svg root")?;
-    let root_end = text[root_start..]
-        .find('>')
-        .map(|offset| root_start + offset)
-        .ok_or("unterminated svg root")?;
-    let root = &text[root_start + 1..root_end];
-    let width = svg_attribute(root, "width").and_then(parse_svg_number);
-    let height = svg_attribute(root, "height").and_then(parse_svg_number);
-    let view_box = svg_attribute(root, "viewBox").and_then(parse_svg_view_box);
-    let background = svg_attribute(root, "style")
-        .and_then(|style| svg_style_property(style, "background-color"))
-        .or_else(|| {
-            svg_attribute(root, "style").and_then(|style| svg_style_property(style, "background"))
-        })
-        .and_then(parse_svg_color);
-
-    let root_fill = svg_attribute(root, "fill")
-        .and_then(parse_svg_color)
-        .or(Some(skia_safe::Color::BLACK));
-    let percentage_width = view_box.map(|rect| rect.width()).or(width).unwrap_or(300.0);
-    let percentage_height = view_box
-        .map(|rect| rect.height())
-        .or(height)
-        .unwrap_or(150.0);
-    let mut fill_stack = vec![root_fill];
-    let mut shapes = Vec::new();
-    let mut rest = &text[root_end + 1..];
-    while let Some(open) = rest.find('<') {
-        rest = &rest[open + 1..];
-        if rest.starts_with("!--") {
-            let Some(end) = rest.find("-->") else {
-                break;
-            };
-            rest = &rest[end + 3..];
-            continue;
-        }
-        let Some(close) = rest.find('>') else {
-            break;
-        };
-        let tag = rest[..close].trim();
-        rest = &rest[close + 1..];
-        if tag.starts_with("/g") {
-            if fill_stack.len() > 1 {
-                fill_stack.pop();
-            }
-            continue;
-        }
-        if tag.starts_with('/') {
-            continue;
-        }
-        let name_end = tag
-            .find(|character: char| character.is_ascii_whitespace() || character == '/')
-            .unwrap_or(tag.len());
-        let name = &tag[..name_end];
-        let inherited_fill = fill_stack.last().copied().flatten();
-        let fill = svg_attribute(tag, "fill")
-            .or_else(|| {
-                svg_attribute(tag, "style").and_then(|style| svg_style_property(style, "fill"))
-            })
-            .map(parse_svg_color)
-            .unwrap_or(inherited_fill);
-        match name {
-            "g" => fill_stack.push(fill),
-            "rect" => {
-                let Some(color) = fill else {
-                    continue;
-                };
-                let x = svg_attribute(tag, "x")
-                    .and_then(|value| parse_svg_number_or_percent(value, percentage_width))
-                    .unwrap_or(0.0);
-                let y = svg_attribute(tag, "y")
-                    .and_then(|value| parse_svg_number_or_percent(value, percentage_height))
-                    .unwrap_or(0.0);
-                let Some(width) = svg_attribute(tag, "width")
-                    .and_then(|value| parse_svg_number_or_percent(value, percentage_width))
-                else {
-                    continue;
-                };
-                let Some(height) = svg_attribute(tag, "height")
-                    .and_then(|value| parse_svg_number_or_percent(value, percentage_height))
-                else {
-                    continue;
-                };
-                if width > 0.0 && height > 0.0 {
-                    let stroke_color = svg_attribute(tag, "stroke")
-                        .or_else(|| {
-                            svg_attribute(tag, "style")
-                                .and_then(|style| svg_style_property(style, "stroke"))
-                        })
-                        .and_then(parse_svg_color);
-                    let stroke_width = svg_attribute(tag, "stroke-width")
-                        .or_else(|| {
-                            svg_attribute(tag, "style")
-                                .and_then(|style| svg_style_property(style, "stroke-width"))
-                        })
-                        .and_then(parse_svg_number)
-                        .unwrap_or(1.0);
-                    shapes.push(StaticSvgShape {
-                        rect: Rect::from_xywh(x, y, width, height),
-                        color,
-                        stroke_color,
-                        stroke_width,
-                    });
-                }
-            }
-            "path" => {
-                let (Some(color), Some(path)) = (fill, svg_attribute(tag, "d")) else {
-                    continue;
-                };
-                shapes.extend(parse_axis_aligned_svg_path(path).into_iter().map(|rect| {
-                    StaticSvgShape {
-                        rect,
-                        color,
-                        stroke_color: None,
-                        stroke_width: 0.0,
-                    }
-                }));
-            }
-            _ => {}
-        }
-    }
-    if shapes.is_empty() && background.is_none() {
-        return Err("no supported static shapes".to_string());
-    }
-    Ok(StaticSvg {
-        width,
-        height,
-        view_box,
-        background,
-        shapes,
-    })
-}
-
-fn svg_style_property<'a>(style: &'a str, requested: &str) -> Option<&'a str> {
-    style.split(';').find_map(|declaration| {
-        let (name, value) = declaration.split_once(':')?;
-        name.trim()
-            .eq_ignore_ascii_case(requested)
-            .then_some(value.trim())
-    })
-}
-
-fn svg_attribute<'a>(tag: &'a str, requested: &str) -> Option<&'a str> {
-    let bytes = tag.as_bytes();
-    let mut index = tag
-        .find(|character: char| character.is_ascii_whitespace())
-        .unwrap_or(tag.len());
-    while index < bytes.len() {
-        while index < bytes.len() && (bytes[index].is_ascii_whitespace() || bytes[index] == b'/') {
-            index += 1;
-        }
-        let name_start = index;
-        while index < bytes.len()
-            && (bytes[index].is_ascii_alphanumeric() || matches!(bytes[index], b'-' | b'_' | b':'))
-        {
-            index += 1;
-        }
-        if name_start == index {
-            index += 1;
-            continue;
-        }
-        let name = &tag[name_start..index];
-        while index < bytes.len() && bytes[index].is_ascii_whitespace() {
-            index += 1;
-        }
-        if index >= bytes.len() || bytes[index] != b'=' {
-            continue;
-        }
-        index += 1;
-        while index < bytes.len() && bytes[index].is_ascii_whitespace() {
-            index += 1;
-        }
-        if index >= bytes.len() || !matches!(bytes[index], b'\'' | b'"') {
-            continue;
-        }
-        let quote = bytes[index];
-        index += 1;
-        let value_start = index;
-        while index < bytes.len() && bytes[index] != quote {
-            index += 1;
-        }
-        let value = &tag[value_start..index.min(bytes.len())];
-        if index < bytes.len() {
-            index += 1;
-        }
-        if name == requested {
-            return Some(value);
-        }
-    }
-    None
-}
-
-fn parse_svg_number(value: &str) -> Option<f32> {
-    value
-        .trim()
-        .strip_suffix("px")
-        .unwrap_or(value.trim())
-        .parse()
-        .ok()
-}
-
-fn parse_svg_number_or_percent(value: &str, percentage_base: f32) -> Option<f32> {
-    let value = value.trim();
-    if let Some(percentage) = value.strip_suffix('%') {
-        return percentage
-            .trim()
-            .parse::<f32>()
-            .ok()
-            .map(|number| number * percentage_base / 100.0);
-    }
-    parse_svg_number(value)
-}
-
-fn parse_svg_view_box(value: &str) -> Option<Rect> {
-    let numbers: Vec<f32> = value
-        .split(|character: char| character.is_ascii_whitespace() || character == ',')
-        .filter(|part| !part.is_empty())
-        .map(str::parse)
-        .collect::<Result<_, _>>()
-        .ok()?;
-    if numbers.len() == 4 && numbers[2] > 0.0 && numbers[3] > 0.0 {
-        Some(Rect::from_xywh(
-            numbers[0], numbers[1], numbers[2], numbers[3],
-        ))
-    } else {
-        None
-    }
-}
-
-fn parse_svg_color(value: &str) -> Option<skia_safe::Color> {
-    let Ok(StyleValue::Color(color)) = parse_literal(StyleProperty::Color, value) else {
-        // StaticSvg currently carries fixed paints only. Preserve the existing
-        // none/currentColor/invalid context policy; adding resolution requires
-        // a retained SVG paint context, not a fabricated fallback color.
-        return None;
-    };
-    // StaticSvg stores packed 8-bit sRGB paints. Match pinned Skia's rounded
-    // conversion instead of rust-skia Color4f::to_color's truncating helper.
-    // Wider-gamut/relative/missing-channel colors are not represented here.
-    let byte = |value: f32| (value * 255.0 + 0.5).clamp(0.0, 255.0) as u8;
-    Some(skia_safe::Color::from_argb(
-        byte(color.a),
-        byte(color.r),
-        byte(color.g),
-        byte(color.b),
-    ))
-}
-
-#[derive(Clone, Copy)]
-enum SvgPathToken {
-    Command(u8),
-    Number(f32),
-}
-
-fn tokenize_svg_path(path: &str) -> Vec<SvgPathToken> {
-    let bytes = path.as_bytes();
-    let mut tokens = Vec::new();
-    let mut index = 0;
-    while index < bytes.len() {
-        if bytes[index].is_ascii_alphabetic() {
-            tokens.push(SvgPathToken::Command(bytes[index]));
-            index += 1;
-            continue;
-        }
-        if bytes[index].is_ascii_whitespace() || bytes[index] == b',' {
-            index += 1;
-            continue;
-        }
-        let start = index;
-        if matches!(bytes[index], b'+' | b'-') {
-            index += 1;
-        }
-        while index < bytes.len() && (bytes[index].is_ascii_digit() || bytes[index] == b'.') {
-            index += 1;
-        }
-        if index < bytes.len() && matches!(bytes[index], b'e' | b'E') {
-            index += 1;
-            if index < bytes.len() && matches!(bytes[index], b'+' | b'-') {
-                index += 1;
-            }
-            while index < bytes.len() && bytes[index].is_ascii_digit() {
-                index += 1;
-            }
-        }
-        if start == index {
-            index += 1;
-        } else if let Ok(number) = path[start..index].parse() {
-            tokens.push(SvgPathToken::Number(number));
-        }
-    }
-    tokens
-}
-
-fn parse_axis_aligned_svg_path(path: &str) -> Vec<Rect> {
-    let tokens = tokenize_svg_path(path);
-    let mut rectangles = Vec::new();
-    let mut index = 0;
-    let mut command = b'M';
-    let mut current = (0.0_f32, 0.0_f32);
-    let mut start = current;
-    let mut points: Vec<(f32, f32)> = Vec::new();
-    let number_at = |index: usize| match tokens.get(index) {
-        Some(SvgPathToken::Number(value)) => Some(*value),
-        _ => None,
-    };
-    while index < tokens.len() {
-        if let SvgPathToken::Command(next) = tokens[index] {
-            command = next;
-            index += 1;
-            if matches!(command, b'Z' | b'z') {
-                if points.len() >= 3 {
-                    let min_x = points
-                        .iter()
-                        .map(|point| point.0)
-                        .fold(f32::INFINITY, f32::min);
-                    let max_x = points
-                        .iter()
-                        .map(|point| point.0)
-                        .fold(f32::NEG_INFINITY, f32::max);
-                    let min_y = points
-                        .iter()
-                        .map(|point| point.1)
-                        .fold(f32::INFINITY, f32::min);
-                    let max_y = points
-                        .iter()
-                        .map(|point| point.1)
-                        .fold(f32::NEG_INFINITY, f32::max);
-                    if max_x > min_x && max_y > min_y {
-                        rectangles.push(Rect::from_ltrb(min_x, min_y, max_x, max_y));
-                    }
-                }
-                current = start;
-                points.clear();
-                continue;
-            }
-        }
-        match command {
-            b'M' | b'm' | b'L' | b'l' => {
-                let (Some(x), Some(y)) = (number_at(index), number_at(index + 1)) else {
-                    break;
-                };
-                index += 2;
-                let relative = matches!(command, b'm' | b'l');
-                current = if relative {
-                    (current.0 + x, current.1 + y)
-                } else {
-                    (x, y)
-                };
-                if matches!(command, b'M' | b'm') {
-                    start = current;
-                    points.clear();
-                    command = if command == b'M' { b'L' } else { b'l' };
-                }
-                points.push(current);
-            }
-            b'H' | b'h' => {
-                let Some(x) = number_at(index) else {
-                    break;
-                };
-                index += 1;
-                current.0 = if command == b'h' { current.0 + x } else { x };
-                points.push(current);
-            }
-            b'V' | b'v' => {
-                let Some(y) = number_at(index) else {
-                    break;
-                };
-                index += 1;
-                current.1 = if command == b'v' { current.1 + y } else { y };
-                points.push(current);
-            }
-            _ => break,
-        }
-    }
-    rectangles
-}
-
-/// Blink ignores a trailing, incomplete moveto while retaining the preceding
-/// valid subpath. SkSVG rejects the entire `d` attribute. Normalize that SVG
-/// error-recovery case before deterministic static-resource decoding.
-fn sanitize_static_svg(bytes: &[u8]) -> String {
-    let Ok(text) = std::str::from_utf8(bytes) else {
-        return String::new();
-    };
-    let mut output = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(attribute) = rest.find(" d=") {
-        output.push_str(&rest[..attribute + 3]);
-        rest = &rest[attribute + 3..];
-        let Some(quote) = rest
-            .chars()
-            .next()
-            .filter(|quote| *quote == '\'' || *quote == '"')
-        else {
-            continue;
-        };
-        output.push(quote);
-        rest = &rest[quote.len_utf8()..];
-        let Some(end) = rest.find(quote) else {
-            output.push_str(rest);
-            return output;
-        };
-        let path_data = &rest[..end];
-        let trailing_moveto = path_data
-            .rfind(['M', 'm'])
-            .filter(|index| path_data[*index + 1..].trim().parse::<f32>().is_ok());
-        if let Some(index) = trailing_moveto {
-            output.push_str(&path_data[..index]);
-        } else {
-            output.push_str(path_data);
-        }
-        output.push(quote);
-        rest = &rest[end + quote.len_utf8()..];
-    }
-    output.push_str(rest);
-    output
-}
-
-fn svg_has_explicit_dimension(bytes: &[u8]) -> bool {
-    let Ok(text) = std::str::from_utf8(bytes) else {
-        return false;
-    };
-    let Some(start) = text.find("<svg") else {
-        return false;
-    };
-    let Some(end) = text[start..].find('>') else {
-        return false;
-    };
-    let root = &text[start..start + end];
-    ["width", "height"].iter().any(|name| {
-        root.find(name)
-            .is_some_and(|index| root[index + name.len()..].trim_start().starts_with('='))
-    })
 }
 
 #[cfg(test)]
@@ -2940,45 +2396,6 @@ mod tests {
     }
 
     #[test]
-    fn static_svg_fixed_paints_reuse_native_literal_colors() {
-        for (literal, argb) in [
-            ("#008080", 0xff008080),
-            ("#088", 0xff008888),
-            // Out of sRGB, so clipped to it (CSS Color 4, 10.2 and 13).
-            ("color(display-p3 1 0 0)", 0xffff0000),
-            ("rgb(from teal r g b)", 0xff008080),
-            ("#00808080", 0x80008080),
-            ("#0888", 0x88008888),
-            ("teal", 0xff008080),
-            ("RebeccaPurple", 0xff663399),
-            ("transparent", 0x00000000),
-            ("rgb(0,128,128)", 0xff008080),
-            ("rgba(0 128 128 / .5)", 0x80008080),
-            ("rgb(12.5 127.49 300 / .1)", 0x1a0d7fff),
-        ] {
-            assert_eq!(
-                parse_svg_color(literal),
-                Some(skia_safe::Color::from(argb)),
-                "{literal}"
-            );
-        }
-        for literal in ["none", "currentColor", "unknown-color", "rgb(1,2)"] {
-            assert_eq!(parse_svg_color(literal), None, "{literal}");
-        }
-    }
-
-    #[test]
-    fn static_svg_fixed_hex_paints_preserve_every_channel_byte() {
-        for value in 0_u8..=255 {
-            let literal = format!("#{value:02x}{value:02x}{value:02x}{value:02x}");
-            assert_eq!(
-                parse_svg_color(&literal),
-                Some(skia_safe::Color::from_argb(value, value, value, value))
-            );
-        }
-    }
-
-    #[test]
     fn static_svg_hex_resource_decodes_unchanged_native_teal_pixels_and_cache() {
         const RESOURCE: &[u8] = br##"<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="#008080"/></svg>"##;
         let mut doc = Document::new();
@@ -2996,22 +2413,6 @@ mod tests {
         let mut rgba = [0_u8; 4];
         assert!(first.read_pixels(&info, &mut rgba, 4, (0, 0), CachingHint::Allow));
         assert_eq!(rgba, [0, 128, 128, 255]);
-    }
-
-    #[test]
-    fn static_svg_fixed_color_repair_keeps_existing_paint_context_selection() {
-        let source = br#"<svg width="4" height="1"><rect width="1" height="1"/><rect x="1" width="1" height="1" fill="none"/><rect x="2" width="1" height="1" fill="currentColor"/><rect x="3" width="1" height="1" fill="invalid"/></svg>"#;
-        let svg = parse_static_svg(source).unwrap();
-        assert_eq!(svg.shapes.len(), 1);
-        assert_eq!(svg.shapes[0].color, skia_safe::Color::BLACK);
-        // These are existing decoder outcomes, not a Chromium conformance
-        // assertion. Correct currentColor/default/invalid-declaration behavior
-        // needs the separately required SVG paint context and cascade repair.
-        let root_none = parse_static_svg(
-            br#"<svg width="1" height="1" fill="none"><rect width="1" height="1"/></svg>"#,
-        )
-        .unwrap();
-        assert_eq!(root_none.shapes[0].color, skia_safe::Color::BLACK);
     }
 
     fn png_color_chunks(chunks: &[(&[u8; 4], &[u8])]) -> Vec<u8> {
@@ -3916,7 +3317,7 @@ mod tests {
             "inline-path.svg",
             "image/svg+xml",
             "fixture-blue-frame-48",
-            br#"<svg width='48' height='48'><g fill='blue'><path d='M2 2h4v44H2z'/><path d='M2 2h44v4H2z'/><path d='M42 2h4v44h-4z'/><path d='M2 42h44v4H2zM8'/></g></svg>"#.to_vec(),
+            br#"<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48'><g fill='blue'><path d='M2 2h4v44H2z'/><path d='M2 2h44v4H2z'/><path d='M42 2h4v44h-4z'/><path d='M2 42h44v4H2zM8'/></g></svg>"#.to_vec(),
         );
         let image = decode_image_resource(&doc, id).expect("decode limited static SVG path");
         let info = ImageInfo::new_n32_premul((48, 48), None);

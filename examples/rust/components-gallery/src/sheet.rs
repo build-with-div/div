@@ -8,7 +8,7 @@ use div_components::{
     SheetTrigger, SheetTriggerProps,
 };
 
-use crate::{field, row};
+use crate::{row, wide_field};
 
 pub fn section() -> ViewNode {
     row(vec![
@@ -31,7 +31,7 @@ fn sheet(side: SheetSide, label: &'static str) -> ViewNode {
                     </SheetDescription>
                 </SheetHeader>
                 <div style:display="grid" style:gap="24px" style:padding="0 16px">
-                    {field(
+                    {wide_field(
                         "Name",
                         view! {
                             <Input input_type={"text"} placeholder={None}

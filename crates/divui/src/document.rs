@@ -90,7 +90,10 @@ pub(crate) struct RegisteredListener {
 /// `disabled` or loses its `tabindex` (`focus-fixup-v1`). A change that
 /// stops it being rendered waits for the frame's focus fixup instead.
 fn changes_focusability(name: &str) -> bool {
-    name.eq_ignore_ascii_case("disabled") || name.eq_ignore_ascii_case("tabindex")
+    name.eq_ignore_ascii_case("disabled")
+        || name.eq_ignore_ascii_case("tabindex")
+        // A link without `href` is no longer focusable.
+        || name.eq_ignore_ascii_case("href")
 }
 
 /// The HTML Standard's document under the engine's viewport: an `html`
@@ -166,7 +169,6 @@ pub(crate) struct DocumentInner {
     style_preset: Cell<crate::StylePreset>,
     /// The classes of the `css!` blocks this document has adopted.
     pub(crate) scoped_styles: RefCell<HashSet<&'static str>>,
-    user_agent_sheet: Cell<Option<div_engine::StyleSheetId>>,
     #[cfg(feature = "ffi-integration")]
     foreign_event_handler: RefCell<Option<Rc<ForeignEventHandler>>>,
 }
@@ -301,7 +303,6 @@ impl Document {
                 compositor: RefCell::new(None),
                 style_preset: Cell::new(crate::StylePreset::NONE),
                 scoped_styles: RefCell::default(),
-                user_agent_sheet: Cell::new(None),
                 #[cfg(feature = "ffi-integration")]
                 foreign_event_handler: RefCell::new(None),
             }),
@@ -358,7 +359,6 @@ impl Document {
                 compositor: RefCell::new(None),
                 style_preset: Cell::new(crate::StylePreset::NONE),
                 scoped_styles: RefCell::default(),
-                user_agent_sheet: Cell::new(None),
                 foreign_event_handler: RefCell::new(None),
             }),
         };
@@ -1032,30 +1032,21 @@ impl Document {
     /// user-agent style sheet for HTML elements. Its normal declarations rank
     /// below every author rule, element style and `style` attribute, and its
     /// `!important` declarations rank above them, including author
-    /// `!important`. Setting another preset restyles the document; on error
-    /// the previous preset stays.
+    /// `!important`. A preset's base sheets are author sheets that come before
+    /// every adopted sheet, whenever those were adopted. Setting another
+    /// preset restyles the document once; on error the previous preset stays.
     pub fn set_style_preset(&self, preset: crate::StylePreset) -> Result<(), Error> {
         if self.inner.style_preset.get() == preset {
             return Ok(());
         }
-        let mut engine = self
-            .inner
+        let mut sheets: Vec<&div_style::stylesheet::StyleSheet> = Vec::new();
+        sheets.extend(preset.user_agent.sheet());
+        sheets.extend(preset.base.iter().map(|sheet| &***sheet));
+        self.inner
             .engine
             .try_borrow_mut()
-            .map_err(|_| Error::ReentrantMutation)?;
-        let adopted = match preset.user_agent.sheet() {
-            Some(sheet) => Some(engine.adopt_style_sheet(sheet)?),
-            None => None,
-        };
-        if let Some(previous) = self.inner.user_agent_sheet.get() {
-            if let Err(error) = engine.remove_style_sheet(previous) {
-                if let Some(adopted) = adopted {
-                    let _ = engine.remove_style_sheet(adopted);
-                }
-                return Err(error.into());
-            }
-        }
-        self.inner.user_agent_sheet.set(adopted);
+            .map_err(|_| Error::ReentrantMutation)?
+            .set_base_style(&sheets, preset.user_agent == crate::UserAgentStyle::Browser)?;
         self.inner.style_preset.set(preset);
         Ok(())
     }

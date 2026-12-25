@@ -8,6 +8,7 @@ use div_wpt_script::runtime::*;
 #[rustfmt::skip]
 fn page_2d_drawimage_3arg() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.3arg"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.3arg.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -68,6 +69,7 @@ fn page_2d_drawimage_3arg() {
 #[rustfmt::skip]
 fn page_2d_drawimage_5arg() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.5arg"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.5arg.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -129,6 +131,7 @@ fn page_2d_drawimage_5arg() {
 #[rustfmt::skip]
 fn page_2d_drawimage_9arg_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.9arg.basic"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.9arg.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -185,6 +188,7 @@ fn page_2d_drawimage_9arg_basic() {
 #[rustfmt::skip]
 fn page_2d_drawimage_9arg_destpos() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.9arg.destpos"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.9arg.destpos.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -245,6 +249,7 @@ fn page_2d_drawimage_9arg_destpos() {
 #[rustfmt::skip]
 fn page_2d_drawimage_9arg_destsize() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.9arg.destsize"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.9arg.destsize.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -307,6 +312,7 @@ fn page_2d_drawimage_9arg_destsize() {
 #[rustfmt::skip]
 fn page_2d_drawimage_9arg_sourcepos() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.9arg.sourcepos"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.9arg.sourcepos.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -363,6 +369,7 @@ fn page_2d_drawimage_9arg_sourcepos() {
 #[rustfmt::skip]
 fn page_2d_drawimage_9arg_sourcesize() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.9arg.sourcesize"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.9arg.sourcesize.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -426,6 +433,7 @@ fn page_2d_drawimage_9arg_sourcesize() {
 #[rustfmt::skip]
 fn page_2d_drawimage_alpha() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.alpha"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.alpha.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -480,6 +488,7 @@ fn page_2d_drawimage_alpha() {
 #[rustfmt::skip]
 fn page_2d_drawimage_animated_gif() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.animated.gif"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.animated.gif.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -526,6 +535,7 @@ fn page_2d_drawimage_animated_gif() {
 #[rustfmt::skip]
 fn page_2d_drawimage_broken() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.broken"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.broken.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -574,6 +584,7 @@ fn page_2d_drawimage_broken() {
 #[rustfmt::skip]
 fn page_2d_drawimage_canvas() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.canvas"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.canvas.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -631,6 +642,7 @@ fn page_2d_drawimage_canvas() {
 #[rustfmt::skip]
 fn page_2d_drawimage_clip() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.clip"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.clip.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -690,6 +702,7 @@ fn page_2d_drawimage_clip() {
 #[rustfmt::skip]
 fn page_2d_drawimage_composite() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.composite"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.composite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -744,6 +757,7 @@ fn page_2d_drawimage_composite() {
 #[rustfmt::skip]
 fn page_2d_drawimage_detachedcanvas() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.detachedcanvas"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.detachedcanvas.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -786,6 +800,7 @@ fn page_2d_drawimage_detachedcanvas() {
 #[rustfmt::skip]
 fn page_2d_drawimage_floatsource() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.floatsource"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.floatsource.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -833,6 +848,7 @@ fn page_2d_drawimage_floatsource() {
 #[rustfmt::skip]
 fn page_2d_drawimage_incomplete_emptysrc() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.incomplete.emptysrc"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.incomplete.emptysrc.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -879,6 +895,7 @@ fn page_2d_drawimage_incomplete_emptysrc() {
 #[rustfmt::skip]
 fn page_2d_drawimage_incomplete_immediate() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.incomplete.immediate"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.incomplete.immediate.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -925,6 +942,7 @@ fn page_2d_drawimage_incomplete_immediate() {
 #[rustfmt::skip]
 fn page_2d_drawimage_incomplete_nosrc() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.incomplete.nosrc"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.incomplete.nosrc.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -969,6 +987,7 @@ fn page_2d_drawimage_incomplete_nosrc() {
 #[rustfmt::skip]
 fn page_2d_drawimage_incomplete_reload() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.incomplete.reload"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.incomplete.reload.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1016,6 +1035,7 @@ fn page_2d_drawimage_incomplete_reload() {
 #[rustfmt::skip]
 fn page_2d_drawimage_incomplete_removedsrc() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.incomplete.removedsrc"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.incomplete.removedsrc.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1062,6 +1082,7 @@ fn page_2d_drawimage_incomplete_removedsrc() {
 #[rustfmt::skip]
 fn page_2d_drawimage_negativedest() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.negativedest"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.negativedest.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -1126,6 +1147,7 @@ fn page_2d_drawimage_negativedest() {
 #[rustfmt::skip]
 fn page_2d_drawimage_negativedir() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.negativedir"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.negativedir.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -1190,6 +1212,7 @@ fn page_2d_drawimage_negativedir() {
 #[rustfmt::skip]
 fn page_2d_drawimage_negativesource() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.negativesource"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.negativesource.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -1254,6 +1277,7 @@ fn page_2d_drawimage_negativesource() {
 #[rustfmt::skip]
 fn page_2d_drawimage_nonexistent() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.nonexistent"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.nonexistent.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1295,6 +1319,7 @@ fn page_2d_drawimage_nonexistent() {
 #[rustfmt::skip]
 fn page_2d_drawimage_nonfinite() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.nonfinite"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.nonfinite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -1649,6 +1674,7 @@ fn page_2d_drawimage_nonfinite() {
 #[rustfmt::skip]
 fn page_2d_drawimage_nowrap() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.nowrap"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.nowrap.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -1705,6 +1731,7 @@ fn page_2d_drawimage_nowrap() {
 #[rustfmt::skip]
 fn page_2d_drawimage_null() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.null"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.null.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1743,6 +1770,7 @@ fn page_2d_drawimage_null() {
 #[rustfmt::skip]
 fn page_2d_drawimage_path() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.path"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.path.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -1797,6 +1825,7 @@ fn page_2d_drawimage_path() {
 #[rustfmt::skip]
 fn page_2d_drawimage_self_1() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.self.1"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.self.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1844,6 +1873,7 @@ fn page_2d_drawimage_self_1() {
 #[rustfmt::skip]
 fn page_2d_drawimage_self_2() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.self.2"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.self.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1893,6 +1923,7 @@ fn page_2d_drawimage_self_2() {
 #[rustfmt::skip]
 fn page_2d_drawimage_svg() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.svg"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.svg.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -1956,6 +1987,7 @@ fn page_2d_drawimage_svg() {
 #[rustfmt::skip]
 fn page_2d_drawimage_transform() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.transform"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.transform.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2010,6 +2042,7 @@ fn page_2d_drawimage_transform() {
 #[rustfmt::skip]
 fn page_2d_drawimage_wrongtype() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.wrongtype"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.wrongtype.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2057,6 +2090,7 @@ fn page_2d_drawimage_wrongtype() {
 #[rustfmt::skip]
 fn page_2d_drawimage_wrongtype_paragraph() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.wrongtype.paragraph"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.wrongtype.paragraph.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2098,6 +2132,7 @@ fn page_2d_drawimage_wrongtype_paragraph() {
 #[rustfmt::skip]
 fn page_2d_drawimage_zerocanvas() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.zerocanvas"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.zerocanvas.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -2153,6 +2188,7 @@ fn page_2d_drawimage_zerocanvas() {
 #[rustfmt::skip]
 fn page_2d_drawimage_zerosource() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.zerosource"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.zerosource.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
@@ -2209,6 +2245,7 @@ fn page_2d_drawimage_zerosource() {
 #[rustfmt::skip]
 fn page_2d_drawimage_zerosource_image() {
     let rt = Rt::new(Some("Canvas test: 2d.drawImage.zerosource.image"));
+    rt.set_page_path("html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.zerosource.image.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);

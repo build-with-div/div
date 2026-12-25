@@ -19,8 +19,20 @@ use div::{DomException, Element};
 use std::cell::RefCell;
 use std::rc::Rc;
 
-/// The checked-in results of the canvas pages (`canvas.py --record`).
+/// The checked-in results of the canvas pages without WPT's resource files.
 const EXPECTED: &str = include_str!("../../expected/canvas.tsv");
+/// The same with the files, when `WPT_RESOURCE_ROOT` names them.
+const EXPECTED_WITH_RESOURCES: &str = include_str!("../../expected/canvas-with-resources.tsv");
+
+/// The results this run is checked against: which depends on whether the
+/// resource files are there, so each count says which kind of run it was.
+fn expected() -> &'static str {
+    if std::env::var_os(super::resources::ROOT_VARIABLE).is_some() {
+        EXPECTED_WITH_RESOURCES
+    } else {
+        EXPECTED
+    }
+}
 
 /// The interfaces whose members the canvas pages reach.
 const CONTEXT: &str = "CanvasRenderingContext2D";
@@ -953,7 +965,10 @@ fn context_method(c: CanvasRenderingContext2d, key: &str) -> Res {
                 };
                 let element = image_source(rt, &source, name)?;
                 return Ok(
-                    match c.create_pattern(&element, &repetition).map_err(dom)? {
+                    match c
+                        .create_pattern(element.source(), &repetition)
+                        .map_err(dom)?
+                    {
                         Some(pattern) => Value::Host(Host::Pattern(pattern)),
                         None => Value::Null,
                     },
@@ -1061,14 +1076,24 @@ fn context_method(c: CanvasRenderingContext2d, key: &str) -> Res {
                 }
                 let element = image_source(rt, &a.value(0), name)?;
                 match count {
-                    3 => c.draw_image(&element, a.number(1)?, a.number(2)?),
+                    3 => c.draw_image(element.source(), a.number(1)?, a.number(2)?),
                     5 => {
                         let n = numbers_from(&a, 1, 4)?;
-                        c.draw_image_scaled(&element, n[0], n[1], n[2], n[3])
+                        c.draw_image_scaled(element.source(), n[0], n[1], n[2], n[3])
                     }
                     _ => {
                         let n = numbers_from(&a, 1, 8)?;
-                        c.draw_image_sub(&element, n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7])
+                        c.draw_image_sub(
+                            element.source(),
+                            n[0],
+                            n[1],
+                            n[2],
+                            n[3],
+                            n[4],
+                            n[5],
+                            n[6],
+                            n[7],
+                        )
                     }
                 }
                 .map_err(dom)?
@@ -1188,18 +1213,41 @@ fn gradient(gradient: Option<CanvasGradient>) -> Value {
     })
 }
 
-/// A `CanvasImageSource` argument. Only a `<canvas>` can be one here: the
-/// tests run without WPT's image and video files.
-fn image_source(rt: &Rt, value: &Value, method: &str) -> Result<Element, Throw> {
+/// A `CanvasImageSource` argument the runtime holds.
+enum Source {
+    Element(Element),
+    Bitmap(div::canvas::CanvasImage),
+}
+
+impl Source {
+    fn source(&self) -> div::canvas::CanvasImageSource<'_> {
+        match self {
+            Source::Element(element) => element.into(),
+            Source::Bitmap(image) => image.into(),
+        }
+    }
+}
+
+/// A `CanvasImageSource` argument: a `<canvas>`, an `<img>` (loaded by Div
+/// from a checked WPT file) or an `ImageBitmap`. Other image elements
+/// (SVG `<image>`, `<video>`) are unsupported.
+fn image_source(rt: &Rt, value: &Value, method: &str) -> Result<Source, Throw> {
     match value {
+        Value::Host(Host::Bitmap(image)) => Ok(Source::Bitmap(image.clone())),
         Value::Host(Host::Element(element)) => {
             if HtmlCanvasElement::from_element(element).is_some() {
-                return Ok(element.clone());
+                return Ok(Source::Element(element.clone()));
             }
             let tag = element
                 .local_name()
                 .map_err(|error| Throw::unsupported(format!("{method} ({error:?})")))?
                 .unwrap_or_default();
+            if tag == "img" {
+                if let Some(problem) = rt.image_resource_problem(element) {
+                    return Err(problem);
+                }
+                return Ok(Source::Element(element.clone()));
+            }
             Err(Throw::unsupported(format!("resource:<{tag}>")))
         }
         Value::Host(Host::ImageData(_)) | Value::Host(Host::Context2d(_)) => Err(type_error(
@@ -1214,10 +1262,10 @@ fn image_source(rt: &Rt, value: &Value, method: &str) -> Result<Element, Throw> 
                 "The provided value is not of type '(CSSImageValue or HTMLCanvasElement or HTMLImageElement or HTMLVideoElement or ImageBitmap or OffscreenCanvas or SVGImageElement or VideoFrame)'.",
             ))
         }
-        other => {
-            let _ = rt;
-            Err(Throw::unsupported(format!("surface:{method}({})", other.kind())))
-        }
+        other => Err(Throw::unsupported(format!(
+            "surface:{method}({})",
+            other.kind()
+        ))),
     }
 }
 
@@ -1231,7 +1279,7 @@ pub fn expect_canvas(page: &str, result: &super::PageResult) {
         super::record(std::path::Path::new(&directory), page, result);
         return;
     }
-    let expected: Vec<&str> = EXPECTED
+    let expected: Vec<&str> = expected()
         .lines()
         .filter(|line| line.split('\t').next() == Some(page))
         .collect();
@@ -1239,7 +1287,12 @@ pub fn expect_canvas(page: &str, result: &super::PageResult) {
     let observed: Vec<&str> = observed.iter().map(String::as_str).collect();
     if expected != observed {
         panic!(
-            "{page}: results differ from expected/canvas.tsv\nexpected:\n  {}\nobserved:\n  {}",
+            "{page}: results differ from expected/{}\nexpected:\n  {}\nobserved:\n  {}",
+            if std::env::var_os(super::resources::ROOT_VARIABLE).is_some() {
+                "canvas-with-resources.tsv"
+            } else {
+                "canvas.tsv"
+            },
             expected.join("\n  "),
             observed.join("\n  ")
         );
@@ -1266,6 +1319,7 @@ fn rows(page: &str, result: &super::PageResult) -> Vec<String> {
     };
     if result.subtests.is_empty() {
         let (status, reason) = match (&result.unsupported, &result.harness_error) {
+            (Some(reason), _) if reason.starts_with("not-run:") => ("NOTRUN", reason.as_str()),
             (Some(reason), _) => ("UNSUPPORTED", reason.as_str()),
             (None, Some(error)) => ("NOSUBTEST", error.as_str()),
             (None, None) => ("NOSUBTEST", ""),
@@ -1281,6 +1335,10 @@ fn rows(page: &str, result: &super::PageResult) -> Vec<String> {
                 Status::Pass => ("PASS", ""),
                 Status::Fail(message) => ("FAIL", message.as_str()),
                 Status::Timeout => ("TIMEOUT", ""),
+                // A resource file that was not there: not run, never passed.
+                Status::Unsupported(reason) if reason.starts_with("not-run:") => {
+                    ("NOTRUN", reason.as_str())
+                }
                 Status::Unsupported(reason) => ("UNSUPPORTED", reason.as_str()),
             };
             format!("{page}\t{}\t{status}\t{}", clean(name), clean(message))

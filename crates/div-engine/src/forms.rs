@@ -66,7 +66,7 @@ enum FormButton {
 /// Labels (HTML Standard, "The label element"). What the standard leaves to
 /// the platform is Chromium 147's, recorded in `forms-activation-v1`.
 impl Engine {
-    fn is_label(&self, handle: NodeHandle) -> Result<bool, EngineError> {
+    pub(crate) fn is_label(&self, handle: NodeHandle) -> Result<bool, EngineError> {
         Ok(self.local_name(handle)? == Some("label"))
     }
 
@@ -236,6 +236,7 @@ impl Engine {
                     text_field: self.is_text_field(handle)?,
                 },
             },
+            _ if self.is_link(handle) => EnterKeyAction::Click,
             _ => EnterKeyAction::None,
         })
     }

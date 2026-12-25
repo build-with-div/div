@@ -1,0 +1,212 @@
+/* Div's user-agent style sheet: form controls. Its source and licence are
+ * those of html.css beside it: the HTML Standard, sections 15.3.10 "Form
+ * controls", 15.3.12 "The fieldset and legend elements" and 15.5 "Widgets"
+ * (Living Standard, last updated 20 November 2026).
+ *
+ * The standard leaves a control's box, font and colours to the browser. Those
+ * values here are measured from pinned Chrome 147
+ * (tests/fidelity/fixtures/ua-defaults-v1, cases `input-*`, `button`,
+ * `textarea`, `select`, `progress`, `meter`, `fieldset`, `label` and
+ * `control-inherit`; ledger F0004), and the dark ones in the cases `dark-*`. They are Linux Chrome's; windows.css has
+ * what differs on Windows.
+ *
+ * Left out, each a named gap: `min-width: min-content` on `fieldset`,
+ * `align-content` (Chromium computes `normal`), `field-sizing`, `user-select`,
+ * and `-webkit-text-security`, which the painter does for passwords. */
+
+input, button, textarea, select {
+  display: inline-block;
+  margin: 0;
+  font: 13.333333px Arial;
+  color: light-dark(black, white);
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-transform: none;
+  text-indent: 0;
+  text-shadow: none;
+  text-align: start;
+  cursor: default;
+}
+
+input:not([type=file i], [type=image i], [type=hidden i]),
+button, textarea, select, progress, meter { appearance: auto; }
+
+/* Text fields. */
+
+input {
+  padding: 1px 2px;
+  border: 2px inset light-dark(rgb(118, 118, 118), rgb(133, 133, 133));
+  background-color: light-dark(white, rgb(59, 59, 59));
+  cursor: text;
+}
+textarea {
+  font-family: monospace;
+  padding: 2px;
+  border: 1px solid light-dark(rgb(118, 118, 118), rgb(133, 133, 133));
+  background-color: light-dark(white, rgb(59, 59, 59));
+  cursor: text;
+  overflow: auto;
+  resize: both;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+input[type=hidden i] { display: none !important; }
+input:not([type=range i], [type=checkbox i], [type=radio i], [type=image i]) {
+  overflow: clip !important;
+}
+input[type=search i] { box-sizing: border-box; }
+input:is([type=date i], [type=time i], [type=datetime-local i], [type=month i], [type=week i]) {
+  font-family: monospace;
+  padding: 0 0 0 1px;
+  cursor: default;
+}
+
+/* Buttons. */
+
+button, input:is([type=submit i], [type=reset i], [type=button i], [type=color i]) {
+  box-sizing: border-box;
+  padding: 1px 6px;
+  border: 2px outset light-dark(black, white);
+  background-color: light-dark(rgb(239, 239, 239), rgb(107, 107, 107));
+  text-align: center;
+  cursor: default;
+}
+input:is([type=submit i], [type=reset i], [type=button i]) { white-space: pre; }
+input[type=color i] {
+  width: 50px;
+  height: 27px;
+  padding: 1px 2px;
+  border: 1px solid light-dark(black, white);
+  text-align: start;
+}
+
+/* Controls with a box of their own. */
+
+input:is([type=checkbox i], [type=radio i]) {
+  box-sizing: border-box;
+  margin: 3px 3px 3px 4px;
+  padding: 0;
+  border: none;
+  background-color: transparent;
+  cursor: default;
+}
+input[type=radio i] { margin: 3px 3px 0 5px; }
+input[type=range i] {
+  width: 129px;
+  height: 16px;
+  margin: 2px;
+  padding: 0;
+  border: none;
+  background-color: light-dark(white, rgb(59, 59, 59));
+  color: rgb(157, 150, 142);
+  cursor: default;
+}
+input[type=file i] {
+  padding: 0;
+  border: none;
+  background-color: transparent;
+  cursor: default;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+input[type=image i] {
+  padding: 0;
+  border: none;
+  background-color: transparent;
+  cursor: pointer;
+}
+
+select {
+  box-sizing: border-box;
+  border: 1px solid light-dark(rgb(118, 118, 118), rgb(133, 133, 133));
+  background-color: light-dark(rgb(239, 239, 239), rgb(107, 107, 107));
+  align-items: center;
+  white-space: pre;
+}
+select:is([multiple], [size]:not([size="0"], [size="1"])) {
+  align-items: flex-start;
+  border-radius: 2px;
+  background-color: light-dark(white, rgb(59, 59, 59));
+  overflow-x: hidden;
+  overflow-y: scroll;
+  white-space: nowrap;
+  vertical-align: text-bottom;
+}
+option {
+  display: block;
+  min-height: 1.2em;
+  padding: 0 2px 1px;
+  white-space: nowrap;
+}
+optgroup { display: block; font-weight: bold; white-space: normal; }
+select:is([multiple], [size]:not([size="0"], [size="1"])) optgroup { white-space: nowrap; }
+optgroup::before {
+  content: attr(label);
+  display: block;
+  min-height: 1.2em;
+  padding: 0 2px 1px;
+}
+optgroup option { font-weight: normal; }
+select:is([multiple], [size]:not([size="0"], [size="1"])) optgroup option { padding-left: 20px; }
+select:is([multiple], [size]:not([size="0"], [size="1"])) option:checked {
+  background-color: light-dark(rgb(206, 206, 206), rgb(84, 84, 84));
+  color: light-dark(rgb(16, 16, 16), white);
+}
+select:is([multiple], [size]:not([size="0"], [size="1"])):focus option:checked {
+  background-color: light-dark(rgb(25, 103, 210), rgb(153, 200, 255));
+  color: light-dark(white, rgb(59, 59, 59));
+}
+option:disabled, optgroup:disabled { color: light-dark(gray, rgb(170, 170, 170)); }
+select:is([multiple], [size]:not([size="0"], [size="1"])) option:checked:disabled,
+select:is([multiple], [size]:not([size="0"], [size="1"])):disabled option:checked {
+  color: light-dark(gray, rgb(170, 170, 170));
+}
+
+/* Disabled controls. */
+
+input:disabled, textarea:disabled {
+  border-color: rgba(118, 118, 118, 0.3);
+  background-color: light-dark(rgba(239, 239, 239, 0.3), rgba(59, 59, 59, 0.3));
+  color: light-dark(rgb(84, 84, 84), rgb(170, 170, 170));
+  cursor: default;
+}
+button:disabled, input:is([type=submit i], [type=reset i], [type=button i], [type=color i]):disabled {
+  border-color: light-dark(rgba(118, 118, 118, 0.3), rgba(195, 195, 195, 0.3));
+  background-color: light-dark(rgba(239, 239, 239, 0.3), rgba(19, 1, 1, 0.3));
+  color: light-dark(rgba(16, 16, 16, 0.3), rgba(255, 255, 255, 0.3));
+}
+input:is([type=checkbox i], [type=radio i], [type=range i], [type=file i], [type=image i]):disabled {
+  background-color: transparent;
+}
+input:is([type=checkbox i], [type=radio i]):disabled { border-color: currentcolor; }
+input[type=range i]:disabled { color: rgb(197, 197, 197); }
+select:disabled {
+  border-color: rgba(118, 118, 118, 0.3);
+  color: light-dark(gray, rgb(170, 170, 170));
+  opacity: 0.7;
+}
+
+/* Gauges, groups and labels. */
+
+progress, meter {
+  display: inline-block;
+  box-sizing: border-box;
+  height: 1em;
+  vertical-align: -0.2em;
+}
+progress { width: 10em; }
+meter { width: 5em; }
+
+fieldset {
+  display: block;
+  margin: 0 2px;
+  padding: 0.35em 0.75em 0.625em;
+  border: 2px groove light-dark(rgb(239, 239, 239), rgb(107, 107, 107));
+}
+legend { display: block; padding: 0 2px; }
+legend[align=left i] { justify-self: left; }
+legend[align=center i] { justify-self: center; text-align: center; }
+legend[align=right i] { justify-self: right; text-align: right; }
+
+form { display: block; }
+label { cursor: default; }

@@ -22,11 +22,12 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use skia_safe::{
+    codecs,
     image::{CachingHint, RequiredProperties},
     images,
     matrix::TypeMask,
-    AlphaType, ColorSpace, ColorType, CubicResampler, Data, FilterMode, IRect, Image, ImageInfo,
-    Matrix, MipmapMode, Picture, Pixmap, Rect, SamplingOptions, Shader, TileMode,
+    AlphaType, Codec, ColorSpace, ColorType, CubicResampler, Data, FilterMode, IRect, Image,
+    ImageInfo, Matrix, MipmapMode, Picture, Pixmap, Rect, SamplingOptions, Shader, TileMode,
 };
 
 use crate::affine::AffineTransform;
@@ -215,11 +216,11 @@ fn convert_to_srgb(bytes: &[u8], image: &Image) -> Option<Image> {
     let (source, alpha_type) = if image.is_opaque() {
         (image.clone(), AlphaType::Opaque)
     } else {
-        let data = Data::new_copy(bytes);
-        (
-            images::deferred_from_encoded_data(data, AlphaType::Unpremul)?,
-            AlphaType::Premul,
-        )
+        // `images::deferred_from_encoded_data` passes Skia a pointer to an
+        // alpha type that is already gone, so which type it reads is chance.
+        let codec = Codec::from_data(Data::new_copy(bytes))?;
+        let unpremultiplied = codecs::deferred_image(codec, AlphaType::Unpremul)?;
+        (Image::clone(&unpremultiplied), AlphaType::Premul)
     };
     let info = ImageInfo::new_n32(image.dimensions(), alpha_type, ColorSpace::new_srgb());
     let row_bytes = info.min_row_bytes();
