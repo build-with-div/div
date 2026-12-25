@@ -647,6 +647,11 @@ pub struct ComputedStyleFields {
     pub border_right_width: i32,
     pub border_bottom_width: i32,
     pub border_left_width: i32,
+    /// The widths before they were rounded to whole CSS pixels, in the order
+    /// top, right, bottom, left, outline and column rule. `None` when the
+    /// width was whole. The root zoom multiplies these, so that a line is
+    /// rounded once, in device pixels.
+    pub line_width_fractions: [Option<f32>; 6],
 
     // ── Border styles ────────────────────────────────────────────────
     pub border_top_style: BorderStyle,
@@ -1519,6 +1524,7 @@ impl ComputedStyle {
                 border_bottom_left_radius: (0.0, 0.0),
                 border_radius_percent: [(false, false); 4],
                 border_radius_lengths: [None; 4],
+                line_width_fractions: [None; 6],
 
                 background_color: Color::TRANSPARENT,
                 background_current_color: false,

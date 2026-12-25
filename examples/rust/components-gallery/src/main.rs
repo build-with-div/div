@@ -692,8 +692,10 @@ mod frame_times {
     }
 
     fn find(element: &Element, slot: &str, skip: &mut usize) -> Option<Element> {
+        // Closed dialogs, sheets and menus keep their elements without a box.
         if element.get_attribute("data-slot").unwrap().as_deref() == Some(slot)
             && element.get_attribute("disabled").unwrap().is_none()
+            && element.bounding_rect().unwrap().is_some()
         {
             if *skip == 0 {
                 return Some(element.clone());
@@ -867,6 +869,12 @@ mod frame_times {
         }
         rows.push(("scroll 40px", frames));
         count("scroll 40px");
+        let damage = document.last_render_damage().unwrap_or_default();
+        println!(
+            "one scroll frame: {} damage rects: {:?}",
+            damage.len(),
+            &damage[..damage.len().min(40)]
+        );
         println!("work per frame | partial frames | tiles | pixels rastered again");
         for (name, partial, tiles, pixels) in &work {
             if *name == "focus" {

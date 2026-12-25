@@ -41,6 +41,9 @@ impl Document {
         if !self.target_is_live(target)? {
             return Ok(());
         }
+        if self.run_popover_target_activation(target)? {
+            return Ok(());
+        }
         match self.with_engine(|engine| engine.click_activation(target))?? {
             None => Ok(()),
             Some(ClickActivation::Label { control }) => self.click_labeled_control(control, click),

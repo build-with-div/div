@@ -106,30 +106,66 @@ impl RetainedRaster {
     }
 
     /// Rasters `recording`, which follows the last recording, given the
-    /// physical rects that can differ between the two. Only the tiles that
-    /// meet `damage` are rastered again.
+    /// physical rects that can differ between the two, and content that
+    /// moved as a whole: inside `shift`'s clip, a pixel outside the damage
+    /// is the last frame's pixel `shift`'s offset before it. The moved
+    /// pixels are copied, and only the parts of tiles that meet `damage`, or
+    /// that the shift brings in from outside its clip, are rastered again.
     pub fn update(
         &mut self,
         recording: &RecordedPicture,
         damage: &[IRect],
+        shift: Option<(IRect, (i32, i32))>,
     ) -> Result<RasterUpdate, String> {
         if RasterKey::of(recording) != self.key || self.untiled {
             *self = Self::new(recording)?;
             return Ok(RasterUpdate::full());
         }
-        let damage: Vec<IRect> = damage.iter().copied().filter(|r| !r.is_empty()).collect();
+        let mut damage: Vec<IRect> = damage.iter().copied().filter(|r| !r.is_empty()).collect();
+        let mut shifted = None;
+        if let Some((clip, (dx, dy))) = shift {
+            let moved = IRect::from_ltrb(
+                clip.left + dx,
+                clip.top + dy,
+                clip.right + dx,
+                clip.bottom + dy,
+            );
+            // Pixels whose source lies inside the clip are copied; the rest
+            // of the clip is rastered again.
+            if let Some(kept) = IRect::intersect(&clip, &moved).filter(|r| !r.is_empty()) {
+                let image = self.content.image_snapshot();
+                let canvas = self.content.canvas();
+                canvas.save();
+                canvas.clip_irect(kept, skia_safe::ClipOp::Intersect);
+                let mut copy = skia_safe::Paint::default();
+                copy.set_blend_mode(skia_safe::BlendMode::Src);
+                canvas.draw_image(&image, (dx as f32, dy as f32), Some(&copy));
+                canvas.restore();
+                shifted = Some(kept);
+            }
+            damage.extend(subtract(clip, shifted));
+        }
         let drawn = if damage.is_empty() {
             Vec::new()
         } else {
+            // A tile clipped to its damaged parts gives each pixel there the
+            // whole tile's bytes, unless a layer's dither or filter depends
+            // on where the clip cuts it; then the tile is rastered whole.
+            let whole_tiles = recording.chunks.clip_sensitive;
             replay_tiles(
                 recording,
                 &mut self.content,
                 &|tile| {
-                    damage
+                    let parts: Vec<IRect> = damage
                         .iter()
                         .filter(|rect| overlaps(&tile, rect))
                         .copied()
-                        .collect()
+                        .collect();
+                    if whole_tiles && !parts.is_empty() {
+                        vec![tile]
+                    } else {
+                        parts
+                    }
                 },
                 true,
             )?
@@ -138,6 +174,7 @@ impl RetainedRaster {
         let tiles = drawn_tiles(&drawn);
         let closed = self.compose(recording)?;
         let mut changed = drawn;
+        changed.extend(shifted);
         // The viewport controls are drawn over a copy of the tiles each
         // frame. Outside the tiles rastered again they differ from the last
         // frame's only where they changed, which the damage covers as it
@@ -183,6 +220,22 @@ impl RetainedRaster {
         self.composed = Some(composed);
         Ok(closed)
     }
+}
+
+/// `rect` without `hole` (which lies inside it), as up to four rects.
+fn subtract(rect: IRect, hole: Option<IRect>) -> Vec<IRect> {
+    let Some(hole) = hole else {
+        return vec![rect];
+    };
+    [
+        IRect::from_ltrb(rect.left, rect.top, rect.right, hole.top),
+        IRect::from_ltrb(rect.left, hole.bottom, rect.right, rect.bottom),
+        IRect::from_ltrb(rect.left, hole.top, hole.left, hole.bottom),
+        IRect::from_ltrb(hole.right, hole.top, rect.right, hole.bottom),
+    ]
+    .into_iter()
+    .filter(|part| !part.is_empty())
+    .collect()
 }
 
 fn overlaps(a: &IRect, b: &IRect) -> bool {

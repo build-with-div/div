@@ -19,8 +19,20 @@ use div::{DomException, Element};
 use std::cell::RefCell;
 use std::rc::Rc;
 
-/// The checked-in results of the canvas pages (`canvas.py --record`).
+/// The checked-in results of the canvas pages without WPT's resource files.
 const EXPECTED: &str = include_str!("../../expected/canvas.tsv");
+/// The same with the files, when `WPT_RESOURCE_ROOT` names them.
+const EXPECTED_WITH_RESOURCES: &str = include_str!("../../expected/canvas-with-resources.tsv");
+
+/// The results this run is checked against: which depends on whether the
+/// resource files are there, so each count says which kind of run it was.
+fn expected() -> &'static str {
+    if std::env::var_os(super::resources::ROOT_VARIABLE).is_some() {
+        EXPECTED_WITH_RESOURCES
+    } else {
+        EXPECTED
+    }
+}
 
 /// The interfaces whose members the canvas pages reach.
 const CONTEXT: &str = "CanvasRenderingContext2D";
@@ -210,7 +222,7 @@ impl Rt {
                     return Err(Throw::unsupported(format!("surface:toDataURL({kind})")));
                 }
                 canvas
-                    .to_data_url(&kind)
+                    .to_data_url(&kind, None)
                     .map(|url| Value::str(&url))
                     .map_err(|error| Throw::unsupported(format!("toDataURL ({error:?})")))
             })),
@@ -1267,7 +1279,7 @@ pub fn expect_canvas(page: &str, result: &super::PageResult) {
         super::record(std::path::Path::new(&directory), page, result);
         return;
     }
-    let expected: Vec<&str> = EXPECTED
+    let expected: Vec<&str> = expected()
         .lines()
         .filter(|line| line.split('\t').next() == Some(page))
         .collect();
