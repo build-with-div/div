@@ -3,7 +3,7 @@
 //! style reports the pair layout uses.
 
 use div::prelude::*;
-use div::typed_style::Overflow;
+use div::typed_style::{CaptionSide, Overflow};
 
 fn pair(style: &str) -> (Overflow, Overflow) {
     let document = Document::new(200, 200).unwrap();
@@ -41,5 +41,21 @@ fn visible_and_clip_pairs_are_unchanged() {
     assert_eq!(
         pair("overflow-x: clip; overflow-y: visible"),
         (Overflow::Clip, Overflow::Visible)
+    );
+}
+
+/// CSS 2.2, section 17.4.1: `caption-side` is inherited, so a table can place
+/// its caption.
+#[test]
+fn a_caption_takes_the_side_of_its_table() {
+    let document = Document::new(200, 200).unwrap();
+    let table = Element::create(&document, "table").unwrap();
+    let caption = Element::create(&document, "caption").unwrap();
+    table.append_child(&caption).unwrap();
+    document.body().append_child(&table).unwrap();
+    table.set_caption_side(CaptionSide::Bottom).unwrap();
+    assert_eq!(
+        caption.computed_style().unwrap().caption_side,
+        CaptionSide::Bottom
     );
 }
