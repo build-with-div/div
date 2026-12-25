@@ -59,7 +59,6 @@ jobs:
           printf 'WPT_SCRIPT_ROOT=%s\n' "$wpt_root" >> "$GITHUB_ENV"
 
       - name: Check the pages against the YAML names
-        continue-on-error: true
         run: |
           python3 -m pip install --no-deps pyyaml==6.0.3
           python3 tools/wpt_script/canvas.py --yaml-check
@@ -69,6 +68,14 @@ jobs:
           python3 tools/wpt_script/canvas.py
           python3 tools/wpt_script/canvas.py --check
           wc -l tests/wpt-script/tests/canvas.rs tests/wpt-script/tests/canvas/*.rs | tail -1
+
+      - name: Negative control for the YAML name check
+        run: |
+          rm "$WPT_SCRIPT_ROOT/html/canvas/element/compositing/2d.composite.canvas.copy.html"
+          if python3 tools/wpt_script/canvas.py --yaml-check; then
+            echo "the YAML check passed with a page missing" >&2
+            exit 1
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
