@@ -876,25 +876,32 @@ pub(crate) fn flex_layout_contents(
         || style.has_layout_containment()
         || doc.anonymous_fixed_container(node_id);
 
+    // Gives a box that bubbled out of an item or of a positioned child this
+    // container's padding box, if this container holds it.
+    let capture = |c: &mut crate::out_of_flow::OutOfFlowCandidate| {
+        let captures = if c.style.position == div_style::Position::Fixed {
+            captures_fixed
+        } else {
+            establishes_cb_for_abspos
+        };
+        if !captures || !crate::out_of_flow::held_by(doc, node_id, c.node_id) {
+            return false;
+        }
+        c.containing_block_size = cb_size;
+        c.containing_block_offset = PhysicalOffset::new(scrollbar_insets.left, scrollbar_insets.top);
+        c.containing_block_border = border.clone();
+        c.containing_block_direction = style.direction;
+        c.containing_block_node = node_id;
+        true
+    };
+
     // Collect bubbled OOF candidates from flex item fragments.
     for child_frag in &mut fragment.children {
         let bubbled = std::mem::take(&mut child_frag.oof_candidates);
         for mut c in bubbled {
             c.static_position.left = c.static_position.left + child_frag.offset.left;
             c.static_position.top = c.static_position.top + child_frag.offset.top;
-            let captures = if c.style.position == div_style::Position::Fixed {
-                captures_fixed
-            } else {
-                establishes_cb_for_abspos
-            };
-            let captures = captures && crate::out_of_flow::held_by(doc, node_id, c.node_id);
-            if captures {
-                c.containing_block_size = cb_size;
-                c.containing_block_offset =
-                    PhysicalOffset::new(scrollbar_insets.left, scrollbar_insets.top);
-                c.containing_block_border = border.clone();
-                c.containing_block_direction = style.direction;
-                c.containing_block_node = node_id;
+            if capture(&mut c) {
                 oof_candidates.push(c);
             } else {
                 bubbled_oof_candidates.push(c);
@@ -953,9 +960,13 @@ pub(crate) fn flex_layout_contents(
         }
     }
     if !oof_candidates.is_empty() {
-        let oof_fragments =
-            crate::out_of_flow::layout_out_of_flow_children_with_layout(doc, &oof_candidates);
+        let (oof_fragments, bubbled) = crate::out_of_flow::layout_captured_out_of_flow_children(
+            doc,
+            oof_candidates,
+            capture,
+        );
         fragment.children.extend(oof_fragments);
+        bubbled_oof_candidates.extend(bubbled);
     }
     fragment.oof_candidates = bubbled_oof_candidates;
     finalize_flex_fragment(doc, &mut fragment, style, is_column);
@@ -2021,6 +2032,7 @@ fn resolve_flex_basis(
             let descendant_style = &doc.node(descendant_id).style;
             if in_flow.next().is_none()
                 && descendant_style.display.is_table_wrapper()
+                && !descendant_style.display.is_inline_level()
                 && descendant_style.width.is_percent()
             {
                 let descendant_border = resolve_border(descendant_style);

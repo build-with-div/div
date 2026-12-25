@@ -289,6 +289,40 @@ pub(crate) fn layout_out_of_flow_children_with_layout(
     fragments
 }
 
+/// Lays out the boxes a container holds, and the boxes that bubble out of
+/// them, such as a fixed box in an absolutely positioned one.
+///
+/// `capture` gets each bubbling candidate with its static position in the
+/// container's coordinates. It gives the candidate its containing block and
+/// returns true, or returns false when an ancestor holds the box. Returns the
+/// fragments and the candidates that no box here holds.
+pub(crate) fn layout_captured_out_of_flow_children(
+    doc: &dyn LayoutDocument,
+    candidates: Vec<OutOfFlowCandidate>,
+    capture: impl Fn(&mut OutOfFlowCandidate) -> bool,
+) -> (Vec<Fragment>, Vec<OutOfFlowCandidate>) {
+    let mut fragments = Vec::with_capacity(candidates.len());
+    let mut bubbled = Vec::new();
+    let mut pending = candidates;
+    while !pending.is_empty() {
+        let laid_out = layout_out_of_flow_children_with_layout(doc, &pending);
+        pending = Vec::new();
+        for mut fragment in laid_out {
+            for mut nested in std::mem::take(&mut fragment.oof_candidates) {
+                nested.static_position.left += fragment.offset.left;
+                nested.static_position.top += fragment.offset.top;
+                if capture(&mut nested) {
+                    pending.push(nested);
+                } else {
+                    bubbled.push(nested);
+                }
+            }
+            fragments.push(fragment);
+        }
+    }
+    (fragments, bubbled)
+}
+
 /// Layout a single out-of-flow child.
 /// Whether `container` holds the out-of-flow box `candidate` it would
 /// capture. A top-layer box's containing block is the viewport's (CSS

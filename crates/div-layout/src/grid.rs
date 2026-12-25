@@ -27,7 +27,7 @@ use crate::fragment::Fragment;
 use crate::intrinsic_sizing::{compute_child_intrinsic_contribution_with_layout, IntrinsicSizes};
 use crate::length_resolver::resolve_length;
 use crate::out_of_flow::{
-    layout_out_of_flow_children_with_layout, OutOfFlowCandidate, StaticPositionEdge,
+    layout_captured_out_of_flow_children, OutOfFlowCandidate, StaticPositionEdge,
 };
 
 #[derive(Clone, Copy)]
@@ -420,6 +420,75 @@ fn placement_area(
     };
     placement_name(placement)
         .and_then(|name| area_axis_range(&style.grid_template_areas, name, columns))
+}
+
+/// The lines an absolutely positioned box is placed on, as `(start, end)`.
+/// `None` is an `auto` line, which stands for the container's padding edge.
+/// A line outside the grid, implicit tracks included, counts as `auto`, and so
+/// does a span that has no line to count from (CSS Grid 2, "With a Grid
+/// Container as Containing Block").
+fn positioned_lines(
+    placement: &GridPlacement,
+    axis: &AxisTracks,
+    explicit_tracks: usize,
+    areas: &div_style::GridTemplateAreas,
+    columns: bool,
+) -> (Option<usize>, Option<usize>) {
+    let track_count = axis.tracks.len();
+    let resolve = |line: &GridLine, end: bool| -> Option<usize> {
+        let GridLine::Line { index, name } = line else {
+            return None;
+        };
+        if let Some(name) = name {
+            if let Some(area) = area_axis_range(areas, name, columns) {
+                return Some(area.start + if end { area.span } else { 0 });
+            }
+            return named_line_index(&axis.line_names, name, *index);
+        }
+        line_index(line, &axis.line_names, explicit_tracks)
+    };
+    let inside = |line: usize| (line <= track_count).then_some(line);
+    let start = resolve(&placement.start, false);
+    let end = resolve(&placement.end, true);
+    match (start, end) {
+        (Some(start), Some(end)) if start > end => (inside(end), inside(start)),
+        // Equal lines drop the end line, and one track remains.
+        (Some(start), Some(end)) if start == end => (inside(start), inside(start + 1)),
+        (Some(start), None) => (
+            inside(start),
+            span_count(&placement.end).and_then(|span| inside(start + span)),
+        ),
+        (None, Some(end)) => (
+            span_count(&placement.start).and_then(|span| end.checked_sub(span)),
+            inside(end),
+        ),
+        (start, end) => (start.and_then(inside), end.and_then(inside)),
+    }
+}
+
+/// The start and the size of the area between two lines, in the coordinates
+/// of `offsets`. `padding_box` is the padding box's start and end edge there.
+fn positioned_area(
+    lines: (Option<usize>, Option<usize>),
+    offsets: &[LayoutUnit],
+    tracks: &[Track],
+    gutter: LayoutUnit,
+    padding_box: (LayoutUnit, LayoutUnit),
+) -> (LayoutUnit, LayoutUnit) {
+    let start = lines.0.map_or(padding_box.0, |line| {
+        if line == 0 || line == tracks.len() {
+            offsets[line]
+        } else {
+            offsets[line] + gutter
+        }
+    });
+    let end = lines
+        .1
+        .map_or(padding_box.1, |line| match line.checked_sub(1) {
+            Some(track) => offsets[line] - tracks[track].fragmentation_clearance,
+            None => offsets[0],
+        });
+    (start, (end - start).clamp_negative_to_zero())
 }
 
 fn cells_free(occupied: &HashSet<(usize, usize)>, column: AxisRange, row: AxisRange) -> bool {
@@ -2269,9 +2338,12 @@ fn resolve_container_inline_size(
                 space,
                 compute_grid_intrinsic_sizes_with_layout(doc, node_id),
             );
+            // Intrinsic sizes count percentage padding as zero.
+            let padding = logical_inline_edges(style, space.percentage_resolution_inline_size)
+                - logical_inline_edges(style, LayoutUnit::zero());
             (
-                intrinsic.min_content_inline_size,
-                intrinsic.max_content_inline_size,
+                intrinsic.min_content_inline_size + padding,
+                intrinsic.max_content_inline_size + padding,
             )
         };
         match preferred.length_type() {
@@ -2313,6 +2385,15 @@ fn resolve_container_inline_size(
         style.box_sizing,
     );
     size.max_of(border_padding)
+}
+
+/// The container's inline border and padding, with percentages of `base`.
+fn logical_inline_edges(style: &div_style::ComputedStyle, base: LayoutUnit) -> LayoutUnit {
+    let direction = style.direction.writing_direction(style.writing_mode);
+    resolve_border(style).to_logical(direction).inline_sum()
+        + resolve_padding(style, base)
+            .to_logical(direction)
+            .inline_sum()
 }
 
 fn resolve_container_block_size(
@@ -2468,6 +2549,8 @@ pub(crate) fn grid_layout_contents(
         row_gap,
         repeated_auto_track(&style.grid_auto_rows, 0),
     );
+    let explicit_columns = columns.tracks.len();
+    let explicit_rows = rows.tracks.len();
     let mut children = Vec::new();
     collect_grid_children(doc, node_id, &mut children);
     let items = place_items(doc, node_id, style, &columns, &rows, &children);
@@ -2781,8 +2864,22 @@ pub(crate) fn grid_layout_contents(
         fragment.children.push(child);
     }
 
-    // Direct abspos grid children use their resolved grid area as the static
-    // positioning area without occupying tracks.
+    // An item without a baseline has one at its bottom border edge.
+    let item_baseline = |child: &Fragment, own: Option<LayoutUnit>| {
+        own.or(writing_direction
+            .is_horizontal()
+            .then_some(child.size.height))
+            .map(|baseline| child_baseline_offset(child, baseline))
+    };
+    fragment.first_baseline = fragment
+        .children
+        .first()
+        .and_then(|child| item_baseline(child, child.first_baseline.or(child.last_baseline)));
+    fragment.last_baseline = fragment
+        .children
+        .last()
+        .and_then(|child| item_baseline(child, child.last_baseline.or(child.first_baseline)));
+
     let is_root = node_id == doc.root();
     let establishes_cb = style.position.is_positioned()
         || is_root
@@ -2793,50 +2890,70 @@ pub(crate) fn grid_layout_contents(
         || style.has_transform_containing_block()
         || style.has_layout_containment()
         || doc.anonymous_fixed_container(node_id);
-    let mut candidates = Vec::new();
-    let grid_positioning_geometry = |child_id: NodeId| {
+    // The padding box in the coordinates of the track offsets.
+    let inline_padding_box = (
+        logical_border.inline_start + logical_scrollbars.inline_start
+            - content_origin.inline_offset,
+        container_inline
+            - logical_border.inline_end
+            - logical_scrollbars.inline_end
+            - content_origin.inline_offset,
+    );
+    let block_padding_box = (
+        logical_border.block_start + logical_scrollbars.block_start - content_origin.block_offset,
+        container_block
+            - logical_border.block_end
+            - logical_scrollbars.block_end
+            - content_origin.block_offset,
+    );
+    // The containing block of a box this container holds: its grid area, or
+    // the padding box on every side where its placement is `auto`.
+    let positioned_grid_area = |child_id: NodeId| {
         let child_style = &doc.node(child_id).style;
-        let column = resolve_axis_range(
-            &child_style.grid_column,
-            &columns.line_names,
-            columns.tracks.len(),
-            placement_area(doc, child_id, style, true),
-        )
-        .unwrap_or(AxisRange {
-            start: 0,
-            span: columns.tracks.len(),
-        });
-        let row = resolve_axis_range(
-            &child_style.grid_row,
-            &rows.line_names,
-            rows.tracks.len(),
-            placement_area(doc, child_id, style, false),
-        )
-        .unwrap_or(AxisRange {
-            start: 0,
-            span: rows.tracks.len(),
-        });
-        let (column_start, area_inline) = axis_area(
+        let (inline_start, inline_size) = positioned_area(
+            positioned_lines(
+                &child_style.grid_column,
+                &columns,
+                explicit_columns,
+                &style.grid_template_areas,
+                true,
+            ),
             &column_offsets,
-            column.start,
-            column.span,
+            &columns.tracks,
             column_gap + column_between,
+            inline_padding_box,
         );
-        let (row_start, area_block) = row_area(
+        let (block_start, block_size) = positioned_area(
+            positioned_lines(
+                &child_style.grid_row,
+                &rows,
+                explicit_rows,
+                &style.grid_template_areas,
+                false,
+            ),
             &row_offsets,
             &rows.tracks,
-            row.start,
-            row.span,
             row_gap + row_between,
+            block_padding_box,
         );
-        let area_size = logical_box.physical_size(LogicalSize::new(area_inline, area_block));
-        let area_offset = converter.to_physical_offset(
-            LogicalOffset::new(
-                content_origin.inline_offset + column_start,
-                content_origin.block_offset + row_start,
-            ),
-            area_size,
-        );
+        (
+            LogicalOffset::new(inline_start, block_start),
+            LogicalSize::new(inline_size, block_size),
+        )
+    };
+    // Where a child of the container would be if it were not positioned. In a
+    // container that is an absolute containing block, Chromium 147 aligns the
+    // child in the area above; in any other one, in the content box.
+    let static_geometry = |child_id: NodeId| {
+        let child_style = &doc.node(child_id).style;
+        let (area_offset, area_size) = if establishes_cb || captures_fixed {
+            positioned_grid_area(child_id)
+        } else {
+            (
+                LogicalOffset::zero(),
+                LogicalSize::new(content_inline, content_block),
+            )
+        };
         let justify = resolved_self_alignment(child_style.justify_self, style.justify_items, false);
         let align = resolved_self_alignment(child_style.align_self, style.align_items, false);
         let edge = |position| match position {
@@ -2855,90 +2972,69 @@ pub(crate) fn grid_layout_contents(
             StaticPositionEdge::End => size,
         };
         // The static-position carrier names the margin-box edge represented
-        // by its coordinate.  Keep the containing-block origin at the Grid
-        // area's physical start, but place the static anchor at the selected
-        // start/center/end edge.  Supplying the area origin for an end edge
-        // makes the generic positioned solver subtract the child's size from
-        // zero, which incorrectly moves end-aligned Grid abspos children
-        // before their area (and, in fragmentation, before the first column).
+        // by its coordinate, so place the anchor at the selected edge.
         let static_position = converter.to_physical_offset(
             LogicalOffset::new(
                 content_origin.inline_offset
-                    + column_start
-                    + edge_offset(justify_edge, area_inline),
-                content_origin.block_offset + row_start + edge_offset(align_edge, area_block),
+                    + area_offset.inline_offset
+                    + edge_offset(justify_edge, area_size.inline_size),
+                content_origin.block_offset
+                    + area_offset.block_offset
+                    + edge_offset(align_edge, area_size.block_size),
             ),
             PhysicalSize::zero(),
         );
-        (
-            static_position,
-            if writing_direction.is_horizontal() {
-                justify_edge
-            } else {
-                align_edge
-            },
-            if writing_direction.is_horizontal() {
-                align_edge
-            } else {
-                justify_edge
-            },
-            area_offset,
-            area_size,
-        )
+        if writing_direction.is_horizontal() {
+            (static_position, justify_edge, align_edge)
+        } else {
+            (static_position, align_edge, justify_edge)
+        }
     };
 
-    // A positioned Grid container also captures positioned descendants that
-    // bubbled out of an in-flow Grid item. Their grid-placement properties
-    // resolve against this containing Grid just like those of a direct
-    // abspos child; the intervening unpositioned item does not establish a
-    // containing block or erase that placement information.
-    for mut candidate in descendant_oof_candidates {
+    // The container also holds positioned descendants that bubbled out of its
+    // items and positioned children. Their placement properties choose their
+    // grid area as a child's do; their static position is their own parent's.
+    let capture = |candidate: &mut OutOfFlowCandidate| {
         let captures = if candidate.style.position == div_style::Position::Fixed {
             captures_fixed
         } else {
             establishes_cb
         };
-        let captures = captures && crate::out_of_flow::held_by(doc, node_id, candidate.node_id);
-        if captures {
-            let (static_position, horizontal_edge, vertical_edge, area_offset, area_size) =
-                grid_positioning_geometry(candidate.node_id);
-            candidate.static_position = static_position;
-            candidate.static_position_horizontal_edge = horizontal_edge;
-            candidate.static_position_vertical_edge = vertical_edge;
-            candidate.containing_block_offset = area_offset;
-            candidate.containing_block_node = node_id;
-            candidate.containing_block_size = area_size;
-            candidate.containing_block_border = BoxStrut::zero();
-            candidate.containing_block_direction = style.direction;
-            candidates.push(candidate);
-        } else {
-            fragment.oof_candidates.push(candidate);
+        if !captures || !crate::out_of_flow::held_by(doc, node_id, candidate.node_id) {
+            return false;
         }
-    }
+        let (area_offset, area_size) = positioned_grid_area(candidate.node_id);
+        let physical_area = logical_box.physical_size(area_size);
+        candidate.containing_block_offset = converter.to_physical_offset(
+            LogicalOffset::new(
+                content_origin.inline_offset + area_offset.inline_offset,
+                content_origin.block_offset + area_offset.block_offset,
+            ),
+            physical_area,
+        );
+        candidate.containing_block_node = node_id;
+        candidate.containing_block_size = physical_area;
+        candidate.containing_block_border = BoxStrut::zero();
+        candidate.containing_block_direction = style.direction;
+        true
+    };
 
+    let mut candidates = descendant_oof_candidates;
     for child_id in children
         .iter()
         .copied()
         .filter(|child| doc.node(*child).style.position.is_absolutely_positioned())
     {
-        let child_style = &doc.node(child_id).style;
-        let (static_position, horizontal_edge, vertical_edge, area_offset, area_size) =
-            grid_positioning_geometry(child_id);
-        let captures = if child_style.position == div_style::Position::Fixed {
-            captures_fixed
-        } else {
-            establishes_cb
-        };
-        let captures = captures && crate::out_of_flow::held_by(doc, node_id, child_id);
+        let (static_position, horizontal_edge, vertical_edge) = static_geometry(child_id);
         candidates.push(OutOfFlowCandidate {
             node_id: child_id,
-            style: child_style.clone(),
+            style: doc.node(child_id).style.clone(),
             static_position,
             static_position_horizontal_edge: horizontal_edge,
             static_position_vertical_edge: vertical_edge,
-            containing_block_offset: area_offset,
-            containing_block_node: if captures { node_id } else { NodeId::NONE },
-            containing_block_size: area_size,
+            containing_block_offset: PhysicalOffset::zero(),
+            containing_block_node: NodeId::NONE,
+            containing_block_size: PhysicalSize::zero(),
             containing_block_border: BoxStrut::zero(),
             containing_block_direction: style.direction,
             static_position_direction: style.direction,
@@ -2946,45 +3042,24 @@ pub(crate) fn grid_layout_contents(
             inline_containing_block_node: None,
         });
     }
-    let (local_candidates, bubbled_candidates): (Vec<_>, Vec<_>) = candidates
-        .into_iter()
-        .partition(|candidate| !candidate.containing_block_node.is_none());
-    if !local_candidates.is_empty() {
-        fragment
-            .children
-            .extend(layout_out_of_flow_children_with_layout(
-                doc,
-                &local_candidates,
-            ));
+    let mut held = Vec::new();
+    for mut candidate in candidates {
+        if capture(&mut candidate) {
+            held.push(candidate);
+        } else {
+            fragment.oof_candidates.push(candidate);
+        }
     }
-    fragment.oof_candidates.extend(bubbled_candidates);
+    let (positioned, bubbled) = layout_captured_out_of_flow_children(doc, held, capture);
+    fragment.children.extend(positioned);
+    fragment.oof_candidates.extend(bubbled);
 
-    fragment.first_baseline = fragment
-        .children
-        .first()
-        .and_then(|child| child.first_baseline.or(child.last_baseline))
-        .map(|baseline| grid_child_baseline_offset(doc, &fragment.children[0], baseline));
-    fragment.last_baseline = fragment
-        .children
-        .last()
-        .and_then(|child| child.last_baseline.or(child.first_baseline))
-        .map(|baseline| {
-            grid_child_baseline_offset(doc, fragment.children.last().unwrap(), baseline)
-        });
     overflow_from_children(doc, &mut fragment);
     fragment
 }
 
 fn child_baseline_offset(child: &Fragment, baseline: LayoutUnit) -> LayoutUnit {
     child.offset.top + baseline
-}
-
-fn grid_child_baseline_offset(
-    _doc: &dyn LayoutDocument,
-    child: &Fragment,
-    baseline: LayoutUnit,
-) -> LayoutUnit {
-    child_baseline_offset(child, baseline)
 }
 
 /// Grid min/max-content contributions used by sizing, flex, abspos, and

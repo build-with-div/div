@@ -1734,6 +1734,11 @@ pub(crate) fn block_layout_contents(
     } else {
         algorithm_box_from_logical_strut(physical_border.to_logical(space.writing_direction))
     };
+    // The padding before a static position. Only that position is mirrored in
+    // a horizontal right-to-left block, so it starts from the right padding.
+    let static_padding = physical_padding
+        .to_logical(space.writing_direction)
+        .inline_start;
     let padding = if space.writing_direction.is_horizontal() {
         physical_padding
     } else {
@@ -3487,7 +3492,7 @@ pub(crate) fn block_layout_contents(
                             aligned_out_of_flow_static_inline_offset(
                                 style,
                                 child_style,
-                                border.left + padding.left,
+                                border.left + static_padding,
                                 child_available_inline,
                             ),
                             block_offset + margin_strut.sum(),
@@ -4389,7 +4394,7 @@ pub(crate) fn block_layout_contents(
                         let logical_size = opportunity_end - opportunity_start;
                         let aligned = aligned_out_of_flow_static_inline_offset_logical(
                             style,
-                            border.left + padding.left + logical_start,
+                            border.left + static_padding + logical_start,
                             logical_size,
                         );
                         let edge = if style.direction == Direction::Rtl {
@@ -4403,7 +4408,7 @@ pub(crate) fn block_layout_contents(
                             aligned_out_of_flow_static_inline_offset(
                                 style,
                                 child_style,
-                                border.left + padding.left,
+                                border.left + static_padding,
                                 child_available_inline,
                             ),
                             crate::out_of_flow::StaticPositionEdge::Start,
