@@ -587,10 +587,8 @@ mod tests {
         assert!(trigger.is_same_node(&focused(&document)).unwrap());
     }
 
-    /// shadcn's overlay fades in over 150 ms: here the `::backdrop`, which
-    /// takes the animation's name but does not run it yet.
+    /// shadcn's overlay fades in over 150 ms on the dialog's `::backdrop`.
     #[test]
-    #[ignore = "engine gap: CSS animations do not run on ::backdrop (the computed animation-name is set, the opacity stays 1)"]
     fn the_overlay_fades_in() {
         let document = page(800, example);
         let Parts { trigger, content } = parts(&document);

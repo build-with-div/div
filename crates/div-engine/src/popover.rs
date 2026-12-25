@@ -473,6 +473,7 @@ impl Engine {
     /// Record that `handle` entered the top layer now; the rendering order
     /// of modal dialogs and popovers follows it.
     pub(crate) fn note_top_layer_entry(&mut self, handle: NodeHandle) {
+        self.backdrops.entering.insert(handle);
         self.popovers.next_entry += 1;
         self.popovers
             .entered
@@ -711,6 +712,7 @@ impl Engine {
 
     /// The top layer or `:popover-open` changed.
     fn note_popover_change(&mut self) {
+        self.cancel_departed_backdrops();
         self.note_selector_state_change();
         self.dirty.hit_test = true;
         // The viewport is a top-layer element's containing block, and its

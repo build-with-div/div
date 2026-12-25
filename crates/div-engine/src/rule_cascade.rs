@@ -1786,6 +1786,19 @@ impl Engine {
         base: AuthoredStyleDeclarations,
         declared: Option<&AuthoredStyleDeclarations>,
     ) -> Result<Option<AuthoredStyleDeclarations>, EngineError> {
+        Ok(self
+            .cascade_pseudo_element(handle, pseudo, base, declared)?
+            .map(|(declarations, _)| declarations))
+    }
+
+    /// A carried pseudo's declarations and the fields owned by important rules.
+    pub(crate) fn cascade_pseudo_element(
+        &self,
+        handle: NodeHandle,
+        pseudo: PseudoElement,
+        base: AuthoredStyleDeclarations,
+        declared: Option<&AuthoredStyleDeclarations>,
+    ) -> Result<Option<(AuthoredStyleDeclarations, CanonicalStyleFields)>, EngineError> {
         let rules = &self.rule_set;
         let mut matched = self.matched_rules(handle, Some(pseudo))?;
         if matched.is_empty() {
@@ -1793,6 +1806,7 @@ impl Engine {
         }
         let none = AuthoredStyleDeclarations::default();
         let mut out = base.clone();
+        let mut important_fields = CanonicalStyleFields::EMPTY;
         for important in [false, true] {
             // The user agent's rules come first, and last when important.
             matched.sort_by_key(|m| {
@@ -1813,13 +1827,16 @@ impl Engine {
                 } else {
                     &rule.normal
                 };
-                fold(declarations, &mut out, &base, &none)?;
+                let fields = fold(declarations, &mut out, &base, &none)?;
+                if important {
+                    important_fields = important_fields.union(fields);
+                }
             }
             if let (Some(declared), false) = (declared, important) {
                 fold(declared, &mut out, &base, &none)?;
             }
         }
-        Ok(Some(out))
+        Ok(Some((out, important_fields)))
     }
 
     /// The declarations the cascade gives the element in `index`'s slot,
