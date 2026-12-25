@@ -53,8 +53,6 @@ fn build(document: &Document, node: &Value, elements: &mut Elements) -> Element 
     }
     for child in node[3].as_array().unwrap() {
         match child.as_str() {
-            // Div's text area takes its default from `value`, not its text.
-            Some(text) if tag == "textarea" => element.set_attribute("value", text).unwrap(),
             Some(text) => element.set_text(text).unwrap(),
             // Div has no `datalist`.
             None if child[0] == "datalist" => {}

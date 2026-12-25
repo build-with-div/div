@@ -57,6 +57,7 @@ mod selector_match;
 mod svg_presentation;
 mod table_spans;
 mod text_caret;
+mod textarea_value;
 mod text_entry;
 mod text_range;
 mod top_layer;
@@ -1542,6 +1543,7 @@ impl Engine {
         let former_next = self.document.node(node).next_sibling;
         self.reset_subtree_scroll(node);
         self.document.detach(node);
+        self.text_children_changed(former_parent)?;
         self.relocate_owned_scroll_buttons()?;
         let detached_handles: Vec<_> = descendants
             .iter()
