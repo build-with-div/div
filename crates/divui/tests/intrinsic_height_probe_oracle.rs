@@ -47,10 +47,8 @@ const BUILT: &[(&str, &str, &str, &str)] = &[
 /// controls.
 const LEFT_OUT: &[&str] = &["F01", "F02", "F03", "F04"];
 
-/// Cases that differ from Chromium, as (case, what differs). M16's line
-/// holds a 30px inline-block, and its height is Chromium's line metrics
-/// against Div's (div-layout, inline). Div gives the same on Windows.
-const GAPS: &[(&str, &str)] = &[("M16", "height 54.5 (Chromium 55)")];
+/// Cases that differ from Chromium, as (case, what differs).
+const GAPS: &[(&str, &str)] = &[];
 
 fn set(element: &Element, declarations: &str) {
     for declaration in declarations

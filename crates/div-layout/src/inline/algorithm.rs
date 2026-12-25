@@ -63,8 +63,7 @@ fn configure_line_breaker(
     breaker.set_text_align(style.text_align);
     breaker.set_container_white_space(style.white_space);
     breaker.set_preserve_leading_inline_fragment(
-        style.line_clamp != div_style::LineClamp::None
-            || space.line_clamp_context.is_some(),
+        style.used_line_clamp() != div_style::LineClamp::None || space.line_clamp_context.is_some(),
     );
     breaker.set_hyphenation(style.hyphens, style.hyphenate_limit_chars, locale);
 }
@@ -129,7 +128,7 @@ fn balanced_wrap_width(
     if style.text_wrap != div_style::TextWrap::Balance
         || style.first_line_style.is_some()
         || space.exclusion_space.is_some()
-        || matches!(style.line_clamp, div_style::LineClamp::Lines(_))
+        || matches!(style.used_line_clamp(), div_style::LineClamp::Lines(_))
         || space
             .line_clamp_context
             .as_ref()
@@ -1905,7 +1904,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
 
     let wrap_plan = if inline_float_placeholders.is_empty()
         && space.exclusion_space.is_none()
-        && style.line_clamp == div_style::LineClamp::None
+        && style.used_line_clamp() == div_style::LineClamp::None
         && space.line_clamp_context.is_none()
         && first_line_breaker.is_none()
     {
@@ -4117,7 +4116,7 @@ fn create_line_box(
                         item.node_id,
                         item_width,
                         percentage_block,
-                        block_style.line_clamp != div_style::LineClamp::None
+                        block_style.used_line_clamp() != div_style::LineClamp::None
                             || style.line_height != LineHeight::Normal,
                     )
                 } else {
@@ -4239,7 +4238,8 @@ fn create_line_box(
                         let annotation_ink = annotation
                             .map(fragment_text_ink_height)
                             .unwrap_or(LayoutUnit::zero());
-                        let active_clamp = block_style.line_clamp != div_style::LineClamp::None
+                        let active_clamp = block_style.used_line_clamp()
+                            != div_style::LineClamp::None
                             || space.line_clamp_context.is_some();
                         if !active_clamp
                             && base_ink == LayoutUnit::zero()
@@ -4248,7 +4248,7 @@ fn create_line_box(
                             return None;
                         }
                         let auto_block_size_clamp =
-                            block_style.line_clamp == div_style::LineClamp::Auto
+                            block_style.used_line_clamp() == div_style::LineClamp::Auto
                                 || space.line_clamp_context.as_ref().is_some_and(|context| {
                                     context.remaining_block_size().is_some()
                                 });
@@ -6339,19 +6339,14 @@ pub(crate) fn line_clamp_budget(
     style: &ComputedStyle,
     available_block_size: LayoutUnit,
 ) -> Option<usize> {
-    use div_style::{LineClamp, WebkitBoxOrient};
+    use div_style::LineClamp;
     if matches!(&style.block_ellipsis, div_style::BlockEllipsis::String(value) if value.is_empty())
     {
         return None;
     }
-    match style.line_clamp {
+    match style.used_line_clamp() {
         LineClamp::None | LineClamp::LegacyLines(_) => None,
-        LineClamp::Lines(lines) => {
-            let legacy_inactive = style.legacy_webkit_line_clamp
-                && (!style.legacy_webkit_box
-                    || style.webkit_box_orient != WebkitBoxOrient::Vertical);
-            (!legacy_inactive).then_some(lines as usize)
-        }
+        LineClamp::Lines(lines) => Some(lines as usize),
         LineClamp::Auto => {
             line_clamp_auto_block_size(style, available_block_size)?;
             Some(usize::MAX)
@@ -6401,7 +6396,7 @@ fn effective_line_clamp(
     } else {
         (
             line_clamp_budget(style, space.available_block_size),
-            (style.line_clamp != div_style::LineClamp::None)
+            (style.used_line_clamp() != div_style::LineClamp::None)
                 .then(|| line_clamp_auto_block_size(style, space.available_block_size))
                 .flatten(),
             style.block_ellipsis.clone(),

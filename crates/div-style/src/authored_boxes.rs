@@ -18,6 +18,22 @@ pub fn any_style_blends() -> bool {
 }
 
 impl ComputedStyle {
+    /// The clamp to use in layout. A prefixed count still computes even
+    /// without the vertical legacy box that enables its layout effect.
+    pub fn used_line_clamp(&self) -> crate::LineClamp {
+        use crate::{LineClamp, WebkitBoxOrient};
+        let vertical_legacy_box =
+            self.legacy_webkit_box && self.webkit_box_orient == WebkitBoxOrient::Vertical;
+        match self.line_clamp {
+            LineClamp::LegacyLines(lines) if vertical_legacy_box => LineClamp::Lines(lines),
+            LineClamp::LegacyLines(_) => LineClamp::None,
+            LineClamp::Lines(_) if self.legacy_webkit_line_clamp && !vertical_legacy_box => {
+                LineClamp::None
+            }
+            ref value => value.clone(),
+        }
+    }
+
     /// Join the declared parts once every declaration has been applied.
     #[doc(hidden)]
     pub fn compose_authored_boxes(&mut self) {
@@ -38,20 +54,14 @@ impl ComputedStyle {
             fields.mask_layers = crate::mask_literal::compose(fields);
         }
         if fields.webkit_box_display {
-            let legacy = matches!(
+            fields.legacy_webkit_box = matches!(
                 fields.display,
                 crate::Display::FlowRoot | crate::Display::InlineBlock
             );
-            fields.legacy_webkit_box = legacy;
         }
-        if let crate::LineClamp::LegacyLines(lines) = fields.line_clamp {
+        if matches!(fields.line_clamp, crate::LineClamp::LegacyLines(_)) {
             fields.legacy_webkit_line_clamp = fields.legacy_webkit_box
                 && fields.webkit_box_orient == crate::WebkitBoxOrient::Vertical;
-            fields.line_clamp = if fields.legacy_webkit_line_clamp {
-                crate::LineClamp::Lines(lines)
-            } else {
-                crate::LineClamp::None
-            };
         }
         let will_change = |names: &[&str]| {
             fields

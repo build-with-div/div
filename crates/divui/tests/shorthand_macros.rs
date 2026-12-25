@@ -34,6 +34,8 @@ macro_rules! cases {
 #[test]
 fn style_constructs_the_longhands_of_every_shorthand() {
     let cases = cases![
+        "display: inline flex",
+        "-webkit-line-clamp: 3",
         "margin: 1px auto 2em",
         "padding: 5% 2px",
         "inset: 0",

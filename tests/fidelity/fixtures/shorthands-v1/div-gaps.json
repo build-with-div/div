@@ -10,38 +10,14 @@
       }
     },
     {
-      "reason": "Div's `list-style-type` has `none` and `disc` only: Chrome also takes the other counter styles, strings and any other identifier.",
+      "reason": "Div does not accept these `list-style-type` strings and custom counter style names.",
       "cases": {
         "list-style": [
           "inside outside",
-          "circle",
-          "square inside",
-          "decimal",
-          "lower-roman",
           "\"-\"",
           "\"- \" inside",
           "nonsense",
           "inside inside"
-        ]
-      }
-    },
-    {
-      "reason": "Div's `outline-style` has no `auto`.",
-      "cases": {
-        "outline": [
-          "auto",
-          "2px auto blue"
-        ]
-      }
-    },
-    {
-      "reason": "Div's `font-size` takes no keywords.",
-      "cases": {
-        "font": [
-          "medium serif",
-          "small serif",
-          "x-large serif",
-          "larger serif"
         ]
       }
     },

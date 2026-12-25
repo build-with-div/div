@@ -130,7 +130,8 @@ impl AppSpec {
     ///
     /// ```no_run
     /// use div::prelude::*;
-    /// use div::{App, StylePreset, WindowSpec};
+    /// use div::window::WindowSpec;
+    /// use div::{App, StylePreset};
     ///
     /// App::new("dev.example.notes")
     ///     .style_preset(StylePreset::BROWSER)
