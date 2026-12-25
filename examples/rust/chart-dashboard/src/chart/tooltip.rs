@@ -87,6 +87,9 @@ mod tests {
         assert_eq!(place(at(300.0, 20.0)), (166.0, 34.0));
         // It never leaves the box.
         assert_eq!(place(at(100.0, 190.0)), (114.0, 140.0));
-        assert_eq!(super::place(at(60.0, 0.0), (120.0, 60.0), 130.0, 200.0), (10.0, 14.0));
+        assert_eq!(
+            super::place(at(60.0, 0.0), (120.0, 60.0), 130.0, 200.0),
+            (10.0, 14.0)
+        );
     }
 }

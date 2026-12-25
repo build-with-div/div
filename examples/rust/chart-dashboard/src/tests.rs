@@ -191,8 +191,9 @@ fn charts_follow_the_width_of_the_window() {
         .map(|label| label.bounding_rect().unwrap().unwrap())
         .map(|rect| pixel(&app, f64::from(rect.x + rect.width / 2.0), y))
         .collect();
-    assert!(bars.len() < 12 && bars.iter().all(|color| *color == LIGHT[0]));
-    let large = ViewportMetrics::from_logical_size(1600.0, 900.0, 1.0).unwrap();
+    assert!(bars.len() < 12, "{}", bars.len());
+    assert_eq!(bars, vec![LIGHT[0]; bars.len()], "at {y} in {plot:?}");
+    let large = ViewportMetrics::from_logical_size(1250.0, 900.0, 1.0).unwrap();
     app.document().set_viewport(large).unwrap();
     settle(&mut app);
     assert!(rect(&app, "sales").width > wide);

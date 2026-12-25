@@ -64,7 +64,9 @@ pub fn pie(pie: Pie, values: Memo<Values>) -> ViewNode {
     let size = create_signal((0.0_f64, 0.0_f64));
     let target = create_memo(move || {
         let values = values.get();
-        choice.hidden.with(|hidden| Rc::new(shares(&values, hidden)))
+        choice
+            .hidden
+            .with(|hidden| Rc::new(shares(&values, hidden)))
     });
     let shown = tween(target, |shares| vec![0.0; shares.len()]);
     let radius = create_memo(move || {
@@ -173,7 +175,10 @@ mod tests {
     #[test]
     fn shares_leave_out_what_is_hidden() {
         assert_eq!(shares(&[1.0, 2.0, 1.0], &[false; 3]), [0.25, 0.5, 0.25]);
-        assert_eq!(shares(&[1.0, 2.0, 1.0], &[false, true, false]), [0.5, 0.0, 0.5]);
+        assert_eq!(
+            shares(&[1.0, 2.0, 1.0], &[false, true, false]),
+            [0.5, 0.0, 0.5]
+        );
         assert_eq!(shares(&[0.0], &[false]), [0.0]);
     }
 

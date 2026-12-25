@@ -190,7 +190,11 @@ impl Frame {
         let mut path = String::new();
         let band = self.step() * BAND;
         let (start, part) = (all[2 + 2 * series], all[3 + 2 * series]);
-        let gap = if part < 1.0 { BAR_GAP.min(band * part / 4.0) } else { 0.0 };
+        let gap = if part < 1.0 {
+            BAR_GAP.min(band * part / 4.0)
+        } else {
+            0.0
+        };
         let base = self.edge(all, series, series_count, 0);
         let tip = self.edge(all, series, series_count, 1);
         for (index, (base, tip)) in base.iter().zip(&tip).enumerate() {
@@ -252,7 +256,11 @@ pub fn cartesian(chart: Chart, table: Memo<Rc<Table>>, stacked: Signal<bool>) ->
     let frame = create_memo(move || {
         let (width, height) = size.get();
         let bands = mark == Mark::Bar;
-        let edge = if bands { 0.0 } else { widest_label.get().0 / 2.0 };
+        let edge = if bands {
+            0.0
+        } else {
+            widest_label.get().0 / 2.0
+        };
         let left = (widest_value.get().0 + GUTTER).max(edge).ceil();
         Frame {
             left,
@@ -264,8 +272,7 @@ pub fn cartesian(chart: Chart, table: Memo<Rc<Table>>, stacked: Signal<bool>) ->
         }
     });
     // Fewer categories than before may end left of the one pointed at.
-    let hovered =
-        create_memo(move || hover.get().filter(|hover| hover.index < frame.get().count));
+    let hovered = create_memo(move || hover.get().filter(|hover| hover.index < frame.get().count));
     let index = create_memo(move || hovered.get().map(|hover| hover.index));
 
     let pointed = move |event: &Event| {
