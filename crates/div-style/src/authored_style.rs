@@ -343,7 +343,11 @@ impl AuthoredStyleDeclarations {
         }
     }
 
-    fn try_set_masked(
+    pub(crate) fn into_contributions(self) -> Vec<AuthoredStyleContribution> {
+        self.contributions
+    }
+
+    pub(crate) fn try_set_masked(
         &mut self,
         property: StyleProperty,
         value: StyleValue,
@@ -379,7 +383,11 @@ impl AuthoredStyleDeclarations {
         }) {
             if !self.contributions[index + 1..]
                 .iter()
-                .any(|contribution| contribution.fields.can_override(fields))
+                .any(|contribution| {
+                    contribution.fields.can_override(fields)
+                        // Which physical property it sets is not known yet.
+                        || contribution.property.typed_as() != contribution.property
+                })
             {
                 return Ok(false);
             }

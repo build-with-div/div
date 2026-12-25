@@ -32,6 +32,11 @@ use crate::{
     TypographyValue, UnicodeBidi, VerticalAlign, Visibility, WebkitBoxOrient, WhiteSpace,
     WhiteSpaceCollapse, WhiteSpaceShorthand, WordBreak, WritingMode,
 };
+use crate::{
+    Appearance, BackgroundPosition, BackgroundRepeat, BackgroundSize, BlendMode, ClipShape,
+    ColorScheme, CssImage, FilterOperation, ImageRendering, Isolation, OverscrollBehavior, Rotate,
+    Scale, ScrollBehavior, TouchAction, Translate, UserSelect,
+};
 use div_geometry::{Length, LengthType, RasterConfiguration};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -299,6 +304,36 @@ pub enum Cursor {
     Text,
     Move,
     NotAllowed,
+    None,
+    ContextMenu,
+    Help,
+    Progress,
+    Wait,
+    Cell,
+    Crosshair,
+    VerticalText,
+    Alias,
+    Copy,
+    NoDrop,
+    Grab,
+    Grabbing,
+    EResize,
+    NResize,
+    NeResize,
+    NwResize,
+    SResize,
+    SeResize,
+    SwResize,
+    WResize,
+    EwResize,
+    NsResize,
+    NeswResize,
+    NwseResize,
+    ColResize,
+    RowResize,
+    AllScroll,
+    ZoomIn,
+    ZoomOut,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -441,6 +476,10 @@ pub enum StyleValue {
     /// A CSS-wide keyword: `inherit`, `initial`, `unset`, `revert` or
     /// `revert-layer`.
     Wide(crate::CssWideKeyword),
+    /// A checked value with relative lengths, `currentcolor` or other parts
+    /// that depend on the element, for a property whose typed value cannot
+    /// hold them.
+    Contextual(crate::ContextualValue),
     /// A value that contains `var()`, substituted and parsed with the
     /// property's grammar when the element's style is computed.
     Unparsed(crate::UnparsedValue),
@@ -477,6 +516,7 @@ impl StyleValue {
             Self::CornerRadii(value) => edges(&value.0),
             Self::Transform(value) => crate::transform_depends_on_font_metrics(value),
             Self::Math(value) => value.depends_on_font_metrics(),
+            Self::Contextual(value) => value.depends_on_font_metrics(),
             _ => false,
         }
     }
@@ -760,9 +800,63 @@ pub(crate) fn length(input: &str) -> Option<LengthValue> {
                     return Some(make(number + 0.0));
                 }
             }
-            crate::literals_box::absolute_length(input)
+            crate::literals_box::absolute_length(input).or_else(|| calculated_length(input))
         }
     }
+}
+
+/// A math function of absolute lengths and percentages. One that keeps its
+/// `min()` or `max()` is only read for an element ([`crate::contextual`]).
+fn calculated_length(input: &str) -> Option<LengthValue> {
+    if !input.ends_with(')') && !input.contains('(') {
+        return None;
+    }
+    crate::css_math::length_percentage(input)
+        .filter(|length| length.tree().is_none() || crate::contextual::resolving())
+        .map(LengthValue::Computed)
+}
+
+/// The cursor keywords of CSS UI 4, after `none` and its older ones.
+fn cursor_keyword(input: &str) -> Option<Cursor> {
+    crate::value_parts::keyword(
+        input,
+        &[
+            ("none", Cursor::None),
+            ("context-menu", Cursor::ContextMenu),
+            ("help", Cursor::Help),
+            ("progress", Cursor::Progress),
+            ("wait", Cursor::Wait),
+            ("cell", Cursor::Cell),
+            ("crosshair", Cursor::Crosshair),
+            ("vertical-text", Cursor::VerticalText),
+            ("alias", Cursor::Alias),
+            ("copy", Cursor::Copy),
+            ("no-drop", Cursor::NoDrop),
+            ("grab", Cursor::Grab),
+            ("grabbing", Cursor::Grabbing),
+            ("e-resize", Cursor::EResize),
+            ("n-resize", Cursor::NResize),
+            ("ne-resize", Cursor::NeResize),
+            ("nw-resize", Cursor::NwResize),
+            ("s-resize", Cursor::SResize),
+            ("se-resize", Cursor::SeResize),
+            ("sw-resize", Cursor::SwResize),
+            ("w-resize", Cursor::WResize),
+            ("ew-resize", Cursor::EwResize),
+            ("ns-resize", Cursor::NsResize),
+            ("nesw-resize", Cursor::NeswResize),
+            ("nwse-resize", Cursor::NwseResize),
+            ("col-resize", Cursor::ColResize),
+            ("row-resize", Cursor::RowResize),
+            ("all-scroll", Cursor::AllScroll),
+            ("zoom-in", Cursor::ZoomIn),
+            ("zoom-out", Cursor::ZoomOut),
+            ("-webkit-grab", Cursor::Grab),
+            ("-webkit-grabbing", Cursor::Grabbing),
+            ("-webkit-zoom-in", Cursor::ZoomIn),
+            ("-webkit-zoom-out", Cursor::ZoomOut),
+        ],
+    )
 }
 
 fn edges(input: &str) -> Option<Edges<LengthValue>> {
@@ -909,7 +1003,7 @@ pub(crate) fn content_alignment_literal(input: &str) -> Option<ContentAlignment>
     Some(value)
 }
 
-fn color(input: &str) -> Option<Color> {
+pub(crate) fn color(input: &str) -> Option<Color> {
     legacy_srgb_color(input).or_else(|| crate::color_function::color_function(input))
 }
 
@@ -2030,7 +2124,11 @@ fn parse_typography_literal(property: StyleProperty, input: &str) -> Option<Styl
 
 pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue, LiteralError> {
     use StyleProperty as P;
-    if let Some(value) = crate::literals_box::literal(property, input)
+    // A flow-relative property reads as its physical one.
+    let property = property.typed_as();
+    if let Some(value) = crate::literals_components::literal(property, input)
+        .or_else(|| crate::background_literal::literal(property, input))
+        .or_else(|| crate::literals_box::literal(property, input))
         .or_else(|| crate::border_literal::literal(property, input))
         .or_else(|| crate::literals_misc::literal(property, input))
     {
@@ -2198,6 +2296,7 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
             .map(StyleValue::Length),
         P::BorderRadius => edges(input).map(|v| StyleValue::CornerRadii(CornerRadii(v))),
         P::Cursor => match input {
+            _ if cursor_keyword(input).is_some() => cursor_keyword(input),
             "auto" => Some(Cursor::Auto),
             "default" => Some(Cursor::Default),
             "pointer" => Some(Cursor::Pointer),
@@ -2229,12 +2328,16 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
         P::BorderSpacing => fixed_border_spacing(input)
             .map(|value| StyleValue::Renderer(RendererStyleValue::BorderSpacing(value))),
         P::GridTemplateColumns => grid_literal::list(input)
+            .or_else(|| crate::grid_shorthands::track_list(input))
             .map(|value| StyleValue::Renderer(RendererStyleValue::GridTemplateColumns(value))),
         P::GridTemplateRows => grid_literal::list(input)
+            .or_else(|| crate::grid_shorthands::track_list(input))
             .map(|value| StyleValue::Renderer(RendererStyleValue::GridTemplateRows(value))),
         P::GridAutoColumns => grid_literal::sizes(input)
+            .or_else(|| crate::grid_shorthands::track_sizes(input))
             .map(|value| StyleValue::Renderer(RendererStyleValue::GridAutoColumns(value))),
         P::GridAutoRows => grid_literal::sizes(input)
+            .or_else(|| crate::grid_shorthands::track_sizes(input))
             .map(|value| StyleValue::Renderer(RendererStyleValue::GridAutoRows(value))),
         P::ColumnCount => {
             if input == "auto" {
@@ -2561,6 +2664,23 @@ pub fn apply_to_computed(
         property,
         expected: property.metadata().value_kind,
     };
+    if let StyleValue::Contextual(contextual) = value {
+        // Without the Engine's font and colours: a check, or a style that is
+        // resolved again.
+        let context = crate::LengthContext::without_font(font_size, 16.0, viewport);
+        let value = contextual
+            .resolve(property, &context)
+            .ok_or_else(mismatch)?;
+        return apply_to_computed(style, property, &value, viewport);
+    }
+    if let Some(physical) = property.physical(style.fields.writing_mode, style.fields.direction) {
+        let value = crate::logical::retarget(physical, value);
+        return apply_to_computed(style, physical, &value, viewport);
+    }
+    if let Some(line) = crate::logical::grid_line_mut(style, property) {
+        *line = crate::logical::grid_line_of(property, value).ok_or_else(mismatch)?;
+        return Ok(property.metadata().invalidation);
+    }
     if let Some((corner, axis)) = property.radius_axis_coordinates() {
         let StyleValue::Length(value) = value else {
             return Err(mismatch());
@@ -2947,6 +3067,16 @@ pub fn apply_to_computed(
 /// underlying value without maintaining a second handwritten style model.
 pub fn value_from_computed(style: &ComputedStyle, property: StyleProperty) -> StyleValue {
     use StyleProperty as P;
+    if let Some(physical) = property.physical(style.fields.writing_mode, style.fields.direction) {
+        return value_from_computed(style, physical);
+    }
+    match property {
+        P::GridRowStart | P::GridRowEnd => return value_from_computed(style, P::GridRow),
+        P::GridColumnStart | P::GridColumnEnd => {
+            return value_from_computed(style, P::GridColumn)
+        }
+        _ => {}
+    }
     if let Some(value) = style.border_radius_axis_length(property) {
         return StyleValue::Length(value);
     }

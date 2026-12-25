@@ -613,7 +613,7 @@ fn resolve_margin_or_padding_f32(len: &div_geometry::Length, container_size: f32
     } else if len.is_percent() {
         len.value() / 100.0 * container_size
     } else if len.is_calculated() {
-        len.calc_offset() + len.value() / 100.0 * container_size
+        len.calculated(container_size)
     } else {
         0.0
     }
@@ -15978,7 +15978,7 @@ fn resolve_background_length(length: &div_geometry::Length, basis: f32, auto: f3
     } else if length.is_percent() {
         length.value() * basis / 100.0
     } else if length.is_calculated() {
-        length.value() * basis / 100.0 + length.calc_offset()
+        length.calculated(basis)
     } else {
         auto
     }

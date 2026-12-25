@@ -88,10 +88,12 @@ pub fn parse_value(property: StyleProperty, text: &str) -> Result<StyleValue, St
             return Ok(value);
         }
     }
-    Err(error)
+    crate::contextual::parse(property, text)
+        .or_else(|| crate::contextual::parse(property, &lowercase))
+        .ok_or(error)
 }
 
-fn lowercase_outside_strings(text: &str) -> String {
+pub(crate) fn lowercase_outside_strings(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut quote = None;
     let mut escaped = false;

@@ -57,6 +57,14 @@ fn length(value: Length, zoom: f64) -> Length {
     match value.length_type() {
         LengthType::Fixed => Length::px(px(value.value(), zoom)),
         LengthType::Calculated => {
+            if let Some(tree) = value.tree() {
+                let zoomed = Length::calc_tree(tree.zoomed(zoom));
+                return if value.is_non_negative_calc() {
+                    zoomed.with_non_negative_calc()
+                } else {
+                    zoomed
+                };
+            }
             let zoomed = Length::calc_percent_px(value.value(), px(value.calc_offset(), zoom));
             if value.is_non_negative_calc() {
                 zoomed.with_non_negative_calc()
@@ -471,6 +479,35 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         scroll_snap_align_inline: _,
         object_fit: _,
         filter_grayscale: _,
+        filter,
+        backdrop_filter,
+        clip_path,
+        translate,
+        rotate: _,
+        scale: _,
+        mix_blend_mode: _,
+        isolation: _,
+        will_change: _,
+        user_select: _,
+        touch_action: _,
+        appearance: _,
+        color_scheme: _,
+        image_rendering: _,
+        caret_color: _,
+        accent_color: _,
+        scroll_behavior: _,
+        overscroll_behavior_x: _,
+        overscroll_behavior_y: _,
+        tap_highlight_color: _,
+        // Paint reads the composed layers.
+        background_images: _,
+        background_position_x: _,
+        background_position_y: _,
+        background_sizes: _,
+        background_repeats: _,
+        background_origins: _,
+        background_clips: _,
+        background_attachments: _,
         shape_image_threshold: _,
         animation_snapshot: _,
         text_align: _,
@@ -629,6 +666,17 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         .flatten()
     {
         *value = length(*value, zoom);
+    }
+    for operation in filter.iter_mut().chain(backdrop_filter) {
+        *operation = operation.zoomed(zoom);
+    }
+    if let Some(shape) = clip_path {
+        *shape = shape.zoomed(zoom);
+    }
+    if let Some(translate) = translate {
+        translate.x = length(translate.x, zoom);
+        translate.y = length(translate.y, zoom);
+        translate.z = px(translate.z, zoom);
     }
     for pair in [border_spacing, transform_origin] {
         *pair = (length(pair.0, zoom), length(pair.1, zoom));

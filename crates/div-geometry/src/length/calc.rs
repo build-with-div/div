@@ -5,9 +5,114 @@
 //! non-negative value range does. Margins and insets keep a negative result,
 //! and both are resolved by the same code, so the range travels with the value.
 
+use std::sync::{OnceLock, RwLock};
+
 use super::{Length, LengthType};
 
+/// A calculation no `percent + pixels` pair can hold: `min()`, `max()` or
+/// `clamp()` with a percentage in it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum CalcTree {
+    /// `percent`% of the basis plus `px` pixels.
+    Linear {
+        /// Percent of the basis.
+        percent: f32,
+        /// Pixels.
+        px: f32,
+    },
+    /// The smallest operand.
+    Min(Vec<CalcTree>),
+    /// The largest operand.
+    Max(Vec<CalcTree>),
+    /// The sum of the operands.
+    Sum(Vec<CalcTree>),
+    /// A number times the operand.
+    Scale(f32, Box<CalcTree>),
+}
+
+impl CalcTree {
+    /// The value in pixels for a percentage basis.
+    pub fn evaluate(&self, basis: f32) -> f32 {
+        match self {
+            Self::Linear { percent, px } => percent / 100.0 * basis + px,
+            Self::Min(operands) => operands
+                .iter()
+                .map(|operand| operand.evaluate(basis))
+                .fold(f32::INFINITY, f32::min),
+            Self::Max(operands) => operands
+                .iter()
+                .map(|operand| operand.evaluate(basis))
+                .fold(f32::NEG_INFINITY, f32::max),
+            Self::Sum(operands) => operands.iter().map(|operand| operand.evaluate(basis)).sum(),
+            Self::Scale(factor, operand) => factor * operand.evaluate(basis),
+        }
+    }
+
+    /// The same calculation with every pixel value multiplied by `zoom`.
+    pub fn zoomed(&self, zoom: f64) -> Self {
+        let all = |operands: &[Self]| operands.iter().map(|one| one.zoomed(zoom)).collect();
+        match self {
+            Self::Linear { percent, px } => Self::Linear {
+                percent: *percent,
+                px: (f64::from(*px) * zoom) as f32,
+            },
+            Self::Min(operands) => Self::Min(all(operands)),
+            Self::Max(operands) => Self::Max(all(operands)),
+            Self::Sum(operands) => Self::Sum(all(operands)),
+            Self::Scale(factor, operand) => Self::Scale(*factor, Box::new(operand.zoomed(zoom))),
+        }
+    }
+}
+
+/// Every distinct tree in use. A `Length` is `Copy`, so it holds an index;
+/// a style sheet has few of them, and an entry is never removed.
+fn trees() -> &'static RwLock<Vec<&'static CalcTree>> {
+    static TREES: OnceLock<RwLock<Vec<&'static CalcTree>>> = OnceLock::new();
+    TREES.get_or_init(RwLock::default)
+}
+
 impl Length {
+    /// A `Calculated` length with `min()`, `max()` or `clamp()` in it.
+    #[doc(hidden)]
+    pub fn calc_tree(tree: CalcTree) -> Self {
+        // What code that reads only the percentage and the offset sees.
+        let (percent, px) = (tree.evaluate(100.0) - tree.evaluate(0.0), tree.evaluate(0.0));
+        let mut trees = trees().write().unwrap_or_else(|error| error.into_inner());
+        let index = trees
+            .iter()
+            .position(|known| **known == tree)
+            .unwrap_or_else(|| {
+                trees.push(Box::leak(Box::new(tree)));
+                trees.len() - 1
+            });
+        Self {
+            calc_tree: index as u32 + 1,
+            // A percentage of zero would read as a plain pixel value.
+            ..Self::calc_percent_px(if percent == 0.0 { 1.0 } else { percent }, px)
+        }
+    }
+
+    /// The calculation of a length made with [`Length::calc_tree`].
+    #[doc(hidden)]
+    pub fn tree(&self) -> Option<&'static CalcTree> {
+        let index = (self.calc_tree as usize).checked_sub(1)?;
+        let trees = trees().read().unwrap_or_else(|error| error.into_inner());
+        trees.get(index).copied()
+    }
+
+    /// A `Calculated` length against a percentage basis, in pixels, before
+    /// its value range applies.
+    #[doc(hidden)]
+    #[inline]
+    pub fn calculated(&self, basis: f32) -> f32 {
+        if self.calc_tree != 0 {
+            if let Some(tree) = self.tree() {
+                return tree.evaluate(basis);
+            }
+        }
+        self.value / 100.0 * basis + self.calc_offset
+    }
+
     /// This length with a non-negative value range, if it is `Calculated`.
     /// Other types are unchanged.
     #[doc(hidden)]
@@ -38,6 +143,18 @@ mod tests {
         assert!(!any.is_non_negative_calc());
         assert!(non_negative.is_non_negative_calc());
         assert_ne!(any, non_negative);
+    }
+
+    #[test]
+    fn a_tree_is_evaluated_against_its_basis() {
+        let linear = |percent, px| CalcTree::Linear { percent, px };
+        let tree = CalcTree::Min(vec![linear(100.0, 0.0), linear(0.0, 500.0)]);
+        let length = Length::calc_tree(tree.clone());
+        assert!(length.is_calculated());
+        assert_eq!(length, Length::calc_tree(tree));
+        assert_eq!(length.calculated(300.0), 300.0);
+        assert_eq!(length.calculated(800.0), 500.0);
+        assert_eq!(length.tree().unwrap().zoomed(2.0).evaluate(2000.0), 1000.0);
     }
 
     #[test]
