@@ -1058,6 +1058,14 @@ impl Rt {
                 }
             }),
             "window" | "self" | "globalThis" => Value::Host(Host::Window),
+            "getComputedStyle" => {
+                Value::function("getComputedStyle", |_, _, args| match args.first() {
+                    Some(Value::Host(Host::Element(element))) => {
+                        Ok(dom::computed_style_declaration(element.clone()))
+                    }
+                    _ => Err(Throw::unsupported("surface:getComputedStyle(non-element)")),
+                })
+            }
             "document" => Value::Host(Host::Document),
             "undefined" => Value::Undefined,
             "NaN" => Value::Number(f64::NAN),
