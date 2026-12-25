@@ -1776,6 +1776,10 @@ fn compute_flex_intrinsic_sizes(
     }
 
     for child_group in grouped_children {
+        // As in layout, white space alone makes no item, and so no gap.
+        if crate::flex::is_blank_text_run(doc, child_group.iter().copied()) {
+            continue;
+        }
         let child_id = child_group[0];
         let child_style = &doc.node(child_id).style;
 

@@ -426,14 +426,15 @@ impl App {
         }
         self.document.body().remove_all_children()?;
         let document = self.document.clone();
-        let scope = with_document(&document, || {
+        let (scope, content) = with_document(&document, || {
             crate::error_boundary::build_region(
-                &document.body(),
+                &document,
                 |build| create_scope(build),
                 || view().into_view(),
             )
         });
         self.root_scope = Some(scope);
+        content.append_to(&document.body())?;
         self.document.update_all()
     }
 

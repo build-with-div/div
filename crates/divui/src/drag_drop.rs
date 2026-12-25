@@ -24,13 +24,23 @@
 //!
 //! Chromium sometimes sends a step's `dragover` late, or skips it, when the
 //! target changes; Div sends one every step, as HTML says.
+//!
+//! Without a `draggable` attribute, links and images drag, and so does the
+//! page's selected text from a press on it, each with the data pinned
+//! Chromium 147 gives it (`tests/fidelity/fixtures/default-drag-v1`): a link
+//! its URL as `text/uri-list` and `text/plain` and its HTML, an image its
+//! source and HTML, a selection its HTML and text. A text field that can
+//! change takes dropped text without a listener: it gets the focus, the text
+//! goes in at the drop point as `insertFromDrop`, selected, and the drop is a
+//! copy.
 
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use div_engine::NodeHandle;
+use div_engine::{NodeHandle, SelectionDirection, TextEntry};
 
+use crate::events::InputType;
 use crate::pointer::{Buttons, MouseInfo, Point};
 use crate::{Document, Error, Event, Modifiers};
 
@@ -292,13 +302,17 @@ pub(crate) enum DragState {
         source: NodeHandle,
         at: (f32, f32),
         buttons: Buttons,
+        /// The press was on the page's selection, which the drag carries.
+        selection: bool,
     },
     Active(ActiveDrag),
 }
 
 impl Document {
     /// The element a press on `target` would drag: the nearest inclusive
-    /// ancestor with a `draggable` attribute, when it says `true`.
+    /// ancestor with a `draggable` attribute that says `true`, or without
+    /// one that drags by default (a link or an image). One that says `false`
+    /// stops the search.
     pub(crate) fn draggable_source(&self, target: NodeHandle) -> Result<Option<NodeHandle>, Error> {
         self.with_engine(|engine| {
             let mut node = Some(target);
@@ -306,11 +320,26 @@ impl Document {
                 match engine.attribute(current, "draggable").ok().flatten() {
                     Some(value) if value.eq_ignore_ascii_case("true") => return Some(current),
                     Some(value) if value.eq_ignore_ascii_case("false") => return None,
+                    _ if engine.drags_by_default(current).unwrap_or(false) => return Some(current),
                     _ => {}
                 }
                 node = engine.parent(current).ok().flatten();
             }
             None
+        })
+    }
+
+    /// Whether `target` is a link or inside one.
+    pub(crate) fn in_link(&self, target: NodeHandle) -> Result<bool, Error> {
+        self.with_engine(|engine| {
+            let mut node = Some(target);
+            while let Some(current) = node {
+                if engine.is_link(current) {
+                    return true;
+                }
+                node = engine.parent(current).ok().flatten();
+            }
+            false
         })
     }
 
@@ -320,7 +349,54 @@ impl Document {
             source,
             at,
             buttons,
+            selection: false,
         };
+    }
+
+    /// Arm a drag of the page's selection after a main-button press on it.
+    pub(crate) fn arm_selection_drag(&self, pressed: NodeHandle, at: (f32, f32), buttons: Buttons) {
+        *self.inner.drag.borrow_mut() = DragState::Armed {
+            source: pressed,
+            at,
+            buttons,
+            selection: true,
+        };
+    }
+
+    /// The data a drag starts with before `dragstart`: a selection's, a
+    /// link's or an image's (default-drag-v1).
+    fn default_drag_data(
+        &self,
+        source: NodeHandle,
+        selection: bool,
+    ) -> Result<Vec<(String, String)>, Error> {
+        let item = |format: &str, data: String| (format.to_owned(), data);
+        if selection {
+            let text = self.with_engine_mut(|engine| engine.page_selection_text(true))?;
+            return Ok(vec![
+                item("text/html", div_engine::escape_html(&text, false)),
+                item("text/plain", text),
+            ]);
+        }
+        self.with_engine(|engine| {
+            if engine.is_link(source) {
+                let href = engine.attribute(source, "href")?.unwrap_or_default().to_owned();
+                return Ok(vec![
+                    item("text/uri-list", href.clone()),
+                    item("text/plain", href),
+                    item("text/html", engine.outer_html(source)?),
+                ]);
+            }
+            if engine.drags_by_default(source)? {
+                let src = engine.attribute(source, "src")?.unwrap_or_default().to_owned();
+                return Ok(vec![
+                    item("text/uri-list", src),
+                    item("text/html", engine.outer_html(source)?),
+                ]);
+            }
+            Ok::<_, div_engine::EngineError>(Vec::new())
+        })?
+        .map_err(Into::into)
     }
 
     /// Forget an armed drag: the button went up first.
@@ -343,12 +419,13 @@ impl Document {
         y: f32,
         modifiers: Modifiers,
     ) -> Result<bool, Error> {
-        let (source, at, buttons) = match *self.inner.drag.borrow() {
+        let (source, at, buttons, selection) = match *self.inner.drag.borrow() {
             DragState::Armed {
                 source,
                 at,
                 buttons,
-            } => (source, at, buttons),
+                selection,
+            } => (source, at, buttons, selection),
             _ => return Ok(false),
         };
         if (x - at.0).abs() < DRAG_THRESHOLD && (y - at.1).abs() < DRAG_THRESHOLD {
@@ -359,7 +436,7 @@ impl Document {
             return Ok(false);
         }
         let store = Rc::new(DataStore {
-            items: RefCell::default(),
+            items: RefCell::new(self.default_drag_data(source, selection)?),
             files: RefCell::default(),
             effect_allowed: Cell::new("uninitialized"),
         });
@@ -451,7 +528,12 @@ impl Document {
         self.dispatch_to(under, &over)?;
         let allowed = store.effect_allowed.get();
         let operation = if !over.default_prevented() {
-            "none"
+            // A text field that can change takes text without a listener.
+            if self.takes_dropped_text(under, &store)?.is_some() && allows(allowed, "copy") {
+                "copy"
+            } else {
+                "none"
+            }
         } else if allows(allowed, view.drop_effect()) {
             view.drop_effect()
         } else {
@@ -544,10 +626,11 @@ impl Document {
                         view.clone(),
                     )?;
                     self.dispatch_to(current, &drop)?;
-                    // A drop nothing handled does nothing: Div has no default
-                    // drop action yet, such as inserting text into a field.
                     if drop.default_prevented() {
                         done = view.drop_effect();
+                    } else if let Some(text) = self.takes_dropped_text(current, &drag.store)? {
+                        self.drop_text(current, point, &text)?;
+                        done = drag.operation;
                     }
                 } else {
                     let leave = self.drag_event(
@@ -644,6 +727,55 @@ impl Document {
         let mut drag = self.inner.drag.borrow_mut();
         if matches!(&*drag, DragState::Active(active) if active.source.is_none()) {
             *drag = DragState::Idle;
+        }
+        Ok(())
+    }
+
+    /// The text a drop on `target` puts in it: its `text/plain` when it is
+    /// a text field the user can change, else `None`.
+    fn takes_dropped_text(
+        &self,
+        target: NodeHandle,
+        store: &DataStore,
+    ) -> Result<Option<String>, Error> {
+        let editable = self.target_is_live(target)?
+            && self.with_engine(|engine| engine.can_edit_text(target).unwrap_or(false))?;
+        if !editable {
+            return Ok(None);
+        }
+        Ok(store
+            .items
+            .borrow()
+            .iter()
+            .find(|(format, _)| format == "text/plain")
+            .map(|(_, text)| text.clone()))
+    }
+
+    /// Put dropped text in a field at `(x, y)`: the field takes the focus,
+    /// the text goes in as `insertFromDrop` and stays selected.
+    fn drop_text(&self, field: NodeHandle, (x, y): (f32, f32), text: &str) -> Result<(), Error> {
+        self.focus_element(field)?;
+        if self.with_engine(|engine| engine.focused())? != Some(field) {
+            return Ok(());
+        }
+        self.mutate_control(field, false, |engine| {
+            engine.press_text(field, x, y, 1, false)?;
+            engine.release_text().map(|_| ())
+        })?;
+        if !self.before_edit(field, InputType::InsertFromDrop, Some(text), false)? {
+            return Ok(());
+        }
+        let edit = self.mutate_control(field, false, |engine| {
+            let start = engine
+                .control_state(field)?
+                .map_or(0, |state| state.selection().0);
+            let edit = engine.enter_text(field, text, TextEntry::Pasted)?;
+            let end = start + edit.inserted.len();
+            engine.set_selection_range(field, start, end, SelectionDirection::Forward)?;
+            Ok(edit)
+        })?;
+        if edit.edited {
+            self.after_edit(field, InputType::InsertFromDrop, Some(&edit.inserted), false)?;
         }
         Ok(())
     }

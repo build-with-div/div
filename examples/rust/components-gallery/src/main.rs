@@ -61,10 +61,10 @@ use div_components::{
     register_fonts, with_theme, Badge, BadgeProps, BadgeVariant, Button, ButtonProps, ButtonSize,
     ButtonVariant, Card, CardAction, CardActionProps, CardContent, CardContentProps,
     CardDescription, CardDescriptionProps, CardFooter, CardFooterProps, CardHeader,
-    CardHeaderProps, CardProps, CardTitle, CardTitleProps, Checkbox, CheckboxProps, Input,
-    InputProps, Label, LabelProps, Orientation, Separator, SeparatorProps, Switch, SwitchProps,
-    SwitchSize, Tabs, TabsContent, TabsContentProps, TabsList, TabsListProps, TabsProps,
-    TabsTrigger, TabsTriggerProps, Theme,
+    CardHeaderProps, CardProps, CardTitle, CardTitleProps, Checkbox, CheckboxProps, Icon, Input,
+    InputProps, Label, LabelProps, LucideIcon, LucideIconProps, Orientation, Separator,
+    SeparatorProps, Switch, SwitchProps, SwitchSize, Tabs, TabsContent, TabsContentProps, TabsList,
+    TabsListProps, TabsProps, TabsTrigger, TabsTriggerProps, Theme,
 };
 
 /// The gallery's width and height in CSS pixels.
@@ -597,10 +597,40 @@ fn buttons() -> ViewNode {
             </Button>
         }))
         .collect();
+    let icon_row = [
+        (ButtonSize::IconXs, "Search, extra small"),
+        (ButtonSize::IconSm, "Search, small"),
+        (ButtonSize::Icon, "Search"),
+        (ButtonSize::IconLg, "Search, large"),
+    ]
+    .into_iter()
+    .map(|(size, label)| {
+        view! {
+            <Button variant={ButtonVariant::Outline} size={size} label={label}>
+                <LucideIcon icon={Icon::Search} />
+            </Button>
+        }
+    })
+    .chain([
+        view! { <Button><LucideIcon icon={Icon::Check} />"With icon"</Button> },
+        view! { <Button variant={ButtonVariant::Outline} invalid=true>"Invalid"</Button> },
+    ])
+    .collect();
+    let saving = SwitchState::new(SwitchOptions::default());
+    let disabled = {
+        let saving = saving.clone();
+        move || saving.is_checked()
+    };
+    let saving_row = vec![
+        view! { <Button disabled={disabled}>"Save"</Button> },
+        labelled(view! { <Switch state={saving} /> }, "Saving"),
+    ];
     view! {
         <div style:display="flex" style:flex-direction="column" style:gap="8px">
             {row(variant_row)}
             {row(size_row)}
+            {row(icon_row)}
+            {row(saving_row)}
             <p style:font-size="12px">"Clicks: " {clicks.get()}</p>
         </div>
     }
@@ -617,6 +647,10 @@ fn badges() -> ViewNode {
     ]
     .into_iter()
     .map(|(variant, text)| view! { <Badge variant={variant}>{text}</Badge> })
+    .chain([
+        view! { <Badge><LucideIcon icon={Icon::Check} />"Verified"</Badge> },
+        view! { <Badge variant={BadgeVariant::Outline} href="https://div.build">"A link"</Badge> },
+    ])
     .collect();
     row(badges)
 }

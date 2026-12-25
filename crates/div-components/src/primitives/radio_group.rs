@@ -28,8 +28,9 @@ use super::form_input::FormInput;
 use super::id::unique_id;
 use super::keys::{Held, Key};
 use super::roving_focus::{
-    listen, same, set_attribute, Direction, ItemOptions, RovingFocusGroup, RovingFocusOptions,
+    listen, same, set_attribute, Direction, RovingFocusGroup, RovingFocusOptions,
 };
+use crate::bool_prop::{BoolProp, Disabled, DISABLED};
 use crate::css::set;
 use crate::Orientation;
 
@@ -83,12 +84,12 @@ struct RadioItem {
     id: String,
     element: WeakElement,
     value: String,
-    disabled: bool,
+    disabled: BoolProp,
 }
 
 struct RadioGroup {
     value: Controllable<Option<String>>,
-    disabled: bool,
+    disabled: Disabled,
     required: bool,
     name: Option<String>,
     form: Option<String>,
@@ -129,7 +130,7 @@ impl RadioGroupState {
         Self {
             group: Rc::new(RadioGroup {
                 value,
-                disabled: options.disabled,
+                disabled: Disabled::new(options.disabled),
                 required: options.required,
                 name: options.name,
                 form: options.form,
@@ -163,9 +164,16 @@ impl RadioGroupState {
         self.group.value.set(Some(value.to_owned()));
     }
 
-    /// Whether the whole group is disabled.
+    /// Whether the whole group is disabled. Inside an effect, the effect
+    /// reruns when that changes.
     pub fn disabled(&self) -> bool {
-        self.group.disabled
+        self.group.disabled.get()
+    }
+
+    /// Disable the whole group while `disabled` is true, or the option is,
+    /// for as long as the component that calls this is there.
+    pub fn disable_while(&self, disabled: impl Into<BoolProp>) {
+        self.group.disabled.add(disabled.into());
     }
 
     /// Return the configured orientation, or `None` when it was left unspecified.
@@ -190,32 +198,30 @@ impl RadioGroupState {
         if self.group.required {
             set_attribute(&root, "aria-required", "true");
         }
-        if self.group.disabled {
-            set_attribute(&root, "data-disabled", "");
-        }
+        self.group
+            .disabled
+            .prop()
+            .attributes(&root, &[("data-disabled", "")]);
         self.group.roving.attach_root(&root);
         root
     }
 
     /// The item `value`: a `button` with `role="radio"`. It is disabled when
     /// `disabled` is or the group is.
-    pub fn item(&self, value: &str, disabled: bool) -> Element {
-        let disabled = disabled || self.group.disabled;
+    pub fn item(&self, value: &str, disabled: impl Into<BoolProp>) -> Element {
+        let disabled = disabled.into().or(self.group.disabled.prop());
         let item = create("button");
         set_attribute(&item, "type", "button");
         set_attribute(&item, "role", "radio");
         set_attribute(&item, "value", value);
-        if disabled {
-            set_attribute(&item, "data-disabled", "");
-            set_attribute(&item, "disabled", "");
-        }
+        disabled.attributes(&item, DISABLED);
 
         let entry_id = unique_id("radio");
         self.group.items.borrow_mut().push(RadioItem {
             id: entry_id.clone(),
             element: item.downgrade(),
             value: value.to_owned(),
-            disabled,
+            disabled: disabled.clone(),
         });
         let group = self.group.clone();
         on_cleanup(move || {
@@ -252,21 +258,20 @@ impl RadioGroupState {
         // handler checks.
         let state = self.clone();
         let own = value.to_owned();
+        let blocked = disabled.clone();
         listen(&item, "click", move |_| {
-            if !disabled {
+            if !blocked.get_untracked() {
                 state.select(&own);
             }
         });
 
         let state = self.clone();
         let own = value.to_owned();
-        self.group.roving.attach_item(
+        self.group.roving.attach(
             &item,
-            ItemOptions {
-                tab_stop_id: None,
-                focusable: !disabled,
-                active: Rc::new(move || state.is_checked(&own)),
-            },
+            None,
+            disabled,
+            Rc::new(move || state.is_checked(&own)),
         );
 
         // After the roving group has moved focus for an arrow key, the radio
@@ -290,7 +295,7 @@ impl RadioGroupState {
                 .borrow()
                 .iter()
                 .find(|entry| {
-                    !entry.disabled
+                    !entry.disabled.get_untracked()
                         && entry
                             .element
                             .upgrade()
@@ -312,7 +317,7 @@ impl RadioGroupState {
         &self,
         item: &Element,
         value: &str,
-        disabled: bool,
+        disabled: impl Into<BoolProp>,
         name: Option<&str>,
     ) -> Option<Element> {
         let own = &self.group;
@@ -326,7 +331,7 @@ impl RadioGroupState {
             name: Some(name),
             form: own.form.as_deref(),
             required: own.required,
-            disabled: disabled || own.disabled,
+            disabled: disabled.into().or(own.disabled.prop()),
         };
         let (state, own_value) = (self.clone(), value.to_owned());
         let checked = move || state.is_checked(&own_value);

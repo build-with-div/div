@@ -1,0 +1,6 @@
+# 2026-12-25: regressions integration
+
+- Resolved the sizing walk and multicol module conflicts against `next` at `d59f427b`. Both intrinsic paths use the same multicol sizing formula; the logical path applies it once. Kept the baseline module and both sides' tests and named gaps.
+- Evidence: the pinned Chromium 147 `multicol-sizes-v1` capture gives empty three-column boxes with 20px gaps 40px min/max content size and gives a lone 20px spanner with three 40px columns 20px/160px. The zero-column-width unit test still passes; the vertical grid-item regression still measures 130px and 200px with the two spanners.
+- Windows build kit: `check -p div-layout`; `worse_than_main` (13), `transform_ownership` (1), `grid_layout_oracle` (6), `table_columns_oracle` (2), and `div-layout --lib multicol` (20) and `--lib intrinsic_sizing` (33, two existing Linux-only skips). Related targets: 1,237 passed, two existing skips.
+- The 1× WPT subset against `d59f427b` was 6/7 exact (from 2/7); the four grid fragmentation fixtures became exact. No regressions or render errors in the subset. `grid-minimum-size-grid-items-008` still differs by 13,746 pixels on both sides (broken-image rendering; engine/paint), although the engine's alternative-text width regression passes. Full census not run.

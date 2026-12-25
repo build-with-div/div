@@ -23,14 +23,15 @@ drawn by Chromium from HTML and by Div from Rust.
 
 ## Where it still differs
 
-- **Text.** Div draws text with the same fonts and shaping as the
-  browser, but glyphs can still sit a pixel higher or lower, and some
-  antialiasing differs.
-- **Column flexbox.** A column flex container can make text items taller
-  than a browser would. Until this is fixed, the components that use it
-  (such as `Card`) are taller than shadcn/ui's.
-- **Grid.** Many grid layouts match, but not all yet.
+- **Display scale.** At 1.25x and 1.5x many more test pages differ from Chrome
+  than at 1x.
+- **Text.** The fonts and the shaping are the browser's, but some pages
+  differ in the smoothing of glyph edges.
+- **Features that are not there.** Subgrid, for example. The
+  [properties](/reference/properties/) and each [element's
+  page](/elements/) say what is missing.
 
-The measured results, test by test, are in the repository under
-[`docs/progress`](https://github.com/build-with-div/div/tree/main/docs/progress)
-for anyone who wants the detail.
+[What is measured](/reference/support/) counts the comparisons for each CSS
+area and property, and how many are exact. The records behind them are in the
+repository under
+[`docs/progress`](https://github.com/build-with-div/div/tree/main/docs/progress).

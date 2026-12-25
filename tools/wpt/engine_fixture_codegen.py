@@ -314,6 +314,82 @@ def native_control_geometry_requests(source: str) -> list[tuple[str, str]]:
     return requests
 
 
+# Debug codegen can reserve a stack slot for each typed mutation operand,
+# even though mutations run in sequence. Call bounded batches in large builders.
+_BATCH_THRESHOLD = 4096
+_BATCH_SIZE = 256
+_ENGINE_BUILDER = re.compile(
+    r"(^fn \w+\([^{}]*?\)\s*->\s*Result<Engine, EngineError> \{\n)(.*?)(^})",
+    re.M | re.S,
+)
+_FIXTURE_START = re.compile(r"    let \(mut doc, (?:html, )?vp\) = (?:base|root)_doc\(viewport\);\n")
+_TRIVIA = re.compile(r"(?:\s+|//[^\n]*)*")
+_WORDS = re.compile(r'"(?:[^"\x5c]|\x5c.)*"|//[^\n]*|[A-Za-z_][A-Za-z_0-9]*', re.S)
+_BINDING = re.compile(r"let (mut )?([A-Za-z_][A-Za-z_0-9]*)\b")
+_BATCH_HELPER = (
+    "    #[inline(never)]\n"
+    "    fn fixture_batch<T>(apply: impl FnOnce() -> T) -> T {\n"
+    "        apply()\n"
+    "    }\n"
+)
+
+
+def batch_large_builders(source: str) -> str:
+    """Keep generated constructor stack bounded without changing mutation order."""
+    def batch_builder(match: re.Match[str]) -> str:
+        body = match[2]
+        if body.startswith(_BATCH_HELPER) or body.count(";") <= _BATCH_THRESHOLD:
+            return match[0]
+        fixture = _FIXTURE_START.match(body)
+        end = body.rfind("\n    Ok(doc.into_engine())\n") + 1
+        if fixture is None or not end:
+            raise ValueError("large fixture must use the standard builder prologue and tail")
+        init, mutations, tail = body[:fixture.end()], body[fixture.end():end], body[end:]
+        chunks: list[tuple[str, dict[str, str]]] = []
+        offset = start = count = 0
+        bindings: dict[str, str] = {}
+        seen: set[str] = set()
+        while offset < len(mutations):
+            statement = _TRIVIA.match(mutations, offset).end()
+            if statement == len(mutations):
+                break
+            if mutations.startswith("let ", statement):
+                binding = _BINDING.match(mutations, statement)
+                if not binding or binding[2] in seen:
+                    raise ValueError("large fixture requires distinct simple bindings")
+                seen.add(binding[2])
+                bindings[binding[2]] = binding[1] or ""
+            offset = _statement_end(mutations, statement) + 1
+            count += 1
+            if count == _BATCH_SIZE:
+                chunks.append((mutations[start:offset], bindings))
+                start, count, bindings = offset, 0, {}
+        if mutations[start:].strip():
+            chunks.append((mutations[start:], bindings))
+        if len(chunks) < 2:
+            return match[0]
+
+        later: set[str] = set()
+        output = []
+        for chunk, declarations in reversed(chunks):
+            live = [name for name in declarations if name in later]
+            later.update(word for word in _WORDS.findall(chunk) if word[0].isalpha() or word[0] == "_")
+            opening = "    fixture_batch(|| {\n"
+            closing = "    });\n"
+            if live:
+                # The trailing comma keeps the one-element case a tuple.
+                bindings_out = ", ".join(f"{declarations[name]}{name}" for name in live)
+                values_out = ", ".join(live)
+                comma = "," if len(live) == 1 else ""
+                opening = f"    let ({bindings_out}{comma}) = fixture_batch(|| {{\n"
+                closing = f"        ({values_out}{comma})\n{closing}"
+            lines = chunk.strip("\n").split("\n")
+            output.append(opening + "\n".join("    " + line if line else "" for line in lines) + "\n" + closing)
+
+        return match[1] + _BATCH_HELPER + init + "".join(reversed(output)) + tail + match[3]
+
+
+    return _ENGINE_BUILDER.sub(batch_builder, source)
 def engineify_module(source: str) -> str:
     native_control_geometry_requests(source)
     source = source.replace(
@@ -336,7 +412,7 @@ def engineify_module(source: str) -> str:
     source = _builder_bodies(source)
     source = source.replace("fn() -> Document", "fn(ViewportMetrics) -> Result<Engine, EngineError>")
     source = source.replace("as fn() -> Document", "as fn(ViewportMetrics) -> Result<Engine, EngineError>")
-    return source
+    return batch_large_builders(source)
 
 
 FORBIDDEN = (

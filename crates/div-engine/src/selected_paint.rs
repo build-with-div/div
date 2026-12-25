@@ -1,10 +1,11 @@
 //! What painting shows of the page's selection: the highlighted part of each
-//! piece of text and its colours. `paint` in the `text-selection-v1` captures
-//! records both.
+//! piece of text and its colours, and the colours of the selection in a text
+//! field. `paint` in the `text-selection-v1` captures and
+//! `text-control-selection-v1` record them.
 
 use crate::page_text::{ItemKind, PageText};
 use crate::{Engine, EngineError, InvalidationClass};
-use div_dom::{NodeId, SelectedText};
+use div_dom::{FormControlRole, NodeId, SelectedText, SelectionColors};
 use div_style::selector::PseudoElement;
 use div_style::{AuthoredStyleDeclarations, Color, ComputedStyle, StyleProperty};
 use std::collections::HashMap;
@@ -12,14 +13,11 @@ use std::collections::HashMap;
 /// The highlight, and the colour of the text in it unless it keeps its own.
 type Colors = (Color, Option<Color>);
 
-/// Chromium's highlight: opaque over white, it lets other backgrounds show.
-const DEFAULT_HIGHLIGHT: (u8, u8, u8, u8) = (0, 65, 198, 204);
-const DEFAULT_TEXT: (u8, u8, u8, u8) = (255, 255, 255, 255);
-
 impl Engine {
     /// Give painting the selected part of every piece of text, and name the
     /// text nodes whose part changed.
     pub(crate) fn sync_selected_text(&mut self) -> Result<(), EngineError> {
+        self.sync_field_selection()?;
         let range = self
             .page_selection()
             .is_some_and(|selection| !selection.is_collapsed());
@@ -44,6 +42,37 @@ impl Engine {
                 .note(InvalidationClass::Paint, Some(node));
         }
         self.document.set_selected_pieces(pieces);
+        Ok(())
+    }
+
+    /// The same for the focused text field, whose text is no page text.
+    fn sync_field_selection(&mut self) -> Result<(), EngineError> {
+        let field = match self.focused() {
+            Some(handle)
+                if self.controls.get(&handle.index).is_some_and(|control| {
+                    control.selection_anchor != control.selection_focus
+                        && matches!(
+                            control.role,
+                            FormControlRole::TextInput | FormControlRole::TextArea
+                        )
+                }) =>
+            {
+                let node = self.resolve(handle)?;
+                let (background, color) = self.selection_colors(node)?;
+                Some((node, SelectionColors { background, color }))
+            }
+            _ => None,
+        };
+        let shown = self.document.field_selection();
+        if field != shown {
+            for (node, _) in shown.iter().chain(field.iter()) {
+                if self.node_slots.contains_key(node) {
+                    self.paint_changes
+                        .note(InvalidationClass::Paint, Some(*node));
+                }
+            }
+            self.document.set_field_selection(field);
+        }
         Ok(())
     }
 
@@ -166,7 +195,7 @@ impl Engine {
             }
             found = Some((style.background_color, color));
         }
-        let color = |(r, g, b, a)| Color::from_rgba8(r, g, b, a);
-        Ok(found.unwrap_or((color(DEFAULT_HIGHLIGHT), Some(color(DEFAULT_TEXT)))))
+        let initial = SelectionColors::initial();
+        Ok(found.unwrap_or((initial.background, initial.color)))
     }
 }

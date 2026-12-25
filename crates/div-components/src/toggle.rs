@@ -2,6 +2,7 @@
 
 use div::prelude::*;
 
+use crate::bool_prop::BoolProp;
 use crate::css::{black_shadow, set, set_transition, styled};
 use crate::primitives::toggle::{ToggleGroupState, ToggleState};
 use crate::states::{ring, theme_name, translucent, StateRules, When};
@@ -132,7 +133,7 @@ fn render(
         .rule(&[When::FocusVisible], |r| {
             r.border_color(theme.ring).shadow(focus.clone())
         })
-        .rule(&[When::Present("disabled")], |r| {
+        .rule(&[When::Disabled], |r| {
             r.set("pointer-events", "none").set("opacity", "0.5")
         })
         .apply(
@@ -192,9 +193,11 @@ pub fn Toggle(
     state: ToggleState,
     #[prop(optional)] variant: ToggleVariant,
     #[prop(optional)] size: ToggleSize,
+    #[prop(optional, into)] disabled: BoolProp,
     #[prop(optional, into)] label: String,
     children: Vec<ViewNode>,
 ) -> ViewNode {
+    state.disable_while(disabled);
     let root = state.root();
     if !label.is_empty() {
         crate::landmark_parts::name(&root, &label);
@@ -203,6 +206,7 @@ pub fn Toggle(
 }
 
 /// A group of toggles sharing appearance and arrow-key navigation. `spacing` is in 4px units.
+/// `disabled` disables every button, as the state's option does.
 #[allow(non_snake_case)]
 #[component]
 pub fn ToggleGroup(
@@ -210,9 +214,11 @@ pub fn ToggleGroup(
     #[prop(optional)] variant: ToggleVariant,
     #[prop(optional)] size: ToggleSize,
     #[prop(optional)] spacing: u16,
+    #[prop(optional, into)] disabled: BoolProp,
     #[prop(optional, into)] label: String,
     children: Children,
 ) -> ViewNode {
+    state.disable_while(disabled);
     let root = state.root();
     if !label.is_empty() {
         crate::landmark_parts::name(&root, &label);
@@ -249,7 +255,7 @@ pub fn ToggleGroup(
 #[component]
 pub fn ToggleGroupItem(
     #[prop(into)] value: String,
-    #[prop(optional)] disabled: bool,
+    #[prop(optional, into)] disabled: BoolProp,
     #[prop(optional, into)] label: String,
     children: Vec<ViewNode>,
 ) -> ViewNode {

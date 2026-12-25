@@ -12,7 +12,8 @@ use crate::reported_error::ReportedError;
 use crate::runtime::{current_scope, ScopeId};
 use crate::scope::{create_kept_scope, dispose_scope};
 use crate::signal::{create_signal, Signal};
-use crate::view_node::{mount_view, IntoView, ViewNode};
+use crate::region::{Content, Region};
+use crate::view_node::{IntoView, ViewNode};
 use div_style::{Display, StyleProperty};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -144,8 +145,7 @@ pub(crate) fn bind_listener(document: &Document, callback: EventCallback) -> Eve
 /// A task or an animation frame callback only reports its error; use [`ErrorBoundaryHandle::catch`] or
 /// [`ErrorBoundaryHandle::fail`] to show the error view for it too.
 ///
-/// The container is a `display: contents` element, so it does not affect
-/// layout.
+/// What it shows goes straight into the parent, with no element around it.
 ///
 /// ```ignore
 /// view! {
@@ -169,12 +169,8 @@ where
     V: IntoView,
 {
     let document = current_document();
-    let container =
-        Element::create(&document, "div").expect("ErrorBoundary: failed to create container");
-    container
-        .set_property(StyleProperty::Display, Display::Contents.into())
-        .expect("ErrorBoundary: set transparent layout");
-    let weak = container.downgrade();
+    let region = Region::new(&document);
+    let shown = region.clone();
     let owner = current_scope();
     let content: Cell<Option<ScopeId>> = Cell::new(None);
     let changed = create_signal(0);
@@ -187,89 +183,103 @@ where
     };
     create_effect(move || {
         changed.get();
-        let Some(container) = weak.upgrade() else {
+        let Some(document) = region.document() else {
             return;
         };
-        clear(&container, content.take());
+        end_scope(&document, content.take());
+        region.clear();
         let failed = boundary.inner.error.borrow().is_some();
         if !failed {
             let built = panics::catch(|| {
-                create_kept_scope(owner, || {
-                    crate::reactive_context::provide_context(boundary.clone());
-                    mount_view(&container, children().into_view());
-                })
+                build_in(
+                    &document,
+                    |build| create_kept_scope(owner, build),
+                    || {
+                        crate::reactive_context::provide_context(boundary.clone());
+                        children().into_view()
+                    },
+                )
             });
             match built {
-                Ok(scope) => return content.set(Some(scope)),
+                Ok((scope, view)) => {
+                    content.set(Some(scope));
+                    return region.show(view);
+                }
                 Err(payload) => {
                     let error = panics::describe(payload, "a component");
-                    panics::report(Some(&container.document), &error);
-                    clear(&container, None);
+                    panics::report(Some(&document), &error);
                     boundary.inner.error.borrow_mut().get_or_insert(error);
                 }
             }
         }
         let error = boundary.inner.error.borrow().clone();
         if let Some(error) = error {
-            content.set(Some(create_kept_scope(owner, || {
-                mount_view(&container, fallback(error, boundary.clone()).into_view());
-            })));
+            let (scope, view) = build_in(
+                &document,
+                |build| create_kept_scope(owner, build),
+                || fallback(error, boundary.clone()).into_view(),
+            );
+            content.set(Some(scope));
+            region.show(view);
         }
     });
-    ViewNode::Element(container)
+    ViewNode::Region(shown)
 }
 
-/// End the scope of what `container` shows and take it out. A cleanup that
-/// panics must not keep the new content from being shown.
-fn clear(container: &Element, scope: Option<ScopeId>) {
-    let document = container.document.clone();
+/// End the scope of what a boundary shows. A cleanup that panics must not
+/// keep the new content from being shown.
+fn end_scope(document: &Document, scope: Option<ScopeId>) {
     if let Some(scope) = scope {
         if let Err(payload) = panics::catch(|| dispose_scope(scope)) {
-            panics::report(Some(&document), &panics::describe(payload, "a cleanup"));
+            panics::report(Some(document), &panics::describe(payload, "a cleanup"));
         }
     }
-    container
-        .remove_all_children()
-        .expect("ErrorBoundary: clear prior content");
 }
 
-/// Build content into `container` in a scope that `scope` makes: the content
-/// of a window, a `Show` branch, a `For` row or a `DynChild`.
+/// Build a view in a scope that `scope` makes.
+fn build_in(
+    document: &Document,
+    scope: impl Fn(&mut dyn FnMut()) -> ScopeId,
+    view: impl FnOnce() -> ViewNode,
+) -> (ScopeId, Content) {
+    let mut view = Some(view);
+    let mut content = Content::default();
+    let scope = scope(&mut || {
+        if let Some(view) = view.take() {
+            content = Content::new(document, view());
+        }
+    });
+    (scope, content)
+}
+
+/// Build content in a scope that `scope` makes: the content of a window, a
+/// `Show` branch, a `For` row or a `DynChild`. The caller puts it in place.
 ///
 /// If it panics, an [`ErrorBoundary`] around it handles that. With none, and
 /// [`PanicPolicy::Report`], the document's error view takes its place.
 pub(crate) fn build_region(
-    container: &Element,
+    document: &Document,
     scope: impl Fn(&mut dyn FnMut()) -> ScopeId,
     build: impl FnOnce() -> ViewNode,
-) -> ScopeId {
-    let mut build = Some(build);
-    let mut build = || {
-        if let Some(build) = build.take() {
-            mount_view(container, build());
-        }
-    };
-    let document = container.document.clone();
+) -> (ScopeId, Content) {
     let contained =
-        panics::policy(Some(&document)) == PanicPolicy::Report && use_error_boundary().is_none();
+        panics::policy(Some(document)) == PanicPolicy::Report && use_error_boundary().is_none();
     if !contained {
-        return scope(&mut build);
+        return build_in(document, scope, build);
     }
-    let error = match panics::catch(|| scope(&mut build)) {
-        Ok(scope) => return scope,
+    let error = match panics::catch(|| build_in(document, &scope, build)) {
+        Ok(built) => return built,
         Err(payload) => panics::describe(payload, "a component"),
     };
     document.report(&error);
     let custom = document.inner.error_view.borrow().clone();
     if let Some(custom) = custom {
-        clear(container, None);
-        match panics::catch(|| scope(&mut || mount_view(container, custom(error.clone())))) {
-            Ok(scope) => return scope,
+        match panics::catch(|| build_in(document, &scope, || custom(error.clone()))) {
+            Ok(built) => return built,
             Err(payload) => document.report(&panics::describe(payload, "the app's error view")),
         }
     }
-    clear(container, None);
-    scope(&mut || mount_view(container, default_error_view(&document, &error)))
+    build_in(document, scope, || default_error_view(document, &error))
 }
 
 pub(crate) type ErrorView = Rc<dyn Fn(ReportedError) -> ViewNode>;

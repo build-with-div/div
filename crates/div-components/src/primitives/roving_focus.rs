@@ -19,6 +19,7 @@ use div::prelude::{
 use super::collection::sort_in_tree_order;
 use super::id::unique_id;
 use super::keys::{Held, Key};
+use crate::bool_prop::BoolProp;
 use crate::Orientation;
 
 /// Reading direction, as the `dir` attribute.
@@ -66,7 +67,7 @@ pub struct ItemOptions {
 struct Item {
     id: String,
     element: WeakElement,
-    focusable: bool,
+    disabled: BoolProp,
     active: Rc<dyn Fn() -> bool>,
 }
 
@@ -75,7 +76,8 @@ struct Group {
     document: Document,
     current_tab_stop: Signal<Option<String>>,
     tabbing_back_out: Signal<bool>,
-    focusable_count: Signal<usize>,
+    /// What each item's `disabled` is, for the root's tab stop.
+    disabled: Signal<Vec<(String, BoolProp)>>,
     click_focus: Cell<bool>,
     items: RefCell<Vec<Item>>,
 }
@@ -96,7 +98,7 @@ impl RovingFocusGroup {
                 document: current_document(),
                 current_tab_stop: create_signal(None),
                 tabbing_back_out: create_signal(false),
-                focusable_count: create_signal(0),
+                disabled: create_signal(Vec::new()),
                 click_focus: Cell::new(false),
                 items: RefCell::new(Vec::new()),
             }),
@@ -126,7 +128,10 @@ impl RovingFocusGroup {
         let tabindex_root = root.downgrade();
         let state = group.clone();
         create_effect(move || {
-            let excluded = state.tabbing_back_out.get() || state.focusable_count.get() == 0;
+            let excluded = state.tabbing_back_out.get()
+                || state
+                    .disabled
+                    .with(|items| items.iter().all(|(_, item)| item.get()));
             if let Some(root) = tabindex_root.upgrade() {
                 set_attribute(&root, "tabindex", if excluded { "-1" } else { "0" });
             }
@@ -173,18 +178,29 @@ impl RovingFocusGroup {
     /// own handlers first sees each event before the item, as with Radix's
     /// `asChild` composition.
     pub fn attach_item(&self, element: &Element, options: ItemOptions) -> String {
+        let disabled = BoolProp::from(!options.focusable);
+        self.attach(element, options.tab_stop_id, disabled, options.active)
+    }
+
+    /// As [`attach_item`](Self::attach_item), with an item that takes no focus
+    /// while `disabled` is true.
+    pub(crate) fn attach(
+        &self,
+        element: &Element,
+        tab_stop_id: Option<String>,
+        disabled: BoolProp,
+        active: Rc<dyn Fn() -> bool>,
+    ) -> String {
         let group = &self.group;
-        let id = options.tab_stop_id.unwrap_or_else(|| unique_id("roving"));
-        let focusable = options.focusable;
+        let id = tab_stop_id.unwrap_or_else(|| unique_id("roving"));
         group.items.borrow_mut().push(Item {
             id: id.clone(),
             element: element.downgrade(),
-            focusable,
-            active: options.active,
+            disabled: disabled.clone(),
+            active,
         });
-        if focusable {
-            group.focusable_count.update(|count| *count += 1);
-        }
+        let entry = (id.clone(), disabled.clone());
+        group.disabled.update(move |items| items.push(entry));
         let state = group.clone();
         let cleanup_id = id.clone();
         on_cleanup(move || {
@@ -193,8 +209,10 @@ impl RovingFocusGroup {
                 .borrow_mut()
                 .retain(|item| item.id != cleanup_id);
             // The group's scope may be gone before the item's.
-            if let Some(count) = state.focusable_count.try_get().filter(|_| focusable) {
-                state.focusable_count.set(count - 1);
+            if state.disabled.try_get().is_some() {
+                state
+                    .disabled
+                    .update(|items| items.retain(|(id, _)| *id != cleanup_id));
             }
         });
 
@@ -222,7 +240,7 @@ impl RovingFocusGroup {
         let state = group.clone();
         let item_id = id.clone();
         listen(element, "mousedown", move |event| {
-            if focusable {
+            if !disabled.get_untracked() {
                 state.current_tab_stop.set(Some(item_id.clone()));
             } else {
                 event.prevent_default();
@@ -306,7 +324,7 @@ impl Group {
             .items
             .borrow()
             .iter()
-            .filter(|item| item.focusable)
+            .filter(|item| !item.disabled.get_untracked())
             .filter_map(|item| {
                 item.element.upgrade().map(|_| FocusableItem {
                     id: item.id.clone(),

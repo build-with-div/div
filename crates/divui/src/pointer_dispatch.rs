@@ -246,13 +246,25 @@ impl Document {
                     }
                 } else if input.kind == PointerInputKind::Down && !mouse.default_prevented() {
                     self.press_focus(self.surviving_target(&path)?, step.x, step.y)?;
-                    self.press_page_text(
-                        self.surviving_target(&path)?,
-                        (step.x, step.y),
-                        step.detail,
-                        step.modifiers,
-                        step.changed,
-                    )?;
+                    // A press in a link selects no text, even in one that
+                    // doesn't drag (default-drag-v1, `draggable_false_link`).
+                    if !self.in_link(self.surviving_target(&path)?)? {
+                        self.press_page_text(
+                            self.surviving_target(&path)?,
+                            (step.x, step.y),
+                            step.detail,
+                            step.modifiers,
+                            step.changed,
+                        )?;
+                    }
+                    // A press on the page's selection may drag it.
+                    if step.changed == Some(MouseButton::Main)
+                        && step.mouse_like()
+                        && self.with_engine(|engine| engine.pressing_page_selection())?
+                    {
+                        let pressed = self.surviving_target(&path)?;
+                        self.arm_selection_drag(pressed, (step.x, step.y), step.buttons);
+                    }
                     if step.changed == Some(MouseButton::Main) {
                         let pressed = self.surviving_target(&path)?;
                         let point = (step.x, step.y);

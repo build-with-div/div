@@ -17,9 +17,8 @@ use std::rc::Rc;
 use div::prelude::{create_effect, current_document, Element, Signal};
 
 use super::controllable::{Controllable, OnChange};
-use super::roving_focus::{
-    listen, set_attribute, Direction, ItemOptions, RovingFocusGroup, RovingFocusOptions,
-};
+use super::roving_focus::{listen, set_attribute, Direction, RovingFocusGroup, RovingFocusOptions};
+use crate::bool_prop::{BoolProp, Disabled, DISABLED};
 use crate::Orientation;
 
 /// How a [`ToggleState`] starts.
@@ -39,7 +38,7 @@ pub struct ToggleOptions {
 #[derive(Clone)]
 pub struct ToggleState {
     pressed: Controllable<bool>,
-    disabled: bool,
+    disabled: Disabled,
 }
 
 impl ToggleState {
@@ -52,7 +51,7 @@ impl ToggleState {
         };
         Self {
             pressed,
-            disabled: options.disabled,
+            disabled: Disabled::new(options.disabled),
         }
     }
 
@@ -67,18 +66,25 @@ impl ToggleState {
         self.pressed.set(!self.is_pressed());
     }
 
-    /// Whether the button is disabled.
+    /// Whether the button is disabled. Inside an effect, the effect reruns
+    /// when that changes.
     pub fn disabled(&self) -> bool {
-        self.disabled
+        self.disabled.get()
+    }
+
+    /// Disable the button while `disabled` is true, or the option is, for as
+    /// long as the component that calls this is there.
+    pub fn disable_while(&self, disabled: impl Into<BoolProp>) {
+        self.disabled.add(disabled.into());
     }
 
     /// The toggle's `button`.
     pub fn root(&self) -> Element {
         let state = self.clone();
-        let button = toggle_button(self.disabled, move || state.is_pressed());
+        let button = toggle_button(&self.disabled.prop(), move || state.is_pressed());
         let state = self.clone();
         listen(&button, "click", move |_| {
-            if !state.disabled {
+            if !state.disabled.get_untracked() {
                 state.toggle();
             }
         });
@@ -130,7 +136,7 @@ pub struct ToggleGroupState {
 struct ToggleGroup {
     multiple: bool,
     value: Controllable<Vec<String>>,
-    disabled: bool,
+    disabled: Disabled,
     orientation: Orientation,
     focus: RovingFocusGroup,
 }
@@ -147,7 +153,7 @@ impl ToggleGroupState {
             group: Rc::new(ToggleGroup {
                 multiple: options.multiple,
                 value,
-                disabled: options.disabled,
+                disabled: Disabled::new(options.disabled),
                 orientation: options.orientation,
                 focus: RovingFocusGroup::new(RovingFocusOptions {
                     orientation: Some(options.orientation),
@@ -188,53 +194,56 @@ impl ToggleGroupState {
         self.group.value.set(on);
     }
 
+    /// Disable every button while `disabled` is true, or the option is, for
+    /// as long as the component that calls this is there.
+    pub fn disable_while(&self, disabled: impl Into<BoolProp>) {
+        self.group.disabled.add(disabled.into());
+    }
+
     /// The `div` around the buttons.
     pub fn root(&self) -> Element {
         let root = create("div");
         set_attribute(&root, "role", "group");
         crate::landmark_parts::role(&root, div::AccessibilityRole::Group);
-        if self.group.disabled {
-            set_attribute(&root, "data-disabled", "");
-        }
+        self.group
+            .disabled
+            .prop()
+            .attributes(&root, &[("data-disabled", "")]);
         self.group.focus.attach_root(&root);
         root
     }
 
     /// The button `value`.
-    pub fn item(&self, value: impl Into<String>, disabled: bool) -> Element {
+    pub fn item(&self, value: impl Into<String>, disabled: impl Into<BoolProp>) -> Element {
         let value: Rc<str> = value.into().into();
-        let disabled = disabled || self.group.disabled;
+        let disabled = disabled.into().or(self.group.disabled.prop());
         let state = self.clone();
         let own = value.clone();
-        let button = toggle_button(disabled, move || state.is_on(&own));
+        let button = toggle_button(&disabled, move || state.is_on(&own));
         let state = self.clone();
         let own = value.clone();
+        let blocked = disabled.clone();
         listen(&button, "click", move |_| {
-            if !disabled {
+            if !blocked.get_untracked() {
                 state.toggle(&own);
             }
         });
         let state = self.clone();
-        self.group.focus.attach_item(
+        self.group.focus.attach(
             &button,
-            ItemOptions {
-                tab_stop_id: None,
-                focusable: !disabled,
-                active: Rc::new(move || state.is_on(&value)),
-            },
+            None,
+            disabled,
+            Rc::new(move || state.is_on(&value)),
         );
         button
     }
 }
 
 /// A `button` whose `aria-pressed` and `data-state` follow `is_on`.
-fn toggle_button(disabled: bool, is_on: impl Fn() -> bool + 'static) -> Element {
+fn toggle_button(disabled: &BoolProp, is_on: impl Fn() -> bool + 'static) -> Element {
     let button = create("button");
     set_attribute(&button, "type", "button");
-    if disabled {
-        set_attribute(&button, "disabled", "");
-        set_attribute(&button, "data-disabled", "");
-    }
+    disabled.attributes(&button, DISABLED);
     let weak = button.downgrade();
     create_effect(move || {
         let on = is_on();
