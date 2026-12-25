@@ -161,7 +161,7 @@ def lower_defaults(node) -> None:
     for value in node.values():
         if isinstance(value, (dict, list)):
             lower_defaults(value)
-    if node.get("type") not in FUNCTION_TYPES:
+    if node.get("type") not in codegen.FUNCTIONS:
         return
     params = node["params"]
     if not params or not all(p["type"] == "Identifier" or (
@@ -204,6 +204,83 @@ def parse(acorn: str, payload: list[dict]) -> dict[str, dict]:
             raise SystemExit(f"{file}: {record['parse_error']}")
         lower_defaults(record["programs"])
     return parsed
+
+
+def awaits(node) -> bool:
+    """Whether `node` awaits outside a nested function."""
+    if isinstance(node, list):
+        return any(awaits(item) for item in node)
+    if not isinstance(node, dict):
+        return False
+    if node.get("type") in codegen.FUNCTIONS:
+        return False
+    if node.get("type") == "AwaitExpression":
+        return True
+    return any(awaits(value) for value in node.values() if isinstance(value, (dict, list)))
+
+
+def jumps(node) -> bool:
+    """Whether `node` returns, breaks or continues outside a nested function."""
+    if isinstance(node, list):
+        return any(jumps(item) for item in node)
+    if not isinstance(node, dict):
+        return False
+    if node.get("type") in codegen.FUNCTIONS:
+        return False
+    if node.get("type") in ("ReturnStatement", "BreakStatement", "ContinueStatement"):
+        return True
+    return any(jumps(value) for value in node.values() if isinstance(value, (dict, list)))
+
+
+class CanvasCompiler(Compiler):
+    """`codegen.Compiler` with two exact extensions the canvas pages need.
+    They live here so the other suites' generated tests stay as they are.
+
+    - `try { ... } catch (e) { ... }` without `finally`, and without a
+      `return`, `break` or `continue` in either block: an exception the
+      block throws runs the handler, with `e` an object whose only readable
+      member is `name`; an unsupported operation still stops the subtest.
+    - Assigning an undeclared name in sloppy mode creates a global binding,
+      as on the web (unless the name is one of the runtime's globals).
+    """
+
+    def store(self, target, value: str, scope: Scope) -> str:
+        if target["type"] == "Identifier" and scope.lookup(target["name"]) is None \
+                and not scope.strict:
+            return f"rt.set_global({rust_string(target['name'])}, {value})?;"
+        return super().store(target, value, scope)
+
+    def statement(self, node, scope: Scope, loop: str | None = None) -> list[str]:
+        if node["type"] != "TryStatement":
+            return super().statement(node, scope, loop)
+        if node.get("finalizer") is not None:
+            return [f"return rt.unsupported({rust_string('syntax:finally')});"]
+        handler = node.get("handler")
+        if handler is None or jumps(node["block"]) or jumps(handler["body"]) or awaits(node):
+            return [f"return rt.unsupported({rust_string('syntax:try-control-flow')});"]
+        param = handler.get("param")
+        if param is not None and param["type"] != "Identifier":
+            return [f"return rt.unsupported({rust_string('syntax:catch-pattern')});"]
+        name = param["name"] if param is not None else None
+        if name is not None and scope.lookup(name) is not None:
+            return [f"return rt.unsupported({rust_string('syntax:catch-shadows-binding')});"]
+        body = self.statement(node["block"], scope, None)
+        if name is not None:
+            scope.names[name] = "param"
+        try:
+            caught = self.statement(handler["body"], scope, None)
+        finally:
+            if name is not None:
+                del scope.names[name]
+        if name is not None:
+            arm = ["Err(Throw::Error(message)) => {",
+                   f"let {rust_ident(name)} = cell(rt.caught(&message));"]
+        else:
+            arm = ["Err(Throw::Error(_)) => {"]
+        return (["match (|| -> Res {"] + body + ["Ok(Value::Undefined)", "})() {",
+                 "Ok(_) => {}", "Err(Throw::Unsupported(reason)) => "
+                 "return Err(Throw::Unsupported(reason)),"]
+                + arm + caught + ["}", "}"])
 
 
 def globals_of(scope: Scope) -> list[str]:
@@ -260,7 +337,10 @@ def page_lines(relative: str, text: str, programs: list[dict], compiler: Compile
         if kind == "helper":
             lines.append("super::helper::install(rt);")
         elif kind == "style":
-            return lines + [f"rt.unsupported_page({rust_string('markup:<style>')});", "return;"]
+            # The text pages load WPT's test fonts, which these tests run
+            # without.
+            reason = "resource:@font-face" if "@font-face" in event[1] else "markup:<style>"
+            return lines + [f"rt.unsupported_page({rust_string(reason)});", "return;"]
         elif kind == "element":
             _, index, tag, attrs, parent = event
             pairs = ", ".join(f"({rust_string(k)}, {rust_string(v)})" for k, v in attrs)
@@ -313,7 +393,7 @@ def generate(wpt_root: Path, acorn: str) -> tuple[dict[Path, str], dict]:
                         "scripts": ledger.read_page(wpt_root, relative, {HELPER: {
                             "sha256": helper_sha}})["scripts"]})
     parsed = parse(acorn, payload)
-    compiler = Compiler()
+    compiler = CanvasCompiler()
     files: dict[Path, str] = {OUT / "helper.rs": helper_module(
         compiler, parsed[HELPER]["programs"][0], helper_sha)}
     web_tests = wpt_root.parents[1]

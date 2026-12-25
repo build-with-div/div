@@ -60,6 +60,21 @@ impl Rt {
                     .map_err(|error| dom_error("element.remove", error))?;
                 Ok(Value::Undefined)
             })),
+            "setAttribute" => Ok(Value::function("setAttribute", move |rt, _, args| {
+                let name = rt.to_string(&args.first().cloned().unwrap_or_default())?;
+                let value = rt.to_string(&args.get(1).cloned().unwrap_or_default())?;
+                element
+                    .set_attribute(&name.to_ascii_lowercase(), &value)
+                    .map_err(|error| dom_error("element.setAttribute", error))?;
+                Ok(Value::Undefined)
+            })),
+            "removeAttribute" => Ok(Value::function("removeAttribute", move |rt, _, args| {
+                let name = rt.to_string(&args.first().cloned().unwrap_or_default())?;
+                element
+                    .remove_attribute(&name.to_ascii_lowercase())
+                    .map_err(|error| dom_error("element.removeAttribute", error))?;
+                Ok(Value::Undefined)
+            })),
             "appendChild" => Ok(Value::function("appendChild", move |_, _, args| {
                 let Some(Value::Host(Host::Element(child))) = args.into_iter().next() else {
                     return Err(Throw::unsupported("surface:appendChild(non-element)"));

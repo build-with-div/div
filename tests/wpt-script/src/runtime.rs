@@ -963,6 +963,41 @@ impl Rt {
 
     /// The global `name`. A name the runtime has no Div call for stops the
     /// subtest.
+    /// Assigning the undeclared name `name` in sloppy mode: it becomes a
+    /// global binding, as on the web. A name the runtime itself provides as
+    /// a global is reported instead.
+    pub fn set_global(&self, name: &str, value: Value) -> Result<(), Throw> {
+        let defined = self
+            .0
+            .globals
+            .borrow()
+            .iter()
+            .find(|(existing, _)| &**existing == name)
+            .map(|(_, cell)| cell.clone());
+        if let Some(cell) = defined {
+            return write(&cell, name, value);
+        }
+        if self.global(name).is_ok() {
+            return Err(Throw::unsupported(format!("global-assignment:{name}")));
+        }
+        self.define_global(name, &cell(value));
+        Ok(())
+    }
+
+    /// The value a `catch` clause binds for an exception the runtime threw
+    /// with `message` (`"Name: text"`): an object whose only member that
+    /// reads is `name`.
+    pub fn caught(&self, message: &str) -> Value {
+        let name = message.split(':').next().unwrap_or_default();
+        let class = match name {
+            "TypeError" => "TypeError",
+            "RangeError" => "RangeError",
+            "ReferenceError" => "ReferenceError",
+            _ => "DOMException",
+        };
+        Value::record(class, vec![("name", Value::str(name))])
+    }
+
     /// A script's top-level binding `name`, which is global.
     pub fn define_global(&self, name: &str, cell: &Cell) {
         let mut globals = self.0.globals.borrow_mut();
@@ -996,6 +1031,8 @@ impl Rt {
             }),
             "ImageData" => Value::Host(Host::Constructor("ImageData")),
             "Path2D" => Value::Host(Host::Constructor("Path2D")),
+            "DOMPoint" => Value::Host(Host::Constructor("DOMPoint")),
+            "CanvasFilter" => return Err(Throw::unsupported("chromium-experimental:CanvasFilter")),
             "TypeError" => Value::Host(Host::Constructor("TypeError")),
             "RangeError" => Value::Host(Host::Constructor("RangeError")),
             "on_event" => Value::function("on_event", |rt, _, args| {
@@ -1175,6 +1212,27 @@ impl Rt {
             Value::Host(Host::Pattern(pattern)) => self.pattern_member(pattern, key),
             Value::Host(Host::Path(path)) => self.path_member(path, key),
             Value::Host(Host::Math) => canvas::math_member(key),
+            Value::Str(text) if key == "toString" || key == "valueOf" => {
+                let text = text.clone();
+                Ok(Value::function(key, move |_, _, _| Ok(Value::Str(text.clone()))))
+            }
+            Value::Bool(value) if key == "toString" => {
+                let value = *value;
+                Ok(Value::function("toString", move |_, _, _| {
+                    Ok(Value::str(if value { "true" } else { "false" }))
+                }))
+            }
+            Value::Number(value) if key == "toString" => {
+                let value = *value;
+                Ok(Value::function("toString", move |rt, _, args| {
+                    match args.first() {
+                        None | Some(Value::Undefined) => {}
+                        Some(radix) if rt.to_number(radix)? == 10.0 => {}
+                        Some(_) => return Err(Throw::unsupported("builtin:Number.prototype.toString(radix)")),
+                    }
+                    Ok(Value::str(&number_to_string(value)))
+                }))
+            }
             Value::Str(text) if key == "length" => {
                 Ok(Value::Number(text.encode_utf16().count() as f64))
             }
@@ -1239,6 +1297,7 @@ impl Rt {
             Value::Host(Host::Constructor("test_driver.Actions")) => self.construct_actions(args),
             Value::Host(Host::Constructor("ImageData")) => self.construct_image_data(args),
             Value::Host(Host::Constructor("Path2D")) => self.construct_path(args),
+            Value::Host(Host::Constructor("DOMPoint")) => self.construct_point(args),
             other => Err(Throw::unsupported(format!("surface:new {}", other.kind()))),
         }
     }

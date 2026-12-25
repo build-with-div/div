@@ -101,9 +101,25 @@ impl<'a> Args<'a> {
         Ok(value)
     }
 
-    /// `long`.
+    /// `[EnforceRange] long`: a non-finite or out-of-range value throws.
     fn long(&self, index: usize) -> Result<i32, Throw> {
-        Ok(to_int32(self.number(index)?))
+        let value = self.number(index)?;
+        if !value.is_finite() {
+            return Err(type_error(
+                self.interface,
+                self.method,
+                "Value is not of type 'long'.",
+            ));
+        }
+        let value = value.trunc();
+        if !(-2_147_483_648.0..=2_147_483_647.0).contains(&value) {
+            return Err(type_error(
+                self.interface,
+                self.method,
+                "Value is outside the 'long' value range.",
+            ));
+        }
+        Ok(value as i32)
     }
 
     fn string(&self, index: usize) -> Result<String, Throw> {
@@ -133,11 +149,6 @@ impl<'a> Args<'a> {
             _ => None,
         }
     }
-}
-
-/// ECMAScript's ToInt32, which WebIDL's `long` applies.
-fn to_int32(value: f64) -> i32 {
-    super::to_int32(value)
 }
 
 /// WebIDL's `unsigned long`.
@@ -202,6 +213,9 @@ impl Rt {
                     .to_data_url(&kind)
                     .map(|url| Value::str(&url))
                     .map_err(|error| Throw::unsupported(format!("toDataURL ({error:?})")))
+            })),
+            "toString" => Ok(Value::function("toString", |_, _, _| {
+                Ok(Value::str("[object HTMLCanvasElement]"))
             })),
             other => Err(Throw::unsupported(format!("surface:canvas.{other}"))),
         })
@@ -377,6 +391,7 @@ impl Rt {
             "height" => Value::Number(data.borrow().height() as f64),
             "data" => Value::Host(Host::Pixels(data.clone())),
             "colorSpace" => Value::str("srgb"),
+            "toString" => Value::function("toString", |_, _, _| Ok(Value::str("[object ImageData]"))),
             other => return Err(Throw::unsupported(format!("surface:ImageData.{other}"))),
         })
     }
@@ -501,6 +516,9 @@ impl Rt {
                 })?;
                 Ok(Value::Undefined)
             })),
+            "toString" => Ok(Value::function("toString", |_, _, _| {
+                Ok(Value::str("[object CanvasGradient]"))
+            })),
             other => Err(Throw::unsupported(format!(
                 "surface:CanvasGradient.{other}"
             ))),
@@ -508,7 +526,26 @@ impl Rt {
     }
 
     pub(super) fn pattern_member(&self, _pattern: &CanvasPattern, key: &str) -> Res {
-        Err(Throw::unsupported(format!("surface:CanvasPattern.{key}")))
+        match key {
+            "toString" => Ok(Value::function("toString", |_, _, _| {
+                Ok(Value::str("[object CanvasPattern]"))
+            })),
+            other => Err(Throw::unsupported(format!("surface:CanvasPattern.{other}"))),
+        }
+    }
+
+    /// `new DOMPoint(x, y, z, w)`: a point whose members only read.
+    pub(super) fn construct_point(&self, args: Vec<Value>) -> Res {
+        let defaults = [0.0, 0.0, 0.0, 1.0];
+        let mut members = Vec::new();
+        for (index, name) in ["x", "y", "z", "w"].into_iter().enumerate() {
+            let value = match args.get(index) {
+                None | Some(Value::Undefined) => defaults[index],
+                Some(value) => self.to_number(value)?,
+            };
+            members.push((name, Value::Number(value)));
+        }
+        Ok(Value::record("DOMPoint", members))
     }
 
     // ----- Path2D -----
@@ -764,6 +801,7 @@ fn context_method(c: CanvasRenderingContext2d, key: &str) -> Res {
     }
     let name: &'static str = match key {
         "save" => "save",
+        "reset" => "reset",
         "restore" => "restore",
         "scale" => "scale",
         "rotate" => "rotate",
@@ -796,6 +834,16 @@ fn context_method(c: CanvasRenderingContext2d, key: &str) -> Res {
         "getLineDash" => "getLineDash",
         "getContextAttributes" => "getContextAttributes",
         "isContextLost" => "isContextLost",
+        "toString" => {
+            return Ok(Value::function("toString", |_, _, _| {
+                Ok(Value::str("[object CanvasRenderingContext2D]"))
+            }))
+        }
+        // Behind Chromium's experimental web platform features, off in the
+        // shipping browser.
+        "beginLayer" | "endLayer" => {
+            return Err(Throw::unsupported(format!("chromium-experimental:{key}")))
+        }
         other => return Err(Throw::unsupported(format!("surface:{CONTEXT}.{other}"))),
     };
     Ok(Value::function(name, move |rt, _, args| {
@@ -804,6 +852,7 @@ fn context_method(c: CanvasRenderingContext2d, key: &str) -> Res {
         let undefined = Ok(Value::Undefined);
         match name {
             "save" => c.save(),
+            "reset" => c.reset(),
             "restore" => c.restore(),
             "scale" | "translate" => {
                 a.require(2)?;

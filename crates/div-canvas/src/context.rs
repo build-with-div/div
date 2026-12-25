@@ -278,6 +278,19 @@ impl CanvasRenderingContext2D {
         true
     }
 
+    /// `reset()`: HTML's "reset the rendering context to its default
+    /// state". The bitmap is cleared (a new blank one of the same size), the
+    /// path emptied and the state stack reset to one default state. The
+    /// origin-clean flag is not part of those steps and is kept.
+    pub fn reset(&mut self) {
+        let origin_clean = self.origin_clean;
+        let has_backing = self.has_backing;
+        if self.set_bitmap_dimensions(self.width, self.height) {
+            self.origin_clean = origin_clean;
+            self.has_backing = has_backing;
+        }
+    }
+
     fn mark_drawn(&mut self) {
         self.content_version = self.content_version.wrapping_add(1);
     }
