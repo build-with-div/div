@@ -172,7 +172,7 @@ pub(crate) fn item_indicator(
     item.append_child(&indicator).expect("attach the indicator");
     StateRules::default()
         .rule_on(
-            Target::Descendant("svg"),
+            Target::DescendantWhile("svg"),
             &[When::Attribute(attribute, "false")],
             |rule| rule.set("visibility", "hidden"),
         )

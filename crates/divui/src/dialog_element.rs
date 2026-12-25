@@ -25,9 +25,9 @@
 //!   can always be cancelled. A dialog Escape closes gets an empty return
 //!   value.
 //!
-//! Not modelled: close-watcher groups, which decide how far one Escape
-//! reaches when several modal dialogs opened without user activation
-//! between them, and the `closedby` attribute.
+//! Escape reaches the modal dialogs and popovers of the last close watcher
+//! group (`popover_element.rs`): those opened since the last user
+//! activation. Not modelled: the `closedby` attribute.
 
 use crate::document::Document;
 use crate::element::Element;
@@ -42,6 +42,8 @@ const SHOW_MODAL_WHILE_OPEN: &str =
     "show_modal() cannot open a dialog that is already open non-modally";
 const SHOW_MODAL_DISCONNECTED: &str = "show_modal() needs the dialog to be connected to a document";
 const NOT_A_DIALOG: &str = "not a dialog";
+const SHOW_MODAL_WHILE_POPOVER: &str =
+    "show_modal() cannot open a dialog that is showing as a popover";
 
 const OPEN: &str = "open";
 const CLOSED: &str = "closed";
@@ -51,6 +53,8 @@ enum Queued {
     Toggle {
         old_state: &'static str,
         new_state: &'static str,
+        /// A popover's source; a dialog has none.
+        source: Option<NodeHandle>,
     },
     Close,
 }
@@ -66,6 +70,11 @@ pub(crate) struct DialogEvents {
     /// True while a `cancel` event is being dispatched; a close request
     /// made then does nothing.
     running_cancel: Cell<bool>,
+    /// The window's close watchers (`popover_element.rs`).
+    pub(crate) close_watchers: RefCell<crate::popover_element::CloseWatchers>,
+    /// Light dismiss's pointerdown target: `Some(None)` is a press outside
+    /// every popover.
+    pub(crate) popover_pointerdown_target: RefCell<Option<Option<NodeHandle>>>,
 }
 
 impl DialogEvents {
@@ -80,6 +89,27 @@ impl DialogEvents {
     /// A user activation: a press, or a key other than Escape.
     pub(crate) fn note_user_activation(&self) {
         self.history_action_activation.set(true);
+        if let Ok(mut watchers) = self.close_watchers.try_borrow_mut() {
+            watchers.note_user_activation();
+        }
+    }
+
+    /// Queue a popover's `toggle`, coalesced like a dialog's.
+    pub(crate) fn push_popover_toggle(
+        &self,
+        target: NodeHandle,
+        old_state: &'static str,
+        new_state: &'static str,
+        source: Option<NodeHandle>,
+    ) -> Result<(), Error> {
+        self.push(
+            target,
+            Queued::Toggle {
+                old_state,
+                new_state,
+                source,
+            },
+        )
     }
 
     fn push(&self, target: NodeHandle, event: Queued) -> Result<(), Error> {
@@ -91,6 +121,7 @@ impl DialogEvents {
             Queued::Toggle {
                 old_state,
                 new_state,
+                source,
             } => {
                 // One `toggle` per dialog: a pending one gives its old state
                 // and its place up to this one.
@@ -104,6 +135,7 @@ impl DialogEvents {
                 Queued::Toggle {
                     old_state,
                     new_state,
+                    source,
                 }
             }
             Queued::Close => Queued::Close,
@@ -166,6 +198,11 @@ impl Document {
             (Mode::Modal, true) if modal => Ok(false),
             (Mode::Modal, true) => Err(Error::InvalidState(SHOW_MODAL_WHILE_OPEN)),
             (Mode::Modal, false) if !connected => Err(Error::InvalidState(SHOW_MODAL_DISCONNECTED)),
+            (Mode::Modal, false)
+                if self.with_engine(|engine| engine.is_popover_showing(dialog))?? =>
+            {
+                Err(Error::InvalidState(SHOW_MODAL_WHILE_POPOVER))
+            }
             (_, false) => Ok(true),
         }
     }
@@ -223,11 +260,15 @@ impl Document {
             Mode::NonModal => engine.show_dialog(dialog),
             Mode::Modal => engine.show_modal(dialog),
         })?;
+        if mode == Mode::Modal {
+            self.establish_dialog_close_watcher(dialog)?;
+        }
         self.inner.dialog_events.push(
             dialog,
             Queued::Toggle {
                 old_state: CLOSED,
                 new_state: OPEN,
+                source: None,
             },
         )?;
         let next = self.with_engine(Engine::focused)?;
@@ -260,6 +301,7 @@ impl Document {
             Queued::Toggle {
                 old_state: OPEN,
                 new_state: CLOSED,
+                source: None,
             },
         )?;
         let next = self.with_engine(Engine::focused)?;
@@ -298,18 +340,19 @@ impl Document {
         self.close_dialog_element(dialog, return_value)
     }
 
-    /// Escape's default action: a close request for the topmost modal
-    /// dialog. Returns whether there was one.
+    /// Escape's default action: a close request for the last group of close
+    /// watchers, modal dialogs and popovers. Returns whether there was one.
     ///
     /// A dialog Escape closes gets an empty return value, as the oracle
     /// measured (`return_value`); [`Element::request_close`] with `None`
     /// keeps it, as [`Element::close`] does.
     pub(crate) fn escape_close_request(&self) -> Result<bool, Error> {
-        let Some(dialog) = self.with_engine(Engine::active_modal_dialog)? else {
-            return Ok(false);
-        };
-        self.request_close_dialog_element(dialog, Some(""), true)?;
-        Ok(true)
+        self.process_close_watchers()
+    }
+
+    /// Escape's close request for one modal dialog, from its close watcher.
+    pub(crate) fn escape_close_dialog(&self, dialog: NodeHandle) -> Result<(), Error> {
+        self.request_close_dialog_element(dialog, Some(""), true)
     }
 
     /// Fire the dialog events queued before this turn; those their
@@ -323,7 +366,19 @@ impl Document {
                 Queued::Toggle {
                     old_state,
                     new_state,
+                    source: None,
                 } => Event::toggle("toggle", false, old_state, new_state),
+                Queued::Toggle {
+                    old_state,
+                    new_state,
+                    source: Some(source),
+                } => Event::popover_toggle(
+                    "toggle",
+                    false,
+                    old_state,
+                    new_state,
+                    Some(Element::from_handle(self.clone(), source).downgrade()),
+                ),
                 Queued::Close => Event::new("close", false, false),
             };
             self.dispatch_to(dialog, &event)?;

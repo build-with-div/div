@@ -2279,6 +2279,26 @@ pub(crate) fn svg_default_size(doc: &Document, id: ImageResourceId) -> Option<(f
     Some((width.ceil().max(1.0), height.ceil().max(1.0)))
 }
 
+/// An SVG resource as a picture in a box of its natural size, for a drawing
+/// that scales it as vectors (a canvas's `drawImage`), with that size.
+pub fn svg_resource_picture(
+    doc: &Document,
+    id: ImageResourceId,
+) -> Result<(skia_safe::Picture, f32, f32), String> {
+    let resource = doc
+        .image_resource(id)
+        .ok_or_else(|| format!("missing image resource {}", id.0))?;
+    let svg = parsed_svg_resource(resource)?;
+    let (width, height) = svg.default_size();
+    let bounds = Rect::from_wh(width, height);
+    let mut recorder = skia_safe::PictureRecorder::new();
+    svg.paint(recorder.begin_recording(bounds, false), width, height);
+    recorder
+        .finish_recording_as_picture(Some(&bounds))
+        .map(|picture| (picture, width, height))
+        .ok_or_else(|| format!("failed to record SVG resource {}", resource.source))
+}
+
 /// The natural width, height and `viewBox` size an SVG file states.
 pub(crate) fn svg_natural_size(
     bytes: &[u8],

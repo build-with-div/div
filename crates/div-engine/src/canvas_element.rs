@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 
 use div_canvas::{CanvasImage, CanvasRenderingContext2D};
-use div_dom::{CanvasSlotId, NodeId, ReplacedContent, ReplacedResourceKind};
+use div_dom::{CanvasSlotId, ElementTag, NodeId, ReplacedContent, ReplacedResourceKind};
 
 use crate::{Engine, EngineError, InvalidationClass, NodeHandle};
 
@@ -134,6 +134,34 @@ fn frame_of(context: &mut CanvasRenderingContext2D, alpha: bool) -> Option<div_d
         Some(snapshot) => Some(div_paint::canvas_frame(snapshot.image().clone())),
         None if !alpha => div_paint::opaque_black_canvas_frame(context.width(), context.height()),
         None => None,
+    }
+}
+
+/// What an element is as a `CanvasImageSource` (HTML Standard, "check the
+/// usability of the image argument").
+#[derive(Clone)]
+pub enum CanvasSource {
+    /// The image to draw.
+    Image(CanvasImage),
+    /// Nothing to draw, which is no error: an `<img>` without a `src`, a
+    /// canvas without pixels.
+    Empty,
+    /// An `<img>` whose `src` names no picture that decodes: an
+    /// `InvalidStateError`.
+    Broken,
+}
+
+impl CanvasSource {
+    /// The image, if there is one.
+    pub fn image(self) -> Option<CanvasImage> {
+        match self {
+            Self::Image(image) => Some(image),
+            Self::Empty | Self::Broken => None,
+        }
+    }
+
+    fn or_empty(image: Option<CanvasImage>) -> Self {
+        image.map_or(Self::Empty, Self::Image)
     }
 }
 
@@ -368,42 +396,58 @@ impl Engine {
 
     /// The element as a `CanvasImageSource` for `drawImage` or
     /// `createPattern`: a `<canvas>`'s bitmap now (transparent before its
-    /// first `getContext`), or an `<img>`'s decoded image. `Ok(None)` when it
-    /// has nothing to draw: a lost context, an empty canvas, an image without
-    /// a raster resource, or one that does not decode. Fails for a node that
-    /// is neither.
-    pub fn canvas_image_source(
-        &mut self,
-        handle: NodeHandle,
-    ) -> Result<Option<CanvasImage>, EngineError> {
+    /// first `getContext`), or an `<img>`'s picture. Fails for a node that is
+    /// neither.
+    pub fn canvas_image_source(&mut self, handle: NodeHandle) -> Result<CanvasSource, EngineError> {
         let node = self.resolve(handle)?;
         if let Some(slot) = self.canvas_slot(node) {
             let entry = self.canvases.entry_mut(slot);
             let (width, height) = (entry.width, entry.height);
             if entry.context_lost || width == 0 || height == 0 {
-                return Ok(None);
+                return Ok(CanvasSource::Empty);
             }
-            return Ok(match entry.context.as_mut() {
+            return Ok(CanvasSource::or_empty(match entry.context.as_mut() {
                 Some(context) => context.image_source().ok(),
                 None => CanvasRenderingContext2D::new(width as i32, height as i32)
                     .and_then(|mut blank| blank.image_source().ok()),
-            });
+            }));
         }
         let Some(ReplacedContent {
-            resource: ReplacedResourceKind::Image(id),
+            resource: ReplacedResourceKind::Image(id) | ReplacedResourceKind::StaticSvg(id),
             ..
         }) = self.document.node(node).replaced
         else {
-            return Err(EngineError::InvalidInput("not an image or canvas element"));
+            if self.element_tag(handle)? != ElementTag::Image {
+                return Err(EngineError::InvalidInput("not an image or canvas element"));
+            }
+            // An empty or missing `src` is the unavailable state, and any
+            // other without a picture the broken one.
+            let named = self
+                .attribute(handle, "src")?
+                .is_some_and(|src| !src.is_empty());
+            return Ok(if named {
+                CanvasSource::Broken
+            } else {
+                CanvasSource::Empty
+            });
         };
         let Some(resource) = self.document.image_resource(id) else {
-            return Ok(None);
+            return Ok(CanvasSource::Empty);
         };
         if let Some(image) = self.canvases.decoded.get(&resource.sha256) {
-            return Ok(Some(image.clone()));
+            return Ok(CanvasSource::Image(image.clone()));
         }
-        let Some(image) = CanvasImage::decode(&resource.bytes) else {
-            return Ok(None);
+        let image = if resource.mime_type == "image/svg+xml" {
+            div_paint::image_resource::svg_resource_picture(&self.document, id)
+                .ok()
+                .and_then(|(picture, width, height)| {
+                    CanvasImage::from_picture(picture, width, height)
+                })
+        } else {
+            CanvasImage::decode(&resource.bytes)
+        };
+        let Some(image) = image else {
+            return Ok(CanvasSource::Broken);
         };
         self.canvases
             .decoded
@@ -411,7 +455,7 @@ impl Engine {
         self.canvases
             .decoded
             .insert(resource.sha256.clone(), image.clone());
-        Ok(Some(image))
+        Ok(CanvasSource::Image(image))
     }
 
     /// Whether a canvas was drawn on since its bitmap was last committed, so
@@ -442,6 +486,9 @@ impl Engine {
             let Some(context) = entry.context.as_mut() else {
                 continue;
             };
+            // This frame ends for the text caches, also of a canvas that only
+            // measured text.
+            context.did_switch_frame();
             let version = context.content_version();
             if entry.committed_version == Some(version) {
                 continue;
@@ -557,7 +604,7 @@ mod tests {
                 .set_image_resource(image, resource, Some((8.0, 6.0)))
                 .unwrap();
             engine.append_child(root, image).unwrap();
-            assert!(engine.canvas_image_source(image).unwrap().is_some());
+            assert!(engine.canvas_image_source(image).unwrap().image().is_some());
             images.push(image);
         }
         engine.scene().unwrap();
