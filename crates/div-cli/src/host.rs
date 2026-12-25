@@ -31,11 +31,11 @@ pub fn linux_packages() -> CheckResult {
     linux_result(&missing)
 }
 
-fn linux_result(missing: &[&(&str, &str, &str)]) -> CheckResult {
+fn linux_result(missing: &[&(&'static str, &'static str, &'static str)]) -> CheckResult {
     if missing.is_empty() {
         return Ok("development packages for the window and fonts".into());
     }
-    let join = |pick: fn(&(&str, &str, &str)) -> &str| {
+    let join = |pick: fn(&(&'static str, &'static str, &'static str)) -> &'static str| {
         let mut names: Vec<_> = missing.iter().map(|library| pick(library)).collect();
         names.dedup();
         names.join(" ")

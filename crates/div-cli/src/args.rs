@@ -218,7 +218,9 @@ mod tests {
     fn no_arguments_and_help_flags_print_usage() {
         assert_eq!(parse_str(&[]), Ok(Command::Help));
         assert_eq!(parse_str(&["--help"]), Ok(Command::Help));
-        assert_eq!(parse_str(&["new", "-h"]), Ok(Command::Help));
+        assert_eq!(parse_str(&["new", "-h"]), Ok(Command::CommandHelp(NEW_USAGE)));
+        assert_eq!(parse_str(&["build", "--help"]), Ok(Command::CommandHelp(BUILD_USAGE)));
+        assert_eq!(parse_str(&["doctor", "-h"]), Ok(Command::CommandHelp(DOCTOR_USAGE)));
         assert_eq!(parse_str(&["-V"]), Ok(Command::Version));
     }
 

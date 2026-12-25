@@ -40,6 +40,21 @@ pub const TEMPLATES: &[Template] = &[
         ],
     },
     Template {
+        name: "shadcn",
+        description: "shadcn/ui components, light and dark, and UI tests",
+        next_steps: "Record the UI test's first snapshots, look at them and commit them:\n  \
+                     DIV_UPDATE_SNAPSHOTS=1 cargo test",
+        files: &[
+            template_file!("shadcn", "Cargo.toml", "Cargo.toml.tmpl"),
+            template_file!("shadcn", "build.rs", "build.rs.tmpl"),
+            template_file!("shadcn", ".gitignore", "gitignore.tmpl"),
+            template_file!("shadcn", "src/main.rs", "src/main.rs.tmpl"),
+            template_file!("shadcn", "src/lib.rs", "src/lib.rs.tmpl"),
+            template_file!("shadcn", "src/app.rs", "src/app.rs.tmpl"),
+            template_file!("shadcn", "tests/ui.rs", "tests/ui.rs.tmpl"),
+        ],
+    },
+    Template {
         name: "default",
         description: "A menu bar, file dialog, HTTP request and headless UI tests",
         next_steps: "Record the UI test's first snapshots, look at them and commit them:\n  \
@@ -132,6 +147,11 @@ impl FrameworkSource<'_> {
         self.locate("crates/divui")
     }
 
+    /// Where `div-components` comes from.
+    pub fn components_source(&self) -> String {
+        self.locate("crates/div-components")
+    }
+
     /// The app's `[patch.crates-io]` table. Cargo applies a workspace's
     /// patches only inside that workspace, so an app repeats the framework's:
     /// git patches as they are, and vendored crates from this source.
@@ -216,6 +236,7 @@ mod tests {
         }
         assert!(find("minimal").is_ok());
         assert!(find("default").is_ok());
+        assert!(find("shadcn").is_ok());
         assert!(find("nope").err().unwrap().contains("minimal"));
     }
 
