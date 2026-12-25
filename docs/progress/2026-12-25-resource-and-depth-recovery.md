@@ -8,3 +8,5 @@
 ## Sources
 
 Original work.
+
+Windows: `div.py cargo resilience test -p divui --features async,windows,menu --test resource_and_depth`: 3 passed, headless (~29 s test time on the shared host).
