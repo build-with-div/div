@@ -10,7 +10,7 @@
 //!   next option whose text starts with what was typed in the last second.
 //! - The value part shows the chosen option's text, else the placeholder.
 //! - The list (`role="listbox"`) shows in a popup below the trigger
-//!   ([`super::popup`]), at least as wide as the trigger. In the
+//!   at least as wide as the trigger. In the
 //!   item-aligned position ([`SelectState::set_item_aligned`]) it lies over
 //!   the trigger instead, the chosen option (else the first enabled one)
 //!   level with the trigger and its text where the value's text starts;
@@ -245,7 +245,7 @@ impl SelectState {
     }
 
     /// The native select that the control's form reads, for right after
-    /// `trigger` in the document ([`super::form_input`]). `name` stands in
+    /// `trigger` in the document. `name` stands in
     /// for the option. `None` when the form has no use for one: no name, and
     /// not required.
     pub fn form_input(&self, trigger: &Element, name: Option<&str>) -> Option<Element> {

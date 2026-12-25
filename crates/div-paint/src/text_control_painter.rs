@@ -10,6 +10,10 @@ use div_layout::text_control::{
 
 use super::*;
 
+#[path = "text_control_overflow.rs"]
+mod text_control_overflow;
+
+
 /// The selection's background, and the color of the text on it, while its
 /// control has the focus. Chromium 147 on Linux; see `text-control-v1`.
 const SELECTION: (u8, u8, u8) = (0x33, 0x67, 0xd1);
@@ -147,12 +151,15 @@ pub(super) fn paint(
         };
         if let Some(lines) = text_control_editor(doc, fragment, text, &shown, false) {
             let origin = (left + lines.origin.0, top + lines.origin.1);
-            paint_lines(
+            text_control_overflow::paint_unselected(
                 canvas,
+                doc,
                 &lines,
                 origin,
                 (clip.top, clip.bottom),
                 &faded(&shown),
+                text,
+                !focused && text_control_overflow::enabled(&style),
             );
         }
     }
@@ -174,7 +181,22 @@ pub(super) fn paint(
     for rect in &selection {
         canvas.clip_rect(*rect, ClipOp::Difference, false);
     }
-    paint_lines(canvas, &editor, origin, visible, &faded(&style));
+    let ellipsis = !focused && !editor.multiline && text_control_overflow::enabled(&style);
+    let value_origin = if ellipsis {
+        (left + editor.origin.0, origin.1)
+    } else {
+        origin
+    };
+    text_control_overflow::paint_unselected(
+        canvas,
+        doc,
+        &editor,
+        value_origin,
+        visible,
+        &faded(&style),
+        value,
+        ellipsis,
+    );
     canvas.restore();
     let selected = style.derive(|style| {
         style.color = Color::from_rgba8(SELECTED_TEXT.0, SELECTED_TEXT.1, SELECTED_TEXT.2, 255);

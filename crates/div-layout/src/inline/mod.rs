@@ -26,4 +26,5 @@ pub(crate) mod mixed_text_corpus;
 pub mod score_line_breaker;
 pub mod text_combine;
 
+mod pretty_wrap;
 mod text_overflow;

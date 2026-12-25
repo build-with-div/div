@@ -1,0 +1,65 @@
+---
+title: "Tutorial: a notes app"
+description: Build a notes app with a list, editor, Save menu item and a headless test.
+---
+
+import Guide from '../../../components/Guide.astro';
+
+Start with [Getting started](/docs/getting-started/), then make an app that
+opens a window, edits plain-text notes and saves them locally.
+
+## 1. Set up the app
+
+Create the one-file template with `div new notes --template minimal`.
+In `Cargo.toml`, keep the generated Div dependency and add `"testing"` next
+to `"desktop"` in its feature list. Add this feature table before
+`[package.metadata.div]`:
+
+```toml
+[features]
+default = ["menu"]
+menu = ["divui/menu"]
+```
+
+Inside the existing `[package.metadata.div]` table, add `id = "dev.example.notes"`
+and `name = "Notes"`. If you pick a different ID, also change `APP_ID` in the
+source below.
+
+Replace `src/main.rs` with this file:
+
+<Guide name="notes" />
+
+## 2. Follow one note through the code
+
+1. **Load.** `Notes::open` creates the data folder, scans for numbered text
+   files and reads the first note. `ids`, `selected` and `draft` are signals;
+   the editor and menu share handles to the same state. The folder comes
+   from `div::paths::of`, not the process's working directory.
+2. **Add.** **New note** creates an empty file and appends its ID. `For`
+   gives each note's button a stable key. Selecting a button reads that
+   note into `draft` and updates the editor through `prop:value`.
+3. **Edit.** An `input` event copies the textarea's live value to `draft`.
+   This is a draft until you save. Switching notes discards unsaved changes.
+4. **Save.** The form handles submission and calls `Notes::save`. The menu
+   calls the same method; Ctrl+S invokes that item. Errors appear in the
+   status line. This example writes small files synchronously and assumes
+   one running copy. A production app should move slow I/O off the UI thread
+   and protect a file from partial writes.
+5. **Style.** Adopt the sheet when mounting the editor. The list and
+   textarea are flex items inside `.editor`, with the textarea taking the
+   remaining space.
+
+## 3. Run and test
+
+`div dev` opens the app on your desktop. Add a note, type into the editor and
+save it. The test in the same file exercises that flow without opening a window:
+
+```bash
+cargo test
+```
+
+It verifies that typing alone does not write the draft, that submitting the
+form saves it, and that a fresh headless app reads it back. The menu uses the
+same save action but is not driven by the headless test.
+
+To distribute the finished app, see [Packaging](/docs/guides/packaging/).

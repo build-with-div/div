@@ -1,10 +1,28 @@
-//! shadcn/ui components for Div.
+//! Styled UI components for Div, with headless behavior in [`primitives`].
 //!
-//! `div-components` is a working name. Components are written with the
-//! public `divui` crate only, with inline styles, until typed style rules
-//! and theme tokens land in the engine. Each component's pixels are compared
-//! with shadcn/ui rendered by Chromium; see `crates/div-components/README.md` for the
-//! harness and `docs/progress/tracks/components.md` for measured results.
+//! Use the components as `view!` tags. Start a document with [`PRESET`] to
+//! install its base rules and theme variables. Use `class="dark"` to apply
+//! the dark token values in a subtree, or [`with_theme`] for components
+//! that select tokens while they build their views.
+//!
+//! ```
+//! use div::prelude::*;
+//! use div_components::{Button, ButtonProps, ButtonSize, ButtonVariant, PRESET};
+//!
+//! # fn main() -> Result<(), Error> {
+//! let doc = Document::new(320, 160)?;
+//! doc.set_style_preset(PRESET)?;
+//! let view = div::with_document(&doc, || view! {
+//!     <Button variant={ButtonVariant::Default} size={ButtonSize::Default}
+//!             disabled={false} button_type={"button"}>"Save"</Button>
+//! });
+//! div::mount_view(&doc.body(), view);
+//! assert_eq!(doc.body().text_content()?, "Save");
+//! # Ok(())
+//! # }
+//! ```
+
+#![deny(missing_docs)]
 
 mod alert;
 mod alert_dialog;
@@ -132,9 +150,8 @@ thread_local! {
 
 /// The theme components read while they build their views.
 ///
-/// This stands in for the cascade of shadcn's CSS custom properties: the
-/// `.dark` class on the root swaps every token at once. It is replaced by
-/// typed theme tokens once they exist.
+/// The default is [`Theme::LIGHT`]. Use [`with_theme`] to override the
+/// build-time choice for a subtree.
 pub fn current_theme() -> Theme {
     CURRENT_THEME.with(Cell::get)
 }

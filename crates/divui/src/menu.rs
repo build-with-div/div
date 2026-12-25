@@ -56,6 +56,7 @@ enum Entry {
 }
 
 impl Menu {
+    /// Create an empty menu.
     pub fn new() -> Self {
         Self::default()
     }
@@ -70,6 +71,7 @@ impl Menu {
         self
     }
 
+    /// Append a previously configured item to this menu.
     pub fn item(mut self, item: MenuItem) -> Self {
         self.entries.push(Entry::Item(item));
         self
@@ -81,6 +83,7 @@ impl Menu {
         self
     }
 
+    /// Append a separator between groups of items.
     pub fn separator(mut self) -> Self {
         self.entries.push(Entry::Separator);
         self
@@ -119,6 +122,7 @@ impl MenuItem {
         }
     }
 
+    /// Set the keyboard shortcut that invokes this item when enabled.
     pub fn accelerator(mut self, accelerator: Accelerator) -> Self {
         self.accelerator = Some(accelerator);
         self
@@ -138,6 +142,7 @@ impl MenuItem {
         self
     }
 
+    /// Set the UI-thread callback to run when the item is chosen.
     pub fn on_select(mut self, action: impl Fn() + 'static) -> Self {
         self.on_select = Some(Rc::new(action));
         self
@@ -147,7 +152,9 @@ impl MenuItem {
 /// A boolean that is either fixed or read from a closure.
 #[derive(Clone)]
 pub enum Flag {
+    /// A fixed boolean menu property.
     Value(bool),
+    /// A menu property read from a closure when the menu is evaluated.
     Read(Rc<dyn Fn() -> bool>),
 }
 
@@ -163,6 +170,7 @@ impl Flag {
 /// A value or closure that [`MenuItem::enabled`] and
 /// [`MenuItem::checked`] accept.
 pub trait IntoFlag {
+    /// Convert this value into a fixed or reactive menu flag.
     fn into_flag(self) -> Flag;
 }
 
@@ -186,11 +194,17 @@ pub enum Role {
     Quit,
     /// Close the window, asking its close handler first.
     CloseWindow,
+    /// Undo the last supported action in the focused editor.
     Undo,
+    /// Redo an undone action in the focused editor.
     Redo,
+    /// Cut the selection from the focused editor to the clipboard.
     Cut,
+    /// Copy the focused selection to the clipboard.
     Copy,
+    /// Paste clipboard contents into the focused editor.
     Paste,
+    /// Select all text in the focused editor.
     SelectAll,
     /// Open a small window naming the app.
     About,
@@ -252,15 +266,20 @@ fn escape_mnemonics(text: &str) -> String {
 pub struct Modifiers(u8);
 
 impl Modifiers {
+    /// No modifier keys are required.
     pub const NONE: Self = Self(0);
+    /// Require Control.
     pub const CTRL: Self = Self(1);
+    /// Require Shift.
     pub const SHIFT: Self = Self(2);
+    /// Require Alt.
     pub const ALT: Self = Self(4);
     /// The Windows or Super key.
     pub const META: Self = Self(8);
     /// The platform's command modifier: Ctrl on Windows and Linux.
     pub const PRIMARY: Self = Self::CTRL;
 
+    /// Return whether every modifier in `other` is set.
     pub const fn contains(self, other: Self) -> bool {
         self.0 & other.0 == other.0
     }
@@ -299,6 +318,7 @@ pub struct Accelerator {
 }
 
 impl Accelerator {
+    /// Create a shortcut consisting of the given modifiers and key.
     pub fn new(modifiers: Modifiers, key: Key) -> Self {
         Self { modifiers, key }
     }

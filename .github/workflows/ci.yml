@@ -203,6 +203,13 @@ jobs:
           check --locked --manifest-path site/showcase/Cargo.toml
           --target-dir target
 
+      - name: Check the generated CSS property samples
+        if: steps.scope.outputs.scope != 'skip'
+        run: |
+          cargo --config 'target.x86_64-unknown-linux-gnu.rustflags=[]' \
+            build --locked --manifest-path site/tools/style-table/Cargo.toml --target-dir target
+          python3 site/tools/style-table/generate.py --probe target/debug/div-style-table --check
+
       - name: Report and keep the compiled Skia libraries
         if: always() && steps.scope.outputs.scope != 'skip'
         uses: ./.github/actions/skia-ninja/save

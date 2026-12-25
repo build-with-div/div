@@ -95,6 +95,7 @@ impl Default for Client {
 }
 
 impl Client {
+    /// Start configuring a client. Building the client does not send a request.
     pub fn builder() -> ClientBuilder {
         ClientBuilder::default()
     }
@@ -112,22 +113,27 @@ impl Client {
         }
     }
 
+    /// Start building a `GET` request for `url`.
     pub fn get(&self, url: impl Into<String>) -> Request {
         self.request("GET", url)
     }
 
+    /// Start building a `POST` request for `url`.
     pub fn post(&self, url: impl Into<String>) -> Request {
         self.request("POST", url)
     }
 
+    /// Start building a `PUT` request for `url`.
     pub fn put(&self, url: impl Into<String>) -> Request {
         self.request("PUT", url)
     }
 
+    /// Start building a `PATCH` request for `url`.
     pub fn patch(&self, url: impl Into<String>) -> Request {
         self.request("PATCH", url)
     }
 
+    /// Start building a `DELETE` request for `url`.
     pub fn delete(&self, url: impl Into<String>) -> Request {
         self.request("DELETE", url)
     }
@@ -178,6 +184,7 @@ impl ClientBuilder {
         self
     }
 
+    /// Set the user agent used by the client.
     pub fn user_agent(mut self, user_agent: impl Into<String>) -> Self {
         self.user_agent = Some(user_agent.into());
         self
@@ -196,6 +203,7 @@ impl ClientBuilder {
         self
     }
 
+    /// Finish building the client with these settings.
     pub fn build(self) -> Client {
         let tls = ureq::tls::TlsConfig::builder()
             .provider(ureq::tls::TlsProvider::Rustls)
@@ -245,6 +253,7 @@ impl fmt::Debug for Request {
 }
 
 impl Request {
+    /// Add a header to the request under the given name.
     pub fn header(mut self, name: impl Into<String>, value: impl Into<String>) -> Self {
         self.headers.push((name.into(), value.into()));
         self
@@ -419,6 +428,7 @@ pub struct Response {
 }
 
 impl Response {
+    /// Return the numeric HTTP status code.
     pub fn status(&self) -> u16 {
         self.status
     }
@@ -455,10 +465,12 @@ impl Response {
         &self.headers
     }
 
+    /// Borrow the received response body bytes.
     pub fn bytes(&self) -> &[u8] {
         &self.body
     }
 
+    /// Take ownership of the received response body bytes.
     pub fn into_bytes(self) -> Vec<u8> {
         self.body
     }

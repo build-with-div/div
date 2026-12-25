@@ -11,18 +11,29 @@ use std::rc::Rc;
 /// borrows. Attachment range remains owned by the existing animation.
 #[derive(Clone, Copy)]
 pub enum AnimationTimelineBinding<'a> {
+    /// Use elapsed document time for animation progress.
     Document,
+    /// Drive progress from an element's scroll offset.
     Scroll {
+        /// The element supplying scroll offsets.
         source: &'a Element,
+        /// Axis along which to measure the scroll offset.
         axis: TimelineAxis,
     },
+    /// Drive progress from the subject's position in a scrollport.
     View {
+        /// Element whose visibility and position determine progress.
         subject: &'a Element,
+        /// Axis along which to measure the subject's position.
         axis: TimelineAxis,
     },
+    /// Use a view timeline with an explicit scrollport inset.
     ViewWithInset {
+        /// Element moving through the scrollport.
         subject: &'a Element,
+        /// Axis along which to measure the subject's position.
         axis: TimelineAxis,
+        /// Insets that adjust the scrollport edges used by the timeline.
         inset: ViewTimelineInset,
     },
 }
