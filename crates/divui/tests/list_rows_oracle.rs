@@ -163,15 +163,19 @@ fn numbers(boxes: &Value) -> Vec<Vec<f64>> {
 
 #[test]
 fn empty_text_nodes_take_no_room() {
+    let mut differences = Vec::new();
     for (name, case) in oracle()["layout"].as_object().unwrap() {
         for (kind, marked) in [("plain", false), ("marked", true)] {
-            assert_eq!(
-                numbers(&boxes(&case["container"], marked)),
-                numbers(&case[kind]),
-                "{name}, {kind}"
-            );
+            let actual = numbers(&boxes(&case["container"], marked));
+            let expected = numbers(&case[kind]);
+            if actual != expected {
+                differences.push(format!(
+                    "{name}, {kind}:\n  div    {actual:?}\n  chrome {expected:?}"
+                ));
+            }
         }
     }
+    assert!(differences.is_empty(), "{}", differences.join("\n"));
 }
 
 /// The capture's text control: `value` set from script puts the caret last.
