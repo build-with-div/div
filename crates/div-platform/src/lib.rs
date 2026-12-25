@@ -53,8 +53,8 @@ mod time_zone;
 ))]
 pub use time_zone::system_time_zone;
 
-mod text_input;
 mod click;
+mod text_input;
 pub use click::DoubleClickLimits;
 pub use text_input::{caret_blink_interval, TextInputArea};
 mod wheel;
@@ -542,8 +542,6 @@ pub trait PlatformApplication: 'static {
     fn dispatch_pending_events(&mut self) -> Result<bool, String> {
         Ok(false)
     }
-
-
 
     /// When the application needs [`Self::dispatch_pending_events`] again
     /// even if nothing happens, for example to blink a caret.

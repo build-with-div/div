@@ -291,6 +291,17 @@ impl InlineItemsData {
     /// text range and associated style.
     pub fn shape_text(&mut self) {
         let shaper = TextShaper::new();
+        // Letter spacing leaves joined scripts alone, and which script a
+        // digit or a space belongs to depends on the text around its item.
+        let letter_spaced = self.items.iter().any(|item| {
+            item.item_type == InlineItemType::Text
+                && self.styles[item.style_index].letter_spacing != 0.0
+        });
+        let cursive = if letter_spaced {
+            div_text::shaping::cursive_ranges(&self.text)
+        } else {
+            Vec::new()
+        };
         for item in &mut self.items {
             if item.item_type == InlineItemType::Text && !item.text_range.is_empty() {
                 let text = &self.text[item.text_range.clone()];
@@ -308,6 +319,21 @@ impl InlineItemsData {
                 } else {
                     TextDirection::Ltr
                 };
+                if style.letter_spacing != 0.0 && (!cursive.is_empty() || !text.is_ascii()) {
+                    let range = &item.text_range;
+                    let cursive: Vec<_> = cursive
+                        .iter()
+                        .map(|c| c.start.max(range.start)..c.end.min(range.end))
+                        .filter(|c| c.start < c.end)
+                        .map(|c| c.start - range.start..c.end - range.start)
+                        .collect();
+                    if cursive != div_text::shaping::cursive_ranges(text) {
+                        let shape =
+                            shaper.shape_with_cursive_ranges(text, &font, direction, &cursive);
+                        item.shape_result = Some(std::sync::Arc::new(shape));
+                        continue;
+                    }
+                }
                 item.shape_result = Some(shaper.shape_shared(text, &font, direction));
             }
         }

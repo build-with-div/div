@@ -482,7 +482,10 @@ fn propagated(doc: &dyn LayoutDocument, child: &Fragment) -> PhysicalRect {
         rect = union(rect, content);
     }
     if owned && style.has_transform() {
-        let used = crate::resolved_fragment_transform(child, style);
+        let used = child
+            .resolved_transform
+            .filter(|used| used.projection.is_some())
+            .unwrap_or_else(|| crate::resolved_fragment_transform(child, style));
         rect = crate::transform::transformed_overflow_rect(used.local_applied, rect);
     }
     rect
@@ -699,10 +702,15 @@ pub fn refresh_fragment_overflow(
     document: &Document,
     fragment: &mut Fragment,
 ) -> RetainedOverflowUpdate {
-    fn transforms(document: &Document, fragment: &Fragment, update: &mut RetainedOverflowUpdate) {
+    fn transforms(
+        document: &Document,
+        fragment: &Fragment,
+        eye: Option<crate::perspective::Perspective>,
+        update: &mut RetainedOverflowUpdate,
+    ) {
         if fragment.owns_element_box() {
             let style = &document.node(fragment.node_id).style;
-            let resolved = crate::resolved_fragment_transform(fragment, style);
+            let resolved = crate::perspective::seen(fragment, style, eye);
             if fragment.resolved_transform != Some(resolved) {
                 update.transforms_changed = true;
                 if !resolved.local_applied.is_2d()
@@ -718,8 +726,10 @@ pub fn refresh_fragment_overflow(
                 }
             }
         }
+        let eye = crate::perspective::Perspective::for_children(document, fragment, eye);
         for child in &fragment.children {
-            transforms(document, child, update);
+            let eye = eye.map(|eye| eye.from_child(child.offset));
+            transforms(document, child, eye, update);
         }
     }
     fn old_areas(fragment: &Fragment, values: &mut Vec<Option<ScrollArea>>) {
@@ -757,7 +767,7 @@ pub fn refresh_fragment_overflow(
         }
     }
     let mut update = RetainedOverflowUpdate::default();
-    transforms(document, fragment, &mut update);
+    transforms(document, fragment, None, &mut update);
     let mut previous = Vec::new();
     old_areas(fragment, &mut previous);
     crate::finalize_fragment_transforms(document, fragment);

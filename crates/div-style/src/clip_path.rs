@@ -42,6 +42,17 @@ pub enum ClipShape {
         /// Its corners.
         points: Vec<(Length, Length)>,
     },
+    /// `path()`: an SVG path from the box's corner.
+    Path {
+        /// Whether the fill rule is `evenodd`.
+        even_odd: bool,
+        /// The path data, in CSS pixels.
+        data: String,
+        /// Pixels of the used style per CSS pixel.
+        scale: f32,
+    },
+    /// A box alone, with its rounded corners.
+    Box(crate::BackgroundClip),
 }
 
 /// `none | <basic-shape>`.
@@ -50,6 +61,24 @@ pub(crate) fn literal(input: &str) -> Option<Option<ClipShape>> {
         return Some(None);
     }
     let all = parts(input);
+    let area = |part: &Part| {
+        crate::value_parts::keyword(
+            part.text,
+            &[
+                ("border-box", crate::BackgroundClip::BorderBox),
+                ("padding-box", crate::BackgroundClip::PaddingBox),
+                ("content-box", crate::BackgroundClip::ContentBox),
+                ("stroke-box", crate::BackgroundClip::BorderBox),
+                ("view-box", crate::BackgroundClip::BorderBox),
+                ("fill-box", crate::BackgroundClip::ContentBox),
+            ],
+        )
+    };
+    if let [part] = all.as_slice() {
+        if let Some(area) = area(part) {
+            return Some(Some(ClipShape::Box(area)));
+        }
+    }
     let shape = match all.as_slice() {
         [shape] => shape,
         // The default reference box.
@@ -59,6 +88,29 @@ pub(crate) fn literal(input: &str) -> Option<Option<ClipShape>> {
     let (name, body) = function(shape.text)?;
     let arguments = parts(body);
     Some(Some(match name.as_str() {
+        "path" => {
+            let (even_odd, data) = match arguments.as_slice() {
+                [data] => (false, data),
+                [rule, comma, data] if comma.is(",") && rule.is("nonzero") => (false, data),
+                [rule, comma, data] if comma.is(",") && rule.is("evenodd") => (true, data),
+                _ => return None,
+            };
+            let data = data.is_string().then(|| data.decoded())?;
+            // Path data starts with a move.
+            let known = |c: char| "MmLlHhVvCcSsQqTtAaZzeE.,+-".contains(c);
+            if !data.trim_start().starts_with(['M', 'm'])
+                || !data
+                    .chars()
+                    .all(|c| known(c) || c.is_ascii_digit() || c.is_ascii_whitespace())
+            {
+                return None;
+            }
+            ClipShape::Path {
+                even_odd,
+                data,
+                scale: 1.0,
+            }
+        }
         "inset" => inset(&arguments)?,
         "circle" => {
             let (radius, center) = at(&arguments)?;
@@ -211,6 +263,16 @@ impl ClipShape {
                 even_odd: *even_odd,
                 points: points.iter().copied().map(pair).collect(),
             },
+            Self::Path {
+                even_odd,
+                data,
+                scale,
+            } => Self::Path {
+                even_odd: *even_odd,
+                data: data.clone(),
+                scale: (f64::from(*scale) * zoom) as f32,
+            },
+            Self::Box(area) => Self::Box(*area),
         }
     }
 }

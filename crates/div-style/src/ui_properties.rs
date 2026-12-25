@@ -326,3 +326,74 @@ impl ColorScheme {
         self.dark && (prefers_dark || !self.light)
     }
 }
+
+keywords! {
+    /// How a mask layer joins the layers below it (CSS Masking 1, section
+    /// 7.8).
+    MaskComposite {
+        /// Over them.
+        Add "add",
+        /// Where they are not.
+        Subtract "subtract",
+        /// Where they are too.
+        Intersect "intersect",
+        /// Where only one of the two is.
+        Exclude "exclude",
+    }
+}
+
+keywords! {
+    /// Whether children of an element share its 3D space.
+    TransformStyle {
+        /// They are drawn into the element's plane.
+        Flat "flat",
+        /// They keep their depth.
+        Preserve3d "preserve-3d",
+    }
+}
+
+keywords! {
+    /// The box `transform-origin` and percentages of `transform` are of.
+    TransformBox {
+        /// The nearest SVG viewport, or a CSS box's border box.
+        ViewBox "view-box",
+        /// The object's bounding box, or a CSS box's content box.
+        FillBox "fill-box",
+        /// The border box, or an SVG object's stroke bounding box.
+        BorderBox "border-box",
+        /// The content box, or an SVG object's bounding box.
+        ContentBox "content-box",
+        /// The stroke bounding box, or a CSS box's border box.
+        StrokeBox "stroke-box",
+    }
+}
+
+keywords! {
+    /// Whether an element turned away from the viewer is seen.
+    BackfaceVisibility {
+        /// It is, from behind.
+        Visible "visible",
+        /// It is not.
+        Hidden "hidden",
+    }
+}
+
+keywords! {
+    /// Whether a text control fits its content.
+    FieldSizing {
+        /// It has the size its attributes say.
+        Fixed "fixed",
+        /// It is as large as what it holds.
+        Content "content",
+    }
+}
+
+keywords! {
+    /// Whether colours may change to save ink.
+    PrintColorAdjust {
+        /// They may.
+        Economy "economy",
+        /// They stay.
+        Exact "exact",
+    }
+}
