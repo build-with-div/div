@@ -27,7 +27,6 @@ class = "P"
 owner = "components"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording; Radix needs a fetch source (user decision)"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "crates/div-engine/src/dialog.rs"

@@ -100,7 +100,6 @@ impl Engine {
             || self.element_tag(handle) == Ok(ElementTag::Summary)
             || self.is_link(handle)
             || self.is_dialog(handle).unwrap_or(false)
-            || self.is_link(handle)
     }
 
     /// In the sequential focus order.
