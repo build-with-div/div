@@ -42,6 +42,8 @@ pub(crate) enum When {
     Focus,
     /// `[name="value"]`
     Attribute(&'static str, &'static str),
+    /// `[name]`
+    Present(&'static str),
     /// `:last-child`
     LastChild,
     /// `:has([name="value"])`: a descendant has the attribute.
@@ -174,6 +176,11 @@ impl StateRules {
                 When::Hover => SimpleSelector::PseudoClass(PseudoClass::Hover),
                 When::FocusVisible => SimpleSelector::PseudoClass(PseudoClass::FocusVisible),
                 When::Focus => SimpleSelector::PseudoClass(PseudoClass::Focus),
+                When::Present(name) => SimpleSelector::Attribute(AttributeSelector {
+                    name: name.to_owned(),
+                    matcher: AttributeMatcher::Present,
+                    case_insensitive: false,
+                }),
                 When::Attribute(name, value) => attribute(name, value),
                 When::LastChild => SimpleSelector::PseudoClass(PseudoClass::LastChild),
                 When::HasAttribute(name, value) => {
@@ -255,7 +262,22 @@ pub(crate) fn ring(color: Color) -> BoxShadow {
     }
 }
 
-fn declaration(name: &str, value: &str) -> Declaration {
+/// `ring-<spread>` in `color`: `0 0 0 <spread>px`. With
+/// `ring-offset-<width>`, the offset is a ring of the offset color drawn
+/// first: `ring-2 ring-offset-2` is a 2px offset ring under a 4px one.
+pub(crate) fn ring_of(color: Color, spread: f32) -> BoxShadow {
+    BoxShadow {
+        spread_radius: spread,
+        ..ring(color)
+    }
+}
+
+/// `name: value` as a typed declaration.
+///
+/// # Panics
+///
+/// If Div has no such property or the value does not parse.
+pub(crate) fn declaration(name: &str, value: &str) -> Declaration {
     let property = StyleProperty::from_css_name(name)
         .unwrap_or_else(|| panic!("Div has no CSS property `{name}`"));
     let value = parse_literal(property, value)

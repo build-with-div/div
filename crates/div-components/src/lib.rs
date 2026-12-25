@@ -14,6 +14,7 @@ mod card;
 mod checkbox;
 mod css;
 mod dropdown_menu;
+mod dialog;
 pub mod fonts;
 mod input;
 mod label;
@@ -56,6 +57,10 @@ pub use dropdown_menu::{
     DropdownMenuProps, DropdownMenuRadioGroup, DropdownMenuRadioGroupProps, DropdownMenuRadioItem,
     DropdownMenuRadioItemProps, DropdownMenuSeparator, DropdownMenuSeparatorProps,
     DropdownMenuShortcut, DropdownMenuShortcutProps, DropdownMenuTrigger, DropdownMenuTriggerProps,
+pub use dialog::{
+    Dialog, DialogClose, DialogCloseProps, DialogContent, DialogContentProps, DialogDescription,
+    DialogDescriptionProps, DialogFooter, DialogFooterProps, DialogHeader, DialogHeaderProps,
+    DialogProps, DialogTitle, DialogTitleProps, DialogTrigger, DialogTriggerProps,
 };
 pub use fonts::register_fonts;
 pub use input::{Input, InputProps};

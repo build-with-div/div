@@ -21,6 +21,7 @@ mod toast;
 mod tooltip;
 mod radio_group;
 mod tooltip;
+mod dialog;
 
 use div::prelude::*;
 use div_components::primitives::{
@@ -101,6 +102,7 @@ fn panel(theme: Theme, name: &'static str) -> ViewNode {
                 {section("Toast", toast::section())}
                 {section("Radio Group", radio_group::section())}
                 {section("Tooltip", tooltip::section())}
+                {section("Dialog", dialog::section())}
             </div>
         }
     })
@@ -456,6 +458,10 @@ mod tests {
     /// Hovering the tooltip demo's trigger shows "Add to library".
     #[test]
     fn hovering_shows_the_tooltip() {
+    /// The profile dialog opens from its trigger over a backdrop, and its
+    /// cancel button closes it.
+    #[test]
+    fn the_profile_dialog_opens_and_cancels() {
         let mut app =
             HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
                 .unwrap();
@@ -548,6 +554,22 @@ mod tests {
             for kind in [KeyEventType::Down, KeyEventType::Up] {
                 document
                     .dispatch_key(kind, div::Key::Enter, Modifiers::NONE, false)
+        let trigger = first_slot(&document.body(), "dialog-trigger").expect("a trigger");
+        let content = first_slot(&document.body(), "dialog-content").expect("a dialog");
+        let press = |element: &Element| {
+            element
+                .scroll_into_view(div::ScrollIntoViewOptions::default())
+                .unwrap();
+            document.update_all().unwrap();
+            let rect = element.bounding_rect().unwrap().expect("a box");
+            let (x, y) = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+            for kind in [
+                MouseEventType::Move,
+                MouseEventType::Down,
+                MouseEventType::Up,
+            ] {
+                document
+                    .dispatch_mouse_event(kind, x, y, MouseButton::Main, Modifiers::NONE)
                     .unwrap();
             }
             document.update_all().unwrap();
@@ -600,6 +622,20 @@ mod tests {
         while let Some(node) = child {
             all_with_text(&node, slot, text, found);
             child = node.next_sibling().unwrap();
+        press(&trigger);
+        assert!(content.backdrop_style().unwrap().is_some(), "open");
+        let cancel = first_slot(&content, "dialog-close").expect("a cancel button");
+        assert_eq!(cancel.text_content().unwrap(), "Cancel");
+        press(&cancel);
+        assert!(content.backdrop_style().unwrap().is_none(), "closed");
+        if let Ok(path) = std::env::var("DIV_GALLERY_DIALOG_PNG") {
+            press(&trigger);
+            assert!(content.backdrop_style().unwrap().is_some(), "open again");
+            app.render_png_to(0.0, &path).unwrap();
+            assert!(
+                content.backdrop_style().unwrap().is_some(),
+                "open after the render"
+            );
         }
     }
 
