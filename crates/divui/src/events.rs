@@ -396,9 +396,11 @@ impl Event {
     ) -> Self {
         let mut event = Self::keyboard(event_type, key_code, key_text, modifiers);
         event.is_composing = is_composing;
-        Rc::get_mut(&mut event.state)
-            .expect("new event state is uniquely owned")
-            .input_info = Some(InputEventInfo {
+        let state = Rc::get_mut(&mut event.state).expect("new event state is uniquely owned");
+        // Input Events Level 2, section 4.1.2: an app can't cancel the text of
+        // a composition.
+        state.cancelable &= input_type != InputType::InsertCompositionText;
+        state.input_info = Some(InputEventInfo {
             input_type,
             data: data.map(str::to_owned),
             is_composing,
@@ -687,6 +689,9 @@ impl Event {
     pub(crate) fn composition(event_type: &str, text: &str) -> Self {
         let mut event = Self::keyboard(event_type, 0, Some(text), Modifiers::NONE);
         event.is_composing = event_type != "compositionend";
+        let state = Rc::get_mut(&mut event.state).expect("new event state");
+        // UI Events 5.7.2: only the start can be cancelled.
+        state.cancelable = event_type == "compositionstart";
         event
     }
 }

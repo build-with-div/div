@@ -39,7 +39,7 @@ impl Document {
         let event = Event::input(
             "beforeinput",
             0,
-            data,
+            key_text(input_type, data),
             Modifiers::NONE,
             input_type,
             data,
@@ -62,7 +62,7 @@ impl Document {
             &Event::input(
                 "input",
                 0,
-                data,
+                key_text(input_type, data),
                 Modifiers::NONE,
                 input_type,
                 data,
@@ -84,8 +84,9 @@ impl Document {
         if !self.before_edit(target, input_type, data.as_deref(), false)? {
             return Ok(());
         }
-        let edit =
-            self.mutate_control(target, false, |engine| engine.enter_text(target, text, entry))?;
+        let edit = self.mutate_control(target, false, |engine| {
+            engine.enter_text(target, text, entry)
+        })?;
         let data = match entry {
             TextEntry::Typed if edit.edited => Some(edit.inserted),
             // A paste always reports back, even if nothing went in.
@@ -98,6 +99,7 @@ impl Document {
 
     /// Begin an IME edit on the focused, enabled text control. A focus change
     /// commits the edit; later updates cannot move it to a different control.
+    /// Listeners see the edit but can't cancel it, as in Chromium.
     pub fn dispatch_composition_start(&self) -> Result<(), Error> {
         self.dispatch_composition_cancel()?;
         let Some(target) = self.editing_target()? else {
@@ -107,18 +109,34 @@ impl Document {
         self.inner.composition_generation.set(generation);
         self.inner.composition_target.set(Some(target));
         let replaced = self.selected_text(target)?.unwrap_or_default();
-        let event = Event::composition("compositionstart", &replaced);
-        self.dispatch_to(target, &event)?;
-        if event.default_prevented() && self.inner.composition_generation.get() == generation {
-            self.dispatch_composition_cancel()?;
-        }
-        Ok(())
+        let _step = self.composition_step(CompositionStep::Starting);
+        self.dispatch_to(target, &Event::composition("compositionstart", &replaced))
     }
 
-    /// Whether the composition that had this generation still edits `target`.
+    /// Mark what the composition does until the guard drops, which it does
+    /// also when a listener panics.
+    fn composition_step(&self, step: CompositionStep) -> StepGuard<'_> {
+        let cell = &self.inner.composition_step;
+        let generation = self.inner.composition_generation.get();
+        StepGuard {
+            cell,
+            previous: cell.replace((step, generation)),
+        }
+    }
+
+    /// Whether the composition with this generation still edits `target` after
+    /// listeners ran. A control that can't be edited any more cancels it.
     fn still_composing(&self, target: NodeHandle, generation: u64) -> Result<bool, Error> {
-        Ok(self.inner.composition_generation.get() == generation
-            && self.active_composition_target()? == Some(target))
+        if self.inner.composition_generation.get() != generation
+            || self.inner.composition_target.get() != Some(target)
+        {
+            return Ok(false);
+        }
+        if self.is_editable_target(target)? {
+            return Ok(true);
+        }
+        self.dispatch_composition_cancel()?;
+        Ok(false)
     }
 
     /// Replace the active edit's preview. An empty preview clears its visible
@@ -128,47 +146,78 @@ impl Document {
             return Ok(());
         };
         let generation = self.inner.composition_generation.get();
-        let event = Event::composition("compositionupdate", text);
-        self.dispatch_to(target, &event)?;
-        if event.default_prevented() || !self.still_composing(target, generation)? {
-            return Ok(());
-        }
         let input_type = InputType::InsertCompositionText;
-        if !text.is_empty()
-            && (!self.before_edit(target, input_type, Some(text), true)?
-                || !self.still_composing(target, generation)?)
         {
-            return Ok(());
+            let _step = self.composition_step(CompositionStep::Updating);
+            self.dispatch_to(target, &Event::composition("compositionupdate", text))?;
+            if !self.still_composing(target, generation)? {
+                return Ok(());
+            }
+            if !text.is_empty() {
+                self.before_edit(target, input_type, Some(text), true)?;
+                if !self.still_composing(target, generation)? {
+                    return Ok(());
+                }
+            }
         }
         self.mutate_control(target, false, |engine| {
             engine.update_composition(target, text)
         })?;
         if text.is_empty() {
-            return self.with_engine_mut(|engine| engine.reveal_caret(target));
+            self.with_engine_mut(|engine| engine.reveal_caret(target))?;
+        } else {
+            let _step = self.composition_step(CompositionStep::Updated);
+            self.after_edit(target, input_type, Some(text), true)?;
         }
-        self.after_edit(target, input_type, Some(text), true)
+        // A listener took the focus away before the text went in. The text
+        // stays, and the composition ends without another event.
+        if self.inner.composition_generation.get() == generation
+            && self.inner.composition_target.get() == Some(target)
+            && self.with_engine(Engine::focused)? != Some(target)
+        {
+            self.keep_composition()?;
+        }
+        Ok(())
     }
 
     /// Commit the final text, which may differ from the last preview. Empty
-    /// text ends the edit without any. A `beforeinput` callback may cancel it.
+    /// text ends the edit without any.
     pub fn dispatch_composition_end(&self, text: &str) -> Result<(), Error> {
         let Some(target) = self.active_composition_target()? else {
             return Ok(());
         };
         let generation = self.inner.composition_generation.get();
-        if !text.is_empty() {
-            self.dispatch_to(target, &Event::composition("compositionupdate", text))?;
-            if !self.still_composing(target, generation)? {
-                return Ok(());
-            }
-        }
         let input_type = InputType::InsertCompositionText;
-        let accepted = self.before_edit(target, input_type, Some(text), true)?;
-        if self.inner.composition_generation.get() != generation {
+        let start = self.composition_start(target)?;
+        let goes_on = {
+            let _step = self.composition_step(CompositionStep::Committing);
+            let mut goes_on = true;
+            if !text.is_empty() {
+                self.dispatch_to(target, &Event::composition("compositionupdate", text))?;
+                goes_on = self.still_composing(target, generation)?;
+            }
+            // `beforeinput` follows also when the listener above took the
+            // focus away, but not when it started another composition.
+            if self.inner.composition_generation.get() == generation
+                && self.target_is_live(target)?
+            {
+                self.before_edit(target, input_type, Some(text), true)?;
+                goes_on = goes_on && self.still_composing(target, generation)?;
+            }
+            goes_on
+        };
+        if !goes_on {
+            // The preview stayed when a listener took the focus away. The
+            // caret goes where the final text would have ended.
+            if self.inner.composition_generation.get() == generation
+                && self.inner.composition_target.get().is_none()
+                && self.is_editable_target(target)?
+            {
+                self.mutate_control(target, true, |engine| {
+                    engine.place_caret_within(target, start + text.len())
+                })?;
+            }
             return Ok(());
-        }
-        if !accepted {
-            return self.dispatch_composition_cancel();
         }
         let inserted = self.mutate_control(target, false, |engine| {
             engine.commit_composition(target, text)
@@ -182,21 +231,67 @@ impl Document {
         Ok(())
     }
 
-    /// Commit the preview as it is, as Chromium does when the focus leaves.
+    /// Where the composition's text begins, or the selection before a preview.
+    fn composition_start(&self, target: NodeHandle) -> Result<usize, Error> {
+        Ok(self.with_engine(|engine| {
+            engine.control_state(target).map(|state| {
+                state.map_or(0, |state| {
+                    state.composition.unwrap_or_else(|| state.selection()).0
+                })
+            })
+        })??)
+    }
+
+    /// End the composition and keep its preview, without events. Returns the
+    /// control and the preview.
+    fn keep_composition(&self) -> Result<Option<(NodeHandle, String)>, Error> {
+        let Some(target) = self.inner.composition_target.take() else {
+            return Ok(None);
+        };
+        if !self.target_is_live(target)? {
+            return Ok(None);
+        }
+        let text = self.mutate_control(target, false, |engine| engine.keep_composition(target))?;
+        Ok(Some((target, text.unwrap_or_default())))
+    }
+
+    /// Commit the preview as it is, as Chromium does when the focus leaves. A
+    /// listener of the composition's own events that moves the focus doesn't
+    /// start a second commit.
     pub(super) fn commit_composition_preview(&self) -> Result<(), Error> {
         let Some(target) = self.active_composition_target()? else {
             return Ok(());
         };
-        let preview = self.with_engine(|engine| {
-            engine.control_state(target).map(|state| {
-                state
-                    .and_then(|state| Some((state, state.composition?)))
-                    .map(|(state, (start, end))| state.value[start..end].to_owned())
-            })
-        })??;
-        match preview {
-            Some(preview) => self.dispatch_composition_end(&preview),
-            None => self.dispatch_composition_cancel(),
+        let step = match self.inner.composition_step.get() {
+            (step, generation) if generation == self.inner.composition_generation.get() => step,
+            _ => CompositionStep::Idle,
+        };
+        match step {
+            CompositionStep::Idle => {
+                let preview = self.with_engine(|engine| {
+                    engine.control_state(target).map(|state| {
+                        state
+                            .and_then(|state| Some((state, state.composition?)))
+                            .map(|(state, (start, end))| state.value[start..end].to_owned())
+                    })
+                })??;
+                match preview {
+                    Some(preview) => self.dispatch_composition_end(&preview),
+                    None => self.dispatch_composition_cancel(),
+                }
+            }
+            CompositionStep::Starting => {
+                self.inner.composition_target.set(None);
+                Ok(())
+            }
+            CompositionStep::Updating => Ok(()),
+            CompositionStep::Updated => match self.keep_composition()? {
+                Some((target, text)) => {
+                    self.dispatch_to(target, &Event::composition("compositionend", &text))
+                }
+                None => Ok(()),
+            },
+            CompositionStep::Committing => self.keep_composition().map(|_| ()),
         }
     }
 
@@ -507,13 +602,15 @@ impl Document {
                 .map(|state| state.is_some_and(|state| state.password))
         })??;
         let caret = self.with_engine_mut(|engine| engine.caret_client_rect(target))?;
-        Ok(caret.map(|(x, y, width, height)| div_platform::TextInputArea {
-            x,
-            y,
-            width,
-            height,
-            password,
-        }))
+        Ok(
+            caret.map(|(x, y, width, height)| div_platform::TextInputArea {
+                x,
+                y,
+                width,
+                height,
+                password,
+            }),
+        )
     }
 
     /// The default action of the primary button's press on a text control.
@@ -565,5 +662,40 @@ impl Document {
             engine.move_selected_text(target, offset)
         })?;
         self.after_edit(target, InputType::InsertFromDrop, Some(&text), false)
+    }
+}
+
+/// The text of the key: what goes in, and a line break, whose `data` is null.
+fn key_text(input_type: InputType, data: Option<&str>) -> Option<&str> {
+    match input_type {
+        InputType::InsertLineBreak => Some("\n"),
+        _ => data,
+    }
+}
+
+/// What a composition is doing while its events reach listeners.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) enum CompositionStep {
+    #[default]
+    Idle,
+    /// `compositionstart`.
+    Starting,
+    /// `compositionupdate` and `beforeinput` of a preview.
+    Updating,
+    /// `input` of a preview, whose text is in the control.
+    Updated,
+    /// `compositionupdate` and `beforeinput` of the final text.
+    Committing,
+}
+
+/// Restores the previous step.
+struct StepGuard<'a> {
+    cell: &'a std::cell::Cell<(CompositionStep, u64)>,
+    previous: (CompositionStep, u64),
+}
+
+impl Drop for StepGuard<'_> {
+    fn drop(&mut self) {
+        self.cell.set(self.previous);
     }
 }

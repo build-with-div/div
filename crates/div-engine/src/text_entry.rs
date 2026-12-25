@@ -133,9 +133,8 @@ fn is_number_syntax(text: &str, lenient: bool) -> bool {
         None => digits(mantissa),
     };
     mantissa_is_valid
-        && exponent.is_none_or(|exponent| {
-            digits(exponent.strip_prefix(['+', '-']).unwrap_or(exponent))
-        })
+        && exponent
+            .is_none_or(|exponent| digits(exponent.strip_prefix(['+', '-']).unwrap_or(exponent)))
         && text.parse::<f64>().is_ok_and(f64::is_finite)
 }
 
@@ -147,9 +146,7 @@ fn accepted_number(text: &str, left: &str, right: &str) -> String {
     for character in text.chars() {
         // Full-width digits are typed by some input methods.
         let character = match character {
-            '\u{ff10}'..='\u{ff19}' => {
-                char::from(b'0' + (u32::from(character) - 0xff10) as u8)
-            }
+            '\u{ff10}'..='\u{ff19}' => char::from(b'0' + (u32::from(character) - 0xff10) as u8),
             other => other,
         };
         let anywhere = |test: &dyn Fn(char) -> bool| before.contains(test) || right.contains(test);
@@ -341,8 +338,12 @@ pub(crate) type SelectionState = (usize, usize, SelectionDirection);
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum EditKind {
     Insert,
-    DeleteBackward { word: bool },
-    DeleteForward { word: bool },
+    DeleteBackward {
+        word: bool,
+    },
+    DeleteForward {
+        word: bool,
+    },
     /// Paste, cut and the like are steps of their own.
     Single,
 }
@@ -430,7 +431,8 @@ impl TextHistory {
                 let step_end = step.at + step.inserted.len();
                 let from = step.at.min(edit.at);
                 let to = step_end.max(end);
-                step.removed = [&value[from..step.at], &step.removed, &value[step_end..to]].concat();
+                step.removed =
+                    [&value[from..step.at], &step.removed, &value[step_end..to]].concat();
                 step.inserted = [&value[from..edit.at], edit.inserted, &value[end..to]].concat();
                 step.at = from;
                 step.after = after;

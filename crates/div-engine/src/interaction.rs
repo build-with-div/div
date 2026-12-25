@@ -2594,7 +2594,7 @@ mod tests {
     }
 }
 
-fn scalar_boundary(value: &str, offset: usize) -> usize {
+pub(crate) fn scalar_boundary(value: &str, offset: usize) -> usize {
     let mut offset = offset.min(value.len());
     while !value.is_char_boundary(offset) {
         offset -= 1;

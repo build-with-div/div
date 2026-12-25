@@ -71,6 +71,17 @@ LISTENERS = {
     "write-in-input":
         "field.addEventListener('input', () => { navigator.clipboard.writeText('from app'); })",
     "cancel-beforeinput": "field.addEventListener('beforeinput', e => e.preventDefault())",
+    "cancel-compositionstart":
+        "field.addEventListener('compositionstart', e => e.preventDefault())",
+    "cancel-compositionupdate":
+        "field.addEventListener('compositionupdate', e => e.preventDefault())",
+    # The app takes the focus away while an input method edits.
+    "blur-in-beforeinput": "field.addEventListener('beforeinput', () => field.blur())",
+    "blur-in-input": "field.addEventListener('input', () => field.blur())",
+    "blur-in-compositionstart":
+        "field.addEventListener('compositionstart', () => field.blur())",
+    "blur-in-compositionupdate":
+        "field.addEventListener('compositionupdate', () => field.blur())",
 }
 
 # Every code point that a value rule might treat differently.
@@ -333,7 +344,21 @@ def focus_scenarios() -> dict:
     return out
 
 
-SCENARIOS = {**undo_scenarios(), **focus_scenarios(), **shortcut_scenarios(), **paste_scenarios(), **limit_scenarios()}
+def composition_listener_scenarios() -> dict:
+    """Apps that cancel an input method's events, or blur the field in them."""
+    out = {}
+    for name in ("cancel-beforeinput", "cancel-compositionstart", "cancel-compositionupdate",
+                 "blur-in-beforeinput", "blur-in-input", "blur-in-compositionstart",
+                 "blur-in-compositionupdate"):
+        key = name.replace("-", "_")
+        out[f"compose_{key}"] = [control("text", value="abcd"), [
+            ["select", 1, 3], ["listen", name], ["compose", "x"]]]
+        out[f"commit_{key}"] = [control("text", value="abcd"), [
+            ["select", 1, 3], ["compose", "xy"], ["listen", name], ["commit", "XYZ"]]]
+    return out
+
+
+SCENARIOS = {**undo_scenarios(), **composition_listener_scenarios(), **focus_scenarios(), **shortcut_scenarios(), **paste_scenarios(), **limit_scenarios()}
 
 PAGE = """<!DOCTYPE html><html><head></head><body><script>
 "use strict";

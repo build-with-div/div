@@ -218,7 +218,10 @@ impl Engine {
     }
 
     /// The control's laid-out value. `None` without a box.
-    fn text_editor(&mut self, handle: NodeHandle) -> Result<Option<TextControlEditor>, EngineError> {
+    fn text_editor(
+        &mut self,
+        handle: NodeHandle,
+    ) -> Result<Option<TextControlEditor>, EngineError> {
         let node = self.resolve(handle)?;
         if !self.is_text_control(handle) || !self.node_is_connected(node) {
             return Ok(None);
@@ -256,7 +259,8 @@ impl Engine {
         let layout = &editor.layout;
         let (start, end) = self.controls[&handle.index].selection();
         let on_selection = layout.selection_rects(start, end).iter().any(|rect| {
-            (rect.x..rect.x + rect.width).contains(&x) && (rect.y..rect.y + rect.height).contains(&y)
+            (rect.x..rect.x + rect.width).contains(&x)
+                && (rect.y..rect.y + rect.height).contains(&y)
         });
         let (offset, upstream) = if y < 0.0 {
             // Above the first line is before the text, and below the last one
@@ -321,11 +325,9 @@ impl Engine {
         let (anchor, focus) = (control.selection_anchor, control.selection_focus);
         let line = layout.line_at(focus, control.caret_upstream);
         let last = layout.lines.len() - 1;
-        let column = control.caret_column.unwrap_or_else(|| {
-            layout
-                .caret_rect(focus, control.caret_upstream, 0.0)
-                .x
-        });
+        let column = control
+            .caret_column
+            .unwrap_or_else(|| layout.caret_rect(focus, control.caret_upstream, 0.0).x);
         // Seven eighths of the visible height, in whole lines.
         let visible = editor.viewport.3 - editor.viewport.1;
         let page_lines = ((visible * 0.875 / layout.line_height).floor() as usize).max(1);
@@ -335,11 +337,9 @@ impl Engine {
             CaretMove::LineDown => Some(Some(line + 1).filter(|line| *line <= last)),
             CaretMove::PageUp => Some(line.checked_sub(page_lines)),
             CaretMove::PageDown => Some(Some(line + page_lines).filter(|line| *line <= last)),
-            CaretMove::ParagraphUp => Some(
-                (0..line)
-                    .rev()
-                    .find(|line| layout.lines[*line].hard_break),
-            ),
+            CaretMove::ParagraphUp => {
+                Some((0..line).rev().find(|line| layout.lines[*line].hard_break))
+            }
             CaretMove::ParagraphDown => Some(
                 (line..last)
                     .find(|line| layout.lines[*line].hard_break)
@@ -517,6 +517,23 @@ impl Engine {
             }
             None => Ok(None),
         }
+    }
+
+    /// Put the caret at `offset`, or at the end of a shorter value.
+    pub fn place_caret_within(
+        &mut self,
+        handle: NodeHandle,
+        offset: usize,
+    ) -> Result<(), EngineError> {
+        self.resolve(handle)?;
+        let control = self
+            .controls
+            .get_mut(&handle.index)
+            .ok_or(EngineError::NotEditable)?;
+        let offset = crate::interaction::scalar_boundary(&control.value, offset);
+        control.select((offset, offset, SelectionDirection::Forward));
+        self.sync_selection_attributes(handle);
+        Ok(())
     }
 
     /// Move the selected text to `offset`, outside the selection, and select

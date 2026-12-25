@@ -37,7 +37,9 @@ impl Field {
         body.set_style("background", "#fff").unwrap();
         let element = Element::create(&document, control["tag"].as_str().unwrap()).unwrap();
         for (name, value) in control["attributes"].as_object().unwrap() {
-            element.set_attribute(name, value.as_str().unwrap()).unwrap();
+            element
+                .set_attribute(name, value.as_str().unwrap())
+                .unwrap();
         }
         let page = "position:absolute;left:20px;top:20px;margin:0;box-sizing:content-box;\
             font-size:10px;line-height:1;font-family:Ahem;color:#00f;caret-color:#f00;\
@@ -101,7 +103,11 @@ impl Field {
             .dispatch_pointer_input(
                 PointerInput::mouse(kind, 20.0 + x, 20.0 + y)
                     .with_click_count(count)
-                    .with_modifiers(if shift { Modifiers::SHIFT } else { Modifiers::NONE }),
+                    .with_modifiers(if shift {
+                        Modifiers::SHIFT
+                    } else {
+                        Modifiers::NONE
+                    }),
             )
             .unwrap();
     }
@@ -211,7 +217,10 @@ impl Field {
         }
         seen.into_iter()
             .map(|(name, [left, top, right, bottom, count])| {
-                (name, json!([left, top, right - left + 1, bottom - top + 1, count]))
+                (
+                    name,
+                    json!([left, top, right - left + 1, bottom - top + 1, count]),
+                )
             })
             .collect()
     }
@@ -231,7 +240,9 @@ fn replay(scenario: &Value) -> Vec<String> {
         let same = actual["state"] == expected["state"]
             && (cfg!(not(target_os = "linux")) || actual == *expected);
         if !same {
-            differences.push(format!("{step}\n    Chromium {expected}\n    Div      {actual}"));
+            differences.push(format!(
+                "{step}\n    Chromium {expected}\n    Div      {actual}"
+            ));
         }
     }
     differences
@@ -265,5 +276,8 @@ fn text_controls_match_chromium() {
         failures.len() + matching,
         failures.join("\n")
     );
-    assert!(only.is_some() || matching > 25, "only {matching} scenarios ran");
+    assert!(
+        only.is_some() || matching > 25,
+        "only {matching} scenarios ran"
+    );
 }

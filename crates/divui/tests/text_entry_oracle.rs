@@ -17,11 +17,27 @@ const ORACLE: &str =
 
 /// Scenarios that differ from Chromium, with what differs.
 const GAPS: &[(&str, &str)] = &[
-    ("compose_lines_text", "a preview with a line break reports each line as an `input` of its own"),
-    ("max_compose_cancel_text", "`beforeinput` of an emptied preview comes after the preview is gone"),
+    (
+        "compose_lines_text",
+        "a preview with a line break reports each line as an `input` of its own",
+    ),
+    (
+        "max_compose_cancel_text",
+        "`beforeinput` of an emptied preview comes after the preview is gone",
+    ),
     ("max_compose_cancel_textarea", "as max_compose_cancel_text"),
-    ("undo_compose_cancel", "as max_compose_cancel_text, and undo selects one character less"),
-    ("undo_value_redo", "redo after a program set the value appends the redone text"),
+    (
+        "undo_compose_cancel",
+        "as max_compose_cancel_text, and undo selects one character less",
+    ),
+    (
+        "commit_blur_in_compositionupdate",
+        "`change` of a field blurred in a commit's `compositionupdate` comes before `beforeinput`",
+    ),
+    (
+        "undo_value_redo",
+        "redo after a program set the value appends the redone text",
+    ),
 ];
 
 fn utf16(text: &str, offset: usize) -> usize {
@@ -54,7 +70,9 @@ impl Field {
         body.append_child(&button).unwrap();
         let element = Element::create(&document, control["tag"].as_str().unwrap()).unwrap();
         for (name, value) in control["attributes"].as_object().unwrap() {
-            element.set_attribute(name, value.as_str().unwrap()).unwrap();
+            element
+                .set_attribute(name, value.as_str().unwrap())
+                .unwrap();
         }
         let markup = control["markup"].as_str();
         if let Some(text) = markup.filter(|text| !text.is_empty()) {
@@ -158,12 +176,21 @@ impl Field {
 
     fn listen(&self, name: &str) {
         let document = self.document.clone();
+        if let Some(event_type) = name.strip_prefix("blur-in-") {
+            let field = self.element.clone();
+            self.element
+                .on(event_type, move |_| field.blur().unwrap())
+                .unwrap();
+            return;
+        }
         let (event_type, writes, cancels) = match name {
             "cancel-keydown" => ("keydown", false, true),
             "write-and-cancel-keydown" => ("keydown", true, true),
             "write-in-keydown" => ("keydown", true, false),
             "write-in-input" => ("input", true, false),
             "cancel-beforeinput" => ("beforeinput", false, true),
+            "cancel-compositionstart" => ("compositionstart", false, true),
+            "cancel-compositionupdate" => ("compositionupdate", false, true),
             other => panic!("listener {other}"),
         };
         self.element
@@ -254,7 +281,9 @@ fn replay(scenario: &Value) -> Vec<String> {
         // The types without a selection API in the browser record none.
         let actual = field.record(!expected["selection"].is_null());
         if actual != *expected {
-            differences.push(format!("{step}\n    Chromium {expected}\n    Div      {actual}"));
+            differences.push(format!(
+                "{step}\n    Chromium {expected}\n    Div      {actual}"
+            ));
         }
     }
     differences
@@ -288,5 +317,8 @@ fn text_entry_matches_chromium() {
         failures.len() + matching,
         failures.join("\n")
     );
-    assert!(only.is_some() || matching > 250, "only {matching} scenarios ran");
+    assert!(
+        only.is_some() || matching > 250,
+        "only {matching} scenarios ran"
+    );
 }

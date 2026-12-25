@@ -8,7 +8,13 @@
   "write-and-cancel-keydown": "field.addEventListener('keydown', e => { if (e.key !== 'Control') { navigator.clipboard.writeText('from app'); e.preventDefault(); } })",
   "write-in-keydown": "field.addEventListener('keydown', e => { if (e.key !== 'Control') navigator.clipboard.writeText('from app'); })",
   "write-in-input": "field.addEventListener('input', () => { navigator.clipboard.writeText('from app'); })",
-  "cancel-beforeinput": "field.addEventListener('beforeinput', e => e.preventDefault())"
+  "cancel-beforeinput": "field.addEventListener('beforeinput', e => e.preventDefault())",
+  "cancel-compositionstart": "field.addEventListener('compositionstart', e => e.preventDefault())",
+  "cancel-compositionupdate": "field.addEventListener('compositionupdate', e => e.preventDefault())",
+  "blur-in-beforeinput": "field.addEventListener('beforeinput', () => field.blur())",
+  "blur-in-input": "field.addEventListener('input', () => field.blur())",
+  "blur-in-compositionstart": "field.addEventListener('compositionstart', () => field.blur())",
+  "blur-in-compositionupdate": "field.addEventListener('compositionupdate', () => field.blur())"
  },
  "scenarios": {
   "undo_typing": {
@@ -4171,6 +4177,1352 @@
        "historyRedo",
        null,
        ""
+      ]
+     ]
+    }
+   ]
+  },
+  "compose_cancel_beforeinput": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text"
+    },
+    "value": "abcd"
+   },
+   "steps": [
+    [
+     "select",
+     1,
+     3
+    ],
+    [
+     "listen",
+     "cancel-beforeinput"
+    ],
+    [
+     "compose",
+     "x"
+    ]
+   ],
+   "records": [
+    {
+     "value": "abcd",
+     "selection": [
+      1,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "abcd",
+     "selection": [
+      1,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "axd",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "compositionstart",
+       null,
+       "bc",
+       "abcd"
+      ],
+      [
+       "compositionupdate",
+       null,
+       "x",
+       "abcd"
+      ],
+      [
+       "beforeinput",
+       "insertCompositionText",
+       "x",
+       "abcd"
+      ],
+      [
+       "input",
+       "insertCompositionText",
+       "x",
+       "axd"
+      ]
+     ]
+    }
+   ]
+  },
+  "commit_cancel_beforeinput": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text"
+    },
+    "value": "abcd"
+   },
+   "steps": [
+    [
+     "select",
+     1,
+     3
+    ],
+    [
+     "compose",
+     "xy"
+    ],
+    [
+     "listen",
+     "cancel-beforeinput"
+    ],
+    [
+     "commit",
+     "XYZ"
+    ]
+   ],
+   "records": [
+    {
+     "value": "abcd",
+     "selection": [
+      1,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "axyd",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "compositionstart",
+       null,
+       "bc",
+       "abcd"
+      ],
+      [
+       "compositionupdate",
+       null,
+       "xy",
+       "abcd"
+      ],
+      [
+       "beforeinput",
+       "insertCompositionText",
+       "xy",
+       "abcd"
+      ],
+      [
+       "input",
+       "insertCompositionText",
+       "xy",
+       "axyd"
+      ]
+     ]
+    },
+    {
+     "value": "axyd",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "aXYZd",
+     "selection": [
+      4,
+      4
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "compositionupdate",
+       null,
+       "XYZ",
+       "axyd"
+      ],
+      [
+       "beforeinput",
+       "insertCompositionText",
+       "XYZ",
+       "axyd"
+      ],
+      [
+       "input",
+       "insertCompositionText",
+       "XYZ",
+       "aXYZd"
+      ],
+      [
+       "compositionend",
+       null,
+       "XYZ",
+       "aXYZd"
+      ]
+     ]
+    }
+   ]
+  },
+  "compose_cancel_compositionstart": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text"
+    },
+    "value": "abcd"
+   },
+   "steps": [
+    [
+     "select",
+     1,
+     3
+    ],
+    [
+     "listen",
+     "cancel-compositionstart"
+    ],
+    [
+     "compose",
+     "x"
+    ]
+   ],
+   "records": [
+    {
+     "value": "abcd",
+     "selection": [
+      1,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "abcd",
+     "selection": [
+      1,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "axd",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "compositionstart",
+       null,
+       "bc",
+       "abcd"
+      ],
+      [
+       "compositionupdate",
+       null,
+       "x",
+       "abcd"
+      ],
+      [
+       "beforeinput",
+       "insertCompositionText",
+       "x",
+       "abcd"
+      ],
+      [
+       "input",
+       "insertCompositionText",
+       "x",
+       "axd"
+      ]
+     ]
+    }
+   ]
+  },
+  "commit_cancel_compositionstart": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text"
+    },
+    "value": "abcd"
+   },
+   "steps": [
+    [
+     "select",
+     1,
+     3
+    ],
+    [
+     "compose",
+     "xy"
+    ],
+    [
+     "listen",
+     "cancel-compositionstart"
+    ],
+    [
+     "commit",
+     "XYZ"
+    ]
+   ],
+   "records": [
+    {
+     "value": "abcd",
+     "selection": [
+      1,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "axyd",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "compositionstart",
+       null,
+       "bc",
+       "abcd"
+      ],
+      [
+       "compositionupdate",
+       null,
+       "xy",
+       "abcd"
+      ],
+      [
+       "beforeinput",
+       "insertCompositionText",
+       "xy",
+       "abcd"
+      ],
+      [
+       "input",
+       "insertCompositionText",
+       "xy",
+       "axyd"
+      ]
+     ]
+    },
+    {
+     "value": "axyd",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "aXYZd",
+     "selection": [
+      4,
+      4
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "compositionupdate",
+       null,
+       "XYZ",
+       "axyd"
+      ],
+      [
+       "beforeinput",
+       "insertCompositionText",
+       "XYZ",
+       "axyd"
+      ],
+      [
+       "input",
+       "insertCompositionText",
+       "XYZ",
+       "aXYZd"
+      ],
+      [
+       "compositionend",
+       null,
+       "XYZ",
+       "aXYZd"
+      ]
+     ]
+    }
+   ]
+  },
+  "compose_cancel_compositionupdate": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text"
+    },
+    "value": "abcd"
+   },
+   "steps": [
+    [
+     "select",
+     1,
+     3
+    ],
+    [
+     "listen",
+     "cancel-compositionupdate"
+    ],
+    [
+     "compose",
+     "x"
+    ]
+   ],
+   "records": [
+    {
+     "value": "abcd",
+     "selection": [
+      1,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "abcd",
+     "selection": [
+      1,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "axd",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "compositionstart",
+       null,
+       "bc",
+       "abcd"
+      ],
+      [
+       "compositionupdate",
+       null,
+       "x",
+       "abcd"
+      ],
+      [
+       "beforeinput",
+       "insertCompositionText",
+       "x",
+       "abcd"
+      ],
+      [
+       "input",
+       "insertCompositionText",
+       "x",
+       "axd"
+      ]
+     ]
+    }
+   ]
+  },
+  "commit_cancel_compositionupdate": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text"
+    },
+    "value": "abcd"
+   },
+   "steps": [
+    [
+     "select",
+     1,
+     3
+    ],
+    [
+     "compose",
+     "xy"
+    ],
+    [
+     "listen",
+     "cancel-compositionupdate"
+    ],
+    [
+     "commit",
+     "XYZ"
+    ]
+   ],
+   "records": [
+    {
+     "value": "abcd",
+     "selection": [
+      1,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "axyd",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "compositionstart",
+       null,
+       "bc",
+       "abcd"
+      ],
+      [
+       "compositionupdate",
+       null,
+       "xy",
+       "abcd"
+      ],
+      [
+       "beforeinput",
+       "insertCompositionText",
+       "xy",
+       "abcd"
+      ],
+      [
+       "input",
+       "insertCompositionText",
+       "xy",
+       "axyd"
+      ]
+     ]
+    },
+    {
+     "value": "axyd",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "aXYZd",
+     "selection": [
+      4,
+      4
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "compositionupdate",
+       null,
+       "XYZ",
+       "axyd"
+      ],
+      [
+       "beforeinput",
+       "insertCompositionText",
+       "XYZ",
+       "axyd"
+      ],
+      [
+       "input",
+       "insertCompositionText",
+       "XYZ",
+       "aXYZd"
+      ],
+      [
+       "compositionend",
+       null,
+       "XYZ",
+       "aXYZd"
+      ]
+     ]
+    }
+   ]
+  },
+  "compose_blur_in_beforeinput": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text"
+    },
+    "value": "abcd"
+   },
+   "steps": [
+    [
+     "select",
+     1,
+     3
+    ],
+    [
+     "listen",
+     "blur-in-beforeinput"
+    ],
+    [
+     "compose",
+     "x"
+    ]
+   ],
+   "records": [
+    {
+     "value": "abcd",
+     "selection": [
+      1,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "abcd",
+     "selection": [
+      1,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "axd",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "compositionstart",
+       null,
+       "bc",
+       "abcd"
+      ],
+      [
+       "compositionupdate",
+       null,
+       "x",
+       "abcd"
+      ],
+      [
+       "beforeinput",
+       "insertCompositionText",
+       "x",
+       "abcd"
+      ],
+      [
+       "input",
+       "insertCompositionText",
+       "x",
+       "axd"
+      ]
+     ]
+    }
+   ]
+  },
+  "commit_blur_in_beforeinput": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text"
+    },
+    "value": "abcd"
+   },
+   "steps": [
+    [
+     "select",
+     1,
+     3
+    ],
+    [
+     "compose",
+     "xy"
+    ],
+    [
+     "listen",
+     "blur-in-beforeinput"
+    ],
+    [
+     "commit",
+     "XYZ"
+    ]
+   ],
+   "records": [
+    {
+     "value": "abcd",
+     "selection": [
+      1,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "axyd",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "compositionstart",
+       null,
+       "bc",
+       "abcd"
+      ],
+      [
+       "compositionupdate",
+       null,
+       "xy",
+       "abcd"
+      ],
+      [
+       "beforeinput",
+       "insertCompositionText",
+       "xy",
+       "abcd"
+      ],
+      [
+       "input",
+       "insertCompositionText",
+       "xy",
+       "axyd"
+      ]
+     ]
+    },
+    {
+     "value": "axyd",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "axyd",
+     "selection": [
+      4,
+      4
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "compositionupdate",
+       null,
+       "XYZ",
+       "axyd"
+      ],
+      [
+       "beforeinput",
+       "insertCompositionText",
+       "XYZ",
+       "axyd"
+      ],
+      [
+       "change",
+       null,
+       null,
+       "axyd"
+      ]
+     ]
+    }
+   ]
+  },
+  "compose_blur_in_input": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text"
+    },
+    "value": "abcd"
+   },
+   "steps": [
+    [
+     "select",
+     1,
+     3
+    ],
+    [
+     "listen",
+     "blur-in-input"
+    ],
+    [
+     "compose",
+     "x"
+    ]
+   ],
+   "records": [
+    {
+     "value": "abcd",
+     "selection": [
+      1,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "abcd",
+     "selection": [
+      1,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "axd",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "compositionstart",
+       null,
+       "bc",
+       "abcd"
+      ],
+      [
+       "compositionupdate",
+       null,
+       "x",
+       "abcd"
+      ],
+      [
+       "beforeinput",
+       "insertCompositionText",
+       "x",
+       "abcd"
+      ],
+      [
+       "input",
+       "insertCompositionText",
+       "x",
+       "axd"
+      ],
+      [
+       "compositionend",
+       null,
+       "x",
+       "axd"
+      ],
+      [
+       "change",
+       null,
+       null,
+       "axd"
+      ]
+     ]
+    }
+   ]
+  },
+  "commit_blur_in_input": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text"
+    },
+    "value": "abcd"
+   },
+   "steps": [
+    [
+     "select",
+     1,
+     3
+    ],
+    [
+     "compose",
+     "xy"
+    ],
+    [
+     "listen",
+     "blur-in-input"
+    ],
+    [
+     "commit",
+     "XYZ"
+    ]
+   ],
+   "records": [
+    {
+     "value": "abcd",
+     "selection": [
+      1,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "axyd",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "compositionstart",
+       null,
+       "bc",
+       "abcd"
+      ],
+      [
+       "compositionupdate",
+       null,
+       "xy",
+       "abcd"
+      ],
+      [
+       "beforeinput",
+       "insertCompositionText",
+       "xy",
+       "abcd"
+      ],
+      [
+       "input",
+       "insertCompositionText",
+       "xy",
+       "axyd"
+      ]
+     ]
+    },
+    {
+     "value": "axyd",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "aXYZd",
+     "selection": [
+      4,
+      4
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "compositionupdate",
+       null,
+       "XYZ",
+       "axyd"
+      ],
+      [
+       "beforeinput",
+       "insertCompositionText",
+       "XYZ",
+       "axyd"
+      ],
+      [
+       "input",
+       "insertCompositionText",
+       "XYZ",
+       "aXYZd"
+      ],
+      [
+       "change",
+       null,
+       null,
+       "aXYZd"
+      ],
+      [
+       "compositionend",
+       null,
+       "XYZ",
+       "aXYZd"
+      ]
+     ]
+    }
+   ]
+  },
+  "compose_blur_in_compositionstart": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text"
+    },
+    "value": "abcd"
+   },
+   "steps": [
+    [
+     "select",
+     1,
+     3
+    ],
+    [
+     "listen",
+     "blur-in-compositionstart"
+    ],
+    [
+     "compose",
+     "x"
+    ]
+   ],
+   "records": [
+    {
+     "value": "abcd",
+     "selection": [
+      1,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "abcd",
+     "selection": [
+      1,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "abcd",
+     "selection": [
+      1,
+      3
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "compositionstart",
+       null,
+       "bc",
+       "abcd"
+      ]
+     ]
+    }
+   ]
+  },
+  "commit_blur_in_compositionstart": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text"
+    },
+    "value": "abcd"
+   },
+   "steps": [
+    [
+     "select",
+     1,
+     3
+    ],
+    [
+     "compose",
+     "xy"
+    ],
+    [
+     "listen",
+     "blur-in-compositionstart"
+    ],
+    [
+     "commit",
+     "XYZ"
+    ]
+   ],
+   "records": [
+    {
+     "value": "abcd",
+     "selection": [
+      1,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "axyd",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "compositionstart",
+       null,
+       "bc",
+       "abcd"
+      ],
+      [
+       "compositionupdate",
+       null,
+       "xy",
+       "abcd"
+      ],
+      [
+       "beforeinput",
+       "insertCompositionText",
+       "xy",
+       "abcd"
+      ],
+      [
+       "input",
+       "insertCompositionText",
+       "xy",
+       "axyd"
+      ]
+     ]
+    },
+    {
+     "value": "axyd",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "aXYZd",
+     "selection": [
+      4,
+      4
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "compositionupdate",
+       null,
+       "XYZ",
+       "axyd"
+      ],
+      [
+       "beforeinput",
+       "insertCompositionText",
+       "XYZ",
+       "axyd"
+      ],
+      [
+       "input",
+       "insertCompositionText",
+       "XYZ",
+       "aXYZd"
+      ],
+      [
+       "compositionend",
+       null,
+       "XYZ",
+       "aXYZd"
+      ]
+     ]
+    }
+   ]
+  },
+  "compose_blur_in_compositionupdate": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text"
+    },
+    "value": "abcd"
+   },
+   "steps": [
+    [
+     "select",
+     1,
+     3
+    ],
+    [
+     "listen",
+     "blur-in-compositionupdate"
+    ],
+    [
+     "compose",
+     "x"
+    ]
+   ],
+   "records": [
+    {
+     "value": "abcd",
+     "selection": [
+      1,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "abcd",
+     "selection": [
+      1,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "axd",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "compositionstart",
+       null,
+       "bc",
+       "abcd"
+      ],
+      [
+       "compositionupdate",
+       null,
+       "x",
+       "abcd"
+      ],
+      [
+       "beforeinput",
+       "insertCompositionText",
+       "x",
+       "abcd"
+      ],
+      [
+       "input",
+       "insertCompositionText",
+       "x",
+       "axd"
+      ]
+     ]
+    }
+   ]
+  },
+  "commit_blur_in_compositionupdate": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text"
+    },
+    "value": "abcd"
+   },
+   "steps": [
+    [
+     "select",
+     1,
+     3
+    ],
+    [
+     "compose",
+     "xy"
+    ],
+    [
+     "listen",
+     "blur-in-compositionupdate"
+    ],
+    [
+     "commit",
+     "XYZ"
+    ]
+   ],
+   "records": [
+    {
+     "value": "abcd",
+     "selection": [
+      1,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "axyd",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "compositionstart",
+       null,
+       "bc",
+       "abcd"
+      ],
+      [
+       "compositionupdate",
+       null,
+       "xy",
+       "abcd"
+      ],
+      [
+       "beforeinput",
+       "insertCompositionText",
+       "xy",
+       "abcd"
+      ],
+      [
+       "input",
+       "insertCompositionText",
+       "xy",
+       "axyd"
+      ]
+     ]
+    },
+    {
+     "value": "axyd",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "axyd",
+     "selection": [
+      4,
+      4
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "compositionupdate",
+       null,
+       "XYZ",
+       "axyd"
+      ],
+      [
+       "beforeinput",
+       "insertCompositionText",
+       "XYZ",
+       "axyd"
+      ],
+      [
+       "change",
+       null,
+       null,
+       "axyd"
       ]
      ]
     }
