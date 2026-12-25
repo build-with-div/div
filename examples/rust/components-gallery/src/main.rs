@@ -9,6 +9,7 @@
 //! With the `linux` or `windows` feature it opens a window; without one it
 //! renders `components-gallery.png` headlessly.
 
+mod avatar;
 mod textarea;
 
 use div::prelude::*;
@@ -71,6 +72,7 @@ fn panel(theme: Theme, name: &'static str) -> ViewNode {
                 {section("Tabs", tabs())}
                 {section("Card and Separator", card())}
                 {section("Textarea", textarea::section())}
+                {section("Avatar", avatar::section())}
             </div>
         }
     })
@@ -368,6 +370,9 @@ mod tests {
             "separator",
             "label",
             "textarea",
+            "avatar",
+            "avatar-image",
+            "avatar-group-count",
         ] {
             assert!(
                 text_slots(&app.document().body()).contains(&slot.to_owned()),
