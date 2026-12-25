@@ -28,8 +28,6 @@ const ORACLE: &str =
 /// with what Div has there. The value isn't a target. It is here so that any
 /// other change to a listed part still fails.
 const KNOWN_DIFFERENCES: &[(&str, &[(&str, &str)])] = &[
-        ],
-    ),
     (
         "a disabled control gets the mouse events that Chromium withholds",
         &[
