@@ -8,6 +8,7 @@ mod blockify;
 mod canvas_element;
 mod client_geometry;
 mod compositor_scene;
+mod contextual_values;
 mod control_geometry;
 mod css_animations;
 mod custom_properties;
@@ -18,12 +19,15 @@ mod foreign_elements;
 mod forms;
 mod hit_geometry;
 mod image;
+#[doc(hidden)]
+pub use div_paint::RecordingReuseMode;
 pub use image::{image_as_icon, probe_image, ImageFile};
 mod interaction;
 mod keyboard_scroll;
 mod match_media;
 mod node_tree;
 mod offset_metrics;
+mod popover;
 mod removed_nodes;
 mod resize_observation;
 mod rule_cascade;
@@ -35,6 +39,8 @@ mod scroll_overflow;
 mod selector_match;
 mod svg_presentation;
 mod table_spans;
+mod text_caret;
+mod text_entry;
 mod top_layer;
 mod window_focus;
 mod zoom;
@@ -50,6 +56,7 @@ pub use forms::{ClickActivation, EnterKeyAction, ImplicitSubmission};
 pub use keyboard_scroll::ScrollGranularity;
 pub use match_media::MediaQueryListId;
 pub use offset_metrics::OffsetMetrics;
+pub use popover::{PopoverMode, PopoverState, PopoverTargetAction, PopoverValidity};
 pub use resize_observation::{LogicalBoxSize, ResizeObservation};
 pub use rule_cascade::{StyleSheetError, StyleSheetId};
 
@@ -77,6 +84,9 @@ pub use interaction::{
     EditCommand, EventPhase, EventRoute, FocusOrigin, PointerEventKind, PointerUpdate,
     RangeSelectionMode, RouteStep, SelectionDirection, TextDirection, TextUnit, MOUSE_POINTER_ID,
 };
+
+pub use text_caret::CaretMove;
+pub use text_entry::{TextEdit, TextEntry};
 
 use authored_source::NativeStyleSource;
 use div_compositor::{SceneGeneration, SceneRect, SceneSnapshot};
@@ -294,6 +304,22 @@ pub struct LifecycleStats {
     pub scenes: u64,
 }
 
+/// Time spent in each phase of [`Engine::update`] since the last
+/// [`Engine::take_phase_times`]: what a frame costs, split by phase.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct PhaseTimes {
+    /// Font synchronisation and pending selector restyles.
+    pub style: std::time::Duration,
+    /// Layout, including relayouts for clamped scroll offsets and snapping.
+    pub layout: std::time::Duration,
+    /// Recording the paint program.
+    pub paint_recording: std::time::Duration,
+    /// Building the retained scene from the recording.
+    pub scene: std::time::Duration,
+    /// Everything else in `update`: hit testing, scroll buttons, animations.
+    pub other: std::time::Duration,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct EngineOptions {
     pub raster_configuration: RasterConfiguration,
@@ -358,12 +384,16 @@ struct HitClip {
     clip_y: bool,
     radii: [(f32, f32); 4],
     structural_projection: Option<div_layout::AuthoredProjection>,
+    /// A `clip-path` reference, in the same coordinates.
+    region: Option<div_paint::BoxClipRegion>,
 }
 
 impl HitClip {
     fn contains(&self, x: f32, y: f32) -> bool {
         let (x, y) = self.world_to_local.project_point(x, y);
-        if self.clip_x && self.clip_y {
+        if let Some(region) = &self.region {
+            region.contains(x, y)
+        } else if self.clip_x && self.clip_y {
             rounded_rect_contains(x, y, self.width, self.height, self.radii)
         } else {
             (!self.clip_x || (x >= 0.0 && x < self.width))
@@ -467,6 +497,7 @@ pub struct Engine {
     /// to. Changes only when pending capture is processed.
     pointer_capture: HashMap<u64, NodeHandle>,
     pointers: interaction::PointerStates,
+    text_entry: text_caret::TextPress,
     hover_paths: HashMap<u64, Vec<NodeHandle>>,
     /// Each pressed pointer's press target, which a release activates.
     /// Removing it drops the entry, so that release clicks nothing.
@@ -497,6 +528,7 @@ pub struct Engine {
     focus_before_modal: Option<NodeHandle>,
     /// The top layer and its dialogs (`dialog.rs`).
     top_layer: dialog::TopLayer,
+    popovers: popover::Popovers,
     backdrops: top_layer::Backdrops,
     animation_time_ms: f64,
     css_animations: css_animations::CssAnimations,
@@ -512,6 +544,10 @@ pub struct Engine {
     /// `matchMedia()` lists, in creation order.
     match_media_lists: match_media::MatchMediaLists,
     stats: LifecycleStats,
+    phase_times: PhaseTimes,
+    /// Whether `update` measures its phases; off by default, and free when
+    /// off.
+    phase_timing: bool,
     rule_set: rule_cascade::RuleSet,
     /// Interaction or form state changed under rules that read it.
     selector_restyle_pending: bool,
@@ -601,6 +637,7 @@ impl Engine {
             window_focus: Default::default(),
             pointer_capture: HashMap::new(),
             pointers: interaction::PointerStates::default(),
+            text_entry: Default::default(),
             hover_paths: HashMap::new(),
             active_pointers: HashMap::new(),
             active_chains: HashMap::new(),
@@ -618,6 +655,7 @@ impl Engine {
             modal_root: None,
             focus_before_modal: None,
             top_layer: dialog::TopLayer::default(),
+            popovers: popover::Popovers::default(),
             backdrops: top_layer::Backdrops::default(),
             animation_time_ms: 0.0,
             css_animations: Default::default(),
@@ -631,6 +669,8 @@ impl Engine {
             color_scheme: Default::default(),
             match_media_lists: Default::default(),
             stats: LifecycleStats::default(),
+            phase_times: PhaseTimes::default(),
+            phase_timing: false,
             rule_set: Default::default(),
             selector_restyle_pending: false,
             _thread_affine: PhantomData,
@@ -657,6 +697,15 @@ impl Engine {
     }
     pub fn stats(&self) -> LifecycleStats {
         self.stats
+    }
+    /// Starts or stops measuring the phases of [`Engine::update`].
+    pub fn set_phase_timing(&mut self, on: bool) {
+        self.phase_timing = on;
+    }
+    /// Time per phase of [`Engine::update`] since the last call, while
+    /// [`Engine::set_phase_timing`] is on.
+    pub fn take_phase_times(&mut self) -> PhaseTimes {
+        std::mem::take(&mut self.phase_times)
     }
     pub fn object_counts(&self) -> EngineObjectCounts {
         let font_stats = self.document.font_collection().stats();
@@ -1079,6 +1128,7 @@ impl Engine {
         self.refresh_inherited_styles(child_node)?;
         self.reconcile_radio_subtree(child_node)?;
         self.restyle_for_selectors(SelectorChange::Children(parent_node))?;
+        self.text_children_changed(parent_node)?;
         self.mark_dirty(InvalidationClass::Subtree);
         Ok(())
     }
@@ -1220,6 +1270,7 @@ impl Engine {
     /// What removing a node and inserting it again loses in the browser.
     fn forget_moved_state(&mut self, child: NodeHandle, child_node: NodeId) {
         self.note_top_layer_move(child);
+        self.note_popover_move(child);
         if !self.document.node(child_node).parent.is_none() {
             self.reset_subtree_scroll(child_node);
         }
@@ -1263,6 +1314,10 @@ impl Engine {
             // A moved node takes its state along, so the ancestors above
             // both parents can start or stop matching `:focus-within`.
             self.note_selector_state_change();
+        }
+        self.text_children_changed(parent_node)?;
+        if former_parent != parent_node {
+            self.text_children_changed(former_parent)?;
         }
         self.mark_dirty(InvalidationClass::Subtree);
         Ok(())
@@ -1352,7 +1407,7 @@ impl Engine {
             data.attributes.remove("data-divui-composition-start");
             data.attributes.remove("data-divui-composition-end");
             let fresh_replaced = self.document.node(duplicate_node).replaced;
-            *self.document.node_mut(duplicate_node) = data;
+            self.document.install_copied_node(duplicate_node, data);
             if let Some(base) = base {
                 self.document.install_computed_style(duplicate_node, base);
             }
@@ -1536,6 +1591,7 @@ impl Engine {
         {
             self.modal_root = None;
         }
+        self.note_popover_removal(handles);
         self.note_top_layer_removal(handles);
     }
 
@@ -1593,6 +1649,7 @@ impl Engine {
         self.scroll_notifications.retire(&removed_handles);
         if !former_parent.is_none() {
             self.restyle_for_selectors(SelectorChange::Children(former_parent))?;
+            self.text_children_changed(former_parent)?;
         }
         self.note_selector_state_change();
         self.mark_dirty(InvalidationClass::Subtree);
@@ -1612,6 +1669,7 @@ impl Engine {
             return Ok(());
         }
         self.document.node_mut(node).text = Some(text);
+        self.text_children_changed(self.document.node(node).parent)?;
         self.mark_dirty(InvalidationClass::Intrinsic);
         Ok(())
     }
@@ -1729,6 +1787,9 @@ impl Engine {
         }
         self.svg_attribute_changed(handle, name, Some(&value))?;
         self.sync_control_attribute(handle, name, &value);
+        if name == "popover" {
+            self.note_popover_attribute()?;
+        }
         let table_span = self.sync_table_span_attribute(node, name, Some(&value));
         self.restyle_for_selectors(SelectorChange::Attribute {
             node,
@@ -1995,7 +2056,7 @@ impl Engine {
         }
         self.commit_intrinsic_capture_width(handle.index, &value);
         if let Some((old_policy, old_value)) = old_transform {
-            let style = self.document.node(node).style.clone();
+            let style = self.document.node(node).computed_style().clone();
             self.invalidate_transform_containing_block_change(node, old_policy, &style);
             if div_style::value_from_computed(&style, property) == old_value {
                 return Ok(());
@@ -2150,6 +2211,11 @@ impl Engine {
         let (custom, substituted) =
             custom_properties::substitute(declarations, &parent.custom_properties);
         style.update_derived(|fields| fields.custom_properties = custom);
+        // Flow-relative properties become physical ones, in their order.
+        let substituted = match div_style::settle_virtual_properties(&substituted, &style, parent) {
+            Some(settled) => std::borrow::Cow::Owned(settled),
+            None => substituted,
+        };
         let substituted = if substituted
             .iter()
             .any(|contribution| matches!(contribution.value(), StyleValue::Wide(_)))
@@ -2167,7 +2233,8 @@ impl Engine {
         } else {
             substituted
         };
-        let declarations: &[AuthoredStyleContribution] = &substituted;
+        let bound = self.bind_contextual_values(&substituted, &style, parent, root_font, is_root);
+        let declarations: &[AuthoredStyleContribution] = bound.as_deref().unwrap_or(&substituted);
         let parent_font = parent.font_size;
         let parent_metrics = declarations
             .iter()
@@ -2345,6 +2412,7 @@ impl Engine {
                 }
             });
         }
+        style.compose_authored_boxes();
         style.resolve_current_color_dependencies();
         Ok(style)
     }
@@ -2419,6 +2487,9 @@ impl Engine {
             )
         };
         match value {
+            StyleValue::Contextual(value) => {
+                contextual_values::resolve(property, value, font, root_font, viewport, metrics)
+            }
             StyleValue::Length(value)
                 if property == StyleProperty::LineHeight && !value.is_valid_for_line_height() =>
             {
@@ -2925,15 +2996,30 @@ impl Engine {
             }
             false
         }
-        let sticky = self
+        let scroll_box = self
             .latest_fragment
             .as_ref()
-            .and_then(|root| root.find_scroll_box(node))
-            .is_some_and(|box_| contains_sticky(box_, &self.document));
+            .and_then(|root| root.find_scroll_box(node));
+        let sticky = scroll_box.is_some_and(|box_| contains_sticky(box_, &self.document));
+        // The root scroller's contents are one layer; a box fixed to the
+        // viewport paints in it with the scroll offset undone, so it repaints.
+        let holds_viewport_fixed = scroll_box.is_some_and(|box_| {
+            box_.children
+                .iter()
+                .any(|child| child.ignores_root_scroll(&self.document))
+        });
         self.dirty.hit_test = true;
         self.mark_dirty_node(
             if sticky {
                 InvalidationClass::Layout
+            } else if holds_viewport_fixed
+                || matches!(
+                    self.document.node(node).form_control,
+                    Some(FormControlRole::TextInput | FormControlRole::TextArea)
+                )
+            {
+                // A text control paints its own text at the scroll offset.
+                InvalidationClass::Paint
             } else {
                 InvalidationClass::Composite
             },
@@ -2953,7 +3039,7 @@ impl Engine {
     }
 
     /// The legal offset nearest to one in device pixels.
-    fn clamp_scroll_offset(
+    pub(crate) fn clamp_scroll_offset(
         &mut self,
         handle: NodeHandle,
         x: f64,
@@ -2961,6 +3047,9 @@ impl Engine {
     ) -> Result<(f32, f32), EngineError> {
         let node = self.resolve(handle)?;
         self.update()?;
+        if let Some((left, right)) = self.text_line_scroll_range(node) {
+            return Ok(((x as f32).clamp(left, right), 0.0));
+        }
         Ok(self
             .layout_scroll_area(node)
             .map_or((0.0, 0.0), |area| area.clamp_offset(x, y)))
@@ -3216,6 +3305,22 @@ impl Engine {
     }
 
     pub fn update(&mut self) -> Result<&SceneSnapshot, EngineError> {
+        if !self.phase_timing {
+            self.update_timed()?;
+            return Ok(self.latest_scene.as_ref().expect("scene assigned"));
+        }
+        let started = std::time::Instant::now();
+        let before = self.phase_times;
+        let result = self.update_timed();
+        let measured = self.phase_times;
+        let phases = (measured.style + measured.layout + measured.paint_recording + measured.scene)
+            .saturating_sub(before.style + before.layout + before.paint_recording + before.scene);
+        self.phase_times.other += started.elapsed().saturating_sub(phases);
+        result?;
+        Ok(self.latest_scene.as_ref().expect("scene assigned"))
+    }
+
+    fn update_timed(&mut self) -> Result<(), EngineError> {
         // Freeze one post-layout progress-timeline snapshot per native barrier.
         // A layout-affecting sample gets a second layout without recursively
         // re-snapshotting a feedback-dependent view timeline in this barrier.
@@ -3227,13 +3332,17 @@ impl Engine {
         if self.dirty.visual() {
             self.update_once()?;
         }
-        Ok(self.latest_scene.as_ref().expect("scene assigned"))
+        Ok(())
     }
 
     fn update_once(&mut self) -> Result<&SceneSnapshot, EngineError> {
+        let phase = self.phase_timing.then(std::time::Instant::now);
         self.synchronize_font_collection()?;
         self.apply_pending_selector_restyle()?;
         self.update_css_animations()?;
+        if let Some(phase) = phase {
+            self.phase_times.style += phase.elapsed();
+        }
         if !self.dirty.layout && self.dirty.visual() {
             fn source_policy_changed(document: &NativeDocument, fragment: &Fragment) -> bool {
                 fragment
@@ -3262,6 +3371,8 @@ impl Engine {
         }
         if self.dirty.hit_test && !self.dirty.layout {
             if let Some(fragment) = self.latest_fragment.clone() {
+                // The list holds the backdrops' boxes.
+                self.sync_top_layer_to_document()?;
                 self.rebuild_hit_test(&fragment);
             }
             self.dirty.hit_test = false;
@@ -3277,6 +3388,7 @@ impl Engine {
         let unboxed_svg_content = self.hide_unboxed_svg_content();
         let viewport = self.device_viewport();
         let (width, height) = viewport.logical_size();
+        let phase = self.phase_timing.then(std::time::Instant::now);
         if self.dirty.layout || self.latest_fragment.is_none() {
             self.relocate_owned_scroll_buttons()?;
             self.refresh_native_control_geometry();
@@ -3290,8 +3402,7 @@ impl Engine {
                 direction,
             );
             let mut fragment = self.layout_cache.layout(&mut self.document, &space);
-            // The same tree again: its offsets are legal and its hit map is
-            // the current one.
+            // The same tree again: its hit map is the current one.
             let mut unchanged = self.layout_cache.is_unchanged();
             fn collect_clamped_offsets(
                 fragment: &Fragment,
@@ -3302,8 +3413,17 @@ impl Engine {
                 if let Some(area) = fragment.scroll_area.filter(|_| fragment.owns_scroll_box()) {
                     if seen.insert(fragment.node_id) {
                         let node = document.node(fragment.node_id);
-                        let (x, y) =
-                            area.clamp_offset(node.scroll_left as f64, node.scroll_top as f64);
+                        let line = (node.scroll_left != 0.0)
+                            .then(|| {
+                                div_layout::text_control::line_scroll_range(document, fragment)
+                            })
+                            .flatten();
+                        let (x, y) = match line {
+                            Some((left, right)) => (node.scroll_left.clamp(left, right), 0.0),
+                            None => {
+                                area.clamp_offset(node.scroll_left as f64, node.scroll_top as f64)
+                            }
+                        };
                         if (node.scroll_left, node.scroll_top) != (x, y) {
                             changes.push((fragment.node_id, x, y));
                         }
@@ -3314,14 +3434,12 @@ impl Engine {
                 }
             }
             let mut changes = Vec::new();
-            if !unchanged {
-                collect_clamped_offsets(
-                    &fragment,
-                    &self.document,
-                    &mut std::collections::HashSet::new(),
-                    &mut changes,
-                );
-            }
+            collect_clamped_offsets(
+                &fragment,
+                &self.document,
+                &mut std::collections::HashSet::new(),
+                &mut changes,
+            );
             if !changes.is_empty() {
                 for (node, x, y) in changes {
                     let data = self.document.node_mut(node);
@@ -3331,6 +3449,7 @@ impl Engine {
                 }
                 // Sticky descendants also consume the retained offsets.
                 fragment = self.layout_cache.layout(&mut self.document, &space);
+                unchanged = false;
             }
             if self.settle_native_snap_after_layout(&fragment) {
                 // Retained snap offsets and sticky descendants are recorded
@@ -3350,6 +3469,9 @@ impl Engine {
             self.release_nodes_of_replaced_layout();
             self.scroll_buttons.dirty = true;
         }
+        if let Some(phase) = phase {
+            self.phase_times.layout += phase.elapsed();
+        }
         self.refresh_scroll_button_states();
         let fragment = self
             .latest_fragment
@@ -3362,6 +3484,7 @@ impl Engine {
             changes =
                 div_paint::RecordingChanges::Unknown(div_paint::FullRecordReason::Unattributed);
         }
+        let phase = self.phase_timing.then(std::time::Instant::now);
         let recording = if self.layered_paint_capture_enabled {
             self.recording_reuse.forget();
             record_fragment_with_program(&self.document, &fragment, viewport)
@@ -3380,6 +3503,10 @@ impl Engine {
         self.restore_unboxed_svg_content(unboxed_svg_content);
         self.restore_closed_details_content(hidden_details_content);
         let (recording, capture) = recording.map_err(EngineError::Render)?;
+        if let Some(phase) = phase {
+            self.phase_times.paint_recording += phase.elapsed();
+        }
+        let phase = self.phase_timing.then(std::time::Instant::now);
         self.stats.paints += 1;
         let generation = SceneGeneration(self.stats.scenes + 1);
         let damage = vec![SceneRect {
@@ -3402,6 +3529,9 @@ impl Engine {
             other => EngineError::Render(other.to_string()),
         })?;
         self.latest_scene = Some(scene);
+        if let Some(phase) = phase {
+            self.phase_times.scene += phase.elapsed();
+        }
         self.stats.scenes += 1;
         let accessibility = self.dirty.accessibility;
         self.dirty = DirtyState {
@@ -3633,7 +3763,10 @@ impl Engine {
 
     /// Marks a change of `node` only (its subtree may follow from it).
     fn mark_dirty_node(&mut self, class: InvalidationClass, node: NodeId) {
-        self.paint_changes.note(class, Some(node));
+        // Another element may draw an SVG element through a reference, so its
+        // change is not attributed to it alone.
+        let referable = self.document.node(node).namespace == div_dom::Namespace::Svg;
+        self.paint_changes.note(class, (!referable).then_some(node));
         self.mark_dirty_flags(class);
     }
 
@@ -3786,8 +3919,31 @@ impl Engine {
                             clip_y: true,
                             radii: [(0.0, 0.0); 4],
                             structural_projection: None,
+                            region: None,
                         });
                     }
+                }
+                let region = (owns_box && style.clip_path != div_style::SvgReference::None)
+                    .then(|| {
+                        div_paint::BoxClipRegion::of(
+                            document,
+                            fragment.node_id,
+                            box_width,
+                            box_height,
+                        )
+                    })
+                    .flatten();
+                if let Some((region, inverse)) = region.zip(box_world.inverse()) {
+                    Arc::make_mut(&mut own_clips).push(HitClip {
+                        world_to_local: inverse,
+                        width: box_width,
+                        height: box_height,
+                        clip_x: true,
+                        clip_y: true,
+                        radii: [(0.0, 0.0); 4],
+                        structural_projection: None,
+                        region: Some(region),
+                    });
                 }
                 let pointer_eligible = subtree_hittable
                     && owns_box
@@ -3847,6 +4003,7 @@ impl Engine {
                                     clip_y: axes.1,
                                     radii,
                                     structural_projection: structural_projection.clone(),
+                                    region: None,
                                 });
                             }
                         };
@@ -3867,6 +4024,7 @@ impl Engine {
             // Authored effects keep their ordinary flattening boundary even
             // when scroll state belongs to an anonymous content descendant.
             let child_world = if owns_box { world.flattened() } else { world };
+            let unscrolled_child_world = child_world;
             let child_world = if fragment.owns_scroll_box() {
                 let node = document.node(fragment.node_id);
                 child_world.then(WorldTransform::translate(
@@ -3901,7 +4059,11 @@ impl Engine {
                 walk(
                     document,
                     child,
-                    child_world,
+                    if child.ignores_root_scroll(document) {
+                        unscrolled_child_world
+                    } else {
+                        child_world
+                    },
                     paint_offset,
                     subtree_hittable,
                     &own_clips,

@@ -143,27 +143,51 @@ stylesheet!(event_animation_cancel {
 
 fn sheets() -> Vec<(&'static str, &'static StyleSheet)> {
     vec![
-        ("animation-and-transition", &*animation_and_transition::SHEET),
+        (
+            "animation-and-transition",
+            &*animation_and_transition::SHEET,
+        ),
         ("animation-composition", &*animation_composition::SHEET),
-        ("animation-direction-fill", &*animation_direction_fill::SHEET),
+        (
+            "animation-direction-fill",
+            &*animation_direction_fill::SHEET,
+        ),
         ("animation-important", &*animation_important::SHEET),
         ("animation-pulse", &*animation_pulse::SHEET),
         ("animation-rename", &*animation_rename::SHEET),
         ("animation-two", &*animation_two::SHEET),
         ("animation-values", &*animation_values::SHEET),
-        ("animation-var-em-inherit", &*animation_var_em_inherit::SHEET),
+        (
+            "animation-var-em-inherit",
+            &*animation_var_em_inherit::SHEET,
+        ),
         ("display-none", &*display_none::SHEET),
         ("linear-function", &*linear_function::SHEET),
-        ("transition-allow-discrete", &*transition_allow_discrete::SHEET),
+        (
+            "transition-allow-discrete",
+            &*transition_allow_discrete::SHEET,
+        ),
         ("transition-first-style", &*transition_first_style::SHEET),
         ("transition-inherited", &*transition_inherited::SHEET),
-        ("transition-not-interpolable", &*transition_not_interpolable::SHEET),
-        ("transition-over-important", &*transition_over_important::SHEET),
+        (
+            "transition-not-interpolable",
+            &*transition_not_interpolable::SHEET,
+        ),
+        (
+            "transition-over-important",
+            &*transition_over_important::SHEET,
+        ),
         ("transition-retargeted", &*transition_retargeted::SHEET),
         ("transition-reversed", &*transition_reversed::SHEET),
-        ("transition-reversed-eased", &*transition_reversed_eased::SHEET),
+        (
+            "transition-reversed-eased",
+            &*transition_reversed_eased::SHEET,
+        ),
         ("transition-shadow", &*transition_shadow::SHEET),
-        ("transition-shorthand-names", &*transition_shorthand_names::SHEET),
+        (
+            "transition-shorthand-names",
+            &*transition_shorthand_names::SHEET,
+        ),
         ("transition-values", &*transition_values::SHEET),
     ]
 }
@@ -217,8 +241,28 @@ fn set_shadow(element: &Element) {
         inset: false,
     };
     let shadows = vec![
-        shadow(3.0, 0.0, 0.0, Color { r: 0.0, g: 0.0, b: 1.0, a: 0.5 }),
-        shadow(2.0, 4.0, 8.0, Color { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }),
+        shadow(
+            3.0,
+            0.0,
+            0.0,
+            Color {
+                r: 0.0,
+                g: 0.0,
+                b: 1.0,
+                a: 0.5,
+            },
+        ),
+        shadow(
+            2.0,
+            4.0,
+            8.0,
+            Color {
+                r: 1.0,
+                g: 0.0,
+                b: 0.0,
+                a: 1.0,
+            },
+        ),
     ];
     element
         .set_property(
@@ -257,7 +301,12 @@ fn probe(style: &ComputedStyle, name: &str) -> String {
             let m = m.0;
             format!(
                 "matrix({}, {}, {}, {}, {}, {})",
-                number(m[0]), number(m[1]), number(m[4]), number(m[5]), number(m[12]), number(m[13])
+                number(m[0]),
+                number(m[1]),
+                number(m[4]),
+                number(m[5]),
+                number(m[12]),
+                number(m[13])
             )
         }
         "box-shadow" => style
@@ -342,7 +391,12 @@ fn computed_values_at_fixed_times_match_chromium() {
         }
         assert!(records.next().is_none(), "{name}");
     }
-    assert!(wrong.is_empty(), "{} of {compared} differ:\n{}", wrong.len(), wrong.join("\n"));
+    assert!(
+        wrong.is_empty(),
+        "{} of {compared} differ:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
 }
 
 #[test]
@@ -357,8 +411,14 @@ fn events_match_chromium() {
         ("animation-cancel", &event_animation_cancel::SHEET),
     ];
     let types = [
-        "transitionrun", "transitionstart", "transitionend", "transitioncancel",
-        "animationstart", "animationiteration", "animationend", "animationcancel",
+        "transitionrun",
+        "transitionstart",
+        "transitionend",
+        "transitioncancel",
+        "animationstart",
+        "animationiteration",
+        "animationend",
+        "animationcancel",
     ];
     for (name, sheet) in cases {
         let document = Document::new(400, 300).unwrap();
@@ -388,7 +448,9 @@ fn events_match_chromium() {
         document.begin_frame(now).unwrap();
         for step in oracle["event_cases"][name]["steps"].as_array().unwrap() {
             if step[0] == "class" {
-                element.set_attribute("class", step[2].as_str().unwrap()).unwrap();
+                element
+                    .set_attribute("class", step[2].as_str().unwrap())
+                    .unwrap();
                 continue;
             }
             let end = now + step[1].as_f64().unwrap();
@@ -410,7 +472,11 @@ fn events_match_chromium() {
             })
             .collect();
         assert_eq!(*log.borrow(), expected, "{name}");
-        assert_eq!(document.is_animating().unwrap(), false, "{name}: still asks for frames");
+        assert_eq!(
+            document.is_animating().unwrap(),
+            false,
+            "{name}: still asks for frames"
+        );
     }
 }
 
@@ -419,6 +485,10 @@ fn the_same_values_are_valid_as_in_chromium() {
     let oracle = oracle();
     for (declaration, valid) in oracle["syntax"].as_object().unwrap() {
         let parsed = div::typed_style::parse_style_attribute(declaration);
-        assert_eq!(parsed.dropped.is_empty(), valid.as_bool().unwrap(), "{declaration}");
+        assert_eq!(
+            parsed.dropped.is_empty(),
+            valid.as_bool().unwrap(),
+            "{declaration}"
+        );
     }
 }

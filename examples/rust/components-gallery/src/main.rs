@@ -600,6 +600,11 @@ fn main() -> Result<(), Error> {
 
 #[cfg(not(any(feature = "linux", feature = "windows")))]
 fn main() -> Result<(), Error> {
+    if std::env::args().any(|argument| argument == "--frame-times") {
+        let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0)?)?;
+        app.mount(frame_times::everything)?;
+        return frame_times::run(&app);
+    }
     let folder = std::env::args().nth(1).unwrap_or_else(|| ".".to_owned());
     std::fs::create_dir_all(&folder).expect("create the output folder");
     for (index, entry) in COMPONENTS.iter().enumerate() {
@@ -615,6 +620,298 @@ fn main() -> Result<(), Error> {
         }
     }
     Ok(())
+}
+
+/// `--frame-times`: what one frame costs after hovering, clicking a switch,
+/// typing one letter and scrolling, split by phase. Each frame does what the
+/// window's frame does (begin the frame, build the scene, raster it), then
+/// copies the whole frame once, as the software present does.
+#[cfg(not(any(feature = "linux", feature = "windows")))]
+mod frame_times {
+    use super::*;
+    use div::PhaseTimes;
+    use std::time::{Duration, Instant};
+
+    const FRAMES: usize = 60;
+
+    /// Every component in both themes on one long page. The sidebar shows one
+    /// at a time, which would hide the cost of a full page.
+    pub fn everything() -> ViewNode {
+        prepare_document();
+        let panels = [Theme::LIGHT, Theme::DARK]
+            .into_iter()
+            .map(|theme| {
+                let examples = COMPONENTS
+                    .iter()
+                    .map(|entry| with_theme(theme, entry.build))
+                    .collect::<Vec<_>>();
+                view! {
+                    <div
+                        style:display="flex"
+                        style:flex-direction="column"
+                        style:gap="16px"
+                        style:padding="24px"
+                        style:background-color={theme.background.color()}
+                        style:color={theme.foreground.color()}
+                    >
+                        {examples}
+                    </div>
+                }
+            })
+            .collect::<Vec<_>>();
+        view! {
+            <div style:font-family="Geist" style:line-height="1.5">{panels}</div>
+        }
+    }
+
+    #[derive(Default, Clone, Copy)]
+    struct Frame {
+        input: Duration,
+        style: Duration,
+        layout: Duration,
+        paint_recording: Duration,
+        scene: Duration,
+        other: Duration,
+        raster: Duration,
+        present: Duration,
+        rest: Duration,
+    }
+
+    impl Frame {
+        fn total(&self) -> Duration {
+            self.input
+                + self.style
+                + self.layout
+                + self.paint_recording
+                + self.scene
+                + self.other
+                + self.raster
+                + self.present
+                + self.rest
+        }
+    }
+
+    fn find(element: &Element, slot: &str, skip: &mut usize) -> Option<Element> {
+        // Closed dialogs, sheets and menus keep their elements without a box.
+        if element.get_attribute("data-slot").unwrap().as_deref() == Some(slot)
+            && element.get_attribute("disabled").unwrap().is_none()
+            && element.bounding_rect().unwrap().is_some()
+        {
+            if *skip == 0 {
+                return Some(element.clone());
+            }
+            *skip -= 1;
+        }
+        let mut child = element.first_child().unwrap();
+        while let Some(node) = child {
+            if let Some(found) = find(&node, slot, skip) {
+                return Some(found);
+            }
+            child = node.next_sibling().unwrap();
+        }
+        None
+    }
+
+    fn center(document: &Document, slot: &str, index: usize) -> (f32, f32) {
+        let element = find(&document.body(), slot, &mut { index }).expect("the element");
+        let rect = element.bounding_rect().unwrap().expect("a box");
+        (
+            (rect.x + rect.width / 2.0) as f32,
+            (rect.y + rect.height / 2.0) as f32,
+        )
+    }
+
+    fn engine(phases: PhaseTimes) -> Duration {
+        phases.style + phases.layout + phases.paint_recording + phases.scene + phases.other
+    }
+
+    /// One frame after `input`, as the window draws it.
+    fn frame(document: &Document, time: &mut f64, input: impl FnOnce()) -> Frame {
+        document.take_phase_times().unwrap();
+        let start = Instant::now();
+        input();
+        let input_done = Instant::now();
+        let in_input = document.take_phase_times().unwrap();
+        *time += 16.0;
+        document.begin_frame(*time).unwrap();
+        let begin_done = Instant::now();
+        let in_begin = document.take_phase_times().unwrap();
+        let bitmap = document.render_to_bitmap().unwrap();
+        let render_done = Instant::now();
+        let in_render = document.take_phase_times().unwrap();
+        // The software present converts every pixel into the window buffer.
+        let mut buffer = vec![0u32; (bitmap.width() * bitmap.height()) as usize];
+        for (row, line) in bitmap.pixels().chunks(bitmap.stride()).enumerate() {
+            let out = &mut buffer[row * bitmap.width() as usize..][..bitmap.width() as usize];
+            for (pixel, rgba) in out.iter_mut().zip(line.chunks_exact(4)) {
+                *pixel = u32::from(rgba[0]) << 16 | u32::from(rgba[1]) << 8 | u32::from(rgba[2]);
+            }
+        }
+        std::hint::black_box(&buffer);
+        let present_done = Instant::now();
+        let all = [in_input, in_begin, in_render];
+        let sum = |field: fn(&PhaseTimes) -> Duration| all.iter().map(field).sum::<Duration>();
+        Frame {
+            input: (input_done - start).saturating_sub(engine(in_input)),
+            style: sum(|p| p.style),
+            layout: sum(|p| p.layout),
+            paint_recording: sum(|p| p.paint_recording),
+            scene: sum(|p| p.scene),
+            other: sum(|p| p.other),
+            raster: (render_done - begin_done).saturating_sub(engine(in_render)),
+            present: present_done - render_done,
+            rest: (begin_done - input_done).saturating_sub(engine(in_begin)),
+        }
+    }
+
+    fn median(frames: &mut [Frame], field: fn(&Frame) -> Duration) -> f64 {
+        let mut values: Vec<Duration> = frames.iter().map(field).collect();
+        values.sort();
+        values[values.len() / 2].as_secs_f64() * 1000.0
+    }
+
+    pub fn run(app: &HeadlessApp) -> Result<(), Error> {
+        let document = app.document().clone();
+        document.set_phase_timing(true)?;
+        let mut time = 0.0;
+        // Settle the first frames: fonts, layout, the first raster.
+        for _ in 0..3 {
+            frame(&document, &mut time, || {});
+        }
+        let mouse = |kind, (x, y): (f32, f32)| {
+            document
+                .dispatch_mouse_event(kind, x, y, MouseButton::Main, Modifiers::NONE)
+                .unwrap()
+        };
+        let buttons = [
+            center(&document, "button", 0),
+            center(&document, "button", 1),
+        ];
+        // Work per scenario, which unlike time doesn't depend on the
+        // machine's load: (name, frames, tiles, pixels rastered again).
+        let mut work: Vec<(&str, u64, u64, u64)> = Vec::new();
+        let mut counted = document.raster_stats();
+        let mut count = |name| {
+            let now = document.raster_stats();
+            work.push((
+                name,
+                now.0 - counted.0,
+                now.1 - counted.1,
+                now.2 - counted.2,
+            ));
+            counted = now;
+        };
+        let switch = center(&document, "switch", 0);
+        let input = center(&document, "input", 0);
+        let mut rows: Vec<(&str, Vec<Frame>)> = Vec::new();
+
+        let mut frames = Vec::new();
+        for index in 0..FRAMES {
+            frames.push(frame(&document, &mut time, || {
+                mouse(MouseEventType::Move, buttons[index % 2])
+            }));
+        }
+        rows.push(("hover", frames));
+        count("hover");
+        frame(&document, &mut time, || {
+            mouse(MouseEventType::Move, buttons[0])
+        });
+        let damage = document.last_render_damage().unwrap_or_default();
+        println!(
+            "one hover frame: {} damage rects: {:?}",
+            damage.len(),
+            &damage[..damage.len().min(40)]
+        );
+
+        let mut frames = Vec::new();
+        for _ in 0..FRAMES {
+            frames.push(frame(&document, &mut time, || {
+                mouse(MouseEventType::Down, switch);
+                mouse(MouseEventType::Up, switch);
+            }));
+        }
+        rows.push(("click a switch", frames));
+        count("click a switch");
+
+        frame(&document, &mut time, || {
+            mouse(MouseEventType::Down, input);
+            mouse(MouseEventType::Up, input);
+        });
+        count("focus");
+        let mut frames = Vec::new();
+        for _ in 0..FRAMES {
+            frames.push(frame(&document, &mut time, || {
+                document
+                    .dispatch_key_input(
+                        KeyEventType::Down,
+                        65,
+                        Some("a"),
+                        Some("a"),
+                        Modifiers::NONE,
+                    )
+                    .unwrap();
+                document
+                    .dispatch_key_input(KeyEventType::Up, 65, Some("a"), None, Modifiers::NONE)
+                    .unwrap();
+            }));
+        }
+        rows.push(("type one letter", frames));
+        count("type one letter");
+
+        let mut frames = Vec::new();
+        for index in 0..FRAMES {
+            let delta = if index % 2 == 0 { 40.0 } else { -40.0 };
+            frames.push(frame(&document, &mut time, || {
+                document
+                    .dispatch_wheel_event(640.0, 450.0, 0.0, delta, Modifiers::NONE)
+                    .unwrap()
+            }));
+        }
+        rows.push(("scroll 40px", frames));
+        count("scroll 40px");
+        let damage = document.last_render_damage().unwrap_or_default();
+        println!(
+            "one scroll frame: {} damage rects: {:?}",
+            damage.len(),
+            &damage[..damage.len().min(40)]
+        );
+        println!("work per frame | partial frames | tiles | pixels rastered again");
+        for (name, partial, tiles, pixels) in &work {
+            if *name == "focus" {
+                continue;
+            }
+            let per = |value: u64| value as f64 / FRAMES as f64;
+            println!(
+                "{name} | {partial} of {FRAMES} | {:.1} | {:.0}",
+                per(*tiles),
+                per(*pixels)
+            );
+        }
+        println!("font cache {:?}", document.font_cache_stats()?);
+        println!(
+            "median ms over {FRAMES} frames | total | input | style | layout | paint recording | scene | engine other | raster | present (copy) | frame callbacks and other"
+        );
+        for (name, frames) in &mut rows {
+            let columns: [fn(&Frame) -> Duration; 10] = [
+                |f| f.total(),
+                |f| f.input,
+                |f| f.style,
+                |f| f.layout,
+                |f| f.paint_recording,
+                |f| f.scene,
+                |f| f.other,
+                |f| f.raster,
+                |f| f.present,
+                |f| f.rest,
+            ];
+            let cells: Vec<String> = columns
+                .iter()
+                .map(|c| format!("{:.2}", median(frames, *c)))
+                .collect();
+            println!("{name} | {}", cells.join(" | "));
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]

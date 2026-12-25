@@ -443,6 +443,7 @@ impl<'a> Parser<'a> {
                 "invalid" => PseudoClass::Invalid,
                 "open" => PseudoClass::Open,
                 "modal" => PseudoClass::Modal,
+                "popover-open" => PseudoClass::PopoverOpen,
                 "first-child" => PseudoClass::FirstChild,
                 "last-child" => PseudoClass::LastChild,
                 "only-child" => PseudoClass::OnlyChild,

@@ -80,8 +80,6 @@ pub(crate) trait LayoutDocument {
         self.source_document().root()
     }
     fn attribute(&self, node: NodeId, name: &str) -> Option<&str> {
-        // Kept layout results depend on it.
-        debug_assert!(div_dom::is_layout_attribute(name), "{name}");
         self.source_document().attribute(node, name)
     }
     fn document_element(&self) -> Option<NodeId> {

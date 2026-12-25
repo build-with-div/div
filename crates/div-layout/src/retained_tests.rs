@@ -1,7 +1,10 @@
 //! Generated documents changed at random and laid out through a cache.
 //! [`LayoutCache::layout`] compares each layout with a full one in tests.
 
-use div_dom::{Document, ElementTag, NodeId, ReplacedContent, ReplacedResourceKind, TopLayerBox};
+use div_dom::{
+    Document, ElementTag, FormControlRole, NodeId, ReplacedContent, ReplacedResourceKind,
+    TopLayerBox,
+};
 use div_geometry::{LayoutUnit, Length};
 use div_style::*;
 
@@ -73,6 +76,23 @@ impl Page {
         self.doc.node_mut(id).text = Some(self.choices.of(&TEXTS).to_owned());
     }
 
+    /// A one-line text field or a textarea, with a value.
+    fn add_text_control(&mut self, parent: NodeId) {
+        let (tag, role) = self.choices.of(&[
+            (ElementTag::Input, FormControlRole::TextInput),
+            (ElementTag::TextArea, FormControlRole::TextArea),
+            (ElementTag::TextArea, FormControlRole::TextArea),
+        ]);
+        let control = self.add(parent, tag, Display::InlineBlock);
+        self.doc.node_mut(control).form_control = Some(role);
+        self.doc.update_resolved_style(control, |style| {
+            (style.width, style.height) = (Length::px(90.0), Length::px(40.0));
+            (style.overflow_x, style.overflow_y) = (Overflow::Auto, Overflow::Auto);
+        });
+        let value = self.choices.of(&TEXTS);
+        self.doc.set_attribute(control, "value", value);
+    }
+
     /// A box with some content, `depth` boxes deep at most.
     fn add_box(&mut self, parent: NodeId, depth: usize) {
         if depth == 0 || self.choices.one_in(4) {
@@ -89,6 +109,9 @@ impl Page {
                     intrinsic_ratio: Some((2.0, 1.0)),
                 }),
             );
+        }
+        if self.choices.one_in(16) {
+            return self.add_text_control(parent);
         }
         if self.choices.one_in(12) {
             let table = self.add(parent, ElementTag::Table, Display::Table);
@@ -243,6 +266,12 @@ impl Page {
             self.doc.node_mut(node).text = Some(text);
             return format!("text of {node:?}");
         }
+        if data.form_control.is_some() && self.choices.one_in(2) {
+            let mut value = self.doc.attribute(node, "value").unwrap_or("").to_owned();
+            value.push_str(self.choices.of(&TEXTS));
+            self.doc.set_attribute(node, "value", value);
+            return format!("value of {node:?}");
+        }
         let is_plain = data.tag == ElementTag::Div;
         match self.choices.below(16) {
             0 if is_plain => {
@@ -275,10 +304,7 @@ impl Page {
                 if self.doc.is_in_top_layer(node) {
                     boxes.retain(|entry| entry.node != node);
                 } else {
-                    boxes.push(TopLayerBox {
-                        node,
-                        backdrop: ComputedStyle::default(),
-                    });
+                    boxes.push(TopLayerBox::new(node, ComputedStyle::default(), 1.0));
                     self.doc.update_resolved_style(node, |style| {
                         style.display = Display::Block;
                         style.position = Position::Absolute;

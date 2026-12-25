@@ -111,9 +111,16 @@ pub use media_query_list::{MediaQueryList, MediaQueryListEvent};
 
 mod backdrop;
 pub mod canvas;
+#[cfg(any(
+    test,
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod caret_blink;
 pub mod click_count;
 mod dialog_element;
 mod dom_exception;
+mod popover_element;
 pub use dom_exception::DomException;
 pub mod document;
 pub mod element;
@@ -197,8 +204,8 @@ pub use div_dom::{AttributeNamespace, ElementTag, Namespace};
 pub use document::Document;
 pub use element::{Element, WeakElement};
 pub use events::{
-    Event, EventPhase, AnimationEventInfo, InputEventInfo, InputType, KeyEventType, ListenerHandle, ListenerOptions,
-    Modifiers, MouseButton, MouseEventType, WheelDeltaMode,
+    AnimationEventInfo, Event, EventPhase, InputEventInfo, InputType, KeyEventType, ListenerHandle,
+    ListenerOptions, Modifiers, MouseButton, MouseEventType, WheelDeltaMode,
 };
 pub use keyboard::Key;
 pub use node::{Node, NodeType};
@@ -258,11 +265,11 @@ pub use div_engine::{
     AccessibilityScrollDirection, AccessibilityTreeUpdate, AnimationAttachmentSnapshot,
     AnimationEvent, AnimationEventKind, AnimationId, AnimationResolvedTimelineRanges,
     AnimationState, AnimationTimelineSnapshot, AnimationTimelineSource, ControlAdjustment,
-    EditCommand, EngineError, EngineOptions, FocusOrigin, PointerEventKind, RangeSelectionMode,
-    RasterBackend, RasterConfiguration, RasterPixelGeometry, ScrollAlignment, ScrollAnimationId,
-    ScrollIntoViewContainer, ScrollIntoViewOptions, ScrollMetrics, SelectionDirection,
-    TextDirection, TextEdging, TextHinting, TextRasterConfiguration, TextUnit, ViewportAuthority,
-    ViewportMetrics, ViewportMetricsError,
+    EditCommand, EngineError, EngineOptions, FocusOrigin, PhaseTimes, PointerEventKind,
+    RangeSelectionMode, RasterBackend, RasterConfiguration, RasterPixelGeometry, ScrollAlignment,
+    ScrollAnimationId, ScrollIntoViewContainer, ScrollIntoViewOptions, ScrollMetrics,
+    SelectionDirection, TextDirection, TextEdging, TextHinting, TextRasterConfiguration, TextUnit,
+    ViewportAuthority, ViewportMetrics, ViewportMetricsError,
 };
 pub use div_engine::{StyleSheetError, StyleSheetId};
 #[cfg(any(

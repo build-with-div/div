@@ -6,9 +6,10 @@
 //! and changed back, is no change. The record is made at the arena itself:
 //! no caller has to report what it did.
 
+use std::cell::Cell;
 use std::ops::{Index, IndexMut};
 
-use crate::{Attribute, Document, NodeData, NodeId};
+use crate::{Attribute, Document, FormControlRole, NodeData, NodeId};
 use div_style::ComputedStyle;
 
 /// Which layout results a changed node can alter, besides its own and those
@@ -138,6 +139,7 @@ fn layout_copy(node: &NodeData) -> NodeData {
         namespace: node.namespace,
         prefix: node.prefix.clone(),
         svg_declared: 0,
+        text_caret: node.text_caret,
         style: node.style.clone(),
         computed: None,
         pseudo_kind: node.pseudo_kind,
@@ -169,21 +171,43 @@ fn layout_copy(node: &NodeData) -> NodeData {
     }
 }
 
-/// Whether layout may read the attribute. A change of any other one, such as
-/// a text field's `value`, reaches layout only through styles and nodes, if
-/// it does. Layout checks in debug builds that it reads no other.
-#[doc(hidden)]
-pub fn is_layout_attribute(name: &str) -> bool {
+/// Whether layout reads the attribute from the node. A change of any other
+/// one reaches layout only through styles and nodes, if it does: the value
+/// of a one-line text field is painted and never laid out, and the lines of a
+/// textarea's value are what it scrolls.
+fn is_layout_attribute(node: &NodeData, name: &str) -> bool {
     matches!(
         name,
         "alt" | "contenteditable" | "lang" | "src" | "xml:lang"
-    )
+    ) || (node.form_control == Some(FormControlRole::TextArea) && matches!(name, "value" | "wrap"))
+}
+
+thread_local! {
+    static LAYING_OUT: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Runs a layout that relies on [`Document::take_layout_changes`]. Debug
+/// builds check that it reads no attribute whose changes that leaves out.
+#[doc(hidden)]
+pub fn while_laying_out<T>(layout: impl FnOnce() -> T) -> T {
+    let outer = LAYING_OUT.replace(true);
+    let result = layout();
+    LAYING_OUT.set(outer);
+    result
+}
+
+pub(crate) fn check_attribute_read(node: &NodeData, name: &str) {
+    debug_assert!(
+        !LAYING_OUT.get() || is_layout_attribute(node, name),
+        "layout reads {name:?} of a {:?}: list it in is_layout_attribute",
+        node.tag
+    );
 }
 
 fn same_attributes(before: &NodeData, now: &NodeData) -> bool {
     fn inputs(node: &NodeData) -> impl Iterator<Item = &Attribute> {
         let entries = node.attributes.entries().iter();
-        entries.filter(|attribute| is_layout_attribute(attribute.name()))
+        entries.filter(|attribute| is_layout_attribute(node, attribute.name()))
     }
     before.attributes == now.attributes || inputs(before).eq(inputs(now))
 }
@@ -273,6 +297,7 @@ fn compare(before: &NodeData, now: &NodeData) -> Option<LayoutChange> {
         namespace,
         prefix,
         svg_declared: _,
+        text_caret: _,
         style,
         computed: _,
         pseudo_kind,
@@ -414,7 +439,7 @@ impl Document {
 #[cfg(test)]
 mod tests {
     use super::LayoutChange::{Box, Subtree};
-    use crate::{Document, ElementTag, NodeId, TopLayerBox};
+    use crate::{Document, ElementTag, FormControlRole, NodeId, TopLayerBox};
     use div_geometry::Length;
     use div_style::{Color, ComputedStyle, ComputedStyleFields, Display};
 
@@ -477,10 +502,7 @@ mod tests {
         let root = doc.root();
         let [first, second] = [child(&mut doc, root), child(&mut doc, root)];
         let boxes = |nodes: &[NodeId]| -> Vec<TopLayerBox> {
-            let entry = |node: &NodeId| TopLayerBox {
-                node: *node,
-                backdrop: ComputedStyle::default(),
-            };
+            let entry = |node: &NodeId| TopLayerBox::new(*node, ComputedStyle::default(), 1.0);
             nodes.iter().map(entry).collect()
         };
         doc.take_layout_changes();
@@ -518,6 +540,27 @@ mod tests {
         assert_eq!(doc.take_layout_changes(), Some(vec![]));
         doc.set_attribute(node, "lang", "ja");
         assert_eq!(doc.take_layout_changes(), Some(vec![(node, Subtree)]));
+    }
+
+    #[test]
+    fn the_value_of_a_textarea_is_a_layout_input_and_a_fields_is_not() {
+        for (role, changes) in [
+            (FormControlRole::TextInput, false),
+            (FormControlRole::TextArea, true),
+        ] {
+            let mut doc = Document::new();
+            let root = doc.root();
+            let node = child(&mut doc, root);
+            doc.node_mut(node).form_control = Some(role);
+            doc.take_layout_changes();
+            doc.set_attribute(node, "value", "typed");
+            let expected = if changes {
+                vec![(node, Subtree)]
+            } else {
+                vec![]
+            };
+            assert_eq!(doc.take_layout_changes(), Some(expected));
+        }
     }
 
     #[test]

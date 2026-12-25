@@ -416,7 +416,9 @@ impl LayoutCache {
             let _collected_items = crate::inline::collected_items::enter();
             let scope = enter_with(doc, || std::mem::take(results));
             assert!(scope.owner, "a layout does not start another");
-            let fragment = crate::block::block_layout_with_layout(doc, doc.root(), space);
+            let fragment = div_dom::while_laying_out(|| {
+                crate::block::block_layout_with_layout(doc, doc.root(), space)
+            });
             if let Some(active) = ACTIVE.take() {
                 *results = active.results;
             }

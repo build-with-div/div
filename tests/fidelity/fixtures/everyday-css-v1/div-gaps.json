@@ -1,0 +1,175 @@
+[
+  {
+    "kind": "rejected",
+    "reason": "not read yet",
+    "cases": [
+      "-webkit-text-stroke: 1px red",
+      "-webkit-text-stroke-color: red",
+      "-webkit-text-stroke-width: 1px",
+      "position-area: none",
+      "position-area: top",
+      "speak: none",
+      "text-align: -webkit-center",
+      "zoom: 2",
+      "zoom: 50%",
+      "-webkit-print-color-adjust: exact; print-color-adjust: exact"
+    ]
+  },
+  {
+    "kind": "rejected",
+    "reason": "no 3D scene and no other transform box",
+    "cases": [
+      "backface-visibility: visible",
+      "backface-visibility: hidden",
+      "perspective: none",
+      "perspective: 100px",
+      "perspective: 10em",
+      "perspective: 0",
+      "perspective-origin: center",
+      "perspective-origin: top left",
+      "perspective-origin: 10px 20%",
+      "transform-box: view-box",
+      "transform-box: fill-box",
+      "transform-box: border-box",
+      "transform-box: content-box",
+      "transform-box: stroke-box",
+      "transform-style: flat",
+      "transform-style: preserve-3d",
+      "-webkit-perspective: 10px"
+    ]
+  },
+  {
+    "kind": "rejected",
+    "reason": "images from a URL: an app registers its images as resources",
+    "cases": [
+      "background: url(a.png) no-repeat center / 10px 20px content-box padding-box red",
+      "background-image: url(a.png)",
+      "background-image: url(\"a.png\"), none",
+      "filter: url(#a)"
+    ]
+  },
+  {
+    "kind": "rejected",
+    "reason": "no `background-blend-mode`",
+    "cases": [
+      "background-blend-mode: normal",
+      "background-blend-mode: multiply",
+      "background-blend-mode: multiply, screen"
+    ]
+  },
+  {
+    "kind": "rejected",
+    "reason": "gradients: only the shorter hue, and no prefixed syntax",
+    "cases": [
+      "background-image: linear-gradient(to right in oklch longer hue, red, blue)",
+      "background-image: -webkit-linear-gradient(left, red, blue)"
+    ]
+  },
+  {
+    "kind": "accepted",
+    "reason": "Div takes a bare integer here: its own components and user-agent sheet still write one",
+    "cases": [
+      "border-top-width: 1",
+      "outline-offset: 2"
+    ]
+  },
+  {
+    "kind": "rejected",
+    "reason": "flow-relative keywords of `float` and `clear`, and flow-relative scroll margins",
+    "cases": [
+      "clear: inline-start",
+      "clear: inline-end",
+      "float: inline-start",
+      "float: inline-end",
+      "scroll-margin-inline: 1px 2px"
+    ]
+  },
+  {
+    "kind": "rejected",
+    "reason": "`path()`, a box alone, and floats around circles by side and ellipses",
+    "cases": [
+      "clip-path: border-box",
+      "clip-path: path(\"M0 0L10 0L10 10Z\")",
+      "shape-outside: circle()",
+      "shape-outside: ellipse(10px 20px)"
+    ]
+  },
+  {
+    "kind": "computed",
+    "reason": "the value is read, but Div keeps no value that differs from the initial one",
+    "cases": [
+      "color-scheme: foo",
+      "quotes: none"
+    ]
+  },
+  {
+    "kind": "rejected",
+    "reason": "no scroll-state containers",
+    "cases": [
+      "container-type: scroll-state",
+      "container-type: inline-size scroll-state"
+    ]
+  },
+  {
+    "kind": "computed",
+    "reason": "`content: none` stays apart from `normal` on an element",
+    "cases": [
+      "content: none"
+    ]
+  },
+  {
+    "kind": "computed",
+    "reason": "`contain-intrinsic-size` does not become `auto` with it",
+    "cases": [
+      "content-visibility: auto"
+    ]
+  },
+  {
+    "kind": "rejected",
+    "reason": "no ruby or math layout from a style attribute",
+    "cases": [
+      "display: ruby",
+      "display: math"
+    ]
+  },
+  {
+    "kind": "computed",
+    "reason": "Div keeps the written order; Chromium sorts the list",
+    "cases": [
+      "font-feature-settings: \"tnum\" 1, \"ss01\" 0"
+    ]
+  },
+  {
+    "kind": "rejected",
+    "reason": "counter styles in list markers belong to the user-agent lists work",
+    "cases": [
+      "list-style-type: circle",
+      "list-style-type: square",
+      "list-style-type: decimal",
+      "list-style-type: decimal-leading-zero",
+      "list-style-type: lower-alpha",
+      "list-style-type: upper-alpha",
+      "list-style-type: lower-roman",
+      "list-style-type: upper-roman",
+      "list-style-type: lower-greek",
+      "list-style-type: lower-latin",
+      "list-style-type: upper-latin",
+      "list-style-type: \"- \"",
+      "list-style-type: foo"
+    ]
+  },
+  {
+    "kind": "computed",
+    "reason": "one value of the prefixed name stands for both axes in Chromium",
+    "cases": [
+      "-webkit-background-size: 10px"
+    ]
+  },
+  {
+    "kind": "computed",
+    "reason": "Div keeps `attr()`; Chromium's computed value has the attribute's text",
+    "cases": [
+      "content: attr(title)"
+    ]
+  }
+]

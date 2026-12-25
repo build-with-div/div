@@ -32,7 +32,7 @@ pub fn with_document<R>(document: &Document, operation: impl FnOnce() -> R) -> R
 }
 
 /// Run a callback the app registered with `document`: an event listener, a
-/// media query change or a task. `document` is current while it runs, so
+/// media query change, an error handler or a task. `document` is current while it runs, so
 /// `view!` works, and it runs [`unowned`]: an effect or a component body can run a
 /// listener, for example by focusing an element. The signals the listener reads
 /// must not subscribe that effect, and what the listener creates must not be

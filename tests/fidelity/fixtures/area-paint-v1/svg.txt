@@ -1,0 +1,108 @@
+# Inline SVG cases: name | markup. Each is painted in its own 60 by 50 cell
+# of a sheet ten cells wide, in this order.
+fold-empty-first | <svg width="40" height="40" viewBox="0 0 24 24"><g opacity=".3"><path d="M0 0h24v24H0z" fill="none"/><path d="M4 4h16v16H4z"/></g></svg>
+fold-empty-last | <svg width="40" height="40" viewBox="0 0 24 24"><g opacity=".3"><path d="M4 4h16v16H4z"/><path d="M0 0h24v24H0z" fill="none"/></g></svg>
+fold-hidden-first | <svg width="40" height="40"><g opacity=".3"><rect width="40" height="40" visibility="hidden"/><rect x="8" y="8" width="24" height="24"/></g></svg>
+fold-empty-group-first | <svg width="40" height="40"><g opacity=".3"><g><path d="M0 0h40v40H0z" fill="none"/></g><g><rect x="8" y="8" width="24" height="24"/></g></g></svg>
+fold-use | <svg width="40" height="40"><defs><g id="fold"><path d="M0 0h40v40H0z" fill="none"/><rect x="8" y="8" width="24" height="24"/></g></defs><use href="#fold" opacity=".3"/></svg>
+fold-stroke | <svg width="40" height="40"><g opacity=".3"><path d="M0 0h40v40H0z" fill="none"/><path d="M8 20h24" fill="none" stroke="red" stroke-width="8"/></g></svg>
+fold-zero-width-stroke | <svg width="40" height="40"><g opacity=".3"><path d="M0 0h40v40H0z" fill="none" stroke="red" stroke-width="0"/><rect x="8" y="8" width="24" height="24"/></g></svg>
+fold-two-draws | <svg width="40" height="40"><g opacity=".3"><path d="M0 0h40v40H0z" fill="none"/><rect x="4" y="4" width="20" height="20" fill="red"/><rect x="16" y="16" width="20" height="20" fill="blue"/></g></svg>
+fold-no-size | <svg width="40" height="40"><g opacity=".3"><rect width="0" height="0"/><rect x="8" y="8" width="24" height="24"/></g></svg>
+fold-transparent-fill | <svg width="40" height="40"><g opacity=".3"><rect width="40" height="40" fill="transparent"/><rect x="8" y="8" width="24" height="24"/></g></svg>
+switch-first | <svg width="40" height="40"><switch><rect width="40" height="40" fill="green"/><rect width="40" height="40" fill="red"/></switch></svg>
+switch-illustrator | <svg width="40" height="40"><switch><foreignObject requiredExtensions="http://ns.adobe.com/AdobeIllustrator/10.0/" x="0" y="0" width="1" height="1"/><g><rect width="40" height="40" fill="green"/></g></switch></svg>
+switch-extension-empty | <svg width="40" height="40"><switch><rect requiredExtensions="" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+switch-extension-space | <svg width="40" height="40"><switch><rect requiredExtensions="  " width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+switch-extension-xhtml | <svg width="40" height="40"><switch><rect requiredExtensions="http://www.w3.org/1999/xhtml" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+switch-extension-mathml | <svg width="40" height="40"><switch><rect requiredExtensions="http://www.w3.org/1998/Math/MathML" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+switch-extension-svg | <svg width="40" height="40"><switch><rect requiredExtensions="http://www.w3.org/2000/svg" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+switch-extension-both-known | <svg width="40" height="40"><switch><rect requiredExtensions="http://www.w3.org/1998/Math/MathML  http://www.w3.org/1999/xhtml" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+switch-extension-one-unknown | <svg width="40" height="40"><switch><rect requiredExtensions="http://www.w3.org/1999/xhtml http://example.org/x" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+switch-extension-case | <svg width="40" height="40"><switch><rect requiredExtensions="HTTP://www.w3.org/1999/xhtml" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+language-en | <svg width="40" height="40"><switch><rect systemLanguage="en" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+language-en-us | <svg width="40" height="40"><switch><rect systemLanguage="en-US" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+language-en-gb | <svg width="40" height="40"><switch><rect systemLanguage="en-GB" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+language-upper | <svg width="40" height="40"><switch><rect systemLanguage="EN-us" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+language-e | <svg width="40" height="40"><switch><rect systemLanguage="e" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+language-longer | <svg width="40" height="40"><switch><rect systemLanguage="en-US-x-a" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+language-fr | <svg width="40" height="40"><switch><rect systemLanguage="fr" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+language-list | <svg width="40" height="40"><switch><rect systemLanguage="fr, en" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+language-list-tight | <svg width="40" height="40"><switch><rect systemLanguage="fr,en" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+language-list-spaces | <svg width="40" height="40"><switch><rect systemLanguage="fr en" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+language-padded | <svg width="40" height="40"><switch><rect systemLanguage="  en  " width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+language-empty | <svg width="40" height="40"><switch><rect systemLanguage="" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+language-star | <svg width="40" height="40"><switch><rect systemLanguage="*" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+language-and-extension | <svg width="40" height="40"><switch><rect systemLanguage="en" requiredExtensions="x" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+features-ignored | <svg width="40" height="40"><switch><rect requiredFeatures="nothing" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+switch-none-first | <svg width="40" height="40"><switch><rect style="display: none" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+switch-hidden-first | <svg width="40" height="40"><switch><rect visibility="hidden" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+switch-title-first | <svg width="40" height="40"><switch><title/><rect width="40" height="40" fill="green"/></switch></svg>
+switch-defs-first | <svg width="40" height="40"><switch><defs/><rect width="40" height="40" fill="green"/></switch></svg>
+switch-unknown-first | <svg width="40" height="40"><switch><unknown/><rect width="40" height="40" fill="green"/></switch></svg>
+switch-gradient-first | <svg width="40" height="40"><switch><linearGradient/><rect width="40" height="40" fill="green"/></switch></svg>
+switch-none-valid | <svg width="40" height="40"><switch><rect systemLanguage="fr" width="40" height="40" fill="red"/><rect systemLanguage="de" width="40" height="40" fill="green"/></switch></svg>
+switch-nested | <svg width="40" height="40"><switch><g systemLanguage="fr"><rect width="40" height="40" fill="red"/></g><switch><rect systemLanguage="fr" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></switch></svg>
+switch-in-use | <svg width="40" height="40"><defs><switch id="pick"><rect systemLanguage="fr" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></defs><use href="#pick"/></svg>
+switch-fold | <svg width="40" height="40"><switch opacity=".3"><rect systemLanguage="fr" width="40" height="40"/><rect x="8" y="8" width="24" height="24"/></switch></svg>
+invalid-shape | <svg width="40" height="40"><rect systemLanguage="fr" width="40" height="40" fill="red"/></svg>
+invalid-group | <svg width="40" height="40"><g requiredExtensions="x"><rect width="40" height="40" fill="red"/></g></svg>
+invalid-svg | <svg width="40" height="40"><svg requiredExtensions="x"><rect width="40" height="40" fill="red"/></svg></svg>
+invalid-use | <svg width="40" height="40"><defs><rect id="plain" width="40" height="40" fill="red"/></defs><use requiredExtensions="x" href="#plain"/></svg>
+invalid-use-target | <svg width="40" height="40"><defs><rect id="target" requiredExtensions="x" width="40" height="40" fill="red"/></defs><use href="#target"/></svg>
+invalid-symbol | <svg width="40" height="40"><symbol id="symbol" requiredExtensions="x"><rect width="40" height="40" fill="red"/></symbol><use href="#symbol"/></svg>
+invalid-clip-child | <svg width="40" height="40"><clipPath id="clip-child"><rect requiredExtensions="x" width="40" height="40"/><rect width="20" height="40"/></clipPath><rect width="40" height="40" fill="green" clip-path="url(#clip-child)"/></svg>
+invalid-clip | <svg width="40" height="40"><clipPath id="clip" requiredExtensions="x"><rect width="20" height="40"/></clipPath><rect width="40" height="40" fill="green" clip-path="url(#clip)"/></svg>
+invalid-mask | <svg width="40" height="40"><mask id="mask" requiredExtensions="x"><rect width="20" height="40" fill="white"/></mask><rect width="40" height="40" fill="green" style="mask: url(#mask)"/></svg>
+invalid-pattern | <svg width="40" height="40"><pattern id="pattern" requiredExtensions="x" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="5" height="10" fill="green"/></pattern><rect width="40" height="40" fill="url(#pattern) blue"/></svg>
+invalid-marker | <svg width="40" height="40"><marker id="marker" requiredExtensions="x" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse"><rect width="10" height="10" fill="green"/></marker><path d="M10 10h20" marker-start="url(#marker)" stroke="black"/></svg>
+invalid-gradient | <svg width="40" height="40"><linearGradient id="gradient" requiredExtensions="x"><stop stop-color="green"/></linearGradient><rect width="40" height="40" fill="url(#gradient) blue"/></svg>
+invalid-root | <svg width="40" height="40" requiredExtensions="x"><rect width="40" height="40" fill="green"/></svg>
+transform-attribute | <svg width="40" height="40"><g transform="translate(20 0)"><rect width="10" height="10"/></g></svg>
+transform-none | <svg width="40" height="40"><g transform="translate(20 0)" style="transform: none"><rect width="10" height="10"/></g></svg>
+transform-none-shape | <svg width="40" height="40"><rect transform="translate(20 0)" style="transform: none" width="10" height="10"/></svg>
+transform-initial | <svg width="40" height="40"><rect transform="translate(20 0)" style="transform: initial" width="10" height="10"/></svg>
+transform-unset | <svg width="40" height="40"><rect transform="translate(20 0)" style="transform: unset" width="10" height="10"/></svg>
+transform-inherit | <svg width="40" height="40"><g style="transform: translate(0px, 10px)"><rect transform="translate(20 0)" style="transform: inherit" width="10" height="10"/></g></svg>
+transform-revert | <svg width="40" height="40"><rect transform="translate(20 0)" style="transform: revert" width="10" height="10"/></svg>
+transform-style | <svg width="40" height="40"><rect transform="translate(20 0)" style="transform: translate(0px, 10px)" width="10" height="10"/></svg>
+transform-invalid-style | <svg width="40" height="40"><rect transform="translate(20 0)" style="transform: nonsense" width="10" height="10"/></svg>
+transform-inherited-attribute | <svg width="40" height="40"><g transform="translate(0 10)"><rect transform="translate(20 0)" style="transform: inherit" width="10" height="10"/></g></svg>
+transform-use | <svg width="40" height="40"><defs><rect id="moved" transform="translate(20 0)" style="transform: none" width="10" height="10"/></defs><use href="#moved" y="10" transform="translate(5 0)" style="transform: none"/></svg>
+transform-clip | <svg width="40" height="40"><clipPath id="moved-clip"><rect transform="translate(20 0)" style="transform: none" width="10" height="10"/></clipPath><rect width="40" height="40" clip-path="url(#moved-clip)"/></svg>
+filter-blur | <svg width="40" height="40"><circle cx="20" cy="20" r="10" style="filter: blur(3px)"/></svg>
+filter-blur-scaled | <svg width="40" height="40" viewBox="0 0 20 20"><circle cx="10" cy="10" r="5" style="filter: blur(1.5px)"/></svg>
+filter-blur-group | <svg width="40" height="40"><g style="filter: blur(2px)"><rect x="8" y="8" width="14" height="24" fill="red"/><rect x="22" y="8" width="10" height="24" fill="blue"/></g></svg>
+filter-blur-transform | <svg width="40" height="40"><rect x="4" y="8" width="10" height="24" transform="scale(2 1)" style="filter: blur(2px)"/></svg>
+filter-grayscale | <svg width="40" height="40"><rect width="40" height="40" fill="red" style="filter: grayscale(1)"/></svg>
+filter-grayscale-half | <svg width="40" height="40"><rect width="40" height="40" fill="blue" style="filter: grayscale(0.5)"/></svg>
+filter-both | <svg width="40" height="40"><rect x="10" y="10" width="20" height="20" fill="red" style="filter: grayscale(1) blur(2px)"/></svg>
+filter-opacity | <svg width="40" height="40"><rect x="10" y="10" width="20" height="20" opacity=".5" style="filter: blur(2px)"/></svg>
+filter-in-opacity | <svg width="40" height="40"><g opacity=".5"><rect x="10" y="10" width="20" height="20" style="filter: blur(2px)"/></g></svg>
+filter-clip | <svg width="40" height="40"><clipPath id="half"><rect width="20" height="40"/></clipPath><rect x="10" y="10" width="20" height="20" clip-path="url(#half)" style="filter: blur(2px)"/></svg>
+filter-mask | <svg width="40" height="40"><mask id="half-mask"><rect width="20" height="40" fill="white"/></mask><rect x="10" y="10" width="20" height="20" style="filter: blur(2px); mask: url(#half-mask)"/></svg>
+filter-use | <svg width="40" height="40"><defs><rect id="square" x="10" y="10" width="20" height="20"/></defs><use href="#square" style="filter: blur(2px)"/></svg>
+filter-nested-svg | <svg width="40" height="40"><svg x="10" y="10" width="20" height="20" style="filter: blur(2px)"><rect width="20" height="20"/></svg></svg>
+filter-attribute | <svg width="40" height="40"><rect x="10" y="10" width="20" height="20" filter="blur(2)"/></svg>
+filter-attribute-px | <svg width="40" height="40"><rect x="10" y="10" width="20" height="20" filter="blur(2px)"/></svg>
+filter-stroke | <svg width="40" height="40"><path d="M10 20h20" stroke="red" stroke-width="8" style="filter: blur(1px)"/></svg>
+filter-clip-child | <svg width="40" height="40"><clipPath id="blurred"><rect x="10" y="10" width="20" height="20" style="filter: blur(3px)"/></clipPath><rect width="40" height="40" clip-path="url(#blurred)"/></svg>
+language-trailing-space | <svg width="40" height="40"><switch><rect systemLanguage="en " width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+language-leading-comma | <svg width="40" height="40"><switch><rect systemLanguage=",en" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+language-word | <svg width="40" height="40"><switch><rect systemLanguage="eng" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+language-underscore | <svg width="40" height="40"><switch><rect systemLanguage="en_US" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+language-hyphen | <svg width="40" height="40"><switch><rect systemLanguage="en-" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+language-second-region | <svg width="40" height="40"><switch><rect systemLanguage="fr-en" width="40" height="40" fill="red"/><rect width="40" height="40" fill="green"/></switch></svg>
+root-transform-attribute | <svg width="40" height="40" transform="translate(10 5)"><rect width="20" height="20"/></svg>
+root-scale-attribute | <svg width="40" height="40" transform="scale(.5)"><rect width="40" height="40"/></svg>
+root-scale-style | <svg width="40" height="40" style="transform: scale(.5)"><rect width="40" height="40"/></svg>
+nested-scale-attribute | <svg width="40" height="40"><svg width="20" height="20" transform="scale(.5)"><rect width="20" height="20"/></svg></svg>
+nested-scale-style | <svg width="40" height="40"><svg width="20" height="20" style="transform: scale(.5)"><rect width="20" height="20"/></svg></svg>
+rotate-attribute | <svg width="40" height="40"><rect x="10" y="10" width="20" height="20" transform="rotate(30 20 20)"/></svg>
+rotate-origin | <svg width="40" height="40"><rect x="10" y="10" width="20" height="20" transform="scale(.5)" style="transform-origin: 20px 20px"/></svg>
+transform-attribute-units | <svg width="40" height="40"><rect width="10" height="10" transform="translate(20px, 0)"/></svg>
+transform-attribute-none | <svg width="40" height="40"><g style="transform: none"><rect width="10" height="10" transform="none"/></g></svg>
+filter-root-attribute | <svg width="40" height="40" filter="blur(2px)"><rect x="10" y="10" width="20" height="20"/></svg>
+filter-drop-shadow | <svg width="40" height="40"><rect x="8" y="8" width="16" height="16" fill="red" style="filter: drop-shadow(6px 4px 2px blue)"/></svg>
+filter-drop-shadow-opacity | <svg width="40" height="40"><g opacity=".5"><rect x="8" y="8" width="16" height="16" fill="red" style="filter: drop-shadow(8px 8px 0 blue)"/></g></svg>
+filter-functions | <svg width="40" height="40"><rect width="40" height="40" fill="orange" style="filter: brightness(.5) sepia(.5) opacity(.5)"/></svg>

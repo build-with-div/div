@@ -257,6 +257,11 @@ pub enum GradientColorSpace {
     Srgb,
     Hsl,
     Oklch,
+    Oklab,
+    SrgbLinear,
+    Hwb,
+    Lab,
+    Lch,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -642,6 +647,11 @@ pub struct ComputedStyleFields {
     pub border_right_width: i32,
     pub border_bottom_width: i32,
     pub border_left_width: i32,
+    /// The widths before they were rounded to whole CSS pixels, in the order
+    /// top, right, bottom, left, outline and column rule. `None` when the
+    /// width was whole. The root zoom multiplies these, so that a line is
+    /// rounded once, in device pixels.
+    pub line_width_fractions: [Option<f32>; 6],
 
     // ── Border styles ────────────────────────────────────────────────
     pub border_top_style: BorderStyle,
@@ -842,6 +852,34 @@ pub struct ComputedStyleFields {
     /// Deterministic CSS filter functions represented by the paint backend.
     pub filter_blur: f32,
     pub filter_grayscale: f32,
+    pub background_images: Vec<Option<CssImage>>,
+    pub webkit_box_display: bool,
+    pub background_position_x: Vec<BackgroundPosition>,
+    pub background_position_y: Vec<BackgroundPosition>,
+    pub background_sizes: Vec<BackgroundSize>,
+    pub background_repeats: Vec<(BackgroundRepeat, BackgroundRepeat)>,
+    pub background_origins: Vec<BackgroundClip>,
+    pub background_clips: Vec<BackgroundClip>,
+    pub background_attachments: Vec<BackgroundAttachment>,
+    pub filter: Vec<crate::FilterOperation>,
+    pub backdrop_filter: Vec<crate::FilterOperation>,
+    pub translate: Option<crate::Translate>,
+    pub rotate: Option<crate::Rotate>,
+    pub scale: Option<crate::Scale>,
+    pub mix_blend_mode: crate::BlendMode,
+    pub isolation: crate::Isolation,
+    pub will_change: Vec<String>,
+    pub user_select: crate::UserSelect,
+    pub touch_action: crate::TouchAction,
+    pub appearance: crate::Appearance,
+    pub color_scheme: crate::ColorScheme,
+    pub image_rendering: crate::ImageRendering,
+    pub caret_color: Option<StyleColor>,
+    pub accent_color: Option<StyleColor>,
+    pub scroll_behavior: crate::ScrollBehavior,
+    pub overscroll_behavior_x: crate::OverscrollBehavior,
+    pub overscroll_behavior_y: crate::OverscrollBehavior,
+    pub tap_highlight_color: Option<StyleColor>,
     /// CSS basic-shape `clip-path: inset(top right bottom left)`.
     pub clip_path_inset: Option<[Length; 4]>,
     pub shape_outside: ShapeOutside,
@@ -1486,6 +1524,7 @@ impl ComputedStyle {
                 border_bottom_left_radius: (0.0, 0.0),
                 border_radius_percent: [(false, false); 4],
                 border_radius_lengths: [None; 4],
+                line_width_fractions: [None; 6],
 
                 background_color: Color::TRANSPARENT,
                 background_current_color: false,
@@ -1572,6 +1611,34 @@ impl ComputedStyle {
                 transform_origin: (Length::percent(50.0), Length::percent(50.0)),
                 filter_blur: 0.0,
                 filter_grayscale: 0.0,
+                background_images: Vec::new(),
+                webkit_box_display: false,
+                background_position_x: Vec::new(),
+                background_position_y: Vec::new(),
+                background_sizes: Vec::new(),
+                background_repeats: Vec::new(),
+                background_origins: Vec::new(),
+                background_clips: Vec::new(),
+                background_attachments: Vec::new(),
+                filter: Vec::new(),
+                backdrop_filter: Vec::new(),
+                translate: None,
+                rotate: None,
+                scale: None,
+                mix_blend_mode: crate::BlendMode::Normal,
+                isolation: crate::Isolation::Auto,
+                will_change: Vec::new(),
+                user_select: crate::UserSelect::Auto,
+                touch_action: crate::TouchAction::default(),
+                appearance: crate::Appearance::None,
+                color_scheme: crate::ColorScheme::default(),
+                image_rendering: crate::ImageRendering::Auto,
+                caret_color: None,
+                accent_color: None,
+                scroll_behavior: crate::ScrollBehavior::Auto,
+                overscroll_behavior_x: crate::OverscrollBehavior::Auto,
+                overscroll_behavior_y: crate::OverscrollBehavior::Auto,
+                tap_highlight_color: None,
                 clip_path_inset: None,
                 shape_outside: ShapeOutside::None,
                 shape_margin: Length::zero(),
@@ -1905,6 +1972,9 @@ impl ComputedStyle {
             self.fields.border_bottom_left_radius,
         ];
         let resolve = |length: Length, basis: f32| {
+            if let Some(tree) = length.tree() {
+                return tree.evaluate(basis);
+            }
             // Pinned .50 FloatValueForLength distinguishes Percent from Calc.
             if length.is_calculated() {
                 length.calc_offset() + (length.value() / 100.0) * basis

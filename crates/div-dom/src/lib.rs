@@ -10,13 +10,14 @@
 
 mod attributes;
 mod identity;
+mod image_registry;
 mod layout_changes;
 mod namespace;
 mod top_layer;
 mod tree;
 
 pub use attributes::{Attribute, Attributes};
-pub use layout_changes::{is_layout_attribute, LayoutChange};
+pub use layout_changes::{while_laying_out, LayoutChange};
 pub use namespace::{
     attribute_name_parts, element_name_parts, is_valid_element_name, AttributeNamespace, NameError,
     Namespace,
@@ -25,6 +26,6 @@ pub use top_layer::{backdrop_rect, TopLayerBox};
 
 pub use tree::{
     CanvasFrame, CanvasSlotId, ContainerQueryProperty, ContainerQueryRule, Document, ElementTag,
-    EncodedImageResource, FormControlRole, LocalName, NodeData, NodeId, PseudoElementKind,
+    EncodedImageResource, FormControlRole, LocalName, NodeData, NodeId, PseudoElementKind, TextCaret,
     ReplacedContent, ReplacedResourceKind, ScrollButtonDirection,
 };
