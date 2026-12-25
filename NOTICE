@@ -1246,61 +1246,6 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-------------------------------------------------------------------------------
-  L0259  third_party/blink/renderer/modules/canvas/canvas2d/canvas_pattern.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/image.rs
-
-Copyright (C) 2006, 2008 Apple Inc. All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions
-are met:
-1. Redistributions of source code must retain the above copyright
-   notice, this list of conditions and the following disclaimer.
-2. Redistributions in binary form must reproduce the above copyright
-   notice, this list of conditions and the following disclaimer in the
-   documentation and/or other materials provided with the distribution.
-
-THIS SOFTWARE IS PROVIDED BY APPLE COMPUTER, INC. ``AS IS'' AND ANY
-EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
-PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE COMPUTER, INC. OR
-CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
-EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
-PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
-PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
-OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-------------------------------------------------------------------------------
-  L0260  third_party/blink/renderer/core/html/canvas/canvas_image_source.h @ 147.0.7727.50
-         ported to crates/div-canvas/src/image.rs
-
-Copyright (C) 2006, 2007, 2008 Apple Computer, Inc.  All rights reserved.
-Copyright (C) 2007 Alp Toker <alp@atoker.com>
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions
-are met:
-1. Redistributions of source code must retain the above copyright
-   notice, this list of conditions and the following disclaimer.
-2. Redistributions in binary form must reproduce the above copyright
-   notice, this list of conditions and the following disclaimer in the
-   documentation and/or other materials provided with the distribution.
-
-THIS SOFTWARE IS PROVIDED BY APPLE COMPUTER, INC. ``AS IS'' AND ANY
-EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
-PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE COMPUTER, INC. OR
-CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
-EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
-PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
-PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
-OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
 ==============================================================================
 HTML Standard (WHATWG Living Standard)
 ==============================================================================
@@ -1400,6 +1345,76 @@ web-platform-tests, as vendored in Chromium
          ported to tests/wpt-script/tests/canvas/canvas_host.rs
   L0264  html/canvas/element/canvas-host/2d.canvas.host.size.invalid.attributes.idl.html @ 09d377d9438dc95267369f74a073acd81bdde38f
          ported to tests/wpt-script/tests/canvas/canvas_host.rs
+  L0265  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-1.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0266  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-2.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0267  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-3.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0268  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-4.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0269  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-5.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0270  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-6.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0271  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-7.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0272  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-8.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0273  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-9.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0274  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-1.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0275  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-2.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0276  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-3.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0277  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-4.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0278  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-5.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0279  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-6.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0280  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-clamp-negative-saturation.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0281  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-negative-saturation.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0282  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-1.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0283  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-2.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0284  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-alpha-1.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0285  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-alpha-2.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0286  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-eof.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0287  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-eof.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0288  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-solid-3.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0289  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-solid-4.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0290  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-num-1.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0291  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-3.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0292  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-4.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0293  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-5.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0294  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/color_spaces.rs
+  L0295  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.currentcolor.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/color_spaces.rs
+  L0296  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.relativecolor.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/color_spaces.rs
+  L0297  html/canvas/element/fill-and-stroke-styles/2d.fillStyle.relativecolor.currentcolor.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/color_spaces.rs
+  L0298  html/canvas/element/fill-and-stroke-styles/2d.gradient.colormix.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs
+  L0299  html/canvas/element/fill-and-stroke-styles/2d.gradient.relativecolor.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs
 
 # The 3-Clause BSD License
 

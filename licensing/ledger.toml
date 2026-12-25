@@ -137,18 +137,6 @@ file = "licensing/notices/chromium-draw-looper-builder-cc.txt"
 description = ""
 
 [[notice]]
-id = "chromium-canvas-pattern-cc"
-spdx = "BSD-2-Clause"
-file = "licensing/notices/chromium-canvas-pattern-cc.txt"
-description = ""
-
-[[notice]]
-id = "chromium-canvas-image-source-h"
-spdx = "BSD-2-Clause"
-file = "licensing/notices/chromium-canvas-image-source-h.txt"
-description = ""
-
-[[notice]]
 id = "chromium-canvas-style-h"
 spdx = "BSD-2-Clause"
 file = "licensing/notices/chromium-canvas-style-h.txt"
@@ -3610,34 +3598,6 @@ ported_to = [
 referenced_by = []
 
 [[source]]
-id = "L0259"
-upstream = "chromium"
-path = "third_party/blink/renderer/modules/canvas/canvas2d/canvas_pattern.cc"
-revision = "147.0.7727.50"
-spdx = "BSD-2-Clause"
-notice = "chromium-canvas-pattern-cc"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: BSD-2-Clause (header) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
-copyright = "2006, 2008 Apple Inc."
-ported_to = [
-    "crates/div-canvas/src/image.rs",
-]
-referenced_by = []
-
-[[source]]
-id = "L0260"
-upstream = "chromium"
-path = "third_party/blink/renderer/core/html/canvas/canvas_image_source.h"
-revision = "147.0.7727.50"
-spdx = "BSD-2-Clause"
-notice = "chromium-canvas-image-source-h"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: BSD-2-Clause (header) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
-copyright = "2006, 2007, 2008 Apple Computer, Inc.; 2007 Alp Toker"
-ported_to = [
-    "crates/div-canvas/src/image.rs",
-]
-referenced_by = []
-
-[[source]]
 id = "L0261"
 upstream = "wpt"
 path = "html/canvas/tools/yaml/fill-and-stroke-styles.yaml"
@@ -3699,6 +3659,511 @@ cited_as = [
 ]
 ported_to = [
     "tests/wpt-script/tests/canvas/canvas_host.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0265"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-1.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0266"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-2.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0267"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-3.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0268"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-4.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0269"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-5.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0270"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-6.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0271"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-7.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0272"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-8.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0273"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-9.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0274"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-1.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0275"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-2.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0276"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-3.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0277"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-4.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0278"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-5.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0279"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-6.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0280"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-clamp-negative-saturation.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0281"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-negative-saturation.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0282"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-1.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0283"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-2.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0284"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-alpha-1.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0285"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-alpha-2.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0286"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-eof.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0287"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-eof.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0288"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-solid-3.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0289"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-solid-4.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0290"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-num-1.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0291"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-3.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0292"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-4.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0293"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-5.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0294"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/color_spaces.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0295"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.currentcolor.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/color_spaces.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0296"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.relativecolor.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/color_spaces.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0297"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.relativecolor.currentcolor.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/color_spaces.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0298"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.gradient.colormix.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0299"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.gradient.relativecolor.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
 ]
 referenced_by = []
 
