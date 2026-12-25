@@ -97,14 +97,136 @@ impl Space {
 
 /// Any `<color>` that holds no keyword bound to an element.
 pub(crate) fn color(input: &str) -> Option<Color> {
-    let color = parse(input.trim())?;
-    let [r, g, b] = convert(present(&color), color.space, Space::Srgb);
-    Some(Color::from_rgba_f32(
-        r as f32,
-        g as f32,
-        b as f32,
-        color.alpha as f32,
-    ))
+    parse(input.trim()).map(|color| srgb(&color))
+}
+
+/// The colour in sRGB, unclamped.
+fn srgb(color: &Spaced) -> Color {
+    let [r, g, b] = convert(present(color), color.space, Space::Srgb);
+    Color::from_rgba_f32(r as f32, g as f32, b as f32, color.alpha as f32)
+}
+
+/// A parsed CSS `<color>` that keeps the colour space it was given in, for
+/// callers that serialize or interpolate it as CSS Color 4 does: a legacy
+/// sRGB colour (hex, named, `rgb()`, `hsl()` or `hwb()` without `from`)
+/// differs there from the same colour written any other way.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SpacedColor {
+    srgb: Color,
+    /// `None` for a legacy sRGB colour.
+    spaced: Option<Spaced>,
+}
+
+impl SpacedColor {
+    /// A legacy sRGB colour.
+    pub const fn legacy(color: Color) -> Self {
+        Self {
+            srgb: color,
+            spaced: None,
+        }
+    }
+
+    /// The colour in sRGB, as painted: unclamped float channels and alpha.
+    pub fn color(&self) -> Color {
+        self.srgb
+    }
+
+    /// Whether this is a legacy sRGB colour. CSS Color 4 section 12.1 lets
+    /// only these interpolate in sRGB by default; any other colour makes a
+    /// default interpolation use OKLab.
+    pub fn is_legacy(&self) -> bool {
+        self.spaced.is_none()
+    }
+
+    /// CSS Color 4 section 15 serialization of a colour that is not legacy:
+    /// `color(srgb 0.5 0 0.5)`, `oklch(0.6 0.1 30 / 0.5)`, with `none` kept.
+    /// `None` for a legacy colour, which serializes from [`Self::color`].
+    pub fn to_css(&self) -> Option<String> {
+        self.spaced.map(|color| serialize(&color))
+    }
+}
+
+/// Parses a CSS `<color>` as [`crate::parse_css_color`] does, keeping its
+/// space. `currentcolor`, alone or inside `color-mix()` or a relative colour,
+/// resolves to `current_color`; without one it is not a colour.
+pub fn parse_css_color_in_space(input: &str, current_color: Option<Color>) -> Option<SpacedColor> {
+    let input = input.trim();
+    let parsed = parse_in(input, current_color);
+    // The sRGB colour of the color property's own parser wherever it has one,
+    // so a colour paints the same whichever entry point parsed it.
+    let srgb = crate::property::color(input).or_else(|| parsed.map(|(color, _)| srgb(&color)))?;
+    Some(SpacedColor {
+        srgb,
+        spaced: parsed.filter(|(_, legacy)| !legacy).map(|(color, _)| color),
+    })
+}
+
+/// CSS Color 4 section 15.3 to 15.5: the function of the colour's space, its
+/// components (`none` when missing) and ` / alpha` unless alpha is 1. Numbers
+/// have six significant digits, as Chromium 147 prints a computed colour.
+fn serialize(color: &Spaced) -> String {
+    // `hsl()` and `hwb()` colours that are not legacy are sRGB ones.
+    let color = match color.space {
+        Space::Hsl | Space::Hwb => into(*color, Space::Srgb),
+        _ => *color,
+    };
+    let function = match color.space {
+        Space::Lab => "lab(",
+        Space::Lch => "lch(",
+        Space::Oklab => "oklab(",
+        Space::Oklch => "oklch(",
+        Space::Srgb | Space::Hsl | Space::Hwb => "color(srgb ",
+        Space::SrgbLinear => "color(srgb-linear ",
+        Space::DisplayP3 => "color(display-p3 ",
+        Space::A98Rgb => "color(a98-rgb ",
+        Space::ProphotoRgb => "color(prophoto-rgb ",
+        Space::Rec2020 => "color(rec2020 ",
+        Space::XyzD50 => "color(xyz-d50 ",
+        Space::XyzD65 => "color(xyz-d65 ",
+    };
+    let component = |index: usize, value: f64| {
+        if color.missing[index] {
+            "none".to_string()
+        } else {
+            css_number(value)
+        }
+    };
+    let mut out = String::from(function);
+    for (index, value) in color.values.into_iter().enumerate() {
+        if index > 0 {
+            out.push(' ');
+        }
+        out.push_str(&component(index, value));
+    }
+    if color.missing[3] || color.alpha != 1.0 {
+        out.push_str(" / ");
+        out.push_str(&component(3, color.alpha));
+    }
+    out.push(')');
+    out
+}
+
+/// A number with at most six significant digits, trailing zeros removed and
+/// no negative zero. Channels are single-precision floats, as Chromium stores
+/// them.
+fn css_number(value: f64) -> String {
+    let value = f64::from(value as f32);
+    if value == 0.0 || !value.is_finite() {
+        return "0".to_string();
+    }
+    let magnitude = value.abs().log10().floor() as i32;
+    let decimals = usize::try_from(5 - magnitude).unwrap_or(0);
+    let text = format!("{value:.decimals$}");
+    let text = if text.contains('.') {
+        text.trim_end_matches('0').trim_end_matches('.')
+    } else {
+        &text
+    };
+    if text == "-0" {
+        "0".to_string()
+    } else {
+        text.to_string()
+    }
 }
 
 /// The components, with zero for `none`.
@@ -119,36 +241,50 @@ fn present(color: &Spaced) -> Triple {
 }
 
 fn parse(input: &str) -> Option<Spaced> {
+    parse_in(input, None).map(|(color, _)| color)
+}
+
+/// A colour, and whether it is a legacy sRGB one (hex, named, `rgb()`,
+/// `hsl()` or `hwb()` without `from`), which CSS Color 4 section 15.2
+/// serializes as `rgb()` and section 12.1 lets gradients interpolate in sRGB.
+/// `currentcolor` resolves to `current`, and is not a colour without it.
+fn parse_in(input: &str, current: Option<Color>) -> Option<(Spaced, bool)> {
     let legacy = |color: Color| Spaced {
         space: Space::Srgb,
         values: [color.r, color.g, color.b].map(f64::from),
         alpha: f64::from(color.a),
         missing: [false; 4],
     };
+    if input.eq_ignore_ascii_case("currentcolor") {
+        return current.map(|color| (legacy(color), true));
+    }
     if let Some(color) = crate::property::legacy_srgb_color(input) {
-        return Some(legacy(color));
+        return Some((legacy(color), true));
     }
     let (name, body) = function(input)?;
     let arguments = parts(body);
     if name == "color-mix" {
-        return mix(&arguments);
+        return mix(&arguments, current).map(|color| (color, false));
     }
     if name == "contrast-color" {
         let [color] = arguments.as_slice() else {
             return None;
         };
-        let color = parse(color.text)?;
+        let color = parse_in(color.text, current)?.0;
         // The one with more contrast (WCAG 2.1), white when both have the
         // same.
         let luminance = convert(present(&color), color.space, Space::XyzD65)[1];
         let white = 1.05 / (luminance + 0.05) >= (luminance + 0.05) / 0.05;
-        return Some(legacy(if white { Color::WHITE } else { Color::BLACK }));
+        return Some((
+            legacy(if white { Color::WHITE } else { Color::BLACK }),
+            true,
+        ));
     }
     let relative = arguments.first()?.is("from");
     let mut rest = &arguments[..];
     let mut origin = None;
     if relative {
-        origin = Some(parse(arguments.get(1)?.text)?);
+        origin = Some(parse_in(arguments.get(1)?.text, current)?.0);
         rest = &arguments[2..];
     }
     let space = match name.as_str() {
@@ -268,20 +404,24 @@ fn parse(input: &str) -> Option<Spaced> {
     };
     if relative || !(eight_bit || matches!(space, Space::Hsl | Space::Hwb)) {
         // A relative colour of the old functions is an sRGB one.
-        return Some(if eight_bit || matches!(space, Space::Hsl | Space::Hwb) {
+        let color = if eight_bit || matches!(space, Space::Hsl | Space::Hwb) {
             into(color, Space::Srgb)
         } else {
             color
-        });
+        };
+        return Some((color, false));
     }
     // A colour of the old functions has 8-bit channels.
     let [r, g, b] = convert(present(&color), space, Space::Srgb)
         .map(|channel| (channel.clamp(0.0, 1.0) * 255.0).round() as u8);
     let color = Color::from_rgba8(r, g, b, 255);
-    Some(Spaced {
-        alpha: (alpha * 255.0).round() / 255.0,
-        ..legacy(color)
-    })
+    Some((
+        Spaced {
+            alpha: (alpha * 255.0).round() / 255.0,
+            ..legacy(color)
+        },
+        true,
+    ))
 }
 
 enum Component {
@@ -361,7 +501,7 @@ enum HuePath {
 
 /// `color-mix( [ in <space> <hue-method>? , ]? <color> && <percentage>? ,
 /// <color> && <percentage>? )`
-fn mix(arguments: &[Part]) -> Option<Spaced> {
+fn mix(arguments: &[Part], current: Option<Color>) -> Option<Spaced> {
     let groups = comma_list(arguments)?;
     let (method, first, second) = match groups.as_slice() {
         [method, first, second] => (Some(*method), *first, *second),
@@ -401,8 +541,8 @@ fn mix(arguments: &[Part]) -> Option<Spaced> {
         }
         Some(_) => return None,
     };
-    let (first, one) = operand(first)?;
-    let (second, two) = operand(second)?;
+    let (first, one) = operand(first, current)?;
+    let (second, two) = operand(second, current)?;
     // Missing percentages complete the other (CSS Color 5, section 3.2).
     let (one, two) = match (one, two) {
         (None, None) => (0.5, 0.5),
@@ -424,16 +564,16 @@ fn mix(arguments: &[Part]) -> Option<Spaced> {
     })
 }
 
-fn operand(parts: &[Part]) -> Option<(Spaced, Option<f64>)> {
+fn operand(parts: &[Part], current: Option<Color>) -> Option<(Spaced, Option<f64>)> {
     let percentage = |part: &Part| match component(part.text, &[], false)? {
         Component::Percent(value) => (0.0..=100.0).contains(&value).then_some(value / 100.0),
         _ => None,
     };
     match parts {
-        [color] => Some((parse(color.text)?, None)),
+        [color] => Some((parse_in(color.text, current)?.0, None)),
         [first, second] => match percentage(first) {
-            Some(share) => Some((parse(second.text)?, Some(share))),
-            None => Some((parse(first.text)?, Some(percentage(second)?))),
+            Some(share) => Some((parse_in(second.text, current)?.0, Some(share))),
+            None => Some((parse_in(first.text, current)?.0, Some(percentage(second)?))),
         },
         _ => None,
     }
@@ -967,6 +1107,80 @@ mod tests {
         }
         for text in ["hsl(120, 50, 50)", "rgb(1 2)", "hsl(none, 50%, 50%)", "foo"] {
             assert_eq!(color(text), None, "{text}");
+        }
+    }
+
+    /// The serializations the pinned Chrome gives the WPT
+    /// `html/canvas/element/fill-and-stroke-styles` pages
+    /// (`2d.fillStyle.colormix*`, `2d.fillStyle.relative-color*`), and the
+    /// legacy colours that stay legacy.
+    #[test]
+    fn colours_keep_their_space() {
+        let magenta = Some(Color::from_rgba8(255, 0, 255, 255));
+        for (text, current, expected) in [
+            (
+                "color-mix(in srgb, red, blue)",
+                None,
+                "color(srgb 0.5 0 0.5)",
+            ),
+            (
+                "color-mix(in srgb, red, color(srgb 1 0 0))",
+                None,
+                "color(srgb 1 0 0)",
+            ),
+            (
+                "color-mix(in srgb, black, currentcolor)",
+                magenta,
+                "color(srgb 0.5 0 0.5)",
+            ),
+            ("rgb(from red g r b)", None, "color(srgb 0 1 0)"),
+            (
+                "color(from color(srgb 0.25 0.5 0.75 / 0.5) srgb r g b / alpha)",
+                None,
+                "color(srgb 0.25 0.5 0.75 / 0.5)",
+            ),
+            ("rgb(from currentcolor g r b)", magenta, "color(srgb 0 1 1)"),
+            ("color(xyz 0.25 none 1)", None, "color(xyz-d65 0.25 none 1)"),
+            ("oklch(0.5 0.1 30 / 25%)", None, "oklch(0.5 0.1 30 / 0.25)"),
+        ] {
+            let color = parse_css_color_in_space(text, current).unwrap_or_else(|| panic!("{text}"));
+            assert!(!color.is_legacy(), "{text}");
+            assert_eq!(color.to_css().as_deref(), Some(expected), "{text}");
+        }
+        let mixed = parse_css_color_in_space("color-mix(in srgb, black, currentcolor)", magenta)
+            .expect("a colour");
+        assert_eq!(mixed.color(), Color::from_rgba_f32(0.5, 0.0, 0.5, 1.0));
+        for text in [
+            "#f00",
+            "red",
+            "rgb(0 255 0 / 0.5)",
+            "hsl(120 100% 50%)",
+            "hwb(0 0% 0%)",
+        ] {
+            let color = parse_css_color_in_space(text, None).unwrap_or_else(|| panic!("{text}"));
+            assert!(color.is_legacy(), "{text}");
+            assert_eq!(color.to_css(), None, "{text}");
+            assert_eq!(Some(color.color()), crate::parse_css_color(text), "{text}");
+        }
+        assert_eq!(
+            parse_css_color_in_space("currentcolor", magenta).map(|color| color.color()),
+            magenta
+        );
+        for text in ["currentcolor", "color-mix(in srgb, black, currentcolor)"] {
+            assert_eq!(parse_css_color_in_space(text, None), None, "{text}");
+        }
+    }
+
+    #[test]
+    fn numbers_have_six_significant_digits() {
+        for (value, expected) in [
+            (0.5, "0.5"),
+            (41.927_74, "41.9277"),
+            (119.034_2, "119.034"),
+            (-0.0, "0"),
+            (0.1, "0.1"),
+        ] {
+            assert_eq!(css_number(value), expected, "{value}");
         }
     }
 }

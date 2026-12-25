@@ -11,6 +11,7 @@
 
 mod attributes;
 mod bounds;
+mod boxes;
 mod canvas;
 mod hit;
 mod image;
@@ -37,6 +38,8 @@ use skia_safe::canvas::SaveLayerFlags;
 use skia_safe::{Color4f, Paint, Rect as SkRect, M44};
 
 pub use attributes::{svg_declared_properties, svg_presentation_declarations};
+pub use boxes::BoxClipRegion;
+pub(crate) use boxes::{BoxClip, BoxMask};
 pub use hit::{svg_element_at, svg_element_rect};
 pub(crate) use image::SvgImage;
 pub use style::presentation_transform;

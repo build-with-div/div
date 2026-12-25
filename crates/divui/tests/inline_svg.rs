@@ -216,6 +216,28 @@ fn shapes_take_pointer_events() {
     assert_eq!(pixel(&app, 10, 60), BLACK);
 }
 
+/// A `clip-path` on the outer `svg` keeps pointers from the shapes in the part
+/// it cuts away (CSS Masking 1, section 5), also where only a shape takes
+/// them because the `svg` has `pointer-events: none`.
+#[test]
+fn a_clipped_outer_svg_keeps_pointers_from_its_shapes() {
+    let app = app(|| {
+        view! {
+            <svg width="100" height="100" style:display="block" style:clip-path="url(#left)"
+                 style:pointer-events="none">
+                <clipPath id="left"><rect width="50" height="100"/></clipPath>
+                <rect id="shape" width="100" height="100" style:pointer-events="auto"/>
+            </svg>
+        }
+    });
+    let hits_shape = |x, y| {
+        let target = app.document().hit_test(x, y).unwrap();
+        target.is_some_and(|target| target.get_attribute("id").unwrap().as_deref() == Some("shape"))
+    };
+    assert!(hits_shape(25.0, 50.0));
+    assert!(!hits_shape(75.0, 50.0));
+}
+
 stylesheet!(moving {
     .bar { fill: rgb(0, 0, 0); transition: fill 100ms linear }
     .bar.on { fill: rgb(200, 100, 0) }

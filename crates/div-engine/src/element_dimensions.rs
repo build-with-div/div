@@ -256,7 +256,13 @@ impl Engine {
             return Ok([0; 4]);
         }
         self.update()?;
-        Ok(self.retained_element_dimensions(node))
+        let mut dimensions = self.retained_element_dimensions(node);
+        if let Some((left, right)) = self.text_line_scroll_range(node) {
+            dimensions[2] += self
+                .css_layout_unit(LayoutUnit::from_f32(right - left))
+                .round_i32();
+        }
+        Ok(dimensions)
     }
 
     /// Actual authored source-box size for AX paging, before transforms and

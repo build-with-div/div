@@ -415,6 +415,35 @@ impl StyleProperty {
     }
 }
 
+impl crate::ComputedStyle {
+    /// Whether the element has a `clip-path`: a reference or the typed inset.
+    pub fn has_clip_path(&self) -> bool {
+        self.clip_path_inset.is_some() || self.clip_path != SvgReference::None
+    }
+
+    /// Whether the element has a `mask`: a reference or typed layers.
+    pub fn has_mask(&self) -> bool {
+        !self.mask_layers.is_empty() || self.mask_image != SvgReference::None
+    }
+
+    /// `clip-path` and `mask-image` have two fields each, one for references
+    /// and one for the typed values, and a line width has its fraction. A
+    /// declaration of one replaces the other.
+    pub(crate) fn reset_other_sources(&mut self, property: StyleProperty) {
+        match property {
+            StyleProperty::ClipPath => self.fields.clip_path_inset = None,
+            StyleProperty::ClipPathInset => self.fields.clip_path = SvgReference::None,
+            StyleProperty::MaskImage => self.fields.mask_layers.clear(),
+            StyleProperty::MaskLayers => self.fields.mask_image = SvgReference::None,
+            _ => {
+                if let Some(index) = crate::border_literal::line_width_index(property) {
+                    self.fields.line_width_fractions[index] = None;
+                }
+            }
+        }
+    }
+}
+
 /// The value of an SVG property's text. `None` when the property is not one
 /// of them, `Some(None)` when the value is invalid.
 /// Every length may lack its unit, in a style sheet too.

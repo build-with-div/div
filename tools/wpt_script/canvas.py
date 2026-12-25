@@ -71,6 +71,59 @@ LEFTOVERS = {
     "html/canvas/element/pixel-manipulation/2d.imageData.object.ctor.size.bounds.html",
 }
 
+# The `-manual` pages at the pin (Amendment 2, section 4). Not run.
+MANUAL = {
+    f"html/canvas/element/{page}" for page in (
+        "canvas-host/2d.canvas.host.scaled-manual.html",
+        "shadows/2d.shadow.blur.high-manual.html",
+        "shadows/2d.shadow.blur.low-manual.html",
+        "text/2d.text.draw.fill.basic-manual.html",
+        "text/2d.text.draw.fill.maxWidth.large-manual.html",
+        "text/2d.text.draw.fill.rtl-manual.html",
+        "text/2d.text.draw.kern.consistent-manual.html",
+        "text/2d.text.draw.stroke.basic-manual.html",
+    )
+}
+
+
+# Resource files a page names: images, fonts, media and small data files,
+# written as a quoted or `url(...)` path. Only the manifest (path, size,
+# sha256) leaves the runner; never the files.
+RESOURCE = re.compile(
+    r"""["'(]\s*((?:\.\./|\./|/)?(?:[\w.-]+/)*[\w.-]+"""
+    r"""\.(?:png|jpe?g|gif|svg|webp|bmp|ico|avif|ttf|otf|woff2?|ogv|mp4|webm|json|txt))\s*["')]""",
+    re.IGNORECASE)
+RESOURCE_MANIFEST = ROOT / "tests/wpt-script/expected/canvas-resources.tsv"
+
+
+def resources_of(relative: str, text: str, wpt_root: Path) -> list[str]:
+    """The WPT paths of the resource files `relative` names that exist at
+    the pin, resolved against the page's URL."""
+    found = set()
+    page_dir = relative.rsplit("/", 1)[0]
+    for match in RESOURCE.finditer(text):
+        reference = match.group(1)
+        if reference.startswith("/"):
+            path = reference.lstrip("/")
+        else:
+            parts = page_dir.split("/")
+            for part in reference.split("/"):
+                if part == "..":
+                    parts = parts[:-1]
+                elif part not in ("", "."):
+                    parts.append(part)
+            path = "/".join(parts)
+        if (wpt_root / path).is_file():
+            found.add(path)
+    return sorted(found)
+
+
+def generated_pages(wpt_root: Path) -> set[str]:
+    """Every gentest.py-generated element page, relative to the WPT root."""
+    return {path.relative_to(wpt_root).as_posix()
+            for path in (wpt_root / SUITE).rglob("*.html")
+            if GENERATED_MARK in path.read_text(encoding="utf-8")}
+
 
 class CanvasMarkup(codegen.Markup):
     """`codegen.Markup` with the canvas pages' presentation-only parts."""
@@ -403,6 +456,7 @@ def generate(wpt_root: Path, acorn: str) -> tuple[dict[Path, str], dict]:
     rows = []
     for relative in run:
         groups[group_of(relative)].append(relative)
+    resources: set[str] = set()
     for group in sorted(groups):
         module = module_of(group)
         out = [HEADER.format(source=f"{SUITE}/{group}" if group != "root" else SUITE).rstrip()]
@@ -416,10 +470,18 @@ def generate(wpt_root: Path, acorn: str) -> tuple[dict[Path, str], dict]:
                 re.sub(r"\s+", " ", title.group(1)).strip())
             out += ["", "#[test]", "#[rustfmt::skip]", f"fn {function}() {{",
                     f"    let rt = Rt::new({'Some(' + rust_string(title) + ')' if title else 'None'});",
+                    f"    rt.set_page_path({rust_string(relative)});",
                     "    let result = rt.run_page(|rt| {", *codegen.indent(lines, 2), "    });",
                     f"    expect_canvas({rust_string(relative)}, &result);", "}"]
             row = {"file": relative, "group": group, "test": f"canvas::{module}::{function}",
                    "baseline": ledger.expected_baseline(wpt_root, relative)}
+            page_resources = resources_of(relative, texts[relative], wpt_root)
+            if page_resources:
+                row["resources"] = page_resources
+                resources.update(page_resources)
+            if "fetch(" in texts[relative]:
+                # Read by the harness, for createImageBitmap or a Blob only.
+                row["fetch_for_bytes"] = True
             if expectations is not None:
                 row["test_expectations"] = [line for path, line in expectations
                                             if relative.startswith(path)]
@@ -431,6 +493,9 @@ def generate(wpt_root: Path, acorn: str) -> tuple[dict[Path, str], dict]:
         "#![allow(unused, unreachable_code, unused_labels, non_snake_case, clippy::all)]\n\n"
         "#[path = \"canvas/helper.rs\"]\nmod helper;\n" +
         "".join(f"#[path = \"canvas/{m}.rs\"]\nmod {m};\n" for m in modules))
+    files[RESOURCE_MANIFEST] = "".join(
+        f"{path}\t{(wpt_root / path).stat().st_size}\t{ledger.sha256(wpt_root / path)}\n"
+        for path in sorted(resources))
     counts = collections.Counter(group_of(r) for r in run)
     data = {
         "suite": SUITE, "chromium": CHROMIUM, "wpt_revision": WPT_REVISION,
@@ -517,7 +582,18 @@ def main() -> int:
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--record", type=Path)
     parser.add_argument("--summary", nargs="?", const="", default=None)
+    parser.add_argument("--yaml-check", action="store_true",
+                        help="Amendment 2 point 2: pages against the YAML names (CI only)")
     args = parser.parse_args()
+    if args.yaml_check:
+        import canvas_yaml
+        root = Path(args.wpt_root).resolve()
+        failures = canvas_yaml.check(root, generated_pages(root), LEFTOVERS, MANUAL)
+        for failure in failures[:60]:
+            print(failure, file=sys.stderr)
+        if len(failures) > 60:
+            print(f"... {len(failures) - 60} more", file=sys.stderr)
+        return 1 if failures else 0
     if args.record:
         lines = tsv_rows(read_records(args.record))
         EXPECTED.parent.mkdir(parents=True, exist_ok=True)

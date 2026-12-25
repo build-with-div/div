@@ -1,0 +1,7 @@
+@font-face {
+  font-family: T;
+  src: url("../../../../../crates/div-text/fonts/DejaVuSans.ttf");
+  ascent-override: 50%;
+  descent-override: 25%;
+  line-gap-override: 100%;
+}

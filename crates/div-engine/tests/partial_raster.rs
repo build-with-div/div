@@ -31,7 +31,20 @@ struct Page {
 /// A page larger than one untiled layer, with a nested scroller and
 /// translucent boxes. With `root_scrolls`, the root's scrollbar is a
 /// viewport control drawn over the tiles.
+/// Where the page has a dithered gradient: nowhere, on an opaque box, or
+/// on a box with opacity, inside its layer.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Gradient {
+    None,
+    Plain,
+    InLayer,
+}
+
 fn page(width: f64, height: f64, scale: f64, root_scrolls: bool) -> Page {
+    page_with(width, height, scale, root_scrolls, Gradient::Plain)
+}
+
+fn page_with(width: f64, height: f64, scale: f64, root_scrolls: bool, gradient: Gradient) -> Page {
     let mut engine =
         Engine::new(ViewportMetrics::from_logical_size(width, height, scale).unwrap()).unwrap();
     let root = engine.root();
@@ -74,6 +87,41 @@ fn page(width: f64, height: f64, scale: f64, root_scrolls: bool) -> Page {
                 )
                 .unwrap();
         }
+        // Box 7 has opacity, box 8 doesn't.
+        let gradient_box = match gradient {
+            Gradient::None => None,
+            Gradient::Plain => Some(8),
+            Gradient::InLayer => Some(7),
+        };
+        if gradient_box == Some(i) {
+            // A shallow gradient image is dithered: each pixel's dither
+            // depends on where it lies.
+            use div_style::{
+                BackgroundLayer, CssImage, CssLinearGradient, GradientColorSpace, GradientStop,
+                GradientStopPosition, StyleColor,
+            };
+            let stop = |color, percent| GradientStop {
+                color: StyleColor::Resolved(color),
+                position: GradientStopPosition::Percent(percent),
+            };
+            engine
+                .set_renderer_style(
+                    node,
+                    RendererStyleValue::BackgroundLayers(vec![BackgroundLayer::new(
+                        CssImage::LinearGradient(CssLinearGradient {
+                            angle_degrees: 90.0,
+                            corner_direction: None,
+                            repeating: false,
+                            color_space: GradientColorSpace::Srgb,
+                            stops: vec![
+                                stop(Color::from_rgba8(120, 130, 140, 255), 0.0),
+                                stop(Color::from_rgba8(124, 133, 141, 255), 100.0),
+                            ],
+                        }),
+                    )]),
+                )
+                .unwrap();
+        }
         if i % 3 == 0 {
             let text = engine
                 .create_text("Partial raster: tiles show what changed")
@@ -81,6 +129,21 @@ fn page(width: f64, height: f64, scale: f64, root_scrolls: bool) -> Page {
             engine.append_child(node, text).unwrap();
         }
         boxes.push(node);
+    }
+    // A fixed box stays where it is while the content scrolls under it.
+    let fixed = block(
+        &mut engine,
+        root,
+        70.0,
+        30.0,
+        Color::from_rgba8(250, 200, 0, 220),
+    );
+    for value in [
+        RendererStyleValue::Position(div_style::Position::Fixed),
+        RendererStyleValue::Top(Length::px(9.0)),
+        RendererStyleValue::Left(Length::px(301.0)),
+    ] {
+        engine.set_renderer_style(fixed, value).unwrap();
     }
     let scroller = block(&mut engine, root, 300.0, 120.0, Color::WHITE);
     engine
@@ -129,6 +192,16 @@ const CHANGES: &[Change] = &[
         let root = p.engine.root();
         // A root that does not scroll ignores this.
         let _ = p.engine.scroll_to(root, 0.0, 29.0);
+    }),
+    // Whole pixels at 1x and 2x, so a page without dither shifts; at 1.25
+    // 45 is not.
+    ("root scroll down 40", |p| {
+        let root = p.engine.root();
+        let _ = p.engine.scroll_to(root, 0.0, 69.0);
+    }),
+    ("root scroll up 24", |p| {
+        let root = p.engine.root();
+        let _ = p.engine.scroll_to(root, 0.0, 45.0);
     }),
     ("display none", |p| {
         set(p, 1, RendererStyleValue::Display(Display::None))
@@ -201,7 +274,17 @@ fn run(
     scale: f64,
     root_scrolls: bool,
 ) -> (SoftwareCompositor, Vec<u64>, Vec<u64>, usize) {
-    let mut page = page(width, height, scale, root_scrolls);
+    run_with(width, height, scale, root_scrolls, Gradient::Plain)
+}
+
+fn run_with(
+    width: f64,
+    height: f64,
+    scale: f64,
+    root_scrolls: bool,
+    gradient: Gradient,
+) -> (SoftwareCompositor, Vec<u64>, Vec<u64>, usize) {
+    let mut page = page_with(width, height, scale, root_scrolls, gradient);
     let mut retained = SoftwareCompositor::default();
     let first = page.engine.scene().unwrap();
     let mut shown = retained.render(&first).unwrap();
@@ -213,7 +296,7 @@ fn run(
     for (name, change) in CHANGES {
         change(&mut page);
         let scene = page.engine.scene().unwrap();
-        let step = format!("{width}x{height}@{scale} {name}");
+        let step = format!("{width}x{height}@{scale} {gradient:?} {name}");
         let before = retained.partial_raster_stats();
         let frame = retained.render(&scene).unwrap();
         let expected = full(&scene);
@@ -326,7 +409,7 @@ fn an_undamaged_scene_rasters_no_tile() {
     let first = page.engine.scene().unwrap();
     retained.render(&first).unwrap();
     // Boxes without text do not paint their text color.
-    set(&mut page, 0, RendererStyleValue::Color(Color::BLUE));
+    set(&mut page, 2, RendererStyleValue::Color(Color::BLUE));
     let scene = page.engine.scene().unwrap();
     let damage = scene.physical_damage_since(&first);
     assert!(damage.is_empty(), "{damage:?}");
@@ -338,4 +421,64 @@ fn an_undamaged_scene_rasters_no_tile() {
     assert_eq!(retained.partial_raster_stats().tiles, 0);
     // Nothing needs presenting.
     assert_eq!(retained.last_render_damage(), Some(&[][..]));
+}
+
+/// A root scroll by whole pixels moves the finished pixels and rasters
+/// only the strip it brings in, plus what doesn't move with the content:
+/// the fixed box and the scrollbar.
+#[test]
+fn a_root_scroll_rasters_only_the_new_strip() {
+    for (width, height, scale, step) in [
+        (1024.0, 700.0, 1.0, 40.0),
+        (1024.0, 700.0, 1.0, 29.0),
+        (640.0, 400.0, 2.0, 20.0),
+        (640.0, 400.0, 2.0, 7.5),
+    ] {
+        let mut page = page_with(width, height, scale, true, Gradient::None);
+        let mut retained = SoftwareCompositor::default();
+        let first = page.engine.scene().unwrap();
+        let mut shown = retained.render(&first).unwrap();
+        let root = page.engine.root();
+        for (index, y) in [step, 2.0 * step, step].into_iter().enumerate() {
+            page.engine.scroll_to(root, 0.0, y).unwrap();
+            let scene = page.engine.scene().unwrap();
+            let step_name = format!("{width}x{height}@{scale} scroll {index} to {y}");
+            let before = retained.partial_raster_stats();
+            let frame = retained.render(&scene).unwrap();
+            let expected = full(&scene);
+            assert_same(&frame, &expected, &step_name);
+            assert!(present(&mut shown, &retained, &frame), "{step_name}");
+            assert_same(&shown, &expected, &format!("{step_name}, presented"));
+            let pixels = retained.partial_raster_stats().pixels - before.pixels;
+            // The strip is step x scale rows of the full width; the fixed
+            // box (old and new place) and the scrollbar add a little.
+            let physical_width = width * scale;
+            let strip = physical_width * (step * scale + 2.0);
+            let rest = (72.0 * 32.0 * 3.0 + 20.0 * height) * scale * scale;
+            assert!(
+                (pixels as f64) < strip + rest,
+                "{step_name}: {pixels} pixels rastered, more than {}",
+                strip + rest
+            );
+        }
+    }
+}
+
+/// Dither depends on where a pixel lies, relative to its tile or layer, so
+/// a dithered page is never shifted, and a dithered layer's tiles are
+/// rastered whole; every frame still equals a full raster.
+#[test]
+fn dithered_pages_equal_full_rasters() {
+    for gradient in [Gradient::Plain, Gradient::InLayer] {
+        for (width, height, scale, root_scrolls) in [
+            (1280.0, 800.0, 1.0, false),
+            (1024.0, 700.0, 1.0, true),
+            (640.0, 400.0, 2.0, true),
+            (1023.0, 601.0, 1.25, true),
+        ] {
+            let (retained, _, _, partial) = run_with(width, height, scale, root_scrolls, gradient);
+            assert_eq!(partial, CHANGES.len());
+            assert_eq!(retained.partial_raster_stats().frames, CHANGES.len() as u64);
+        }
+    }
 }

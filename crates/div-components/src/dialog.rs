@@ -167,6 +167,8 @@ pub(crate) fn corner_close(button: &Element, slot: &str) {
             button,
             &format!("div-dialog-close-{}", crate::states::theme_name(theme)),
         );
+    // `transition-opacity`.
+    crate::css::set_transition(button, "opacity");
     // `<XIcon />`, `size-4` by `[&_svg:not([class*='size-'])]:size-4`, with
     // `[&_svg]:pointer-events-none [&_svg]:shrink-0`.
     let icon = crate::icons::icon_element(crate::icons::Icon::X, 16.0);

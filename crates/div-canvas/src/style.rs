@@ -6,19 +6,21 @@
 //! `CanvasGradient`'s `colorInterpolationMethod`, `hueInterpolationMethod` and
 //! `premultipliedAlpha` are behind the experimental `CanvasGradientCSSColor4`
 //! feature in Chromium 147, so script cannot reach them and they are not
-//! ported: every gradient interpolates unpremultiplied in sRGB.
+//! ported: every gradient interpolates unpremultiplied, in sRGB when all its
+//! stops are legacy sRGB colours and in OKLab otherwise (CSS Color 4 section
+//! 12.1, the default for colours that are not all legacy).
 
 use std::cell::RefCell;
 use std::fmt;
 use std::rc::Rc;
 
-use div_style::Color;
+use div_style::{Color, SpacedColor};
 use skia_safe::{
     gradient::{self, interpolation, Interpolation},
     shaders, Color4f, Matrix, Paint, Point, Shader, TileMode,
 };
 
-use crate::context::{parse_canvas_color, serialize_canvas_color};
+use crate::context::{parse_canvas_color, serialize_canvas_style_color};
 use crate::image::{CanvasPattern, FilterQuality};
 use crate::CanvasError;
 
@@ -64,7 +66,7 @@ enum GradientKind {
 #[derive(Debug, Clone, Copy)]
 struct ColorStop {
     stop: f64,
-    color: Color,
+    color: SpacedColor,
 }
 
 /// `blink::Gradient` as `CanvasGradient` constructs it: pad spread,
@@ -121,13 +123,13 @@ impl Gradient {
             }
             Some(first) if first.stop > 0.0 => {
                 positions.push(0.0);
-                colors.push(stop_color(first.color));
+                colors.push(stop_color(first.color.color()));
             }
             Some(_) => {}
         }
         for stop in &self.stops {
             positions.push(clamp_float_geometry(stop.stop as f32));
-            colors.push(stop_color(stop.color));
+            colors.push(stop_color(stop.color.color()));
         }
         if positions.last().is_some_and(|&last| last < 1.0) {
             positions.push(1.0);
@@ -140,12 +142,18 @@ impl Gradient {
     fn create_shader(&mut self) -> Option<Shader> {
         self.sort_stops_if_necessary();
         let (colors, positions) = self.skia_stops();
-        // `ResolveSkInterpolation` for legacy colours.
+        // CSS Color 4 section 12.1: legacy sRGB colours interpolate in sRGB,
+        // and a gradient with any other colour in OKLab.
+        let color_space = if self.stops.iter().all(|stop| stop.color.is_legacy()) {
+            interpolation::ColorSpace::SRGB
+        } else {
+            interpolation::ColorSpace::OKLab
+        };
         let sk_gradient = gradient::Gradient::new(
             gradient::Colors::new(&colors, Some(positions.as_slice()), TileMode::Clamp, None),
             Interpolation {
                 in_premul: interpolation::InPremul::No,
-                color_space: interpolation::ColorSpace::SRGB,
+                color_space,
                 hue_method: interpolation::HueMethod::Shorter,
             },
         );
@@ -270,7 +278,7 @@ pub enum CanvasStyleValue {
 /// `blink::CanvasStyle`.
 #[derive(Clone)]
 pub(crate) enum CanvasStyle {
-    Color(Color),
+    Color(SpacedColor),
     Gradient(CanvasGradient),
     Pattern(CanvasPattern),
 }
@@ -278,7 +286,7 @@ pub(crate) enum CanvasStyle {
 impl CanvasStyle {
     pub fn value(&self) -> CanvasStyleValue {
         match self {
-            Self::Color(color) => CanvasStyleValue::Color(serialize_canvas_color(*color)),
+            Self::Color(color) => CanvasStyleValue::Color(serialize_canvas_style_color(color)),
             Self::Gradient(gradient) => CanvasStyleValue::Gradient(gradient.clone()),
             Self::Pattern(pattern) => CanvasStyleValue::Pattern(pattern.clone()),
         }
@@ -303,6 +311,7 @@ impl CanvasStyle {
     ) {
         match self {
             Self::Color(color) => {
+                let color = color.color();
                 paint.set_color4f(
                     Color4f::new(color.r, color.g, color.b, color.a * global_alpha),
                     None,

@@ -167,8 +167,8 @@ impl Default for CanvasState {
         Self {
             transform: AffineTransform::IDENTITY,
             transform_invertible: true,
-            fill_style: CanvasStyle::Color(Color::BLACK),
-            stroke_style: CanvasStyle::Color(Color::BLACK),
+            fill_style: CanvasStyle::Color(div_style::SpacedColor::legacy(Color::BLACK)),
+            stroke_style: CanvasStyle::Color(div_style::SpacedColor::legacy(Color::BLACK)),
             global_alpha: 1.0,
             line_width: 1.0,
             line_cap: LineCap::Butt,
