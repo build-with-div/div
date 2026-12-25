@@ -1,5 +1,5 @@
-//! `div doctor`: check the tools needed to build Skia from source and
-//! run apps, and say how to get the missing ones.
+//! `div doctor`: check what a first build needs and say how to get what is
+//! missing. A warning is not an error. Nothing is changed.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -12,6 +12,26 @@ const MIN_RUST: (u32, u32) = (1, 85);
 struct Check {
     name: &'static str,
     result: std::result::Result<String, String>,
+    /// A failure that may not stop a build.
+    optional: bool,
+}
+
+impl Check {
+    fn required(name: &'static str, result: std::result::Result<String, String>) -> Self {
+        Self {
+            name,
+            result,
+            optional: false,
+        }
+    }
+
+    fn warning(name: &'static str, result: std::result::Result<String, String>) -> Self {
+        Self {
+            name,
+            result,
+            optional: true,
+        }
+    }
 }
 
 pub fn run() -> Result<()> {
@@ -20,6 +40,7 @@ pub fn run() -> Result<()> {
     for check in &checks {
         match &check.result {
             Ok(found) => println!("  ok       {:<10} {found}", check.name),
+            Err(fix) if check.optional => println!("  warning  {:<10} {fix}", check.name),
             Err(fix) => {
                 missing += 1;
                 println!("  missing  {:<10} {fix}", check.name);
@@ -36,46 +57,45 @@ pub fn run() -> Result<()> {
 
 fn checks() -> Vec<Check> {
     let mut checks = vec![
-        Check {
-            name: "rustc",
-            result: rustc(),
-        },
-        Check {
-            name: "git",
-            result: version_of("git", &["--version"], "install Git"),
-        },
-        Check {
-            name: "python",
-            result: version_of("python3", &["--version"], "")
+        Check::required("rustc", rustc()),
+        Check::required("git", version_of("git", &["--version"], "install Git")),
+        Check::required(
+            "python",
+            version_of("python3", &["--version"], "")
                 .or_else(|_| version_of("python", &["--version"], ""))
                 .map_err(|_| "install Python 3; Skia's build scripts need it".into()),
-        },
-        Check {
-            name: "ninja",
-            result: version_of(
+        ),
+        Check::required(
+            "ninja",
+            version_of(
                 "ninja",
                 &["--version"],
                 "install Ninja; Skia builds with it",
             ),
-        },
-        Check {
-            name: "clang",
-            result: version_of(
+        ),
+        Check::required(
+            "clang",
+            version_of(
                 "clang",
                 &["--version"],
                 "install LLVM/clang; Skia and its Rust bindings need it",
             ),
-        },
-        Check {
-            name: "libclang",
-            result: libclang(),
-        },
+        ),
+        Check::required("libclang", libclang()),
     ];
     if cfg!(windows) {
-        checks.push(Check {
-            name: "msvc",
-            result: msvc(),
-        });
+        checks.push(Check::required("msvc", msvc()));
+        checks.push(Check::required("msvc-stl", crate::host::clang_reads_msvc()));
+        checks.push(Check::warning("long paths", crate::host::long_paths()));
+        if let Some(stack) = crate::host::stack_reserve() {
+            checks.push(Check::warning("stack", stack));
+        }
+    }
+    if cfg!(target_os = "linux") {
+        checks.push(Check::required("libraries", crate::host::linux_packages()));
+    }
+    if let Some(disk) = crate::host::free_disk() {
+        checks.push(Check::warning("disk", disk));
     }
     checks
 }
