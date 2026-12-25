@@ -381,17 +381,17 @@ impl Engine {
         value: LengthValue,
     ) -> div_geometry::Length {
         let style = self.document.node(reference).computed_style();
-        let root_style = self.document.node(self.document.root()).computed_style();
+        let root_font = self.root_font_size();
         let viewport = self.css_viewport();
         if value.depends_on_font_metrics() {
             value.resolve_with_font_metrics(
                 viewport,
                 style.font_size,
-                root_style.font_size,
+                root_font,
                 self.native_font_length_metrics(style),
             )
         } else {
-            value.resolve(viewport, style.font_size, root_style.font_size)
+            value.resolve(viewport, style.font_size, root_font)
         }
     }
 
