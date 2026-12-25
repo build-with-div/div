@@ -149,8 +149,8 @@ fn accessibility_roles_follow_the_namespace() {
     assert_eq!(role(dialog), Some(AccessibilityRole::GenericContainer));
 }
 
-/// HTML content of an SVG element has no box, as in Chromium's `html_in_svg`
-/// layouts, so nobody can focus it or reach it with assistive technology.
+/// HTML content of an SVG element has no box (oracle layouts `html_in_svg`),
+/// so nobody can focus it or reach it with assistive technology.
 #[test]
 fn html_content_of_an_svg_takes_no_focus_and_is_not_accessible() {
     let mut engine = engine();
