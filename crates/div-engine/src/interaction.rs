@@ -935,7 +935,7 @@ impl Engine {
     /// Blink's `MayTriggerVirtualKeyboard`: a textarea, or an input whose
     /// type is a text field (text, search, email, password, tel, url,
     /// number, or an unknown type). Read-only fields count.
-    fn may_trigger_virtual_keyboard(&self, handle: NodeHandle) -> bool {
+    pub(crate) fn may_trigger_virtual_keyboard(&self, handle: NodeHandle) -> bool {
         match self.controls.get(&handle.index).map(|control| control.role) {
             Some(FormControlRole::TextArea) => true,
             // native-popups-v1, `spins`: a pressed date field has its ring.
