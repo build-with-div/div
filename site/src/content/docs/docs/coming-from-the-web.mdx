@@ -1,0 +1,70 @@
+---
+title: Coming from the web
+description: What the web platform's parts are called in Div, and which ones Div does not have.
+---
+
+Div has HTML elements, CSS and DOM-style events, and your code is Rust. There
+is no JavaScript engine and no webview.
+
+## The page and the DOM
+
+| On the web | In Div |
+| --- | --- |
+| JSX or HTML | [`view!`](/docs/concepts/views/) |
+| `document`, `element` | `Document`, `Element`; `current_document()` |
+| `getElementById` | `Document::element_by_id`, or keep a `ref={…}` |
+| `querySelector` | none: use a `ref` or an id |
+| `innerHTML` | none: build elements with `view!` or `Element::create` |
+| `appendChild`, `remove` | `append_child`, `remove` |
+| `getBoundingClientRect`, `offsetWidth` | `bounding_rect`, `offset_width` |
+| `getComputedStyle` | `Element::computed_style` |
+
+## State
+
+| On the web | In Div |
+| --- | --- |
+| `useState`, a store | [signals](/docs/guides/state/) |
+| `useMemo`, `useEffect` | `create_memo`, `create_effect` |
+| React context | `provide_context`, `use_context` |
+| `{list.map(…)}` with keys | [`For`](/docs/guides/lists/) |
+| `{open && …}` | `Show` |
+
+## CSS
+
+| On the web | In Div |
+| --- | --- |
+| a `.css` file | `stylesheet!`, checked when you compile |
+| CSS modules, scoped styles | `css!` on an element |
+| `style="…"` | `style:prop="value"` or `style:prop={value}` |
+| custom properties, `@media`, `@layer` | the same |
+| browser default styles | off unless you ask; see [layout](/docs/concepts/layout/) |
+| `::before`, `::after` with `content` | generated text in a stylesheet |
+
+## Events and platform APIs
+
+| On the web | In Div |
+| --- | --- |
+| `addEventListener` | `on:click={…}` in `view!`, `Element::on` in code |
+| `fetch` | [`div::http`](/docs/services/http/) |
+| `setTimeout`, `setInterval` | `div::task::time::sleep` and `interval` |
+| promises, `async` | [`spawn_local`](/docs/services/async/) |
+| Web Workers | `spawn`, `spawn_blocking` |
+| `requestAnimationFrame` | `Document::request_animation_frame` |
+| `ResizeObserver`, `matchMedia` | the same names, in snake case |
+| `navigator.clipboard` | `div::clipboard` |
+| `window.open(url)` | `div::shell::open_url`; a click on a link does nothing by itself |
+| `window.open` for your own window | `div::window::open` |
+| `localStorage`, IndexedDB | files in `div::paths`; bring a database crate if you need one |
+| `<canvas>`, inline SVG | [canvas](/docs/guides/canvas/), [SVG](/docs/guides/svg/) |
+
+## Packages and build
+
+Look for a Rust crate that solves the same problem; Div cannot run npm
+packages that require JavaScript. There is no bundler: `cargo` builds one program, and
+[`div build`](/docs/guides/packaging/) puts it in a folder. There is no code
+splitting or lazy loading of code.
+
+## Not in Div yet
+
+`iframe`, `video`, `audio`, `object` and `embed` are accepted but show and play
+nothing. There is no router, no WebSocket API and no built-in storage API.

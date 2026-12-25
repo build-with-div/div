@@ -50,6 +50,23 @@ export default defineConfig({
             { label: 'Introduction', link: '/docs/' },
             { label: 'Getting started', link: '/docs/getting-started/' },
             { label: 'Tutorial: a small app', link: '/docs/tutorial/' },
+            { label: 'Coming from the web', link: '/docs/coming-from-the-web/' },
+          ],
+        },
+        {
+          label: 'Guides',
+          items: [
+            { label: 'Styling', link: '/docs/guides/styling/' },
+            { label: 'State', link: '/docs/guides/state/' },
+            { label: 'Forms', link: '/docs/guides/forms/' },
+            { label: 'Lists', link: '/docs/guides/lists/' },
+            { label: 'Async work', link: '/docs/guides/async/' },
+            { label: 'Canvas', link: '/docs/guides/canvas/' },
+            { label: 'SVG', link: '/docs/guides/svg/' },
+            { label: 'Dialogs', link: '/docs/guides/dialogs/' },
+            { label: 'Theming', link: '/docs/guides/theming/' },
+            { label: 'Packaging', link: '/docs/guides/packaging/' },
+            { label: 'Cookbook', link: '/docs/cookbook/' },
           ],
         },
         {

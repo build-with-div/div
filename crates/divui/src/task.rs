@@ -59,6 +59,7 @@ impl<T> Task<T> {
         }
     }
 
+    /// Return whether this task has finished running.
     pub fn is_finished(&self) -> bool {
         match &self.0 {
             Inner::Plain(task) => task.is_finished(),
@@ -205,6 +206,7 @@ pub mod time {
     /// Ticks every `period`, starting one period from now.
     pub struct Interval(async_io::Timer);
 
+    /// Create a repeating timer with the given period.
     pub fn interval(period: Duration) -> Interval {
         Interval(async_io::Timer::interval(period))
     }

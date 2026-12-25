@@ -18,6 +18,7 @@ mod control_geometry;
 mod css_animations;
 mod css_images;
 mod custom_properties;
+mod date_fields;
 mod dialog;
 mod element_dimensions;
 mod font_face_sheet;
@@ -46,6 +47,7 @@ mod page_layout;
 mod page_selection;
 mod page_text;
 mod popover;
+mod progress_motion;
 mod removed_nodes;
 mod resize_observation;
 mod rule_cascade;
@@ -4215,10 +4217,9 @@ impl Engine {
                 let (z, phase) = if keeps_depth || !child.owns_element_box() {
                     (0, div_paint::paint_order::InFlowPaintPhase::BlockBackground)
                 } else {
-                    let style = &document.node(child.node_id).style;
                     (
-                        style.z_index.unwrap_or(0),
-                        div_paint::paint_order::in_flow_paint_phase(style),
+                        document.node(child.node_id).style.z_index.unwrap_or(0),
+                        div_paint::paint_order::in_flow_paint_phase(child.node_id, document),
                     )
                 };
                 let start = out.len();

@@ -1,6 +1,6 @@
 ---
 title: Properties
-description: Every style property Div supports on main, the literal values view! accepts for it, and its Rust type.
+description: Style properties in Div, with samples from the literal parser and typed setter names.
 tableOfContents:
   maxHeadingLevel: 2
 ---
@@ -8,22 +8,17 @@ tableOfContents:
 import { Aside } from '@astrojs/starlight/components';
 import PropertyTable from '../../../components/PropertyTable.astro';
 
-Div supports **238** style properties. **187** of them can be written as
-a literal in `view!` (`style:prop="…"`); the other 51 take structured
-values, such as shadows, gradients and grid placements, and are set from
-code with their setter.
-
-These tables are generated from Div's own code: a small program
-(`site/tools/style-table`) runs the style parser on `main` over a fixed
-set of test values for every property, so each table says what the parser
-accepts, not what CSS allows.
+The samples below come from Div's property schema and literal parser.
+`site/tools/style-table` runs a probe with a fixed set of candidate values.
+A missing example is not proof that a value is rejected. Shorthands and
+custom properties are not listed as separate property rows.
 
 ## Reading the tables
 
 | Column | Meaning |
 | --- | --- |
 | Property | The CSS name you write after `style:`, its initial value, and whether children inherit it, as in CSS. |
-| `style:prop="…"` accepts | The literal values the parser takes, checked when you compile. |
+| `style:prop="…"` accepts | Sample values from the property parser; not an exhaustive grammar. |
 | `style:prop={…}` type | The Rust type of a dynamic value, and the `Element` setter. "no" means `view!` cannot take a dynamic value: use the setter from code. |
 
 Two abbreviations keep the tables short:
@@ -37,10 +32,9 @@ Two abbreviations keep the tables short:
   See [values and units](/reference/values/#colors).
 
 <Aside type="note">
-A property that is listed here is parsed, computed and stored. Whether it
-also changes layout or paint in every case is a separate question: the
-[Rendering](/docs/rendering/) page explains how that is tested,
-and element pages note the gaps that matter for apps.
+The probe does not mount elements, evaluate the cascade, or test layout
+and painting. Some properties parse but do not affect every element or
+layout mode.
 </Aside>
 
 ## Layout and box model

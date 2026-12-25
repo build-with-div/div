@@ -177,6 +177,9 @@ def list_cases() -> dict[str, dict]:
         cases[f"marker-type-{'lower' if kind.islower() else 'upper'}-{'alpha' if kind in 'aA' else 'roman'}"] = {
             "probe": True, "ink": True, "height": 1200,
             "html": markers("font-size:16px;line-height:60px", decimals, attrs=f'type="{kind}"')}
+    for name, kind in (("lower-greek", "lower-greek"), ("string", "'- '"), ("unknown", "foo"), ("empty", "''")):
+        cases[f"marker-type-{name}"] = {"probe": True, "ink": True, "height": 1200, "html": markers(
+            f"font-size:16px;line-height:60px;list-style-type:{kind}", decimals)}
     item = "<li{0}>&nbsp;</li>"
     def numbered(prefix: str, attrs: list[str]) -> str:
         return "".join(f"<li id={prefix}{i} {a}>&nbsp;</li>" for i, a in enumerate(attrs))
@@ -391,16 +394,59 @@ def field_cases() -> dict[str, dict]:
                     for name, style, value in (("empty", "", ""), ("set", "", "value=2026-12-25"), ("bad", "", "value=2026-02-30"),
                                                ("wide", "width:300px;height:40px", ""), ("big", "font-size:24px", ""),
                                                ("bare", "border:0;padding:0", ""), ("off", "", "disabled")))
-    # The slashes and digits are the system's, the calendar button is Chromium's.
-    buttons = "".join(f"<div style='position:absolute;left:{40 + 250 * index}px;top:20px'><input type=date id={name} "
-                      f"style='font-family:Probe;color:transparent;{style}'></div>"
-                      for index, (name, style) in enumerate((("plain", ""), ("tall", "width:200px;height:40px"), ("bare", "border:0"))))
+    times = "".join(
+        f"<p><input type={kind} id={name} style='font-family:Probe;{style}' {value}><span id={name}-after>x</span>"
+        for name, kind, style, value in (
+            ("time", "time", "", ""), ("noon", "time", "", "value=12:00"), ("seconds", "time", "", "value=13:45:07"), ("step", "time", "", "step=1"),
+            ("fine", "time", "", "step=.5"), ("base", "time", "", "min=10:00:30"), ("both", "datetime-local", "", "value=2026-12-25T00:05"),
+            ("open", "datetime-local", "", ""), ("month", "month", "", "value=2026-05"), ("any", "month", "", ""), ("week", "week", "", "value=2026-W53"),
+            ("no-week", "week", "", "value=2025-W53"), ("big", "time", "font-size:24px", ""), ("small", "time", "font-size:8px", ""),
+            ("bare", "time", "border:0;padding:0", ""), ("tall", "time", "width:200px;height:50px", ""), ("rtl", "time", "direction:rtl", "value=13:45"),
+            ("read", "time", "", "readonly value=13:45"), ("off", "time", "", "disabled")))
+    # Of a hidden text only the button and the edited part are left.
+    buttons = "".join(
+        f"<div style='position:absolute;left:{40 + 250 * (index % 3)}px;top:{20 + index // 3 * 60}px'><input {kind} id={name} "
+        f"style='font-family:Probe;color:transparent;{style}'></div>"
+        for index, (name, kind, style) in enumerate((
+            ("plain", "type=date", ""), ("tall", "type=date", "width:200px;height:40px"), ("bare", "type=date", "border:0"),
+            ("time", "type=time", ""), ("big", "type=time", "font-size:24px"), ("month", "type=month", "font-size:20px"),
+            ("rtl", "type=time", "direction:rtl"), ("read", "type=time readonly", ""), ("off", "type=date disabled", ""))))
+    # The ring around what has the focus, on a ground that shows all of it.
+    rings = {
+        "date": "<input type=date%s>", "time": "<input type=time value=13:45%s>", "button": LOOKS["button"], "input": "<input%s>",
+        "textarea": "<textarea%s></textarea>", "select": LOOKS["select"], "checkbox": LOOKS["checkbox"], "radio": "<input type=radio%s>",
+        "range": "<input type=range%s>", "box": "<div tabindex=0%s></div>",
+        "coloured": "<div tabindex=0%s></div>", "round": "<div tabindex=0%s></div>", "other-scheme": "<div tabindex=0%s></div>",
+    }
+    ring_styles = {"box": "width:60px;height:20px", "coloured": "width:60px;height:20px;outline-color:red;outline-offset:1px",
+                   "round": "width:60px;height:20px;border-radius:8px;border:2px solid blue", "other-scheme": "width:60px;height:20px;color-scheme:light"}
+    focused = {f"{scheme}look-focus-{name}": {
+        "probe": True, "pixels": True, "focus": name, **({"dark": True} if scheme else {}),
+        # The part of a field that is edited has the system's own colour.
+        **({"accent": True} if name in ("date", "time", "range") else {}),
+        "html": "<div style='position:absolute;inset:0;background:green'></div><div style='position:absolute;left:40px;top:20px'>"
+                + html % f" id={name} style='font-family:Probe;color:transparent;caret-color:transparent;{ring_styles.get(name, '')}'" + "</div>"}
+        for scheme in ("", "dark-") for name, html in rings.items()}
     groups = "".join(f"<select id={name} {attributes} style='font-family:Probe'><optgroup label=Fruit id={name}-one><option id={name}-a>Apple"
                      f"<option id={name}-b selected>Pear</optgroup><optgroup label=Vegetables id={name}-two disabled><option id={name}-c>Leek"
                      f"</optgroup></select>" for name, attributes in (("five", "size=5"), ("many", "multiple"), ("drop", "")))
     quotes = "<p id=p>a <q id=q>b <q id=inner>c</q></q> <span id=after>d</span></p>"
     return {"date-buttons": {"probe": True, "pixels": True, "html": buttons},
+            **{f"dark-{key}": {**case, "dark": True} for key, case in (("date-buttons", {"probe": True, "pixels": True, "html": buttons}),)},
+            **focused, "time-fields": {"probe": True, "html": times},
             "date-fields": {"probe": True, "html": dates}, "list-groups": {"probe": True, "html": groups},
+            # What lies over and under the text in vertical lines, both ways.
+            "vertical-lines": {"probe": True, "html": "".join(
+                f"<div id=line-{number}-{mode}-{turn} style='position:absolute;left:{30 + 45 * number}px;top:{20 + 90 * row}px;"
+                f"writing-mode:vertical-{mode};text-orientation:{turn};font:10px/15px Probe'><span id=text-{number}-{mode}-{turn}>x</span>"
+                f"<span id=other-{number}-{mode}-{turn} style='{style}'>{text}</span></div>"
+                for row, (mode, turn) in enumerate([("lr", "mixed"), ("rl", "mixed"), ("lr", "sideways"), ("rl", "sideways")])
+                for number, (style, text) in enumerate([
+                    ("vertical-align:super", "x"), ("vertical-align:sub", "x"), ("vertical-align:4px", "x"), ("font-size:7px", "x"),
+                    ("font-size:21px", "x"), ("display:inline-block;width:7px;height:5px;vertical-align:top", ""),
+                    ("display:inline-block;width:7px;height:5px;vertical-align:bottom", ""),
+                    ("display:inline-block;width:7px;height:5px;margin:0 5px 0 2px", ""), ("display:inline-block;width:40px;height:5px", ""),
+                    ("display:inline-block;font:12px/17px Probe", "x")]))},
             "quotes": {"probe": True, "html": f"<div style='font-family:Probe'>{quotes}</div>"}}
 
 

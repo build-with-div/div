@@ -122,10 +122,12 @@ impl TestApp {
         self
     }
 
+    /// Borrow the document under test.
     pub fn document(&self) -> &Document {
         self.app.document()
     }
 
+    /// Mutably borrow the headless app to use its lower-level controls.
     pub fn headless(&mut self) -> &mut HeadlessApp {
         &mut self.app
     }
@@ -610,7 +612,7 @@ macro_rules! assert_snapshot {
     };
 }
 
-/// A key for [`TestApp::press`]: the crate's [`Key`](crate::Key).
+/// A key for [`TestApp::press`]: the crate's [`Key`].
 pub use crate::Key;
 
 /// The key code a character's key reports: its upper-case letter or digit,

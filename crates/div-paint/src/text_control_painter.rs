@@ -33,7 +33,7 @@ fn canvas_rect(rect: EditorRect, origin: (f32, f32)) -> Rect {
 }
 
 /// A box on whole device pixels, never thinner than one.
-fn snapped(rect: Rect) -> Rect {
+pub(super) fn snapped(rect: Rect) -> Rect {
     let (left, top) = (rect.left.round(), rect.top.round());
     Rect::from_ltrb(
         left,

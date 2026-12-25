@@ -117,7 +117,11 @@ impl Engine {
     }
 
     /// Note that an attribute of `node` changed: `attr()` may read it.
+    /// So may the marker of a list item, which has no box of its own.
     pub(crate) fn note_generated_attribute(&mut self, node: NodeId) {
+        if matches!(self.document.node(node).local_name(), Some("ol" | "li")) {
+            self.mark_dirty(InvalidationClass::Subtree);
+        }
         for (_, kind) in BOXES {
             if let Some(child) = self.box_of(node, kind) {
                 self.generated.stale.insert(child);
