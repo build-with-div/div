@@ -26,7 +26,6 @@ Branch `engine/root-and-dialog`, from `next`. Fast-mode record.
   - The porter change fixes that, but the fixtures (`wpt_html_dialog/part_*.rs`) still have to be regenerated with `CHROMIUM_WPT_ROOT` and the pinned Acorn. This machine has neither.
   - `css_overflow`: no change.
 - **Named gaps (follow-ups):**
-  - `SCROLLBAR_FIT` (a shrink-to-fit abspos box doesn't widen for its auto scrollbar; tall modal dialog 15px narrower);
   - non-modal backdrop computed style;
   - `::backdrop` in style sheets (only the API sets it);
   - a top-layer element inside a transformed ancestor still uses that ancestor as its containing block;
@@ -34,3 +33,15 @@ Branch `engine/root-and-dialog`, from `next`. Fast-mode record.
   - stacking order after removing `open` (d10/d11);
   - offsets when `html`/`body` are positioned;
   - caret reveal, hover after a DOM change, `scrollend`.
+
+## 2026-12-25 follow-ups
+
+- **SCROLLBAR_FIT closed.**
+  - `crates/div-layout/src/out_of_flow.rs`: when an abspos box sized by its content (`auto` or a content keyword width, horizontal writing mode) gets an auto scrollbar, it is laid out again with that scrollbar added to its intrinsic widths, as pinned Chrome does.
+  - `div-engine --test dialog_oracle`: 3/3, with the pin removed. The tall modal dialog now matches field by field at 480 and 800.
+  - `div-layout --lib out_of_flow` 13/13, `scrollbar` 1/1.
+- **Backdrop at device scale:** an author-placed backdrop is scaled by the root zoom for paint and hit testing. `top_layer_paint` passes 3/3 with the new 2x case.
+- **Fixtures:** `html_dialog` was regenerated on a runner (temporary branch `engine/port-dialog-tmp`). Only `set_backdrop_literal` lines were added.
+- **Subset `html_dialog`, base 4868b68, head 25ac6ba** (SUBSET CHECK, NOT A CENSUS RESULT): 67 better, 118 now exact, 12 worse, 1 lost exact, 4 new errors.
+  - The errors are one page whose `::backdrop` sets `content`. The porter now lists it as uncarried.
+  - Most of the worse cases are at scales other than 1, and come from the device-scale bug fixed here.
