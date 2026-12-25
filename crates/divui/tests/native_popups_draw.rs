@@ -62,7 +62,10 @@ fn a_select_draws_its_list_over_the_page_and_takes_the_pointer() {
     let below = element(
         &app,
         "div",
-        &[("style", "position: absolute; left: 0; top: 30px; width: 300px; height: 170px; background: #00ff00")],
+        &[(
+            "style",
+            "position: absolute; left: 0; top: 30px; width: 300px; height: 170px; background: #00ff00",
+        )],
     );
     let heard = Rc::new(RefCell::new(Vec::new()));
     for name in ["mousedown", "click", "change"] {
@@ -94,6 +97,46 @@ fn a_select_draws_its_list_over_the_page_and_takes_the_pointer() {
     assert_eq!(select.control_value().unwrap().as_deref(), Some("Banana"));
     assert_eq!(*heard.borrow(), [("select", "change"), ("select", "click")]);
     assert_eq!(color_at(&app, 60, 40), [0, 255, 0], "the list is gone");
+}
+
+#[test]
+fn a_closed_select_navigates_from_no_selection() {
+    let app = app(300.0, 200.0);
+    let select = element(&app, "select", &[]);
+    for (index, name) in ["apple", "apricot", "banana", "cherry", "blueberry", "date"]
+        .into_iter()
+        .enumerate()
+    {
+        let option = Element::create(app.document(), "option").unwrap();
+        option.set_text(name).unwrap();
+        if index == 2 {
+            option.set_attribute("disabled", "").unwrap();
+        }
+        select.append_child(&option).unwrap();
+    }
+    select.focus().unwrap();
+
+    // Pinned Chrome 147: clear the selection before pressing each key.
+    for (key, code, expected) in [
+        ("ArrowUp", 38, None),
+        ("ArrowLeft", 37, None),
+        ("PageUp", 33, None),
+        ("Home", 36, Some(0)),
+        ("ArrowDown", 40, Some(0)),
+        ("ArrowRight", 39, Some(0)),
+        ("PageDown", 34, Some(3)),
+        ("End", 35, Some(5)),
+    ] {
+        select.set_control_value("not an option").unwrap();
+        assert_eq!(select.selected_index().unwrap(), None);
+        for kind in [div::KeyEventType::Down, div::KeyEventType::Up] {
+            app.document()
+                .dispatch_key_input(kind, code, Some(key), None, Modifiers::NONE)
+                .unwrap();
+        }
+        assert_eq!(select.selected_index().unwrap(), expected, "{key}");
+        assert!(!app.document().has_open_popup(), "{key}");
+    }
 }
 
 #[test]
