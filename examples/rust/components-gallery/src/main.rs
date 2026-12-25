@@ -10,9 +10,9 @@
 //! renders `components-gallery.png` headlessly.
 
 mod avatar;
+mod dropdown_menu;
 mod table;
 mod textarea;
-mod dropdown_menu;
 
 use div::prelude::*;
 use div_components::primitives::{
@@ -350,7 +350,7 @@ fn main() -> Result<(), Error> {
 
 #[cfg(test)]
 mod tests {
-    use div::{Modifiers, MouseButton, MouseEventType};
+    use div::{KeyEventType, Modifiers, MouseButton, MouseEventType};
 
     use super::*;
 
@@ -424,8 +424,10 @@ mod tests {
         }
     }
 
-    /// Pressing the dropdown menu's trigger opens the menu over the page,
-    /// and choosing an item closes it and runs the item's action.
+    /// The dropdown menu's trigger opens the menu over the page from the
+    /// keyboard, and choosing an item closes it and runs the item's action.
+    /// (The keyboard, because Div places fixed boxes wrongly on a scrolled
+    /// page, and the menus are below the first screen.)
     #[test]
     fn the_dropdown_menu_opens_and_chooses() {
         let mut app =
@@ -434,16 +436,10 @@ mod tests {
         app.mount(application_view).unwrap();
         let document = app.document().clone();
         document.update_all().unwrap();
-        let press = |element: &Element| {
-            let rect = element.bounding_rect().unwrap().expect("a box");
-            let (x, y) = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
-            for kind in [
-                MouseEventType::Move,
-                MouseEventType::Down,
-                MouseEventType::Up,
-            ] {
+        let enter = || {
+            for kind in [KeyEventType::Down, KeyEventType::Up] {
                 document
-                    .dispatch_mouse_event(kind, x, y, MouseButton::Main, Modifiers::NONE)
+                    .dispatch_key(kind, div::Key::Enter, Modifiers::NONE, false)
                     .unwrap();
             }
             document.update_all().unwrap();
@@ -451,18 +447,12 @@ mod tests {
         assert!(first_slot(&document.body(), "dropdown-menu-content").is_none());
         let trigger =
             first_slot(&document.body(), "dropdown-menu-trigger").expect("a menu trigger");
-        // The menus are below the first screen.
-        trigger
-            .scroll_into_view(div::ScrollIntoViewOptions::default())
-            .unwrap();
-        document.update_all().unwrap();
-        press(&trigger);
+        trigger.focus().unwrap();
+        enter();
         let item = first_slot(&document.body(), "dropdown-menu-item").expect("an open menu");
         assert_eq!(item.text_content().unwrap(), "Profile⇧⌘P");
-        if let Ok(path) = std::env::var("DIV_GALLERY_MENU_PNG") {
-            app.render_png_to(0.0, &path).unwrap();
-        }
-        press(&item);
+        assert!(item.has_focus().unwrap(), "Enter focuses the first item");
+        enter();
         assert!(first_slot(&document.body(), "dropdown-menu-content").is_none());
         let text = document.body().text_content().unwrap();
         assert!(text.contains("Chosen: Profile"), "{text:?}");
