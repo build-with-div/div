@@ -30,6 +30,7 @@ mod dom;
 mod input;
 mod promise;
 mod resize;
+mod resources;
 
 pub use canvas::expect_canvas;
 pub use input::Actions;
@@ -161,6 +162,10 @@ pub enum Host {
     Path(Rc<RefCell<div::canvas::Path2D>>),
     /// The `Math` namespace.
     Math,
+    /// A `Blob`'s bytes: a WPT resource file `fetch` read.
+    Blob(Rc<Vec<u8>>),
+    /// An `ImageBitmap`: an image Div decoded.
+    Bitmap(div::canvas::CanvasImage),
 }
 
 /// An ordinary object or array: properties in insertion order.
@@ -308,6 +313,8 @@ impl Value {
             Value::Host(Host::Gradient(_)) => "CanvasGradient",
             Value::Host(Host::Pattern(_)) => "CanvasPattern",
             Value::Host(Host::Path(_)) => "Path2D",
+            Value::Host(Host::Blob(_)) => "Blob",
+            Value::Host(Host::Bitmap(_)) => "ImageBitmap",
             Value::Host(_) => "host object",
             Value::Uninitialized => "uninitialized",
         }
@@ -543,6 +550,13 @@ struct Inner {
     globals: RefCell<Vec<(Rc<str>, Cell)>>,
     /// `on_event(window, "load", callback)`'s callbacks, in order.
     load_callbacks: RefCell<Vec<Value>>,
+    /// The page's path from the WPT root; relative URLs resolve against it.
+    page_path: RefCell<String>,
+    /// Resource files checked against the manifest, by the `src` that named
+    /// them: all the document's resource provider serves.
+    resources: Rc<RefCell<std::collections::HashMap<String, Vec<u8>>>>,
+    /// Markup images whose file could not be loaded, by `src`: why.
+    missing_resources: RefCell<std::collections::HashMap<String, String>>,
 }
 
 /// One page's runtime: its document, its harness and its clock.
@@ -595,6 +609,9 @@ impl Rt {
             pending_input: RefCell::new(VecDeque::new()),
             globals: RefCell::new(Vec::new()),
             load_callbacks: RefCell::new(Vec::new()),
+            page_path: RefCell::new(String::new()),
+            resources: Rc::new(RefCell::new(std::collections::HashMap::new())),
+            missing_resources: RefCell::new(std::collections::HashMap::new()),
         }))
     }
 
@@ -1058,6 +1075,11 @@ impl Rt {
             "ImageData" => Value::Host(Host::Constructor("ImageData")),
             "Path2D" => Value::Host(Host::Constructor("Path2D")),
             "DOMPoint" => Value::Host(Host::Constructor("DOMPoint")),
+            "Image" => Value::Host(Host::Constructor("Image")),
+            "fetch" => Value::function("fetch", |rt, _, args| rt.fetch(args)),
+            "createImageBitmap" => Value::function("createImageBitmap", |rt, _, args| {
+                rt.create_image_bitmap(args)
+            }),
             "CanvasFilter" => return Err(Throw::unsupported("not-in-chrome:CanvasFilter")),
             "TypeError" => Value::Host(Host::Constructor("TypeError")),
             "RangeError" => Value::Host(Host::Constructor("RangeError")),
@@ -1248,6 +1270,7 @@ impl Rt {
             Value::Host(Host::Constructor("test_driver")) => self.test_driver_member(key),
             Value::Host(Host::Context2d(context)) => self.context_member(context, key),
             Value::Host(Host::ImageData(data)) => self.image_data_member(data, key),
+            Value::Host(Host::Bitmap(image)) => self.bitmap_member(image, key),
             Value::Host(Host::Pixels(data)) => self.pixels_member(data, key),
             Value::Host(Host::Gradient(gradient)) => self.gradient_member(gradient, key),
             Value::Host(Host::Pattern(pattern)) => self.pattern_member(pattern, key),
@@ -1310,6 +1333,7 @@ impl Rt {
                 object.record.unwrap_or_default()
             ))),
             Value::Host(Host::Style(element)) => self.set_style(element, key, &value),
+            Value::Host(Host::Element(element)) if key == "src" => self.set_src(element, &value),
             Value::Host(Host::Element(element)) => self
                 .set_canvas_member(element, key, &value)
                 .unwrap_or_else(|| Err(Throw::unsupported(format!("surface:element.{key}=")))),
@@ -1345,6 +1369,7 @@ impl Rt {
             Value::Host(Host::Constructor("ImageData")) => self.construct_image_data(args),
             Value::Host(Host::Constructor("Path2D")) => self.construct_path(args),
             Value::Host(Host::Constructor("DOMPoint")) => self.construct_point(args),
+            Value::Host(Host::Constructor("Image")) => self.construct_image(args),
             other => Err(Throw::unsupported(format!("surface:new {}", other.kind()))),
         }
     }
@@ -1568,6 +1593,16 @@ impl Rt {
         let element = Element::create(self.document(), tag)
             .map_err(|error| Throw::unsupported(format!("markup:{tag} ({error:?})")))?;
         for (name, value) in attributes {
+            // A markup image whose file cannot be loaded stays broken; only a
+            // script that draws it is not run (`Rt::image_resource_problem`).
+            if tag == "img" && *name == "src" && !value.is_empty() {
+                if let Err(Throw::Unsupported(reason)) = self.load_resource(value) {
+                    self.0
+                        .missing_resources
+                        .borrow_mut()
+                        .insert(value.to_string(), reason);
+                }
+            }
             element
                 .set_attribute(name, value)
                 .map_err(|error| Throw::unsupported(format!("markup:{name}= ({error:?})")))?;

@@ -8,6 +8,7 @@ use div_wpt_script::runtime::*;
 #[rustfmt::skip]
 fn page_2d_color_space_display_p3_linear() {
     let rt = Rt::new(Some("Canvas test: 2d.color.space.display-p3-linear"));
+    rt.set_page_path("html/canvas/element/wide-gamut-canvas/2d.color.space.display-p3-linear.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -65,6 +66,7 @@ fn page_2d_color_space_display_p3_linear() {
 #[rustfmt::skip]
 fn page_2d_color_space_p3_filltext() {
     let rt = Rt::new(Some("Canvas test: 2d.color.space.p3.fillText"));
+    rt.set_page_path("html/canvas/element/wide-gamut-canvas/2d.color.space.p3.fillText.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -136,6 +138,7 @@ fn page_2d_color_space_p3_filltext() {
 #[rustfmt::skip]
 fn page_2d_color_space_p3_filltext_shadow() {
     let rt = Rt::new(Some("Canvas test: 2d.color.space.p3.fillText.shadow"));
+    rt.set_page_path("html/canvas/element/wide-gamut-canvas/2d.color.space.p3.fillText.shadow.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -211,6 +214,7 @@ fn page_2d_color_space_p3_filltext_shadow() {
 #[rustfmt::skip]
 fn page_2d_color_space_p3_stroketext() {
     let rt = Rt::new(Some("Canvas test: 2d.color.space.p3.strokeText"));
+    rt.set_page_path("html/canvas/element/wide-gamut-canvas/2d.color.space.p3.strokeText.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -283,6 +287,7 @@ fn page_2d_color_space_p3_stroketext() {
 #[rustfmt::skip]
 fn page_2d_color_space_p3_to_p3() {
     let rt = Rt::new(Some("Canvas test: 2d.color.space.p3.to.p3"));
+    rt.set_page_path("html/canvas/element/wide-gamut-canvas/2d.color.space.p3.to.p3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -333,6 +338,7 @@ fn page_2d_color_space_p3_to_p3() {
 #[rustfmt::skip]
 fn page_2d_color_space_p3_to_srgb() {
     let rt = Rt::new(Some("Canvas test: 2d.color.space.p3.to.srgb"));
+    rt.set_page_path("html/canvas/element/wide-gamut-canvas/2d.color.space.p3.to.srgb.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -383,6 +389,7 @@ fn page_2d_color_space_p3_to_srgb() {
 #[rustfmt::skip]
 fn page_2d_color_space_p3_toblob_p3_canvas() {
     let rt = Rt::new(Some("Canvas test: 2d.color.space.p3.toBlob.p3.canvas"));
+    rt.set_page_path("html/canvas/element/wide-gamut-canvas/2d.color.space.p3.toBlob.p3.canvas.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -449,6 +456,7 @@ fn page_2d_color_space_p3_toblob_p3_canvas() {
 #[rustfmt::skip]
 fn page_2d_color_space_p3_toblob_with_putimagedata() {
     let rt = Rt::new(Some("Canvas test: 2d.color.space.p3.toBlob.with.putImageData"));
+    rt.set_page_path("html/canvas/element/wide-gamut-canvas/2d.color.space.p3.toBlob.with.putImageData.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -532,6 +540,7 @@ fn page_2d_color_space_p3_toblob_with_putimagedata() {
 #[rustfmt::skip]
 fn page_2d_color_space_p3_todataurl_jpeg_p3_canvas() {
     let rt = Rt::new(Some("Canvas test: 2d.color.space.p3.toDataURL.jpeg.p3.canvas"));
+    rt.set_page_path("html/canvas/element/wide-gamut-canvas/2d.color.space.p3.toDataURL.jpeg.p3.canvas.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -592,6 +601,7 @@ fn page_2d_color_space_p3_todataurl_jpeg_p3_canvas() {
 #[rustfmt::skip]
 fn page_2d_color_space_p3_todataurl_p3_canvas() {
     let rt = Rt::new(Some("Canvas test: 2d.color.space.p3.toDataURL.p3.canvas"));
+    rt.set_page_path("html/canvas/element/wide-gamut-canvas/2d.color.space.p3.toDataURL.p3.canvas.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -652,6 +662,7 @@ fn page_2d_color_space_p3_todataurl_p3_canvas() {
 #[rustfmt::skip]
 fn page_2d_color_space_p3_todataurl_with_putimagedata() {
     let rt = Rt::new(Some("Canvas test: 2d.color.space.p3.toDataURL.with.putImageData"));
+    rt.set_page_path("html/canvas/element/wide-gamut-canvas/2d.color.space.p3.toDataURL.with.putImageData.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -729,6 +740,7 @@ fn page_2d_color_space_p3_todataurl_with_putimagedata() {
 #[rustfmt::skip]
 fn page_2d_color_space_srgb_linear() {
     let rt = Rt::new(Some("Canvas test: 2d.color.space.srgb-linear"));
+    rt.set_page_path("html/canvas/element/wide-gamut-canvas/2d.color.space.srgb-linear.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
