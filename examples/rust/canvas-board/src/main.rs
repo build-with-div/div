@@ -58,6 +58,16 @@ fn application_view(board: Rc<RefCell<Board>>) -> ViewNode {
         status: create_signal(board.borrow().status()),
     };
     let canvas = board_canvas(board.clone(), shown);
+    let select_tool = tool_button(Tool::Select, &board, shown);
+    let rectangle_tool = tool_button(Tool::Rectangle, &board, shown);
+    let ellipse_tool = tool_button(Tool::Ellipse, &board, shown);
+    let line_tool = tool_button(Tool::Line, &board, shown);
+    let pen_tool = tool_button(Tool::Pen, &board, shown);
+    let color_0 = color_button(COLORS[0], &board, shown);
+    let color_1 = color_button(COLORS[1], &board, shown);
+    let color_2 = color_button(COLORS[2], &board, shown);
+    let color_3 = color_button(COLORS[3], &board, shown);
+    let color_4 = color_button(COLORS[4], &board, shown);
     let act = {
         let board = board.clone();
         move |f: fn(&mut Board)| {
@@ -88,17 +98,17 @@ fn application_view(board: Rc<RefCell<Board>>) -> ViewNode {
                 style:border-bottom="1px solid #dee2e6"
                 style:background-color="#f8f9fa"
             >
-                {tool_button(Tool::Select, &board, shown)}
-                {tool_button(Tool::Rectangle, &board, shown)}
-                {tool_button(Tool::Ellipse, &board, shown)}
-                {tool_button(Tool::Line, &board, shown)}
-                {tool_button(Tool::Pen, &board, shown)}
+                {select_tool}
+                {rectangle_tool}
+                {ellipse_tool}
+                {line_tool}
+                {pen_tool}
                 <div style:width="12px"></div>
-                {color_button(COLORS[0], &board, shown)}
-                {color_button(COLORS[1], &board, shown)}
-                {color_button(COLORS[2], &board, shown)}
-                {color_button(COLORS[3], &board, shown)}
-                {color_button(COLORS[4], &board, shown)}
+                {color_0}
+                {color_1}
+                {color_2}
+                {color_3}
+                {color_4}
                 <div style:width="12px"></div>
                 <button id="undo" style:padding="6px 10px" on:click={move |_| undo(Board::undo)}>"Undo"</button>
                 <button id="redo" style:padding="6px 10px" on:click={move |_| redo(Board::redo)}>"Redo"</button>
@@ -112,6 +122,14 @@ fn application_view(board: Rc<RefCell<Board>>) -> ViewNode {
     }
 }
 
+/// A `#rrggbb` colour; dynamic `style:` values are typed.
+fn hex(value: &str) -> Color {
+    Color::from_hex(
+        u32::from_str_radix(&value[1..], 16).expect("a #rrggbb colour"),
+        false,
+    )
+}
+
 fn tool_button(tool: Tool, board: &Rc<RefCell<Board>>, shown: Shown) -> ViewNode {
     let board = board.clone();
     view! {
@@ -119,7 +137,7 @@ fn tool_button(tool: Tool, board: &Rc<RefCell<Board>>, shown: Shown) -> ViewNode
             style:padding="6px 10px"
             style:border="1px solid #ced4da"
             style:border-radius="6px"
-            style:background-color={if shown.tool.get() == tool { "#d0ebff" } else { "#ffffff" }}
+            style:background-color={if shown.tool.get() == tool { hex("#d0ebff") } else { hex("#ffffff") }}
             on:click={move |_| {
                 let mut board = board.borrow_mut();
                 board.set_tool(tool);
@@ -138,8 +156,12 @@ fn color_button(color: &'static str, board: &Rc<RefCell<Board>>, shown: Shown) -
             style:width="24px"
             style:height="24px"
             style:border-radius="12px"
-            style:border={if shown.color.get() == color { "3px solid #74c0fc" } else { "1px solid #ced4da" }}
-            style:background-color={color}
+            style:border={if shown.color.get() == color {
+                Border { width: 3.0, style: BorderStyle::Solid, color: hex("#74c0fc") }
+            } else {
+                Border { width: 1.0, style: BorderStyle::Solid, color: hex("#ced4da") }
+            }}
+            style:background-color={hex(color)}
             on:click={move |_| {
                 let mut board = board.borrow_mut();
                 board.set_color(color);
@@ -407,17 +429,28 @@ mod tests {
     fn dragging_on_the_board_draws_and_undo_removes_it() {
         let board = Rc::new(RefCell::new(Board::default()));
         let model = board.clone();
-        let mut app = TestApp::new(LogicalSize::new(SIZE.0, SIZE.1))
-            .mount(move || application_view(model));
+        let mut app =
+            TestApp::new(LogicalSize::new(SIZE.0, SIZE.1)).mount(move || application_view(model));
         app.advance_frame(16.0);
-        let top = TOOLBAR as f32;
-        app.pointer_down(Point::new(100.0, top + 100.0), MouseButton::Main, Modifiers::NONE);
+        let top = TOOLBAR;
+        app.pointer_down(
+            Point::new(100.0, top + 100.0),
+            MouseButton::Main,
+            Modifiers::NONE,
+        );
         app.pointer_move(Point::new(200.0, top + 160.0), Modifiers::NONE);
-        app.pointer_up(Point::new(200.0, top + 160.0), MouseButton::Main, Modifiers::NONE);
+        app.pointer_up(
+            Point::new(200.0, top + 160.0),
+            MouseButton::Main,
+            Modifiers::NONE,
+        );
         assert_eq!(board.borrow().shapes.len(), 1, "a rectangle was drawn");
         app.advance_frame(16.0);
         let edge = pixel(&app, 100, TOOLBAR as usize + 130);
-        assert!(edge[0] < 128 && edge[1] < 128, "the rectangle's left edge is dark: {edge:?}");
+        assert!(
+            edge[0] < 128 && edge[1] < 128,
+            "the rectangle's left edge is dark: {edge:?}"
+        );
         assert!(app
             .by_id("status")
             .text_content()
