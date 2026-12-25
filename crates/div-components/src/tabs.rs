@@ -243,7 +243,7 @@ pub fn TabsTrigger(
             &trigger,
             &format!("div-tabs-trigger-{}", theme_name(theme.dark)),
         );
-    set_transition(&trigger, "color, box-shadow");
+    set_transition(&trigger, "all");
 
     mount(&trigger, children);
     ViewNode::Element(trigger)
