@@ -50,16 +50,6 @@ impl ComputedStyle {
         if !fields.mask_images.is_empty() {
             fields.mask_layers = crate::mask_literal::compose(fields);
         }
-        if fields.webkit_box_display {
-            fields.legacy_webkit_box = matches!(
-                fields.display,
-                crate::Display::FlowRoot | crate::Display::InlineBlock
-            );
-        }
-        if matches!(fields.line_clamp, crate::LineClamp::LegacyLines(_)) {
-            fields.legacy_webkit_line_clamp = fields.legacy_webkit_box
-                && fields.webkit_box_orient == crate::WebkitBoxOrient::Vertical;
-        }
         let will_change = |names: &[&str]| {
             fields
                 .will_change
@@ -81,6 +71,7 @@ impl ComputedStyle {
         if fields.mix_blend_mode != crate::BlendMode::Normal {
             BLENDS.store(true, Ordering::Relaxed);
         }
+        self.compose_legacy_text_limits();
         self.compose_individual_transforms();
     }
 

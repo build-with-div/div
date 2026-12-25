@@ -831,32 +831,6 @@ fn calculated_length(input: &str) -> Option<LengthValue> {
         .map(LengthValue::Computed)
 }
 
-/// The one keyword a `display` of two is (CSS Display 3, section 2).
-fn legacy_display(input: &str) -> &str {
-    let words: Vec<_> = input.split_ascii_whitespace().collect();
-    let [one, two] = words.as_slice() else {
-        return input;
-    };
-    let (outside, inside) = if matches!(*two, "block" | "inline") {
-        (*two, *one)
-    } else {
-        (*one, *two)
-    };
-    match (outside, inside) {
-        ("block", "flow") => "block",
-        ("block", "flow-root") => "flow-root",
-        ("block", "flex") => "flex",
-        ("block", "grid") => "grid",
-        ("block", "table") => "table",
-        ("inline", "flow") => "inline",
-        ("inline", "flow-root") => "inline-block",
-        ("inline", "flex") => "inline-flex",
-        ("inline", "grid") => "inline-grid",
-        ("inline", "table") => "inline-table",
-        _ => input,
-    }
-}
-
 /// `[ <url> [ <x> <y> ]? , ]* <keyword>`: Div draws no cursor from an image,
 /// so the keyword that stands in for one is the value.
 fn cursor_list(input: &str) -> Option<&str> {
@@ -2193,31 +2167,7 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
         return value.ok_or_else(|| invalid(property, input));
     }
     let result = match property {
-        P::Display => match legacy_display(input) {
-            "none" => Some(Display::None),
-            "inline" => Some(Display::Inline),
-            "block" => Some(Display::Block),
-            "flex" => Some(Display::Flex),
-            "grid" => Some(Display::Grid),
-            "inline-block" => Some(Display::InlineBlock),
-            "inline-flex" => Some(Display::InlineFlex),
-            "inline-grid" => Some(Display::InlineGrid),
-            "flow-root" => Some(Display::FlowRoot),
-            "table" => Some(Display::Table),
-            "list-item" => Some(Display::ListItem),
-            "contents" => Some(Display::Contents),
-            "inline-table" => Some(Display::InlineTable),
-            "table-row-group" => Some(Display::TableRowGroup),
-            "table-header-group" => Some(Display::TableHeaderGroup),
-            "table-footer-group" => Some(Display::TableFooterGroup),
-            "table-row" => Some(Display::TableRow),
-            "table-cell" => Some(Display::TableCell),
-            "table-column-group" => Some(Display::TableColumnGroup),
-            "table-column" => Some(Display::TableColumn),
-            "table-caption" => Some(Display::TableCaption),
-            _ => None,
-        }
-        .map(StyleValue::Display),
+        P::Display => crate::display::parse(input).map(StyleValue::Display),
         P::Position => match input {
             "static" => Some(Position::Static),
             "relative" => Some(Position::Relative),
@@ -2634,7 +2584,11 @@ fn apply_typography_to_computed(
         (P::WebkitFontSmoothing, TypographyValue::FontSmoothing(value)) => {
             style.fields.font_smoothing = *value
         }
-        (P::LineClamp, TypographyValue::LineClamp(value)) => style.fields.line_clamp = *value,
+        (P::LineClamp, TypographyValue::LineClamp(value)) => {
+            style.fields.line_clamp = *value;
+            style.fields.legacy_webkit_line_clamp = false;
+            style.compose_legacy_text_limits();
+        }
         (P::BlockEllipsis, TypographyValue::BlockEllipsis(value)) => {
             style.fields.block_ellipsis = value.clone()
         }
@@ -2925,7 +2879,7 @@ pub fn apply_to_computed(
             .ok_or_else(mismatch);
     }
     match (property, value) {
-        (P::Display, StyleValue::Display(v)) => style.fields.display = *v,
+        (P::Display, StyleValue::Display(v)) => style.set_authored_display(*v),
         (P::Position, StyleValue::Position(v)) => style.fields.position = *v,
         (P::Overflow, StyleValue::Overflow(v)) => {
             style.fields.overflow_x = *v;
@@ -3217,7 +3171,7 @@ pub fn value_from_computed(style: &ComputedStyle, property: StyleProperty) -> St
         })
     };
     match property {
-        P::Display => StyleValue::Display(style.fields.display),
+        P::Display => StyleValue::Display(style.resolved_display()),
         P::Position => StyleValue::Position(style.fields.position),
         P::Overflow => StyleValue::Overflow(style.fields.overflow_x),
         P::Width => length(style.fields.width),

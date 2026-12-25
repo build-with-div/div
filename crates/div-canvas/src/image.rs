@@ -209,6 +209,75 @@ impl CanvasImage {
         )
         .map(|data| data.as_bytes().to_vec())
     }
+
+    /// The image as a JPEG file, as `toBlob` and `toDataURL` encode
+    /// `image/jpeg`: baseline, an sRGB profile, and `quality` from 0 to 100
+    /// (more is clamped). Chroma is subsampled 4:2:0 below quality 100 and
+    /// not at 100, as the canvas-export-v1 capture's files show. JPEG has no alpha, so translucent
+    /// pixels are composited onto opaque black (HTML Standard, "serialization
+    /// of a bitmap as a file"): the premultiplied colour. An SVG image is
+    /// drawn at its natural size first.
+    pub fn encode_jpeg(&self, quality: u32) -> Option<Vec<u8>> {
+        let image = self.raster()?;
+        let info = ImageInfo::new(
+            image.dimensions(),
+            ColorType::RGBA8888,
+            AlphaType::Premul,
+            ColorSpace::new_srgb(),
+        );
+        let row_bytes = info.min_row_bytes();
+        let mut pixels = vec![0u8; info.compute_min_byte_size()];
+        if !image.read_pixels(&info, &mut pixels, row_bytes, (0, 0), CachingHint::Disallow) {
+            return None;
+        }
+        let pixmap = Pixmap::new(&info, &mut pixels, row_bytes)?;
+        let options = skia_safe::jpeg_encoder::Options {
+            quality: quality.min(100),
+            downsample: if quality >= 100 {
+                skia_safe::jpeg_encoder::Downsample::No
+            } else {
+                skia_safe::jpeg_encoder::Downsample::BothDirections
+            },
+            // Premultiplied colours are already composited onto black.
+            alpha_option: skia_safe::jpeg_encoder::AlphaOption::Ignore,
+            ..Default::default()
+        };
+        skia_safe::jpeg_encoder::encode_pixmap(&pixmap, &options)
+            .map(|data| data.as_bytes().to_vec())
+    }
+
+    /// The pixels as a raster image: an SVG image drawn once at its natural
+    /// size (rounded up). `None` if that fails.
+    pub(crate) fn raster(&self) -> Option<Image> {
+        match &self.kind {
+            ImageKind::Bitmap(image) => Some(image.clone()),
+            ImageKind::Decoded(decoded) => Some(decoded.image.clone()),
+            ImageKind::Vector(picture) => {
+                let mut surface =
+                    skia_safe::surfaces::raster_n32_premul((self.width(), self.height()))?;
+                surface.canvas().draw_picture(picture, None, None);
+                Some(surface.image_snapshot())
+            }
+        }
+    }
+
+    /// Decodes an encoded image as [`Self::decode`] does, but takes its
+    /// pixels as sRGB whatever colour profile the file names
+    /// (`colorSpaceConversion: "none"`).
+    pub fn decode_ignoring_profile(bytes: &[u8]) -> Option<Self> {
+        let deferred = Image::from_encoded(Data::new_copy(bytes))?;
+        let image = deferred
+            .make_raster_image(None, CachingHint::Allow)?
+            .reinterpret_color_space(ColorSpace::new_srgb())?;
+        let size = (image.width() as f32, image.height() as f32);
+        (size.0 > 0.0 && size.1 > 0.0).then(|| Self {
+            kind: ImageKind::Decoded(DecodedImage {
+                image,
+                scaled: Arc::default(),
+            }),
+            size,
+        })
+    }
 }
 
 /// The file's pixels in sRGB. They are converted before they are multiplied

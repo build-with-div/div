@@ -4643,7 +4643,7 @@ used_by = [
     "tests/fidelity/fixtures/image-element-v1",
     "tools/qualification/capture_image_element_oracle.py",
 ]
-note = "The icon's picture itself is not a fact; see the material question on the bundled broken-image PNGs."
+note = "The observed facts cover layout, not the artwork. Div draws its own sign in the observed slot."
 
 [[fact]]
 id = "F0012"

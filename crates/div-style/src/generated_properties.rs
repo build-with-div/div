@@ -1088,7 +1088,7 @@ impl RendererStyleValue {
         }
         match (property, self) {
             (StyleProperty::ScrollSnapAlign, Self::ScrollSnapAlignPair(value)) => { style.fields.scroll_snap_align = ScrollSnapAlign::None; style.fields.scroll_snap_align_block = Some(value[0]); style.fields.scroll_snap_align_inline = Some(value[1]); true },
-            (StyleProperty::Display, Self::Display(value)) => { style.fields.display = value.clone(); true },
+            (StyleProperty::Display, Self::Display(value)) => { style.set_authored_display(*value); true },
             (StyleProperty::Position, Self::Position(value)) => { style.fields.position = value.clone(); true },
             (StyleProperty::Width, Self::Width(value)) => { style.fields.width = value.clone(); true },
             (StyleProperty::Height, Self::Height(value)) => { style.fields.height = value.clone(); true },
@@ -1188,7 +1188,7 @@ impl RendererStyleValue {
             (StyleProperty::InitialLetter, Self::InitialLetter(value)) => { style.fields.initial_letter = value.clone(); true },
             (StyleProperty::TextRendering, Self::TextRendering(value)) => { style.fields.text_rendering = value.clone(); true },
             (StyleProperty::WebkitFontSmoothing, Self::WebkitFontSmoothing(value)) => { style.fields.font_smoothing = value.clone(); true },
-            (StyleProperty::LineClamp, Self::LineClamp(value)) => { style.fields.line_clamp = value.clone(); true },
+            (StyleProperty::LineClamp, Self::LineClamp(value)) => { style.fields.line_clamp = value.clone(); style.fields.legacy_webkit_line_clamp = false; style.compose_legacy_text_limits(); true },
             (StyleProperty::BlockEllipsis, Self::BlockEllipsis(value)) => { style.fields.block_ellipsis = value.clone(); true },
             (StyleProperty::TextBoxEdge, Self::TextBoxEdge(value)) => { style.fields.text_box_edge = value.clone(); true },
             (StyleProperty::TextBoxTrim, Self::TextBoxTrim(value)) => { style.fields.text_box_trim = value.clone(); true },
@@ -1288,7 +1288,7 @@ impl RendererStyleValue {
             (StyleProperty::Top, Self::Top(value)) => { style.fields.top = value.clone(); true },
             (StyleProperty::TransformOrigin, Self::TransformOrigin(value)) => { style.fields.transform_origin = value.clone(); true },
             (StyleProperty::Visibility, Self::Visibility(value)) => { style.fields.visibility = value.clone(); true },
-            (StyleProperty::WebkitBoxOrient, Self::WebkitBoxOrient(value)) => { style.fields.webkit_box_orient = value.clone(); true },
+            (StyleProperty::WebkitBoxOrient, Self::WebkitBoxOrient(value)) => { style.fields.webkit_box_orient = value.clone(); style.compose_legacy_text_limits(); true },
             (StyleProperty::Widows, Self::Widows(value)) => { style.fields.widows = value.clone(); true },
             (StyleProperty::TextEmphasisMark, Self::TextEmphasisMark(value)) => { style.fields.text_emphasis_mark = value.clone(); true },
             (StyleProperty::TextEmphasisFill, Self::TextEmphasisFill(value)) => { style.fields.text_emphasis_fill = value.clone(); true },
@@ -1392,7 +1392,7 @@ impl RendererStyleValue {
             (StyleProperty::OverscrollBehaviorX, Self::OverscrollBehaviorX(value)) => { style.fields.overscroll_behavior_x = value.clone(); true },
             (StyleProperty::OverscrollBehaviorY, Self::OverscrollBehaviorY(value)) => { style.fields.overscroll_behavior_y = value.clone(); true },
             (StyleProperty::WebkitTapHighlightColor, Self::WebkitTapHighlightColor(value)) => { style.fields.tap_highlight_color = value.clone(); true },
-            (StyleProperty::WebkitBoxDisplay, Self::WebkitBoxDisplay(value)) => { style.fields.webkit_box_display = value.clone(); true },
+            (StyleProperty::WebkitBoxDisplay, Self::WebkitBoxDisplay(value)) => { style.set_legacy_box_display(*value); true },
             (StyleProperty::MaskImages, Self::MaskImages(value)) => { style.fields.mask_images = value.clone(); true },
             (StyleProperty::MaskPositions, Self::MaskPositions(value)) => { style.fields.mask_positions = value.clone(); true },
             (StyleProperty::MaskSizes, Self::MaskSizes(value)) => { style.fields.mask_sizes = value.clone(); true },
@@ -1667,7 +1667,7 @@ impl RendererStyleValue {
         property: StyleProperty,
     ) -> Option<Self> {
         match property {
-            StyleProperty::Display => Some(Self::Display(style.fields.display.clone())),
+            StyleProperty::Display => Some(Self::Display(style.resolved_display())),
             StyleProperty::Position => Some(Self::Position(style.fields.position.clone())),
             StyleProperty::Width => Some(Self::Width(style.fields.width.clone())),
             StyleProperty::Height => Some(Self::Height(style.fields.height.clone())),
@@ -2445,7 +2445,7 @@ impl StyleProperty {
 
     fn mutation_fields(self) -> &'static [&'static str] {
         match self {
-            Self::Display => &["display"],
+            Self::Display => &["display", "webkit_box_display", "legacy_webkit_box"],
             Self::Position => &["position"],
             Self::Overflow => &["overflow_x", "overflow_y"],
             Self::Width => &["width"],
@@ -2558,7 +2558,7 @@ impl StyleProperty {
             Self::InitialLetter => &["initial_letter"],
             Self::TextRendering => &["text_rendering"],
             Self::WebkitFontSmoothing => &["font_smoothing"],
-            Self::LineClamp => &["line_clamp"],
+            Self::LineClamp => &["line_clamp", "legacy_webkit_line_clamp"],
             Self::BlockEllipsis => &["block_ellipsis"],
             Self::TextBoxEdge => &["text_box_edge"],
             Self::TextBoxTrim => &["text_box_trim"],
@@ -2818,7 +2818,7 @@ impl StyleProperty {
             Self::BlockSize => &[],
             Self::MinBlockSize => &[],
             Self::MaxBlockSize => &[],
-            Self::WebkitBoxDisplay => &["webkit_box_display"],
+            Self::WebkitBoxDisplay => &["webkit_box_display", "legacy_webkit_box"],
             Self::MaskImages => &["mask_images"],
             Self::MaskPositions => &["mask_positions"],
             Self::MaskSizes => &["mask_sizes"],

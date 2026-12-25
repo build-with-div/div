@@ -287,7 +287,7 @@ impl Engine {
                     world_to_local: WorldTransform::translate(-f64::from(x), -f64::from(y)),
                     width,
                     height,
-                    clips: Vec::new(),
+                    clips: Default::default(),
                     takes_hits: true,
                     outer_svg: false,
                 });
