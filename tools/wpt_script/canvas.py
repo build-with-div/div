@@ -396,9 +396,10 @@ def page_lines(relative: str, text: str, programs: list[dict], compiler: Compile
         if kind == "helper":
             lines.append("super::helper::install(rt);")
         elif kind == "style":
-            # The text pages load WPT's test fonts, which these tests run
-            # without.
-            reason = "resource:@font-face" if "@font-face" in event[1] else "markup:<style>"
+            # The text pages load WPT's test fonts with @font-face, which
+            # Div's stylesheets reject (fonts register through
+            # Document::register_font_face): a missing web feature.
+            reason = "web-feature:@font-face" if "@font-face" in event[1] else "markup:<style>"
             return lines + [f"rt.unsupported_page({rust_string(reason)});", "return;"]
         elif kind == "element":
             _, index, tag, attrs, parent = event
