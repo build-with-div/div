@@ -216,6 +216,12 @@ pub(crate) struct NativePopups {
     /// Where the pointer was last seen over the page.
     page_point: Cell<(f32, f32)>,
     drawn: RefCell<overlay::Drawn>,
+    /// Where popups may go when they are windows of their own: the work
+    /// area of the window's monitor, from the page's origin. `None` keeps
+    /// them inside the window.
+    screen: Cell<Option<Place>>,
+    /// The popup windows last given to the platform.
+    given: RefCell<Vec<(u64, [u64; 5], Place)>>,
     pub(super) typeahead: RefCell<options::Typeahead>,
     pub(super) list_box: Cell<Option<list_box::ListBoxState>>,
     pub(super) spinning: Cell<Option<(NodeHandle, bool)>>,
@@ -238,6 +244,49 @@ impl Document {
     /// Whether a native popup is open: a select's list, a picker or a menu.
     pub fn has_open_popup(&self) -> bool {
         !self.inner.native_popups.open.borrow().is_empty()
+    }
+
+    /// Popups become windows of their own that may go anywhere in `area`,
+    /// the work area of the window's monitor from the page's origin, or
+    /// stay inside the window (`None`). Open popups close when it changes,
+    /// as when the window moves.
+    pub(crate) fn set_popup_screen(&self, area: Option<Place>) -> Result<(), Error> {
+        let popups = &self.inner.native_popups;
+        if popups.screen.replace(area) != area {
+            self.close_popups(Closing::Dismissed)?;
+        }
+        Ok(())
+    }
+
+    /// Whether popups are windows of their own.
+    pub(crate) fn popups_in_windows(&self) -> bool {
+        self.inner.native_popups.screen.get().is_some()
+    }
+
+    /// The popups to show in windows of their own, the innermost last, and
+    /// their pixels, or `None` when they are what was given last.
+    pub(crate) fn popup_windows(
+        &self,
+    ) -> Result<Option<Vec<(u64, Place, crate::Bitmap)>>, Error> {
+        if !self.popups_in_windows() {
+            return Ok(None);
+        }
+        let open = self.inner.native_popups.open.borrow().clone();
+        let mut now = Vec::with_capacity(open.len());
+        for popup in &open {
+            popup.document.update_all()?;
+            let generations = popup.document.with_engine(overlay::generations)?;
+            now.push((popup.id, generations, popup.place.get()));
+        }
+        if *self.inner.native_popups.given.borrow() == now {
+            return Ok(None);
+        }
+        let mut frames = Vec::with_capacity(open.len());
+        for popup in &open {
+            frames.push((popup.id, popup.place.get(), popup.document.render_to_bitmap()?));
+        }
+        *self.inner.native_popups.given.borrow_mut() = now;
+        Ok(Some(frames))
     }
 
     /// How many popups are open.
@@ -560,14 +609,20 @@ impl Popup {
             return Ok(());
         };
         let scale = viewport.device_scale_factor();
-        let (across, down) = (
-            viewport.logical_width() as f32,
-            viewport.logical_height() as f32,
-        );
+        // Inside the window, or the screen when popups are windows.
+        let bounds = self.page.inner.native_popups.screen.get().unwrap_or(Place {
+            x: 0.0,
+            y: 0.0,
+            width: viewport.logical_width() as f32,
+            height: viewport.logical_height() as f32,
+        });
+        let (left, top) = (bounds.x, bounds.y);
+        let (right, bottom) = (bounds.x + bounds.width, bounds.y + bounds.height);
+        let (across, down) = (bounds.width, bounds.height);
         let whole = |value: f32| ((f64::from(value) * scale).ceil() / scale) as f32;
         let natural = whole(size.height.min(self.most_height.get()));
         let room = match anchor {
-            Anchor::Below(anchor) => anchor.y.max(down - anchor.y - anchor.height),
+            Anchor::Below(anchor) => (anchor.y - top).max(bottom - anchor.y - anchor.height),
             _ => down,
         };
         // A scroll bar needs its own width.
@@ -579,8 +634,8 @@ impl Popup {
         let width = whole(size.width + bar).min(across);
         let (x, y, height) = match anchor {
             Anchor::Below(anchor) => {
-                let below = (down - anchor.y - anchor.height).max(0.0);
-                let above = anchor.y.max(0.0);
+                let below = (bottom - anchor.y - anchor.height).max(0.0);
+                let above = (anchor.y - top).max(0.0);
                 if natural <= below || below >= above {
                     let height = natural.min(below.max(1.0));
                     (anchor.x, anchor.y + anchor.height, height)
@@ -590,9 +645,8 @@ impl Popup {
                 }
             }
             Anchor::Beside(anchor) => {
-                let right = anchor.x + anchor.width;
-                let x = if right + width <= across || anchor.x < width {
-                    right
+                let x = if anchor.x + anchor.width + width <= right || anchor.x - left < width {
+                    anchor.x + anchor.width
                 } else {
                     anchor.x - width
                 };
@@ -601,7 +655,7 @@ impl Popup {
             Anchor::Point(x, y) => {
                 let height = natural.min(down);
                 // Over the point where there is no room under it.
-                let y = if y + height > down && *y >= height {
+                let y = if y + height > bottom && *y - top >= height {
                     y - height
                 } else {
                     *y
@@ -611,8 +665,8 @@ impl Popup {
         };
         let snap = |value: f32| ((f64::from(value) * scale).round() / scale) as f32;
         let place = Place {
-            x: snap(x.min(across - width).max(0.0)),
-            y: snap(y.min(down - height).max(0.0)),
+            x: snap(x.min(right - width).max(left)),
+            y: snap(y.min(bottom - height).max(top)),
             width,
             height,
         };
