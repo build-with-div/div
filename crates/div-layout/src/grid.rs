@@ -37,7 +37,8 @@ use self::alignment::{
 };
 use self::container::{
     block_size_from_ratio, definite_sizes, layout_grid_child, overflow_from_children,
-    resolve_container_block_size, resolve_container_inline_size, style_axis_size,
+    resolve_container_block_size, resolve_container_inline_size, stretched_block_size,
+    style_axis_size,
 };
 use self::fragmentation::{apply_row_fragmentation_breaks, fragment_inline_content};
 use self::placement::{
@@ -610,7 +611,11 @@ pub(crate) fn grid_layout_contents(
             item.node_id,
             space,
             available_inline,
-            available_block,
+            if stretch_block {
+                stretched_block_size(child_style, writing_direction, available_block, area_block)
+            } else {
+                available_block
+            },
             area_inline,
             area_block,
             stretch_inline,

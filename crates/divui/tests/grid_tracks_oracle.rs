@@ -183,6 +183,7 @@ fn numbers(value: &Value) -> Vec<f64> {
 const COLLAPSED_TRACKS: &[&str] = &["collapse-"];
 const PERCENTAGES: &[&str] = &["percent-"];
 const REPETITIONS: &[&str] = &["repeat-"];
+const CONTRIBUTIONS: &[&str] = &["minimum-", "small-maximum-", "stretch-"];
 
 #[test]
 fn collapsed_tracks_match_chromium() {
@@ -197,6 +198,21 @@ fn percentages_match_chromium() {
 #[test]
 fn automatic_repetitions_match_chromium() {
     compare_cases(REPETITIONS);
+}
+
+#[test]
+fn minimum_contributions_match_chromium() {
+    compare_cases(CONTRIBUTIONS);
+}
+
+#[test]
+fn every_case_is_in_one_group() {
+    let oracle: Value = serde_json::from_str(ORACLE).unwrap();
+    let groups = [COLLAPSED_TRACKS, PERCENTAGES, REPETITIONS, CONTRIBUTIONS].concat();
+    for case in oracle["cases"].as_object().unwrap().keys() {
+        let count = groups.iter().filter(|group| case.starts_with(**group));
+        assert_eq!(count.count(), 1, "{case}");
+    }
 }
 
 /// Lay out the cases whose names start with one of `group`, and compare every

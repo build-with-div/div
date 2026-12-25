@@ -25,6 +25,23 @@ pub(super) fn style_axis_size(style: &div_style::ComputedStyle, inline_axis: boo
     }
 }
 
+/// The writing direction of the grid container that `node_id` is an item of.
+pub(super) fn container_writing_direction(
+    doc: &dyn LayoutDocument,
+    node_id: NodeId,
+) -> div_geometry::WritingDirectionMode {
+    let mut node = doc.node(node_id);
+    while !node.parent.is_none() {
+        node = doc.node(node.parent);
+        if node.style.display != Display::Contents {
+            break;
+        }
+    }
+    node.style
+        .direction
+        .writing_direction(node.style.writing_mode)
+}
+
 /// Whether the item is a replaced box or a form control laid out as one.
 pub(super) fn is_replaced_box(doc: &dyn LayoutDocument, node_id: NodeId) -> bool {
     let node = doc.node(node_id);
@@ -191,6 +208,37 @@ pub(super) fn definite_sizes(
         minimum: content_size(sizes[1]),
         maximum: content_size(sizes[2]),
     }
+}
+
+/// The border-box block size of an item stretched to `size`: its minimum and
+/// maximum sizes still apply.
+pub(super) fn stretched_block_size(
+    style: &div_style::ComputedStyle,
+    writing_direction: div_geometry::WritingDirectionMode,
+    size: LayoutUnit,
+    percentage_base: LayoutUnit,
+) -> LayoutUnit {
+    let border = resolve_border(style).to_logical(writing_direction);
+    let padding = resolve_padding(style, percentage_base).to_logical(writing_direction);
+    let border_padding = border.block_sum() + padding.block_sum();
+    let (minimum, maximum) = if writing_direction.is_horizontal() {
+        (&style.min_height, &style.max_height)
+    } else {
+        (&style.min_width, &style.max_width)
+    };
+    let limits = definite_sizes(
+        [&Length::auto(), minimum, maximum],
+        percentage_base,
+        border_padding,
+        LayoutUnit::zero(),
+        style.box_sizing,
+    );
+    let size = limits
+        .maximum
+        .map_or(size, |maximum| size.min_of(maximum + border_padding));
+    limits
+        .minimum
+        .map_or(size, |minimum| size.max_of(minimum + border_padding))
 }
 
 /// The content-box block size that a preferred aspect ratio gives a grid of

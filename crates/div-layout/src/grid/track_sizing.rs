@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use div_dom::NodeId;
-use div_geometry::{LayoutUnit, LengthType, INDEFINITE_SIZE};
+use div_geometry::{LayoutUnit, Length, LengthType, INDEFINITE_SIZE};
 use div_style::{BoxSizing, GridTrackBreadth, GridTrackSize};
 
 use crate::block::{resolve_border, resolve_margins, resolve_padding};
@@ -13,7 +13,9 @@ use crate::layout_context::LayoutDocument;
 use crate::length_resolver::resolve_length;
 
 use super::alignment::{gutters_size, tracks_used_size, visible_track_count, TrackPositions};
-use super::container::{is_replaced_box, layout_grid_child, style_axis_size};
+use super::container::{
+    container_writing_direction, is_replaced_box, layout_grid_child, style_axis_size,
+};
 use super::fragmentation::fragmented_inline_content_extent;
 use super::placement::GridItem;
 use super::template::{fixed_track_length, Track};
@@ -74,9 +76,25 @@ pub(super) fn grow_spanning_tracks(
     if growable.is_empty() {
         return;
     }
-    let share = deficit / growable.len() as i32;
+    // Tracks with a fixed maximum grow up to it first, and share what is left.
+    let potential = |index: usize| match tracks[index].sizing {
+        GridTrackSize::MinMax {
+            max: GridTrackBreadth::Length(length),
+            ..
+        } => fixed_track_length(length, percentage_base)
+            .map(|limit| (limit - tracks[index].base).clamp_negative_to_zero()),
+        _ => None,
+    };
+    let mut rest = deficit;
+    let mut increases = vec![LayoutUnit::zero(); tracks.len()];
+    if growable.iter().any(|index| potential(*index).is_some()) {
+        let mut order = growable.clone();
+        sort_by_growth_potential(&mut order, potential);
+        equal_extra_space_shares(&mut rest, &order, potential, &mut increases);
+    }
+    let share = rest / growable.len() as i32;
     for index in growable {
-        let target = tracks[index].base + share;
+        let target = tracks[index].base + increases[index] + share;
         grow_track(&mut tracks[index], target, percentage_base);
     }
 }
@@ -321,26 +339,39 @@ pub(super) fn base_size_contribution(
     gap: LayoutUnit,
     percentage_base: LayoutUnit,
 ) -> LayoutUnit {
-    let min = grid_item_min_contribution(doc, node_id, intrinsic, columns);
+    let fixed_max_cap = fixed_maximum_size(slice, gap, percentage_base);
+    let auto_minimum = slice
+        .iter()
+        .all(|track| track.is_definite() || track.has_auto_minimum());
+    let minimum_contribution = || {
+        let margins = resolve_margins(&doc.node(node_id).style, LayoutUnit::zero());
+        definite_minimum_contribution(
+            doc,
+            node_id,
+            columns,
+            if columns {
+                margins.inline_sum()
+            } else {
+                margins.block_sum()
+            },
+            LayoutUnit::zero(),
+            fixed_max_cap,
+        )
+    };
+    let mut min = grid_item_min_contribution(doc, node_id, intrinsic, columns);
+    if !percentage_base.is_indefinite() {
+        let content = axis_contribution(intrinsic, columns, false);
+        if auto_minimum {
+            min = minimum_contribution().map_or(min, |minimum| minimum.min_of(min.max_of(content)));
+        } else if !is_replaced_box(doc, node_id) {
+            min = min.max_of(content);
+        }
+    } else if auto_minimum && fixed_max_cap.is_some() {
+        min = minimum_contribution().map_or(min, |minimum| minimum.min_of(min));
+    }
     let max = cyclic_ratio_contribution(doc, node_id, columns)
         .unwrap_or_else(|| axis_contribution(intrinsic, columns, true));
-    let fixed_max_cap = slice
-        .iter()
-        .map(|track| match track.sizing {
-            GridTrackSize::MinMax {
-                max: GridTrackBreadth::Length(length),
-                ..
-            } => fixed_track_length(length, percentage_base),
-            _ => None,
-        })
-        .collect::<Option<Vec<_>>>()
-        .map(|limits| {
-            limits
-                .into_iter()
-                .fold(LayoutUnit::zero(), |sum, value| sum + value)
-                + gutters_size(slice, gap)
-        });
-    if let Some(cap) = fixed_max_cap {
+    if let Some(cap) = fixed_max_cap.filter(|_| percentage_base.is_indefinite()) {
         // Under a max-content constraint a fixed max track grows through
         // its growth limit, while an intrinsic minimum may still raise
         // that limit.  This is the maximize-tracks step for
@@ -693,6 +724,79 @@ pub(super) fn maximize_tracks(
     }
 }
 
+/// The size of `tracks` at their maximum sizes, if those are all fixed.
+fn fixed_maximum_size(
+    tracks: &[Track],
+    gap: LayoutUnit,
+    percentage_base: LayoutUnit,
+) -> Option<LayoutUnit> {
+    tracks
+        .iter()
+        .map(|track| match track.sizing {
+            GridTrackSize::MinMax {
+                max: GridTrackBreadth::Length(length),
+                ..
+            }
+            | GridTrackSize::Breadth(GridTrackBreadth::Length(length)) => {
+                fixed_track_length(length, percentage_base)
+            }
+            _ => None,
+        })
+        .try_fold(gutters_size(tracks, gap), |sum, size| Some(sum + size?))
+}
+
+/// The minimum contribution of an item to `auto` tracks (CSS Grid 2, section
+/// 6.6) where it isn't its content size: the minimum size of an item whose
+/// preferred size is `auto` or a percentage. A percentage counts as zero, and
+/// so does the automatic minimum size of a scroll container. `maximum_area` is
+/// the size of the grid area at the fixed maximum sizes of its tracks.
+fn definite_minimum_contribution(
+    doc: &dyn LayoutDocument,
+    node_id: NodeId,
+    columns: bool,
+    margins: LayoutUnit,
+    percentage_inline: LayoutUnit,
+    maximum_area: Option<LayoutUnit>,
+) -> Option<LayoutUnit> {
+    let style = &doc.node(node_id).style;
+    // The tracks follow the writing mode of the grid, not the item's.
+    let writing_direction = container_writing_direction(doc, node_id);
+    let (preferred, minimum) = if columns == writing_direction.is_horizontal() {
+        (&style.width, &style.min_width)
+    } else {
+        (&style.height, &style.min_height)
+    };
+    let percentage =
+        |length: &Length| length.is_percent() || length.length_type() == LengthType::Calculated;
+    if is_replaced_box(doc, node_id) || !(preferred.is_auto() || percentage(preferred)) {
+        return None;
+    }
+    let minimum = if minimum.is_fixed() {
+        LayoutUnit::from_f32(minimum.value())
+    } else if minimum.is_auto() && !crate::scroll_area::is_scroll_container(doc, node_id) {
+        // The automatic minimum size is the content size, but not more than
+        // fits into tracks that all have a fixed maximum.
+        return maximum_area;
+    } else if percentage(minimum) || minimum.is_auto() {
+        LayoutUnit::zero()
+    } else {
+        return None;
+    };
+    let border = resolve_border(style).to_logical(writing_direction);
+    let padding = resolve_padding(style, percentage_inline).to_logical(writing_direction);
+    let border_padding = if columns {
+        border.inline_sum() + padding.inline_sum()
+    } else {
+        border.block_sum() + padding.block_sum()
+    };
+    let border_box = if style.box_sizing == BoxSizing::BorderBox {
+        minimum.max_of(border_padding)
+    } else {
+        minimum + border_padding
+    };
+    Some(border_box + margins)
+}
+
 pub(super) fn size_row_tracks_from_layout(
     doc: &dyn LayoutDocument,
     items: &[GridItem],
@@ -706,6 +810,10 @@ pub(super) fn size_row_tracks_from_layout(
 ) {
     let mut ordered: Vec<&GridItem> = items.iter().collect();
     ordered.sort_by_key(|item| item.row_span);
+    // The rows sized by content contributions alone. They differ from `rows`
+    // when an item may be smaller than its content; the free space then grows
+    // the rows towards them.
+    let mut content_rows: Option<Vec<Track>> = None;
     for item in ordered {
         if item.row_start >= rows.len() {
             continue;
@@ -781,14 +889,66 @@ pub(super) fn size_row_tracks_from_layout(
         } else {
             fragmented_block + margins.block_start + margins.block_end
         };
+        let spanned = &rows[item.row_start..(item.row_start + item.row_span).min(rows.len())];
+        let minimum = if spanned
+            .iter()
+            .all(|track| track.is_definite() || track.has_auto_minimum())
+        {
+            definite_minimum_contribution(
+                doc,
+                item.node_id,
+                false,
+                margins.block_start + margins.block_end,
+                area_inline,
+                fixed_maximum_size(spanned, row_gap, percentage_block_size),
+            )
+            .map(|minimum| minimum.min_of(contribution))
+        } else {
+            None
+        };
+        if minimum.is_some_and(|minimum| minimum < contribution) && content_rows.is_none() {
+            content_rows = Some(rows.to_vec());
+        }
+        if let Some(content_rows) = &mut content_rows {
+            grow_spanning_tracks(
+                content_rows,
+                item.row_start,
+                item.row_span,
+                contribution,
+                row_gap,
+                percentage_block_size,
+            );
+        }
         grow_spanning_tracks(
             rows,
             item.row_start,
             item.row_span,
-            contribution,
+            minimum.unwrap_or(contribution),
             row_gap,
             percentage_block_size,
         );
+    }
+    if let Some(content_rows) = content_rows {
+        let limits: Vec<LayoutUnit> = rows
+            .iter()
+            .zip(&content_rows)
+            .map(|(row, content)| {
+                if row.flexible > 0.0 && !percentage_block_size.is_indefinite() {
+                    row.base
+                } else {
+                    track_limit(*row, percentage_block_size)
+                        .map_or(content.base, |limit| content.base.min_of(limit))
+                        .max_of(row.base)
+                }
+            })
+            .collect();
+        if percentage_block_size.is_indefinite() {
+            for (row, limit) in rows.iter_mut().zip(limits) {
+                row.base = limit;
+            }
+        } else {
+            maximize_tracks(rows, &limits, percentage_block_size, row_gap);
+        }
     }
 }
 

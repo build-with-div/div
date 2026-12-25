@@ -67,6 +67,22 @@ impl Track {
         }
     }
 
+    /// Whether the minimum track sizing function is `auto`, as it is for a
+    /// flexible track and for `fit-content()`.
+    pub(super) fn has_auto_minimum(self) -> bool {
+        matches!(
+            self.sizing,
+            GridTrackSize::Breadth(
+                GridTrackBreadth::Auto
+                    | GridTrackBreadth::Flex(_)
+                    | GridTrackBreadth::FitContent(_)
+            ) | GridTrackSize::MinMax {
+                min: GridTrackBreadth::Auto,
+                ..
+            }
+        )
+    }
+
     /// Start sizing over against a grid of size `percentage_base`.
     pub(super) fn reset(&mut self, percentage_base: LayoutUnit) {
         if !self.collapsed {
