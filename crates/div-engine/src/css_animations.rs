@@ -957,7 +957,8 @@ impl Engine {
                 .computed_style()
                 .font_size
         };
-        debug_assert_eq!(self.resolve(handle).ok(), Some(node));
+        let resolved = self.resolve(handle).ok();
+        debug_assert_eq!(resolved, Some(node));
         let mut properties: BTreeMap<u16, Vec<CssKeyframe>> = BTreeMap::new();
         for (offsets, declarations) in &rule.frames {
             let mut computed = self.resolve_native_declarations(

@@ -98,7 +98,7 @@ fn resolved(engine: &mut Engine, id: AnimationId) -> div_engine::AnimationResolv
 }
 
 #[test]
-fn named_view_ranges_measure_small_equal_and_covering_subjects_at_five_scales() {
+fn named_view_ranges_measure_small_equal_and_covering_subjects_at_two_scales() {
     for scale in WHOLE_SCALES {
         for size in [20.0_f32, 80.0, 120.0] {
             let (mut engine, source, _, subject, target) = fixture(scale, size);

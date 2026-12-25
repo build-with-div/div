@@ -7,6 +7,7 @@
 //! use none of them are not painted or laid out again.
 
 use crate::custom_properties::is_cascade_value;
+use crate::rule_cascade::StyleAttribute;
 use crate::{Engine, EngineError, NodeHandle};
 use div_dom::NodeId;
 use div_style::{
@@ -42,31 +43,38 @@ impl Engine {
                 .try_set_custom(declaration.clone())
                 .map_err(|_| EngineError::AllocationFailure)?;
         }
+        let properties: Vec<_> = style.declarations().iter().map(|d| d.property).collect();
+        let names: Vec<_> = style
+            .custom_declarations()
+            .iter()
+            .map(|declaration| declaration.name().as_str())
+            .collect();
+        let attribute = self.style_attribute_without(handle, &properties, &names);
+        if attribute.is_some() {
+            // An unchanged own value can apply now.
+            written = properties;
+            custom |= !names.is_empty();
+        }
         if written.is_empty() && !custom {
             return Ok(false);
         }
-        self.replace_authored(handle, node, candidate, &written, custom)?;
+        self.replace_authored(handle, node, candidate, attribute, &written, custom)?;
         Ok(true)
     }
 
-    /// Remove the element's own declaration of a custom property. The name
-    /// includes the leading `--`. Returns false if there was none.
+    /// Remove the element's declaration of a custom property, its `style`
+    /// attribute's included. The name includes the leading `--`. Returns
+    /// false if there was none.
     pub fn remove_custom_property(
         &mut self,
         handle: NodeHandle,
         name: &str,
     ) -> Result<bool, EngineError> {
-        let node = self.resolve(handle)?;
-        let mut candidate = self.slots[handle.index as usize].authored.clone();
-        if !candidate.remove_custom(name) {
-            return Ok(false);
-        }
-        self.replace_authored(handle, node, candidate, &[], true)?;
-        Ok(true)
+        self.remove_declarations(handle, &[], &[name])
     }
 
-    /// Remove the element's own declarations of `properties` and of the
-    /// custom properties `custom`, as one step.
+    /// Remove the element's declarations of `properties` and of the custom
+    /// properties `custom`, its `style` attribute's included, as one step.
     pub fn remove_declarations(
         &mut self,
         handle: NodeHandle,
@@ -85,10 +93,15 @@ impl Engine {
         for name in custom {
             custom_removed |= candidate.remove_custom(name);
         }
+        let attribute = self.style_attribute_without(handle, properties, custom);
+        if attribute.is_some() {
+            removed = properties.to_vec();
+            custom_removed |= !custom.is_empty();
+        }
         if removed.is_empty() && !custom_removed {
             return Ok(false);
         }
-        self.replace_authored(handle, node, candidate, &removed, custom_removed)?;
+        self.replace_authored(handle, node, candidate, attribute, &removed, custom_removed)?;
         Ok(true)
     }
 
@@ -97,15 +110,15 @@ impl Engine {
         handle: NodeHandle,
         node: NodeId,
         candidate: AuthoredStyleDeclarations,
+        attribute: Option<Box<StyleAttribute>>,
         written: &[StyleProperty],
         custom: bool,
     ) -> Result<(), EngineError> {
-        let previous =
-            std::mem::replace(&mut self.slots[handle.index as usize].authored, candidate);
+        let previous = self.replace_inline_block(handle, candidate, attribute);
         let updates = match self.prepare_native_cascade(node) {
             Ok(updates) => updates,
             Err(error) => {
-                self.slots[handle.index as usize].authored = previous;
+                self.restore_inline_block(handle, previous);
                 return Err(error);
             }
         };
