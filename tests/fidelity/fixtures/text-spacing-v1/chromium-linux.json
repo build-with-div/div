@@ -1,0 +1,1382 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless, DejaVu Sans from a file: URL, no network",
+ "record": "text, plain width, added by letter-spacing 10px, added by word-spacing 10px",
+ "probes": {
+  "script/latin/ltr": [
+   "abc",
+   179.75,
+   30,
+   0
+  ],
+  "script/latin/rtl": [
+   "abc",
+   179.75,
+   30,
+   0
+  ],
+  "script/greek/ltr": [
+   "\u03b1\u03b2\u03b3",
+   188.921875,
+   30,
+   0
+  ],
+  "script/greek/rtl": [
+   "\u03b1\u03b2\u03b3",
+   188.921875,
+   30,
+   0
+  ],
+  "script/hebrew/ltr": [
+   "\u05d0\u05d1\u05d2",
+   165.875,
+   30,
+   0
+  ],
+  "script/hebrew/rtl": [
+   "\u05d0\u05d1\u05d2",
+   165.875,
+   30,
+   0
+  ],
+  "script/arabic/ltr": [
+   "\u0628\u062a\u062b",
+   156.203125,
+   0,
+   0
+  ],
+  "script/arabic/rtl": [
+   "\u0628\u062a\u062b",
+   156.203125,
+   0,
+   0
+  ],
+  "script/syriac/ltr": [
+   "\u0712\u0713\u0715",
+   180.03125,
+   0,
+   0
+  ],
+  "script/syriac/rtl": [
+   "\u0712\u0713\u0715",
+   180.03125,
+   0,
+   0
+  ],
+  "script/thaana/ltr": [
+   "\u0780\u0781\u0782",
+   180.03125,
+   30,
+   0
+  ],
+  "script/thaana/rtl": [
+   "\u0780\u0781\u0782",
+   180.03125,
+   30,
+   0
+  ],
+  "script/nko/ltr": [
+   "\u07ca\u07cb\u07cc",
+   127.34375,
+   0,
+   0
+  ],
+  "script/nko/rtl": [
+   "\u07ca\u07cb\u07cc",
+   127.34375,
+   0,
+   0
+  ],
+  "script/mandaic/ltr": [
+   "\u0840\u0841\u0842",
+   180.03125,
+   0,
+   0
+  ],
+  "script/mandaic/rtl": [
+   "\u0840\u0841\u0842",
+   180.03125,
+   0,
+   0
+  ],
+  "script/samaritan/ltr": [
+   "\u0800\u0801\u0802",
+   180.03125,
+   30,
+   0
+  ],
+  "script/samaritan/rtl": [
+   "\u0800\u0801\u0802",
+   180.03125,
+   30,
+   0
+  ],
+  "script/mongolian/ltr": [
+   "\u1820\u1821\u1822",
+   180.03125,
+   0,
+   0
+  ],
+  "script/mongolian/rtl": [
+   "\u1820\u1821\u1822",
+   180.03125,
+   0,
+   0
+  ],
+  "script/phags_pa/ltr": [
+   "\ua840\ua841\ua842",
+   180.03125,
+   0,
+   0
+  ],
+  "script/phags_pa/rtl": [
+   "\ua840\ua841\ua842",
+   180.03125,
+   0,
+   0
+  ],
+  "script/adlam/ltr": [
+   "\ud83a\udd00\ud83a\udd01\ud83a\udd02",
+   180.03125,
+   30,
+   0
+  ],
+  "script/adlam/rtl": [
+   "\ud83a\udd00\ud83a\udd01\ud83a\udd02",
+   180.03125,
+   30,
+   0
+  ],
+  "script/rohingya/ltr": [
+   "\ud803\udd00\ud803\udd01\ud803\udd02",
+   180.03125,
+   0,
+   0
+  ],
+  "script/rohingya/rtl": [
+   "\ud803\udd00\ud803\udd01\ud803\udd02",
+   180.03125,
+   0,
+   0
+  ],
+  "script/manichaean/ltr": [
+   "\ud802\udec0\ud802\udec1\ud802\udec2",
+   180.03125,
+   30,
+   0
+  ],
+  "script/manichaean/rtl": [
+   "\ud802\udec0\ud802\udec1\ud802\udec2",
+   180.03125,
+   30,
+   0
+  ],
+  "script/psalter/ltr": [
+   "\ud802\udf80\ud802\udf81\ud802\udf82",
+   180.03125,
+   30,
+   0
+  ],
+  "script/psalter/rtl": [
+   "\ud802\udf80\ud802\udf81\ud802\udf82",
+   180.03125,
+   30,
+   0
+  ],
+  "script/sogdian/ltr": [
+   "\ud803\udf30\ud803\udf31\ud803\udf32",
+   180.03125,
+   30,
+   0
+  ],
+  "script/sogdian/rtl": [
+   "\ud803\udf30\ud803\udf31\ud803\udf32",
+   180.03125,
+   30,
+   0
+  ],
+  "script/chorasmian/ltr": [
+   "\ud803\udfb0\ud803\udfb1\ud803\udfb2",
+   180.03125,
+   30,
+   0
+  ],
+  "script/chorasmian/rtl": [
+   "\ud803\udfb0\ud803\udfb1\ud803\udfb2",
+   180.03125,
+   30,
+   0
+  ],
+  "script/devanagari/ltr": [
+   "\u0915\u0916\u0917",
+   180.03125,
+   30,
+   0
+  ],
+  "script/devanagari/rtl": [
+   "\u0915\u0916\u0917",
+   180.03125,
+   30,
+   0
+  ],
+  "script/bengali/ltr": [
+   "\u0995\u0996\u0997",
+   180.03125,
+   30,
+   0
+  ],
+  "script/bengali/rtl": [
+   "\u0995\u0996\u0997",
+   180.03125,
+   30,
+   0
+  ],
+  "script/tibetan/ltr": [
+   "\u0f40\u0f41\u0f42",
+   180.03125,
+   30,
+   0
+  ],
+  "script/tibetan/rtl": [
+   "\u0f40\u0f41\u0f42",
+   180.03125,
+   30,
+   0
+  ],
+  "script/thai/ltr": [
+   "\u0e01\u0e02\u0e04",
+   180.03125,
+   30,
+   0
+  ],
+  "script/thai/rtl": [
+   "\u0e01\u0e02\u0e04",
+   180.03125,
+   30,
+   0
+  ],
+  "script/han/ltr": [
+   "\u4e00\u4e8c\u4e09",
+   180.03125,
+   30,
+   0
+  ],
+  "script/han/rtl": [
+   "\u4e00\u4e8c\u4e09",
+   180.03125,
+   30,
+   0
+  ],
+  "script/hangul/ltr": [
+   "\uac00\ub098\ub2e4",
+   180.03125,
+   30,
+   0
+  ],
+  "script/hangul/rtl": [
+   "\uac00\ub098\ub2e4",
+   180.03125,
+   30,
+   0
+  ],
+  "cluster/acute/ltr": [
+   "e\u0301x",
+   118.953125,
+   20,
+   0
+  ],
+  "cluster/acute/rtl": [
+   "e\u0301x",
+   118.953125,
+   20,
+   0
+  ],
+  "cluster/two_marks/ltr": [
+   "a\u0301\u0323x",
+   120.46875,
+   20,
+   0
+  ],
+  "cluster/two_marks/rtl": [
+   "a\u0301\u0323x",
+   120.46875,
+   20,
+   0
+  ],
+  "cluster/zwj/ltr": [
+   "a\u200db",
+   124.765625,
+   20,
+   0
+  ],
+  "cluster/zwj/rtl": [
+   "a\u200db",
+   124.765625,
+   20,
+   0
+  ],
+  "cluster/zwnj/ltr": [
+   "a\u200cb",
+   124.765625,
+   20,
+   0
+  ],
+  "cluster/zwnj/rtl": [
+   "a\u200cb",
+   124.765625,
+   20,
+   0
+  ],
+  "cluster/soft_hyphen/ltr": [
+   "a\u00adb",
+   124.765625,
+   20,
+   0
+  ],
+  "cluster/soft_hyphen/rtl": [
+   "a\u00adb",
+   124.765625,
+   20,
+   0
+  ],
+  "cluster/variation/ltr": [
+   "a\ufe0fb",
+   124.765625,
+   20,
+   0
+  ],
+  "cluster/variation/rtl": [
+   "a\ufe0fb",
+   124.765625,
+   20,
+   0
+  ],
+  "cluster/word_joiner/ltr": [
+   "a\u2060b",
+   124.765625,
+   20,
+   0
+  ],
+  "cluster/word_joiner/rtl": [
+   "a\u2060b",
+   124.765625,
+   20,
+   0
+  ],
+  "cluster/conjunct/ltr": [
+   "\u0915\u094d\u0937a",
+   241.3125,
+   30,
+   0
+  ],
+  "cluster/conjunct/rtl": [
+   "\u0915\u094d\u0937a",
+   241.3125,
+   30,
+   0
+  ],
+  "cluster/hebrew_point/ltr": [
+   "\u05e9\u05b8x",
+   130.046875,
+   20,
+   0
+  ],
+  "cluster/hebrew_point/rtl": [
+   "\u05e9\u05b8x",
+   130.046875,
+   20,
+   0
+  ],
+  "cluster/ffi/ltr": [
+   "ffi",
+   96.6875,
+   31.515625,
+   0
+  ],
+  "cluster/ffi/rtl": [
+   "ffi",
+   96.6875,
+   31.515625,
+   0
+  ],
+  "cluster/lrm/ltr": [
+   "a\u200eb",
+   124.765625,
+   20,
+   0
+  ],
+  "cluster/lrm/rtl": [
+   "a\u200eb",
+   124.765625,
+   20,
+   0
+  ],
+  "cluster/one/ltr": [
+   "a",
+   61.28125,
+   10,
+   0
+  ],
+  "cluster/one/rtl": [
+   "a",
+   61.28125,
+   10,
+   0
+  ],
+  "cluster/surrogate/ltr": [
+   "\ud835\udc00\ud835\udc01",
+   162.109375,
+   20,
+   0
+  ],
+  "cluster/surrogate/rtl": [
+   "\ud835\udc00\ud835\udc01",
+   162.109375,
+   20,
+   0
+  ],
+  "cluster/leading_mark/ltr": [
+   "\u0301a",
+   61.28125,
+   20,
+   0
+  ],
+  "cluster/leading_mark/rtl": [
+   "\u0301a",
+   61.28125,
+   20,
+   0
+  ],
+  "cluster/emoji_zwj/ltr": [
+   "\ud83d\udc69\u200d\ud83d\udcbbx",
+   179.203125,
+   20,
+   0
+  ],
+  "cluster/emoji_zwj/rtl": [
+   "\ud83d\udc69\u200d\ud83d\udcbbx",
+   179.21875,
+   20,
+   0
+  ],
+  "cluster/flag/ltr": [
+   "\ud83c\udde9\ud83c\uddeax",
+   179.203125,
+   20,
+   0
+  ],
+  "cluster/flag/rtl": [
+   "\ud83c\udde9\ud83c\uddeax",
+   179.203125,
+   20,
+   0
+  ],
+  "cluster/keycap/ltr": [
+   "1\ufe0f\u20e3x",
+   182.8125,
+   20,
+   0
+  ],
+  "cluster/keycap/rtl": [
+   "1\ufe0f\u20e3x",
+   182.8125,
+   20,
+   0
+  ],
+  "cluster/skin_tone/ltr": [
+   "\ud83d\udc4d\ud83c\udffdx",
+   179.203125,
+   20,
+   0
+  ],
+  "cluster/skin_tone/rtl": [
+   "\ud83d\udc4d\ud83c\udffdx",
+   179.21875,
+   20,
+   0
+  ],
+  "cluster/jamo/ltr": [
+   "\u1100\u1161\u11a8x",
+   239.21875,
+   20,
+   0
+  ],
+  "cluster/jamo/rtl": [
+   "\u1100\u1161\u11a8x",
+   239.21875,
+   20,
+   0
+  ],
+  "cluster/spacing_mark/ltr": [
+   "\u0915\u093fx",
+   179.203125,
+   20,
+   0
+  ],
+  "cluster/spacing_mark/rtl": [
+   "\u0915\u093fx",
+   179.203125,
+   20,
+   0
+  ],
+  "cluster/arabic_mark_in_latin/ltr": [
+   "a\u064ex",
+   120.46875,
+   20,
+   0
+  ],
+  "cluster/arabic_mark_in_latin/rtl": [
+   "a\u064ex",
+   120.46875,
+   20,
+   0
+  ],
+  "mixed/arabic_space_latin/ltr": [
+   "\u0628\u062a ab",
+   282.578125,
+   20,
+   10
+  ],
+  "mixed/arabic_space_latin/rtl": [
+   "\u0628\u062a ab",
+   282.578125,
+   20,
+   10
+  ],
+  "mixed/latin_space_arabic/ltr": [
+   "ab \u0628\u062a",
+   282.578125,
+   30,
+   10
+  ],
+  "mixed/latin_space_arabic/rtl": [
+   "ab \u0628\u062a",
+   282.578125,
+   30,
+   10
+  ],
+  "mixed/arabic_digits/ltr": [
+   "\u0628\u062a12",
+   253.28125,
+   0,
+   0
+  ],
+  "mixed/arabic_digits/rtl": [
+   "\u0628\u062a12",
+   253.28125,
+   0,
+   0
+  ],
+  "mixed/digits_arabic/ltr": [
+   "12\u0628\u062a",
+   253.28125,
+   0,
+   0
+  ],
+  "mixed/digits_arabic/rtl": [
+   "12\u0628\u062a",
+   253.28125,
+   0,
+   0
+  ],
+  "mixed/arabic_arabic_digits/ltr": [
+   "\u0628\u062a\u0661\u0662",
+   233.453125,
+   0,
+   0
+  ],
+  "mixed/arabic_arabic_digits/rtl": [
+   "\u0628\u062a\u0661\u0662",
+   233.453125,
+   0,
+   0
+  ],
+  "mixed/arabic_parens/ltr": [
+   "(\u0628\u062a)",
+   204.0625,
+   0,
+   0
+  ],
+  "mixed/arabic_parens/rtl": [
+   "(\u0628\u062a)",
+   204.0625,
+   0,
+   0
+  ],
+  "mixed/arabic_stop/ltr": [
+   "\u0628\u062a.",
+   157.828125,
+   0,
+   0
+  ],
+  "mixed/arabic_stop/rtl": [
+   "\u0628\u062a.",
+   157.8125,
+   0,
+   0
+  ],
+  "mixed/stop_arabic/ltr": [
+   ".\u0628\u062a",
+   157.828125,
+   0,
+   0
+  ],
+  "mixed/stop_arabic/rtl": [
+   ".\u0628\u062a",
+   157.8125,
+   0,
+   0
+  ],
+  "mixed/arabic_spaces/ltr": [
+   "\u0628\u062a \u0628\u062a",
+   283.84375,
+   0,
+   10
+  ],
+  "mixed/arabic_spaces/rtl": [
+   "\u0628\u062a \u0628\u062a",
+   283.84375,
+   0,
+   10
+  ],
+  "mixed/tatweel/ltr": [
+   "\u0628\u0640\u062a",
+   155.328125,
+   0,
+   0
+  ],
+  "mixed/tatweel/rtl": [
+   "\u0628\u0640\u062a",
+   155.328125,
+   0,
+   0
+  ],
+  "mixed/tatweel_only/ltr": [
+   "\u0640\u0640",
+   58.59375,
+   0,
+   0
+  ],
+  "mixed/tatweel_only/rtl": [
+   "\u0640\u0640",
+   58.59375,
+   0,
+   0
+  ],
+  "mixed/arabic_marks/ltr": [
+   "\u0628\u064e\u062a\u0650",
+   126.03125,
+   0,
+   0
+  ],
+  "mixed/arabic_marks/rtl": [
+   "\u0628\u064e\u062a\u0650",
+   126.03125,
+   0,
+   0
+  ],
+  "mixed/arabic_hebrew/ltr": [
+   "\u05d1\u05d2\u0628\u062a",
+   225.0625,
+   20,
+   0
+  ],
+  "mixed/arabic_hebrew/rtl": [
+   "\u05d1\u05d2\u0628\u062a",
+   225.0625,
+   20,
+   0
+  ],
+  "mixed/hebrew_arabic_space/ltr": [
+   "\u05d1\u05d2 \u0628\u062a",
+   256.84375,
+   30,
+   10
+  ],
+  "mixed/hebrew_arabic_space/rtl": [
+   "\u05d1\u05d2 \u0628\u062a",
+   256.84375,
+   30,
+   10
+  ],
+  "mixed/arabic_comma/ltr": [
+   "\u0628\u062a\u060c \u0628\u062a",
+   316.125,
+   0,
+   10
+  ],
+  "mixed/arabic_comma/rtl": [
+   "\u0628\u062a\u060c \u0628\u062a",
+   316.125,
+   0,
+   10
+  ],
+  "mixed/space_only/ltr": [
+   "  ",
+   63.578125,
+   20,
+   20
+  ],
+  "mixed/space_only/rtl": [
+   "  ",
+   63.578125,
+   20,
+   20
+  ],
+  "mixed/nbsp_pair/ltr": [
+   "a\u00a0\u00a0b",
+   188.34375,
+   40,
+   20
+  ],
+  "mixed/nbsp_pair/rtl": [
+   "a\u00a0\u00a0b",
+   188.34375,
+   40,
+   20
+  ],
+  "mixed/digits_only/ltr": [
+   "12",
+   127.25,
+   20,
+   0
+  ],
+  "mixed/digits_only/rtl": [
+   "12",
+   127.25,
+   20,
+   0
+  ],
+  "mixed/paired/ltr": [
+   "ab (\u0628\u062a) cd",
+   510.859375,
+   80,
+   20
+  ],
+  "mixed/paired/rtl": [
+   "ab (\u0628\u062a) cd",
+   510.875,
+   80,
+   20
+  ],
+  "mixed/paired_reverse/ltr": [
+   "\u0628\u062a (ab) \u062a\u0628",
+   518.421875,
+   20,
+   20
+  ],
+  "mixed/paired_reverse/rtl": [
+   "\u0628\u062a (ab) \u062a\u0628",
+   518.421875,
+   20,
+   20
+  ],
+  "mixed/unpaired/ltr": [
+   "ab \u0628\u062a) cd",
+   471.84375,
+   50,
+   20
+  ],
+  "mixed/unpaired/rtl": [
+   "ab \u0628\u062a) cd",
+   471.859375,
+   50,
+   20
+  ],
+  "mixed/nested/ltr": [
+   "\u0628\u062a [a(b)c] \u062a",
+   619.546875,
+   50,
+   20
+  ],
+  "mixed/nested/rtl": [
+   "\u0628\u062a [a(b)c] \u062a",
+   619.546875,
+   50,
+   20
+  ],
+  "mixed/comma_only/ltr": [
+   "\u060c",
+   32.28125,
+   0,
+   0
+  ],
+  "mixed/comma_only/rtl": [
+   "\u060c",
+   32.28125,
+   0,
+   0
+  ],
+  "mixed/latin_comma/ltr": [
+   "a\u060cb",
+   157.03125,
+   20,
+   0
+  ],
+  "mixed/latin_comma/rtl": [
+   "a\u060cb",
+   157.03125,
+   20,
+   0
+  ],
+  "mixed/latin_tatweel/ltr": [
+   "a\u0640b",
+   154.0625,
+   20,
+   0
+  ],
+  "mixed/latin_tatweel/rtl": [
+   "a\u0640b",
+   154.0625,
+   20,
+   0
+  ],
+  "mixed/latin_comma_space/ltr": [
+   "a\u060c 1b",
+   252.453125,
+   20,
+   10
+  ],
+  "mixed/latin_comma_space/rtl": [
+   "a\u060c 1b",
+   252.453125,
+   20,
+   10
+  ],
+  "mixed/comma_latin/ltr": [
+   "\u060ca",
+   93.5625,
+   10,
+   0
+  ],
+  "mixed/comma_latin/rtl": [
+   "\u060ca",
+   93.5625,
+   10,
+   0
+  ],
+  "mixed/comma_hebrew/ltr": [
+   "\u05d0\u060c \u05d1",
+   188.734375,
+   20,
+   10
+  ],
+  "mixed/comma_hebrew/rtl": [
+   "\u05d0\u060c \u05d1",
+   188.734375,
+   20,
+   10
+  ],
+  "mixed/leading_digits_two/ltr": [
+   "12 34 \u0628\u062a",
+   444.109375,
+   0,
+   20
+  ],
+  "mixed/leading_digits_two/rtl": [
+   "12 34 \u0628\u062a",
+   444.109375,
+   0,
+   20
+  ],
+  "mixed/three/ltr": [
+   "ab \u0628\u062a \u05d0\u05d1 12 cd",
+   748.3125,
+   110,
+   40
+  ],
+  "mixed/three/rtl": [
+   "ab \u0628\u062a \u05d0\u05d1 12 cd",
+   748.328125,
+   110,
+   40
+  ],
+  "separator/space/ltr": [
+   "a b",
+   156.546875,
+   30,
+   10
+  ],
+  "separator/space/rtl": [
+   "a b",
+   156.546875,
+   30,
+   10
+  ],
+  "separator/nbsp/ltr": [
+   "a\u00a0b",
+   156.546875,
+   30,
+   10
+  ],
+  "separator/nbsp/rtl": [
+   "a\u00a0b",
+   156.546875,
+   30,
+   10
+  ],
+  "separator/tab/ltr": [
+   "a\tb",
+   317.78125,
+   90,
+   80
+  ],
+  "separator/tab/rtl": [
+   "a\tb",
+   317.78125,
+   90,
+   80
+  ],
+  "separator/newline/ltr": [
+   "a\nb",
+   63.484375,
+   10,
+   0
+  ],
+  "separator/newline/rtl": [
+   "a\nb",
+   63.484375,
+   10,
+   0
+  ],
+  "separator/ethiopic/ltr": [
+   "a\u1361b",
+   184.765625,
+   30,
+   0
+  ],
+  "separator/ethiopic/rtl": [
+   "a\u1361b",
+   184.765625,
+   30,
+   0
+  ],
+  "separator/ogham/ltr": [
+   "a\u1680b",
+   172.46875,
+   30,
+   0
+  ],
+  "separator/ogham/rtl": [
+   "a\u1680b",
+   172.46875,
+   30,
+   0
+  ],
+  "separator/en_space/ltr": [
+   "a\u2002b",
+   174.765625,
+   30,
+   0
+  ],
+  "separator/en_space/rtl": [
+   "a\u2002b",
+   174.765625,
+   30,
+   0
+  ],
+  "separator/em_space/ltr": [
+   "a\u2003b",
+   224.765625,
+   30,
+   0
+  ],
+  "separator/em_space/rtl": [
+   "a\u2003b",
+   224.765625,
+   30,
+   0
+  ],
+  "separator/thin_space/ltr": [
+   "a\u2009b",
+   144.734375,
+   30,
+   0
+  ],
+  "separator/thin_space/rtl": [
+   "a\u2009b",
+   144.734375,
+   30,
+   0
+  ],
+  "separator/zero_width_space/ltr": [
+   "a\u200bb",
+   124.765625,
+   20,
+   0
+  ],
+  "separator/zero_width_space/rtl": [
+   "a\u200bb",
+   124.765625,
+   20,
+   0
+  ],
+  "separator/narrow_nbsp/ltr": [
+   "a\u202fb",
+   144.734375,
+   30,
+   0
+  ],
+  "separator/narrow_nbsp/rtl": [
+   "a\u202fb",
+   144.734375,
+   30,
+   0
+  ],
+  "separator/math_space/ltr": [
+   "a\u205fb",
+   146.984375,
+   30,
+   0
+  ],
+  "separator/math_space/rtl": [
+   "a\u205fb",
+   146.984375,
+   30,
+   0
+  ],
+  "separator/word_joiner/ltr": [
+   "a\u2060b",
+   124.765625,
+   20,
+   0
+  ],
+  "separator/word_joiner/rtl": [
+   "a\u2060b",
+   124.765625,
+   20,
+   0
+  ],
+  "separator/ideographic/ltr": [
+   "a\u3000b",
+   224.765625,
+   30,
+   0
+  ],
+  "separator/ideographic/rtl": [
+   "a\u3000b",
+   224.765625,
+   30,
+   0
+  ],
+  "separator/aegean_line/ltr": [
+   "a\ud800\udd00b",
+   184.765625,
+   30,
+   0
+  ],
+  "separator/aegean_line/rtl": [
+   "a\ud800\udd00b",
+   184.765625,
+   30,
+   0
+  ],
+  "separator/aegean_dot/ltr": [
+   "a\ud800\udd01b",
+   184.765625,
+   30,
+   0
+  ],
+  "separator/aegean_dot/rtl": [
+   "a\ud800\udd01b",
+   184.765625,
+   30,
+   0
+  ],
+  "separator/ugaritic/ltr": [
+   "a\ud800\udf9fb",
+   184.765625,
+   30,
+   0
+  ],
+  "separator/ugaritic/rtl": [
+   "a\ud800\udf9fb",
+   184.765625,
+   30,
+   0
+  ],
+  "separator/phoenician/ltr": [
+   "a\ud802\udd1fb",
+   184.765625,
+   30,
+   0
+  ],
+  "separator/phoenician/rtl": [
+   "a\ud802\udd1fb",
+   184.765625,
+   30,
+   0
+  ],
+  "separator/tibetan_tsek/ltr": [
+   "a\u0f0bb",
+   184.765625,
+   30,
+   0
+  ],
+  "separator/tibetan_tsek/rtl": [
+   "a\u0f0bb",
+   184.765625,
+   30,
+   0
+  ],
+  "separator_first/space/ltr": [
+   " b",
+   95.265625,
+   20,
+   10
+  ],
+  "separator_first/space/rtl": [
+   " b",
+   95.28125,
+   20,
+   10
+  ],
+  "separator_first/nbsp/ltr": [
+   "\u00a0b",
+   95.265625,
+   20,
+   10
+  ],
+  "separator_first/nbsp/rtl": [
+   "\u00a0b",
+   95.28125,
+   20,
+   10
+  ],
+  "separator_first/tab/ltr": [
+   "\tb",
+   317.78125,
+   90,
+   80
+  ],
+  "separator_first/tab/rtl": [
+   "\tb",
+   317.78125,
+   90,
+   80
+  ],
+  "separator_first/newline/ltr": [
+   "\nb",
+   63.484375,
+   10,
+   0
+  ],
+  "separator_first/newline/rtl": [
+   "\nb",
+   63.484375,
+   10,
+   0
+  ],
+  "separator_first/ethiopic/ltr": [
+   "\u1361b",
+   123.5,
+   20,
+   0
+  ],
+  "separator_first/ethiopic/rtl": [
+   "\u1361b",
+   123.5,
+   20,
+   0
+  ],
+  "separator_first/ogham/ltr": [
+   "\u1680b",
+   111.1875,
+   20,
+   0
+  ],
+  "separator_first/ogham/rtl": [
+   "\u1680b",
+   111.203125,
+   20,
+   0
+  ],
+  "separator_first/en_space/ltr": [
+   "\u2002b",
+   113.484375,
+   20,
+   0
+  ],
+  "separator_first/en_space/rtl": [
+   "\u2002b",
+   113.484375,
+   20,
+   0
+  ],
+  "separator_first/em_space/ltr": [
+   "\u2003b",
+   163.484375,
+   20,
+   0
+  ],
+  "separator_first/em_space/rtl": [
+   "\u2003b",
+   163.484375,
+   20,
+   0
+  ],
+  "separator_first/thin_space/ltr": [
+   "\u2009b",
+   83.453125,
+   20,
+   0
+  ],
+  "separator_first/thin_space/rtl": [
+   "\u2009b",
+   83.46875,
+   20,
+   0
+  ],
+  "separator_first/zero_width_space/ltr": [
+   "\u200bb",
+   63.484375,
+   10,
+   0
+  ],
+  "separator_first/zero_width_space/rtl": [
+   "\u200bb",
+   63.484375,
+   10,
+   0
+  ],
+  "separator_first/narrow_nbsp/ltr": [
+   "\u202fb",
+   83.453125,
+   20,
+   0
+  ],
+  "separator_first/narrow_nbsp/rtl": [
+   "\u202fb",
+   83.46875,
+   20,
+   0
+  ],
+  "separator_first/math_space/ltr": [
+   "\u205fb",
+   85.703125,
+   20,
+   0
+  ],
+  "separator_first/math_space/rtl": [
+   "\u205fb",
+   85.703125,
+   20,
+   0
+  ],
+  "separator_first/word_joiner/ltr": [
+   "\u2060b",
+   63.484375,
+   10,
+   0
+  ],
+  "separator_first/word_joiner/rtl": [
+   "\u2060b",
+   63.484375,
+   10,
+   0
+  ],
+  "separator_first/ideographic/ltr": [
+   "\u3000b",
+   163.484375,
+   20,
+   0
+  ],
+  "separator_first/ideographic/rtl": [
+   "\u3000b",
+   163.484375,
+   20,
+   0
+  ],
+  "separator_first/aegean_line/ltr": [
+   "\ud800\udd00b",
+   123.5,
+   20,
+   0
+  ],
+  "separator_first/aegean_line/rtl": [
+   "\ud800\udd00b",
+   123.5,
+   20,
+   0
+  ],
+  "separator_first/aegean_dot/ltr": [
+   "\ud800\udd01b",
+   123.5,
+   20,
+   0
+  ],
+  "separator_first/aegean_dot/rtl": [
+   "\ud800\udd01b",
+   123.5,
+   20,
+   0
+  ],
+  "separator_first/ugaritic/ltr": [
+   "\ud800\udf9fb",
+   123.5,
+   20,
+   0
+  ],
+  "separator_first/ugaritic/rtl": [
+   "\ud800\udf9fb",
+   123.5,
+   20,
+   0
+  ],
+  "separator_first/phoenician/ltr": [
+   "\ud802\udd1fb",
+   123.5,
+   20,
+   0
+  ],
+  "separator_first/phoenician/rtl": [
+   "\ud802\udd1fb",
+   123.5,
+   20,
+   0
+  ],
+  "separator_first/tibetan_tsek/ltr": [
+   "\u0f0bb",
+   123.5,
+   20,
+   0
+  ],
+  "separator_first/tibetan_tsek/rtl": [
+   "\u0f0bb",
+   123.5,
+   20,
+   0
+  ]
+ },
+ "ligatures": {
+  "ffi": [
+   "ffi",
+   96.6875,
+   128.203125,
+   128.203125,
+   106.6875
+  ],
+  "fi": [
+   "fi",
+   63,
+   83,
+   83,
+   73
+  ],
+  "office": [
+   "office",
+   274.375,
+   335.890625,
+   335.890625,
+   314.375
+  ],
+  "alef": [
+   "\u0644\u0627",
+   57.03125,
+   57.03125,
+   57.03125,
+   57.03125
+  ]
+ }
+}

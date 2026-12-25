@@ -13,7 +13,7 @@
   - The older placement tests now ask for `Popper`.
 - **Verification:**
   - `div.py cargo --windows gallery-nav test -p div-components --lib`: 151 passed, 1 ignored.
-  - `test -p components-gallery`: 10 passed.
+  - `test -p components-gallery`: 9 passed.
   - In the gallery the trigger is at the top of the page, so the list goes below there.
 - **Not built:** scrolling the list to keep the chosen item over the trigger near the viewport's edges, which falls back to below instead; the scroll buttons.
 - **Needs census:** no.

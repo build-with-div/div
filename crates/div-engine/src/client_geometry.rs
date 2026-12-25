@@ -24,6 +24,8 @@ struct SourceBox {
     transformed_continuation: bool,
     promoted_ancestry: bool,
     retained_box: bool,
+    /// Whether its parent keeps its depth.
+    in_3d: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -81,6 +83,7 @@ fn removed_source(
         transformed_continuation: document.node(ancestor.node_id).style.has_transform(),
         promoted_ancestry: false,
         retained_box: false,
+        in_3d: false,
     }
 }
 
@@ -124,14 +127,22 @@ fn collect_sources(
                 SourceBox {
                     anchor: translated(raw, source_offset),
                     parent: source_parent,
-                    local_transform: resolved_transform_for_reference_box(style, reference)
-                        .local_applied,
+                    local_transform: {
+                        let own = resolved_transform_for_reference_box(style, reference);
+                        let seen = fragment.resolved_transform;
+                        match seen.and_then(|seen| seen.projection) {
+                            Some(projection) => projection.concat(own.local_applied),
+                            None => own.local_applied,
+                        }
+                    },
                     transformed_continuation: style.has_transform()
                         && fragment
                             .box_geometry
                             .is_some_and(|data| data.continuation_record),
                     promoted_ancestry: !fragment.promoted_transform_ancestors.is_empty(),
                     retained_box: true,
+                    in_3d: source_parent
+                        .is_some_and(|parent| document.node(parent).style.preserves_3d()),
                 },
             );
         }
@@ -185,11 +196,13 @@ fn source_world(
         // into the source container. This preserves the source operation order;
         // column placement enters each local quad before either transformation.
         let world = SourceWorld {
-            transform: parent
-                .transform
-                .flattened()
-                .then(WorldTransform::translate(offset.0, offset.1))
-                .then(WorldTransform(source.local_transform)),
+            transform: if source.in_3d {
+                parent.transform
+            } else {
+                parent.transform.flattened()
+            }
+            .then(WorldTransform::translate(offset.0, offset.1))
+            .then(WorldTransform(source.local_transform)),
             source_domain: parent.source_domain
                 || source.transformed_continuation
                 || source.promoted_ancestry,

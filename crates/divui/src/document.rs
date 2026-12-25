@@ -27,6 +27,8 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+#[path = "form_data.rs"]
+mod form_data;
 #[path = "form_submission.rs"]
 mod form_submission;
 #[path = "label_activation.rs"]
@@ -46,6 +48,8 @@ mod scroll_notification_tests;
 mod selection_tasks;
 #[path = "text_editing.rs"]
 mod text_editing;
+
+pub use form_data::FormData;
 
 type ListenerKey = (NodeHandle, String);
 type ResourceProvider = dyn Fn(&str) -> Option<Vec<u8>>;
@@ -152,7 +156,7 @@ pub(crate) struct DocumentInner {
     active_clicks: RefCell<HashSet<NodeHandle>>,
     form_events: form_submission::FormEvents,
     pointers: RefCell<pointer_dispatch::PointerDispatchState>,
-    selection_tasks: selection_tasks::SelectionTasks,
+    pub(crate) selection_tasks: selection_tasks::SelectionTasks,
     pub(crate) dialog_events: crate::dialog_element::DialogEvents,
     transaction_depth: Cell<usize>,
     /// The compositor `render_to_bitmap` keeps between frames, so a frame
@@ -269,7 +273,7 @@ impl Document {
         let mut engine =
             Engine::new_with_font_collection_and_options(viewport, font_collection, options)?;
         let (document_element, body) = document_root(&mut engine)?;
-        Ok(Self {
+        let document = Self {
             inner: Rc::new(DocumentInner {
                 engine: Rc::new(RefCell::new(engine)),
                 document_element,
@@ -301,7 +305,9 @@ impl Document {
                 #[cfg(feature = "ffi-integration")]
                 foreign_event_handler: RefCell::new(None),
             }),
-        })
+        };
+        document.install_css_image_loader()?;
+        Ok(document)
     }
 
     /// Return an owned copy of the document's immutable raster configuration.
@@ -324,7 +330,7 @@ impl Document {
                 .map_err(|_| Error::ReentrantMutation)?;
             document_root(&mut engine)?
         };
-        Ok(Self {
+        let document = Self {
             inner: Rc::new(DocumentInner {
                 engine,
                 document_element,
@@ -355,7 +361,9 @@ impl Document {
                 user_agent_sheet: Cell::new(None),
                 foreign_event_handler: RefCell::new(None),
             }),
-        })
+        };
+        document.install_css_image_loader()?;
+        Ok(document)
     }
 
     /// Install a native facade's listener bridge. The handler runs without
@@ -502,11 +510,13 @@ impl Document {
     /// The turn ends with the `<dialog>` events queued before it: `toggle`
     /// and `close` ([`Element::show_modal`] and its siblings).
     pub fn dispatch_pending_events(&self) -> Result<(), Error> {
+        self.queue_page_selection_change()?;
         self.inner.selection_tasks.dispatch(self)?;
         self.dispatch_dialog_events()
     }
     pub fn has_pending_events(&self) -> Result<bool, Error> {
         Ok(self.inner.selection_tasks.is_pending()?
+            || self.with_engine(Engine::page_selection_changed)?
             || self.inner.dialog_events.is_pending()?
             || self.with_engine(Engine::has_pending_scroll_events)?)
     }
@@ -1470,7 +1480,8 @@ impl Document {
     }
 
     pub fn is_animating(&self) -> Result<bool, Error> {
-        self.with_engine(Engine::is_animating)
+        // A drag at the edge of a scroller scrolls it a step each frame.
+        self.with_engine(|engine| engine.is_animating() || engine.is_autoscrolling())
     }
 
     pub fn animation_state(&self, animation: AnimationId) -> Result<AnimationState, Error> {
@@ -1596,6 +1607,7 @@ impl Document {
     /// or inert, is blurred, with `blur` and `focusout` and no related
     /// target. Painting follows, by the caller.
     pub fn begin_frame(&self, time_ms: f64) -> Result<(), Error> {
+        self.with_engine_mut(|engine| engine.autoscroll_page_selection().map(|_| ()))?;
         self.dispatch_pending_events()?;
         crate::media_query_list::report_changes(self)?;
         self.with_engine_mut(|engine| {
@@ -1978,7 +1990,7 @@ impl Document {
         if modifiers.contains(Modifiers::CTRL) || modifiers.contains(Modifiers::META) {
             let handled = |result: Result<(), Error>| result.map(|_| KeyDefault::Handled);
             match key.to_ascii_lowercase().as_str() {
-                "a" => return handled(self.edit_focused(EditCommand::SelectAll)),
+                "a" => return handled(self.select_all()),
                 "z" if modifiers.contains(Modifiers::SHIFT) => {
                     return handled(self.edit_focused(EditCommand::Redo))
                 }
@@ -2071,6 +2083,9 @@ impl Document {
                 self.show_key_press()?;
             }
             return Ok(KeyDefault::Unhandled);
+        }
+        if self.extend_page_selection(key_code, key, modifiers)? {
+            return Ok(KeyDefault::Handled);
         }
         if let Some((direction, granularity)) = keyboard_scroll(key_code, key, modifiers) {
             if self.with_engine_mut(|engine| engine.scroll_logical(direction, granularity))? {
@@ -2204,7 +2219,10 @@ impl Document {
             .resource_provider
             .try_borrow_mut()
             .map_err(|_| Error::ReentrantMutation)? = Some(Box::new(callback));
-        Ok(())
+        self.with_engine_mut(|engine| {
+            engine.retry_css_images();
+            Ok(())
+        })
     }
 
     pub fn register_image_resource(

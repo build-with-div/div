@@ -716,6 +716,7 @@ impl Engine {
             self.text_entry.forget_press();
             self.select_text(handle, 0, end, false, None)?;
         }
+        self.clear_page_selection();
         self.show_caret(handle);
         self.reveal_caret_at(handle, true)
     }

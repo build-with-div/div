@@ -12,7 +12,7 @@ pub use crate::app::{
 pub use crate::app_spec::AppSpec;
 pub use crate::children::Children;
 pub use crate::context::{current_document, with_document};
-pub use crate::document::Document;
+pub use crate::document::{Document, FormData};
 pub use crate::element::{Element, WeakElement};
 pub use crate::events::*;
 pub use crate::keyboard::Key;

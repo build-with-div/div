@@ -266,9 +266,9 @@ impl<'a> Parser<'a> {
                     simple.push(SimpleSelector::Class(self.ident()?));
                 }
                 Some('[') => simple.push(SimpleSelector::Attribute(self.attribute()?)),
-                // A pseudo-element ends the compound; `::backdrop` alone
-                // originates from any element.
-                Some(':') if self.peek_at(1) == Some(':') => {
+                // A pseudo-element ends the compound; one alone originates
+                // from any element.
+                Some(':') if self.at_pseudo_element() => {
                     if simple.is_empty() {
                         simple.push(SimpleSelector::Universal);
                     }
@@ -395,18 +395,36 @@ impl<'a> Parser<'a> {
         })
     }
 
-    /// A pseudo-element after its compound: only `::backdrop`.
+    /// Whether a pseudo-element starts here: `::`, or `:` and one of the
+    /// four names CSS2 has.
+    fn at_pseudo_element(&self) -> bool {
+        if self.peek() != Some(':') {
+            return false;
+        }
+        if self.peek_at(1) == Some(':') {
+            return true;
+        }
+        let name: String = (1..)
+            .map_while(|at| self.peek_at(at))
+            .take_while(|c| c.is_ascii_alphabetic() || *c == '-')
+            .collect();
+        PseudoElement::from_css2_name(&name).is_some()
+    }
+
+    /// A pseudo-element after its compound.
     fn pseudo_element(&mut self) -> Result<PseudoElement, SelectorError> {
         let start = self.position;
         self.bump();
-        self.bump();
+        if self.peek() == Some(':') {
+            self.bump();
+        }
         let name = if self.starts_ident() {
             self.ident()?
         } else {
             String::new()
         };
-        if name.eq_ignore_ascii_case("backdrop") {
-            return Ok(PseudoElement::Backdrop);
+        if let Some(pseudo) = PseudoElement::from_css_name(&name) {
+            return Ok(pseudo);
         }
         self.error(
             format!("pseudo-elements are not supported (`::{name}`)"),
@@ -1000,8 +1018,31 @@ mod tests {
     }
 
     #[test]
+    fn four_pseudo_elements_take_a_single_colon() {
+        for (name, pseudo) in [
+            ("before", PseudoElement::Before),
+            ("after", PseudoElement::After),
+            ("first-line", PseudoElement::FirstLine),
+            ("first-letter", PseudoElement::FirstLetter),
+        ] {
+            for text in [format!("p::{name}"), format!("p.a:hover:{name}")] {
+                assert_eq!(one(&text).pseudo_element, Some(pseudo), "{text}");
+            }
+        }
+        assert_eq!(one("::marker").pseudo_element, Some(PseudoElement::Marker));
+        assert_eq!(
+            one("p::selection").pseudo_element,
+            Some(PseudoElement::Selection)
+        );
+        let list = parse_selector_list("a:before, input::PLACEHOLDER", None).unwrap();
+        assert_eq!(list[1].pseudo_element, Some(PseudoElement::Placeholder));
+    }
+
+    #[test]
     fn unsupported_selectors_are_errors() {
-        assert!(error("p::before").contains("pseudo-elements"));
+        assert!(error("p::target-text").contains("pseudo-elements"));
+        assert!(error("p:selection").contains("unsupported pseudo-class"));
+        assert!(error("p:marker").contains("unsupported pseudo-class"));
         assert!(error("a:visited").contains("unsupported pseudo-class `:visited`"));
         assert!(error(":nth-of-type(2)").contains("unsupported"));
         assert!(error("svg|a").contains("namespaces"));

@@ -373,3 +373,31 @@ id,rust_name,css_name,rust_type,value_kind,initial,inherited,invalidation,interp
 372,MinBlockSize,min-block-size,LengthValue,length,renderer-initial,false,intrinsic,discrete,-
 373,MaxBlockSize,max-block-size,LengthValue,length,renderer-initial,false,intrinsic,discrete,-
 374,WebkitBoxDisplay,webkit-box-display,bool,compound,renderer-initial,false,layout,discrete,webkit_box_display
+375,MaskImages,mask-image-layers,Vec<Option<CssImage>>,compound,renderer-initial,false,paint,discrete,mask_images
+376,MaskPositions,mask-position,"Vec<(BackgroundPosition, BackgroundPosition)>",compound,renderer-initial,false,paint,discrete,mask_positions
+377,MaskSizes,mask-size,Vec<BackgroundSize>,compound,renderer-initial,false,paint,discrete,mask_sizes
+378,MaskRepeats,mask-repeat,"Vec<(BackgroundRepeat, BackgroundRepeat)>",compound,renderer-initial,false,paint,discrete,mask_repeats
+379,MaskOrigins,mask-origin,Vec<BackgroundClip>,compound,renderer-initial,false,paint,discrete,mask_origins
+380,MaskClips,mask-clip,Vec<BackgroundClip>,compound,renderer-initial,false,paint,discrete,mask_clips
+381,MaskComposites,mask-composite,Vec<MaskComposite>,compound,renderer-initial,false,paint,discrete,mask_composites
+382,BackgroundBlendModes,background-blend-mode,Vec<BlendMode>,compound,renderer-initial,false,paint,discrete,background_blend_modes
+383,Perspective,perspective,LengthValue,length,renderer-initial,false,layout,discrete,perspective
+384,PerspectiveOrigin,perspective-origin,"(Length, Length)",compound,renderer-initial,false,layout,discrete,perspective_origin
+385,TransformStyle,transform-style,TransformStyle,compound,renderer-initial,false,layout,discrete,transform_style
+386,TransformBox,transform-box,TransformBox,compound,renderer-initial,false,layout,discrete,transform_box
+387,BackfaceVisibility,backface-visibility,BackfaceVisibility,compound,renderer-initial,false,paint,discrete,backface_visibility
+388,Zoom,zoom,f32,number,renderer-initial,false,subtree,discrete,zoom
+389,FieldSizing,field-sizing,FieldSizing,compound,renderer-initial,false,layout,discrete,field_sizing
+390,PrintColorAdjust,print-color-adjust,PrintColorAdjust,compound,renderer-initial,true,paint,discrete,print_color_adjust
+391,WebkitTextStrokeWidth,-webkit-text-stroke-width,LengthValue,length,renderer-initial,true,paint,discrete,text_stroke_width
+392,WebkitTextStrokeColor,-webkit-text-stroke-color,StyleColor,compound,renderer-initial,true,paint,discrete,text_stroke_color
+393,ScrollMarginBlockStart,scroll-margin-block-start,LengthValue,length,renderer-initial,false,layout,discrete,-
+394,ScrollMarginBlockEnd,scroll-margin-block-end,LengthValue,length,renderer-initial,false,layout,discrete,-
+395,ScrollMarginInlineStart,scroll-margin-inline-start,LengthValue,length,renderer-initial,false,layout,discrete,-
+396,ScrollMarginInlineEnd,scroll-margin-inline-end,LengthValue,length,renderer-initial,false,layout,discrete,-
+397,ScrollPaddingBlockStart,scroll-padding-block-start,LengthValue,length,renderer-initial,false,layout,discrete,-
+398,ScrollPaddingBlockEnd,scroll-padding-block-end,LengthValue,length,renderer-initial,false,layout,discrete,-
+399,ScrollPaddingInlineStart,scroll-padding-inline-start,LengthValue,length,renderer-initial,false,layout,discrete,-
+400,ScrollPaddingInlineEnd,scroll-padding-inline-end,LengthValue,length,renderer-initial,false,layout,discrete,-
+401,OverscrollBehaviorInline,overscroll-behavior-inline,OverscrollBehavior,compound,renderer-initial,false,paint,discrete,-
+402,OverscrollBehaviorBlock,overscroll-behavior-block,OverscrollBehavior,compound,renderer-initial,false,paint,discrete,-
