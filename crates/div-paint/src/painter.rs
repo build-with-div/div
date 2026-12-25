@@ -1823,7 +1823,7 @@ fn paint_fragment_contents(
         });
         canvas_adjusted_style = Some(adjusted);
     }
-    let source_style = if fragment.kind == FragmentKind::Text {
+    let source_style = if fragment.kind == FragmentKind::Text && !fragment.text_style_is_the_nodes {
         fragment
             .inherited_style
             .as_deref()

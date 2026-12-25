@@ -438,6 +438,12 @@ pub struct Fragment {
     /// The style is held in an `Arc`, so it can have more than one owner.
     pub inherited_style: Option<Arc<ComputedStyle>>,
 
+    /// Whether [`Self::inherited_style`] is the style the text's own node had
+    /// at layout, and not one that a `::first-line` or `::first-letter`
+    /// changed. A color changes without a new layout, so the painter reads
+    /// such a text's style from the node.
+    pub text_style_is_the_nodes: bool,
+
     /// Whether anonymous text is the generated marker of a block/line clamp.
     /// Paint consumes this after the anonymous fragment has lost its DOM
     /// ancestry, so it can retain the same glyph-strike policy as its line.
@@ -932,6 +938,7 @@ impl Fragment {
             text_start: 0,
             text_run_orientation: TextRunOrientation::Horizontal,
             inherited_style: None,
+            text_style_is_the_nodes: false,
             is_line_clamp_marker: false,
             paint_background_color_override: None,
             baseline_offset: 0.0,
@@ -1016,6 +1023,7 @@ impl Fragment {
             text_start: 0,
             text_run_orientation: TextRunOrientation::Horizontal,
             inherited_style: None,
+            text_style_is_the_nodes: false,
             is_line_clamp_marker: false,
             paint_background_color_override: None,
             baseline_offset: 0.0,

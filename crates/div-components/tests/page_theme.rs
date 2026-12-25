@@ -8,7 +8,8 @@ use div::prelude::*;
 use div::typed_style::StyleColor;
 use div::{stylesheet, Modifiers, MouseButton, MouseEventType};
 use div_components::primitives::{
-    CheckboxOptions, CheckboxState, CheckedState, SwitchOptions, SwitchState,
+    CheckboxOptions, CheckboxState, CheckedState, SwitchOptions, SwitchState, TabsOptions,
+    TabsState,
 };
 use div_components::*;
 
@@ -371,4 +372,56 @@ fn a_dark_switch_that_is_off_has_its_own_colors() {
     // `--input` is white at 15%: `bg-input/80` and `bg-input/30`.
     assert!((background("switch").a - 0.12).abs() < 1e-3);
     assert!((background("checkbox").a - 0.045).abs() < 1e-3);
+}
+
+/// The pictures too: once the transitions have ended, a switched page is
+/// drawn as one that was built in the other theme, text and all.
+#[test]
+fn a_switched_page_is_drawn_as_one_built_in_the_theme() {
+    let sample = || {
+        view! {
+            <div style:font-family="Geist" style:color="var(--foreground)" style:background-color="var(--background)">
+                <Button>"Save"</Button>
+                <Button variant={ButtonVariant::Outline}>"Open"</Button>
+                <Button variant={ButtonVariant::Ghost}>"More"</Button>
+                <Badge variant={BadgeVariant::Secondary}>"New"</Badge>
+                <Input input_type={"text"} placeholder={Some("Name")} />
+                <Switch state={SwitchState::new(SwitchOptions::default())} />
+                <Tabs state={TabsState::new(TabsOptions {
+                    default_value: Some("one".to_owned()),
+                    ..Default::default()
+                })}>
+                    <TabsList>
+                        <TabsTrigger value={"one"}>"One"</TabsTrigger>
+                        <TabsTrigger value={"two"}>"Two"</TabsTrigger>
+                    </TabsList>
+                </Tabs>
+                <Alert><AlertTitle>"Heads up"</AlertTitle><AlertDescription>"It is dark."</AlertDescription></Alert>
+            </div>
+        }
+    };
+    let picture = |document: &Document| {
+        let bitmap = document.render_to_bitmap().unwrap();
+        bitmap.pixels().to_vec()
+    };
+    let built = |dark: bool| {
+        let document = Document::new(800, 600).unwrap();
+        document.set_style_preset(PRESET).unwrap();
+        register_fonts(&document).unwrap();
+        if dark {
+            document.document_element().add_class("dark").unwrap();
+        }
+        with_document(&document, || {
+            create_scope(|| mount_view(&document.body(), sample()));
+        });
+        settle(&document);
+        document
+    };
+    let (light, dark) = (picture(&built(false)), picture(&built(true)));
+    assert!(light != dark);
+    let document = built(false);
+    set_dark(&document, true);
+    assert!(picture(&document) == dark, "switched to dark");
+    set_dark(&document, false);
+    assert!(picture(&document) == light, "and back to light");
 }

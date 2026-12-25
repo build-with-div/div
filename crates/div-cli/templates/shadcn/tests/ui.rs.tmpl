@@ -55,6 +55,8 @@ fn the_switch_turns_on_dark_mode() {
     let label = ui.by_text("Dark mode");
     ui.click(&label);
     assert!(state.dark.get());
+    // The buttons and tabs change their colors over 150 ms.
+    ui.advance_frames(20, 16.0);
     div::assert_snapshot!(ui, "dark");
 }
 
