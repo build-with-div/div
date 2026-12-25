@@ -50,7 +50,7 @@ pub use scroll_button::{
     ScrollButtonAvailability, ScrollButtonDirection, ScrollButtonState, ScrollSnapStrictness,
 };
 
-pub use canvas_element::CanvasContextSettings;
+pub use canvas_element::{CanvasContextSettings, CanvasSource};
 pub use focus_navigation::PressFocus;
 pub use forms::{ClickActivation, EnterKeyAction, ImplicitSubmission};
 pub use keyboard_scroll::ScrollGranularity;

@@ -456,7 +456,7 @@ fn a_canvas_exports_its_pixels_as_png() {
     let document = document();
     let canvas = small_canvas(&document, 4, 3);
     assert!(canvas
-        .to_data_url("image/png")
+        .to_data_url("image/png", None)
         .unwrap()
         .starts_with("data:image/png;base64,"));
     let context = context(&canvas);
@@ -477,7 +477,7 @@ fn a_canvas_exports_its_pixels_as_png() {
     );
 
     let empty = small_canvas(&document, 0, 3);
-    assert_eq!(empty.to_data_url("image/png").unwrap(), "data:,");
+    assert_eq!(empty.to_data_url("image/png", None).unwrap(), "data:,");
 }
 
 #[cfg(feature = "testing")]
@@ -488,20 +488,26 @@ fn to_blob_calls_back_in_a_later_task() {
     let app = TestApp::new(LogicalSize::new(100.0, 100.0)).mount(|| view! { <div></div> });
     let canvas = small_canvas(app.document(), 2, 2);
     context(&canvas).fill_rect(0.0, 0.0, 2.0, 2.0);
-    let got: Rc<RefCell<Option<Option<Vec<u8>>>>> = Rc::default();
+    let got: Rc<RefCell<Option<Option<div::canvas::Blob>>>> = Rc::default();
     let sink = got.clone();
     canvas
-        .to_blob(move |png| *sink.borrow_mut() = Some(png), "image/png")
+        .to_blob(
+            move |blob| *sink.borrow_mut() = Some(blob),
+            "image/jpeg",
+            Some(0.5),
+        )
         .unwrap();
     assert!(got.borrow().is_none(), "the callback waits for a task");
     let mut app = app;
     app.advance_frame(16.0);
-    let png = got
+    let blob = got
         .borrow_mut()
         .take()
         .expect("called back")
         .expect("pixels");
-    assert_eq!(&png[1..4], b"PNG");
+    // JPEG is a named gap; the Blob says what its bytes are.
+    assert_eq!(blob.mime_type(), "image/png");
+    assert_eq!(&blob.bytes()[1..4], b"PNG");
 }
 
 fn context_of(canvas: &HtmlCanvasElement) -> CanvasRenderingContext2d {
