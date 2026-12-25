@@ -454,7 +454,9 @@ mod tests {
         }
         let alive = seen.values().filter(|font| font.strong_count() > 0).count();
         println!("{made} fonts made, {alive} alive");
-        assert!(made >= SIZES, "{made} fonts made");
+        // Nearby sizes can share a font, and whether the ideographs come from a
+        // second face depends on the system.
+        assert!(made > 4 * MAX_HELD_FONTS, "{made} fonts made");
         // The collection keeps up to 256 instances of its own.
         assert!(alive <= MAX_HELD_FONTS + 256, "{alive} fonts alive");
     }
