@@ -176,6 +176,26 @@ fn an_outer_svg_has_its_natural_size() {
     }
 }
 
+/// A minimum height passes through the ratio of an `svg` without a size of its
+/// own (CSS Sizing 4, section 5.1; the WPT tests
+/// replaced-aspect-ratio-stretch-fit-001 and -002).
+#[test]
+fn a_minimum_height_widens_an_svg_that_fills_its_line() {
+    let app = app(|| {
+        view! {
+            <div style="width: 50px">
+                <svg id="wide" viewBox="0 0 2 1" style="max-width: 100px; min-height: 100px"></svg>
+                <svg id="square" viewBox="0 0 1 1" style="min-height: 100px"></svg>
+            </div>
+        }
+    });
+    for id in ["wide", "square"] {
+        let svg = app.by_id(id);
+        let rect = svg.bounding_rect().unwrap().unwrap();
+        assert_eq!((rect.width, rect.height), (100.0, 100.0), "{id}");
+    }
+}
+
 /// A pointer hits the topmost painted shape (SVG 2, section 15.6: `auto` is
 /// `visiblePainted`), and the event bubbles through the `svg`.
 #[test]

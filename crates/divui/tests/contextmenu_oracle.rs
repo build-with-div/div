@@ -208,6 +208,7 @@ fn whole(value: f64) -> Value {
     }
 }
 
+#[cfg(target_os = "windows")]
 fn point(value: &Value) -> (f32, f32) {
     (
         value[0].as_f64().unwrap() as f32,
@@ -255,23 +256,45 @@ fn contextmenu_goes_to_the_element_under_the_press() {
     assert_eq!(menu, [&json!(["contextmenu", "a", 100, 40, 2, 2])], "{log}");
 }
 
-/// Key scenarios in the single-line `input` whose x is one pixel right of
-/// Chrome's (336 for 335, 318 for 317): Div's caret box in an `input` lies a
-/// pixel further right, while the same caret rule in the `textarea` matches
-/// exactly. The cause is not yet known; the rest of the event matches.
-const TEXT_X_GAP: &[&str] = &[
+/// These caret x coordinates include the advance of the platform's default
+/// monospace font. Only Windows can compare them to the Windows capture;
+/// elsewhere the rendered caret supplies the x coordinate instead.
+const SYSTEM_FONT_CARET_X: &[&str] = &[
     "field_menu_key",
     "field_selection_menu_key",
     "field_shift_f10",
+    "area_line_two_menu_key",
 ];
+
+fn laid_out_caret_x(document: &Document, field: &Element, start: usize) -> usize {
+    field
+        .set_selection_range(start, start, SelectionDirection::Forward)
+        .unwrap();
+    field.set_style("caret-color", "#ff00ff").unwrap();
+    // Paint rounds to the nearest pixel. Translate this positive position by
+    // half a pixel without changing the editor width, so paint instead shows
+    // the integer part of the original caret x (as clientX does).
+    field.set_style("margin-left", "-0.5px").unwrap();
+    let bitmap = document.render_to_bitmap().unwrap();
+    let mut caret_x = None;
+    for row in bitmap.pixels().chunks_exact(bitmap.stride()) {
+        for (x, pixel) in row.chunks_exact(4).enumerate() {
+            if pixel == [255, 0, 255, 255] {
+                assert_eq!(x, *caret_x.get_or_insert(x), "more than one caret column");
+            }
+        }
+    }
+    caret_x.expect("caret must be visible")
+}
 
 /// Replay a key scenario: focus as the capture did, then press Shift+F10 or
 /// the menu key, cancelling one key event where the capture did.
-fn run_key(name: &str) -> Value {
+fn run_key(name: &str, measure_caret: bool) -> (Value, Option<usize>) {
     let page = Page::new();
     let document = &page.document;
     let by_id = |id: &str| document.element_by_id(id).unwrap().unwrap();
     let focus = name.split('_').next().unwrap();
+    let mut selection_start = None;
     match focus {
         "nothing" => {}
         "field" | "area" => {
@@ -282,6 +305,7 @@ fn run_key(name: &str) -> Value {
                 _ if focus == "area" => (9, 9),
                 _ => (4, 4),
             };
+            selection_start = Some(start);
             field
                 .set_selection_range(start, end, SelectionDirection::Forward)
                 .unwrap();
@@ -319,7 +343,9 @@ fn run_key(name: &str) -> Value {
     }
     document.update_all().unwrap();
     let log = std::mem::take(&mut *page.log.borrow_mut());
-    json!(log)
+    let caret_x =
+        measure_caret.then(|| laid_out_caret_x(document, &by_id(focus), selection_start.unwrap()));
+    (json!(log), caret_x)
 }
 
 #[test]
@@ -328,33 +354,17 @@ fn keyboard_contextmenu_matches_windows_chromium() {
     let mut failures = Vec::new();
     for (name, expected) in oracle["keys"].as_object().unwrap() {
         let mut expected = expected["log"].clone();
-        let mut actual = run_key(name);
-        if TEXT_X_GAP.contains(&name.as_str()) {
-            let x = |log: &Value| {
-                log.as_array()
-                    .unwrap()
-                    .iter()
-                    .find(|entry| entry[0] == "contextmenu")
-                    .unwrap()[2]
-                    .as_f64()
-                    .unwrap()
-            };
-            let (chrome, div) = (x(&expected), x(&actual));
-            assert_ne!(
-                chrome, div,
-                "{name} no longer differs: drop it from TEXT_X_GAP"
-            );
-            assert!(
-                div > 300.0,
-                "{name}: the point is not inside the control: {actual}"
-            );
-            for log in [&mut expected, &mut actual] {
-                for entry in log.as_array_mut().unwrap() {
-                    if entry[0] == "contextmenu" {
-                        entry[2] = Value::Null;
-                    }
-                }
-            }
+        let measure_caret =
+            !cfg!(target_os = "windows") && SYSTEM_FONT_CARET_X.contains(&name.as_str());
+        let (actual, caret_x) = run_key(name, measure_caret);
+        if let Some(caret_x) = caret_x {
+            let menu = expected
+                .as_array_mut()
+                .unwrap()
+                .iter_mut()
+                .find(|entry| entry[0] == "contextmenu")
+                .unwrap();
+            menu[2] = json!(caret_x);
         }
         if actual != expected {
             failures.push(format!("{name}:\n  div    {actual}\n  chrome {expected}"));

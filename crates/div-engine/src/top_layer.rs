@@ -414,6 +414,7 @@ impl Engine {
                     clips: Default::default(),
                     takes_hits: true,
                     outer_svg: false,
+                    key: Default::default(),
                 });
             }
             page.extend(layer);

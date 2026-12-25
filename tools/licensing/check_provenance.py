@@ -26,7 +26,9 @@ file with fewer has its counts lowered with --shrink-baseline. With --base:
   its substantive lines kept, none of its old citation lines kept, and no
   violations left), or extended by additions alone (no line removed or
   changed, no new upstream citation);
-- class P files may be edited freely within their counts.
+- class P files may be edited freely within their counts;
+- the ratchet reads committed files only, so uncommitted changes to tracked
+  files are an error rather than going unchecked.
 
 Output names files, lines, cited names and classes only, never file content.
 """
@@ -295,6 +297,12 @@ def ratchet(root: Path, base: str, baseline: dict[str, Entry], scanner: Scanner)
     return errors
 
 
+def uncommitted(root: Path) -> list[str]:
+    """Tracked files with staged or unstaged changes, which the ratchet would not see."""
+    status = git(root, "status", "--porcelain", "--untracked-files=no").stdout.decode("utf-8")
+    return sorted(line[3:] for line in status.splitlines() if line.strip())
+
+
 def read_baseline(root: Path) -> dict[str, Entry]:
     path = root / BASELINE
     return load_baseline(path.read_text(encoding="utf-8")) if path.is_file() else {}
@@ -376,6 +384,11 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
         errors.append(f"{BASELINE_TXT} does not match {BASELINE}; run --shrink-baseline to regenerate it")
     errors += [str(v) for v in copyleft_headers(root, tracked)]
     if args.base:
+        dirty = uncommitted(root)
+        if dirty:
+            shown = ", ".join(dirty[:10]) + (f" and {len(dirty) - 10} more" if len(dirty) > 10 else "")
+            errors.append(f"--base checks committed changes only; these tracked files have uncommitted changes: "
+                          f"{shown}. Commit them, or run without --base")
         errors += ratchet(root, args.base, baseline, Scanner(root, ledger, tracked))
     for error in sorted(set(errors)):
         print(error, file=sys.stderr)

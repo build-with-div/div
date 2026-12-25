@@ -4,7 +4,11 @@
 use div_dom::Document;
 use div_geometry::PhysicalOffset;
 use div_layout::Fragment;
-use skia_safe::{Canvas, Color4f, Paint, Rect};
+use skia_safe::{Color4f, Paint, Rect};
+
+use crate::paint_record::PaintCanvas;
+
+type Canvas = dyn PaintCanvas;
 
 /// How wide an arrow is at its base, and how far the apex of the upper and of
 /// the lower one is from the button's edge, on halves that are `width` wide
@@ -43,6 +47,7 @@ pub(super) fn paint(
     offset: PhysicalOffset,
     opacity: f32,
 ) {
+    canvas.legacy_helper_boundary();
     let node = fragment.node_id;
     let Some(control) = doc.node(node).browser_control.as_deref() else {
         return;
@@ -84,7 +89,7 @@ pub(super) fn paint(
     let height = (area.height() / 2.0).floor();
     let (base, starts) = arrow(area.width() as i32, height as i32);
     let rows = (base + 1) / 2;
-    let middle = area.left + (area.width() / 2.0).floor();
+    let start_of_base = area.left + ((area.width() - base as f32) / 2.0).floor();
     for (up, start) in [(true, starts[0]), (false, starts[1])] {
         let color = if control.spinning == Some(up) {
             pressed
@@ -95,7 +100,7 @@ pub(super) fn paint(
         for row in 0..rows.min(height as i32) {
             // The apex is one pixel wide on an odd base, two on an even one.
             let span = 2 - base % 2 + 2 * row;
-            let left = middle - (span / 2) as f32;
+            let left = start_of_base + ((base - span) / 2) as f32;
             let down = (start + row) as f32;
             let top = if up {
                 area.top + down

@@ -6,9 +6,9 @@ mod accessible_name;
 mod animation;
 mod animation_store;
 mod animation_timeline;
+mod aria;
 mod authored_source;
 mod base_sheets;
-mod aria;
 mod blockify;
 mod browser_controls;
 mod canvas_element;
@@ -31,6 +31,7 @@ mod form_validation;
 mod forms;
 mod generated_boxes;
 mod hit_geometry;
+mod hit_order;
 mod html_hints;
 mod image;
 mod image_fallback;
@@ -44,8 +45,8 @@ mod interaction;
 mod keyboard_scroll;
 mod native_pickers;
 pub use native_pickers::{day_date, day_number, week_of_year, RangeMove, SelectRow};
-mod links;
 mod cursor_auto;
+mod links;
 mod match_media;
 mod node_tree;
 mod offset_metrics;
@@ -452,6 +453,8 @@ struct HitEntry {
     /// may take one where it does not.
     takes_hits: bool,
     outer_svg: bool,
+    /// Entries with greater keys lie above.
+    key: Arc<[(i32, bool, usize)]>,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -1172,6 +1175,15 @@ impl Engine {
         parent: NodeHandle,
         child: NodeHandle,
     ) -> Result<(), EngineError> {
+        self.append_child_impl(parent, child, true)
+    }
+
+    fn append_child_impl(
+        &mut self,
+        parent: NodeHandle,
+        child: NodeHandle,
+        restyle_parent: bool,
+    ) -> Result<(), EngineError> {
         self.validate_owned_scroll_button_move(child)?;
         let parent_node = self.resolve(parent)?;
         let child_node = self.resolve(child)?;
@@ -1184,7 +1196,9 @@ impl Engine {
         self.relocate_owned_scroll_buttons()?;
         self.refresh_inherited_styles(child_node)?;
         self.reconcile_radio_subtree(child_node)?;
-        self.restyle_for_selectors(SelectorChange::Children(parent_node))?;
+        if restyle_parent {
+            self.restyle_for_selectors(SelectorChange::Children(parent_node))?;
+        }
         self.text_children_changed(parent_node)?;
         self.mark_dirty(InvalidationClass::Subtree);
         Ok(())
@@ -1663,6 +1677,10 @@ impl Engine {
     }
 
     pub fn remove(&mut self, handle: NodeHandle) -> Result<(), EngineError> {
+        self.remove_impl(handle, true)
+    }
+
+    fn remove_impl(&mut self, handle: NodeHandle, restyle_parent: bool) -> Result<(), EngineError> {
         let node = self.resolve(handle)?;
         if node == self.document.root() {
             return Err(EngineError::RootRemoval);
@@ -1715,7 +1733,9 @@ impl Engine {
         self.scene_registry.retire(&removed_handles);
         self.scroll_notifications.retire(&removed_handles);
         if !former_parent.is_none() {
-            self.restyle_for_selectors(SelectorChange::Children(former_parent))?;
+            if restyle_parent {
+                self.restyle_for_selectors(SelectorChange::Children(former_parent))?;
+            }
             self.text_children_changed(former_parent)?;
         }
         self.note_selector_state_change();
@@ -1757,12 +1777,51 @@ impl Engine {
         if self.document.node(node).tag == ElementTag::Text {
             return self.set_text(handle, text);
         }
-        self.remove_children(handle)?;
+        let text = text.into();
+        let children = self.children(handle)?;
+        // Replacing a leaf Text node does not change the element tree seen by
+        // selectors. The only structural match it can change is :empty
+        // (Selectors Level 3 §6.6.5.3). Do not restyle for the
+        // intermediate empty parent. Still retire the old node and its handle.
+        if let [old] = children.as_slice() {
+            let old_node = self.resolve(*old)?;
+            if !matches!(
+                self.document.node(node).tag,
+                ElementTag::TextArea | ElementTag::Option | ElementTag::Select
+            ) && self.document.children(old_node).next().is_none()
+                && self
+                    .text_data(*old)
+                    .is_ok_and(|old| old.is_empty() == text.is_empty())
+            {
+                let result = self.replace_text_child(handle, node, *old, text);
+                // A failed replacement can leave a genuinely empty parent.
+                if result.is_err() {
+                    self.restyle_for_selectors(SelectorChange::Children(node))?;
+                }
+                return result;
+            }
+        }
+        for child in children {
+            self.remove(child)?;
+        }
         // Container-local text data is not laid out as an authored text child.
         // Remove any data previously supplied through the low-level operation.
         self.document.node_mut(node).text = None;
         let child = self.create_text(text)?;
         self.append_child(handle, child)
+    }
+
+    fn replace_text_child(
+        &mut self,
+        parent: NodeHandle,
+        parent_node: NodeId,
+        old: NodeHandle,
+        text: String,
+    ) -> Result<(), EngineError> {
+        self.remove_impl(old, false)?;
+        self.document.node_mut(parent_node).text = None;
+        let child = self.create_text(text)?;
+        self.append_child_impl(parent, child, false)
     }
 
     /// Return the data of an authored text node.
@@ -3989,6 +4048,8 @@ impl Engine {
             parent_paint_offset: div_geometry::PhysicalOffset,
             inherited_hittable: bool,
             inherited_clips: &Arc<Vec<HitClip>>,
+            parent_layer: &hit_order::Layer,
+            ranks: &hit_order::SourceRanks,
             out: &mut Vec<HitEntry>,
             rects: &mut HashMap<NodeId, Vec<SceneRect>>,
             box_worlds: &mut HashMap<NodeId, WorldTransform>,
@@ -3999,6 +4060,11 @@ impl Engine {
                 parent_paint_offset.left + fragment.offset.left,
                 parent_paint_offset.top + fragment.offset.top,
             );
+            let (layer, starts_layer) = if fragment.owns_element_box() {
+                parent_layer.of_box(fragment.node_id, document, ranks)
+            } else {
+                (parent_layer.clone(), false)
+            };
             let width = fragment.size.width.to_f32();
             let height = fragment.size.height.to_f32();
             let border_box = fragment.border_box_rect();
@@ -4144,6 +4210,7 @@ impl Engine {
                         clips: own_clips.clone(),
                         takes_hits,
                         outer_svg,
+                        key: layer.key(starts_layer),
                     });
                 }
                 // CSS overflow uses the final layout policy, including table,
@@ -4252,6 +4319,7 @@ impl Engine {
                     )
                 };
                 let start = out.len();
+                let scene_layer = keeps_depth.then(|| layer.in_scene(start));
                 walk(
                     document,
                     child,
@@ -4263,6 +4331,8 @@ impl Engine {
                     paint_offset,
                     subtree_hittable,
                     &own_clips,
+                    scene_layer.as_ref().unwrap_or(&layer),
+                    ranks,
                     out,
                     rects,
                     box_worlds,
@@ -4301,10 +4371,13 @@ impl Engine {
             div_geometry::PhysicalOffset::zero(),
             true,
             &Arc::default(),
+            &hit_order::Layer::root(),
+            &hit_order::SourceRanks::new(&self.document),
             &mut entries,
             &mut rects,
             &mut box_worlds,
         );
+        entries.sort_by(|a, b| a.key.cmp(&b.key));
         self.hit_test = self.order_top_layer_hits(entries);
         self.fragment_rects = rects;
         // Client quads use Chromium's source-box/container mapping, while

@@ -101,6 +101,23 @@ pub(crate) fn intrinsic_sizes(
     sizes
 }
 
+/// How many columns a box has. A fieldset's are in its content box.
+pub(crate) fn column_boxes(fragment: &Fragment) -> usize {
+    fragment
+        .children
+        .iter()
+        .map(|child| {
+            if child.kind == crate::fragment::FragmentKind::ColumnBox {
+                1
+            } else if !child.node_id.is_none() && child.node_id == fragment.node_id {
+                column_boxes(child)
+            } else {
+                0
+            }
+        })
+        .sum()
+}
+
 pub(crate) fn layout(doc: &dyn LayoutDocument, owner: NodeId, space: &ConstraintSpace) -> Fragment {
     let style = &doc.node(owner).style;
     let direction = space.writing_direction;

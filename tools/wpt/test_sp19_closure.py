@@ -223,6 +223,62 @@ class Sp19ClosureAndPorterTests(unittest.TestCase):
         self.assertIn("count: 3", placement)
         self.assertIn('name: Some("edge".to_string())', placement)
 
+    def test_13b_an_omitted_grid_line_copies_a_lone_name(self):
+        # CSS Grid 2, sections 8.3 and 8.4: `a` is not `1 a`.
+        name = 'GridLine::Line { index: 0, name: Some("a".to_string()) }'
+        numbered = 'GridLine::Line { index: 1, name: Some("a".to_string()) }'
+        parse = port_wpt.parse_grid_placement
+        self.assertEqual(parse("a"), f"GridPlacement {{ start: {name}, end: {name} }}")
+        self.assertEqual(
+            parse("1 a"), f"GridPlacement {{ start: {numbered}, end: GridLine::Auto }}"
+        )
+        self.assertEqual(
+            port_wpt.generate_single_style("grid-area", "a / 2", "s"),
+            [
+                f"s.grid_row = GridPlacement {{ start: {name}, end: {name} }};",
+                "s.grid_column = GridPlacement { start: GridLine::Line "
+                "{ index: 2, name: None }, end: GridLine::Auto };",
+            ],
+        )
+
+    def test_13c_subgrid_line_names_repeat(self):
+        parse = port_wpt.parse_grid_track_list
+        self.assertEqual(
+            parse("subgrid repeat(2, [a]) [b]"), parse("subgrid [a] [a] [b]")
+        )
+        self.assertEqual(
+            parse("subgrid [a]repeat(auto-fill, [b] []) [c]"),
+            'GridTrackList::RepeatedSubgrid { before: vec![vec!["a".to_string()]], '
+            'repeated: vec![vec!["b".to_string()], vec![]], '
+            'after: vec![vec!["c".to_string()]] }',
+        )
+        for invalid in (
+            "subgrid [a] 30px",
+            "subgrid repeat(auto-fill, [a]) repeat(auto-fill, [b])",
+            "subgrid repeat(0, [a])",
+        ):
+            self.assertIsNone(parse(invalid), invalid)
+
+    def test_13d_grid_properties_inherit_the_parents_declaration(self):
+        parent, child, grandchild = (port_wpt.DomNode("div", {}, {}) for _ in range(3))
+        parent.styles = {"place-items": "center", "grid-template-areas": '"a b"'}
+        child.styles = {"place-items": "inherit", "grid-template-areas": "inherit"}
+        grandchild.styles = {"place-items": "inherit", "place-content": "inherit"}
+        parent.children, child.children = [child], [grandchild]
+        port_wpt._resolve_grid_inherit(parent, {})
+        self.assertEqual(child.styles, parent.styles)
+        self.assertEqual(
+            grandchild.styles, {"place-items": "center", "place-content": "normal"}
+        )
+
+    def test_13e_pre_elements_keep_their_white_space(self):
+        pre, text = port_wpt.DomNode("pre", {}, {}), port_wpt.DomNode("#text", {}, {})
+        text.is_text, text.text_content = True, "\n\na  b\n"
+        pre.styles, pre.children = {}, [text]
+        port_wpt._preformat_pre_elements(pre)
+        self.assertEqual(pre.styles, {"white-space": "pre"})
+        self.assertEqual(text.text_content, "\na  b\n")
+
     def test_14_grid_template_areas_preserve_empty_cells(self):
         areas = port_wpt.parse_grid_template_areas('"head head" "main ."')
         self.assertIn('Some("head".to_string())', areas)
@@ -367,7 +423,8 @@ class Sp19ClosureAndPorterTests(unittest.TestCase):
             "#x{display:grid;grid-template-areas:'a';} #y{grid-area:a}",
             "<div id='x'><div id='y'></div></div>",
         )
-        self.assertEqual(named_area.count('name: Some("a".to_string())'), 2)
+        # A lone name sets all four lines (CSS Grid 2, section 8.4).
+        self.assertEqual(named_area.count('name: Some("a".to_string())'), 4)
         single_basis = self.generate(
             "#x{display:flex} #y{flex:6ch}",
             "<div id=x><div id=y>text</div></div>",
