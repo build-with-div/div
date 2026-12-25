@@ -106,6 +106,7 @@ fn different_fields(retained: &Fragment, full: &Fragment) -> Vec<String> {
         border,
         margin,
         text_content,
+        text_start,
         text_run_orientation,
         inherited_style,
         is_line_clamp_marker,

@@ -7,13 +7,13 @@
 
 use skia_safe::{
     canvas::{SaveLayerRec, SrcRectConstraint},
-    Canvas, Matrix, Paint, Rect,
+    Canvas, ClipOp, Matrix, Paint, Picture, Rect,
 };
 
 use super::{adjust_rect, CanvasRenderingContext2D, ImageType};
 use crate::image::{
     clip_rects_to_image_rect, decode_for_draw, sampling, scaling_operation, CanvasImage,
-    CanvasPattern, FilterQuality, ImageSmoothingQuality, PatternRepetition, RectF,
+    CanvasPattern, FilterQuality, ImageKind, ImageSmoothingQuality, PatternRepetition, RectF,
 };
 use crate::math::clamp_to_f32;
 use crate::state::PaintType;
@@ -28,18 +28,20 @@ impl CanvasRenderingContext2D {
             return Err(CanvasError::InvalidState);
         }
         self.ensure_backing();
-        CanvasImage::new(self.surface.image_snapshot()).ok_or(CanvasError::InvalidState)
+        CanvasImage::from_bitmap(self.surface.image_snapshot()).ok_or(CanvasError::InvalidState)
     }
 
     /// `drawImage(image, dx, dy)`: the image at its own size.
     pub fn draw_image(&mut self, image: &CanvasImage, dx: f64, dy: f64) {
-        let (w, h) = (f64::from(image.width()), f64::from(image.height()));
+        let (w, h) = image.size();
+        let (w, h) = (f64::from(w), f64::from(h));
         self.draw_image_sub(image, 0.0, 0.0, w, h, dx, dy, w, h);
     }
 
     /// `drawImage(image, dx, dy, dw, dh)`.
     pub fn draw_image_scaled(&mut self, image: &CanvasImage, dx: f64, dy: f64, dw: f64, dh: f64) {
-        let (w, h) = (f64::from(image.width()), f64::from(image.height()));
+        let (w, h) = image.size();
+        let (w, h) = (f64::from(w), f64::from(h));
         self.draw_image_sub(image, 0.0, 0.0, w, h, dx, dy, dw, dh);
     }
 
@@ -83,7 +85,8 @@ impl CanvasRenderingContext2D {
         if dw == 0.0 || dh == 0.0 || sw == 0.0 || sh == 0.0 {
             return;
         }
-        let bounds = RectF::new(0.0, 0.0, image.width() as f32, image.height() as f32);
+        let (width, height) = image.size();
+        let bounds = RectF::new(0.0, 0.0, width, height);
         clip_rects_to_image_rect(bounds, &mut src, &mut dst);
         if src.is_empty() {
             return;
@@ -164,20 +167,21 @@ fn draw_image_internal(
         &canvas.local_to_device().to_m33(),
         &Matrix::rect_2_rect(src, dst, skia_safe::matrix::ScaleToFit::Fill).unwrap_or_default(),
     );
-    let (picture, src, sampling) = if image.is_decoded() {
-        let Some(decoded) = decode_for_draw(image.image(), src, &matrix, quality) else {
-            return;
-        };
-        let adjusted = decoded.adjust_src(src);
-        (decoded.image, adjusted, decoded.sampling)
-    } else {
-        (
-            image.image().clone(),
+    let bitmap = match image.kind() {
+        ImageKind::Bitmap(bitmap) => Some((
+            bitmap.clone(),
             *src,
             sampling(quality, scaling_operation(&matrix)),
-        )
+        )),
+        ImageKind::Decoded(image) => {
+            let Some(decoded) = decode_for_draw(image, src, &matrix, quality) else {
+                return;
+            };
+            let adjusted = decoded.adjust_src(src);
+            Some((decoded.image, adjusted, decoded.sampling))
+        }
+        ImageKind::Vector(_) => None,
     };
-    let (image, src) = (&picture, &src);
     let save = canvas.save();
     let mut image_paint = paint.clone();
     if let Some(filter) = paint.image_filter() {
@@ -200,17 +204,35 @@ fn draw_image_internal(
         image_paint.set_blend_mode(skia_safe::BlendMode::SrcOver);
         image_paint.set_image_filter(None);
     }
-    image_paint.set_anti_alias(
-        paint.is_anti_alias() && should_antialias(&canvas.local_to_device().to_m33(), dst),
-    );
-    canvas.draw_image_rect_with_sampling_options(
-        image,
-        Some((src, SrcRectConstraint::Fast)),
-        dst,
-        sampling,
-        &image_paint,
-    );
+    if let Some((bitmap, src, sampling)) = &bitmap {
+        image_paint.set_anti_alias(
+            paint.is_anti_alias() && should_antialias(&canvas.local_to_device().to_m33(), dst),
+        );
+        canvas.draw_image_rect_with_sampling_options(
+            bitmap,
+            Some((src, SrcRectConstraint::Fast)),
+            dst,
+            *sampling,
+            &image_paint,
+        );
+    } else if let ImageKind::Vector(picture) = image.kind() {
+        draw_vector_image(canvas, picture, src, dst, &image_paint);
+    }
     canvas.restore_to_count(save);
+}
+
+/// Draws `src` of an SVG image's picture into `dst`, clipped to it. The
+/// picture is one object for the paint's alpha and blend mode.
+fn draw_vector_image(canvas: &Canvas, picture: &Picture, src: &Rect, dst: &Rect, paint: &Paint) {
+    let Some(matrix) = Matrix::rect_2_rect(src, dst, skia_safe::matrix::ScaleToFit::Fill) else {
+        return;
+    };
+    canvas.clip_rect(dst, ClipOp::Intersect, true);
+    if paint.alpha_f() < 1.0 || !paint.is_src_over() {
+        canvas.save_layer(&SaveLayerRec::default().bounds(dst).paint(paint));
+    }
+    canvas.concat(&matrix);
+    canvas.draw_picture(picture, None, None);
 }
 
 /// `ShouldDrawImageAntialiased`: always under a rotation or skew, otherwise

@@ -28,6 +28,7 @@ pub mod multicol;
 pub mod new_formatting_context;
 pub mod out_of_flow;
 mod pass_cache;
+mod perspective;
 pub mod relative;
 mod resolved_table_borders;
 mod retained;

@@ -136,7 +136,7 @@ impl Page {
 
     /// Change one property of a box.
     fn change_style(&mut self, node: NodeId) {
-        let pick = self.choices.below(43);
+        let pick = self.choices.below(46);
         let (length, edge) = (self.length(), self.edge());
         let display = self.choices.of(&DISPLAYS);
         let position = self.choices.of(&[
@@ -226,6 +226,23 @@ impl Page {
             40 | 41 => {
                 style.native_transform =
                     flag.then(|| TransformList(vec![TransformOperation::Scale(1.0 + number, 2.0)]));
+            }
+            42 => {
+                style.native_transform = flag.then(|| {
+                    TransformList(vec![TransformOperation::Rotate3d {
+                        x: 0.0,
+                        y: 1.0,
+                        z: 0.0,
+                        degrees: 40.0,
+                    }])
+                });
+            }
+            43 | 44 => {
+                style.perspective = if flag {
+                    Length::px(300.0 + number)
+                } else {
+                    Length::none()
+                };
             }
             _ => style.vertical_align = VerticalAlign::Middle,
         });

@@ -426,6 +426,10 @@ pub struct Fragment {
     /// Text content for text fragments (the original string that was shaped).
     pub text_content: Option<String>,
 
+    /// Where `text_content` starts in the text of its inline formatting
+    /// context. With `node_id` it names one piece of a text node's text.
+    pub text_start: usize,
+
     /// Layout-resolved orientation for the complete text paint stack.
     pub text_run_orientation: TextRunOrientation,
 
@@ -925,6 +929,7 @@ impl Fragment {
             children: crate::FragmentChildren::new(),
             shape_result: None,
             text_content: None,
+            text_start: 0,
             text_run_orientation: TextRunOrientation::Horizontal,
             inherited_style: None,
             is_line_clamp_marker: false,
@@ -1008,6 +1013,7 @@ impl Fragment {
             children: crate::FragmentChildren::new(),
             shape_result: Some(shape_result),
             text_content: Some(text_content),
+            text_start: 0,
             text_run_orientation: TextRunOrientation::Horizontal,
             inherited_style: None,
             is_line_clamp_marker: false,

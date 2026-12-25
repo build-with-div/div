@@ -128,12 +128,13 @@ struct CompiledRule {
     media_slot: Option<u32>,
 }
 
-struct AdoptedSheet {
+pub(crate) struct AdoptedSheet {
     id: StyleSheetId,
-    origin: CascadeOrigin,
+    pub(crate) origin: CascadeOrigin,
     layers: Vec<String>,
     rules: Vec<CompiledRule>,
     keyframes: Vec<CompiledKeyframes>,
+    pub(crate) font_faces: Vec<crate::font_face_sheet::SheetFontFace>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -405,10 +406,10 @@ impl InvalidationIndex {
 /// The adopted sheets and their derived buckets.
 #[derive(Default)]
 pub(crate) struct RuleSet {
-    sheets: Vec<AdoptedSheet>,
+    pub(crate) sheets: Vec<AdoptedSheet>,
     next_id: u64,
     /// Per sheet, the origin-wide rank of each of its layers.
-    layer_ranks: Vec<Vec<u32>>,
+    pub(crate) layer_ranks: Vec<Vec<u32>>,
     /// Distinct layers per origin: user agent, author.
     layer_counts: [u32; 2],
     by_id: HashMap<String, Vec<RuleRef>>,
@@ -428,6 +429,8 @@ pub(crate) struct RuleSet {
     /// Each distinct stack of media query lists the rules use, and whether
     /// it matched when last evaluated.
     media_table: Vec<(Vec<MediaQueryListData>, bool)>,
+    /// The pseudo-elements some rule styles.
+    pseudo_elements: Vec<PseudoElement>,
 }
 
 /// Where a change can alter which rules match.
@@ -443,7 +446,7 @@ pub(crate) enum SelectorChange<'a> {
     Children(NodeId),
 }
 
-fn origin_index(origin: CascadeOrigin) -> usize {
+pub(crate) fn origin_index(origin: CascadeOrigin) -> usize {
     match origin {
         CascadeOrigin::UserAgent => 0,
         CascadeOrigin::Author => 1,
@@ -588,6 +591,11 @@ fn compile_declarations(style: &Style) -> Result<AuthoredStyleDeclarations, Styl
 }
 
 impl RuleSet {
+    /// Whether some rule is for this pseudo-element.
+    pub(crate) fn styles_pseudo_element(&self, pseudo: PseudoElement) -> bool {
+        self.pseudo_elements.contains(&pseudo)
+    }
+
     pub(crate) fn is_empty(&self) -> bool {
         self.sheets.is_empty()
     }
@@ -635,6 +643,16 @@ impl RuleSet {
         }
         self.next_id += 1;
         Ok(AdoptedSheet {
+            font_faces: sheet
+                .font_faces()
+                .iter()
+                .map(|face| {
+                    let layer = face.layer.as_ref();
+                    let layer = layer
+                        .and_then(|name| sheet.layers().iter().position(|layer| layer == name));
+                    crate::font_face_sheet::SheetFontFace::new(face, layer)
+                })
+                .collect(),
             keyframes,
             id: StyleSheetId(self.next_id),
             origin: sheet.origin(),
@@ -685,6 +703,17 @@ impl RuleSet {
             }
         }
         self.media_table = table;
+        self.pseudo_elements.clear();
+        let selectors = self
+            .sheets
+            .iter()
+            .flat_map(|sheet| &sheet.rules)
+            .flat_map(|rule| &rule.selectors);
+        for pseudo in selectors.filter_map(|(selector, _)| selector.pseudo_element) {
+            if !self.pseudo_elements.contains(&pseudo) {
+                self.pseudo_elements.push(pseudo);
+            }
+        }
         let mut names: [Vec<&str>; 2] = [Vec::new(), Vec::new()];
         self.layer_ranks = self
             .sheets
@@ -808,9 +837,13 @@ impl Engine {
         self.rule_set.sheets.push(adopted);
         let media = self.media_values();
         self.rule_set.rebuild(&media);
-        if let Err(error) = self.restyle_document_for_rules() {
-            self.rule_set.sheets.pop();
+        if let Err(error) = self
+            .sync_font_faces()
+            .and_then(|()| self.restyle_document_for_rules())
+        {
+            let failed = self.rule_set.sheets.pop();
             self.rule_set.rebuild(&media);
+            self.release_font_faces(&failed.map_or_else(Vec::new, |sheet| sheet.font_faces))?;
             return Err(error.into());
         }
         Ok(id)
@@ -832,6 +865,7 @@ impl Engine {
             self.rule_set.rebuild(&media);
             return Err(error.into());
         }
+        self.release_font_faces(&removed.font_faces)?;
         Ok(())
     }
 
@@ -1122,6 +1156,9 @@ impl Engine {
     /// An input of media queries changed. If any rule's result flipped, the
     /// document restyles at the next `update()`.
     pub(crate) fn note_media_change(&mut self) {
+        // It fails only if memory runs out while styles are computed, which
+        // the next update does again.
+        let _ = self.sync_font_faces();
         if self
             .rule_set
             .sheets
@@ -1270,7 +1307,10 @@ impl Engine {
                 .animation_base_style
                 .as_ref()
                 .is_some_and(|base| *base != update.base);
-            if update.style != update.old_style || animated_base_changed {
+            if update.style != update.old_style
+                || animated_base_changed
+                || self.has_box_rules(node)?
+            {
                 roots.push(node);
             } else {
                 self.note_resolved_selector_state(update.index);
@@ -1464,11 +1504,20 @@ impl Engine {
         &self,
         handle: NodeHandle,
     ) -> Result<Vec<AuthoredStyleDeclarations>, EngineError> {
+        self.pseudo_rule_declarations(handle, PseudoElement::Backdrop)
+    }
+
+    /// The same for the rules of any pseudo-element.
+    pub(crate) fn pseudo_rule_declarations(
+        &self,
+        handle: NodeHandle,
+        pseudo: PseudoElement,
+    ) -> Result<Vec<AuthoredStyleDeclarations>, EngineError> {
         if self.rule_set.is_empty() {
             return Ok(Vec::new());
         }
         let rules = &self.rule_set;
-        let matched = self.matched_rules(handle, Some(PseudoElement::Backdrop))?;
+        let matched = self.matched_rules(handle, Some(pseudo))?;
         let mut out = Vec::new();
         for important in [false, true] {
             let mut list: Vec<&Matched> = matched
@@ -1496,6 +1545,61 @@ impl Engine {
         Ok(out)
     }
 
+    /// Whether some rule matches this pseudo-element of `handle`'s element.
+    pub(crate) fn matches_pseudo_element(
+        &self,
+        handle: NodeHandle,
+        pseudo: PseudoElement,
+    ) -> Result<bool, EngineError> {
+        Ok(!self.matched_rules(handle, Some(pseudo))?.is_empty())
+    }
+
+    /// `base`, then what the rules for this pseudo-element of `handle`'s
+    /// element declare, with `declared` between the normal and the important
+    /// declarations. `None` when no rule matches.
+    pub(crate) fn pseudo_element_declarations(
+        &self,
+        handle: NodeHandle,
+        pseudo: PseudoElement,
+        base: AuthoredStyleDeclarations,
+        declared: Option<&AuthoredStyleDeclarations>,
+    ) -> Result<Option<AuthoredStyleDeclarations>, EngineError> {
+        let rules = &self.rule_set;
+        let mut matched = self.matched_rules(handle, Some(pseudo))?;
+        if matched.is_empty() {
+            return Ok(None);
+        }
+        let none = AuthoredStyleDeclarations::default();
+        let mut out = base;
+        for important in [false, true] {
+            // The user agent's rules come first, and last when important.
+            matched.sort_by_key(|m| {
+                let sheet = &rules.sheets[m.sheet as usize];
+                let rule = &sheet.rules[m.rule as usize];
+                (
+                    (sheet.origin == CascadeOrigin::Author) != important,
+                    rules.layer_rank(m.sheet, rule, important),
+                    m.specificity,
+                    m.sheet,
+                    m.rule,
+                )
+            });
+            for m in &matched {
+                let rule = &rules.sheets[m.sheet as usize].rules[m.rule as usize];
+                let declarations = if important {
+                    &rule.important
+                } else {
+                    &rule.normal
+                };
+                fold(declarations, &mut out, &none, &none)?;
+            }
+            if let (Some(declared), false) = (declared, important) {
+                fold(declared, &mut out, &none, &none)?;
+            }
+        }
+        Ok(Some(out))
+    }
+
     /// The declarations the cascade gives the element in `index`'s slot,
     /// before animations.
     pub(crate) fn cascaded_declarations(&self, index: u32) -> Result<Cascaded<'_>, EngineError> {
@@ -1512,7 +1616,13 @@ impl Engine {
         let matched = if self.rule_set.is_empty() {
             Vec::new()
         } else {
-            self.matched_rules(self.handle_for_slot(index), None)?
+            match slot.node.and_then(|node| self.generated_box(node)) {
+                Some((origin, pseudo)) => {
+                    let origin = self.handle_for_slot(self.node_slots[&origin]);
+                    self.matched_rules(origin, Some(pseudo))?
+                }
+                None => self.matched_rules(self.handle_for_slot(index), None)?,
+            }
         };
         let rules = &self.rule_set;
         let ordered = |origin: CascadeOrigin, important: bool| {

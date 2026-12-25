@@ -259,7 +259,7 @@ pub(crate) fn layout(
     // the finished tree goes through them.
     let document = doc.source_document();
     crate::scroll_area::populate(document, &mut fragment);
-    crate::transform::finalize_transforms(document, &mut fragment, true);
+    crate::transform::finalize_transforms(document, &mut fragment, None, true);
     with_results(|results| {
         results.stats.laid_out += 1;
         let pass = results.pass;
@@ -424,7 +424,7 @@ impl LayoutCache {
             }
             fragment
         };
-        crate::transform::finalize_transforms(doc, &mut fragment, true);
+        crate::transform::finalize_transforms(doc, &mut fragment, None, true);
         self.last = key.map(|key| (key, fragment.clone()));
         checked(doc, space, fragment)
     }

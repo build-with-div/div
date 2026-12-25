@@ -142,6 +142,7 @@ fn layout_copy(node: &NodeData) -> NodeData {
         text_caret: node.text_caret,
         style: node.style.clone(),
         computed: None,
+        element_zoom: node.element_zoom,
         pseudo_kind: node.pseudo_kind,
         pseudo_origin: node.pseudo_origin,
         attributes: node.attributes.clone(),
@@ -300,6 +301,8 @@ fn compare(before: &NodeData, now: &NodeData) -> Option<LayoutChange> {
         text_caret: _,
         style,
         computed: _,
+        // Layout reads what it makes of the style.
+        element_zoom: _,
         pseudo_kind,
         pseudo_origin,
         attributes: _,

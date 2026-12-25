@@ -2,6 +2,7 @@
 
 use crate::fragment_children::Stage;
 use crate::layout_context::LayoutDocument;
+use crate::perspective::Perspective;
 use crate::Fragment;
 use div_dom::Document;
 use div_style::{
@@ -18,6 +19,8 @@ pub struct ResolvedFragmentTransform {
     /// Transform origin in this fragment's physical local coordinates.
     pub origin: (f64, f64),
     pub reference_box: (f64, f64),
+    /// What the parent's `perspective` adds to `local_applied`.
+    pub projection: Option<AppliedTransform>,
 }
 
 impl ResolvedFragmentTransform {
@@ -42,6 +45,18 @@ pub fn resolved_fragment_transform(
     style: &ComputedStyle,
 ) -> ResolvedFragmentTransform {
     let mut reference_box = fragment.border_box_rect();
+    if matches!(
+        style.transform_box,
+        div_style::TransformBox::ContentBox | div_style::TransformBox::FillBox
+    ) {
+        let insets = [&fragment.border, &fragment.padding];
+        for insets in insets {
+            reference_box.offset.left += insets.left;
+            reference_box.offset.top += insets.top;
+            reference_box.size.width -= insets.left + insets.right;
+            reference_box.size.height -= insets.top + insets.bottom;
+        }
+    }
     if let Some(block_size) = fragment.decoration_paint_block_size {
         let direction = fragment
             .fragmentation_writing_direction
@@ -94,6 +109,7 @@ pub fn resolved_transform_for_reference_box(
         local_applied,
         origin,
         reference_box: (width, height),
+        projection: None,
     }
 }
 
@@ -152,27 +168,30 @@ pub(crate) fn finalize_fragment_transforms_with_layout(
     document: &dyn LayoutDocument,
     fragment: &mut Fragment,
 ) {
-    finalize_transforms(document, fragment, false);
+    finalize_transforms(document, fragment, None, false);
 }
 
-/// The same for the tree of a layout. With `keeps`, as in
+/// The same for the tree of a layout. `eye` is the perspective the fragment
+/// is in, in its own coordinates. With `keeps`, as in
 /// [`crate::FragmentChildren::settle`], it leaves out what it has been over.
 pub(crate) fn finalize_transforms(
     document: &dyn LayoutDocument,
     fragment: &mut Fragment,
+    eye: Option<Perspective>,
     keeps: bool,
 ) {
-    fragment.resolved_transform = if fragment.owns_element_box() {
-        Some(resolved_fragment_transform(
-            fragment,
-            &document.node(fragment.node_id).style,
-        ))
-    } else {
-        None
-    };
-    fragment.children.settle(Stage::Transforms, keeps, |child| {
-        finalize_transforms(document, child, keeps);
-    });
+    fragment.resolved_transform = fragment
+        .owns_element_box()
+        .then(|| crate::perspective::seen(fragment, &document.node(fragment.node_id).style, eye));
+    let eye = Perspective::for_children(document, fragment, eye);
+    // What an eye sees depends on more than the tree of the children.
+    let settles = keeps && eye.is_none();
+    fragment
+        .children
+        .settle(Stage::Transforms, settles, |child| {
+            let eye = eye.map(|eye| eye.from_child(child.offset));
+            finalize_transforms(document, child, eye, keeps);
+        });
 }
 
 /// Project one overflow quad with the pinned cc::MathUtil positive-w clipping.

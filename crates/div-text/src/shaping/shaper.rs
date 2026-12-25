@@ -16,6 +16,7 @@ use crate::font::{Font, FontPlatformData};
 use div_style::{FontFeature, FontOrientation, TextAutospace, TextSpacingTrim};
 
 use super::harfbuzz;
+use super::spacing::SpacingContext;
 
 mod small_caps;
 use super::shape_result::{
@@ -450,7 +451,24 @@ impl TextShaper {
     ///
     /// Blink: `HarfBuzzShaper::Shape` in `harfbuzz_shaper.cc`.
     pub fn shape(&self, text: &str, font: &Font, direction: TextDirection) -> ShapeResult {
-        self.shape_spaced(text, font, direction, true)
+        self.shape_spaced(text, font, direction, true.into())
+    }
+
+    /// [`Self::shape`] for a piece of a longer text, whose cursive ranges
+    /// ([`cursive_ranges`](super::cursive_ranges)) are known: digits next to
+    /// an Arabic word get no letter spacing either.
+    pub fn shape_with_cursive_ranges(
+        &self,
+        text: &str,
+        font: &Font,
+        direction: TextDirection,
+        cursive: &[std::ops::Range<usize>],
+    ) -> ShapeResult {
+        let context = SpacingContext {
+            word_spacing_at_start: true,
+            cursive: Some(cursive),
+        };
+        self.shape_spaced(text, font, direction, context)
     }
 
     /// [`Self::shape`] for text whose first character starts a
@@ -462,7 +480,7 @@ impl TextShaper {
         font: &Font,
         direction: TextDirection,
     ) -> ShapeResult {
-        self.shape_spaced(text, font, direction, false)
+        self.shape_spaced(text, font, direction, false.into())
     }
 
     fn shape_spaced(
@@ -470,7 +488,7 @@ impl TextShaper {
         text: &str,
         font: &Font,
         direction: TextDirection,
-        word_spacing_at_start: bool,
+        spacing: SpacingContext<'_>,
     ) -> ShapeResult {
         if text.is_empty() {
             return ShapeResult::empty(direction);
@@ -500,13 +518,15 @@ impl TextShaper {
         let mut result =
             self.shape_with_font_data(text, Arc::clone(&font_data), font.description(), direction);
 
+        self.apply_unicode_ranges(&mut result, text, font, direction);
+
         // ── Font fallback for missing glyphs ────────────────────────────
         // Scan for runs with glyph_id == 0 (.notdef) and attempt to
         // re-shape those character ranges with fallback fonts.
         self.apply_font_fallback(&mut result, text, font, direction);
 
         // Apply letter spacing and word spacing from the font description.
-        Self::apply_spacing(&mut result, font, text, word_spacing_at_start);
+        Self::apply_spacing(&mut result, font, text, spacing);
 
         result
     }
@@ -558,6 +578,39 @@ impl TextShaper {
             &features,
         );
         ShapeCollector::new(Arc::clone(&font_data), direction, runs).into_shape_result(text)
+    }
+
+    /// Shape the characters again that belong to a face with a
+    /// `unicode-range` (CSS Fonts 4, section 5.3): such a face draws them
+    /// also when the first font has their glyphs.
+    fn apply_unicode_ranges(
+        &self,
+        result: &mut ShapeResult,
+        text: &str,
+        font: &Font,
+        direction: TextDirection,
+    ) {
+        let segments = font
+            .collection()
+            .unicode_range_segments(text, font.description());
+        if segments.is_empty() {
+            return;
+        }
+        for (range, face) in segments {
+            let start = text[..range.start].chars().count();
+            let end = start + text[range.clone()].chars().count();
+            let shaped = self.shape_with_font_data(
+                &text[range],
+                Arc::clone(&face),
+                font.description(),
+                direction,
+            );
+            if !shaped.runs.is_empty() {
+                Self::splice_fallback_runs(result, start, end, shaped, face);
+            }
+        }
+        Self::rebuild_character_data(result, text);
+        result.width = ShapeResult::width_of_inserted_runs(result.runs.iter());
     }
 
     /// Re-shape character ranges that have missing glyphs (glyph_id == 0)
@@ -1002,9 +1055,16 @@ impl TextShaper {
             });
         }
 
-        // Sort runs by start_index.
-        new_runs.sort_by_key(|r| r.start_index);
+        Self::sort_runs(&mut new_runs, result.direction);
         result.runs = new_runs;
+    }
+
+    /// Runs are kept from left to right, the order they are painted in.
+    fn sort_runs(runs: &mut [ShapeResultRun], direction: TextDirection) {
+        runs.sort_by_key(|run| run.start_index);
+        if direction == TextDirection::Rtl {
+            runs.reverse();
+        }
     }
 
     /// Selectively splice fallback runs: only replace character ranges where
@@ -1301,7 +1361,7 @@ impl TextShaper {
         result: &mut ShapeResult,
         font: &Font,
         text: &str,
-        word_spacing_at_start: bool,
+        spacing: SpacingContext<'_>,
     ) {
         let desc = font.description();
         let letter_spacing = desc.letter_spacing;
@@ -1329,13 +1389,23 @@ impl TextShaper {
         let word_spacing = px_to_units(word_spacing);
         let mut extra_advance_per_char = vec![0i32; num_chars];
 
+        let mut starts = vec![false; num_chars];
+        for run in &result.runs {
+            for glyph in 0..run.num_glyphs {
+                let local = run.clusters.get(glyph).copied().unwrap_or(glyph);
+                if let Some(start) = starts.get_mut(run.start_index + local) {
+                    *start = true;
+                }
+            }
+        }
+        let letter_spaced = spacing.letter_spaced(text, &starts);
         for (char_idx, &ch) in chars.iter().enumerate() {
-            // Letter spacing: applied to every character.
-            extra_advance_per_char[char_idx] =
-                extra_advance_per_char[char_idx].saturating_add(letter_spacing);
+            if letter_spaced[char_idx] {
+                extra_advance_per_char[char_idx] =
+                    extra_advance_per_char[char_idx].saturating_add(letter_spacing);
+            }
 
-            // Word spacing: applied only to space characters (U+0020).
-            if ch == ' ' && (char_idx > 0 || word_spacing_at_start) {
+            if spacing.word_spaced(ch, char_idx) {
                 extra_advance_per_char[char_idx] =
                     extra_advance_per_char[char_idx].saturating_add(word_spacing);
             }
@@ -1385,7 +1455,11 @@ impl TextShaper {
             let run_start = run.start_index;
             let run_chars = run.num_characters;
 
-            if run.num_glyphs == run_chars {
+            // A letter and its vowel sign can be two glyphs of one cluster,
+            // which gets its spacing once.
+            let one_glyph_each = run.num_glyphs == run_chars
+                && run.clusters.windows(2).all(|pair| pair[0] != pair[1]);
+            if one_glyph_each {
                 // 1:1 mapping — apply per glyph directly.
                 // For RTL runs, glyphs are in visual (reversed) order so glyph i
                 // does NOT correspond to character run_start + i. Use cluster data
@@ -1885,7 +1959,7 @@ mod tests {
         desc.letter_spacing = 5.0;
         let spaced_font = Font::new(desc);
 
-        TextShaper::apply_spacing(&mut result, &spaced_font, "office", true);
+        TextShaper::apply_spacing(&mut result, &spaced_font, "office", true.into());
 
         // Glyph 0 (cluster 0, covers char 0): should get 1 × 5.0 = 5.0
         let eps = 0.01;
@@ -1894,10 +1968,11 @@ mod tests {
             "glyph 0 advance: expected 15.0, got {}",
             result.runs[0].advances[0]
         );
-        // Glyph 1 (cluster 1, covers chars 1-3): should get 3 × 5.0 = 15.0
+        // Glyph 1 (cluster 1, covers chars 1-3): the spacing once. Chromium
+        // widens an "ffi" ligature by one spacing (`text-spacing-v1`).
         assert!(
-            (result.runs[0].advances[1] - 35.0).abs() < eps,
-            "glyph 1 (ligature) advance: expected 35.0, got {}",
+            (result.runs[0].advances[1] - 25.0).abs() < eps,
+            "glyph 1 (ligature) advance: expected 25.0, got {}",
             result.runs[0].advances[1]
         );
         // Glyph 2 (cluster 4, covers char 4): should get 1 × 5.0 = 5.0
@@ -1912,10 +1987,10 @@ mod tests {
             "glyph 3 advance: expected 15.0, got {}",
             result.runs[0].advances[3]
         );
-        // Total extra = 6 × 5.0 = 30.0
+        // Total extra = 4 × 5.0 = 20.0
         assert!(
-            (result.width - 80.0).abs() < eps,
-            "total width: expected 80.0, got {}",
+            (result.width - 70.0).abs() < eps,
+            "total width: expected 70.0, got {}",
             result.width
         );
     }
