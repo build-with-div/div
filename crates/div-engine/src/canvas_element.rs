@@ -6,7 +6,9 @@
 //! `core/html/canvas/html_canvas_element.h`, `html_canvas_element.cc` and
 //! `canvas_rendering_context_host.cc`.
 
-use div_canvas::CanvasRenderingContext2D;
+use std::collections::HashMap;
+
+use div_canvas::{CanvasImage, CanvasRenderingContext2D};
 use div_dom::{CanvasSlotId, NodeId, ReplacedContent, ReplacedResourceKind};
 
 use crate::{Engine, EngineError, InvalidationClass, NodeHandle};
@@ -140,6 +142,8 @@ fn frame_of(context: &mut CanvasRenderingContext2D, alpha: bool) -> Option<div_d
 pub(crate) struct CanvasTable {
     entries: Vec<Option<CanvasEntry>>,
     free: Vec<u32>,
+    /// Image resources decoded as canvas image sources, by content hash.
+    decoded: HashMap<String, CanvasImage>,
 }
 
 impl CanvasTable {
@@ -360,6 +364,51 @@ impl Engine {
             .as_ref()
             .expect("a node's canvas slot is live");
         Ok((entry.context.is_some() || entry.context_lost).then_some(entry.settings))
+    }
+
+    /// The element as a `CanvasImageSource` for `drawImage` or
+    /// `createPattern`: a `<canvas>`'s bitmap now (transparent before its
+    /// first `getContext`), or an `<img>`'s decoded image. `Ok(None)` when it
+    /// has nothing to draw: a lost context, an empty canvas, an image without
+    /// a raster resource, or one that does not decode. Fails for a node that
+    /// is neither.
+    pub fn canvas_image_source(
+        &mut self,
+        handle: NodeHandle,
+    ) -> Result<Option<CanvasImage>, EngineError> {
+        let node = self.resolve(handle)?;
+        if let Some(slot) = self.canvas_slot(node) {
+            let entry = self.canvases.entry_mut(slot);
+            let (width, height) = (entry.width, entry.height);
+            if entry.context_lost || width == 0 || height == 0 {
+                return Ok(None);
+            }
+            return Ok(match entry.context.as_mut() {
+                Some(context) => context.image_source().ok(),
+                None => CanvasRenderingContext2D::new(width as i32, height as i32)
+                    .and_then(|mut blank| blank.image_source().ok()),
+            });
+        }
+        let Some(ReplacedContent {
+            resource: ReplacedResourceKind::Image(id),
+            ..
+        }) = self.document.node(node).replaced
+        else {
+            return Err(EngineError::InvalidInput("not an image or canvas element"));
+        };
+        let Some(resource) = self.document.image_resource(id) else {
+            return Ok(None);
+        };
+        if let Some(image) = self.canvases.decoded.get(&resource.sha256) {
+            return Ok(Some(image.clone()));
+        }
+        let Some(image) = CanvasImage::decode(&resource.bytes) else {
+            return Ok(None);
+        };
+        self.canvases
+            .decoded
+            .insert(resource.sha256.clone(), image.clone());
+        Ok(Some(image))
     }
 
     /// Whether a canvas was drawn on since its bitmap was last committed, so

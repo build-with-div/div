@@ -59,6 +59,15 @@ impl FillRule {
     }
 }
 
+/// `CanvasRenderingContext2DState::ImageType`: whether a draw paints an image,
+/// and if so whether it is opaque.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ImageType {
+    None,
+    Opaque,
+    NonOpaque,
+}
+
 /// An immutable image of a canvas's bitmap at one moment (RFC 0008 §5). The
 /// surface's snapshot is copy-on-write, so later draws do not change it.
 #[derive(Clone)]
@@ -104,6 +113,7 @@ pub struct CanvasRenderingContext2D {
     font_size_base: (f32, f32),
 }
 
+mod image_methods;
 mod path2d_methods;
 mod readback;
 mod shadow_methods;
@@ -740,8 +750,34 @@ impl CanvasRenderingContext2D {
 
     // ---- Drawing -------------------------------------------------------
 
-    /// `Draw` → `DrawInternal` without shadows or filters.
+    /// `Draw` → `DrawInternal` without filters, for a fill or stroke style
+    /// (a pattern is a non-opaque image).
     fn draw(&mut self, bounds: Bounds, paint_type: PaintType, draw: impl Fn(&Canvas, &Paint)) {
+        let state = self.state();
+        let style = match paint_type {
+            PaintType::Fill => &state.fill_style,
+            PaintType::Stroke => &state.stroke_style,
+            PaintType::Image => unreachable!("an image draw names its image type"),
+        };
+        let image_type = if matches!(style, CanvasStyle::Pattern(_)) {
+            ImageType::NonOpaque
+        } else {
+            ImageType::None
+        };
+        self.draw_typed(bounds, paint_type, image_type, draw);
+    }
+
+    /// `Draw` → `DrawInternal` without filters. A shadow of a non-opaque image
+    /// (a `drawImage` source or a pattern) is a drop-shadow image filter, not
+    /// the draw looper: the draw function of `drawImage` applies it, and a
+    /// pattern fill or stroke draws it as its own composited layer.
+    pub(crate) fn draw_typed(
+        &mut self,
+        bounds: Bounds,
+        paint_type: PaintType,
+        image_type: ImageType,
+        draw: impl Fn(&Canvas, &Paint),
+    ) {
         if !self.state().transform_invertible {
             return;
         }
@@ -754,7 +790,12 @@ impl CanvasRenderingContext2D {
         let composite = state.composite;
         let shadow = state.shadow;
         let draws_shadow = shadow.should_draw();
-        if requires_composited_draw(composite, draws_shadow) {
+        // `ShouldUseDropShadowPaintFilter`.
+        let shadow_filter_layer =
+            draws_shadow && image_type == ImageType::NonOpaque && paint_type != PaintType::Image;
+        let shadow_filter_image =
+            image_type == ImageType::NonOpaque && paint_type == PaintType::Image;
+        if requires_composited_draw(composite, draws_shadow) || shadow_filter_layer {
             // CompositedDraw: a layer with the composite mode, drawn into in
             // source-over. With a shadow, the shadow has a layer of its own
             // first, so each is composited with the mode in turn, as the
@@ -767,10 +808,26 @@ impl CanvasRenderingContext2D {
             let canvas = self.canvas();
             let ctm = canvas.local_to_device();
             canvas.set_matrix(&M44::new_identity());
-            if draws_shadow {
+            if shadow_filter_layer {
+                // The shadow layer's own filter, in device space; its
+                // foreground is drawn in source-over at full alpha.
+                let mut shadow_layer = Paint::default();
+                shadow_layer.set_image_filter(shadow.image_filter(false));
+                shadow_layer.set_blend_mode(composite);
+                canvas.save_layer(&SaveLayerRec::default().paint(&shadow_layer));
+                canvas.set_matrix(&ctm);
+                draw(canvas, &foreground);
+                canvas.restore();
+            } else if draws_shadow {
                 canvas.save_layer(&SaveLayerRec::default().paint(&composite_paint));
                 canvas.set_matrix(&ctm);
-                shadow.draw(canvas, &foreground, ShadowPass::ShadowOnly, &draw);
+                if shadow_filter_image {
+                    let mut shadow_paint = foreground.clone();
+                    shadow_paint.set_image_filter(shadow.image_filter(false));
+                    draw(canvas, &shadow_paint);
+                } else {
+                    shadow.draw(canvas, &foreground, ShadowPass::ShadowOnly, &draw);
+                }
                 canvas.restore();
             }
             canvas.save_layer(&SaveLayerRec::default().paint(&composite_paint));
@@ -797,7 +854,11 @@ impl CanvasRenderingContext2D {
             }
             let paint = state.paint(paint_type);
             self.mark_drawn();
-            if draws_shadow {
+            if draws_shadow && shadow_filter_image {
+                let mut paint = paint;
+                paint.set_image_filter(shadow.image_filter(true));
+                draw(self.canvas(), &paint);
+            } else if draws_shadow {
                 shadow.draw(
                     self.canvas(),
                     &paint,

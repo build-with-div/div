@@ -358,3 +358,95 @@ fn relative_font_sizes_resolve_against_the_canvas_element_s_font() {
     detached.set_font("2em serif");
     assert_eq!(detached.font(), "20px serif");
 }
+
+const OPAQUE_PNG: &[u8] =
+    include_bytes!("../../../tests/fidelity/fixtures/canvas-traces-v1/images/opaque-8x6.png");
+
+fn small_canvas(document: &Document, width: u32, height: u32) -> HtmlCanvasElement {
+    let canvas = HtmlCanvasElement::create(document).unwrap();
+    canvas.set_width(width).unwrap();
+    canvas.set_height(height).unwrap();
+    canvas
+}
+
+#[test]
+fn an_img_element_draws_as_its_decoded_image() {
+    let document = document();
+    let resource = document
+        .register_image_resource(
+            "opaque-8x6.png",
+            "image/png",
+            "opaque-8x6",
+            OPAQUE_PNG.to_vec(),
+        )
+        .unwrap();
+    let img = Element::create(&document, "img").unwrap();
+    img.set_image_resource(resource, Some((8.0, 6.0))).unwrap();
+
+    let from_element = small_canvas(&document, 8, 6);
+    let element_context = context(&from_element);
+    element_context.draw_image(&img, 0.0, 0.0).unwrap();
+
+    let decoded = div::canvas::CanvasImage::decode(OPAQUE_PNG).unwrap();
+    let from_bytes = small_canvas(&document, 8, 6);
+    let bytes_context = context(&from_bytes);
+    bytes_context.draw_image(&decoded, 0.0, 0.0).unwrap();
+
+    let drawn = element_context.get_image_data(0, 0, 8, 6).unwrap();
+    assert_eq!(
+        drawn.data(),
+        bytes_context.get_image_data(0, 0, 8, 6).unwrap().data()
+    );
+    assert!(drawn.data().chunks(4).all(|pixel| pixel[3] == 255));
+}
+
+#[test]
+fn a_canvas_element_draws_and_patterns_as_its_bitmap() {
+    let document = document();
+    let source = small_canvas(&document, 2, 2);
+    let source_context = context(&source);
+    source_context.set_fill_style("#00ff00");
+    source_context.fill_rect(0.0, 0.0, 2.0, 2.0);
+
+    let target = small_canvas(&document, 4, 4);
+    let target_context = context(&target);
+    target_context
+        .draw_image_scaled(&source, 0.0, 0.0, 2.0, 2.0)
+        .unwrap();
+    assert_eq!(
+        target_context.get_image_data(1, 1, 1, 1).unwrap().data(),
+        &[0, 255, 0, 255]
+    );
+    assert_eq!(
+        target_context.get_image_data(3, 3, 1, 1).unwrap().data(),
+        &[0; 4]
+    );
+
+    let pattern = target_context
+        .create_pattern(&source, "repeat")
+        .unwrap()
+        .expect("a drawn canvas makes a pattern");
+    target_context.set_fill_pattern(&pattern);
+    target_context.fill_rect(0.0, 0.0, 4.0, 4.0);
+    assert_eq!(
+        target_context.get_image_data(3, 3, 1, 1).unwrap().data(),
+        &[0, 255, 0, 255]
+    );
+
+    assert_eq!(
+        target_context.create_pattern(&source, "diagonal").err(),
+        Some(DomException::SYNTAX)
+    );
+    let empty = small_canvas(&document, 0, 2);
+    assert_eq!(
+        target_context.draw_image(&empty, 0.0, 0.0).err(),
+        Some(DomException::INVALID_STATE)
+    );
+    assert_eq!(
+        target_context.draw_image(&document.body(), 0.0, 0.0).err(),
+        Some(DomException::TYPE)
+    );
+    assert!(target_context.image_smoothing_enabled());
+    target_context.set_image_smoothing_quality("high");
+    assert_eq!(target_context.image_smoothing_quality(), "high");
+}

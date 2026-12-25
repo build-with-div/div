@@ -26,6 +26,13 @@ capture for the operating system it runs on:
   JSON `sha256` maps each class to a hash.
 - `cpu-classes.json`: the canvases whose Chromium pixels differ by CPU class,
   and each class's RCPPS fingerprint.
+- `images/*.png`: the source images of the `drawImage` and `createPattern`
+  traces, made by `tools/canvas/generate_trace_images.py`. An `image` line
+  names one; Chromium decodes it as an `<img>`, and Div with
+  `CanvasImage::decode`, so both draw it through their decoded-image path.
+  `tests/chromium_traces.rs` lists the traces still waiting for a Windows
+  capture in `AWAITING_CAPTURE`: it skips them on Windows and fails once the
+  capture exists, so the list is kept honest.
 
 ## Oracle
 
