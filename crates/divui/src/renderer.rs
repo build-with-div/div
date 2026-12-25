@@ -205,9 +205,11 @@ where
 /// Render a dynamic child that re-renders whenever its reactive
 /// dependencies change.
 ///
-/// This is the primitive that the `view!` macro uses for `{expression}`
-/// children — any expression whose result depends on reactive signals is
-/// wrapped in a `DynChild` so the DOM updates automatically.
+/// `f` runs again whenever a signal it read changes, and its view replaces
+/// the previous one, whose scope is disposed. Use it for a child whose
+/// structure changes. The `view!` macro does not add it: an `{expression}`
+/// child there is either text, which updates in place, or a view that is
+/// built once.
 ///
 /// The container is a `<span>` element to keep inline flow.
 ///

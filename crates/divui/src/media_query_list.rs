@@ -149,7 +149,7 @@ pub(crate) fn report_changes(document: &Document) -> Result<(), Error> {
                 .map_err(|_| Error::ReentrantMutation)?
                 .contains(listener);
             if registered {
-                callback(&event);
+                crate::context::run_callback(document, || callback(&event));
             }
         }
     }
@@ -259,6 +259,9 @@ impl MediaQueryList {
     /// dropping it leaves the listener in place. While the list has a
     /// listener, its document keeps the list, so it keeps listening after
     /// every clone is dropped, as on the web.
+    ///
+    /// The callback runs with the list's document current, as an event
+    /// listener does: see [`Element::on`](crate::Element::on).
     ///
     /// Fails with [`EngineError::StaleHandle`] once the document is gone.
     pub fn on_change(

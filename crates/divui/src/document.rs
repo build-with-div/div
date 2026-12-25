@@ -2957,19 +2957,17 @@ impl Document {
             if listener.once {
                 self.remove_listener(listener.id)?;
             }
-            event.set_in_passive_listener(listener.passive);
-            let result: Result<(), Error> = match listener.callback {
+            let passive_scope = event.passive_listener_scope(listener.passive);
+            match listener.callback {
                 RegisteredCallback::Rust(callback) => {
-                    callback(event);
-                    Ok(())
+                    crate::context::run_callback(self, move || callback(event));
                 }
                 #[cfg(feature = "ffi-integration")]
                 RegisteredCallback::Foreign(handler) => {
-                    handler(node, target, event, Some(listener.capture))
+                    handler(node, target, event, Some(listener.capture))?;
                 }
-            };
-            event.set_in_passive_listener(false);
-            result?;
+            }
+            drop(passive_scope);
             if event.immediate_propagation_stopped() {
                 break;
             }

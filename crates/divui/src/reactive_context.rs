@@ -63,9 +63,10 @@ pub fn provide_context<T: Clone + 'static>(value: T) {
 ///
 /// Read context in a component's body or in an effect. A component body and
 /// every run of an effect (re-runs included) see the scope that created them.
-/// An event listener and an async task run with no current scope, so a
-/// `use_context` there returns `None`. Read the value in the body and move
-/// it into the closure instead:
+/// An event listener, a media query `change` listener and an async task run
+/// with no current scope, whatever code caused them to run, so `use_context`
+/// there returns `None`. Read the value in the body and move it into the
+/// closure instead:
 ///
 /// ```ignore
 /// let tabs = expect_context::<TabsState>();
