@@ -1,0 +1,207 @@
+//! When a removed node's arena entry can be used again.
+//!
+//! The retained layout, hit-test entries and client geometry name nodes by
+//! arena index until the next layout replaces them. An entry they may name is
+//! therefore released only after that layout, so nothing retained ever takes
+//! a new node for the removed one. A node created since the last layout is in
+//! none of them, and its entry is released at once: the entries that wait are
+//! never more than the nodes of one layout, however long a document goes
+//! without another.
+
+use crate::Engine;
+use div_dom::NodeId;
+use std::collections::HashMap;
+
+#[derive(Default)]
+pub(crate) struct RemovedNodes {
+    /// Removed nodes the retained layout may still name.
+    awaiting_layout: Vec<NodeId>,
+    /// The scroll-marker groups of each origin. A group is a sibling of its
+    /// origin, so the origin's subtree does not contain it.
+    marker_groups: HashMap<NodeId, Vec<NodeId>>,
+}
+
+impl Engine {
+    /// Whether the retained layout may name `node`. Call it before the node
+    /// loses its handle slot.
+    pub(crate) fn may_be_laid_out(&self, node: NodeId) -> bool {
+        self.latest_fragment.is_some()
+            && self.node_slots.get(&node).is_none_or(|index| {
+                self.slots[*index as usize].created_at_layout != self.stats.layouts
+            })
+    }
+
+    /// Release a removed, detached node without children, now or once the
+    /// retained layout is replaced.
+    pub(crate) fn release_removed_node(&mut self, node: NodeId, laid_out: bool) {
+        if !self.removed_nodes.marker_groups.is_empty() {
+            self.removed_nodes.marker_groups.remove(&node);
+            self.removed_nodes.marker_groups.retain(|_, groups| {
+                groups.retain(|group| *group != node);
+                !groups.is_empty()
+            });
+        }
+        if laid_out {
+            self.removed_nodes.awaiting_layout.push(node);
+        } else {
+            self.release_node(node);
+        }
+    }
+
+    /// Release the nodes that only the replaced layout named.
+    pub(crate) fn release_nodes_of_replaced_layout(&mut self) {
+        for node in std::mem::take(&mut self.removed_nodes.awaiting_layout) {
+            self.release_node(node);
+        }
+    }
+
+    fn release_node(&mut self, node: NodeId) {
+        let released = self.document.release_detached_node(node);
+        debug_assert!(released, "a removed node is detached and has no children");
+    }
+
+    pub(crate) fn note_marker_group(&mut self, origin: NodeId, group: NodeId) {
+        self.removed_nodes
+            .marker_groups
+            .entry(origin)
+            .or_default()
+            .push(group);
+    }
+
+    /// Add the scroll-marker groups that go away with `removed` nodes.
+    pub(crate) fn collect_marker_groups(&self, removed: &mut Vec<NodeId>) {
+        if self.removed_nodes.marker_groups.is_empty() {
+            return;
+        }
+        let mut index = 0;
+        while index < removed.len() {
+            let groups = self.removed_nodes.marker_groups.get(&removed[index]);
+            for group in groups.into_iter().flatten() {
+                let mut subtree = Vec::new();
+                self.collect_subtree(*group, &mut subtree);
+                for node in subtree {
+                    if !removed.contains(&node) {
+                        removed.push(node);
+                    }
+                }
+            }
+            index += 1;
+        }
+    }
+
+    /// The first sibling after `node` that is not `removed`, or
+    /// [`NodeId::NONE`].
+    pub(crate) fn next_sibling_outside(&self, node: NodeId, removed: &[NodeId]) -> NodeId {
+        let mut next = self.document.node(node).next_sibling;
+        while !next.is_none() && removed.contains(&next) {
+            next = self.document.node(next).next_sibling;
+        }
+        next
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{EngineError, NodeHandle, ViewportMetrics};
+    use div_dom::{ElementTag, PseudoElementKind};
+    use div_style::{parse_literal, StyleProperty};
+
+    fn engine() -> Engine {
+        Engine::new(ViewportMetrics::from_logical_size(200.0, 200.0, 1.0).unwrap()).unwrap()
+    }
+
+    fn sized(engine: &mut Engine, width: u32) -> NodeHandle {
+        let node = engine.create_element(ElementTag::Div).unwrap();
+        for (property, value) in [
+            (StyleProperty::Display, "block"),
+            (StyleProperty::Width, &format!("{width}px")),
+            (StyleProperty::Height, "10px"),
+        ] {
+            let value = parse_literal(property, value).unwrap();
+            engine.set_property(node, property, value).unwrap();
+        }
+        node
+    }
+
+    #[test]
+    fn a_laid_out_node_keeps_its_entry_until_the_layout_is_replaced() {
+        let mut engine = engine();
+        let root = engine.root();
+        let old = sized(&mut engine, 50);
+        engine.append_child(root, old).unwrap();
+        engine.update().unwrap();
+        let old_node = engine.resolve(old).unwrap();
+        engine.remove(old).unwrap();
+        assert!(matches!(engine.resolve(old), Err(EngineError::StaleHandle)));
+        assert_eq!(engine.document.reusable_node_count(), 0);
+
+        // The replacement is a different node from the one the retained
+        // layout still names, so it has no geometry before its own layout.
+        let new = sized(&mut engine, 70);
+        engine.append_child(root, new).unwrap();
+        let new_node = engine.resolve(new).unwrap();
+        assert_ne!(new_node, old_node);
+        assert!(engine.fragment_rects.contains_key(&old_node));
+        assert!(engine.node_bounds(new_node).is_none());
+
+        engine.update().unwrap();
+        assert_eq!(engine.document.reusable_node_count(), 1);
+        assert!(!engine.fragment_rects.contains_key(&old_node));
+        assert_eq!(engine.bounds(new).unwrap().unwrap().width, 70.0);
+        let reused = sized(&mut engine, 90);
+        assert_eq!(engine.resolve(reused).unwrap(), old_node);
+    }
+
+    #[test]
+    fn a_node_created_since_the_last_layout_is_released_at_once() {
+        let mut engine = engine();
+        let root = engine.root();
+        engine.update().unwrap();
+        let before = engine.document.node_count();
+        for _ in 0..100 {
+            let node = sized(&mut engine, 50);
+            engine.append_child(root, node).unwrap();
+            engine.remove(node).unwrap();
+        }
+        assert_eq!(engine.document.node_count(), before + 1);
+        assert!(engine.removed_nodes.awaiting_layout.is_empty());
+    }
+
+    #[test]
+    fn a_marker_group_goes_away_with_its_origin() {
+        let mut engine = engine();
+        let root = engine.root();
+        let origin = sized(&mut engine, 50);
+        let after = sized(&mut engine, 60);
+        engine.append_child(root, origin).unwrap();
+        engine.append_child(root, after).unwrap();
+        let group = engine
+            .insert_renderer_pseudo(origin, PseudoElementKind::ScrollMarkerGroup)
+            .unwrap();
+        assert_eq!(engine.children(root).unwrap(), [origin, group, after]);
+        engine.remove(origin).unwrap();
+        assert!(matches!(
+            engine.resolve(group),
+            Err(EngineError::StaleHandle)
+        ));
+        assert_eq!(engine.children(root).unwrap(), [after]);
+        assert!(engine.removed_nodes.marker_groups.is_empty());
+        assert_eq!(engine.document.reusable_node_count(), 2);
+    }
+
+    #[test]
+    fn a_marker_group_can_be_removed_alone() {
+        let mut engine = engine();
+        let root = engine.root();
+        let origin = sized(&mut engine, 50);
+        engine.append_child(root, origin).unwrap();
+        let group = engine
+            .insert_renderer_pseudo(origin, PseudoElementKind::ScrollMarkerGroup)
+            .unwrap();
+        engine.remove(group).unwrap();
+        assert!(engine.removed_nodes.marker_groups.is_empty());
+        engine.remove(origin).unwrap();
+        assert_eq!(engine.document.reusable_node_count(), 2);
+    }
+}
