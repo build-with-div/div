@@ -13,8 +13,8 @@ use std::hash::Hash;
 use crate::context::current_document;
 use crate::effect::create_effect;
 use crate::element::{Element, WeakElement};
-use crate::runtime::{current_scope, ScopeId};
 use crate::error_boundary::build_region;
+use crate::runtime::{current_scope, ScopeId};
 use crate::scope::{create_kept_scope, create_scope, dispose_scope};
 use crate::view_node::{IntoView, ViewNode};
 use div_style::{Display, StyleProperty};
@@ -217,6 +217,11 @@ where
                     let in_place = parent.is_some_and(|parent| {
                         parent.is_same_node(&container).expect("For: find item")
                     });
+                    if !in_place {
+                        container
+                            .append_child(&element)
+                            .expect("For: reattach item");
+                    }
                     positions.push(in_place.then_some(position));
                     update.next.push(row);
                     continue;
@@ -246,16 +251,19 @@ where
             });
             // In the document at once, so that nothing is lost if a later
             // item panics. It goes to its place below.
-            container
-                .append_child(&wrapper)
-                .expect("For: append item");
+            container.append_child(&wrapper).expect("For: append item");
         }
 
         // Move only the rows that are out of order: a row that stays keeps
         // its layout, and the cost of a small change does not grow with the
         // list. New rows are at the end, in order.
         let shown = update.next.len();
-        let old = positions.iter().flatten().copied().max().map_or(0, |max| max + 1);
+        let old = positions
+            .iter()
+            .flatten()
+            .copied()
+            .max()
+            .map_or(0, |max| max + 1);
         let current: Vec<usize> = positions
             .iter()
             .enumerate()
@@ -271,14 +279,13 @@ where
                 let in_place = element
                     .parent()
                     .expect("For: find item")
-                    .is_some_and(|parent| {
-                        parent.is_same_node(&container).expect("For: find item")
-                    });
+                    .is_some_and(|parent| parent.is_same_node(&container).expect("For: find item"));
                 // `move_before` keeps focus and scroll offsets. It refuses a
                 // node of another tree, so an item the app took out is
                 // inserted instead.
                 match (&next, in_place) {
-                    (next, true) => container.move_before(&element, next.as_ref().map(crate::Node::from).as_ref()),
+                    (next, true) => container
+                        .move_before(&element, next.as_ref().map(crate::Node::from).as_ref()),
                     (Some(next), false) => container.insert_before(&element, next),
                     (None, false) => container.append_child(&element),
                 }
@@ -377,7 +384,11 @@ where
         container_ref
             .remove_all_children()
             .expect("DynChild: clear prior content");
-        build_region(&container_ref, |build| create_scope(build), || f().into_view());
+        build_region(
+            &container_ref,
+            |build| create_scope(build),
+            || f().into_view(),
+        );
     });
 
     ViewNode::Element(container)

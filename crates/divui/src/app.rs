@@ -3,7 +3,7 @@
 use crate::context::with_document;
 use crate::scope::{create_scope, dispose_scope};
 use crate::style::{Bitmap, Error};
-use crate::view_node::{mount_view, IntoView};
+use crate::view_node::IntoView;
 use crate::{Document, ScopeId};
 use div_engine::{EngineOptions, ViewportMetrics};
 use std::cell::Cell;
@@ -365,11 +365,13 @@ impl App {
         }
         self.document.body().remove_all_children()?;
         let document = self.document.clone();
-        let scope = crate::error_boundary::build_region(
-            &document.body(),
-            |build| create_scope(build),
-            || with_document(&document, || view().into_view()),
-        );
+        let scope = with_document(&document, || {
+            crate::error_boundary::build_region(
+                &document.body(),
+                |build| create_scope(build),
+                || view().into_view(),
+            )
+        });
         self.root_scope = Some(scope);
         self.document.update_all()
     }

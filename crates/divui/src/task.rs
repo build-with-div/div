@@ -79,9 +79,7 @@ impl<T> Future for Task<T> {
     fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<T> {
         const FAILED: &str = "the awaited task panicked";
         match &mut self.0 {
-            Inner::Plain(task) => Pin::new(task)
-                .poll(cx)
-                .map(|value| value.expect(FAILED)),
+            Inner::Plain(task) => Pin::new(task).poll(cx).map(|value| value.expect(FAILED)),
             Inner::Scoped(task) => match Pin::new(task).poll(cx) {
                 Poll::Ready(value) => match value.expect(FAILED) {
                     Some(value) => Poll::Ready(value),
@@ -160,15 +158,13 @@ async fn in_document<F: Future>(document: Option<Weak<DocumentInner>>, future: F
     poll_fn(|cx| {
         let poll = || future.as_mut().poll(cx);
         match document.as_ref().and_then(Weak::upgrade) {
-            Some(inner) => crate::context::run_callback(
-                &Document { inner },
-                || "a UI task".into(),
-                poll,
-            )
-            // Reported, but the task has no output and has to end.
-            .unwrap_or_else(|| {
-                std::panic::resume_unwind(Box::new(crate::panics::AlreadyReported))
-            }),
+            Some(inner) => {
+                crate::context::run_callback(&Document { inner }, || "a UI task".into(), poll)
+                    // Reported, but the task has no output and has to end.
+                    .unwrap_or_else(|| {
+                        std::panic::resume_unwind(Box::new(crate::panics::AlreadyReported))
+                    })
+            }
             None => crate::runtime::unowned(poll),
         }
     })

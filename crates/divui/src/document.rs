@@ -2270,7 +2270,10 @@ impl Document {
             options.capture,
             options.once,
             options.resolved_passive(event_type, top_level),
-            RegisteredCallback::Rust(listener.callback),
+            RegisteredCallback::Rust(crate::error_boundary::bind_listener(
+                self,
+                listener.callback,
+            )),
         )?;
         Ok(crate::ListenerHandle {
             document: Rc::downgrade(&self.inner),

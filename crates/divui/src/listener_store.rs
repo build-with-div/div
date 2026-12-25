@@ -1,6 +1,6 @@
 //! The event listeners of a document, found by node and by registration id.
-//! Adding, finding and removing one costs the same however many listeners
-//! the document has.
+//! Looking up and removing one scales with the listeners of its node, not
+//! with the total number of listeners in the document.
 
 use crate::document::RegisteredListener;
 use crate::Error;

@@ -6,6 +6,7 @@ use crate::context::current_document;
 use crate::document::{Document, DocumentInner};
 use crate::effect::create_effect;
 use crate::element::Element;
+use crate::events::EventCallback;
 use crate::panics::{self, PanicPolicy, Payload};
 use crate::reported_error::ReportedError;
 use crate::runtime::{current_scope, ScopeId};
@@ -48,8 +49,8 @@ impl ErrorBoundaryHandle {
 
     /// Make a listener whose panic shows the boundary's error view.
     ///
-    /// Without this, a listener that panics is only reported, because what
-    /// is on the screen is still intact.
+    /// Listeners registered by content already belong to the boundary.
+    /// Use this for callbacks registered outside its content scope.
     ///
     /// ```ignore
     /// let boundary = use_error_boundary().unwrap();
@@ -107,6 +108,26 @@ pub fn use_error_boundary() -> Option<ErrorBoundaryHandle> {
     crate::reactive_context::use_context()
 }
 
+/// Bind a DOM listener to the region that registered it, not the one that
+/// later dispatches the event. Cross-document listeners do not take it.
+pub(crate) fn bind_listener(document: &Document, callback: EventCallback) -> EventCallback {
+    let Some(boundary) = use_error_boundary() else {
+        return callback;
+    };
+    if !boundary
+        .inner
+        .document
+        .ptr_eq(&Rc::downgrade(&document.inner))
+    {
+        return callback;
+    }
+    Rc::new(move |event| {
+        if let Err(payload) = panics::catch(|| callback(event)) {
+            boundary.failed(payload, format!("the `{}` listener", event.event_type));
+        }
+    })
+}
+
 /// Show `children`, and `fallback` in their place once something in them
 /// panics: a component while it is built, now or later in a `Show`, `For` or
 /// `DynChild`, or an effect. The rest of the app is not affected.
@@ -119,8 +140,8 @@ pub fn use_error_boundary() -> Option<ErrorBoundaryHandle> {
 /// [`PanicPolicy`] is.
 ///
 /// A panic in `fallback` goes to the next boundary outwards. One in a
-/// listener, a task or an animation frame callback leaves the content as it
-/// is and is only reported; use [`ErrorBoundaryHandle::catch`] or
+/// DOM listener registered inside the content also shows the error view.
+/// A task or an animation frame callback only reports its error; use [`ErrorBoundaryHandle::catch`] or
 /// [`ErrorBoundaryHandle::fail`] to show the error view for it too.
 ///
 /// The container is a `display: contents` element, so it does not affect
@@ -182,7 +203,7 @@ where
                 Ok(scope) => return content.set(Some(scope)),
                 Err(payload) => {
                     let error = panics::describe(payload, "a component");
-                    panics::report(Some(&container.document.clone()), &error);
+                    panics::report(Some(&container.document), &error);
                     clear(&container, None);
                     boundary.inner.error.borrow_mut().get_or_insert(error);
                 }
@@ -242,7 +263,7 @@ pub(crate) fn build_region(
     let custom = document.inner.error_view.borrow().clone();
     if let Some(custom) = custom {
         clear(container, None);
-        match panics::catch(|| scope(&mut || mount_view(container, custom(&error)))) {
+        match panics::catch(|| scope(&mut || mount_view(container, custom(error.clone())))) {
             Ok(scope) => return scope,
             Err(payload) => document.report(&panics::describe(payload, "the app's error view")),
         }
@@ -251,14 +272,14 @@ pub(crate) fn build_region(
     scope(&mut || mount_view(container, default_error_view(&document, &error)))
 }
 
-pub(crate) type ErrorView = Rc<dyn Fn(&ReportedError) -> ViewNode>;
+pub(crate) type ErrorView = Rc<dyn Fn(ReportedError) -> ViewNode>;
 
 impl Document {
     /// Choose what takes the place of a component that panicked with no
     /// [`ErrorBoundary`] around it, under [`PanicPolicy::Report`]. Without
     /// this a short notice does, which names the panic and its place in a
     /// build with debug assertions.
-    pub fn set_error_view<V: IntoView>(&self, view: impl Fn(&ReportedError) -> V + 'static) {
+    pub fn set_error_view<V: IntoView>(&self, view: impl Fn(ReportedError) -> V + 'static) {
         self.inner
             .error_view
             .replace(Some(Rc::new(move |error| view(error).into_view())));

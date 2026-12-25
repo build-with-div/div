@@ -14,7 +14,7 @@ use crate::reported_error::{write_stderr, ReportedError};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::sync::{Mutex, Once};
+use std::sync::Once;
 
 /// What a document does when code of the app panics while the document runs
 /// it. See [`Document::set_panic_policy`].
@@ -41,15 +41,10 @@ pub(crate) type Payload = Box<dyn Any + Send>;
 
 /// What the panic hook saw of the last panic on this thread. The payload
 /// that `catch_unwind` returns has no location.
-#[derive(Clone)]
 struct Seen {
     message: String,
     location: Option<String>,
 }
-
-/// The last panic of any thread, for one that a background task passes on to
-/// the UI task that awaits it.
-static LAST_ANYWHERE: Mutex<Option<Seen>> = Mutex::new(None);
 
 thread_local! {
     static LAST: RefCell<Option<Seen>> = const { RefCell::new(None) };
@@ -82,9 +77,6 @@ fn install_hook() {
                 message: message_of(info.payload()),
                 location: info.location().map(ToString::to_string),
             };
-            if let Ok(mut last) = LAST_ANYWHERE.try_lock() {
-                *last = Some(seen.clone());
-            }
             let _ = LAST.try_with(|last| {
                 if let Ok(mut last) = last.try_borrow_mut() {
                     *last = Some(seen);
@@ -110,10 +102,9 @@ pub(crate) fn describe(payload: Payload, context: impl Into<String>) -> Reported
         seen.location.clone()
     };
     let location = LAST
-        .try_with(|last| matching(&*last.try_borrow().ok()?))
+        .try_with(|last| matching(&last.try_borrow_mut().ok()?.take()))
         .ok()
-        .flatten()
-        .or_else(|| matching(&*LAST_ANYWHERE.try_lock().ok()?));
+        .flatten();
     // Dropping a payload may itself run code of the app.
     let _ = catch_unwind(AssertUnwindSafe(|| drop(payload)));
     ReportedError {
@@ -159,6 +150,7 @@ pub(crate) fn guard<R>(
 
 /// The payload of a panic that has been reported already and still has to end
 /// the task it happened in.
+#[cfg(feature = "async")]
 pub(crate) struct AlreadyReported;
 
 /// Run one queued piece of UI work. A panic that got this far was in no
