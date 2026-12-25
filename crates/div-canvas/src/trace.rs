@@ -624,6 +624,10 @@ fn call(
             ctx.restore();
             CallResult::Void
         }
+        "reset" => {
+            ctx.reset();
+            CallResult::Void
+        }
         "scale" => {
             ctx.scale(n(0)?, n(1)?);
             CallResult::Void
@@ -874,6 +878,7 @@ fn set(
         "shadowBlur" => ctx.set_shadow_blur(num()?),
         "shadowOffsetX" => ctx.set_shadow_offset_x(num()?),
         "shadowOffsetY" => ctx.set_shadow_offset_y(num()?),
+        "filter" => ctx.set_filter(text()?),
         other => return Err(format!("unsupported attribute {other}")),
     }
     Ok(())
@@ -912,6 +917,7 @@ fn get(
         "shadowBlur" => encode_number(ctx.shadow_blur()),
         "shadowOffsetX" => encode_number(ctx.shadow_offset_x()),
         "shadowOffsetY" => encode_number(ctx.shadow_offset_y()),
+        "filter" => json!(ctx.filter()),
         other => return Err(format!("unsupported attribute {other}")),
     })
 }

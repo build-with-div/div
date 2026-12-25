@@ -27,6 +27,7 @@ use div_style::{
 };
 use std::sync::Arc;
 
+use div_geometry::{RasterConfiguration, TextHinting};
 use div_text::{
     BidiParagraph, Font, FontDescription, FontPlatformData, ShapeResult, ShapeResultRun,
     TextDirection,
@@ -764,7 +765,10 @@ impl PrimaryMetrics {
     /// but only the font cache's system fonts honour it: a web font's
     /// `SimpleFontData` is built with the default, false, so a `FontFace`
     /// font rounds its ascent and descent at every size.
-    pub fn of(font_data: &FontPlatformData) -> Self {
+    ///
+    /// `subpixel_positioning` is the render style's: on for
+    /// `textRendering = "geometricPrecision"` ([`geometric_precision_raster`]).
+    pub fn of(font_data: &FontPlatformData, subpixel_positioning: bool) -> Self {
         let sk_font = font_data.sk_font();
         let size = sk_font.size();
         if size == 0.0 {
@@ -783,8 +787,12 @@ impl PrimaryMetrics {
         // fonts are resolved at scale 1. Skia still positions their glyphs
         // at subpixel offsets: Blink forces `SkFont::setSubpixel` unless the
         // hinting is full.
-        let (ascent, descent) =
-            ascent_descent_with_hacks(metrics.ascent, metrics.descent, !web_font, false);
+        let (ascent, descent) = ascent_descent_with_hacks(
+            metrics.ascent,
+            metrics.descent,
+            !web_font,
+            subpixel_positioning,
+        );
         let (typo_ascent, typo_descent) = typo_ascender_and_descender(font_data)
             .filter(|&(a, _)| a > 0)
             .and_then(|(a, d)| normalized_typo(a as f32, d as f32, size))
@@ -812,6 +820,26 @@ impl PrimaryMetrics {
             TextBaseline::Alphabetic => 0.0,
         }
     }
+}
+
+/// The text raster for a canvas font. On Linux, `textRendering =
+/// "geometricPrecision"` turns subpixel positioning on, and with it the glyphs
+/// are drawn unhinted and the ascent and descent rounding moves a pixel to
+/// the descent when the descent rounds down: measured in
+/// `canvas-traces-v1/traces/text-kerning-spacing.jsonl` (the `render-*-geometric`
+/// and `render-kern-geometric-none` canvases). Windows is not measured and
+/// keeps the platform raster. Returns the raster and whether subpixel
+/// positioning is on for the ascent and descent.
+pub(crate) fn geometric_precision_raster(
+    rendering: TextRendering,
+    mut raster: RasterConfiguration,
+) -> (RasterConfiguration, bool) {
+    if cfg!(target_os = "windows") || rendering != TextRendering::GeometricPrecision {
+        return (raster, false);
+    }
+    raster.author_text.hinting = TextHinting::None;
+    raster.author_text.subpixel_positioning = true;
+    (raster, true)
 }
 
 /// Whether Chromium loads the face as a web font (a `FontFace` or

@@ -105,8 +105,10 @@ const AWAITING_CAPTURE: &[(&str, &str)] = &[
     ("windows", "draw-image-quality"),
     ("windows", "draw-image-shadow"),
     ("windows", "draw-image-transform"),
+    ("windows", "gradient-conic-more"),
     ("windows", "pattern-basic"),
     ("windows", "pattern-sources"),
+    ("windows", "text-kerning-spacing"),
 ];
 
 /// Canvases (`trace.canvas`) and observations (`trace#index`) known to
@@ -123,7 +125,29 @@ const KNOWN_GAPS: &[(&str, &str, &str)] = &[
     ),
     ("linux", "draw-image-shadow.s", DROP_SHADOW_LAYER),
     ("linux", "pattern-sources.psh", DROP_SHADOW_LAYER),
+    (
+        "linux",
+        "text-kerning-spacing.spaced-scaled",
+        "1.5x scaled letter-spaced web-font text: hinting and coverage differ \
+         (262 of 4000 pixels, max channel delta 255), as in \
+         text-transform-composite.c; div-text web-font outlines under a \
+         transform, engine track",
+    ),
+    ("linux", "gradient-conic-more.css-colors", OKLAB_STOPS),
+    ("linux", "gradient-conic-more.hsl-oklab", OKLAB_STOPS),
+    ("linux", "gradient-conic-more.rgb-oklab", OKLAB_STOPS),
+    ("linux", "gradient-conic-more.srgb-oklab", OKLAB_STOPS),
+    ("linux", "gradient-conic-more.wide-gamut", OKLAB_STOPS),
 ];
+
+/// A conic gradient interpolated in OKLab (a stop that is not legacy sRGB):
+/// 1 to 6 of 1536 pixels differ by 1 in one channel (`css-colors` 3,
+/// `hsl-oklab` 5, `rgb-oklab` 6, `srgb-oklab` 5, `wide-gamut` 1). The stops'
+/// colours and offsets match (the same canvases with legacy stops are
+/// identical); Div hands Skia each stop as unclamped sRGB floats, converted
+/// from the stop's own space in double precision. Cause not isolated;
+/// div-canvas, canvas lane.
+const OKLAB_STOPS: &str = "OKLab-interpolated conic gradient: a few pixels 1 off in a channel";
 
 /// A non-opaque image's or a pattern's shadow is a drop-shadow image filter
 /// on a layer. The draw order, colour and geometry follow Chromium, yet some

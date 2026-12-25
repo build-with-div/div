@@ -4,8 +4,10 @@
 its recovery at the first invalid segment. Canvas trace creation accepts `d`.
 The `div-canvas` → `div-svg` edge uses the existing workspace crate and is recorded in all three lockfiles.
 
-Windows `div-canvas --test path2d_svg`: passed. Platform-specific Chrome trace
-captures for this constructor are not included. Existing paths are unchanged.
+`div-canvas --test path2d_svg` passed on Linux and Windows, including an
+exact replay against two byte-identical captures from pinned Linux Chrome.
+Native Windows capture is pending. The existing Windows `chromium_traces`
+target passed, as did locked metadata for the fuzz and showcase workspaces.
 
 ## Sources
 
