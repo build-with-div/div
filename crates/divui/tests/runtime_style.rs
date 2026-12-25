@@ -189,3 +189,50 @@ fn a_css_block_is_adopted_once_and_equal_blocks_are_one() {
     assert!(item.remove_scoped(&same).unwrap());
     assert_ne!(*item.computed_style().unwrap().color(), blue());
 }
+
+/// After each `style.setProperty` and `style.removeProperty` of the capture,
+/// the element computes to what Chromium's resulting block computes to.
+#[test]
+fn run_time_writes_leave_the_block_chromium_leaves() {
+    const ORACLE: &str =
+        include_str!("../../../tests/fidelity/fixtures/app-services-v1/inline-style-linux.json");
+    let oracle: serde_json::Value = serde_json::from_str(ORACLE).unwrap();
+    let mut compared = 0;
+    for scenario in [
+        "rewrite_keeps_place",
+        "remove_and_set_goes_last",
+        "custom_properties",
+        "invalid_is_ignored",
+        "empty_removes",
+        "keywords",
+    ] {
+        let document = Document::new(200, 100).unwrap();
+        let [written, expected] = [(); 2].map(|()| {
+            let element = Element::create(&document, "div").unwrap();
+            document.body().append_child(&element).unwrap();
+            element
+        });
+        let captured = &oracle["scenarios"][scenario];
+        let steps = captured["steps"].as_array().unwrap();
+        for (step, record) in steps.iter().zip(captured["records"].as_array().unwrap()) {
+            let word = |index: usize| step[index].as_str().unwrap();
+            match word(0) {
+                // Chromium ignores a bad value, which is an error here.
+                "set" => match written.set_style(word(1), word(2)) {
+                    Ok(()) | Err(Error::InvalidStyle(_)) => {}
+                    Err(error) => panic!("{scenario} {step}: {error}"),
+                },
+                "remove" => assert!(written.remove_style(word(1)).unwrap()),
+                other => panic!("unknown step {other}"),
+            }
+            let block = record["cssText"].as_str().unwrap();
+            expected.set_attribute("style", block).unwrap();
+            assert!(
+                written.computed_style().unwrap() == expected.computed_style().unwrap(),
+                "{scenario} {step}: not the same as `{block}`"
+            );
+            compared += 1;
+        }
+    }
+    assert_eq!(compared, 23);
+}

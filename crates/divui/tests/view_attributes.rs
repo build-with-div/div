@@ -420,3 +420,41 @@ fn a_style_block_follows_a_signal_and_bad_text_is_reported() {
     assert_eq!(errors.borrow().len(), 1);
     assert!(errors.borrow()[0].contains("`width: ten`"), "{errors:?}");
 }
+
+/// The examples of `site/src/content/docs/docs/concepts/elements.mdx` and
+/// `events-and-state.mdx`.
+#[test]
+fn the_examples_in_the_docs_work() {
+    let mut app =
+        HeadlessApp::new(ViewportMetrics::from_logical_size(200.0, 100.0, 1.0).unwrap()).unwrap();
+    app.mount(|| {
+        let field = create_node_ref();
+        let left = create_signal(2);
+        let (busy, open, chosen) = (create_signal(true), create_signal(false), create_signal(1));
+        let id = 1;
+        view! {
+            <input id="field" ref={field} placeholder="Search" />
+            <button id="search" on:click=move |_| {
+                if let Some(input) = field.get() { input.focus().unwrap(); }
+            }>"Search"</button>
+            <button
+                id="row"
+                disabled={busy}
+                title={move || format!("{} left", left.get())}
+                aria-expanded={open.get()}
+                class="row" class:selected={move || chosen.get() == id}
+            />
+            <a href="https://div.build" on:click=|_| { let _ = div::shell::open_url("https://div.build"); }>"Website"</a>
+        }
+    })
+    .unwrap();
+    let element = |id: &str| app.document().element_by_id(id).unwrap().unwrap();
+    element("search").click().unwrap();
+    assert!(element("field").has_focus().unwrap());
+    let row = element("row");
+    let attribute = |name: &str| row.get_attribute(name).unwrap();
+    assert_eq!(attribute("disabled").as_deref(), Some(""));
+    assert_eq!(attribute("title").as_deref(), Some("2 left"));
+    assert_eq!(attribute("aria-expanded").as_deref(), Some("false"));
+    assert_eq!(attribute("class").as_deref(), Some("row selected"));
+}
