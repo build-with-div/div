@@ -755,6 +755,8 @@ struct WindowState {
     scale_factor: f64,
     modifiers: Modifiers,
     ime: ImeState,
+    /// Where the focused text field's caret was at the last frame.
+    text_input: Option<crate::TextInputArea>,
     presented_frames: u64,
     /// The last frame round this window drew in.
     drawn_round: u64,
@@ -788,7 +790,6 @@ impl WindowState {
         // AccessKit requires its adapter before the window is first shown.
         let accessibility =
             AccessibilityAdapter::with_event_loop_proxy(event_loop, &window, proxy.clone());
-        window.set_ime_allowed(true);
         window.set_visible(true);
         Ok((
             Self {
@@ -802,6 +803,7 @@ impl WindowState {
                 cursor: LogicalPosition::new(0.0, 0.0),
                 modifiers: Modifiers::default(),
                 ime: ImeState::default(),
+                text_input: None,
                 presented_frames: 0,
                 drawn_round: 0,
                 #[cfg(all(feature = "menu", target_os = "windows"))]
@@ -952,12 +954,37 @@ impl WindowState {
             return Err(error);
         }
         self.presented_frames = self.presented_frames.saturating_add(1);
+        self.update_text_input()?;
         self.send(PlatformEvent::Presented {
             frame_number: self.presented_frames,
             time_ms: elapsed_ms,
         })?;
         // The runtime requests the next frame, fairly across windows.
         self.update_accessibility()
+    }
+
+    /// Turn input methods on for the focused text field, and put their window
+    /// at its caret.
+    fn update_text_input(&mut self) -> Result<(), PlatformError> {
+        let area = self
+            .application
+            .text_input_area()
+            .map_err(PlatformError::Application)?;
+        if area == self.text_input {
+            return Ok(());
+        }
+        let allowed = |area: Option<crate::TextInputArea>| area.is_some_and(|area| !area.password);
+        if allowed(area) != allowed(self.text_input) {
+            self.window.set_ime_allowed(allowed(area));
+        }
+        if let Some(area) = area {
+            self.window.set_ime_cursor_area(
+                LogicalPosition::new(area.x, area.y),
+                winit::dpi::LogicalSize::new(area.width, area.height),
+            );
+        }
+        self.text_input = area;
+        Ok(())
     }
 
     fn handle_key(
@@ -1489,10 +1516,15 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
             return;
         }
         self.request_frames();
-        event_loop.set_control_flow(if pending {
-            ControlFlow::Poll
-        } else {
-            ControlFlow::Wait
+        let wakeup = self
+            .windows
+            .iter_mut()
+            .filter_map(|window| window.application.next_wakeup())
+            .min();
+        event_loop.set_control_flow(match wakeup {
+            _ if pending => ControlFlow::Poll,
+            Some(at) => ControlFlow::WaitUntil(at),
+            None => ControlFlow::Wait,
         });
     }
 }

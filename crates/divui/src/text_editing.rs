@@ -491,6 +491,31 @@ impl Document {
         }
     }
 
+    /// The caret of the focused control that the user may edit, for the
+    /// system's input methods.
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    pub(crate) fn text_input_area(&self) -> Result<Option<div_platform::TextInputArea>, Error> {
+        let Some(target) = self.editing_target()? else {
+            return Ok(None);
+        };
+        let password = self.with_engine(|engine| {
+            engine
+                .control_state(target)
+                .map(|state| state.is_some_and(|state| state.password))
+        })??;
+        let caret = self.with_engine_mut(|engine| engine.caret_client_rect(target))?;
+        Ok(caret.map(|(x, y, width, height)| div_platform::TextInputArea {
+            x,
+            y,
+            width,
+            height,
+            password,
+        }))
+    }
+
     /// The default action of the primary button's press on a text control.
     pub(super) fn press_text(
         &self,

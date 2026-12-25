@@ -57,6 +57,8 @@ struct TextDrag {
 #[derive(Debug, Default)]
 pub(crate) struct TextPress {
     press: Option<Press>,
+    /// Counts what shows the caret anew: moves, edits and focus.
+    caret_generation: u64,
 }
 
 impl TextPress {
@@ -170,6 +172,7 @@ impl Engine {
             return;
         };
         let upstream = control.caret_upstream;
+        self.text_entry.caret_generation = self.text_entry.caret_generation.wrapping_add(1);
         if let Ok(node) = self.resolve(handle) {
             self.document.node_mut(node).text_caret = TextCaret {
                 hidden: false,
@@ -178,15 +181,28 @@ impl Engine {
         }
     }
 
-    /// Show or hide the focused control's caret, as it blinks. Returns whether
-    /// there is a caret that changed.
-    pub fn set_caret_visible(&mut self, visible: bool) -> bool {
-        let Some(control) = self.focused.filter(|&control| {
+    /// The focused control that shows a caret: one the user may edit, without
+    /// a selection, in the window that has the focus.
+    fn caret_control(&self) -> Option<NodeHandle> {
+        self.focused_in_window().filter(|&control| {
             self.controls
                 .get(&control.index)
                 .is_some_and(|state| state.selection_anchor == state.selection_focus)
                 && self.can_edit_text(control).unwrap_or(false)
-        }) else {
+        })
+    }
+
+    /// A number that changes whenever the caret is shown anew, so that its
+    /// blinking starts over. `None` while there is no caret.
+    pub fn caret_generation(&self) -> Option<u64> {
+        self.caret_control()
+            .map(|_| self.text_entry.caret_generation)
+    }
+
+    /// Show or hide the focused control's caret, as it blinks. Returns whether
+    /// there is a caret that changed.
+    pub fn set_caret_visible(&mut self, visible: bool) -> bool {
+        let Some(control) = self.caret_control() else {
             return false;
         };
         let Ok(node) = self.resolve(control) else {
