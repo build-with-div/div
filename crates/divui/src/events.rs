@@ -131,6 +131,7 @@ struct EventState {
     related_target: RefCell<Option<WeakElement>>,
     submitter: Option<WeakElement>,
     toggle_source: Option<WeakElement>,
+    data_transfer: Option<crate::drag_drop::DataTransfer>,
 }
 
 impl EventState {
@@ -172,6 +173,9 @@ impl EventState {
                     | "mousecancel"
                     | "gotpointercapture"
                     | "lostpointercapture"
+                    // HTML's drag-and-drop events table.
+                    | "dragleave"
+                    | "dragend"
             ),
             ..Self::default()
         })
@@ -433,6 +437,17 @@ impl Event {
             is_composing,
         });
         event
+    }
+
+    /// A drag event's data, as the web's `DragEvent.dataTransfer`.
+    pub fn data_transfer(&self) -> Option<&crate::drag_drop::DataTransfer> {
+        self.state.data_transfer.as_ref()
+    }
+
+    pub(crate) fn set_data_transfer(&mut self, data: crate::drag_drop::DataTransfer) {
+        Rc::get_mut(&mut self.state)
+            .expect("new event state")
+            .data_transfer = Some(data);
     }
 
     /// The web's `MouseEvent` data of a mouse, pointer, `click`,

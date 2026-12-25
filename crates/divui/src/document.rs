@@ -160,6 +160,7 @@ pub(crate) struct DocumentInner {
     active_clicks: RefCell<HashSet<NodeHandle>>,
     form_events: form_submission::FormEvents,
     pointers: RefCell<pointer_dispatch::PointerDispatchState>,
+    pub(crate) drag: RefCell<crate::drag_drop::DragState>,
     pub(crate) selection_tasks: selection_tasks::SelectionTasks,
     pub(crate) dialog_events: crate::dialog_element::DialogEvents,
     pub(crate) image_elements: crate::image_element::ImageElements,
@@ -305,6 +306,7 @@ impl Document {
                 active_clicks: RefCell::new(HashSet::new()),
                 form_events: Default::default(),
                 pointers: RefCell::default(),
+                drag: RefCell::default(),
                 selection_tasks: selection_tasks::SelectionTasks::default(),
                 dialog_events: Default::default(),
                 image_elements: Default::default(),
@@ -364,6 +366,7 @@ impl Document {
                 active_clicks: RefCell::new(HashSet::new()),
                 form_events: Default::default(),
                 pointers: RefCell::default(),
+                drag: RefCell::default(),
                 selection_tasks: selection_tasks::SelectionTasks::default(),
                 dialog_events: Default::default(),
                 image_elements: Default::default(),
@@ -1948,6 +1951,15 @@ impl Document {
                 self.dispatch_text_input(text)?;
             }
             return Ok(KeyDefault::Unhandled);
+        }
+        // A drag takes the keyboard: Escape cancels it, and the page sees no
+        // key until it ends, as under the system's drag loop.
+        if self.drag_active() {
+            let escape = key_code == 27 || key_text == Some("Escape");
+            if event_type == KeyEventType::Down && escape {
+                self.end_drag(true)?;
+            }
+            return Ok(KeyDefault::Handled);
         }
         let target = self.unfocused_key_target()?;
         // `key_text` is the DOM key name (`Key::dom_text`), which the Tab

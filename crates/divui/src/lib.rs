@@ -171,6 +171,8 @@ mod date_fields;
 mod dialog_element;
 mod dom_exception;
 mod popover_element;
+mod drag_drop;
+pub use drag_drop::{DataTransfer, DroppedFile};
 pub use dom_exception::DomException;
 pub mod document;
 pub mod element;
