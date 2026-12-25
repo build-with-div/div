@@ -1013,3 +1013,40 @@ fn engine_with_width_rule() -> Engine {
     engine.update().unwrap();
     engine
 }
+
+#[test]
+fn replacing_nonempty_text_retires_the_child_without_recascading_the_tree() {
+    let mut engine = engine();
+    let root = engine.root();
+    let container = element(&mut engine, root, ElementTag::Div);
+    let title = element(&mut engine, container, ElementTag::Div);
+    engine.set_attribute(container, "class", "card").unwrap();
+    engine.set_attribute(title, "class", "title").unwrap();
+    engine.set_text_content(title, "old title").unwrap();
+    let old = engine.children(title).unwrap()[0];
+    let sheet = StyleSheet::new(CascadeOrigin::Author)
+        .with_rule(rule(".title", Style::default().color(Color::BLUE)))
+        .with_rule(rule(".card:has(> .title:empty)", opacity(0.5)));
+    engine.adopt_style_sheet(&sheet).unwrap();
+    engine.update().unwrap();
+    engine.record_selector_restyles();
+
+    engine.set_text_content(title, "new title").unwrap();
+    assert!(
+        engine.text_data(old).is_err(),
+        "replacement retires the old handle"
+    );
+    let new = engine.children(title).unwrap()[0];
+    assert_eq!(engine.text_data(new).unwrap(), "new title");
+    assert_eq!(*engine.computed_style(new).unwrap().color(), Color::BLUE);
+    assert_eq!(opacity_of(&engine, container), 1.0);
+    assert!(!engine.take_selector_restyles().contains(&container));
+
+    // Selectors 4 :empty can affect ancestors through :has. The real
+    // transition to and from empty must still recascade.
+    engine.set_text_content(title, "").unwrap();
+    assert_eq!(opacity_of(&engine, container), 0.5);
+    assert!(engine.take_selector_restyles().contains(&container));
+    engine.set_text_content(title, "again").unwrap();
+    assert_eq!(opacity_of(&engine, container), 1.0);
+}

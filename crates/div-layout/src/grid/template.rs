@@ -3,11 +3,13 @@
 
 use div_geometry::{LayoutUnit, Length, LengthType, INDEFINITE_SIZE};
 use div_style::{
-    GridRepetition, GridTrackBreadth, GridTrackComponent, GridTrackList, GridTrackSize,
+    GridRepetition, GridTemplateAreas, GridTrackBreadth, GridTrackComponent, GridTrackList,
+    GridTrackSize,
 };
 
 use crate::length_resolver::resolve_length;
 
+use super::lines::{area_track_count, AxisLines};
 use super::placement::GridItem;
 
 #[derive(Clone, Copy)]
@@ -49,6 +51,19 @@ impl Track {
             intrinsic_minimum,
             auto_fit,
             collapsed: false,
+        }
+    }
+
+    /// A track of the parent grid, in a subgrid.
+    pub(super) fn inherited(sized: bool, collapsed: bool) -> Self {
+        let sizing = if sized || collapsed {
+            GridTrackSize::Breadth(GridTrackBreadth::Length(Length::zero()))
+        } else {
+            GridTrackSize::auto()
+        };
+        Self {
+            collapsed,
+            ..Self::new(sizing, LayoutUnit::zero(), false)
         }
     }
 
@@ -95,6 +110,20 @@ impl Track {
         )
     }
 
+    /// Whether the track has a size that no item changes.
+    pub(super) fn is_definite(self) -> bool {
+        let intrinsic_maximum = matches!(
+            self.sizing,
+            GridTrackSize::MinMax {
+                max: GridTrackBreadth::MinContent
+                    | GridTrackBreadth::MaxContent
+                    | GridTrackBreadth::FitContent(_),
+                ..
+            }
+        );
+        self.flexible == 0.0 && !self.stretchable && !self.intrinsic_minimum && !intrinsic_maximum
+    }
+
     /// Start sizing over against a grid of size `percentage_base`.
     pub(super) fn reset(&mut self, percentage_base: LayoutUnit) {
         if !self.collapsed {
@@ -113,25 +142,17 @@ impl Track {
             )
         };
     }
-
-    pub(super) fn is_definite(self) -> bool {
-        let intrinsic_maximum = matches!(
-            self.sizing,
-            GridTrackSize::MinMax {
-                max: GridTrackBreadth::MinContent
-                    | GridTrackBreadth::MaxContent
-                    | GridTrackBreadth::FitContent(_),
-                ..
-            }
-        );
-        self.flexible == 0.0 && !self.stretchable && !self.intrinsic_minimum && !intrinsic_maximum
-    }
 }
 
+/// The tracks of one axis with the lines between them.
 #[derive(Clone)]
 pub(super) struct AxisTracks {
     pub(super) tracks: Vec<Track>,
-    pub(super) line_names: Vec<Vec<String>>,
+    pub(super) lines: AxisLines,
+    /// The number of tracks from the template, without those that areas add.
+    pub(super) template: usize,
+    /// The number of implicit tracks before the explicit grid.
+    pub(super) before: usize,
 }
 
 pub(super) fn fixed_track_length(
@@ -297,7 +318,7 @@ fn append_components(
     components: &[GridTrackComponent],
     percentage_base: LayoutUnit,
     automatic_repetitions: usize,
-    output: &mut AxisTracks,
+    output: &mut ExpandedTemplate,
     inherited_auto_fit: bool,
 ) {
     for component in components {
@@ -335,34 +356,67 @@ fn append_components(
     }
 }
 
+struct ExpandedTemplate {
+    tracks: Vec<Track>,
+    /// One list for each line.
+    line_names: Vec<Vec<String>>,
+}
+
+/// The explicit grid of one axis: the tracks of its template, and those that
+/// `areas` adds, which `automatic` sizes (CSS Grid 2, section 7.1).
 pub(super) fn expand_tracks(
     list: &GridTrackList,
+    areas: &GridTemplateAreas,
+    automatic: &[GridTrackSize],
+    columns: bool,
     percentage_base: LayoutUnit,
     gap: LayoutUnit,
     space: RepeatSpace,
-    fallback: GridTrackSize,
 ) -> AxisTracks {
-    let mut output = AxisTracks {
+    let mut template = ExpandedTemplate {
         tracks: Vec::new(),
         line_names: vec![Vec::new()],
     };
-    match list {
-        GridTrackList::Tracks(components) => append_components(
+    if let GridTrackList::Tracks(components) = list {
+        append_components(
             components,
             percentage_base,
             automatic_repetitions(components, gap, space),
-            &mut output,
+            &mut template,
             false,
-        ),
-        GridTrackList::Subgrid(_) | GridTrackList::None => {}
+        );
     }
-    if output.tracks.is_empty() {
-        output
-            .tracks
-            .push(Track::new(fallback, percentage_base, false));
-        output.line_names.push(Vec::new());
+    let ExpandedTemplate {
+        mut tracks,
+        line_names,
+    } = template;
+    let template = tracks.len();
+    let implicit = area_track_count(areas, columns).saturating_sub(template);
+    append_automatic_tracks(&mut tracks, implicit, 0, automatic, percentage_base);
+    let explicit = tracks.len();
+    AxisTracks {
+        tracks,
+        lines: AxisLines::new(line_names, explicit, areas, columns),
+        template,
+        before: 0,
     }
-    output
+}
+
+/// Add `count` tracks that `automatic` sizes, from its size number `first`.
+fn append_automatic_tracks(
+    tracks: &mut Vec<Track>,
+    count: usize,
+    first: usize,
+    automatic: &[GridTrackSize],
+    percentage_base: LayoutUnit,
+) {
+    tracks.extend((0..count).map(|index| {
+        Track::new(
+            repeated_auto_track(automatic, first + index),
+            percentage_base,
+            false,
+        )
+    }));
 }
 
 pub(super) fn repeated_auto_track(pattern: &[GridTrackSize], index: usize) -> GridTrackSize {
@@ -372,21 +426,26 @@ pub(super) fn repeated_auto_track(pattern: &[GridTrackSize], index: usize) -> Gr
         .unwrap_or_else(GridTrackSize::auto)
 }
 
-pub(super) fn ensure_tracks(
-    tracks: &mut AxisTracks,
-    required: usize,
-    auto_pattern: &[GridTrackSize],
+/// Add the implicit tracks: `before` of them before the explicit grid, and as
+/// many after it as `total` tracks need. The pattern of automatic sizes runs
+/// outward from the explicit grid on both sides (CSS Grid 2, section 7.6).
+pub(super) fn add_implicit_tracks(
+    axis: &mut AxisTracks,
+    before: usize,
+    total: usize,
+    automatic: &[GridTrackSize],
     percentage_base: LayoutUnit,
 ) {
-    while tracks.tracks.len() < required.max(1) {
-        let index = tracks.tracks.len();
-        tracks.tracks.push(Track::new(
-            repeated_auto_track(auto_pattern, index),
-            percentage_base,
-            false,
-        ));
-        tracks.line_names.push(Vec::new());
-    }
+    let count = automatic.len().max(1);
+    let mut tracks = Vec::with_capacity(total);
+    let first = (count - before % count) % count;
+    append_automatic_tracks(&mut tracks, before, first, automatic, percentage_base);
+    let after = total.saturating_sub(before + axis.tracks.len());
+    let first = axis.tracks.len() - axis.template;
+    tracks.append(&mut axis.tracks);
+    append_automatic_tracks(&mut tracks, after, first, automatic, percentage_base);
+    axis.tracks = tracks;
+    axis.before = before;
 }
 
 /// Collapse the `auto-fit` tracks that no in-flow item occupies (CSS Grid 2,

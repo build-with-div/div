@@ -17,10 +17,6 @@ const FIXTURES: &str = "../../tests/fidelity/fixtures";
 
 const TABLE_GAPS: &[(&str, &str)] = &[
     (
-        "deep-grid-block-percent",
-        "a grid measures its rows with its items as wide as their contents, not stretched",
-    ),
-    (
         "column-empty-spacing-between",
         "a `<col>` without a cell or a width keeps its border spacing between two others",
     ),

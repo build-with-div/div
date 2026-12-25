@@ -1,5 +1,7 @@
 //! The layout of one grid item and the size of the grid container.
 
+use std::sync::Arc;
+
 use div_dom::{ElementTag, NodeId};
 use div_geometry::{
     LayoutUnit, Length, LengthType, LogicalSize, PhysicalOffset, PhysicalRect, PhysicalSize,
@@ -14,6 +16,7 @@ use crate::layout_context::LayoutDocument;
 use crate::length_resolver::resolve_length;
 
 use super::compute_grid_intrinsic_sizes_with_layout;
+use super::subgrid::SubgridSpace;
 use super::template::RepeatSpace;
 
 pub(super) fn style_axis_size(style: &div_style::ComputedStyle, inline_axis: bool) -> &Length {
@@ -25,30 +28,13 @@ pub(super) fn style_axis_size(style: &div_style::ComputedStyle, inline_axis: boo
     }
 }
 
-/// The writing direction of the grid container that `node_id` is an item of.
-pub(super) fn container_writing_direction(
-    doc: &dyn LayoutDocument,
-    node_id: NodeId,
-) -> div_geometry::WritingDirectionMode {
-    let mut node = doc.node(node_id);
-    while !node.parent.is_none() {
-        node = doc.node(node.parent);
-        if node.style.display != Display::Contents {
-            break;
-        }
-    }
-    node.style
-        .direction
-        .writing_direction(node.style.writing_mode)
-}
-
 /// Whether the item is a replaced box or a form control laid out as one.
 pub(super) fn is_replaced_box(doc: &dyn LayoutDocument, node_id: NodeId) -> bool {
     let node = doc.node(node_id);
     node.replaced.is_some() || node.is_image_box()
 }
 
-pub(super) fn layout_grid_child(
+pub(super) fn layout_parallel_child(
     doc: &dyn LayoutDocument,
     child_id: NodeId,
     parent_space: &ConstraintSpace,
@@ -58,6 +44,8 @@ pub(super) fn layout_grid_child(
     percentage_block: LayoutUnit,
     stretch_inline: bool,
     stretch_block: bool,
+    subgrid: Option<&Arc<SubgridSpace>>,
+    ratio: (super::ratio::OwnArea, Option<LayoutUnit>),
 ) -> Fragment {
     let child_style = &doc.node(child_id).style;
     let mut available_inline = if doc.node(child_id).tag == ElementTag::Text && !stretch_inline {
@@ -69,24 +57,35 @@ pub(super) fn layout_grid_child(
     };
     let child_logical = crate::ResolvedLogicalBox::from_style(child_style);
     let auto_inline_fit = !stretch_inline && child_logical.sizes.inline_size.is_auto();
-    if auto_inline_fit && doc.node(child_id).tag != ElementTag::Text {
-        // An auto-sized Grid item which is not stretched is fit-content in
-        // the inline axis.  When its block size is definite, that measure
-        // participates in intrinsic sizing first so percentage-height and
-        // aspect-ratio descendants can transfer a width back to the item.
+    let (area, from_ratio) = ratio;
+    if let Some(size) = from_ratio {
+        available_inline = size;
+    } else if auto_inline_fit && doc.node(child_id).tag != ElementTag::Text {
+        // An item of automatic size that isn't stretched is as wide as its
+        // content, which can depend on the block size of the item.
         let intrinsic = if child_style.display.is_table_wrapper() {
-            crate::table::fit_content_inline_sizes(doc, child_id)
-        } else if !available_block.is_indefinite()
+            let sizes = crate::table::fit_content_inline_sizes(doc, child_id);
+            (sizes.min, sizes.max)
+        } else if let Some(sizes) = super::ratio::holder_sizes(doc, child_id, area) {
+            sizes
+        } else if !child_style.writing_mode.is_horizontal() {
+            super::vertical_sizes::vertical_inline_sizes(doc, child_id)
+        } else if doc.node(child_id).replaced.is_some()
+            && !available_block.is_indefinite()
             && (stretch_block || !child_logical.sizes.block_size.is_auto())
         {
-            crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_block_size_with_layout(
-                doc,
-                child_id,
-                available_block,
-                percentage_inline,
-            )
+            let sizes =
+                crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_block_size_with_layout(
+                    doc,
+                    child_id,
+                    available_block,
+                    percentage_inline,
+                );
+            (sizes.min, sizes.max)
         } else {
-            crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(doc, child_id)
+            let sizes =
+                crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(doc, child_id);
+            (sizes.min, sizes.max)
         };
         // A replaced item with a natural ratio alone fills its area (CSS 2.2,
         // section 10.3.2), although its intrinsic contributions are zero.
@@ -95,38 +94,23 @@ pub(super) fn layout_grid_child(
                 && content.intrinsic_width.is_none()
                 && content.intrinsic_height.is_none()
         });
-        if !ratio_only
-            && (child_style.aspect_ratio.is_none() || !child_logical.sizes.block_size.is_auto())
-        {
+        if !ratio_only {
             available_inline = crate::intrinsic_sizing::shrink_to_fit_inline_size(
-                intrinsic.min,
-                intrinsic.max,
+                intrinsic.0,
+                intrinsic.1,
                 available_inline,
             );
         }
-        if stretch_block || !child_logical.sizes.block_size.is_auto() {
-            if let Some(ratio) = &child_style.aspect_ratio {
-                if ratio.ratio.0 > 0.0 && ratio.ratio.1 > 0.0 {
-                    // A stretched opposite axis is a definite size for the
-                    // preferred-ratio transfer.  This transfer happens
-                    // before fit-content clamping and may overflow a narrow
-                    // grid area (for example a 1:1 item in a 50x100 area).
-                    available_inline = if child_logical.writing_direction.is_horizontal() {
-                        LayoutUnit::from_f32(
-                            available_block.to_f32() * ratio.ratio.0 / ratio.ratio.1,
-                        )
-                    } else {
-                        LayoutUnit::from_f32(
-                            available_block.to_f32() * ratio.ratio.1 / ratio.ratio.0,
-                        )
-                    };
-                }
-            }
-        }
     }
-    if (stretch_inline || auto_inline_fit) && doc.node(child_id).tag != ElementTag::Text {
+    let subgridded = subgrid.is_some_and(|subgrid| subgrid.columns.is_some());
+    if from_ratio.is_none()
+        && (stretch_inline || auto_inline_fit)
+        && !subgridded
+        && doc.node(child_id).tag != ElementTag::Text
+    {
         available_inline = constrained_item_size(
-            child_style,
+            doc,
+            child_id,
             parent_space.writing_direction,
             true,
             available_inline,
@@ -148,6 +132,7 @@ pub(super) fn layout_grid_child(
         true,
         child_direction,
     );
+    child_space.subgrid = subgrid.map(|subgrid| (child_id, subgrid.clone()));
     if stretch_inline {
         if orthogonal {
             child_space.stretch_block_size = true;
@@ -173,36 +158,45 @@ pub(super) fn layout_grid_child(
         }
     }
     if doc.node(child_id).tag == ElementTag::Text {
-        // Text directly exposed to a Grid container generates an anonymous
-        // grid item whose contents establish an inline formatting context.
-        // Laying out the Text node as a block would retain its advance for
-        // track sizing but produce an empty, zero-height paint fragment.
-        let mut fragment = crate::inline::algorithm::inline_layout_for_children_with_layout(
-            doc,
-            child_id,
-            &[child_id],
-            &child_space,
-        );
-        if !child_space.writing_direction.is_horizontal() {
-            let logical_size = LogicalSize::new(fragment.size.width, fragment.size.height);
-            let physical_size = WritingModeConverter::new(
-                child_space.writing_direction,
-                PhysicalSize::new(LayoutUnit::zero(), LayoutUnit::zero()),
-            )
-            .to_physical_size(logical_size);
-            for child in &mut fragment.children {
-                crate::block::project_logical_child_to_physical(
-                    child,
-                    child_space.writing_direction,
-                    physical_size,
-                );
-            }
-            fragment.size = physical_size;
-        }
-        fragment
+        layout_grid_text(doc, child_id, &child_space)
     } else {
         block_layout_with_layout(doc, child_id, &child_space)
     }
+}
+
+/// Lay out a text node as the anonymous item it generates.
+pub(super) fn layout_grid_text(
+    doc: &dyn LayoutDocument,
+    child_id: NodeId,
+    child_space: &ConstraintSpace,
+) -> Fragment {
+    // Text directly exposed to a Grid container generates an anonymous
+    // grid item whose contents establish an inline formatting context.
+    // Laying out the Text node as a block would retain its advance for
+    // track sizing but produce an empty, zero-height paint fragment.
+    let mut fragment = crate::inline::algorithm::inline_layout_for_children_with_layout(
+        doc,
+        child_id,
+        &[child_id],
+        child_space,
+    );
+    if !child_space.writing_direction.is_horizontal() {
+        let logical_size = LogicalSize::new(fragment.size.width, fragment.size.height);
+        let physical_size = WritingModeConverter::new(
+            child_space.writing_direction,
+            PhysicalSize::new(LayoutUnit::zero(), LayoutUnit::zero()),
+        )
+        .to_physical_size(logical_size);
+        for child in &mut fragment.children {
+            crate::block::project_logical_child_to_physical(
+                child,
+                child_space.writing_direction,
+                physical_size,
+            );
+        }
+        fragment.size = physical_size;
+    }
+    fragment
 }
 
 /// The definite content-box sizes that `[size, min-size, max-size]` give the
@@ -236,13 +230,15 @@ pub(super) fn definite_sizes(
 /// the grid area in that axis, `area`, and percentages in the padding against
 /// its inline size.
 pub(super) fn constrained_item_size(
-    style: &div_style::ComputedStyle,
+    doc: &dyn LayoutDocument,
+    node: NodeId,
     writing_direction: div_geometry::WritingDirectionMode,
     columns: bool,
     size: LayoutUnit,
     area: LayoutUnit,
     area_inline: LayoutUnit,
 ) -> LayoutUnit {
+    let style = &doc.node(node).style;
     let border = resolve_border(style).to_logical(writing_direction);
     let padding = resolve_padding(style, area_inline).to_logical(writing_direction);
     let border_padding = if columns {
@@ -262,12 +258,30 @@ pub(super) fn constrained_item_size(
         LayoutUnit::zero(),
         style.box_sizing,
     );
+    let sizes_content = |limit: &Length| limit.is_content_or_intrinsic();
+    let is_inline_axis =
+        (columns == writing_direction.is_horizontal()) == style.writing_mode.is_horizontal();
+    let content = (is_inline_axis && (sizes_content(minimum) || sizes_content(maximum)))
+        .then(|| super::vertical_sizes::content_sizes(doc, node));
+    // A limit as a border-box size, if it is a size from the content.
+    let from_content = |limit: &Length| {
+        let (min, max) = content.filter(|_| sizes_content(limit))?;
+        Some(match limit.length_type() {
+            LengthType::MinContent => min,
+            LengthType::MaxContent => max,
+            _ => max.min_of(min.max_of(size)),
+        })
+    };
     let size = limits
         .maximum
-        .map_or(size, |maximum| size.min_of(maximum + border_padding));
+        .map(|maximum| maximum + border_padding)
+        .or_else(|| from_content(maximum))
+        .map_or(size, |maximum| size.min_of(maximum));
     limits
         .minimum
-        .map_or(size, |minimum| size.max_of(minimum + border_padding))
+        .map(|minimum| minimum + border_padding)
+        .or_else(|| from_content(minimum))
+        .map_or(size, |minimum| size.max_of(minimum))
 }
 
 /// The content-box block size that a preferred aspect ratio gives a grid of

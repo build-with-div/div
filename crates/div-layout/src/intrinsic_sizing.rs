@@ -2527,6 +2527,13 @@ pub(crate) fn compute_child_intrinsic_contribution_with_layout(
             // Auto/intrinsic width (possibly AR-derived): use post-override values.
             (min_inline, max_inline)
         };
+    // A box that is as wide as its min-content or max-content size is that
+    // wide in both contributions (CSS Sizing 3, section 5.2).
+    let (min_inline, max_inline) = match child_style.width.length_type() {
+        LengthType::MinContent => (min_inline, min_inline),
+        LengthType::MaxContent => (max_inline, max_inline),
+        _ => (min_inline, max_inline),
+    };
     let min_inline = apply_min_max_inline(child_style, min_inline, intrinsic_for_keywords, false);
     let max_inline = apply_min_max_inline(child_style, max_inline, intrinsic_for_keywords, true);
 
@@ -3856,7 +3863,20 @@ fn compute_replaced_intrinsic_sizes_with_natural_and_border(
                 .unwrap_or(default_width);
             (w, h)
         }
-        (false, false) => (default_width, default_height),
+        // An authored ratio replaces the natural one of the default size.
+        (false, false) => (
+            default_width,
+            effective_ratio
+                .filter(|_| {
+                    default_width > LayoutUnit::zero()
+                        && style
+                            .aspect_ratio
+                            .as_ref()
+                            .is_some_and(|ratio| !ratio.auto_flag)
+                })
+                .map(|(ratio_w, ratio_h)| apply_aspect_ratio(default_width, ratio_w, ratio_h))
+                .unwrap_or(default_height),
+        ),
     };
 
     // Add border + padding.
