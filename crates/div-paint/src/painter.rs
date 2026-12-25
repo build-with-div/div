@@ -16557,10 +16557,16 @@ fn layer_image_size(doc: &Document, layer: &BackgroundLayer, area: Rect) -> (f32
                 BackgroundSize::Contain => area_ratio < ratio,
                 _ => unreachable!(),
             };
+            // The side a contained image follows its ratio on is a whole
+            // number of pixels (`url-contain*` in everyday-css-paint-v1).
+            let whole = |side: f32| match layer.size {
+                BackgroundSize::Contain => side.round().max(1.0),
+                _ => side,
+            };
             if use_width {
-                (area.width(), area.width() / ratio)
+                (area.width(), whole(area.width() / ratio))
             } else {
-                (area.height() * ratio, area.height())
+                (whole(area.height() * ratio), area.height())
             }
         }
     }

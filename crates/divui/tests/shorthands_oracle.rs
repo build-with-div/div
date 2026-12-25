@@ -70,8 +70,8 @@ fn layer_difference(style: &ComputedStyle, name: &str, chromium: &str) -> Option
     // An image keeps the address it was named by.
     if let Some(url) = chromium.strip_prefix("url(\"") {
         let url = url.strip_suffix("\")").unwrap();
-        let found = match style.background_images() {
-            [Some(CssImage::Raster(image))] => url_of_image(*image),
+        let found = match style.background_images()[..] {
+            [Some(CssImage::Raster(image))] => url_of_image(image),
             _ => None,
         };
         return (found.as_deref() != Some(url))

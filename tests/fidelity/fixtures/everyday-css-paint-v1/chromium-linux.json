@@ -1,7 +1,7 @@
 {
  "chromium": "147.0.7727.50",
  "platform": "linux",
- "cases_sha256": "ecd93ce891e0245b981a0b2630855c7f44bba6418ed03b1d0730b0ca0a811a81",
+ "cases_sha256": "2dfb165fb7ddd4f910f64976cb695d7f0559cf386d00a3247c148a9b13eb28a7",
  "frames": {
   "linear-top": "6e69f45442fb6219e0b6da8e4e7595075b5d053f4c1694674018a8000bc486fb",
   "linear-angle": "494c8906fd91c0c57e53e9b0aa4714a8cdc94ffbce0d10eee14de0c008abed2b",
@@ -140,6 +140,24 @@
   "url-border-image": "0e7d9817d6ed532f64a435947331978042f95cd2fc6fc89a45781116831dc48c",
   "url-border-image-round": "0e7d9817d6ed532f64a435947331978042f95cd2fc6fc89a45781116831dc48c",
   "url-mask": "76d243ba35b1eb9512150a2b911467bac3440628cbbfaa5f7a258f9756fe83b1",
-  "url-mask-tile": "7e6dec8a109d0ad951fe880a943c70f1aad07a37f7d271d0ea9ef9c0e9250167"
+  "url-mask-tile": "7e6dec8a109d0ad951fe880a943c70f1aad07a37f7d271d0ea9ef9c0e9250167",
+  "url-contain-tall": "3286c2ccdcdaaab7382852b5949abc70ba8e68497873c801564348217bf8dec4",
+  "url-contain-tile": "1d27d7dfdb618dfb69268c8a453124f1d9b13d47e89171010ae931f6d62992b1",
+  "url-cover-wide": "b78a0087d9019a3e2f14b5cde9618a01e088746de7d19e0581549280b5f297bd",
+  "url-cover-tall": "3df8a204da51618824e6b1dd11d1af7308904aba5252f9c95125a4891406615a",
+  "mask-subtract": "0c8be16b473820f83b89163f1b8a51dd5f997e2012605a6596c17ee12aa892b5",
+  "mask-intersect": "816f03ddee9a526c8b775b91363538ca2db7a6e5721613f38fecd470653e3107",
+  "clip-path-box": "132ffd1c02d81443d6d6b594a6c9feb2bd0d6788552518eeced637d079a1c2af",
+  "clip-path-path-evenodd": "fe0338fa26f222f1c6f6cd20618f44dbad154307e3f804fe2eb1c88fb8a94ffa",
+  "background-blend-rounded": "49e31d8b204179040d9c887defb115eeaee7f91e98a3ccf33875043c68ede219",
+  "scene-child-z": "ba89e5e4397f5c7b9fdd62abcf6af97171eb035b9726c54a4194ab08bd488700",
+  "scene-flat": "a15a9f688b9660e2152729d6b2c56449bad328ef8b89977dbd2e7ef0e350fd53",
+  "scene-clipped": "a15a9f688b9660e2152729d6b2c56449bad328ef8b89977dbd2e7ef0e350fd53",
+  "scene-perspective": "cacaba931d6c3490879b64e2297c266fe220e8b4de7c623bcceddfd81f2d0c6d",
+  "scene-perspective-static": "f29d6dd0bd7e5617c80bad395a4ced53deefe49775658637298013158bed195c",
+  "scene-cube": "72377a798738458cf465498a0dc9f2b53cdc12d6f6dfd06501d2b81332646370",
+  "scene-depth": "44006c45a6575ace57e72dcd1e62e5d752023444fdb934ff5fe3d02a8515ac14",
+  "zoom-nested": "b7fd3d2c9492e6f00cb7203ed5c8a9de89c24c4210461462d6cb52152b738047",
+  "transform-box-border": "4ccb0eacdc0fad22fa28e2f6433b941716edb8a9316d760e39770a4be5fc7ad1"
  }
 }
