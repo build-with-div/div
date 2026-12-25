@@ -371,11 +371,7 @@ impl Engine {
     }
 
     /// Chromium's message for what is wrong with an email field.
-    fn email_error(
-        &self,
-        control: NodeHandle,
-        value: &str,
-    ) -> Result<Option<String>, EngineError> {
+    fn email_error(&self, control: NodeHandle, value: &str) -> Result<Option<String>, EngineError> {
         if value.is_empty() {
             return Ok(None);
         }
@@ -589,9 +585,7 @@ fn is_absolute_url(text: &str) -> bool {
             Some((address, port)) if port.starts_with(':') => (address, &port[1..]),
             _ => return false,
         },
-        None => host_and_port
-            .split_once(':')
-            .unwrap_or((host_and_port, "")),
+        None => host_and_port.split_once(':').unwrap_or((host_and_port, "")),
     };
     let port_is_valid = port.is_empty()
         || (port.bytes().all(|byte| byte.is_ascii_digit()) && port.parse::<u16>().is_ok());

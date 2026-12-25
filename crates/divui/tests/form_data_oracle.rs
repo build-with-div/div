@@ -205,7 +205,10 @@ fn entry_lists_and_validation_match_chromium() {
     }
     assert!(report.is_empty(), "{report}");
     for (key, _, _) in KNOWN_DIFFERENCES {
-        assert!(differing.iter().any(|found| found == key), "{key} matches now");
+        assert!(
+            differing.iter().any(|found| found == key),
+            "{key} matches now"
+        );
     }
 }
 

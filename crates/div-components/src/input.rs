@@ -51,8 +51,8 @@ pub fn Input(
     #[prop(optional, into)] default_value: Option<&'static str>,
     #[prop(optional)] disabled: bool,
     #[prop(optional)] invalid: bool,
-    #[prop(optional, into)] id: Option<String>,
-    #[prop(optional, into)] name: Option<String>,
+    #[prop(optional, into)] id: String,
+    #[prop(optional, into)] name: String,
     #[prop(optional)] required: bool,
     #[prop(optional, into)] min_length: Option<u32>,
 ) -> ViewNode {
@@ -80,14 +80,16 @@ pub fn Input(
     input
         .set_native_appearance(false)
         .expect("authored input appearance");
-    let name = name.or_else(crate::form::field_name);
+    let name = Some(name)
+        .filter(|name| !name.is_empty())
+        .or_else(crate::form::field_name);
     let min_length = min_length.map(|length| length.to_string());
     for (name, value) in [
         ("type", Some(input_type)),
         ("placeholder", placeholder),
         ("value", default_value),
         ("disabled", disabled.then_some("")),
-        ("id", id.as_deref()),
+        ("id", Some(id.as_str()).filter(|id| !id.is_empty())),
         ("name", name.as_deref()),
         ("required", required.then_some("")),
         ("minlength", min_length.as_deref()),

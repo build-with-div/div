@@ -96,7 +96,7 @@ pub fn SelectTrigger(
     #[prop(optional)] size: SelectSize,
     #[prop(optional)] invalid: bool,
     #[prop(optional, into)] width: String,
-    #[prop(optional, into)] id: Option<String>,
+    #[prop(optional, into)] id: String,
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let state = part_state("SelectTrigger");
@@ -134,8 +134,8 @@ pub fn SelectTrigger(
     trigger
         .set_attribute("data-size", size.name())
         .expect("set data-size");
-    if let Some(id) = &id {
-        trigger.set_id(id).expect("set the id");
+    if !id.is_empty() {
+        trigger.set_id(&id).expect("set the id");
     }
     if !width.is_empty() {
         set(&trigger, &[("width", &width)]);

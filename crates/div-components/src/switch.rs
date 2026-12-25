@@ -60,7 +60,7 @@ pub fn Switch(
     state: SwitchState,
     #[prop(optional)] size: SwitchSize,
     #[prop(optional)] invalid: bool,
-    #[prop(optional, into)] id: Option<String>,
+    #[prop(optional, into)] id: String,
 ) -> ViewNode {
     let theme = current_theme();
     let root = state.root();
@@ -89,8 +89,8 @@ pub fn Switch(
     );
     root.set_native_appearance(false)
         .expect("authored button appearance");
-    if let Some(id) = &id {
-        root.set_id(id).expect("set the id");
+    if !id.is_empty() {
+        root.set_id(&id).expect("set the id");
     }
     root.set_attribute("data-size", size.name())
         .expect("set data-size");

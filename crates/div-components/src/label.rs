@@ -13,13 +13,10 @@ use crate::css::element;
 /// that a click on it reaches (`for`); without it, the control inside it.
 #[allow(non_snake_case)]
 #[component]
-pub fn Label(
-    #[prop(optional, into)] html_for: Option<String>,
-    children: Vec<ViewNode>,
-) -> ViewNode {
+pub fn Label(#[prop(optional, into)] html_for: String, children: Vec<ViewNode>) -> ViewNode {
     let label = label_element(children);
-    if let Some(id) = &html_for {
-        label.set_attribute("for", id).expect("set for");
+    if !html_for.is_empty() {
+        label.set_attribute("for", &html_for).expect("set for");
     }
     ViewNode::Element(label)
 }

@@ -250,8 +250,8 @@ fn a_form_shows_errors_until_they_are_fixed_and_then_submits() {
     let fields: Vec<Element> = (0..4).map(|index| child(&form, index)).collect();
     let error = |field: &Element| {
         let slot = |element: &Element| attribute(element, "data-slot").unwrap_or_default();
-        let parent = if slot(field) == "field" && attribute(field, "data-orientation").as_deref()
-            == Some("horizontal")
+        let parent = if slot(field) == "field"
+            && attribute(field, "data-orientation").as_deref() == Some("horizontal")
         {
             child(field, 2)
         } else {

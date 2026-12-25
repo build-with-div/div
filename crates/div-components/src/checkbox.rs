@@ -34,7 +34,7 @@ use crate::states::{ring, theme_name, translucent, StateRules, When};
 pub fn Checkbox(
     state: CheckboxState,
     #[prop(optional)] invalid: bool,
-    #[prop(optional, into)] id: Option<String>,
+    #[prop(optional, into)] id: String,
 ) -> ViewNode {
     let theme = current_theme();
     let root = state.root();
@@ -54,8 +54,8 @@ pub fn Checkbox(
     );
     root.set_native_appearance(false)
         .expect("authored button appearance");
-    if let Some(id) = &id {
-        root.set_id(id).expect("set the id");
+    if !id.is_empty() {
+        root.set_id(&id).expect("set the id");
     }
     // `border`
     set_border(&root, "1");
