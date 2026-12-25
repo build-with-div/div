@@ -17,6 +17,7 @@ mod input;
 mod label;
 pub mod primitives;
 mod separator;
+mod skeleton;
 mod states;
 mod switch;
 mod table;
@@ -41,6 +42,7 @@ pub use fonts::register_fonts;
 pub use input::{Input, InputProps};
 pub use label::{Label, LabelProps};
 pub use separator::{Orientation, Separator, SeparatorProps};
+pub use skeleton::{Skeleton, SkeletonProps};
 pub use switch::{Switch, SwitchProps, SwitchSize};
 pub use table::{
     Table, TableBody, TableBodyProps, TableCaption, TableCaptionProps, TableCell, TableCellProps,
