@@ -189,11 +189,6 @@ fn a_page_sees_its_window_lose_and_get_the_focus_as_in_chromium() {
             for event in events.iter_mut() {
                 event.as_array_mut().unwrap().truncate(2);
             }
-            if index > 0 && steps[index - 1][0] == "compose" {
-                // Known difference: Chromium also fires `input` for the
-                // preview text of a composition.
-                assert_eq!(events.pop(), Some(json!(["input", "field"])));
-            }
             let actual = state(&document, &log);
             for (part, expected) in expected.as_object().unwrap() {
                 compared += 1;
