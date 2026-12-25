@@ -7,7 +7,7 @@
 //! flag" and "dirty checkedness flag".
 
 use div::prelude::*;
-use div::typed_style::{Color, Length, LengthValue};
+use div::typed_style::{Color, Length, LengthValue, Visibility};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -447,17 +447,19 @@ fn insets_and_lists_take_text_too() {
                 style:position="absolute"
                 style:left={format!("{}px", left.get())}
                 style:top={LengthValue::px(4.0)}
-                style:transition-duration={"150ms"}
+                style:grid-template-columns={"10px 20px"}
+                style:visibility={if left.get() > 20 { "hidden" } else { "visible" }}
             />
         }
     });
     let place = || {
         let style = item.computed_style().unwrap();
-        (*style.left(), *style.top())
+        (*style.left(), *style.top(), *style.visibility())
     };
-    assert_eq!(place(), (Length::px(10.0), Length::px(4.0)));
+    let px = Length::px;
+    assert_eq!(place(), (px(10.0), px(4.0), Visibility::Visible));
     left.set(25);
-    assert_eq!(place(), (Length::px(25.0), Length::px(4.0)));
+    assert_eq!(place(), (px(25.0), px(4.0), Visibility::Hidden));
 }
 
 #[test]

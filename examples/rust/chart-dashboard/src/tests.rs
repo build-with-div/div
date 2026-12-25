@@ -27,7 +27,8 @@ fn settle(app: &mut TestApp) {
 }
 
 fn rect(app: &TestApp, id: &str) -> Rect {
-    app.by_id(id).bounding_rect().unwrap().unwrap()
+    let rect = app.by_id(id).bounding_rect().unwrap();
+    rect.unwrap_or_else(|| panic!("{id} has no box"))
 }
 
 fn pixel(app: &TestApp, x: f64, y: f64) -> [u8; 3] {
@@ -85,7 +86,7 @@ fn marks_stand_where_the_axes_say() {
     assert_eq!(pixel(&app, x, y(105.5)), [255; 3]);
     // The line goes through March's 301 ms.
     let x = label(&app, "speed", "Mar").0;
-    let y = height(&app, "speed", ("250 ms", 250.0), ("300 ms", 300.0), 301.0);
+    let y = height(&app, "speed", ("240 ms", 240.0), ("320 ms", 320.0), 301.0);
     assert_eq!(pixel(&app, x, y), LIGHT[3]);
     // Search has 510 of 1,390 orders, the first 37% of the ring.
     let pie = rect(&app, "orders");
@@ -175,9 +176,22 @@ fn charts_follow_the_width_of_the_window() {
     settle(&mut app);
     assert!(rect(&app, "sales").width < wide);
     assert!(count(&app) < many);
+    // The marks moved with the axes, and every label is in the plot.
     let plot = rect(&app, "sales");
-    let bars = rect(&app, "sales-body-0");
-    assert!(bars.x > plot.x && bars.x + bars.width <= plot.x + plot.width);
+    let shown = labels(&app, "sales");
+    let last = shown.iter().map(|label| {
+        let rect = label.bounding_rect().unwrap().unwrap();
+        rect.x + rect.width
+    });
+    assert!(last.fold(0.0, f32::max) <= plot.x + plot.width);
+    let y = height(&app, "sales", ("$0k", 0.0), ("$150k", 150.0), 20.0);
+    let bars: Vec<_> = shown
+        .iter()
+        .filter(|label| label.has_class("category-label").unwrap())
+        .map(|label| label.bounding_rect().unwrap().unwrap())
+        .map(|rect| pixel(&app, f64::from(rect.x + rect.width / 2.0), y))
+        .collect();
+    assert!(bars.len() < 12 && bars.iter().all(|color| *color == LIGHT[0]));
     let large = ViewportMetrics::from_logical_size(1600.0, 900.0, 1.0).unwrap();
     app.document().set_viewport(large).unwrap();
     settle(&mut app);

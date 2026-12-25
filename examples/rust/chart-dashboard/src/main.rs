@@ -19,7 +19,7 @@ use div::prelude::*;
 use div::stylesheet;
 
 /// The window's size in CSS pixels.
-const SIZE: (f64, f64) = (1100.0, 860.0);
+const SIZE: (f64, f64) = (1100.0, 900.0);
 
 stylesheet!(sheet, "src/dashboard.css");
 

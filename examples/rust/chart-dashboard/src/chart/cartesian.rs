@@ -46,7 +46,7 @@ const BOTTOM: f64 = 28.0;
 /// Space between the value labels and the plot.
 const GUTTER: f64 = 10.0;
 /// The least space between two category labels.
-const LABEL_GAP: f64 = 14.0;
+const LABEL_GAP: f64 = 8.0;
 /// How many steps the value axis has, about.
 const STEPS: usize = 4;
 /// How much of a category's width its bars take.
