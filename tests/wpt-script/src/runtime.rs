@@ -401,8 +401,28 @@ fn string_to_number(text: &str) -> Result<f64, Throw> {
     }
     let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
     let lower = unsigned.get(..2).map(str::to_ascii_lowercase);
-    if unsigned.len() == text.len() && matches!(lower.as_deref(), Some("0x" | "0o" | "0b")) {
-        return Err(Throw::unsupported("non-decimal-string-to-number"));
+    if let Some(radix) = match lower.as_deref() {
+        Some("0x") => Some(16),
+        Some("0o") => Some(8),
+        Some("0b") => Some(2),
+        _ => None,
+    } {
+        // StringNumericLiteral's NonDecimalIntegerLiteral: no sign, at least
+        // one digit; anything else is NaN.
+        let digits = &unsigned[2..];
+        if unsigned.len() != text.len()
+            || digits.is_empty()
+            || !digits.chars().all(|digit| digit.is_digit(radix))
+        {
+            return Ok(f64::NAN);
+        }
+        // The mathematical value, rounded to a double once.
+        return match u128::from_str_radix(digits, radix) {
+            Ok(value) => Ok(value as f64),
+            Err(_) => Err(Throw::unsupported(
+                "non-decimal-string-to-number:over-128-bits",
+            )),
+        };
     }
     if unsigned == "Infinity" {
         return Ok(if text.starts_with('-') {
@@ -1058,6 +1078,14 @@ impl Rt {
                 }
             }),
             "window" | "self" | "globalThis" => Value::Host(Host::Window),
+            "getComputedStyle" => {
+                Value::function("getComputedStyle", |_, _, args| match args.first() {
+                    Some(Value::Host(Host::Element(element))) => {
+                        Ok(dom::computed_style_declaration(element.clone()))
+                    }
+                    _ => Err(Throw::unsupported("surface:getComputedStyle(non-element)")),
+                })
+            }
             "document" => Value::Host(Host::Document),
             "undefined" => Value::Undefined,
             "NaN" => Value::Number(f64::NAN),
@@ -2033,10 +2061,18 @@ mod tests {
             assert!(string_to_number(text).unwrap().is_nan(), "{text:?}");
         }
         assert!(string_to_number("\u{feff}7").unwrap() == 7.0);
-        for text in ["0x10", "0b1", "0o7"] {
-            assert!(matches!(string_to_number(text), Err(Throw::Unsupported(_))));
+        // Values the pinned Chrome 147 gives for `Number(text)`.
+        for (text, value) in [
+            ("0x10", 16.0),
+            ("0b101", 5.0),
+            ("0o17", 15.0),
+            (" 0X1f ", 31.0),
+        ] {
+            assert_eq!(string_to_number(text).unwrap(), value, "{text:?}");
         }
-        assert!(string_to_number("-0x10").unwrap().is_nan());
+        for text in ["-0x10", "0x", "0x1g", "+0b1"] {
+            assert!(string_to_number(text).unwrap().is_nan(), "{text:?}");
+        }
     }
 
     type Log = Rc<RefCell<Vec<&'static str>>>;
