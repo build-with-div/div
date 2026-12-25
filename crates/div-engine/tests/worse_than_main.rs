@@ -6,6 +6,9 @@ use div_dom::{ElementTag, ReplacedContent, ReplacedResourceKind};
 use div_engine::{Engine, NodeHandle, RendererNodeState, ViewportMetrics};
 use div_text::FontCollection;
 
+#[path = "support/intrinsic_text_oracle.rs"]
+mod oracle;
+
 fn engine() -> Engine {
     Engine::new_with_font_collection(
         ViewportMetrics::from_logical_size(800.0, 600.0, 1.0).unwrap(),
@@ -515,7 +518,10 @@ fn a_missing_image_in_a_narrow_grid_is_as_wide_as_a_word() {
         .show_missing_image(image, div_engine::MissingImage::Broken)
         .unwrap();
     let (_, _, width, height) = size(&mut engine, image);
-    assert_eq!((width, height), (128.0, 100.0));
+    assert_eq!(
+        (width, height),
+        oracle::size(&oracle::results()["missingImage"])
+    );
 }
 
 /// `css-sizing/stretch/replaced-next-to-float-2.html`: a stretched width and a

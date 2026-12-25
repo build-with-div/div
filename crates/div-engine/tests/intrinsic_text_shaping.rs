@@ -15,6 +15,9 @@ use div_text::{Font, FontDescription, TextDirection, TextShaper};
 #[path = "support/device_pixel_boxes.rs"]
 mod recorded;
 
+#[path = "support/intrinsic_text_oracle.rs"]
+mod oracle;
+
 struct TextContainers {
     boxes: [NodeHandle; 3],
     texts: [NodeHandle; 3],
@@ -287,7 +290,7 @@ fn native_min_content_uses_shaped_soft_wrap_segments() {
             )
             .unwrap();
     }
-    let minimum = shaped_snapped_width(&engine, "XXX");
+    let minimum = oracle::results()["minContent"]["XX XXX"].as_f64().unwrap() as f32;
     assert_eq!(shared_width(&mut engine, &nodes), minimum);
 }
 
@@ -523,8 +526,29 @@ fn native_break_spaces_retains_space_units_and_bidi_fallback_boundaries_do_not_h
         engine.set_text(text, " ").unwrap();
     }
     let space = shaped_snapped_width(&engine, " ");
-    assert_eq!(shared_width(&mut engine, &nodes), space);
-    assert_eq!(set_intrinsic_width(&mut engine, &nodes, false), space);
+    let widths = |engine: &mut Engine| {
+        nodes
+            .boxes
+            .map(|node| engine.bounds(node).unwrap().unwrap().width)
+    };
+    let flex = &oracle::results()["flex"]["break-spaces"];
+    assert_eq!(
+        widths(&mut engine),
+        [space, oracle::size(&flex["min-content"]["blank"]).0, space]
+    );
+    for node in nodes.boxes {
+        engine
+            .set_property(
+                node,
+                StyleProperty::Width,
+                LengthValue::Computed(Length::max_content()).into(),
+            )
+            .unwrap();
+    }
+    assert_eq!(
+        widths(&mut engine),
+        [space, oracle::size(&flex["max-content"]["blank"]).0, space]
+    );
 
     for direction in [Direction::Ltr, Direction::Rtl] {
         let mut engine = engine_with_families(&["Ahem", "Droid Sans Fallback", "DejaVu Sans"]);
@@ -540,6 +564,100 @@ fn native_break_spaces_retains_space_units_and_bidi_fallback_boundaries_do_not_h
             "font/script/bidi run boundaries must preserve legal wraps"
         );
         assert_eq!(set_intrinsic_width(&mut engine, &nodes, false), max);
+    }
+}
+
+// CSS Flexbox §4: spaces alone do not generate an anonymous item, even
+// with white-space preservation. In particular, they add no extra gap.
+#[test]
+fn preserved_blank_flex_text_makes_no_item_or_gap() {
+    for (white_space, collapse, wrap) in [
+        (
+            "break-spaces",
+            WhiteSpaceCollapse::BreakSpaces,
+            TextWrapMode::Wrap,
+        ),
+        ("pre", WhiteSpaceCollapse::Preserve, TextWrapMode::Nowrap),
+    ] {
+        let mut engine = engine_with_families(&["Ahem"]);
+        let flex = engine.create_native_element(ElementTag::Div).unwrap();
+        engine
+            .set_property(flex, StyleProperty::Display, Display::InlineFlex.into())
+            .unwrap();
+        engine
+            .set_property(
+                flex,
+                StyleProperty::WhiteSpace,
+                WhiteSpaceShorthand { collapse, wrap }.into(),
+            )
+            .unwrap();
+        engine
+            .set_property(flex, StyleProperty::ColumnGap, LengthValue::px(5.0).into())
+            .unwrap();
+        engine.append_child(engine.root(), flex).unwrap();
+        let text = engine.create_text("   ").unwrap();
+        engine.append_child(flex, text).unwrap();
+        let size = |engine: &mut Engine| {
+            let bounds = engine.bounds(flex).unwrap().unwrap();
+            (bounds.width, bounds.height)
+        };
+        let items = [(); 2].map(|_| {
+            let child = engine.create_native_element(ElementTag::Div).unwrap();
+            for property in [StyleProperty::Width, StyleProperty::Height] {
+                engine
+                    .set_property(child, property, LengthValue::px(10.0).into())
+                    .unwrap();
+            }
+            child
+        });
+        for (keyword, width) in [
+            ("min-content", Length::min_content()),
+            ("max-content", Length::max_content()),
+        ] {
+            engine
+                .set_property(
+                    flex,
+                    StyleProperty::Width,
+                    LengthValue::Computed(width).into(),
+                )
+                .unwrap();
+            let expected = &oracle::results()["flex"][white_space][keyword];
+            assert_eq!(
+                size(&mut engine),
+                oracle::size(&expected["blank"]),
+                "{white_space} {keyword}"
+            );
+            engine.insert_before(flex, items[0], text).unwrap();
+            engine.append_child(flex, items[1]).unwrap();
+            assert_eq!(
+                size(&mut engine),
+                oracle::size(&expected["betweenItems"]),
+                "{white_space} {keyword}"
+            );
+            // Keep the text attached; reuse the same two child handles at the next width.
+            for item in items {
+                engine.detach(item).unwrap();
+            }
+        }
+    }
+}
+
+#[test]
+fn min_content_uses_snapped_positions_for_words_before_collapsible_spaces() {
+    let mut engine = engine_with_families(&["Ahem"]);
+    permit_native_wrap(&mut engine);
+    for text in ["download a", "a download a", "a download"] {
+        let nodes = text_containers(&mut engine, text);
+        let expected = if cfg!(target_os = "linux") || text != "download a" {
+            oracle::results()["minContent"][text].as_f64().unwrap() as f32
+        } else {
+            shaped_snapped_width(&engine, "download")
+        };
+        assert_eq!(
+            set_intrinsic_width(&mut engine, &nodes, true),
+            expected,
+            "{text}"
+        );
     }
 }
 
@@ -713,10 +831,11 @@ fn inline_edges_and_empty_tags_keep_leading_state_but_atomic_content_ends_it() {
                     LengthValue::Computed(Length::min_content()).into(),
                 )
                 .unwrap();
-            assert_eq!(
-                engine.bounds(atomic_host).unwrap().unwrap().width,
-                width.max(shaped_snapped_width(&engine, "X"))
-            );
+            let nesting = if nested_text { "nested" } else { "direct" };
+            let minimum = oracle::results()["afterAtomic"][width.to_string()][nesting]
+                .as_f64()
+                .unwrap() as f32;
+            assert_eq!(engine.bounds(atomic_host).unwrap().unwrap().width, minimum);
             assert_eq!(engine.text_data(text).unwrap(), " X");
             engine
                 .set_property(

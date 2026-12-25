@@ -711,11 +711,16 @@ fn compute_inline_items_intrinsic_sizes(
                         soft_break_pending = false;
                         soft_break_after_pending_edges = false;
                         last_content_was_text = true;
-                        let width = intrinsic_text_width(
-                            shape.width_for_range(min_range_start_char, index),
-                        ) - intrinsic_text_width(
-                            shape.width_for_range(min_range_start_char, run_start_char),
-                        );
+                        let width = if wraps && collapses && is_space {
+                            // For a word ending at a collapsible space, use the
+                            // difference of snapped positions in the shaped line.
+                            max_width
+                        } else {
+                            intrinsic_text_width(shape.width_for_range(min_range_start_char, index))
+                                - intrinsic_text_width(
+                                    shape.width_for_range(min_range_start_char, run_start_char),
+                                )
+                        };
                         min_segment = min_segment + width;
                         max_line = max_line + pending_collapsible_space + max_width;
                         pending_collapsible_space = LayoutUnit::zero();
@@ -857,11 +862,22 @@ fn compute_inline_items_intrinsic_sizes(
                     // No-wrap items and preserved-space break ranges both use
                     // differences of snapped prefixes, rather than snapping
                     // the bookkeeping chunks independently.
-                    let width = intrinsic_text_width(
-                        shape.width_for_range(min_range_start_char, shape.num_characters),
-                    ) - intrinsic_text_width(
-                        shape.width_for_range(min_range_start_char, run_start_char),
-                    );
+                    let width = if wraps
+                        && collapses
+                        && min_range_start_char
+                            .checked_sub(1)
+                            .is_some_and(|before| is_css_collapsible_whitespace(chars[before].1))
+                    {
+                        // The final word of a space-separated run also uses
+                        // the snapped positions in the shaped line.
+                        max_width
+                    } else {
+                        intrinsic_text_width(
+                            shape.width_for_range(min_range_start_char, shape.num_characters),
+                        ) - intrinsic_text_width(
+                            shape.width_for_range(min_range_start_char, run_start_char),
+                        )
+                    };
                     min_segment = min_segment + width;
                     max_line = max_line + pending_collapsible_space + max_width;
                     pending_collapsible_space = LayoutUnit::zero();

@@ -86,7 +86,7 @@ fn the_preset_decides_the_size_of_text_and_controls() {
     };
     let plain = sizes(StylePreset::NONE);
     assert_eq!(plain[0], Some((16.0, 0.0)));
-    assert!(plain[1..9].iter().all(|size| *size == Some((0.0, 0.0))));
+    assert_eq!(plain[1..9], [Some((0.0, 0.0)); 8]);
     let browser = sizes(StylePreset::BROWSER);
     assert_eq!(browser[0], Some((32.0, 0.0)));
     assert!(browser[1..9].iter().all(|size| size.unwrap().0 > 0.0));
@@ -94,6 +94,29 @@ fn the_preset_decides_the_size_of_text_and_controls() {
     assert_eq!(browser[8], Some((160.0, 16.0)));
     for sizes in [plain, browser] {
         assert_eq!(sizes[9], Some((300.0, 150.0)));
+    }
+}
+
+// The unstyled inputs have no swatch or slider track to contribute to the
+// widths of intrinsically sized ancestors, even with a percentage width.
+#[test]
+fn unstyled_color_and_range_inputs_have_no_intrinsic_chrome() {
+    let app = app(StylePreset::NONE);
+    for kind in ["color", "range"] {
+        for width in ["auto", "100%"] {
+            let wrapper = make(
+                &app,
+                "div",
+                &[("style", "display:inline-grid;width:min-content")],
+            );
+            let input = make(
+                &app,
+                "input",
+                &[("type", kind), ("style", &format!("width:{width}"))],
+            );
+            wrapper.append_child(&input).unwrap();
+            assert_eq!(size(&wrapper), Some((0.0, 0.0)), "{kind}, width: {width}");
+        }
     }
 }
 
