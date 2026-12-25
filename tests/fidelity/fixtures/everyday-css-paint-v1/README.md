@@ -10,7 +10,8 @@ images from `url()`, sizes, colours).
 - `chromium-linux.json`: the frames' sha256 and that of the input.
 - `div-gaps.json`: the frames that differ in Div, each with its number of
   pixels and its largest channel difference, by reason. The test fails when
-  the list is out of date in either direction.
+  the list is out of date in either direction. `windows` holds the numbers
+  that are others on Windows.
 
 `crates/divui/tests/everyday_css_paint.rs` compares the frames.
 
