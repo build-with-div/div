@@ -69,7 +69,9 @@ impl Rt {
                     .map_err(|error| dom_error("element.appendChild", error))?;
                 Ok(Value::Host(Host::Element(child)))
             })),
-            other => Err(Throw::unsupported(format!("surface:element.{other}"))),
+            other => self
+                .canvas_element_member(&element, other)
+                .unwrap_or_else(|| Err(Throw::unsupported(format!("surface:element.{other}")))),
         }
     }
 
