@@ -7,7 +7,8 @@ are under the MIT license in [LICENSE.md](LICENSE.md).
 
 | File | Source path |
 | --- | --- |
-| `ui/*.tsx` | `apps/v4/registry/new-york-v4/ui/*.tsx` |
+| `ui/*.tsx` | `apps/v4/registry/new-york-v4/ui/*.tsx` (every component of that folder) |
+| `examples/combobox-demo.tsx` | `apps/v4/registry/new-york-v4/examples/combobox-demo.tsx` |
 | `lib/utils.ts` | `apps/v4/registry/new-york-v4/lib/utils.ts` |
 | `tailwind.css` | `packages/shadcn/src/tailwind.css` (the `shadcn/tailwind.css` the theme imports) |
 | `globals.css` | The `src/styles/globals.css` block of `apps/v4/content/docs/installation/manual.mdx` |
@@ -18,6 +19,10 @@ shadcn documentation renders. The theme is the manual installation's
 `globals.css`: the neutral base color with the default `0.625rem` radius.
 Since late 2025 `shadcn init` defaults to the `base-nova` preset on Base UI;
 that style is not the reference here.
+
+The reference pages render only some of these components. The others are the
+pinned source of the class lists in `crates/div-components`. Their popups use
+the animation utilities of [tw-animate-css](../tw-animate-css/SOURCE.md).
 
 The registry imports `cn` from the `cn` npm package (shadcn's replacement for
 `clsx` plus `tailwind-merge`), which `package.json` pins.

@@ -1042,6 +1042,8 @@ fn resolve_container_inline_size(
 
     // Clamp to min/max
     clamp_inline_size(doc, node_id, style, space, resolved, border_padding_inline)
+        // No box is smaller than its own padding and border.
+        .max_of(border_padding_inline)
 }
 
 /// Clamp the logical inline size to its min/max constraints.
@@ -2024,6 +2026,7 @@ fn resolve_flex_basis(
             let descendant_style = &doc.node(descendant_id).style;
             if in_flow.next().is_none()
                 && descendant_style.display.is_table_wrapper()
+                && !descendant_style.display.is_inline_level()
                 && descendant_style.width.is_percent()
             {
                 let descendant_border = resolve_border(descendant_style);
@@ -3558,6 +3561,14 @@ fn resolve_main_axis_min_max(
                     main_axis_border_padding,
                 )
             });
+            // An image that is not there yet has no natural size, only what
+            // its ratio makes of a definite cross size.
+            let no_picture = doc.node(child_id).replaced.is_some_and(|replaced| {
+                (replaced.intrinsic_width, replaced.intrinsic_height) == (Some(0.0), Some(0.0))
+            });
+            let content_size = transferred_suggestion
+                .filter(|_| no_picture)
+                .unwrap_or(content_size);
             let ratio_only_replaced_main = doc.node(child_id).replaced.is_some_and(|replaced| {
                 let natural_main = if is_main_axis_horizontal {
                     replaced.intrinsic_width
@@ -3584,7 +3595,7 @@ fn resolve_main_axis_min_max(
                 // replaced box. It has no packaged resource metadata, but it
                 // must retain the same flex automatic minimum as a decoded
                 // image instead of shrinking as an empty non-replaced box.
-                let source_less_sized_image = doc.node(child_id).tag == ElementTag::Image
+                let source_less_sized_image = doc.node(child_id).is_image_box()
                     && doc.node(child_id).replaced.is_none()
                     && doc.attribute(child_id, "src").is_none();
                 let specified_content = if source_less_sized_image {
@@ -4173,7 +4184,9 @@ fn resolve_cross_size(
         } else {
             (&child_style.min_width, &child_style.max_width)
         };
-        if !cross_min_prop.is_auto()
+        if !(doc.node(item.node_id).form_control == Some(div_dom::FormControlRole::TextArea)
+            && child_style.field_sizing == div_style::FieldSizing::Content)
+            && !cross_min_prop.is_auto()
             && !cross_min_prop.is_none()
             && (!pct_base.is_indefinite()
                 || cross_min_prop.is_fixed()

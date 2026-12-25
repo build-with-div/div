@@ -675,6 +675,44 @@ fn fragment_contains_tag(doc: &dyn LayoutDocument, fragment: &Fragment, tag: Ele
 /// child's synthesized baseline (for example a table row baseline) is useful
 /// to flex/grid alignment, but it must not turn a line-less inline-block into
 /// one with a line baseline.
+/// The baseline of an atomic picture, from the top of its border box: that of
+/// the last line of an image's fallback content, or an inner `None` for the
+/// bottom margin edge (CSS 2.1, section 10.8.1). `None` for any other box.
+fn picture_baseline(doc: &dyn LayoutDocument, fragment: &Fragment) -> Option<Option<LayoutUnit>> {
+    if fragment.node_id.is_none() {
+        return None;
+    }
+    let node = doc.node(fragment.node_id);
+    if node.image_fallback {
+        return Some(last_line_baseline(fragment));
+    }
+    let picture = matches!(
+        node.tag,
+        ElementTag::Image | ElementTag::Canvas | ElementTag::Svg | ElementTag::Video
+    ) && node.replaced.is_some();
+    // The outlined box of a fallback is a scroll container.
+    let outline = node.pseudo_kind == Some(PseudoElementKind::ImageFallback);
+    (picture || outline).then_some(None)
+}
+
+/// The baseline of the last line among `fragment`'s own lines, not those of
+/// its floats.
+fn last_line_baseline(fragment: &Fragment) -> Option<LayoutUnit> {
+    let lines = fragment.children.iter().rev();
+    lines
+        .filter(|child| child.node_id.is_none())
+        .find_map(|line| {
+            line.last_baseline
+                .or(line.first_baseline)
+                .or_else(|| {
+                    (line.kind == FragmentKind::Box && line.baseline_offset > 0.0)
+                        .then(|| LayoutUnit::from_f32(line.baseline_offset))
+                })
+                .or_else(|| last_line_baseline(line))
+                .map(|baseline| line.offset.top + baseline)
+        })
+}
+
 fn inline_block_last_line_baseline(
     doc: &dyn LayoutDocument,
     fragment: &Fragment,
@@ -2034,11 +2072,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
             bidi_reorder_line(&mut line_info.items, line_items_data);
 
             // Apply text-overflow: ellipsis if configured on the block style.
-            if style.text_overflow == div_style::TextOverflow::Ellipsis
-                && matches!(
-                    style.overflow_x,
-                    div_style::Overflow::Hidden | div_style::Overflow::Clip
-                )
+            if super::text_overflow::clips_inline_overflow(style)
             {
                 apply_text_overflow_ellipsis(
                     &mut line_info,
@@ -2554,12 +2588,15 @@ fn append_positioned_inline_candidates(
             continue;
         }
         let oof_style = doc.node(oof.node_id).style.clone();
+        // The hypothetical box is that of `position: static`, before the
+        // position made its display a block-level one (CSS 2.1, 10.3.7).
+        let block_level = oof_style.display_before_blockification().is_block_level();
         let mut static_block = find_static_block_for_item_index(
             oof.item_index,
             &fragment.children,
             line_item_bounds,
             intrinsic_block_size,
-            oof_style.display.is_block_level()
+            block_level
                 && items_data.items[..oof.item_index]
                     .iter()
                     .any(|item| match item.item_type {
@@ -2618,7 +2655,7 @@ fn append_positioned_inline_candidates(
             oof.item_index,
             line_static_inline_data,
             doc.node(node_id).style.direction,
-            oof_style.display.is_block_level(),
+            block_level,
             border_box_size.width,
         );
         static_inline = logical_inline_axis_offset(
@@ -3473,11 +3510,7 @@ pub(crate) fn inline_layout_for_children_with_layout(
             ));
             bidi_reorder_line(&mut line_info.items, &items_data);
 
-            if style.text_overflow == div_style::TextOverflow::Ellipsis
-                && matches!(
-                    style.overflow_x,
-                    div_style::Overflow::Hidden | div_style::Overflow::Clip
-                )
+            if super::text_overflow::clips_inline_overflow(style)
             {
                 apply_text_overflow_ellipsis(&mut line_info, line_available, &items_data, style);
             }
@@ -4274,7 +4307,9 @@ fn create_line_box(
                             .and_then(|result| {
                                 let child_direction =
                                     style.direction.writing_direction(style.writing_mode);
-                                if style.legacy_webkit_box {
+                                if let Some(baseline) = picture_baseline(doc, result) {
+                                    baseline
+                                } else if style.legacy_webkit_box {
                                     // The compatibility -webkit-box used by legacy
                                     // line clamping does not expose a descendant
                                     // line baseline when it is atomic inline-level.
@@ -4300,7 +4335,7 @@ fn create_line_box(
                                             // A failed image exports the
                                             // baseline of its anonymous
                                             // alternative-text run.
-                                            (doc.node(result.node_id).tag == ElementTag::Image
+                                            (doc.node(result.node_id).is_image_box()
                                                 && doc.node(result.node_id).replaced.is_none())
                                             .then_some(result.first_baseline)
                                             .flatten()
@@ -5195,7 +5230,9 @@ fn create_line_box(
                         .and_then(|result| {
                             let child_direction =
                                 style.direction.writing_direction(style.writing_mode);
-                            if style.legacy_webkit_box {
+                            if let Some(baseline) = picture_baseline(doc, result) {
+                                baseline
+                            } else if style.legacy_webkit_box {
                                 // Match the legacy atomic -webkit-box baseline:
                                 // synthesize it from the margin-box bottom instead
                                 // of propagating an internal clamped line baseline.
@@ -5212,7 +5249,7 @@ fn create_line_box(
                             {
                                 inline_block_last_line_baseline(doc, result)
                                     .or_else(|| {
-                                        (doc.node(result.node_id).tag == ElementTag::Image
+                                        (doc.node(result.node_id).is_image_box()
                                             && doc.node(result.node_id).replaced.is_none())
                                         .then_some(result.first_baseline)
                                         .flatten()
@@ -5902,6 +5939,11 @@ fn apply_ellipsis_marker(
     let target_width = available_width - ellipsis_width;
 
     let is_rtl = block_style.direction == Direction::Rtl;
+    if !is_line_clamp
+        && super::text_overflow::starts_with_clipped_atomic(line_info, available_width, is_rtl)
+    {
+        return;
+    }
     // An emergency break inside one unbreakable token is not a normal
     // block-ellipsis opportunity. If that token already fills the line,
     // replace it as a unit instead of preserving a first-letter split or a
@@ -6274,7 +6316,7 @@ pub(crate) fn line_clamp_budget(
         return None;
     }
     match style.line_clamp {
-        LineClamp::None => None,
+        LineClamp::None | LineClamp::LegacyLines(_) => None,
         LineClamp::Lines(lines) => {
             let legacy_inactive = style.legacy_webkit_line_clamp
                 && (!style.legacy_webkit_box

@@ -37,6 +37,8 @@ fn img(document: &Document, oracle: &Value, name: &str) -> Element {
     );
     let img = Element::create(document, "img").unwrap();
     img.set_attribute("src", &url).unwrap();
+    // The picture loads once this code is done.
+    document.update_all().unwrap();
     img
 }
 
@@ -289,6 +291,7 @@ fn an_unusable_source_gives_the_web_error() {
         ("zero_canvas", zero.element().clone()),
         ("div", Element::create(&document, "div").unwrap()),
     ] {
+        document.update_all().unwrap();
         let state = &oracle["states"][name];
         let error = |value: &Value| match value.as_str().unwrap() {
             "InvalidStateError" => Some(DomException::INVALID_STATE),

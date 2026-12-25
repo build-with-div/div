@@ -38,6 +38,7 @@ mod tabs;
 #[cfg(test)]
 mod test_support;
 mod textarea;
+mod text_limits;
 mod theme;
 mod toast;
 mod tooltip;
@@ -56,7 +57,7 @@ pub use alert_dialog::{
 pub use avatar::{
     Avatar, AvatarBadge, AvatarBadgeProps, AvatarFallback, AvatarFallbackProps, AvatarGroup,
     AvatarGroupCount, AvatarGroupCountProps, AvatarGroupProps, AvatarImage, AvatarImageProps,
-    AvatarProps, AvatarSize,
+    AvatarProps, AvatarSize, AvatarSource,
 };
 pub use badge::{Badge, BadgeProps, BadgeVariant};
 pub use button::{Button, ButtonProps, ButtonSize, ButtonVariant};

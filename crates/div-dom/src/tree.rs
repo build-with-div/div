@@ -48,6 +48,10 @@ pub enum ReplacedResourceKind {
     Canvas(CanvasSlotId),
     /// An outer `svg` element, painted from its own subtree.
     InlineSvg,
+    /// An `img` element without a source: an outline.
+    MissingImage,
+    /// The icon beside the alternative text of an image that did not load.
+    BrokenImageIcon,
 }
 
 /// A canvas element's slot in the document's frame table (RFC 0008 §1).
@@ -319,6 +323,8 @@ pub enum PseudoElementKind {
     Column,
     ColumnScrollMarker,
     DetailsContent,
+    /// The icon, outline and text of an `img` element without a picture.
+    ImageFallback,
 }
 
 /// Data stored for each node in the tree.
@@ -383,6 +389,9 @@ pub struct NodeData {
     /// element's own CSS background layers.
     pub embedded_canvas_color: Option<Color>,
     pub form_control: Option<FormControlRole>,
+
+    /// The editor value of an engine-owned textarea, independent of its attributes.
+    pub textarea_value: Option<String>,
     /// Whether the platform-native form-control appearance remains enabled
     /// after the authored `appearance` cascade.
     pub form_control_native_appearance: bool,
@@ -399,6 +408,10 @@ pub struct NodeData {
     /// box participates in block layout, while SVG viewport clipping remains
     /// observable during decoration paint.
     pub is_svg_foreign_object: bool,
+
+    /// Whether this `img` element is the box of its generated fallback
+    /// content, and not a replaced element.
+    pub image_fallback: bool,
 
     /// Base marker color retained when a generated column marker's single
     /// pseudo node is expanded into multiple virtual marker boxes. The first
@@ -426,6 +439,12 @@ pub struct NodeData {
 }
 
 impl NodeData {
+    /// Whether this is an `img` element that is laid out as an image, and not
+    /// as the box of its fallback content.
+    pub fn is_image_box(&self) -> bool {
+        self.tag == ElementTag::Image && !self.image_fallback
+    }
+
     /// The computed style, in CSS pixels: what the cascade, animations and
     /// public style reads use.
     pub fn computed_style(&self) -> &ComputedStyle {
@@ -472,12 +491,14 @@ impl NodeData {
             embedded_document: None,
             embedded_canvas_color: None,
             form_control: None,
+            textarea_value: None,
             form_control_native_appearance: true,
             browser_control: None,
             form_control_disabled: false,
             form_control_checked: None,
             form_control_indeterminate: None,
             is_svg_foreign_object: false,
+            image_fallback: false,
             scroll_marker_inactive_background: None,
             container_query_rules: Vec::new(),
             parent: NodeId::NONE,
@@ -1199,7 +1220,8 @@ impl Document {
             | PseudoElementKind::Column
             | PseudoElementKind::ColumnScrollMarker
             | PseudoElementKind::ScrollMarkerGroup
-            | PseudoElementKind::DetailsContent => self.append_child(origin, pseudo),
+            | PseudoElementKind::DetailsContent
+            | PseudoElementKind::ImageFallback => self.append_child(origin, pseudo),
         }
         pseudo
     }

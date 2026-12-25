@@ -98,7 +98,17 @@ pub mod __attribute;
 mod animation_frame;
 pub use __attribute::{AttributeValue, ClassValue};
 pub use animation_frame::AnimationFrameHandle;
+mod error_boundary;
+#[cfg(feature = "testing")]
+mod lifecycle_counts;
+mod listener_store;
+mod panics;
 mod reported_error;
+mod resource_provider;
+mod text_replacement;
+mod view_traversal;
+pub use error_boundary::{use_error_boundary, ErrorBoundary, ErrorBoundaryHandle};
+pub use panics::PanicPolicy;
 pub use reported_error::ReportedError;
 mod resize_observer;
 pub use resize_observer::{
@@ -127,6 +137,8 @@ pub mod element;
 mod element_names;
 pub mod events;
 mod image;
+mod image_element;
+mod image_source;
 mod keyboard;
 pub mod node;
 mod node_ref;
@@ -215,11 +227,11 @@ pub use pointer::{
     Buttons, MouseInfo, Point, PointerId, PointerInfo, PointerInput, PointerInputKind, PointerType,
 };
 pub use scoped_style::ScopedStyle;
-pub use selection::{Selection, SelectionPoint, SelectionType};
 pub use scroll_button::{
     ScrollButton, ScrollButtonAvailability, ScrollButtonDirection, ScrollButtonState,
     ScrollSnapStrictness,
 };
+pub use selection::{Selection, SelectionPoint, SelectionType};
 pub use style::{Bitmap, Error, Rect};
 pub use style_preset::{StylePreset, UserAgentStyle};
 pub use text_geometry::CaretPosition;
@@ -276,13 +288,14 @@ pub use div_engine::{
     Validity, ViewportAuthority, ViewportMetrics, ViewportMetricsError,
 };
 pub use div_engine::{StyleSheetError, StyleSheetId};
-pub use div_style::stylesheet::StyleSheet;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows")
 ))]
 pub use div_platform::{KeyboardInput, PlatformEvent};
+pub use div_style::stylesheet::StyleSheet;
 pub use image::Image;
+pub use image_element::ImageDecode;
 pub use shell::system_time_zone;
 
 // ─── Re-exports: proc macros ────────────────────────────────

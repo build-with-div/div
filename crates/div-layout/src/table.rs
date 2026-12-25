@@ -954,6 +954,8 @@ fn resolved_spacing(
     )
 }
 
+/// The table's min-content and max-content border boxes, as for every other
+/// box: the caller adds the margins.
 pub(crate) fn compute_table_intrinsic_sizes_with_layout(
     doc: &dyn LayoutDocument,
     table_id: NodeId,
@@ -992,7 +994,6 @@ pub(crate) fn compute_table_intrinsic_sizes_with_layout(
         },
     );
     let padding = logical_padding(style, LayoutUnit::zero(), writing_direction);
-    let margins = logical_margins(style, LayoutUnit::zero(), writing_direction);
     let horizontal_edges = border.inline_sum() + padding.inline_sum();
     let vertical_edges = border.block_sum() + padding.block_sum();
     let gaps_inline = inline_spacing * LayoutUnit::from_i32((column_count + 1) as i32);
@@ -1068,10 +1069,10 @@ pub(crate) fn compute_table_intrinsic_sizes_with_layout(
         + vertical_edges
         + caption_block;
     IntrinsicSizes {
-        min_content_inline_size: min_inline + margins.inline_sum(),
-        max_content_inline_size: max_inline + margins.inline_sum(),
-        min_content_block_size: min_block + margins.block_sum(),
-        max_content_block_size: max_block + margins.block_sum(),
+        min_content_inline_size: min_inline,
+        max_content_inline_size: max_inline,
+        min_content_block_size: min_block,
+        max_content_block_size: max_block,
     }
 }
 
@@ -1302,6 +1303,12 @@ fn resolve_table_grid_width(
         max_grid.min_of(available).max_of(min_grid)
     };
 
+    // The edges that `min-width` and `max-width` include.
+    let sized_edges = if style.box_sizing == BoxSizing::BorderBox {
+        edges
+    } else {
+        LayoutUnit::zero()
+    };
     if !min_inline_size.is_auto() {
         let min_width = resolve_length(
             min_inline_size,
@@ -1309,7 +1316,7 @@ fn resolve_table_grid_width(
             LayoutUnit::zero(),
             LayoutUnit::zero(),
         );
-        grid = grid.max_of((min_width - edges - gaps).clamp_negative_to_zero());
+        grid = grid.max_of((min_width - sized_edges - gaps).clamp_negative_to_zero());
     }
     if !max_inline_size.is_none() && !max_inline_size.is_auto() {
         let max_width = resolve_length(
@@ -1318,7 +1325,7 @@ fn resolve_table_grid_width(
             LayoutUnit::max(),
             LayoutUnit::max(),
         );
-        grid = grid.min_of((max_width - edges - gaps).clamp_negative_to_zero());
+        grid = grid.min_of((max_width - sized_edges - gaps).clamp_negative_to_zero());
     }
     if style.table_layout == TableLayout::Fixed
         && (authored_inline_size(

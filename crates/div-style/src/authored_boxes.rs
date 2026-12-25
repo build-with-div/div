@@ -43,7 +43,15 @@ impl ComputedStyle {
                 crate::Display::FlowRoot | crate::Display::InlineBlock
             );
             fields.legacy_webkit_box = legacy;
-            fields.legacy_webkit_line_clamp = legacy && fields.line_clamp != crate::LineClamp::None;
+        }
+        if let crate::LineClamp::LegacyLines(lines) = fields.line_clamp {
+            fields.legacy_webkit_line_clamp = fields.legacy_webkit_box
+                && fields.webkit_box_orient == crate::WebkitBoxOrient::Vertical;
+            fields.line_clamp = if fields.legacy_webkit_line_clamp {
+                crate::LineClamp::Lines(lines)
+            } else {
+                crate::LineClamp::None
+            };
         }
         let will_change = |names: &[&str]| {
             fields

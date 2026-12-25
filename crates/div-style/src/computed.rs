@@ -125,6 +125,8 @@ pub enum LineClamp {
     None,
     Auto,
     Lines(u32),
+    /// An authored count requiring a vertical legacy box.
+    LegacyLines(u32),
 }
 
 /// The marker appended at a line-clamp point.
