@@ -117,19 +117,30 @@ fn geometry(
     let time = settle_popup(&app, id)?;
     app.document().begin_frame(time)?;
     app.document().update_all()?;
-    let root = app
-        .document()
-        .body()
-        .first_child()?
-        .ok_or("the fixture root is missing")?;
+    // The fixture root and, after it, what the popups mounted on the body.
+    let mut roots = Vec::new();
+    let mut child = app.document().body().first_child()?;
+    while let Some(next) = child {
+        child = next.next_sibling()?;
+        roots.push((next, 0usize));
+    }
+    if roots.is_empty() {
+        return Err("the fixture root is missing".into());
+    }
     let mut boxes = Vec::new();
-    let mut stack = vec![(root, 0usize)];
+    let mut stack: Vec<_> = roots.into_iter().rev().collect();
     while let Some((element, depth)) = stack.pop() {
         let rect = element.bounding_rect()?;
+        let font_size = element
+            .computed_style()
+            .ok()
+            .map(|style| *style.font_size());
         boxes.push(serde_json::json!({
             "depth": depth,
+            "tag": element.local_name()?,
             "slot": element.get_attribute("data-slot")?,
             "rect": rect.map(|r| [r.x, r.y, r.width, r.height]),
+            "font_size": font_size,
         }));
         let mut children = Vec::new();
         let mut child = element.first_child()?;
@@ -173,13 +184,19 @@ fn mount_page(
     }
     // `body { @apply bg-background text-foreground }` from shadcn's base layer;
     // Tailwind's preflight removes the body margin.
-    let body = app.document().body();
-    body.set_background_color(theme.background.color())?;
-    body.set_color(theme.foreground.color())?;
-    let fixture_id = id.to_owned();
     // Preflight gives `html` the `--font-sans` family (Geist) and
-    // `line-height: 1.5`; the page has no text outside `<main>`, so setting
-    // them on `<main>` instead inherits the same values.
+    // `line-height: 1.5`. Popups are mounted on the body, outside `<main>`,
+    // so the body carries them too.
+    let body = app.document().body();
+    body.set_attribute(
+        "style",
+        &format!(
+            "background-color: {}; color: {}; font-family: Geist; line-height: 1.5",
+            theme.background.css(),
+            theme.foreground.css()
+        ),
+    )?;
+    let fixture_id = id.to_owned();
     app.mount(move || {
         with_theme(theme, || {
             view! {

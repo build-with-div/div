@@ -203,7 +203,7 @@ fn context_menu() -> ViewNode {
     area.set_attribute(
         "style",
         &format!(
-            "display: flex; height: 150px; width: 300px; align-items: center; \
+            "box-sizing: border-box; display: flex; height: 150px; width: 300px; align-items: center; \
              justify-content: center; border-radius: {}px; border: 1px dashed {}; \
              font-size: 14px; line-height: 20px",
             theme.radius * 0.8,
