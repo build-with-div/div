@@ -8,6 +8,7 @@
 
 mod applied_decorations;
 mod blur_mask_filters;
+mod broken_image_sign;
 mod byte_lru;
 mod canvas_frame;
 mod collapsed_table_painter;
