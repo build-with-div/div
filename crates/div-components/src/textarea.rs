@@ -25,7 +25,6 @@
 //!   textarea keeps the height of its `rows` (two by default) and does not
 //!   grow with its text. With `min-h-16` the two agree until the text needs
 //!   more than two lines.
-//! - `transition-[color,box-shadow]`.
 //! - The default value is given as the `value` attribute, which is where
 //!   Div reads a textarea's default value; HTML takes it from the element's
 //!   text content.
@@ -33,7 +32,7 @@
 use div::prelude::*;
 use div::typed_style::{Declaration, PseudoStyleTarget, Style, StyleProperty, StyleValue};
 
-use crate::css::{black_shadow, element, set, set_border, set_color, with_opacity};
+use crate::css::{black_shadow, element, set, set_border, set_color, set_transition, with_opacity};
 use crate::current_theme;
 use crate::states::{ring, theme_name, translucent, StateRules, When};
 
@@ -143,6 +142,7 @@ pub fn Textarea(
             &textarea,
             &format!("div-textarea-{}", theme_name(theme.dark)),
         );
+    set_transition(&textarea, "color, box-shadow");
 
     ViewNode::Element(textarea)
 }

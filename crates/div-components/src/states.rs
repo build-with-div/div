@@ -313,6 +313,18 @@ impl Adopted {
     }
 }
 
+/// Adopt `sheet` into the current document unless it already has it. `name`
+/// stands for the sheet, as a state class does for its rules.
+pub(crate) fn adopt_once(name: &str, sheet: &StyleSheet) {
+    let document = current_document();
+    let root = document.document_element();
+    if ADOPTED.with(|adopted| adopted.borrow_mut().insert(&root, name)) {
+        document
+            .adopt_stylesheet(sheet)
+            .expect("adopt the component's sheet");
+    }
+}
+
 thread_local! {
     static ADOPTED: RefCell<Adopted> = RefCell::default();
 }

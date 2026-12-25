@@ -22,14 +22,14 @@
 //! (`[&_tr]:`, `[&_tr:last-child]:`, `[&>tr]:last:`) as descendant and
 //! child selectors, as Tailwind compiles them.
 //!
-//! Not built: `transition-colors`; `[&>[role=checkbox]]:translate-y-[2px]`
+//! Not built: `[&>[role=checkbox]]:translate-y-[2px]`
 //! (Div has no `translate` property).
 
 use div::prelude::*;
 
 use div::typed_style::{CaptionSide, RendererStyleValue, StyleProperty};
 
-use crate::css::{set, set_border, set_border_color, set_color, set_typed, with_opacity};
+use crate::css::{COLORS, set, set_border, set_border_color, set_color, set_transition, set_typed, with_opacity};
 use crate::current_theme;
 use crate::states::{theme_name, StateRules, Target, When};
 
@@ -219,6 +219,7 @@ pub fn TableRow(selected: Option<Signal<bool>>, children: Vec<ViewNode>) -> View
             rule.set("background-color", theme.muted)
         })
         .apply(&row, &format!("div-table-row-{}", theme_name(theme.dark)));
+    set_transition(&row, COLORS);
     mount(&row, children);
     ViewNode::Element(row)
 }

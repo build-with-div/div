@@ -11,7 +11,7 @@
 //! The background and text colors of each `data-state` are set inline by an
 //! effect on the state. The border color and shadow, which `focus-visible`, `aria-invalid` and
 //! `data-state` change, are style rules on a state class
-//! ([`crate::states`]). Not built: `transition-shadow`.
+//! ([`crate::states`]).
 //!
 //! Lucide's check is an inline `<svg>` with one stroked `<path>`. Div
 //! creates the outer `svg` element, a replaced box, but no SVG shapes yet
@@ -20,7 +20,7 @@
 
 use div::prelude::*;
 
-use crate::css::{black_shadow, set, set_border, set_color, styled, with_opacity};
+use crate::css::{black_shadow, set, set_border, set_color, set_transition, styled, with_opacity};
 use crate::current_theme;
 use crate::primitives::{CheckboxState, CheckedState};
 use crate::states::{ring, theme_name, translucent, StateRules, When};
@@ -82,6 +82,7 @@ pub fn Checkbox(state: CheckboxState, invalid: bool) -> ViewNode {
             rule.border_color(theme.primary)
         })
         .apply(&root, &format!("div-checkbox-{}", theme_name(theme.dark)));
+    set_transition(&root, "box-shadow");
     if state.disabled() {
         set(&root, &[("cursor", "not-allowed"), ("opacity", "0.5")]);
     }

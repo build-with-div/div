@@ -10,13 +10,10 @@
 //! indicator right (`translateX(50%)` for 150), where shadcn's template
 //! writes `translateX(--50%)`, which the browser rejects, keeping the
 //! previous transform.
-//!
-//! Not built: `transition-all` (no transitions built), so the indicator
-//! jumps to a new value instead of easing over 150ms.
 
 use div::prelude::*;
 
-use crate::css::{set, set_color, styled, with_opacity};
+use crate::css::{set, set_color, set_transition, styled, with_opacity};
 use crate::current_theme;
 use crate::primitives::{ProgressOptions, ProgressState};
 
@@ -62,6 +59,7 @@ pub fn Progress(
         ],
     );
     set_color(&indicator, "background-color", theme.primary);
+    set_transition(&indicator, "all");
     let weak = indicator.downgrade();
     create_effect(move || {
         // `value || 0`: no value, and NaN, show an empty bar.
