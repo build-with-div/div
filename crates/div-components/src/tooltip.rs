@@ -556,10 +556,9 @@ mod tests {
             found
         };
         assert_eq!(tooltips(), 1, "focus opens it");
-        with_document(&document, || {
-            wrapper.detach().unwrap();
-            div::prelude::dispose_scope(scope);
-        });
+        // Outside any document, as when the app goes away with it open.
+        wrapper.detach().unwrap();
+        div::prelude::dispose_scope(scope);
         assert_eq!(tooltips(), 0, "the content went with the component");
         with_document(&document, || {
             for kind in [KeyEventType::Down, KeyEventType::Up] {

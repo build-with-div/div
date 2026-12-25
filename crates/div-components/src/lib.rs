@@ -73,7 +73,9 @@ pub use dropdown_menu::{
     DropdownMenuItemProps, DropdownMenuItemVariant, DropdownMenuLabel, DropdownMenuLabelProps,
     DropdownMenuProps, DropdownMenuRadioGroup, DropdownMenuRadioGroupProps, DropdownMenuRadioItem,
     DropdownMenuRadioItemProps, DropdownMenuSeparator, DropdownMenuSeparatorProps,
-    DropdownMenuShortcut, DropdownMenuShortcutProps, DropdownMenuTrigger, DropdownMenuTriggerProps,
+    DropdownMenuShortcut, DropdownMenuShortcutProps, DropdownMenuSub, DropdownMenuSubContent,
+    DropdownMenuSubContentProps, DropdownMenuSubProps, DropdownMenuSubTrigger,
+    DropdownMenuSubTriggerProps, DropdownMenuTrigger, DropdownMenuTriggerProps,
 };
 pub use fonts::register_fonts;
 pub use icons::{Icon, LucideIcon, LucideIconProps};
