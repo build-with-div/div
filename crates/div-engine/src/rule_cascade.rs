@@ -1560,11 +1560,39 @@ impl Engine {
     }
 
     /// Set the color scheme media queries see. Rules whose
-    /// `prefers-color-scheme` result changes apply at the next `update()`.
+    /// `prefers-color-scheme` result changes apply at the next `update()`, as
+    /// do the colors of elements whose `color-scheme` follows the user.
     pub fn set_color_scheme(&mut self, scheme: ColorScheme) {
         if self.color_scheme != scheme {
             self.color_scheme = scheme;
             self.note_media_change();
+            self.note_preferred_scheme_change();
+        }
+    }
+
+    /// The user now prefers light or dark. Elements whose `color-scheme`
+    /// allows both use the other one (CSS Color Adjustment 1, section 2.2), and
+    /// with it the other colours of `light-dark()`, of the system colours and
+    /// of the browser's own look. They restyle at the next `update()`.
+    fn note_preferred_scheme_change(&mut self) {
+        let mut follows = false;
+        let mut stack = vec![self.document.root()];
+        while let Some(node) = stack.pop() {
+            let scheme = self.document.node(node).style.color_scheme;
+            if scheme.is_dark(true) != scheme.is_dark(false) {
+                // What is inside restyles with it.
+                self.rule_set.pending.push((node, RestyleScope::Subtree));
+                follows = true;
+            } else {
+                stack.extend(self.document.children(node));
+            }
+        }
+        if follows {
+            self.selector_restyle_pending = true;
+            // A frame loop that compares generations must see the change
+            // before anything else asks for a frame.
+            self.dirty.paint = true;
+            self.dirty_generations.paint += 1;
         }
     }
 

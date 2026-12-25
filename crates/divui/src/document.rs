@@ -1331,7 +1331,8 @@ impl Document {
 
     /// Set the color scheme `prefers-color-scheme` media queries see. The
     /// default is light. Rules it switches on or off apply at the next
-    /// update.
+    /// update, and so do the colors of elements whose `color-scheme` is
+    /// `light dark`.
     pub fn set_color_scheme(&self, scheme: ColorScheme) -> Result<(), Error> {
         self.with_engine_mut(|engine| {
             engine.set_color_scheme(scheme);
