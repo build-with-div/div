@@ -32,10 +32,9 @@ use crate::fragment::{resolve_text_run_orientation, Fragment, FragmentKind};
 use crate::length_resolver::{resolve_length, resolve_margin_or_padding};
 use crate::out_of_flow::OutOfFlowCandidate;
 
+use super::collected_items;
 use super::items::{InlineItemResult, InlineItemType};
-use super::items_builder::{
-    style_to_font_description, FloatPlaceholder, InlineItemsBuilder, InlineItemsData,
-};
+use super::items_builder::{style_to_font_description, FloatPlaceholder, InlineItemsData};
 use super::line_breaker::{byte_to_char_offset, find_break_opportunities, LineBreaker};
 use super::line_info::LineInfo;
 use super::line_width::{
@@ -1713,18 +1712,7 @@ pub(crate) fn inline_layout_with_layout(
     node_id: NodeId,
     space: &ConstraintSpace,
 ) -> Fragment {
-    let mut items_data = InlineItemsBuilder::collect_with_layout(doc, node_id);
-    let style = &doc.node(node_id).style;
-    let base_direction = if style.unicode_bidi == div_style::UnicodeBidi::Plaintext {
-        None
-    } else if style.direction == Direction::Rtl {
-        Some(div_text::TextDirection::Rtl)
-    } else {
-        Some(div_text::TextDirection::Ltr)
-    };
-    items_data.apply_bidi(base_direction);
-    items_data.split_shaping_runs();
-    items_data.shape_text();
+    let items_data = collected_items::collect(doc, node_id, None).shaped(doc, node_id);
     inline_layout_from_items_with_layout(
         doc,
         node_id,
@@ -1792,13 +1780,10 @@ pub(crate) fn inline_layout_from_items_with_layout(
             && working_items_data.oof_children.is_empty());
 
     // Create line breaker from the (possibly filtered) items.
-    let inline_float_placeholders = InlineItemsBuilder::collect_with_floats(doc, node_id).1;
-    let inline_float_reservations = float_line_break_reservations(
-        doc,
-        &inline_float_placeholders,
-        available_inline_size,
-        space,
-    );
+    let collected = collected_items::collect(doc, node_id, None);
+    let inline_float_placeholders = &collected.floats;
+    let inline_float_reservations =
+        float_line_break_reservations(doc, inline_float_placeholders, available_inline_size, space);
     let mut consumed_inline_floats = HashSet::new();
     let first_float_text_offset = inline_float_placeholders
         .iter()
@@ -1912,7 +1897,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
             line_avail.available_inline_size
         };
         let float_reservation = pending_float_line_reservation(
-            &inline_float_placeholders,
+            inline_float_placeholders,
             &inline_float_reservations,
             &consumed_inline_floats,
         );
@@ -1979,12 +1964,12 @@ pub(crate) fn inline_layout_from_items_with_layout(
         } {
             if float_reservation > LayoutUnit::zero() {
                 consume_pending_float_line_reservation(
-                    &inline_float_placeholders,
+                    inline_float_placeholders,
                     &inline_float_reservations,
                     &mut consumed_inline_floats,
                 );
             }
-            for float in &inline_float_placeholders {
+            for float in inline_float_placeholders {
                 if line_reaches_float_source(&line_info, working_items_data, float) {
                     consumed_inline_floats.insert(float.node_id);
                 }
@@ -2055,10 +2040,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
             let clearance_advances = clearance_target.is_some_and(|target| target > block_offset);
             let clearance_at_float_boundary = clearance_target
                 .is_some_and(|target| target == block_offset)
-                && line_break_follows_float_at_same_boundary(
-                    &line_info,
-                    &inline_float_placeholders,
-                );
+                && line_break_follows_float_at_same_boundary(&line_info, inline_float_placeholders);
             let clearance_only_break = exclusion_ref.is_some_and(ExclusionSpace::has_floats)
                 && (clearance_advances || clearance_at_float_boundary);
             let clearance_only_extent = (clearance_only_break && clearance_advances).then(|| {
@@ -3350,23 +3332,13 @@ pub(crate) fn inline_layout_for_children_with_layout(
     let available_inline_size = space.available_inline_size.clamp_negative_to_zero();
 
     // Collect inline items only from the specified children.
-    let (mut items_data, inline_float_placeholders) =
-        InlineItemsBuilder::collect_for_children_with_floats(doc, node_id, children);
+    let collected = collected_items::collect(doc, node_id, Some(children));
+    let items_data = collected.shaped(doc, node_id);
+    let inline_float_placeholders = &collected.floats;
     let normalize_vertical_rtl = normalize_positioned_vertical_rtl
         || (!space.writing_direction.is_horizontal()
             && space.writing_direction.is_rtl()
             && items_data.oof_children.is_empty());
-
-    let base_direction = if style.unicode_bidi == div_style::UnicodeBidi::Plaintext {
-        None
-    } else if style.direction == Direction::Rtl {
-        Some(div_text::TextDirection::Rtl)
-    } else {
-        Some(div_text::TextDirection::Ltr)
-    };
-    items_data.apply_bidi(base_direction);
-    items_data.split_shaping_runs();
-    items_data.shape_text();
 
     let mut line_breaker = LineBreaker::new(&items_data, available_inline_size);
     let mut saw_float = false;
@@ -3504,10 +3476,7 @@ pub(crate) fn inline_layout_for_children_with_layout(
             let clearance_advances = clearance_target.is_some_and(|target| target > block_offset);
             let clearance_at_float_boundary = clearance_target
                 .is_some_and(|target| target == block_offset)
-                && line_break_follows_float_at_same_boundary(
-                    &line_info,
-                    &inline_float_placeholders,
-                );
+                && line_break_follows_float_at_same_boundary(&line_info, inline_float_placeholders);
             let clearance_only_break = exclusion_ref.is_some_and(ExclusionSpace::has_floats)
                 && (clearance_advances || clearance_at_float_boundary);
             let clearance_only_extent = (clearance_only_break && clearance_advances).then(|| {
@@ -5391,7 +5360,7 @@ fn create_line_box(
             Arc::clone(hyphen_sr),
             hyphen_text.clone(),
         );
-        hyphen_fragment.inherited_style = Some(Arc::clone(hyphen_style));
+        hyphen_fragment.inherited_style = Some(Arc::new(hyphen_style.clone()));
         hyphen_fragment.baseline_offset = (hyphen_baseline - hyphen_top).to_f32();
         hyphen_fragment.text_run_orientation =
             resolve_text_run_orientation(hyphen_style, hyphen_text);
@@ -6646,6 +6615,7 @@ pub(crate) fn has_inline_children_with_layout(doc: &dyn LayoutDocument, node_id:
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::inline::items_builder::InlineItemsBuilder;
     use div_dom::ElementTag;
     use div_style::{Color, Direction, Display, Position, WhiteSpace, WritingMode};
 

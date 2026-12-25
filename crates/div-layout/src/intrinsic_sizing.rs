@@ -28,7 +28,7 @@ use div_style::FontFamily;
 use crate::block::{resolve_border, resolve_margins, resolve_padding};
 use crate::inline::items::InlineItemType;
 use crate::inline::items_builder::{
-    preprocess_text_for_shaping, style_to_font_description, InlineItemsBuilder, InlineItemsData,
+    preprocess_text_for_shaping, style_to_font_description, InlineItemsData,
 };
 use crate::inline::line_breaker::find_break_opportunities;
 use crate::length_resolver::{resolve_length, resolve_margin_or_padding};
@@ -358,7 +358,8 @@ fn compute_inline_sequence_intrinsic_sizes(
     node_id: NodeId,
 ) -> MinMaxSizes {
     let container_style = &doc.node(node_id).style;
-    let mut data = InlineItemsBuilder::collect_with_layout(doc, node_id);
+    let mut data =
+        crate::inline::items_builder::InlineItemsBuilder::collect_with_layout(doc, node_id);
     data.shape_for_base_style(container_style);
     measure_block_in_inline_items(doc, &mut data);
     compute_inline_items_intrinsic_sizes(&data, container_style, false)
@@ -1286,16 +1287,17 @@ fn compute_intrinsic_block_sizes_uncached(
         // when it lives just inside an inline boundary. Use the same flattened
         // item stream as line layout so decoration edges, forced breaks, and
         // cross-node whitespace collapsing all participate in the result.
-        let (mut inline_data, inline_floats) =
-            InlineItemsBuilder::collect_with_floats(doc, node_id);
-        if inline_floats.is_empty() {
+        let collected = crate::inline::collected_items::collect(doc, node_id, None);
+        if collected.floats.is_empty() {
             // Whitespace and breaks belong to the complete IFC even when
             // there are no decoration edges. An atomic box ends Leading,
             // including a real zero-width box; separately measuring its next
             // text child would trim an interior space. Keep the source-order
             // float-row accumulator above when floats require that route.
-            inline_data.shape_for_base_style(style);
-            measure_block_in_inline_items(doc, &mut inline_data);
+            let mut inline_data = collected.shaped(doc, node_id);
+            if !inline_data.block_in_inline.is_empty() {
+                measure_block_in_inline_items(doc, std::sync::Arc::make_mut(&mut inline_data));
+            }
             let inline_sizes = compute_inline_items_intrinsic_sizes(&inline_data, style, false);
             min_inline = inline_sizes.min;
             max_inline = inline_sizes.max;

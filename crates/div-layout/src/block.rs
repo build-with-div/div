@@ -2344,20 +2344,18 @@ pub(crate) fn block_layout_contents(
             // inline content with float-aware per-line available width.
             let mut exclusion_space_inline = initial_exclusion_space(space);
             let inherited_exclusion_space_inline = exclusion_space_inline.clone();
-            let (mut items_data, float_placeholders) = if let Some(children) =
-                virtual_marker_children.as_deref()
-            {
-                crate::inline::items_builder::InlineItemsBuilder::collect_for_children_with_floats(
-                    doc, node_id, children,
-                )
-            } else {
-                crate::inline::items_builder::InlineItemsBuilder::collect_with_floats(doc, node_id)
-            };
+            let collected = crate::inline::collected_items::collect(
+                doc,
+                node_id,
+                virtual_marker_children.as_deref(),
+            );
+            let mut items_data = std::sync::Arc::clone(&collected.items);
+            let float_placeholders = &collected.floats;
             let float_source_positions = crate::inline::algorithm::inline_float_source_positions(
                 doc,
                 node_id,
                 &items_data,
-                &float_placeholders,
+                float_placeholders,
                 child_available_inline,
                 space,
             );
@@ -2437,7 +2435,7 @@ pub(crate) fn block_layout_contents(
             let mut cleared_float_shelf = None;
             let mut discarded_auto_float_line_extent = LayoutUnit::zero();
 
-            for placeholder in &float_placeholders {
+            for placeholder in float_placeholders {
                 let child_id = placeholder.node_id;
                 let child_style = &doc.node(child_id).style;
                 if child_style.display == Display::None {
@@ -2611,8 +2609,9 @@ pub(crate) fn block_layout_contents(
                 } else {
                     div_text::TextDirection::Ltr
                 };
-                items_data.apply_bidi(base_direction);
-                items_data.shape_text();
+                let shaped_items = std::sync::Arc::make_mut(&mut items_data);
+                shaped_items.apply_bidi(base_direction);
+                shaped_items.shape_text();
 
                 // Keep the interrupted IFC as the authority for positioned-inline
                 // containing blocks. The anonymous block reconstruction below
@@ -3612,18 +3611,16 @@ pub(crate) fn block_layout_contents(
                     // collapsible whitespace. Place them before deciding whether
                     // an anonymous line box is needed, so a whitespace-only run
                     // cannot silently discard later floated siblings.
-                    let (inline_run_items, inline_run_floats) =
-                        crate::inline::items_builder::InlineItemsBuilder::collect_for_children_with_floats(
-                            doc,
-                            node_id,
-                            inline_run,
-                        );
+                    let collected =
+                        crate::inline::collected_items::collect(doc, node_id, Some(inline_run));
+                    let inline_run_items = &collected.items;
+                    let inline_run_floats = &collected.floats;
                     let inline_run_float_positions =
                         crate::inline::algorithm::inline_float_source_positions(
                             doc,
                             node_id,
-                            &inline_run_items,
-                            &inline_run_floats,
+                            inline_run_items,
+                            inline_run_floats,
                             child_available_inline,
                             space,
                         );
@@ -3635,7 +3632,7 @@ pub(crate) fn block_layout_contents(
                     // share the same clearance rather than clearing each other.
                     let mut preceding_item_index = 0;
                     let mut clearing_float_floor = LayoutUnit::zero();
-                    for placeholder in &inline_run_floats {
+                    for placeholder in inline_run_floats {
                         for item in inline_run_items
                             .items
                             .iter()
@@ -39232,6 +39229,7 @@ mod tests {
 
 // Public entry points retain the original native Document signatures.
 pub fn block_layout(doc: &Document, node_id: NodeId, space: &ConstraintSpace) -> Fragment {
+    let _collected_items = crate::inline::collected_items::enter();
     block_layout_with_layout(doc, node_id, space)
 }
 

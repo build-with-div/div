@@ -3023,7 +3023,12 @@ mod tests {
         line.used_width = LayoutUnit::from_f32(50.0);
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &[item], text, &[ComputedStyle::default()]);
+        strip_trailing_spaces(
+            &mut line,
+            &[item],
+            text,
+            &[Arc::new(ComputedStyle::default())],
+        );
 
         // text_range should now exclude the trailing space: 0..5 ("hello")
         assert_eq!(
@@ -3073,7 +3078,12 @@ mod tests {
         line.used_width = LayoutUnit::from_f32(40.0);
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &[item], text, &[ComputedStyle::default()]);
+        strip_trailing_spaces(
+            &mut line,
+            &[item],
+            text,
+            &[Arc::new(ComputedStyle::default())],
+        );
 
         // text_range should be trimmed to exclude the trailing space: 0..5 ("hello")
         assert_eq!(
@@ -3126,7 +3136,12 @@ mod tests {
         line.used_width = LayoutUnit::from_f32(initial_width);
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &[item], text, &[ComputedStyle::default()]);
+        strip_trailing_spaces(
+            &mut line,
+            &[item],
+            text,
+            &[Arc::new(ComputedStyle::default())],
+        );
 
         assert_eq!(
             line.items[0].text_range,
@@ -3183,7 +3198,12 @@ mod tests {
         line.used_width = LayoutUnit::from_f32(initial_width);
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &[item], text, &[ComputedStyle::default()]);
+        strip_trailing_spaces(
+            &mut line,
+            &[item],
+            text,
+            &[Arc::new(ComputedStyle::default())],
+        );
 
         assert_eq!(
             line.items[0].text_range,
@@ -3418,7 +3438,7 @@ mod tests {
         line.used_width = original_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &[item], text, &[pre_style]);
+        strip_trailing_spaces(&mut line, &[item], text, &[Arc::new(pre_style)]);
 
         // For pre mode, text_range and used_width must be unchanged.
         assert_eq!(
@@ -3476,7 +3496,7 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &[item], text, &[pre_wrap_style]);
+        strip_trailing_spaces(&mut line, &[item], text, &[Arc::new(pre_wrap_style)]);
 
         // For pre-wrap, text_range should NOT be trimmed (spaces still render / "hang").
         assert_eq!(
@@ -3640,7 +3660,7 @@ mod tests {
         });
         line.used_width = original_width;
 
-        strip_trailing_spaces(&mut line, &items, text, &[prewrap_style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(prewrap_style)]);
 
         // Width should be reduced (spaces subtracted for alignment).
         assert!(
@@ -3703,7 +3723,7 @@ mod tests {
         });
         line.used_width = original_width;
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         // Width should be reduced.
         assert!(
@@ -3946,7 +3966,7 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert_eq!(
             line.hang_width,
@@ -3970,7 +3990,7 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert!(
             line.hang_width > LayoutUnit::zero(),
@@ -3994,7 +4014,7 @@ mod tests {
         line.used_width = LayoutUnit::from_f32(40.0);
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert!(
             line.hang_width > LayoutUnit::zero(),
@@ -4019,7 +4039,7 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert_eq!(
             line.hang_width,
@@ -4043,7 +4063,7 @@ mod tests {
         line.used_width = initial_used;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert_eq!(
             line.hang_width,
@@ -4066,7 +4086,7 @@ mod tests {
         line.used_width = item_result.inline_size;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert_eq!(
             line.hang_width,
@@ -4085,7 +4105,7 @@ mod tests {
         line.used_width = item_result.inline_size;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert_eq!(
             line.hang_width,
@@ -4105,7 +4125,7 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert!(
             line.hang_width > LayoutUnit::zero(),
@@ -4129,7 +4149,7 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert_eq!(
             line.hang_width,
@@ -4153,7 +4173,7 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert_eq!(
             line.hang_width, initial_width,
@@ -4177,7 +4197,7 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert!(
             line.hang_width > LayoutUnit::zero(),
@@ -4202,7 +4222,7 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert!(
             line.hang_width > LayoutUnit::zero(),
@@ -4226,7 +4246,7 @@ mod tests {
         line.used_width = item_result.inline_size;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert_eq!(
             line.hang_width,
@@ -4252,7 +4272,7 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert!(
             line.hang_width > LayoutUnit::zero(),
@@ -4307,7 +4327,12 @@ mod tests {
         line.used_width = LayoutUnit::from_f32(50.0);
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &[item], "", &[ComputedStyle::default()]);
+        strip_trailing_spaces(
+            &mut line,
+            &[item],
+            "",
+            &[Arc::new(ComputedStyle::default())],
+        );
 
         assert_eq!(
             line.hang_width,
