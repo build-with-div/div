@@ -465,7 +465,10 @@ impl Engine {
 /// `HTMLOptionElement` and `HTMLProgressElement`.
 impl Engine {
     /// The input's type in lowercase; a missing or unknown type is `text`.
-    fn input_type(&self, element: NodeHandle) -> Result<Option<&'static str>, EngineError> {
+    pub(crate) fn input_type(
+        &self,
+        element: NodeHandle,
+    ) -> Result<Option<&'static str>, EngineError> {
         if self.element_tag(element)? != ElementTag::Input {
             return Ok(None);
         }
@@ -570,7 +573,7 @@ impl Engine {
     /// selectedness setting algorithm leaves it: in a single select the last
     /// option with `selected` wins, and with none, a select whose display
     /// size is 1 selects its first option that is not disabled.
-    fn option_selectedness(&self, option: NodeHandle) -> Result<bool, EngineError> {
+    pub(crate) fn option_selectedness(&self, option: NodeHandle) -> Result<bool, EngineError> {
         let flagged = |node: NodeHandle| self.control(node).is_some_and(|control| control.selected);
         let Some(select) = self.option_select(option)? else {
             return Ok(flagged(option));
@@ -616,7 +619,10 @@ impl Engine {
 
     /// HTML's list of options: option children, and the option children of
     /// optgroup children, in tree order.
-    fn list_of_options(&self, select: NodeHandle) -> Result<Vec<NodeHandle>, EngineError> {
+    pub(crate) fn list_of_options(
+        &self,
+        select: NodeHandle,
+    ) -> Result<Vec<NodeHandle>, EngineError> {
         let mut options = Vec::new();
         for child in self.children(select)? {
             match self.element_tag(child)? {
@@ -662,7 +668,7 @@ const INPUT_TYPES: &[&str] = &[
 ];
 
 /// Blink's `TextFieldInputType` subclasses.
-const TEXT_FIELD_TYPES: &[&str] = &[
+pub(crate) const TEXT_FIELD_TYPES: &[&str] = &[
     "text", "search", "email", "password", "tel", "url", "number",
 ];
 

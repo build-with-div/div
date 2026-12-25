@@ -33,6 +33,7 @@ pub use scroll_button::{
 };
 
 pub use focus_navigation::PressFocus;
+pub use forms::{ClickActivation, EnterKeyAction, ImplicitSubmission};
 pub use keyboard_scroll::ScrollGranularity;
 pub use match_media::MediaQueryListId;
 pub use offset_metrics::OffsetMetrics;
@@ -1548,6 +1549,7 @@ impl Engine {
         let node = self.resolve(handle)?;
         let name = name.into().to_ascii_lowercase();
         let value = value.into();
+        self.note_control_default(handle, &name, Some(&value));
         if self.document.node(node).attributes.get(&name) == Some(&value) {
             // Assigning a canvas's current size still resets its bitmap.
             self.canvas_size_attribute_assigned(node, &name);
@@ -1631,6 +1633,7 @@ impl Engine {
         name: &str,
     ) -> Result<bool, EngineError> {
         let node = self.resolve(handle)?;
+        self.note_control_default(handle, &name.to_ascii_lowercase(), None);
         let previous = self
             .document
             .node_mut(node)
