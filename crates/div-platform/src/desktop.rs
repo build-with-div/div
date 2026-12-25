@@ -755,6 +755,8 @@ struct WindowState {
     scale_factor: f64,
     modifiers: Modifiers,
     ime: ImeState,
+    /// Where the focused text field's caret was at the last frame.
+    text_input: Option<crate::TextInputArea>,
     presented_frames: u64,
     /// The last frame round this window drew in.
     drawn_round: u64,
@@ -788,7 +790,6 @@ impl WindowState {
         // AccessKit requires its adapter before the window is first shown.
         let accessibility =
             AccessibilityAdapter::with_event_loop_proxy(event_loop, &window, proxy.clone());
-        window.set_ime_allowed(true);
         window.set_visible(true);
         Ok((
             Self {
@@ -802,6 +803,7 @@ impl WindowState {
                 cursor: LogicalPosition::new(0.0, 0.0),
                 modifiers: Modifiers::default(),
                 ime: ImeState::default(),
+                text_input: None,
                 presented_frames: 0,
                 drawn_round: 0,
                 #[cfg(all(feature = "menu", target_os = "windows"))]
@@ -952,6 +954,7 @@ impl WindowState {
             return Err(error);
         }
         self.presented_frames = self.presented_frames.saturating_add(1);
+        self.update_text_input()?;
         self.send(PlatformEvent::Presented {
             frame_number: self.presented_frames,
             time_ms: elapsed_ms,
@@ -960,22 +963,33 @@ impl WindowState {
         self.update_accessibility()
     }
 
-    fn handle_key(
-        &mut self,
-        clipboard: &NativeClipboard,
-        event: winit::event::KeyEvent,
-    ) -> Result<(), PlatformError> {
+    /// Turn input methods on for the focused text field, and put their window
+    /// at its caret.
+    fn update_text_input(&mut self) -> Result<(), PlatformError> {
+        let area = self
+            .application
+            .text_input_area()
+            .map_err(PlatformError::Application)?;
+        if area == self.text_input {
+            return Ok(());
+        }
+        let allowed = |area: Option<crate::TextInputArea>| area.is_some_and(|area| !area.password);
+        if allowed(area) != allowed(self.text_input) {
+            self.window.set_ime_allowed(allowed(area));
+        }
+        if let Some(area) = area {
+            self.window.set_ime_cursor_area(
+                LogicalPosition::new(area.x, area.y),
+                winit::dpi::LogicalSize::new(area.width, area.height),
+            );
+        }
+        self.text_input = area;
+        Ok(())
+    }
+
+    fn handle_key(&mut self, event: winit::event::KeyEvent) -> Result<(), PlatformError> {
         let pressed = event.state == ElementState::Pressed;
         let key_text = logical_key_text(&event.logical_key);
-        let shortcut = key_text.as_deref().map(str::to_ascii_lowercase);
-        let command_modifier = self.modifiers.control || self.modifiers.meta;
-        if pressed && command_modifier && shortcut.as_deref() == Some("v") {
-            if let Ok(text) = clipboard.load() {
-                self.application
-                    .set_clipboard_text(text)
-                    .map_err(PlatformError::Application)?;
-            }
-        }
         self.application
             .key_input(crate::KeyboardInput {
                 phase: if pressed {
@@ -990,11 +1004,6 @@ impl WindowState {
                 repeat: event.repeat,
             })
             .map_err(PlatformError::Application)?;
-        if pressed && command_modifier && matches!(shortcut.as_deref(), Some("c") | Some("x")) {
-            if let Ok(text) = self.application.clipboard_text() {
-                clipboard.store(text);
-            }
-        }
         self.request_redraw();
         Ok(())
     }
@@ -1031,7 +1040,6 @@ impl WindowState {
     fn handle_event(
         &mut self,
         event: WindowEvent,
-        clipboard: &NativeClipboard,
         display: &OwnedDisplayHandle,
         started: Instant,
     ) -> Result<(), PlatformError> {
@@ -1109,7 +1117,7 @@ impl WindowState {
                 })?;
                 self.request_redraw();
             }
-            WindowEvent::KeyboardInput { event, .. } => self.handle_key(clipboard, event)?,
+            WindowEvent::KeyboardInput { event, .. } => self.handle_key(event)?,
             WindowEvent::ModifiersChanged(modifiers) => {
                 let state = modifiers.state();
                 self.modifiers = Modifiers {
@@ -1153,7 +1161,8 @@ impl WindowState {
 struct Runtime<C: WindowController> {
     windows: Vec<WindowState>,
     controller: C,
-    clipboard: Rc<NativeClipboard>,
+    /// Only owned here: controllers hold weak handles to it.
+    _clipboard: Rc<NativeClipboard>,
     display: OwnedDisplayHandle,
     proxy: EventLoopProxy<UserEvent>,
     started: Instant,
@@ -1463,8 +1472,7 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
             event => {
                 let redraw = matches!(event, WindowEvent::RedrawRequested);
                 let state = &mut self.windows[index];
-                let result =
-                    state.handle_event(event, &self.clipboard, &self.display, self.started);
+                let result = state.handle_event(event, &self.display, self.started);
                 if redraw {
                     state.drawn_round = self.frame_round;
                 }
@@ -1505,10 +1513,15 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
             return;
         }
         self.request_frames();
-        event_loop.set_control_flow(if pending {
-            ControlFlow::Poll
-        } else {
-            ControlFlow::Wait
+        let wakeup = self
+            .windows
+            .iter_mut()
+            .filter_map(|window| window.application.next_wakeup())
+            .min();
+        event_loop.set_control_flow(match wakeup {
+            _ if pending => ControlFlow::Poll,
+            Some(at) => ControlFlow::WaitUntil(at),
+            None => ControlFlow::Wait,
         });
     }
 }
@@ -1579,7 +1592,7 @@ pub fn run_windows<C: WindowController>(mut controller: C) -> Result<(), Platfor
     let mut runtime = Runtime {
         windows: Vec::new(),
         controller,
-        clipboard,
+        _clipboard: clipboard,
         display,
         proxy,
         started: Instant::now(),
@@ -1738,6 +1751,37 @@ fn winit_cursor(cursor: CursorIcon) -> WinitCursorIcon {
         CursorIcon::Text => WinitCursorIcon::Text,
         CursorIcon::Move => WinitCursorIcon::Move,
         CursorIcon::NotAllowed => WinitCursorIcon::NotAllowed,
+        // The window hides it (`set_cursor_visible`).
+        CursorIcon::None => WinitCursorIcon::Default,
+        CursorIcon::ContextMenu => WinitCursorIcon::ContextMenu,
+        CursorIcon::Help => WinitCursorIcon::Help,
+        CursorIcon::Progress => WinitCursorIcon::Progress,
+        CursorIcon::Wait => WinitCursorIcon::Wait,
+        CursorIcon::Cell => WinitCursorIcon::Cell,
+        CursorIcon::Crosshair => WinitCursorIcon::Crosshair,
+        CursorIcon::VerticalText => WinitCursorIcon::VerticalText,
+        CursorIcon::Alias => WinitCursorIcon::Alias,
+        CursorIcon::Copy => WinitCursorIcon::Copy,
+        CursorIcon::NoDrop => WinitCursorIcon::NoDrop,
+        CursorIcon::Grab => WinitCursorIcon::Grab,
+        CursorIcon::Grabbing => WinitCursorIcon::Grabbing,
+        CursorIcon::EResize => WinitCursorIcon::EResize,
+        CursorIcon::NResize => WinitCursorIcon::NResize,
+        CursorIcon::NeResize => WinitCursorIcon::NeResize,
+        CursorIcon::NwResize => WinitCursorIcon::NwResize,
+        CursorIcon::SResize => WinitCursorIcon::SResize,
+        CursorIcon::SeResize => WinitCursorIcon::SeResize,
+        CursorIcon::SwResize => WinitCursorIcon::SwResize,
+        CursorIcon::WResize => WinitCursorIcon::WResize,
+        CursorIcon::EwResize => WinitCursorIcon::EwResize,
+        CursorIcon::NsResize => WinitCursorIcon::NsResize,
+        CursorIcon::NeswResize => WinitCursorIcon::NeswResize,
+        CursorIcon::NwseResize => WinitCursorIcon::NwseResize,
+        CursorIcon::ColResize => WinitCursorIcon::ColResize,
+        CursorIcon::RowResize => WinitCursorIcon::RowResize,
+        CursorIcon::AllScroll => WinitCursorIcon::AllScroll,
+        CursorIcon::ZoomIn => WinitCursorIcon::ZoomIn,
+        CursorIcon::ZoomOut => WinitCursorIcon::ZoomOut,
     }
 }
 

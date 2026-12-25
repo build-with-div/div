@@ -1,0 +1,6 @@
+@property --size { syntax: "<length>"; inherits: true; initial-value: 7px }
+@property --own { syntax: "<color>"; inherits: false; initial-value: rgb(0, 128, 0) }
+.parent { font-size: 20px; --size: 2em; --own: rgb(255, 0, 0); --plain: 2em }
+.child { font-size: 10px; width: var(--size); height: var(--plain); color: var(--own) }
+.bad { --size: red; --own: 4px; width: var(--size); color: var(--own) }
+.alone { width: var(--size) }

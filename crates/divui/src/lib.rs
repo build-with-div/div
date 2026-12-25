@@ -111,9 +111,16 @@ pub use media_query_list::{MediaQueryList, MediaQueryListEvent};
 
 mod backdrop;
 pub mod canvas;
+#[cfg(any(
+    test,
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod caret_blink;
 pub mod click_count;
 mod dialog_element;
 mod dom_exception;
+mod popover_element;
 pub use dom_exception::DomException;
 pub mod document;
 pub mod element;
@@ -131,8 +138,10 @@ pub mod pointer;
 mod runtime_style;
 mod scoped_style;
 pub mod scroll_button;
+pub mod selection;
 pub mod style;
 mod style_preset;
+pub mod text_geometry;
 pub mod text_node;
 
 // ─── View system modules ────────────────────────────────────
@@ -194,11 +203,11 @@ pub use canvas::{
 };
 pub use click_count::{ClickCountRule, ClickCounter, ClickInput, DoubleClickSettings, TapCounter};
 pub use div_dom::{AttributeNamespace, ElementTag, Namespace};
-pub use document::Document;
+pub use document::{Document, FormData};
 pub use element::{Element, WeakElement};
 pub use events::{
-    Event, EventPhase, InputEventInfo, InputType, KeyEventType, ListenerHandle, ListenerOptions,
-    Modifiers, MouseButton, MouseEventType, WheelDeltaMode,
+    AnimationEventInfo, Event, EventPhase, InputEventInfo, InputType, KeyEventType, ListenerHandle,
+    ListenerOptions, Modifiers, MouseButton, MouseEventType, WheelDeltaMode,
 };
 pub use keyboard::Key;
 pub use node::{Node, NodeType};
@@ -206,12 +215,14 @@ pub use pointer::{
     Buttons, MouseInfo, Point, PointerId, PointerInfo, PointerInput, PointerInputKind, PointerType,
 };
 pub use scoped_style::ScopedStyle;
+pub use selection::{Selection, SelectionPoint, SelectionType};
 pub use scroll_button::{
     ScrollButton, ScrollButtonAvailability, ScrollButtonDirection, ScrollButtonState,
     ScrollSnapStrictness,
 };
 pub use style::{Bitmap, Error, Rect};
 pub use style_preset::{StylePreset, UserAgentStyle};
+pub use text_geometry::CaretPosition;
 pub use text_node::{TextNode, WeakTextNode};
 
 /// Canonical typed style values shared with the engine, macro, and C schema.
@@ -258,13 +269,14 @@ pub use div_engine::{
     AccessibilityScrollDirection, AccessibilityTreeUpdate, AnimationAttachmentSnapshot,
     AnimationEvent, AnimationEventKind, AnimationId, AnimationResolvedTimelineRanges,
     AnimationState, AnimationTimelineSnapshot, AnimationTimelineSource, ControlAdjustment,
-    EditCommand, EngineError, EngineOptions, FocusOrigin, PointerEventKind, RangeSelectionMode,
-    RasterBackend, RasterConfiguration, RasterPixelGeometry, ScrollAlignment, ScrollAnimationId,
-    ScrollIntoViewContainer, ScrollIntoViewOptions, ScrollMetrics, SelectionDirection,
-    TextDirection, TextEdging, TextHinting, TextRasterConfiguration, TextUnit, ViewportAuthority,
-    ViewportMetrics, ViewportMetricsError,
+    EditCommand, EngineError, EngineOptions, FocusOrigin, PhaseTimes, PointerEventKind,
+    RangeSelectionMode, RasterBackend, RasterConfiguration, RasterPixelGeometry, ScrollAlignment,
+    ScrollAnimationId, ScrollIntoViewContainer, ScrollIntoViewOptions, ScrollMetrics,
+    SelectionDirection, TextDirection, TextEdging, TextHinting, TextRasterConfiguration, TextUnit,
+    Validity, ViewportAuthority, ViewportMetrics, ViewportMetricsError,
 };
 pub use div_engine::{StyleSheetError, StyleSheetId};
+pub use div_style::stylesheet::StyleSheet;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows")

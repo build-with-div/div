@@ -14,7 +14,9 @@ use div_components::{
     DropdownMenuItemVariant, DropdownMenuLabel, DropdownMenuLabelProps, DropdownMenuProps,
     DropdownMenuRadioGroup, DropdownMenuRadioGroupProps, DropdownMenuRadioItem,
     DropdownMenuRadioItemProps, DropdownMenuSeparator, DropdownMenuSeparatorProps,
-    DropdownMenuShortcut, DropdownMenuShortcutProps, DropdownMenuTrigger, DropdownMenuTriggerProps,
+    DropdownMenuShortcut, DropdownMenuShortcutProps, DropdownMenuSub, DropdownMenuSubContent,
+    DropdownMenuSubContentProps, DropdownMenuSubProps, DropdownMenuSubTrigger,
+    DropdownMenuSubTriggerProps, DropdownMenuTrigger, DropdownMenuTriggerProps,
 };
 
 /// The examples, with the last item chosen shown beside them.
@@ -46,6 +48,15 @@ pub fn section() -> ViewNode {
                     <DropdownMenuSeparator />
                     <DropdownMenuGroup>
                         <DropdownMenuItem on_select={choose("Team")}>"Team"</DropdownMenuItem>
+                        <DropdownMenuSub>
+                            <DropdownMenuSubTrigger>"Invite users"</DropdownMenuSubTrigger>
+                            <DropdownMenuSubContent>
+                                <DropdownMenuItem on_select={choose("Email")}>"Email"</DropdownMenuItem>
+                                <DropdownMenuItem on_select={choose("Message")}>"Message"</DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem on_select={choose("More...")}>"More..."</DropdownMenuItem>
+                            </DropdownMenuSubContent>
+                        </DropdownMenuSub>
                         <DropdownMenuItem disabled={true}>"Subscription"</DropdownMenuItem>
                     </DropdownMenuGroup>
                     <DropdownMenuSeparator />

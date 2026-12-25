@@ -223,14 +223,11 @@ fn matched_declarations_inherit() {
 }
 
 #[test]
-fn sheets_with_unmatched_state_or_bad_values_are_rejected() {
-    let mut engine = engine();
+fn validity_is_a_state_that_rules_read() {
     let sheet =
         StyleSheet::new(CascadeOrigin::Author).with_rule(rule("div:not(:invalid)", opacity(0.5)));
-    assert_eq!(
-        engine.adopt_style_sheet(&sheet),
-        Err(StyleSheetError::UnsupportedPseudoClass("invalid"))
-    );
+    let (engine, target) = engine_with(&sheet);
+    assert_eq!(engine.computed_style(target).unwrap().opacity, 0.5);
 }
 
 #[test]

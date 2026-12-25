@@ -95,8 +95,7 @@ impl Engine {
         } else {
             self.document.node(data.parent).computed_style().clone()
         };
-        let root = self.document.node(self.document.root());
-        let root_font = root.computed_style().font_size;
+        let root_font = self.root_font_size();
         for (property, value) in
             self.animation_values_for_node(index, &style, &parent, root_font, viewport, false)
         {
@@ -130,7 +129,13 @@ impl Engine {
     }
 
     pub(crate) fn control_attribute_changes_geometry(&self, node: NodeId, name: &str) -> bool {
-        match self.document.node(node).tag {
+        let data = self.document.node(node);
+        // The text a control shows is laid out with the page, as after
+        // `set_control_value`.
+        if data.form_control.is_some() && matches!(name, "value" | "placeholder") {
+            return true;
+        }
+        match data.tag {
             ElementTag::Input => matches!(name, "size" | "type"),
             ElementTag::TextArea => matches!(name, "rows" | "cols" | "wrap"),
             _ => false,
@@ -170,13 +175,25 @@ impl Engine {
         let nodes: Vec<_> = self
             .controls
             .iter()
-            .filter(|(_, state)| state.native_intrinsic_sizing)
-            .filter_map(|(index, _)| self.slots[*index as usize].node.map(|node| (*index, node)))
+            .filter_map(|(index, state)| {
+                let node = self.slots[*index as usize].node?;
+                let sized = state.native_intrinsic_sizing
+                    || self.document.node(node).browser_control.is_some();
+                sized.then_some((*index, node))
+            })
             .collect();
         for (index, node) in nodes {
-            let mut style = self.document.node(node).computed_style().clone();
+            let data = self.document.node(node);
+            // Content without a box, such as that of a closed `details`, is
+            // hidden for this update in the used style only.
+            let hidden = data.style.display == Display::None;
+            let mut style = data.computed_style().clone();
             self.adjust_native_control_style(index, node, &mut style);
             self.document.install_computed_style(node, style);
+            if hidden {
+                self.document
+                    .update_resolved_style(node, |style| style.display = Display::None);
+            }
             let metadata = self.native_control_metadata(node);
             self.release_overwritten_canvas_slot(node, metadata);
             self.document.set_used_replaced_content(node, metadata);
@@ -184,6 +201,9 @@ impl Engine {
     }
 
     fn native_control_metadata(&self, node: NodeId) -> Option<ReplacedContent> {
+        if let Some(content) = self.browser_control_size(node) {
+            return Some(content);
+        }
         let data = self.document.node(node);
         let role = data.form_control?;
         if !matches!(role, FormControlRole::TextInput | FormControlRole::TextArea) {
@@ -246,6 +266,11 @@ impl Engine {
                 line * rows as f32 + block_bar,
             )
         };
+        let (inline, block) = if style.field_sizing == div_style::FieldSizing::Content {
+            self.content_size(node, &font, LayoutUnit::from_f32(line).to_f32())
+        } else {
+            (inline, block)
+        };
         let (width, height) = if horizontal {
             (inline, block)
         } else {
@@ -257,6 +282,38 @@ impl Engine {
             intrinsic_height: Some(height),
             intrinsic_ratio: None,
         })
+    }
+}
+
+impl Engine {
+    /// The size of what a text control holds, or else of its placeholder
+    /// (CSS Basic User Interface 4, `field-sizing: content`). Lines are the
+    /// ones paint draws, which only a line feed ends.
+    fn content_size(&self, node: NodeId, font: &Font, line: f32) -> (f32, f32) {
+        let attribute = |name| {
+            let text = self.document.attribute(node, name);
+            text.filter(|text| !text.is_empty())
+        };
+        let child = || {
+            let mut children = self.document.children(node);
+            children.find_map(|child| self.document.node(child).text.as_deref())
+        };
+        let text = attribute("value")
+            .or_else(child)
+            .or_else(|| attribute("placeholder"))
+            .unwrap_or_default();
+        let lines = text.split('\n');
+        let shaper = div_text::TextShaper::new();
+        let width = |line| {
+            shaper
+                .shape(line, font, div_text::TextDirection::Ltr)
+                .width()
+        };
+        let widest = lines.clone().map(width).fold(0.0, f32::max);
+        // An empty field has room for the caret (`field-*` in
+        // everyday-css-boxes-v1).
+        let width = if text.is_empty() { 1.0 } else { widest };
+        (width, line * lines.count() as f32)
     }
 }
 

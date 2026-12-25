@@ -1,0 +1,17 @@
+[package]
+name = "chart-dashboard"
+version = "0.2.0"
+edition = "2021"
+publish = false
+build = "../stack_reserve.rs"
+
+[features]
+default = []
+linux = ["divui/linux"]
+windows = ["divui/windows"]
+
+[dependencies]
+divui = { version = "=0.2.0", path = "../../../crates/divui" }
+
+[dev-dependencies]
+divui = { version = "=0.2.0", path = "../../../crates/divui", features = ["testing"] }

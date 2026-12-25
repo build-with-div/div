@@ -1,8 +1,12 @@
 //! The one-call services: images, links, folders and the time zone.
 
 use div::prelude::*;
-use div::shell::Opened;
-use div::{paths, shell, Error, Image};
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+use div::{paths, shell, shell::Opened};
+use div::{Error, Image};
 
 const ICON: &[u8] = include_bytes!("../../../brand/icon/favicon-32.png");
 

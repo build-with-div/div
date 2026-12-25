@@ -224,9 +224,15 @@ const ATOMIC_WORD_REAL_ZOOM: &[Value] = &[
 ];
 
 /// Gap `windows-atomic-word-y` (engine text): on Windows Div gives the values
-/// recorded on Linux. The cause is not established.
+/// recorded on Linux. The cause is not established. Before Div laid out in
+/// device pixels it gave 487 at every scale, which is Chromium's value at 3.
 #[cfg(windows)]
-const ATOMIC_WORD_GAPS: &[Gap] = &[(1.25, 0, "y"), (1.5, 0, "y"), (2.0, 0, "y"), (3.0, 0, "y")];
+const ATOMIC_WORD_GAPS: &[Gap] = &[
+    (1.25, 0, "y", 487.3999938964844),
+    (1.5, 0, "y", 487.0),
+    (2.0, 0, "y", 487.0),
+    (3.0, 0, "y", 487.3333435058594),
+];
 #[cfg(not(windows))]
 const ATOMIC_WORD_GAPS: &[Gap] = &[];
 

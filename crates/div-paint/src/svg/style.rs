@@ -5,7 +5,7 @@ use div_dom::{AttributeNamespace, Document, Namespace, NodeId};
 use div_style::{
     Color, ComputedStyle, Display, Length as StyleLength, LengthValue, SvgDashArray, SvgFillRule,
     SvgLineCap, SvgLineJoin, SvgPaintLayer, SvgPaintOrder, SvgPaintValue, SvgReference,
-    SvgShapeRendering, Visibility,
+    SvgShapeRendering, Transform2D, TransformList, TransformOperation, Visibility,
 };
 use div_svg::geometry::{path_from_data, FillRule, LineCap, LineJoin, StrokeStyle};
 use div_svg::length::{Axis, Length, LengthContext, Unit};
@@ -111,7 +111,11 @@ pub(super) fn paint_order(order: SvgPaintOrder) -> PaintOrder {
 }
 
 /// A computed length as `div-svg` resolves it; `None` for `auto`.
-fn svg_length(length: &StyleLength, axis: Axis, context: &LengthContext) -> Option<Length> {
+pub(super) fn svg_length(
+    length: &StyleLength,
+    axis: Axis,
+    context: &LengthContext,
+) -> Option<Length> {
     if length.is_fixed() {
         return Some(Length {
             value: length.value(),
@@ -134,6 +138,52 @@ fn svg_length(length: &StyleLength, axis: Axis, context: &LengthContext) -> Opti
 /// A computed length in user units, `0` for `auto`.
 pub(super) fn resolve(length: &StyleLength, axis: Axis, context: &LengthContext) -> f32 {
     svg_length(length, axis, context).map_or(0.0, |length| length.resolve(axis, context))
+}
+
+/// The namespaces `foreignObject` content may be in, which are the only
+/// extensions Chromium supports.
+const EXTENSIONS: [&str; 2] = [
+    "http://www.w3.org/1999/xhtml",
+    "http://www.w3.org/1998/Math/MathML",
+];
+
+/// `requiredExtensions`: whether every extension it lists is supported. An
+/// empty list is not.
+fn extensions_supported(list: &str) -> bool {
+    let mut extensions = list.split_ascii_whitespace().peekable();
+    extensions.peek().is_some() && extensions.all(|extension| EXTENSIONS.contains(&extension))
+}
+
+/// The user's language. Div does not read the system's yet; this is the
+/// default of the pinned Chromium.
+const USER_LANGUAGE: &str = "en-US";
+
+/// `systemLanguage`: whether one of the languages it lists is the user's.
+/// Chromium compares the primary subtags alone, takes spaces for commas, and
+/// finds nothing in a list that starts with either.
+fn language_matches(list: &str, user: &str) -> bool {
+    let separator = |c: char| c == ',' || c.is_ascii_whitespace();
+    let primary = |tag: &str| {
+        let end = tag.find('-').unwrap_or(tag.len());
+        tag[..end].to_ascii_lowercase()
+    };
+    !list.starts_with(separator)
+        && list
+            .split(separator)
+            .any(|tag| !tag.is_empty() && primary(tag) == primary(user))
+}
+
+/// The value of the `transform` property a `transform` attribute with this
+/// matrix declares.
+pub fn presentation_transform(matrix: &Matrix) -> TransformList {
+    TransformList(vec![TransformOperation::Matrix(Transform2D {
+        a: matrix.a as f32,
+        b: matrix.b as f32,
+        c: matrix.c as f32,
+        d: matrix.d as f32,
+        e: matrix.e as f32,
+        f: matrix.f as f32,
+    })])
 }
 
 /// Read access to the document's SVG elements.
@@ -165,8 +215,19 @@ impl<'a> Source<'a> {
         }
     }
 
-    pub fn displayed(self, node: NodeId) -> bool {
-        self.doc.node(node).computed_style().display != Display::None
+    /// Whether an element is rendered where it is: it has a box, and its
+    /// conditional attributes hold.
+    pub fn rendered(self, node: NodeId) -> bool {
+        self.style(node).display != Display::None && self.conditions_hold(node)
+    }
+
+    /// The conditional processing attributes (SVG 2, section 5.9).
+    pub fn conditions_hold(self, node: NodeId) -> bool {
+        self.attribute(node, "requiredExtensions")
+            .is_none_or(extensions_supported)
+            && self
+                .attribute(node, "systemLanguage")
+                .is_none_or(|languages| language_matches(languages, USER_LANGUAGE))
     }
 
     pub fn children(self, node: NodeId) -> impl Iterator<Item = NodeId> + 'a {
@@ -247,36 +308,55 @@ impl<'a> Source<'a> {
     }
 
     /// The transform from the element's user space to its parent's, without
-    /// a `use`'s translation: the CSS `transform` when it has one, else the
-    /// attribute.
+    /// a `use`'s translation: the computed `transform`, which the attribute
+    /// of that name sets below every rule.
     pub fn transform(self, node: NodeId, viewport: Viewport) -> Matrix {
         let style = self.style(node);
-        if let Some(list) = style
+        let Some(list) = style
             .native_transform
             .as_ref()
             .filter(|list| !list.0.is_empty())
+        else {
+            return Matrix::IDENTITY;
+        };
+        // The computed value holds the attribute's matrix in single
+        // precision. Where the attribute won the cascade, its own matrix is
+        // the exact one.
+        let matrix = self
+            .attribute(node, "transform")
+            .and_then(parse_transform_list)
+            .filter(|matrix| *list == presentation_transform(matrix))
+            .unwrap_or_else(|| {
+                // `transform-box` is initially the view box.
+                let size = (f64::from(viewport.width), f64::from(viewport.height));
+                let matrix = div_style::transform_list_matrix(list, size).0;
+                Matrix::new(
+                    matrix[0], matrix[1], matrix[4], matrix[5], matrix[12], matrix[13],
+                )
+            });
+        // Chromium's own style sheet puts the origin of every `svg` inside
+        // another at zero; that of an outer one is the middle of its box.
+        let origin = if self.name(node) == "svg"
+            && self.declared(node) & div_style::SVG_TRANSFORM_ORIGIN_DECLARED == 0
         {
-            // `transform-box` is initially the view box.
-            let size = (f64::from(viewport.width), f64::from(viewport.height));
+            (0.0, 0.0)
+        } else {
             let context = self.context(node, viewport);
-            let origin = (
+            (
                 f64::from(resolve(
                     &style.transform_origin.0,
                     Axis::Horizontal,
                     &context,
                 )),
                 f64::from(resolve(&style.transform_origin.1, Axis::Vertical, &context)),
-            );
-            let matrix = div_style::transform_list_matrix(list, size).0;
-            return Matrix::translate(origin.0, origin.1)
-                .then_apply(&Matrix::new(
-                    matrix[0], matrix[1], matrix[4], matrix[5], matrix[12], matrix[13],
-                ))
-                .then_apply(&Matrix::translate(-origin.0, -origin.1));
+            )
+        };
+        if origin == (0.0, 0.0) {
+            return matrix;
         }
-        self.attribute(node, "transform")
-            .and_then(parse_transform_list)
-            .unwrap_or(Matrix::IDENTITY)
+        Matrix::translate(origin.0, origin.1)
+            .then_apply(&matrix)
+            .then_apply(&Matrix::translate(-origin.0, -origin.1))
     }
 
     /// A basic shape or path, in its own user space.

@@ -98,7 +98,9 @@ impl Engine {
         self.tabindex(handle).is_some()
             || self.controls.contains_key(&handle.index)
             || self.element_tag(handle) == Ok(ElementTag::Summary)
+            || self.is_link(handle)
             || self.is_dialog(handle).unwrap_or(false)
+            || self.is_link(handle)
     }
 
     /// In the sequential focus order.
@@ -163,7 +165,7 @@ impl Engine {
     /// Whether (`x`, `y`) is on `target`'s scrollbars or scroll corner: in
     /// its padding box, outside its client rectangle. Transforms are not
     /// mapped.
-    fn hits_scrollbar(&self, target: NodeHandle, x: f32, y: f32) -> Result<bool, EngineError> {
+    pub(crate) fn hits_scrollbar(&self, target: NodeHandle, x: f32, y: f32) -> Result<bool, EngineError> {
         let node = self.resolve(target)?;
         let Some(fragment) = self
             .latest_fragment

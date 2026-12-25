@@ -876,25 +876,31 @@ pub(crate) fn flex_layout_contents(
         || style.has_layout_containment()
         || doc.anonymous_fixed_container(node_id);
 
+    let hold = |c: &mut crate::out_of_flow::OutOfFlowCandidate| {
+        let captures = if c.style.position == div_style::Position::Fixed {
+            captures_fixed
+        } else {
+            establishes_cb_for_abspos
+        };
+        if !captures || !crate::out_of_flow::held_by(doc, node_id, c.node_id) {
+            return false;
+        }
+        c.containing_block_size = cb_size;
+        c.containing_block_offset =
+            PhysicalOffset::new(scrollbar_insets.left, scrollbar_insets.top);
+        c.containing_block_border = border.clone();
+        c.containing_block_direction = style.direction;
+        c.containing_block_node = node_id;
+        true
+    };
+
     // Collect bubbled OOF candidates from flex item fragments.
     for child_frag in &mut fragment.children {
         let bubbled = std::mem::take(&mut child_frag.oof_candidates);
         for mut c in bubbled {
             c.static_position.left = c.static_position.left + child_frag.offset.left;
             c.static_position.top = c.static_position.top + child_frag.offset.top;
-            let captures = if c.style.position == div_style::Position::Fixed {
-                captures_fixed
-            } else {
-                establishes_cb_for_abspos
-            };
-            let captures = captures && crate::out_of_flow::held_by(doc, node_id, c.node_id);
-            if captures {
-                c.containing_block_size = cb_size;
-                c.containing_block_offset =
-                    PhysicalOffset::new(scrollbar_insets.left, scrollbar_insets.top);
-                c.containing_block_border = border.clone();
-                c.containing_block_direction = style.direction;
-                c.containing_block_node = node_id;
+            if hold(&mut c) {
                 oof_candidates.push(c);
             } else {
                 bubbled_oof_candidates.push(c);
@@ -938,14 +944,7 @@ pub(crate) fn flex_layout_contents(
                 has_inline_containing_block: false,
                 inline_containing_block_node: None,
             };
-            let captures = if child_style.position == div_style::Position::Fixed {
-                captures_fixed
-            } else {
-                establishes_cb_for_abspos
-            };
-            let captures = captures && crate::out_of_flow::held_by(doc, node_id, child_id);
-            if captures {
-                candidate.containing_block_node = node_id;
+            if hold(&mut candidate) {
                 oof_candidates.push(candidate);
             } else {
                 bubbled_oof_candidates.push(candidate);
@@ -953,8 +952,12 @@ pub(crate) fn flex_layout_contents(
         }
     }
     if !oof_candidates.is_empty() {
-        let oof_fragments =
-            crate::out_of_flow::layout_out_of_flow_children_with_layout(doc, &oof_candidates);
+        let oof_fragments = crate::out_of_flow::layout_held_children(
+            doc,
+            oof_candidates,
+            &mut bubbled_oof_candidates,
+            hold,
+        );
         fragment.children.extend(oof_fragments);
     }
     fragment.oof_candidates = bubbled_oof_candidates;
@@ -2135,7 +2138,7 @@ fn resolve_content_based_size(
         }
     }
     let effective_aspect_ratio = effective_flex_item_aspect_ratio(doc, child_id, child_style);
-    let (_container_main_percentage, container_cross_percentage) = axis_mapping
+    let (container_main_percentage, container_cross_percentage) = axis_mapping
         .container_logical_to_main_cross(child_percentage_inline, child_percentage_block);
     // Check if aspect-ratio can resolve the main-axis size from a known cross-axis size
     if let Some(ar) = effective_aspect_ratio.as_ref() {
@@ -2488,7 +2491,18 @@ fn resolve_content_based_size(
             // A ratio-only replaced item has no natural size contribution in
             // an unconstrained main axis. Definite cross-size transfers have
             // already returned above; do not invent the 300x150 default box
-            // while resolving its flex base.
+            // while resolving its flex base. In a row of definite size it
+            // takes the whole row, as a block-level replaced box takes its
+            // containing block (CSS 2.2, section 10.3.2; the inline-svg-v1
+            // capture, `flex-start`).
+            if is_main_axis_horizontal
+                && child_style.width.is_auto()
+                && !container_main_percentage.is_indefinite()
+            {
+                let margins = resolve_margins(child_style, container_main_percentage).inline_sum();
+                return (container_main_percentage - margins - main_axis_border_padding)
+                    .clamp_negative_to_zero();
+            }
             return LayoutUnit::zero();
         }
     }
@@ -4921,7 +4935,7 @@ fn give_items_final_position(
             let child_style = &doc.node(item.node_id).style;
             let cross_space = line.line_cross_size - data.cross_margin_box;
 
-            let mut cross_item_offset = if data.has_cross_auto_margins {
+            let cross_item_offset = if data.has_cross_auto_margins {
                 let (start, _end) =
                     resolve_cross_auto_margins(cross_space, data.is_start_auto, data.is_end_auto);
                 start

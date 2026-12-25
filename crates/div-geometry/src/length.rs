@@ -54,6 +54,7 @@ pub struct Length {
     /// Zero for all non-calc types.
     calc_offset: f32,
     non_negative: bool,
+    calc_tree: u32,
 }
 
 impl Length {
@@ -67,6 +68,7 @@ impl Length {
             length_type: LengthType::Fixed,
             calc_offset: 0.0,
             non_negative: false,
+            calc_tree: 0,
         }
     }
 
@@ -78,6 +80,7 @@ impl Length {
             length_type: LengthType::Auto,
             calc_offset: 0.0,
             non_negative: false,
+            calc_tree: 0,
         }
     }
 
@@ -89,6 +92,7 @@ impl Length {
             length_type: LengthType::None,
             calc_offset: 0.0,
             non_negative: false,
+            calc_tree: 0,
         }
     }
 
@@ -100,6 +104,7 @@ impl Length {
             length_type: LengthType::Fixed,
             calc_offset: 0.0,
             non_negative: false,
+            calc_tree: 0,
         }
     }
 
@@ -111,6 +116,7 @@ impl Length {
             length_type: LengthType::Percent,
             calc_offset: 0.0,
             non_negative: false,
+            calc_tree: 0,
         }
     }
 
@@ -122,6 +128,7 @@ impl Length {
             length_type: LengthType::MinContent,
             calc_offset: 0.0,
             non_negative: false,
+            calc_tree: 0,
         }
     }
 
@@ -133,6 +140,7 @@ impl Length {
             length_type: LengthType::MaxContent,
             calc_offset: 0.0,
             non_negative: false,
+            calc_tree: 0,
         }
     }
 
@@ -144,6 +152,7 @@ impl Length {
             length_type: LengthType::Stretch,
             calc_offset: 0.0,
             non_negative: false,
+            calc_tree: 0,
         }
     }
 
@@ -155,6 +164,7 @@ impl Length {
             length_type: LengthType::FitContent,
             calc_offset: 0.0,
             non_negative: false,
+            calc_tree: 0,
         }
     }
 
@@ -167,6 +177,7 @@ impl Length {
             length_type: LengthType::FitContent,
             calc_offset: px,
             non_negative: false,
+            calc_tree: 0,
         }
     }
 
@@ -179,6 +190,7 @@ impl Length {
             length_type: LengthType::FitContent,
             calc_offset: 0.0,
             non_negative: false,
+            calc_tree: 0,
         }
     }
 
@@ -190,6 +202,7 @@ impl Length {
             length_type: LengthType::Content,
             calc_offset: 0.0,
             non_negative: false,
+            calc_tree: 0,
         }
     }
 
@@ -201,6 +214,7 @@ impl Length {
             length_type: LengthType::Flex,
             calc_offset: 0.0,
             non_negative: false,
+            calc_tree: 0,
         }
     }
 
@@ -213,6 +227,7 @@ impl Length {
             length_type: LengthType::Calculated,
             calc_offset: px_offset,
             non_negative: false,
+            calc_tree: 0,
         }
     }
 
@@ -321,6 +336,7 @@ impl PartialEq for Length {
             && self.value == other.value
             && self.calc_offset == other.calc_offset
             && self.non_negative == other.non_negative
+            && self.calc_tree == other.calc_tree
     }
 }
 
@@ -334,6 +350,7 @@ impl Default for Length {
 }
 
 mod calc;
+pub use calc::CalcTree;
 #[cfg(test)]
 mod tests {
     use super::*;

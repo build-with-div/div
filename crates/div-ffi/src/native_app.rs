@@ -366,6 +366,7 @@ pub(crate) fn native_application(state: &AppState) -> Result<div::App, ApiError>
                 2 => div::BackendPreference::Software,
                 _ => div::BackendPreference::Auto,
             },
+            icon: None,
         },
     )
     .map_err(native_error)
