@@ -8,7 +8,7 @@
 use std::any::{Any, TypeId};
 use std::rc::Rc;
 
-use crate::runtime::RUNTIME;
+use crate::runtime::{drop_unowned, with_runtime};
 
 /// Provide `value` to the current scope and every scope nested in it.
 ///
@@ -26,35 +26,33 @@ use crate::runtime::RUNTIME;
 /// [`create_scope`](crate::create_scope): no scope would own the value, so
 /// nothing would ever drop it.
 pub fn provide_context<T: Clone + 'static>(value: T) {
-    let replaced = RUNTIME.with(|rt| {
-        let mut rt = rt.borrow_mut();
-        let scope = rt
-            .current_scope
-            .and_then(|id| rt.scopes.get_mut(id.0 as usize))
-            .and_then(Option::as_mut);
-        let Some(scope) = scope else {
-            return Err(());
+    let mut value: Option<Rc<dyn Any>> = Some(Rc::new(value));
+    let provided = with_runtime(|rt| {
+        let Some(scope) = rt.current_scope_slot() else {
+            return false;
         };
         let key = TypeId::of::<T>();
-        let value: Rc<dyn Any> = Rc::new(value);
         match scope.contexts.iter_mut().find(|(id, _)| *id == key) {
-            Some((_, slot)) => Ok(Some(std::mem::replace(slot, value))),
-            None => {
-                scope.contexts.push((key, value));
-                Ok(None)
+            Some((_, slot)) => {
+                if let Some(value) = &mut value {
+                    std::mem::swap(slot, value);
+                }
             }
+            None => scope
+                .contexts
+                .extend(value.take().map(|value| (key, value))),
         }
+        true
     });
-    match replaced {
-        // The replaced value may hold signals or scopes: it is dropped here,
-        // after the runtime borrow has ended.
-        Ok(replaced) => drop(replaced),
-        Err(()) => panic!(
-            "provide_context::<{}>() was called with no current scope; provide context in a \
-             component's body or inside create_scope",
-            std::any::type_name::<T>()
-        ),
-    }
+    // A replaced value, or one that found no scope, may hold signals or
+    // scopes: it is dropped here, after the runtime borrow has ended.
+    drop_unowned(value);
+    assert!(
+        provided == Some(true),
+        "provide_context::<{}>() was called with no current scope; provide context in a \
+         component's body or inside create_scope",
+        std::any::type_name::<T>()
+    );
 }
 
 /// The value of type `T` provided by the nearest enclosing scope: the current
@@ -73,21 +71,7 @@ pub fn provide_context<T: Clone + 'static>(value: T) {
 /// button.on("click", move |_| tabs.select("account"))?;
 /// ```
 pub fn use_context<T: Clone + 'static>() -> Option<T> {
-    let found = RUNTIME.with(|rt| {
-        let rt = rt.borrow();
-        let key = TypeId::of::<T>();
-        let mut scope = rt.current_scope;
-        while let Some(id) = scope {
-            let Some(Some(slot)) = rt.scopes.get(id.0 as usize) else {
-                return None;
-            };
-            if let Some((_, value)) = slot.contexts.iter().find(|(id, _)| *id == key) {
-                return Some(Rc::clone(value));
-            }
-            scope = slot.parent;
-        }
-        None
-    })?;
+    let found = with_runtime(|rt| rt.find_context(TypeId::of::<T>())).flatten()?;
     // `T::clone` runs after the runtime borrow has ended, so it may use the
     // runtime.
     found.downcast_ref::<T>().cloned()

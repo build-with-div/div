@@ -189,8 +189,10 @@ impl Engine {
             .iter()
             .map(|entry| entry.node)
             .collect();
-        let width = self.viewport.logical_width() as f32;
-        let height = self.viewport.logical_height() as f32;
+        // Hit testing works in the device pixels of the layout.
+        let (width, height) = self.device_viewport().logical_size();
+        let (width, height) = (width as f32, height as f32);
+        let zoom = self.document.zoom() as f32;
         // Each hittable backdrop's box, as `(x, y, width, height)`.
         let backdrops: Vec<Option<(f32, f32, f32, f32)>> = self
             .document
@@ -201,7 +203,7 @@ impl Engine {
                 (backdrop.display != div_style::Display::None
                     && backdrop.visibility == div_style::Visibility::Visible
                     && backdrop.pointer_events != div_style::PointerEvents::None)
-                    .then(|| div_dom::backdrop_rect(backdrop, width, height))
+                    .then(|| div_dom::backdrop_rect(backdrop, width, height, zoom))
             })
             .collect();
         if top.is_empty() {

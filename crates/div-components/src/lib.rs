@@ -19,6 +19,7 @@ mod separator;
 mod states;
 mod switch;
 mod tabs;
+mod textarea;
 mod theme;
 
 pub use badge::{Badge, BadgeProps, BadgeVariant};
@@ -38,6 +39,7 @@ pub use tabs::{
     Tabs, TabsContent, TabsContentProps, TabsList, TabsListProps, TabsProps, TabsTrigger,
     TabsTriggerProps,
 };
+pub use textarea::{Textarea, TextareaProps};
 pub use theme::{Theme, Token};
 
 use std::cell::Cell;

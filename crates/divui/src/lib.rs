@@ -161,7 +161,7 @@ pub mod prelude;
 
 // ─── Re-exports: reactive primitives ────────────────────────
 
-pub use effect::{batch, create_effect};
+pub use effect::{batch, create_effect, untrack};
 pub use reactive_context::{expect_context, provide_context, use_context};
 #[cfg(feature = "async")]
 pub use resource::{create_resource, Resource};
