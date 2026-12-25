@@ -3,9 +3,11 @@
 
 Grid and flex items with `min-content`, `max-content` and `fit-content` as
 width or limit, items that hold a box whose width follows from their height
-through a ratio, canvases with percentages in automatic rows, and canvases
-with keywords and limits in blocks. Inline blocks stand for words, because
-fonts differ between systems.
+through a ratio, canvases with percentages in automatic rows, canvases with
+keywords and limits in blocks, boxes with a percentage height in containers of
+automatic height, and absolutely positioned boxes with percentage padding or
+vertical lines. Inline blocks stand for words, because fonts differ between
+systems.
 
     python3 tools/qualification/capture_content_sized_items_oracle.py --chrome <pinned chrome>
 """
@@ -267,6 +269,131 @@ for display, kind in {
                 f"canvas-{display}-{size}-{limit}",
                 ["width: 80px; height: 120px", [f"canvas 20x10; {kind}; {style}; {limits}"]],
             )
+
+# A percentage of a height that isn't definite behaves as `auto`.
+TALL = ["height: 400px"]
+for container, outer in {
+    "block": "",
+    "column": "display: flex; flex-direction: column",
+    "row": "display: flex",
+    "row-start": "display: flex; align-items: flex-start",
+    "float": "float: left",
+    "grid": "display: grid",
+    "grid-start": "display: grid; align-items: start",
+    "grid-200": "display: grid; height: 200px",
+    "grid-200-start": "display: grid; height: 200px; align-content: start",
+    "grid-200-fr": "display: grid; height: 200px; grid-template-rows: 1fr",
+    "table": "display: table",
+}.items():
+    for item, tree in {
+        "flex": ["display: flex; height: 100%", TALL],
+        "flex-half": ["display: flex; height: 50%", TALL],
+        "flex-calc": ["display: flex; height: calc(50% + 10px)", TALL],
+        "flex-minimum": ["display: flex; min-height: 100%", TALL],
+        "flex-maximum": ["display: flex; max-height: 50%", TALL],
+        "column": ["display: flex; flex-direction: column; height: 100%", TALL],
+        "column-grow": [
+            "display: flex; flex-direction: column; height: 100%",
+            ["flex: 1; overflow: auto", TALL],
+        ],
+        "grid": ["display: grid; height: 100%", TALL],
+        "block": ["height: 100%", TALL],
+        "scroller": ["display: flex; height: 100%", ["overflow: auto; width: 50px", TALL]],
+        "nested": [
+            "display: flex; height: 100%",
+            [
+                "display: grid; width: 50px; grid-template-rows: 50px 1fr",
+                [""],
+                ["overflow: auto; max-height: 100%", TALL],
+            ],
+        ],
+    }.items():
+        add(f"percentage-height-{container}-{item}", [outer, tree])
+
+# Positioned boxes with percentages in their padding.
+for mode in ("horizontal-tb", "vertical-rl"):
+    for size, style in {
+        "auto": "padding: 10%",
+        "top": "padding-top: 30%",
+        "top-width": "padding-top: 30%; width: 50%",
+        "border-box": "padding: 10%; width: 60px; box-sizing: border-box",
+        "stretched": "padding: 10%; inset: 0",
+        "margin": "padding: 5%; margin: 5%; inset: 0",
+        "maximum": "padding: 10%; max-height: 30px",
+        "minimum": "padding: 10%; min-height: 80px",
+        "half": "padding: 5%; width: 50%; height: 50%",
+        "ratio": "padding: 5%; aspect-ratio: 2; width: 50%",
+    }.items():
+        for content, child in {
+            "box": ["width: 10px; height: 10px"],
+            "half": ["width: 50%; height: 50%"],
+            "padding": ["padding: 10%"],
+            "absolute": ["position: absolute; width: 50%; height: 50%; bottom: 0"],
+            "wide": ["width: 100%; height: 10px"],
+        }.items():
+            for inset, place in {"static": "", "inset": "top: 0; left: 0"}.items():
+                add(
+                    f"padding-{mode}-{size}-{content}-{inset}",
+                    [
+                        "position: relative; width: 200px; height: 120px",
+                        [f"position: absolute; {place}; {style}; writing-mode: {mode}", child],
+                    ],
+                )
+
+# The width of a positioned box with vertical lines.
+TURNED = "display: inline-block; vertical-align: top; width: 20px; height: 60px"
+for container, outer, area in (
+    (
+        "grid",
+        "display: grid; grid: 100px 90px / 80px 70px; width: 300px; height: 250px;"
+        " position: relative",
+        "grid-area: 1 / 1 / 2 / 2",
+    ),
+    ("block", "width: 80px; height: 100px; position: relative", ""),
+):
+    for mode in ("vertical-lr", "vertical-rl"):
+        for name, style in {
+            "y": "top: 0; bottom: 0",
+            "top": "top: 0",
+            "none": "",
+            "left-y": "left: 0; top: 0; bottom: 0",
+            "right-y": "right: 0; top: 0; bottom: 0",
+            "all": "inset: 0",
+            "height": "height: 70px",
+            "height-130": "height: 130px; left: 0",
+            "height-half": "height: 50%; right: 5px",
+            "y-maximum": "top: 0; bottom: 0; max-height: 60px",
+            "y-padding": "top: 0; bottom: 0; padding: 10px; margin: 3px",
+        }.items():
+            add(
+                f"vertical-{container}-{mode}-{name}",
+                [
+                    outer,
+                    [
+                        f"writing-mode: {mode}; position: absolute; line-height: 0; {style}; {area}",
+                        [TURNED],
+                        [TURNED],
+                        [TURNED],
+                    ],
+                ],
+            )
+
+# The names that gaps had first (CSS Box Alignment 3, section 8.4).
+for name, style in {
+    "both": "grid-gap: 100px",
+    "two": "grid-gap: 10px 20%",
+    "row": "grid-row-gap: 30px",
+    "column": "grid-column-gap: 30px",
+}.items():
+    add(
+        f"grid-gap-{name}",
+        [
+            "display: grid; width: 500px; height: 500px; align-items: center; justify-items: center;"
+            " grid-template-rows: repeat(auto-fit, 200px);"
+            f" grid-template-columns: repeat(auto-fit, 200px); {style}",
+            *([["width: 50%; height: 50%"]] * (1 if name == "both" else 3)),
+        ],
+    )
 
 if __name__ == "__main__":
     raise SystemExit(grids.main())

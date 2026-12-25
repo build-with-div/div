@@ -597,9 +597,12 @@ fn layout_out_of_flow_child_with_gutter(
                 + border_padding_h,
         )
     } else {
+        // Percentages in the padding are zero in the intrinsic sizes.
+        let percentages =
+            padding.inline_sum() - resolve_padding(style, LayoutUnit::zero()).inline_sum();
         (
-            intrinsic.min_content_inline_size,
-            intrinsic.max_content_inline_size,
+            intrinsic.min_content_inline_size + percentages,
+            intrinsic.max_content_inline_size + percentages,
         )
     };
     let vertical_fit = (!axes.child.is_horizontal()
@@ -652,9 +655,16 @@ fn layout_out_of_flow_child_with_gutter(
             candidate.containing_block_size,
         )
     });
-    let (intrinsic_width_min, intrinsic_width_max) = vertical_fit
-        .map_or((intrinsic_width_min, intrinsic_width_max), |size| {
-            (size.width, size.width)
+    let lines_width = vertical_fit.map(|size| size.width).or_else(|| {
+        crate::vertical_out_of_flow::width_from_lines(
+            doc,
+            candidate.node_id,
+            candidate.containing_block_size,
+        )
+    });
+    let (intrinsic_width_min, intrinsic_width_max) = lines_width
+        .map_or((intrinsic_width_min, intrinsic_width_max), |width| {
+            (width, width)
         });
     let (intrinsic_width_min, intrinsic_width_max) =
         (intrinsic_width_min + gutter, intrinsic_width_max + gutter);
@@ -829,10 +839,7 @@ fn layout_out_of_flow_child_with_gutter(
         }
         let space = axes.child_constraint_space(
             PhysicalSize::new(used_width, div_geometry::INDEFINITE_SIZE),
-            PhysicalSize::new(
-                (used_width - border_padding_h).clamp_negative_to_zero(),
-                div_geometry::INDEFINITE_SIZE,
-            ),
+            PhysicalSize::new(cb_width, div_geometry::INDEFINITE_SIZE),
             true,
             false,
         );
@@ -1126,7 +1133,8 @@ fn layout_out_of_flow_child_with_gutter(
     // Create constraint space and lay out the child.
     // Pass border-box resolved_width/resolved_height as available sizes —
     // block_layout_with_layout subtracts its own border+padding to get the content area.
-    // percentage_resolution stays content-box per CSS 2.1 §10.
+    // Percentages in the box's own padding resolve against the width of its
+    // containing block.
     // When the height is determined by constraints (top+bottom specified, height auto),
     // signal it as fixed so descendants can resolve percentage heights against it.
     // Similarly, when height is explicitly specified, it's a fixed block size.
@@ -1136,6 +1144,11 @@ fn layout_out_of_flow_child_with_gutter(
     // content height as a floor). Don't fix the block size so block_layout_with_layout
     // returns the actual content extent. block.rs already handles AR-based
     // percentage resolution for auto-height elements with AR (lines 220-257).
+    let percentage_width = if axes.child.is_horizontal() {
+        cb_width
+    } else {
+        content_width
+    };
     let ar_content_floor = height_from_ar && style.min_height.is_auto();
     let fixed_block = height_is_definite && !ar_content_floor;
     // The fit-content height of a box with vertical lines is its used inline
@@ -1159,7 +1172,17 @@ fn layout_out_of_flow_child_with_gutter(
     };
     let mut child_space = axes.child_constraint_space(
         PhysicalSize::new(resolved_width, available_block),
-        PhysicalSize::new(content_width, child_percentage_block_size),
+        PhysicalSize::new(
+            percentage_width,
+            // Chromium 147 resolves the padding of a box with vertical lines
+            // against the containing block's width for its own size, and
+            // against the height inside of it (`content-sized-items-v1`).
+            if axes.child.is_horizontal() {
+                child_percentage_block_size
+            } else {
+                cb_height
+            },
+        ),
         true, // Physical width is pre-determined by the constraint equation.
         fixed_block || vertical_fit.is_some(),
     );
@@ -1262,7 +1285,7 @@ fn layout_out_of_flow_child_with_gutter(
             };
             let mut relayout_space = axes.child_constraint_space(
                 PhysicalSize::new(resolved_width, final_height),
-                PhysicalSize::new(content_width, percentage_basis),
+                PhysicalSize::new(percentage_width, percentage_basis),
                 true,
                 true,
             );

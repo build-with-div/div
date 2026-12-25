@@ -257,7 +257,7 @@ pub(crate) fn flex_layout_contents(
     // CSS Box Alignment §8: row-gap % resolves against block size,
     // column-gap % resolves against inline size.
     let column_gap_pct_base = content_inline_size;
-    let block_size = logical_box.sizes.block_size;
+    let block_size = used_block_size(logical_box.sizes.block_size, space);
     let row_gap_pct_base = if space.is_fixed_block_size || space.stretch_block_size {
         (space.available_block_size - border_scrollbar_padding_block).clamp_negative_to_zero()
     } else if !block_size.is_auto() && !block_size.is_content_or_intrinsic() {
@@ -1134,7 +1134,7 @@ fn resolve_container_block_size_for_flex(
     container_inline_size: LayoutUnit,
 ) -> LayoutUnit {
     let logical_sizes = crate::ResolvedLogicalBox::from_style(style).sizes;
-    let block_size = logical_sizes.block_size;
+    let block_size = used_block_size(logical_sizes.block_size, space);
     let min_block_size = logical_sizes.min_block_size;
     let max_block_size = logical_sizes.max_block_size;
     // When the parent flex has set a definite block size for this container,
@@ -1237,6 +1237,19 @@ fn resolve_container_block_size_for_flex(
     }
 }
 
+/// The preferred block size of a container in `space`. A percentage of a size
+/// that isn't definite behaves as `auto` (CSS 2.2, section 10.5).
+fn used_block_size<'a>(block_size: &'a Length, space: &ConstraintSpace) -> &'a Length {
+    const AUTO: &Length = &Length::auto();
+    if space.percentage_resolution_block_size.is_indefinite()
+        && (block_size.is_percent() || block_size.is_calculated())
+    {
+        AUTO
+    } else {
+        block_size
+    }
+}
+
 /// Resolve the total block size of the container.
 fn resolve_total_block_size(
     doc: &dyn LayoutDocument,
@@ -1248,7 +1261,7 @@ fn resolve_total_block_size(
     container_inline_size: LayoutUnit,
 ) -> LayoutUnit {
     let logical_sizes = crate::ResolvedLogicalBox::from_style(style).sizes;
-    let block_size = logical_sizes.block_size;
+    let block_size = used_block_size(logical_sizes.block_size, space);
     let min_block_size = logical_sizes.min_block_size;
     let max_block_size = logical_sizes.max_block_size;
     let resolved = if space.is_fixed_block_size {
