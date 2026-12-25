@@ -2684,10 +2684,12 @@ fn append_positioned_inline_candidates(
             );
         let mut static_inline = find_static_inline_for_item_index(
             oof.item_index,
+            items_data,
             line_static_inline_data,
             doc.node(node_id).style.direction,
             block_level,
             border_box_size.width,
+            !space.writing_direction.is_horizontal() && !normalize_vertical_rtl,
         );
         static_inline = logical_inline_axis_offset(
             static_inline,
@@ -3057,10 +3059,12 @@ fn find_static_block_for_item_index(
 /// reconstruct its zero-width advance from the line items that precede it.
 fn find_static_inline_for_item_index(
     item_index: usize,
+    items_data: &InlineItemsData,
     lines: &[(LineInfo, LayoutUnit)],
     direction: Direction,
     block_level_hypothetical_box: bool,
     formatting_context_inline_size: LayoutUnit,
+    mirrored_visual_line: bool,
 ) -> LayoutUnit {
     let line_index = lines
         .iter()
@@ -3095,6 +3099,42 @@ fn find_static_inline_for_item_index(
             LayoutUnit::zero()
         }
     } else if direction == Direction::Rtl {
+        // The unnormalized vertical line will be mirrored by its owning
+        // block. Read the caret from the already ordered runs in that line,
+        // rather than reversing a logical width sum. Even-level runs in an
+        // RTL paragraph still advance in visual order, with their own snapped
+        // widths; reversing that sum exchanges differently rounded advances.
+        if mirrored_visual_line {
+            let following = line
+                .items
+                .iter()
+                .enumerate()
+                .filter(|(_, item)| item.item_index >= item_index)
+                .min_by_key(|(_, item)| item.item_index);
+            let preceding = || {
+                line.items
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, item)| item.item_index < item_index)
+                    .max_by_key(|(_, item)| item.item_index)
+            };
+            if let Some(((index, item), before)) = following
+                .map(|item| (item, true))
+                .or_else(|| preceding().map(|item| (item, false)))
+            {
+                let advance = line.items[..index]
+                    .iter()
+                    .fold(LayoutUnit::zero(), |sum, item| sum + item.inline_size);
+                let odd = items_data.items[item.item_index].bidi_level % 2 != 0;
+                return *origin
+                    + advance
+                    + if before == odd {
+                        item.inline_size
+                    } else {
+                        LayoutUnit::zero()
+                    };
+            }
+        }
         *origin + (line.used_width - preceding).clamp_negative_to_zero()
     } else {
         *origin + preceding
