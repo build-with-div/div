@@ -608,7 +608,7 @@ macro_rules! assert_snapshot {
     };
 }
 
-/// A key for [`TestApp::press`]: the crate's [`Key`](crate::Key).
+/// A key for [`TestApp::press`]: the crate's [`Key`].
 pub use crate::Key;
 
 /// The key code a character's key reports: its upper-case letter or digit,
