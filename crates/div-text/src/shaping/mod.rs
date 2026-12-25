@@ -17,6 +17,7 @@ mod segmenter;
 mod shape_cache;
 mod shape_result;
 mod shaper;
+mod spacing;
 mod web_font_outlines;
 
 pub(crate) use compatible_typefaces::release_compatible_typefaces;
@@ -29,4 +30,5 @@ pub use shape_result::{
     ShapeResult, ShapeResultCharacterData, ShapeResultRun, TextDirection, TextRasterPolicy,
 };
 pub use shaper::TextShaper;
+pub use spacing::cursive_ranges;
 pub(crate) use web_font_outlines::release_web_font_outlines;

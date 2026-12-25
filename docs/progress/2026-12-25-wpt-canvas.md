@@ -17,25 +17,35 @@
 - Chromium's result comes from the pinned `-expected.txt` baselines and `TestExpectations` lines held in the ledger. It is not a recording.
 
 **Result.**
-- Pages: 1,084. Every subtest passes on 771 of them (71.1%).
-- Subtests: 1,222. 830 pass, 19 fail, 372 unsupported (each with a named reason) and 1 not run.
-- Of the 19 failures, 9 also fail in Chromium's baselines: the colour objects, stroke pruning and `direction`.
-- First pass, for comparison: 484 pages (44.6%).
+- Pages: 1,084. Every subtest passes on 807 of them (74.4%). The first pass, for comparison, was 484 (44.6%).
+- Subtests: 1,222. 866 pass, 9 fail, 346 unsupported (each with a named reason) and 1 not run.
+- All 9 failures also fail in Chromium's baselines and TestExpectations: the colour objects (4), stroke pruning (3) and `direction` (2). No failure is Div's alone.
+- Merged in to get there:
+  - `hsl()` colours (`2026-12-25-css-hsl-colors.md`);
+  - colour styles that keep their colour space, with OKLab gradients (`2026-12-25-canvas-colorspace.md`);
+  - font-relative spacing units and small caps (`2026-12-25-canvas-text-spacing-caps.md`).
+- The runtime also gained `getComputedStyle` width and height, which it reads from layout only where that is exact; otherwise the subtest is unsupported.
+- These match the pinned Chrome, probed headless: hex, octal and binary strings in ToNumber, and `getContext('2d', <primitive>)`.
+- YAML name check (Amendment 2, point 2): `canvas.py --yaml-check`, with `tools/wpt_script/canvas_yaml.py`, which is original work. It reads the 19 YAML files with PyYAML 6.0.3 on the runner.
+  - It matches the amendment's measured counts: 893 entries, 1,207 names with a page, 28 disabled names with none, 6 leftovers.
+  - Negative control: with one page removed on the runner, the check names that page and fails.
+  - Reference pages (`-expected.html`) are set aside rather than matched to their reftests.
 
 **Named gaps.**
-- These fail only on Div:
-  - `color-mix()` and relative colours keep their colour space in Chrome and serialize as `color(srgb …)`. Div stores legacy sRGB. This covers 8 subtests, owned by style and canvas.
-  - `letterSpacing` in `ex` serializes as Chrome's specified value.
-  - Small caps don't change the text width.
 - Unsupported:
-  - WPT image files (`fetch` 56, `<img>` 42, `Image` 7, `src=` 5): the runner brings back no WPT files.
-  - Test fonts (`@font-face`, 47 subtests).
-  - `getComputedStyle` (22 subtests): Div has no resolved-style API.
+  - WPT image files: `fetch` 56, `<img>` 42, `Image` 7, `src=` 5. Fetching them needs a ruling: the runner brings back no WPT files.
+  - Test fonts: `@font-face`, 47 subtests.
+  - `ctx.filter`: Chrome exposes it; Div does not render filters yet.
+  - `CanvasPattern.setTransform`: waits for the fix/canvas branch, which edits the pattern code.
+  - Interface prototypes and `ImageData` prototype extension.
+  - `OffscreenCanvas`.
   - Colour spaces and colour types: left out on purpose.
-  - `OffscreenCanvas`, `filter`, interface prototypes and `CanvasPattern.setTransform`.
-- Not in Chrome:
-  - `TextMetrics.getIndexFromOffset`/`getSelectionRects`/`getActualBoundingBox`, `beginLayer`/`endLayer` and `CanvasFilter` are not exposed by the pinned Chrome with default flags.
-  - This was probed in `~/openui-oracle/chrome/linux-147.0.7727.50` headless, using a page that tests `'member' in object`.
+  - Block-scoped bindings in loops (the compiler).
+- Not in Chrome, as probed in the pinned Chrome 147 with default flags:
+  - `TextMetrics.getIndexFromOffset`, `getSelectionRects` and `getActualBoundingBox`;
+  - `beginLayer` and `endLayer`;
+  - `CanvasFilter`.
+- The YAML check runs only in the temporary runner workflow. The `python-accountability` job has no WPT checkout.
 
 **Verify.** Run `python C:/div-out/swarm/bin/div.py linux <task> test -p div-wpt-script --test canvas`, then `python tools/wpt_script/canvas.py --summary`. Regenerating needs the runner workflow (`.github/workflows/port-canvas-tmp.yml` on the temporary branch).
 

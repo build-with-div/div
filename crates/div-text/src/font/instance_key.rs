@@ -160,7 +160,8 @@ pub(super) enum InstanceKind {
     FallbackFace {
         /// The selected typeface's Skia id.
         typeface: u32,
-        /// The registration order of an application face.
+        /// The id of an application face. Its registration order is no
+        /// identity: `@font-face` rules are ranked again.
         registration: Option<u64>,
     },
 }

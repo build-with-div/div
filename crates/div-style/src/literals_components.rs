@@ -194,6 +194,49 @@ pub(crate) fn literal(property: StyleProperty, input: &str) -> Option<Option<Sty
         )
         .map(R::WebkitBoxOrient),
         P::MixBlendMode => BlendMode::from_css(input).map(R::MixBlendMode),
+        P::BackgroundBlendModes => {
+            crate::mask_literal::blend_modes(input).map(R::BackgroundBlendModes)
+        }
+        P::Perspective if input == "none" => {
+            return Some(Some(StyleValue::Length(LengthValue::Computed(
+                Length::none(),
+            ))))
+        }
+        P::Perspective => {
+            let length = crate::property::length(input);
+            return Some(length.filter(|_| !input.contains('%')).and_then(|value| {
+                // Below zero is no perspective.
+                let negative = matches!(&value, LengthValue::Computed(value)
+                    if value.is_fixed() && value.value() < 0.0);
+                (!negative).then_some(StyleValue::Length(value))
+            }));
+        }
+        P::PerspectiveOrigin => transform_origin(input).map(R::PerspectiveOrigin),
+        P::TransformStyle => TransformStyle::from_css(input).map(R::TransformStyle),
+        P::TransformBox => TransformBox::from_css(input).map(R::TransformBox),
+        P::BackfaceVisibility => BackfaceVisibility::from_css(input).map(R::BackfaceVisibility),
+        P::FieldSizing => FieldSizing::from_css(input).map(R::FieldSizing),
+        P::PrintColorAdjust => PrintColorAdjust::from_css(input).map(R::PrintColorAdjust),
+        P::Zoom => {
+            let zoom = if input == "normal" {
+                Some(1.0)
+            } else {
+                number_or_percentage(input).filter(|zoom| *zoom >= 0.0)
+            };
+            // Zero stands for `normal`.
+            return Some(zoom.map(|zoom| StyleValue::Number(if zoom == 0.0 { 1.0 } else { zoom })));
+        }
+        P::WebkitTextStrokeColor => {
+            color(input).map(|color| R::WebkitTextStrokeColor(color.into()))
+        }
+        P::WebkitTextStrokeWidth => {
+            let named = keyword(input, &[("thin", 1.0), ("medium", 3.0), ("thick", 5.0)]);
+            let value = named
+                .map(LengthValue::px)
+                .or_else(|| crate::property::length(input))
+                .filter(|_| !input.contains('%'));
+            return Some(value.map(StyleValue::Length));
+        }
         P::Isolation => keyword(
             input,
             &[("auto", Isolation::Auto), ("isolate", Isolation::Isolate)],
@@ -201,6 +244,16 @@ pub(crate) fn literal(property: StyleProperty, input: &str) -> Option<Option<Sty
         .map(R::Isolation),
         P::WillChange => will_change(input).map(R::WillChange),
         P::UserSelect => UserSelect::from_css(input).map(R::UserSelect),
+        P::Resize => match input {
+            "none" => Some(crate::Resize::None),
+            "both" => Some(crate::Resize::Both),
+            "horizontal" => Some(crate::Resize::Horizontal),
+            "vertical" => Some(crate::Resize::Vertical),
+            "block" => Some(crate::Resize::Block),
+            "inline" => Some(crate::Resize::Inline),
+            _ => None,
+        }
+        .map(R::Resize),
         P::TouchAction => TouchAction::from_css(input).map(R::TouchAction),
         P::Appearance => Appearance::from_css(input).map(R::Appearance),
         P::ColorScheme => ColorScheme::from_css(input).map(R::ColorScheme),

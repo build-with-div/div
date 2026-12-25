@@ -61,6 +61,8 @@ INTERNAL_CSS_NAMES = (
     # The lists behind `background-clip` and `background-attachment`.
     "background-clip-layers",
     "background-attachment-layers",
+    # The list behind `mask-image`.
+    "mask-image-layers",
     # One axis of a flow-relative corner radius.
     "border-start-start-radius-x",
     "border-start-start-radius-y",
@@ -80,6 +82,8 @@ FLOW_RELATIVE = re.compile(
     r"|Border(Block|Inline)(Start|End)(Width|Style|Color)"
     r"|Border(Start|End)(Start|End)Radius[XY]"
     r"|(Min|Max)?(Inline|Block)Size"
+    r"|Scroll(Margin|Padding)(Block|Inline)(Start|End)"
+    r"|OverscrollBehavior(Block|Inline)"
 )
 
 # One line of a grid placement: `grid-row` and `grid-column` hold both.
@@ -118,6 +122,25 @@ CHROMIUM_147_TYPOGRAPHY = frozenset(
 )
 
 
+# The order of `ComputedStyleFields::line_width_fractions`.
+LINE_WIDTHS = ("BorderTopWidth", "BorderRightWidth", "BorderBottomWidth", "BorderLeftWidth",
+               "OutlineWidth", "ColumnRuleWidth")
+
+
+def companion_fields() -> dict[str, list[str]]:
+    """Fields a property resets besides those its canonical row names.
+
+    `clip-path` and `mask-image` have a field for references and one for the
+    typed values, and a line width has its fraction.
+    """
+    fields = {
+        "ClipPath": ["clip_path_inset"], "ClipPathInset": ["clip_path"],
+        "MaskImage": ["mask_layers"], "MaskLayers": ["mask_image"],
+    }
+    fields.update((name, [f"line_width_fractions[{index}]"]) for index, name in enumerate(LINE_WIDTHS))
+    return fields
+
+
 def computed_fields() -> dict[str, str]:
     text = COMPUTED.read_text()
     start = text.index("pub struct ComputedStyleFields {")
@@ -143,6 +166,8 @@ def canonical_group_fields(schema: list[dict[str, str]]) -> dict[str, list[str]]
     groups = {row["rust_name"]: field_names(row) for row in schema}
     groups["BackgroundColor"] += ["background_current_color"]
     groups["Transform"] += ["native_transform", "transform_matrix"]
+    for name, fields in companion_fields().items():
+        groups[name] += fields
     for name, field in GRID_LINES.items():
         groups[name] = [field]
     corners = ["BorderTopLeftRadius", "BorderTopRightRadius", "BorderBottomRightRadius", "BorderBottomLeftRadius"]
@@ -179,6 +204,8 @@ def canonical_rows(schema: list[dict[str, str]]) -> list[dict[str, str]]:
             raise SystemExit("canonical owner has no projection: " + row["property"])
         expected = list(dict.fromkeys(field for name in names for field in groups[name]))
         writes = [] if row["mutation_fields"] == "-" else row["mutation_fields"].split(";")
+        writes += [field for name in names for field in companion_fields().get(name, []) if field not in writes]
+        row["mutation_fields"] = ";".join(writes) or "-"
         if set(writes) != set(expected) or len(writes) != len(set(writes)):
             raise SystemExit("canonical mutation fields disagree for " + row["property"])
         for field in writes:
@@ -189,6 +216,7 @@ def canonical_rows(schema: list[dict[str, str]]) -> list[dict[str, str]]:
             radius_arrays = {"border_radius_percent", "border_radius_lengths"}
             allowed = {f"{name}[{i}]{suffix}" for name in radius_arrays for i in range(4) for suffix in ("", ".0", ".1")}
             allowed |= {f"{name}.{axis}" for name in radius_numeric for axis in range(2)}
+            allowed |= {f"line_width_fractions[{index}]" for index in range(len(LINE_WIDTHS))}
             if ("[" in field or "." in field) and field not in allowed:
                 raise SystemExit("invalid canonical component projection: " + field)
     return parsed
@@ -252,6 +280,8 @@ def renderer_variant(name: str) -> str:
     if name in GRID_LINES:
         return title(GRID_LINES[name].replace("_", "-"))
     if FLOW_RELATIVE.fullmatch(name):
+        if name.startswith("Overscroll"):
+            return "OverscrollBehavior" + ("X" if name.endswith("Inline") else "Y")
         for flow, side in (("BlockStart", "Top"), ("BlockEnd", "Bottom"), ("InlineStart", "Left"), ("InlineEnd", "Right")):
             name = name.replace(flow, side)
     return name

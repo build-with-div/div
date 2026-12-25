@@ -39,9 +39,10 @@ use crate::{
     WhiteSpaceCollapse, WhiteSpaceShorthand, WordBreak, WritingMode,
 };
 use crate::{
-    Appearance, BackgroundPosition, BackgroundRepeat, BackgroundSize, BlendMode, ClipShape,
-    ColorScheme, CssImage, FilterOperation, ImageRendering, Isolation, OverscrollBehavior, Rotate,
-    Scale, ScrollBehavior, TouchAction, Translate, UserSelect,
+    Appearance, BackfaceVisibility, BackgroundPosition, BackgroundRepeat, BackgroundSize,
+    BlendMode, ClipShape, ColorScheme, CssImage, FieldSizing, FilterOperation, ImageRendering,
+    Isolation, MaskComposite, OverscrollBehavior, PrintColorAdjust, Rotate, Scale, ScrollBehavior,
+    TouchAction, TransformBox, TransformStyle, Translate, UserSelect,
 };
 use div_geometry::{Length, LengthType, RasterConfiguration};
 
@@ -2171,6 +2172,7 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
     let property = property.typed_as();
     if let Some(value) = crate::literals_components::literal(property, input)
         .or_else(|| crate::background_literal::literal(property, input))
+        .or_else(|| crate::mask_literal::literal(property, input))
         .or_else(|| crate::literals_box::literal(property, input))
         .or_else(|| crate::border_literal::literal(property, input))
         .or_else(|| crate::literals_misc::literal(property, input))
@@ -2825,6 +2827,7 @@ pub fn apply_to_computed(
         style.fields.background_color = *color;
         return Ok(property.metadata().invalidation);
     }
+    style.reset_other_sources(property);
     if let (P::Transform, StyleValue::Renderer(RendererStyleValue::Transform(matrix))) =
         (property, value)
     {
@@ -3019,8 +3022,14 @@ pub fn apply_to_computed(
             if !width.is_fixed() || !width.value().is_finite() || width.value() < 0.0 {
                 return Err(mismatch());
             }
-            let width = StyleValue::Integer(crate::border_literal::snap_line_width(width.value()));
-            return apply_to_computed(style, property, &width, viewport);
+            let snapped = crate::border_literal::snap_line_width(width.value());
+            let invalidation =
+                apply_to_computed(style, property, &StyleValue::Integer(snapped), viewport)?;
+            if let Some(index) = crate::border_literal::line_width_index(property) {
+                style.fields.line_width_fractions[index] =
+                    crate::border_literal::line_width_fraction(width.value());
+            }
+            return Ok(invalidation);
         }
         (P::TextDecorationThickness, StyleValue::Length(v)) => {
             let thickness = resolve(*v);
@@ -3055,23 +3064,28 @@ pub fn apply_to_computed(
                 P::BorderBottom => [false, false, true, false],
                 _ => [false, false, false, true],
             };
+            let width = crate::border_literal::snap_line_width(v.width);
+            for (index, _) in targets.iter().enumerate().filter(|(_, target)| **target) {
+                style.fields.line_width_fractions[index] =
+                    crate::border_literal::line_width_fraction(v.width);
+            }
             if targets[0] {
-                style.fields.border_top_width = v.width as i32;
+                style.fields.border_top_width = width;
                 style.fields.border_top_style = v.style;
                 style.fields.border_top_color = StyleColor::Resolved(v.color);
             }
             if targets[1] {
-                style.fields.border_right_width = v.width as i32;
+                style.fields.border_right_width = width;
                 style.fields.border_right_style = v.style;
                 style.fields.border_right_color = StyleColor::Resolved(v.color);
             }
             if targets[2] {
-                style.fields.border_bottom_width = v.width as i32;
+                style.fields.border_bottom_width = width;
                 style.fields.border_bottom_style = v.style;
                 style.fields.border_bottom_color = StyleColor::Resolved(v.color);
             }
             if targets[3] {
-                style.fields.border_left_width = v.width as i32;
+                style.fields.border_left_width = width;
                 style.fields.border_left_style = v.style;
                 style.fields.border_left_color = StyleColor::Resolved(v.color);
             }
@@ -3786,10 +3800,10 @@ mod tests {
         assert_eq!(StyleProperty::ScrollSnapAlignInline as u16, 249);
         assert_eq!(StyleProperty::WebkitTextFillColor as u16, 250);
         assert_eq!(StyleProperty::BorderBottomLeftRadiusY as u16, 258);
-        assert_eq!(PROPERTY_METADATA.len(), 374);
+        assert_eq!(PROPERTY_METADATA.len(), 402);
         assert_eq!(
             PROPERTY_METADATA.last().unwrap().property,
-            StyleProperty::WebkitBoxDisplay
+            StyleProperty::OverscrollBehaviorBlock
         );
         for (index, metadata) in PROPERTY_METADATA.iter().enumerate() {
             let id = u16::try_from(index + 1).unwrap();

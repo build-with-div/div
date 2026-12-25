@@ -83,8 +83,6 @@ struct Toaster {
     region: RefCell<Option<WeakElement>>,
     toasts: RefCell<Vec<Rc<Entry>>>,
     next_id: Cell<ToastId>,
-    /// Dismissed toasts, detached and waiting to be removed.
-    dismissed: RefCell<Vec<Element>>,
 }
 
 /// One toaster's region and toasts. Clones share them.
@@ -147,11 +145,6 @@ impl ToasterState {
         let region = self
             .region_element()
             .expect("push a toast after the Toaster's region is built");
-        for element in self.toaster.dismissed.borrow_mut().drain(..) {
-            element
-                .remove()
-                .unwrap_or_else(|error| panic!("remove a dismissed toast: {error}"));
-        }
         let id = self.toaster.next_id.get() + 1;
         self.toaster.next_id.set(id);
         let handle = ToastHandle {
@@ -237,17 +230,12 @@ impl ToasterState {
         if let Some(timer) = entry.timer.borrow_mut().take() {
             timer.cancel();
         }
-        // Detached rather than removed: a toast's own button may be
-        // dismissing it from inside its click, and the dispatch still walks
-        // the element. The next push removes it for good.
+        // A toast's own button may be dismissing it from inside its click;
+        // Div's dispatch allows removing the target.
         entry
             .element
-            .detach()
-            .unwrap_or_else(|error| panic!("hide the toast: {error}"));
-        self.toaster
-            .dismissed
-            .borrow_mut()
-            .push(entry.element.clone());
+            .remove()
+            .unwrap_or_else(|error| panic!("remove the toast: {error}"));
     }
 
     /// The ids of the toasts shown, newest first.

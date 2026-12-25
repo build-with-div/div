@@ -21,7 +21,7 @@
 //! The image shows only once it is available; see
 //! [`crate::primitives::avatar`].
 //!
-//! Not built: `select-none` (Div has no `user-select`); the badge's and the
+//! Not built: `select-none` of the badge; the badge's and the
 //! count's `[&>svg]` icon sizes (lucide icons wait for inline SVG drawing);
 //! Radix's `delayMs` on the fallback. `-space-x-2` is `margin-inline-end`,
 //! set as `margin-right` because Div has no logical margins, so it is right
@@ -125,6 +125,7 @@ pub fn Avatar(
             ("width", pixels),
             ("height", pixels),
             ("flex-shrink", "0"),
+            ("user-select", "none"),
             ("overflow", "hidden"),
             // `rounded-full` is calc(infinity * 1px); any radius of at least
             // half the size draws the same circle.

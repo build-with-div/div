@@ -34,6 +34,9 @@ impl ComputedStyle {
             }
             fields.background_layers = crate::background_literal::compose(fields);
         }
+        if !fields.mask_images.is_empty() {
+            fields.mask_layers = crate::mask_literal::compose(fields);
+        }
         if fields.webkit_box_display {
             let legacy = matches!(
                 fields.display,
@@ -54,6 +57,8 @@ impl ComputedStyle {
         }
         if will_change(&["filter", "backdrop-filter"])
             || !fields.filter.is_empty()
+            || !fields.perspective.is_none()
+            || fields.transform_style == crate::TransformStyle::Preserve3d
             || !fields.backdrop_filter.is_empty()
         {
             fields.establishes_transform_containing_block = true;
@@ -124,13 +129,6 @@ impl ComputedStyle {
             || !self.fields.filter.is_empty()
     }
 
-    /// Whether the element is cut out by a `clip-path`.
-    #[doc(hidden)]
-    #[inline]
-    pub fn has_clip_path(&self) -> bool {
-        self.fields.clip_path_inset.is_some() || self.fields.clip_path.shape().is_some()
-    }
-
     /// Whether the element is drawn as one image into its backdrop, for an
     /// effect that has no older field.
     #[doc(hidden)]
@@ -141,6 +139,31 @@ impl ComputedStyle {
             || self.fields.isolation == crate::Isolation::Isolate
             || self.fields.clip_path.shape().is_some()
             || !self.fields.filter.is_empty()
+    }
+
+    /// Whether children keep their depth in this element's 3D space. An
+    /// effect that draws the element as one image flattens them (CSS
+    /// Transforms 2, section 5.1).
+    #[doc(hidden)]
+    pub fn preserves_3d(&self) -> bool {
+        self.fields.transform_style == crate::TransformStyle::Preserve3d
+            && self.fields.opacity >= 1.0
+            && self.fields.mask_layers.is_empty()
+            && !self.has_filter()
+            && !self.has_clip_path()
+            && !self.has_compositing_effect()
+            && !self.is_scroll_container()
+            && self.fields.overflow_x != crate::Overflow::Clip
+            && self.fields.overflow_y != crate::Overflow::Clip
+    }
+
+    /// The distance of `perspective`, at least one pixel.
+    #[doc(hidden)]
+    pub fn perspective_distance(&self) -> Option<f64> {
+        let distance = self.fields.perspective;
+        distance
+            .is_fixed()
+            .then(|| f64::from(distance.value()).max(1.0))
     }
 }
 

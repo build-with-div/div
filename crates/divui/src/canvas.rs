@@ -4,8 +4,9 @@
 //! [`HtmlCanvasElement`] is a typed view of an [`Element`] whose tag is
 //! `canvas`. [`CanvasRenderingContext2d`] is a handle to that canvas's one 2D
 //! context. Each call goes straight to the context in the engine's canvas
-//! table and does not run the document's lifecycle. Whatever was drawn
-//! before a frame is painted shows in that frame, so drawing in a
+//! table and does not run the document's lifecycle, except that a font size
+//! in `em`, `rem` or `%` and the colour `currentcolor` update it to read the
+//! canvas element's computed style. Whatever was drawn before a frame is painted shows in that frame, so drawing in a
 //! [`Document::request_animation_frame`] callback appears in the same frame.
 //!
 //! As on the web, only the calls whose IDL throws return a [`DomException`].
@@ -30,6 +31,8 @@ pub use div_canvas::{
 
 mod export;
 mod image;
+#[cfg(feature = "async")]
+pub use export::Blob;
 pub use image::CanvasImageSource;
 
 use crate::document::DocumentInner;
@@ -417,9 +420,14 @@ impl CanvasRenderingContext2d {
             .engine
             .try_borrow_mut()
             .expect("a canvas context call ran while divui held the document's engine");
-        let base = font_size_base(&mut engine, element.handle, root);
+        // Only a relative size needs the computed style, which a change to
+        // the document makes expensive to read.
+        let base = div_canvas::font_size_is_relative(font)
+            .then(|| font_size_base(&mut engine, element.handle, root));
         if let Ok(Some(context)) = engine.canvas_context_2d(element.handle, true) {
-            context.set_font_size_base(base.0, base.1);
+            if let Some((em, rem)) = base {
+                context.set_font_size_base(em, rem);
+            }
             context.set_font(font);
         }
     }
@@ -736,5 +744,33 @@ impl CanvasRenderingContext2d {
         self.with(None, |context| Some(context.get_image_data(sx, sy, sw, sh)))
             .unwrap_or_else(|| ImageData::new(sw.unsigned_abs(), sh.unsigned_abs()))
             .map_err(DomException::from)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_relative_font_size_updates_the_document() {
+        let document = Document::new(100, 100).unwrap();
+        let canvas = HtmlCanvasElement::create(&document).unwrap();
+        document.body().append_child(canvas.element()).unwrap();
+        let context = canvas
+            .get_context_2d(CanvasRenderingContext2dSettings::default())
+            .unwrap()
+            .unwrap();
+        let layouts = || {
+            document
+                .with_engine(|engine| engine.stats().layouts)
+                .unwrap()
+        };
+        let before = layouts();
+        context.set_font("700 12px sans-serif");
+        assert_eq!(context.font(), "bold 12px sans-serif");
+        assert_eq!(layouts(), before);
+        context.set_font("2em sans-serif");
+        assert_eq!(context.font(), "32px sans-serif");
+        assert!(layouts() > before);
     }
 }

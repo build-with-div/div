@@ -74,12 +74,20 @@ impl ComputedStyle {
         &self.fields.backdrop_filter
     }
     #[inline]
+    pub fn backface_visibility(&self) -> &crate::BackfaceVisibility {
+        &self.fields.backface_visibility
+    }
+    #[inline]
     pub fn background_attachment(&self) -> &BackgroundAttachment {
         &self.fields.background_attachment
     }
     #[inline]
     pub fn background_attachments(&self) -> &Vec<BackgroundAttachment> {
         &self.fields.background_attachments
+    }
+    #[inline]
+    pub fn background_blend_modes(&self) -> &Vec<crate::BlendMode> {
+        &self.fields.background_blend_modes
     }
     #[inline]
     pub fn background_clip(&self) -> &BackgroundClip {
@@ -390,6 +398,10 @@ impl ComputedStyle {
         &self.fields.establishes_transform_containing_block
     }
     #[inline]
+    pub fn field_sizing(&self) -> &crate::FieldSizing {
+        &self.fields.field_sizing
+    }
+    #[inline]
     pub fn fill(&self) -> &crate::SvgPaintValue {
         &self.fields.fill
     }
@@ -650,6 +662,10 @@ impl ComputedStyle {
         &self.fields.line_height
     }
     #[inline]
+    pub fn line_width_fractions(&self) -> &[Option<f32>; 6] {
+        &self.fields.line_width_fractions
+    }
+    #[inline]
     pub fn list_item_is_flow_root(&self) -> &bool {
         &self.fields.list_item_is_flow_root
     }
@@ -702,12 +718,40 @@ impl ComputedStyle {
         &self.fields.marker_style
     }
     #[inline]
+    pub fn mask_clips(&self) -> &Vec<BackgroundClip> {
+        &self.fields.mask_clips
+    }
+    #[inline]
+    pub fn mask_composites(&self) -> &Vec<crate::MaskComposite> {
+        &self.fields.mask_composites
+    }
+    #[inline]
     pub fn mask_image(&self) -> &crate::SvgReference {
         &self.fields.mask_image
     }
     #[inline]
+    pub fn mask_images(&self) -> &Vec<Option<CssImage>> {
+        &self.fields.mask_images
+    }
+    #[inline]
     pub fn mask_layers(&self) -> &Vec<BackgroundLayer> {
         &self.fields.mask_layers
+    }
+    #[inline]
+    pub fn mask_origins(&self) -> &Vec<BackgroundClip> {
+        &self.fields.mask_origins
+    }
+    #[inline]
+    pub fn mask_positions(&self) -> &Vec<(BackgroundPosition, BackgroundPosition)> {
+        &self.fields.mask_positions
+    }
+    #[inline]
+    pub fn mask_repeats(&self) -> &Vec<(BackgroundRepeat, BackgroundRepeat)> {
+        &self.fields.mask_repeats
+    }
+    #[inline]
+    pub fn mask_sizes(&self) -> &Vec<BackgroundSize> {
+        &self.fields.mask_sizes
     }
     #[inline]
     pub fn mask_type(&self) -> &crate::SvgMaskType {
@@ -834,6 +878,14 @@ impl ComputedStyle {
         &self.fields.paint_order
     }
     #[inline]
+    pub fn perspective(&self) -> &Length {
+        &self.fields.perspective
+    }
+    #[inline]
+    pub fn perspective_origin(&self) -> &(Length, Length) {
+        &self.fields.perspective_origin
+    }
+    #[inline]
     pub fn placeholder_style(&self) -> &Option<Box<ComputedStyle>> {
         &self.fields.placeholder_style
     }
@@ -852,6 +904,10 @@ impl ComputedStyle {
     #[inline]
     pub fn position_area(&self) -> &PositionArea {
         &self.fields.position_area
+    }
+    #[inline]
+    pub fn print_color_adjust(&self) -> &crate::PrintColorAdjust {
+        &self.fields.print_color_adjust
     }
     #[inline]
     pub fn quotes(&self) -> &Vec<QuotePair> {
@@ -1174,6 +1230,14 @@ impl ComputedStyle {
         &self.fields.text_spacing_trim
     }
     #[inline]
+    pub fn text_stroke_color(&self) -> &StyleColor {
+        &self.fields.text_stroke_color
+    }
+    #[inline]
+    pub fn text_stroke_width(&self) -> &Length {
+        &self.fields.text_stroke_width
+    }
+    #[inline]
     pub fn text_transform(&self) -> &TextTransform {
         &self.fields.text_transform
     }
@@ -1210,12 +1274,20 @@ impl ComputedStyle {
         &self.fields.transform
     }
     #[inline]
+    pub fn transform_box(&self) -> &crate::TransformBox {
+        &self.fields.transform_box
+    }
+    #[inline]
     pub fn transform_matrix(&self) -> &Option<crate::TransformMatrix> {
         &self.fields.transform_matrix
     }
     #[inline]
     pub fn transform_origin(&self) -> &(Length, Length) {
         &self.fields.transform_origin
+    }
+    #[inline]
+    pub fn transform_style(&self) -> &crate::TransformStyle {
+        &self.fields.transform_style
     }
     #[inline]
     pub fn transition_behavior(&self) -> &crate::AnimationList<crate::TransitionBehavior> {
@@ -1308,5 +1380,9 @@ impl ComputedStyle {
     #[inline]
     pub fn z_index(&self) -> &Option<i32> {
         &self.fields.z_index
+    }
+    #[inline]
+    pub fn zoom(&self) -> &f32 {
+        &self.fields.zoom
     }
 }

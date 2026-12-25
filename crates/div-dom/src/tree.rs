@@ -17,6 +17,7 @@ use div_style::{
 };
 
 use crate::attributes::Attributes;
+use crate::generated_text::Counter;
 use crate::identity::Identity;
 use crate::image_registry::ImageRegistry;
 use crate::namespace::{AttributeNamespace, Namespace};
@@ -298,6 +299,15 @@ impl std::fmt::Debug for LocalName {
     }
 }
 
+/// Caret state of a text control that its value and selection don't tell.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct TextCaret {
+    /// The caret is in the off phase of its blink.
+    pub hidden: bool,
+    /// Where a line wraps, the caret is at the end of the earlier line.
+    pub upstream: bool,
+}
+
 /// Generated pseudo-element identity stored on an ordinary arena node.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PseudoElementKind {
@@ -334,6 +344,9 @@ pub struct NodeData {
     /// The computed style in CSS pixels, kept only where it differs from
     /// `style`. Read it through [`NodeData::computed_style`].
     computed: Option<Box<ComputedStyle>>,
+
+    /// The `zoom` of this element and of those around it, multiplied.
+    element_zoom: f64,
 
     /// Identity and originating element for generated boxes. Pseudo boxes
     /// otherwise participate in layout and paint exactly like authored nodes.
@@ -405,6 +418,9 @@ pub struct NodeData {
     /// For text nodes: the text content.
     pub text: Option<String>,
 
+    /// How a focused text control's caret is shown.
+    pub text_caret: TextCaret,
+
     /// User-defined debug label (optional, for test output).
     pub label: Option<String>,
 }
@@ -443,6 +459,7 @@ impl NodeData {
             svg_declared: 0,
             style,
             computed: None,
+            element_zoom: 1.0,
             pseudo_kind: None,
             pseudo_origin: NodeId::NONE,
             attributes: Attributes::new(),
@@ -468,6 +485,7 @@ impl NodeData {
             next_sibling: NodeId::NONE,
             prev_sibling: NodeId::NONE,
             text: None,
+            text_caret: TextCaret::default(),
             label: None,
         }
     }
@@ -523,6 +541,7 @@ pub struct Document {
     zoom: f64,
     platform_accent_color: Option<Color>,
     pub(crate) top_layer: Vec<crate::top_layer::TopLayerBox>,
+    pub(crate) selected_text: crate::selected_text::SelectedPieces,
 }
 
 /// Chromium's default form-control accent when the platform supplies none.
@@ -564,6 +583,7 @@ impl Document {
             zoom: 1.0,
             platform_accent_color: None,
             top_layer: Vec::new(),
+            selected_text: Default::default(),
         };
         let root_id = doc.create_node(ElementTag::Viewport);
         doc.root = root_id;
@@ -825,7 +845,8 @@ impl Document {
     /// style is derived from it under the document's zoom.
     #[doc(hidden)]
     pub fn install_computed_style(&mut self, node: NodeId, mut style: ComputedStyle) {
-        if self.zoom == 1.0 {
+        let zoom = self.take_zoom(node, &style);
+        if zoom == 1.0 {
             self.install_resolved_style(node, style);
             return;
         }
@@ -833,8 +854,28 @@ impl Document {
         // which scale it is read at.
         style.set_raster_context(self.raster_configuration.at_display_scale(1.0), self.zoom);
         let node = &mut self.nodes[node.index()];
-        node.style = style.zoomed(self.zoom);
+        node.style = style.zoomed(zoom);
         node.computed = Some(Box::new(style));
+    }
+
+    /// The CSS `zoom` of `node` and of the elements around it, multiplied.
+    pub fn element_zoom(&self, node: NodeId) -> f64 {
+        self.nodes[node.index()].element_zoom
+    }
+
+    /// Record what `style`'s `zoom` makes of the zoom around `node`, and
+    /// return it with the document's: used pixels per CSS pixel of the style.
+    /// The parent's style is installed before those of its children.
+    fn take_zoom(&mut self, node: NodeId, style: &ComputedStyle) -> f64 {
+        let parent = self.nodes[node.index()].parent;
+        let around = if parent.is_none() {
+            1.0
+        } else {
+            self.nodes[parent.index()].element_zoom
+        };
+        let zoom = around * f64::from(style.zoom);
+        self.nodes[node.index()].element_zoom = zoom;
+        self.zoom * zoom
     }
 
     fn edit_computed_style<R>(
@@ -847,7 +888,7 @@ impl Document {
             None => edit(&mut node.style),
             Some(style) => {
                 let result = edit(style);
-                node.style = style.zoomed(self.zoom);
+                node.style = style.zoomed(self.zoom * node.element_zoom);
                 result
             }
         }
@@ -957,10 +998,18 @@ impl Document {
             }
         }
 
+        let last = self.nodes[parent.index()].last_child;
+        // The box of `::after` stays after the content.
+        if !last.is_none()
+            && self.nodes[last.index()].pseudo_kind == Some(PseudoElementKind::After)
+            && self.nodes[last.index()].pseudo_origin == parent
+            && self.nodes[child.index()].pseudo_kind.is_none()
+        {
+            return self.insert_before(last, child);
+        }
         self.nodes[child.index()].parent = parent;
         self.nodes[child.index()].next_sibling = NodeId::NONE;
 
-        let last = self.nodes[parent.index()].last_child;
         if last.is_none() {
             // First child
             self.nodes[parent.index()].first_child = child;
@@ -1173,86 +1222,24 @@ impl Document {
     /// Returns the created Text nodes in creation order; they may reuse
     /// released arena entries.
     pub fn materialize_generated_content(&mut self) -> Vec<NodeId> {
-        let mut counters: HashMap<String, Vec<i32>> = HashMap::new();
-        let mut quote_depth = 0usize;
         let mut created = Vec::new();
-        self.materialize_subtree(self.root, &mut counters, &mut quote_depth, &mut created);
+        for (node, generated) in self.generated_texts() {
+            if !generated.is_empty() {
+                created.push(self.append_generated_text(node, generated));
+            }
+        }
         created
     }
 
-    fn materialize_subtree(
-        &mut self,
-        node: NodeId,
-        counters: &mut HashMap<String, Vec<i32>>,
-        quote_depth: &mut usize,
-        created: &mut Vec<NodeId>,
-    ) {
-        let style = self.nodes[node.index()].style.clone();
-        let mut reset_names = Vec::new();
-        for operation in &style.counter_reset {
-            counters
-                .entry(operation.name.clone())
-                .or_default()
-                .push(operation.value);
-            reset_names.push(operation.name.clone());
-        }
-        for operation in &style.counter_set {
-            let values = counters
-                .entry(operation.name.clone())
-                .or_insert_with(|| vec![0]);
-            if let Some(value) = values.last_mut() {
-                *value = operation.value;
-            }
-        }
-        for operation in &style.counter_increment {
-            let values = counters
-                .entry(operation.name.clone())
-                .or_insert_with(|| vec![0]);
-            if let Some(value) = values.last_mut() {
-                *value += operation.value;
-            }
-        }
-
-        if self.nodes[node.index()].pseudo_kind.is_some() {
-            if let Some(items) = style.content.as_deref() {
-                let origin = self.nodes[node.index()].pseudo_origin;
-                let generated = resolve_generated_items(
-                    items,
-                    origin,
-                    &self.nodes,
-                    counters,
-                    quote_depth,
-                    &style.quotes,
-                );
-                if !generated.is_empty() {
-                    let text = self.create_node(ElementTag::Text);
-                    // Generated text participates as an ordinary text child
-                    // of the pseudo box. It inherits text properties, but it
-                    // must not copy the pseudo box's display, sizing, margin,
-                    // float, or positioning declarations (notably when the
-                    // pseudo itself is a flex container).
-                    let style = ComputedStyle::for_pseudo(self.node(node).computed_style());
-                    self.install_computed_style(text, style);
-                    self.nodes[text.index()].text = Some(generated);
-                    self.append_child(node, text);
-                    created.push(text);
-                }
-            }
-        }
-
-        // Snapshot because generated text can extend the arena while walking.
-        let children: Vec<_> = self.children(node).collect();
-        for child in children {
-            self.materialize_subtree(child, counters, quote_depth, created);
-        }
-        for name in reset_names.into_iter().rev() {
-            if let Some(values) = counters.get_mut(&name) {
-                values.pop();
-                if values.is_empty() {
-                    counters.remove(&name);
-                }
-            }
-        }
+    /// Give the pseudo-element `node` its text as a Text child. It inherits
+    /// from the pseudo-element, and has none of its box properties.
+    pub fn append_generated_text(&mut self, node: NodeId, generated: String) -> NodeId {
+        let text = self.create_node(ElementTag::Text);
+        let style = ComputedStyle::for_pseudo(self.node(node).computed_style());
+        self.install_computed_style(text, style);
+        self.nodes[text.index()].text = Some(generated);
+        self.append_child(node, text);
+        text
     }
 
     /// Access a node immutably.
@@ -1472,14 +1459,20 @@ impl Document {
         self.image_resources.get(id)
     }
 
+    /// Let `name`, the identifier of a URL in CSS, stand for the registered
+    /// image `id`.
+    pub fn name_image_resource(&mut self, name: ImageResourceId, id: ImageResourceId) {
+        self.image_resources.name(name, id);
+    }
+
     #[inline]
     pub fn image_resource_count(&self) -> usize {
         self.image_resources.len()
     }
 
-    /// Whether an image with this content hash is registered.
-    pub fn has_image_content(&self, sha256: &str) -> bool {
-        self.image_resources.holds_content(sha256)
+    /// Whether a node shows an image with this content hash.
+    pub fn shows_image_content(&self, sha256: &str) -> bool {
+        self.image_resources.shows_content(sha256)
     }
 
     /// Set the frame a canvas slot shows.
@@ -1613,11 +1606,10 @@ impl Default for Document {
     }
 }
 
-fn resolve_generated_items(
+pub(crate) fn resolve_generated_items(
     items: &[GeneratedContentItem],
-    origin: NodeId,
-    nodes: &[NodeData],
-    counters: &HashMap<String, Vec<i32>>,
+    origin: Option<&NodeData>,
+    counters: &[Counter],
     quote_depth: &mut usize,
     authored_quotes: &[QuotePair],
 ) -> String {
@@ -1644,19 +1636,15 @@ fn resolve_generated_items(
             GeneratedContentItem::Attribute(name) => {
                 // A name without a prefix is one without a namespace (CSS
                 // Values 5, "attr()"), in the letter case of the element.
-                if !origin.is_none() {
-                    let origin = &nodes[origin.index()];
-                    if let Some(value) = origin.plain_attribute(&origin.attribute_name(name)) {
-                        output.push_str(value);
-                    }
-                }
+                let value =
+                    origin.and_then(|origin| origin.plain_attribute(&origin.attribute_name(name)));
+                output.push_str(value.unwrap_or_default());
             }
             GeneratedContentItem::Counter { name, style } => {
                 let value = counters
-                    .get(name)
-                    .and_then(|values| values.last())
-                    .copied()
-                    .unwrap_or(0);
+                    .iter()
+                    .rfind(|counter| counter.name == *name)
+                    .map_or(0, |counter| counter.value);
                 output.push_str(&format_counter(value, *style));
             }
             GeneratedContentItem::Counters {
@@ -1664,18 +1652,15 @@ fn resolve_generated_items(
                 separator,
                 style,
             } => {
-                if let Some(values) = counters.get(name) {
-                    let mut first = true;
-                    for value in values {
-                        if !first {
-                            output.push_str(separator);
-                        }
-                        first = false;
-                        output.push_str(&format_counter(*value, *style));
-                    }
-                } else {
-                    output.push('0');
+                let mut values: Vec<_> = counters
+                    .iter()
+                    .filter(|counter| counter.name == *name)
+                    .map(|counter| format_counter(counter.value, *style))
+                    .collect();
+                if values.is_empty() {
+                    values.push(format_counter(0, *style));
                 }
+                output.push_str(&values.join(separator));
             }
             GeneratedContentItem::OpenQuote => {
                 output.push_str(&quote_at(*quote_depth).open);

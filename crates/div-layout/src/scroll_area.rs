@@ -285,6 +285,11 @@ pub(crate) fn is_replaced_layout_box(doc: &dyn LayoutDocument, node: NodeId) -> 
         )
 }
 
+/// A textarea is sized like a replaced box but scrolls the text it edits.
+pub(crate) fn scrolls_own_text(doc: &dyn LayoutDocument, node: NodeId) -> bool {
+    doc.node(node).form_control == Some(div_dom::FormControlRole::TextArea)
+}
+
 pub(crate) fn viewport_defining_element(doc: &dyn LayoutDocument) -> Option<NodeId> {
     if doc.body_overflow_is_propagated() {
         doc.body_element()
@@ -318,7 +323,7 @@ pub(crate) fn used_overflow_pair_with_layout(
         return (Overflow::Visible, Overflow::Visible);
     }
     let pair = overflow_pair(&item.style);
-    if is_replaced_layout_box(doc, node) {
+    if is_replaced_layout_box(doc, node) && !scrolls_own_text(doc, node) {
         let clip = |value| {
             if value == Overflow::Visible {
                 value
@@ -477,7 +482,10 @@ fn propagated(doc: &dyn LayoutDocument, child: &Fragment) -> PhysicalRect {
         rect = union(rect, content);
     }
     if owned && style.has_transform() {
-        let used = crate::resolved_fragment_transform(child, style);
+        let used = child
+            .resolved_transform
+            .filter(|used| used.projection.is_some())
+            .unwrap_or_else(|| crate::resolved_fragment_transform(child, style));
         rect = crate::transform::transformed_overflow_rect(used.local_applied, rect);
     }
     rect
@@ -579,6 +587,28 @@ pub(crate) fn populate(doc: &dyn LayoutDocument, fragment: &mut Fragment) {
             inflow = Some(inflow.map_or(bounds, |current| union(current, bounds)));
         }
     }
+    if let Some((left, right, height)) =
+        crate::text_control::textarea_extent(doc.source_document(), fragment)
+    {
+        // The editor box fills the content width; its lines may overflow it.
+        let padding = ScrollArea::used_padding(fragment);
+        let height = LayoutUnit::from_f32(height);
+        let editor = PhysicalRect::from_xywh(
+            client.x(),
+            client.y(),
+            client.width(),
+            height + padding.top + padding.bottom,
+        );
+        let left = LayoutUnit::from_f32(left);
+        let lines = PhysicalRect::from_xywh(
+            client.x() + padding.left + left,
+            client.y() + padding.top,
+            LayoutUnit::from_f32(right) - left,
+            height,
+        );
+        content = union(content, reachable(editor, client, negative_x, negative_y));
+        content = union(content, reachable(lines, client, negative_x, negative_y));
+    }
     if is_scrollable_pair((overflow_x, overflow_y)) {
         if let Some(inflow) = inflow {
             let padding = PhysicalRect::from_xywh(
@@ -672,10 +702,15 @@ pub fn refresh_fragment_overflow(
     document: &Document,
     fragment: &mut Fragment,
 ) -> RetainedOverflowUpdate {
-    fn transforms(document: &Document, fragment: &Fragment, update: &mut RetainedOverflowUpdate) {
+    fn transforms(
+        document: &Document,
+        fragment: &Fragment,
+        eye: Option<crate::perspective::Perspective>,
+        update: &mut RetainedOverflowUpdate,
+    ) {
         if fragment.owns_element_box() {
             let style = &document.node(fragment.node_id).style;
-            let resolved = crate::resolved_fragment_transform(fragment, style);
+            let resolved = crate::perspective::seen(fragment, style, eye);
             if fragment.resolved_transform != Some(resolved) {
                 update.transforms_changed = true;
                 if !resolved.local_applied.is_2d()
@@ -691,8 +726,10 @@ pub fn refresh_fragment_overflow(
                 }
             }
         }
+        let eye = crate::perspective::Perspective::for_children(document, fragment, eye);
         for child in &fragment.children {
-            transforms(document, child, update);
+            let eye = eye.map(|eye| eye.from_child(child.offset));
+            transforms(document, child, eye, update);
         }
     }
     fn old_areas(fragment: &Fragment, values: &mut Vec<Option<ScrollArea>>) {
@@ -730,7 +767,7 @@ pub fn refresh_fragment_overflow(
         }
     }
     let mut update = RetainedOverflowUpdate::default();
-    transforms(document, fragment, &mut update);
+    transforms(document, fragment, None, &mut update);
     let mut previous = Vec::new();
     old_areas(fragment, &mut previous);
     crate::finalize_fragment_transforms(document, fragment);

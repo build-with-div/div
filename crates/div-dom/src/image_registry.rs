@@ -12,6 +12,8 @@ pub(crate) struct ImageRegistry {
     images: HashMap<u32, StoredImage>,
     /// The identifier of a source name and content hash.
     ids: HashMap<(String, String), u32>,
+    /// The images that also have the identifier of a URL.
+    named: HashMap<u32, u32>,
     /// An identifier never names a second image, so what still holds the one
     /// of a dropped image finds nothing, and not another picture.
     next: u32,
@@ -65,17 +67,23 @@ impl ImageRegistry {
 
     #[inline]
     pub(crate) fn get(&self, id: ImageResourceId) -> Option<&EncodedImageResource> {
-        self.images.get(&id.0).map(|image| &image.resource)
+        let id = self.named.get(&id.0).unwrap_or(&id.0);
+        self.images.get(id).map(|image| &image.resource)
+    }
+
+    /// Let `name`, the identifier of a URL, stand for the image `id` too.
+    pub(crate) fn name(&mut self, name: ImageResourceId, id: ImageResourceId) {
+        self.named.insert(name.0, id.0);
     }
 
     pub(crate) fn len(&self) -> usize {
         self.images.len()
     }
 
-    pub(crate) fn holds_content(&self, sha256: &str) -> bool {
+    pub(crate) fn shows_content(&self, sha256: &str) -> bool {
         self.images
             .values()
-            .any(|image| image.resource.sha256 == sha256)
+            .any(|image| image.shown_by > 0 && image.resource.sha256 == sha256)
     }
 
     /// One more node shows `content`.

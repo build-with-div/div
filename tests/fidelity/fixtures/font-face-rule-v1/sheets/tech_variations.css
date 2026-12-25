@@ -1,0 +1,5 @@
+@font-face {
+  font-family: T;
+  src: url("../../../components/assets/fonts/inter/InterVariable.woff2") format("woff2") tech(variations);
+  font-weight: 100 900;
+}

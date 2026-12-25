@@ -262,6 +262,7 @@ pub enum GradientColorSpace {
     Hwb,
     Lab,
     Lch,
+    Around(crate::PolarColorSpace, crate::HueDirection),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -647,6 +648,11 @@ pub struct ComputedStyleFields {
     pub border_right_width: i32,
     pub border_bottom_width: i32,
     pub border_left_width: i32,
+    /// The widths before they were rounded to whole CSS pixels, in the order
+    /// top, right, bottom, left, outline and column rule. `None` when the
+    /// width was whole. The root zoom multiplies these, so that a line is
+    /// rounded once, in device pixels.
+    pub line_width_fractions: [Option<f32>; 6],
 
     // ── Border styles ────────────────────────────────────────────────
     pub border_top_style: BorderStyle,
@@ -847,6 +853,24 @@ pub struct ComputedStyleFields {
     /// Deterministic CSS filter functions represented by the paint backend.
     pub filter_blur: f32,
     pub filter_grayscale: f32,
+    pub mask_images: Vec<Option<CssImage>>,
+    pub mask_positions: Vec<(BackgroundPosition, BackgroundPosition)>,
+    pub mask_sizes: Vec<BackgroundSize>,
+    pub mask_repeats: Vec<(BackgroundRepeat, BackgroundRepeat)>,
+    pub mask_origins: Vec<BackgroundClip>,
+    pub mask_clips: Vec<BackgroundClip>,
+    pub mask_composites: Vec<crate::MaskComposite>,
+    pub background_blend_modes: Vec<crate::BlendMode>,
+    pub perspective: Length,
+    pub perspective_origin: (Length, Length),
+    pub transform_style: crate::TransformStyle,
+    pub transform_box: crate::TransformBox,
+    pub backface_visibility: crate::BackfaceVisibility,
+    pub zoom: f32,
+    pub field_sizing: crate::FieldSizing,
+    pub print_color_adjust: crate::PrintColorAdjust,
+    pub text_stroke_width: Length,
+    pub text_stroke_color: StyleColor,
     pub background_images: Vec<Option<CssImage>>,
     pub webkit_box_display: bool,
     pub background_position_x: Vec<BackgroundPosition>,
@@ -1519,6 +1543,7 @@ impl ComputedStyle {
                 border_bottom_left_radius: (0.0, 0.0),
                 border_radius_percent: [(false, false); 4],
                 border_radius_lengths: [None; 4],
+                line_width_fractions: [None; 6],
 
                 background_color: Color::TRANSPARENT,
                 background_current_color: false,
@@ -1605,6 +1630,24 @@ impl ComputedStyle {
                 transform_origin: (Length::percent(50.0), Length::percent(50.0)),
                 filter_blur: 0.0,
                 filter_grayscale: 0.0,
+                mask_images: Vec::new(),
+                mask_positions: Vec::new(),
+                mask_sizes: Vec::new(),
+                mask_repeats: Vec::new(),
+                mask_origins: Vec::new(),
+                mask_clips: Vec::new(),
+                mask_composites: Vec::new(),
+                background_blend_modes: Vec::new(),
+                perspective: Length::none(),
+                perspective_origin: (Length::percent(50.0), Length::percent(50.0)),
+                transform_style: crate::TransformStyle::Flat,
+                transform_box: crate::TransformBox::ViewBox,
+                backface_visibility: crate::BackfaceVisibility::Visible,
+                zoom: 1.0,
+                field_sizing: crate::FieldSizing::Fixed,
+                print_color_adjust: crate::PrintColorAdjust::Economy,
+                text_stroke_width: Length::zero(),
+                text_stroke_color: StyleColor::CurrentColor,
                 background_images: Vec::new(),
                 webkit_box_display: false,
                 background_position_x: Vec::new(),

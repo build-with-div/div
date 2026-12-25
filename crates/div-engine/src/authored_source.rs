@@ -185,6 +185,7 @@ impl Engine {
                 }
                 style.resolve_current_color_dependencies();
                 self.adjust_native_control_style(index, node, &mut style);
+                self.hide_box_without_content(node, &mut style);
                 self.blockify(node, &mut style, |ancestor| match staged.get(&ancestor) {
                     Some(position) => updates[*position].style.display,
                     None => self.document.node(ancestor).computed_style().display,
@@ -229,6 +230,28 @@ impl Engine {
             if !descend {
                 continue;
             }
+            // Every tree's `rem`, `rlh` and so on follow the document
+            // element, the detached trees and its siblings included.
+            if node == self.rem_root()
+                && staged.get(&node).is_some_and(|position| {
+                    root_units_differ(&updates[*position].old_style, &updates[*position].style)
+                })
+            {
+                let document_root = self.document.root();
+                let others: Vec<_> = self
+                    .slots
+                    .iter()
+                    .filter_map(|slot| slot.node)
+                    .filter(|&other| {
+                        let parent = self.document.node(other).parent;
+                        other != document_root && (parent.is_none() || parent == document_root)
+                    })
+                    .collect();
+                pending
+                    .try_reserve(others.len())
+                    .map_err(|_| EngineError::AllocationFailure)?;
+                pending.extend(others.into_iter().rev());
+            }
             let children: Vec<_> = self.document.children(node).collect();
             let owned_buttons = self.owned_buttons(node);
             pending
@@ -246,6 +269,7 @@ impl Engine {
     pub(crate) fn publish_prepared_native_cascade(&mut self, updates: Vec<CascadeUpdate>) {
         for update in updates {
             self.note_resolved_selector_state(update.index);
+            self.note_generated_boxes(update.node);
             self.invalidate_transform_containing_block_change(
                 update.node,
                 update.old_style.has_transform_containing_block(),
@@ -461,4 +485,15 @@ impl Engine {
         }
         Ok(Some(candidate))
     }
+}
+
+/// Whether the units that refer to the document element's font (`rem`, `rlh`,
+/// `rex`, `rch`) can differ between two of its styles.
+fn root_units_differ(old: &ComputedStyle, new: &ComputedStyle) -> bool {
+    old.font_size != new.font_size
+        || old.line_height != new.line_height
+        || old.font_family != new.font_family
+        || old.font_weight != new.font_weight
+        || old.font_style != new.font_style
+        || old.font_stretch != new.font_stretch
 }

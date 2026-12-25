@@ -154,6 +154,18 @@ impl Document {
         self.dispatch_capture_changes(&step, &update.capture_changes)?;
         self.dispatch_boundaries(&step, &update, true, step.mouse_like())?;
         let Some(target) = update.target else {
+            // Outside the page a held button still selects and scrolls.
+            match input.kind {
+                PointerInputKind::Move => {
+                    self.drag_text(step.x, step.y)?;
+                    self.drag_page_text(step.x, step.y)?;
+                }
+                PointerInputKind::Up if step.changed == Some(MouseButton::Main) => {
+                    self.release_text()?;
+                    self.release_page_text()?;
+                }
+                _ => {}
+            }
             return self.finish_pointer(&step, input.kind, None, &update);
         };
         if step.pointer_type == PointerType::Touch && step.first_down {
@@ -168,6 +180,13 @@ impl Document {
             PointerInputKind::Cancel => "pointercancel",
             _ => "pointermove",
         };
+        // Light dismiss runs before a trusted press or release is dispatched.
+        if name == "pointerdown" || name == "pointerup" {
+            self.light_dismiss_popovers(target, name == "pointerdown")?;
+            if !self.target_is_live(target)? {
+                return self.finish_pointer(&step, input.kind, None, &update);
+            }
+        }
         // A listener can remove the target, so its path is read first.
         let path = self.target_path(target)?;
         let event = self.pointer_event(&step, name, target, step.changed, step.is_primary)?;
@@ -193,8 +212,35 @@ impl Document {
                 // suppressed `mousedown` leaves it (sample-canvas gap 16).
                 if input.kind == PointerInputKind::Down && !mouse.default_prevented() {
                     self.press_focus(self.surviving_target(&path)?, step.x, step.y)?;
+                    self.press_page_text(
+                        self.surviving_target(&path)?,
+                        (step.x, step.y),
+                        step.detail,
+                        step.modifiers,
+                        step.changed,
+                    )?;
+                    if step.changed == Some(MouseButton::Main) {
+                        let pressed = self.surviving_target(&path)?;
+                        let point = (step.x, step.y);
+                        self.press_text(pressed, point, step.detail, step.modifiers)?;
+                    }
                 }
             }
+        }
+        match input.kind {
+            PointerInputKind::Move => {
+                self.drag_text(step.x, step.y)?;
+                self.drag_page_text(step.x, step.y)?;
+            }
+            PointerInputKind::Up if step.changed == Some(MouseButton::Main) => {
+                self.release_text()?;
+                self.release_page_text()?;
+            }
+            PointerInputKind::Cancel => {
+                self.release_text()?;
+                self.release_page_text()?;
+            }
+            _ => {}
         }
         if CONTEXTMENU_ON_PRESS
             && step.mouse_like()
@@ -582,6 +628,8 @@ impl Document {
                 self.dispatch_to(target, &event)?;
                 if !event.default_prevented() {
                     self.press_focus(target, step.x, step.y)?;
+                    self.press_text(target, (step.x, step.y), step.detail, step.modifiers)?;
+                    self.release_text()?;
                 }
             }
             let update = self.with_engine_mut(|engine| {

@@ -54,7 +54,9 @@ mod time_zone;
 pub use time_zone::system_time_zone;
 
 mod click;
+mod text_input;
 pub use click::DoubleClickLimits;
+pub use text_input::{caret_blink_interval, TextInputArea};
 mod wheel;
 pub use wheel::{WheelDeltaMode, WheelDeltas, WheelSettings, WHEEL_PAGESCROLL};
 mod text_raster;
@@ -541,12 +543,16 @@ pub trait PlatformApplication: 'static {
         Ok(false)
     }
 
-    fn clipboard_text(&self) -> Result<String, String> {
-        Ok(String::new())
+    /// When the application needs [`Self::dispatch_pending_events`] again
+    /// even if nothing happens, for example to blink a caret.
+    fn next_wakeup(&mut self) -> Option<std::time::Instant> {
+        None
     }
 
-    fn set_clipboard_text(&mut self, _text: String) -> Result<(), String> {
-        Ok(())
+    /// The caret of the focused text field. Input methods are on while there
+    /// is one. Asked for after every frame.
+    fn text_input_area(&mut self) -> Result<Option<TextInputArea>, String> {
+        Ok(None)
     }
 
     fn is_animating(&self) -> bool {
