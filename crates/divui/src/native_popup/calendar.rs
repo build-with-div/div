@@ -650,7 +650,7 @@ impl Document {
         else {
             return Ok(());
         };
-        let (original, dark, (base, step), (least, _)) = self.with_engine(|engine| {
+        let (original, dark, (_, step), (least, _)) = self.with_engine(|engine| {
             Ok::<_, div_engine::EngineError>((
                 engine.control_value(field)?.unwrap_or_default(),
                 engine.is_dark(field)?,
