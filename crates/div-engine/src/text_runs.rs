@@ -27,6 +27,17 @@ fn run_id(handle: NodeHandle, run: usize) -> NodeId {
     )
 }
 
+/// The control a run after the first belongs to.
+pub(crate) fn run_owner(engine: &Engine, id: NodeId) -> Option<NodeHandle> {
+    let index = (id.0 >> 38 & 0xff_ffff) as u32;
+    let handle = engine
+        .controls
+        .contains_key(&index)
+        .then(|| engine.handle_for_slot(index))?;
+    let run = (id.0 >> 18 & 0xf_ffff) as usize;
+    (run_id(handle, run) == id).then_some(handle)
+}
+
 /// The lengths in bytes of what the caret steps over one at a time.
 pub(crate) fn character_lengths(text: &str) -> Vec<u8> {
     let mut lengths = Vec::new();
@@ -180,7 +191,10 @@ pub(crate) fn text_runs(
         let range = runs[run].0.clone();
         TextPosition {
             node: run_id(handle, run),
-            character_index: character_at(&shown[range.clone()], offset.saturating_sub(range.start)),
+            character_index: character_at(
+                &shown[range.clone()],
+                offset.saturating_sub(range.start),
+            ),
         }
     };
     let selection = TextSelection {
@@ -231,7 +245,10 @@ impl Engine {
         })
     }
 
-    fn latest_editor(&self, node: DomNodeId) -> Option<div_layout::text_control::TextControlEditor> {
+    fn latest_editor(
+        &self,
+        node: DomNodeId,
+    ) -> Option<div_layout::text_control::TextControlEditor> {
         div_layout::text_control::value_editor(&self.document, self.reveal_fragment(node)?)
     }
 
@@ -286,5 +303,126 @@ impl Engine {
             positions,
             widths,
         ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{AccessibilityAction, AccessibilityActionData, AccessibilityActionRequest};
+    use accesskit::{Action, TreeId};
+    use div_dom::ElementTag;
+    use div_geometry::ViewportMetrics;
+
+    fn field(tag: ElementTag, value: &str) -> (Engine, NodeHandle) {
+        let metrics = ViewportMetrics::from_logical_size(400.0, 300.0, 1.0).unwrap();
+        let mut engine = Engine::new(metrics).unwrap();
+        let field = engine.create_element(tag).unwrap();
+        let root = engine.root();
+        engine.append_child(root, field).unwrap();
+        engine.set_control_value(field, value.to_owned()).unwrap();
+        engine.update().unwrap();
+        (engine, field)
+    }
+
+    fn runs(engine: &mut Engine, field: NodeHandle) -> Vec<(NodeId, Node)> {
+        let nodes: std::collections::HashMap<_, _> = engine
+            .accessibility_snapshot()
+            .unwrap()
+            .into_iter()
+            .collect();
+        nodes[&node_id(field)]
+            .children()
+            .iter()
+            .map(|id| (*id, nodes[id].clone()))
+            .collect()
+    }
+
+    /// AccessKit's rules for text runs: one for each line, a line break at
+    /// the end of its own line, and lengths that add up to the value.
+    #[test]
+    fn each_line_of_a_text_area_is_a_run() {
+        let (mut engine, area) = field(
+            ElementTag::TextArea,
+            "Hello big world\nTwo \u{1f469}\u{200d}\u{1f680}\n",
+        );
+        let runs = runs(&mut engine, area);
+        let values: Vec<_> = runs.iter().map(|(_, run)| run.value().unwrap()).collect();
+        assert_eq!(
+            values,
+            ["Hello big world\n", "Two \u{1f469}\u{200d}\u{1f680}\n", ""]
+        );
+        assert_eq!(runs[0].1.word_starts(), [0, 6, 10]);
+        // The astronaut is one character of eleven bytes.
+        assert_eq!(runs[1].1.character_lengths(), [1, 1, 1, 1, 11, 1]);
+        for (_, run) in &runs {
+            let bytes: usize = run
+                .character_lengths()
+                .iter()
+                .map(|length| usize::from(*length))
+                .sum();
+            assert_eq!(bytes, run.value().unwrap().len());
+            assert_eq!(
+                run.character_positions().unwrap().len(),
+                run.character_lengths().len()
+            );
+        }
+        let (first, second) = (runs[0].1.bounds().unwrap(), runs[1].1.bounds().unwrap());
+        assert!(second.y0 >= first.y1 && first.x1 > first.x0);
+    }
+
+    #[test]
+    fn the_caret_keeps_its_place_through_the_runs() {
+        let value = "Hello big world\nTwo lines";
+        let (mut engine, area) = field(ElementTag::TextArea, value);
+        engine.set_selection(area, 6, 20).unwrap();
+        let seen = runs(&mut engine, area);
+        let selection = *seen[0].1.text_selection().unwrap();
+        assert_eq!(
+            (selection.anchor.node, selection.anchor.character_index),
+            (seen[0].0, 6)
+        );
+        assert_eq!(
+            (selection.focus.node, selection.focus.character_index),
+            (seen[1].0, 4)
+        );
+        let (_, action) = engine
+            .accessibility_action_from_request(&AccessibilityActionRequest {
+                action: Action::SetTextSelection,
+                target_tree: TreeId::ROOT,
+                target_node: node_id(area),
+                data: Some(AccessibilityActionData::SetTextSelection(selection)),
+            })
+            .unwrap();
+        assert_eq!(
+            action,
+            AccessibilityAction::SetTextSelection {
+                anchor: 6,
+                focus: 20
+            }
+        );
+    }
+
+    #[test]
+    fn a_line_longer_than_a_run_continues_on_the_same_line() {
+        let value = "word ".repeat(100);
+        let runs = split(&value, &[]);
+        assert_eq!(runs.len(), 2);
+        assert_eq!((runs[0].0.clone(), runs[0].1), (0..LONGEST_RUN, false));
+        assert_eq!((runs[1].0.clone(), runs[1].1), (LONGEST_RUN..500, true));
+    }
+
+    #[test]
+    fn a_password_is_never_told() {
+        let (mut engine, input) = field(ElementTag::Input, "secret");
+        engine.set_attribute(input, "type", "password").unwrap();
+        engine.set_selection(input, 2, 2).unwrap();
+        let dots = "\u{2022}".repeat(6);
+        let node = engine.accessibility_node(input).unwrap().unwrap();
+        assert_eq!(node.role(), Role::PasswordInput);
+        assert_eq!(node.value(), Some(dots.as_str()));
+        let runs = runs(&mut engine, input);
+        assert_eq!(runs[0].1.value(), Some(dots.as_str()));
+        assert_eq!(runs[0].1.text_selection().unwrap().focus.character_index, 2);
     }
 }

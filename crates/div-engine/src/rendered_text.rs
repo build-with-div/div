@@ -138,7 +138,13 @@ pub(crate) fn rendered_texts(document: &Document, order: &[NodeId]) -> HashMap<N
                     data.style.text_transform,
                     data.style.locale.as_deref(),
                 );
-                add_text(node, &shown, data.style.white_space_collapse, flow, &mut texts);
+                add_text(
+                    node,
+                    &shown,
+                    data.style.white_space_collapse,
+                    flow,
+                    &mut texts,
+                );
                 continue;
             }
             ElementTag::Break => {

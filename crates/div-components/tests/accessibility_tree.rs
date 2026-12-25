@@ -10,6 +10,10 @@
 //! `capture_accessibility_tree_oracle.py --set components`.
 
 use div::prelude::*;
+use div_components::primitives::{
+    CheckboxOptions, CheckboxState, CheckedState, SwitchOptions, SwitchState, TabsOptions,
+    TabsState,
+};
 use div_components::*;
 use serde_json::{json, Map, Value};
 
@@ -124,6 +128,49 @@ fn controls() -> ViewNode {
     }
 }
 
+fn checkables() -> ViewNode {
+    let checkbox = |checked, disabled| {
+        CheckboxState::new(CheckboxOptions {
+            default_checked: CheckedState::from(checked),
+            disabled,
+            ..CheckboxOptions::default()
+        })
+    };
+    let switch = |checked| {
+        SwitchState::new(SwitchOptions {
+            default_checked: checked,
+            ..SwitchOptions::default()
+        })
+    };
+    view! {
+        <div>
+            <Checkbox state={checkbox(true, false)} invalid={false} />
+            <Checkbox state={checkbox(false, true)} invalid={true} />
+            <Switch state={switch(true)} size={SwitchSize::Default} />
+            <Switch state={switch(false)} size={SwitchSize::Sm} />
+        </div>
+    }
+}
+
+fn tabs() -> ViewNode {
+    let state = TabsState::new(TabsOptions {
+        default_value: Some("account".into()),
+        ..TabsOptions::default()
+    });
+    view! {
+        <Tabs state={state}>
+            <TabsList>
+                <TabsTrigger value={"account"} disabled={false}>"Account"</TabsTrigger>
+                <TabsTrigger value={"password"} disabled={false}>"Password"</TabsTrigger>
+                <TabsTrigger value={"billing"} disabled={true}>"Billing"</TabsTrigger>
+            </TabsList>
+            <TabsContent value={"account"}><p>"Your account"</p></TabsContent>
+            <TabsContent value={"password"}><p>"Your password"</p></TabsContent>
+            <TabsContent value={"billing"}><p>"Your bills"</p></TabsContent>
+        </Tabs>
+    }
+}
+
 type Case = (&'static str, fn() -> ViewNode, &'static [&'static str]);
 
 /// Each case: its name, what it mounts, and the texts of the elements it
@@ -137,11 +184,13 @@ const LIST: &[Case] = &[
     ("avatar", avatar::section, &[]),
     ("breadcrumb", breadcrumb::section, &[]),
     ("card", card::section, &[]),
+    ("checkables", checkables, &[]),
     ("collapsible", collapsible::section, &[]),
     ("controls", controls, &[]),
     ("dialog", dialog::section, &[]),
     ("dialog_open", dialog::section, &["Edit profile"]),
     ("dropdown_menu", dropdown_menu::section, &[]),
+    ("dropdown_menu_open", dropdown_menu::section, &["Open"]),
     ("form", form::section, &[]),
     ("kbd", kbd::section, &[]),
     ("navigation_menu", navigation_menu::section, &[]),
@@ -151,12 +200,14 @@ const LIST: &[Case] = &[
     ("resizable", resizable::section, &[]),
     ("scroll_area", scroll_area::section, &[]),
     ("select", select::section, &[]),
+    ("select_open", select::section, &["Theme"]),
     ("sheet", sheet::section, &[]),
     ("sidebar", sidebar::section, &[]),
     ("skeleton", skeleton::section, &[]),
     ("slider", slider::section, &[]),
     ("spinner", spinner::section, &[]),
     ("table", table::section, &[]),
+    ("tabs", tabs, &[]),
     ("textarea", textarea::section, &[]),
     ("toast", toast::section, &[]),
     ("toggle", toggle::section, &[]),
@@ -172,7 +223,7 @@ fn mount((_, section, clicks): &Case) -> Document {
     for label in *clicks {
         by_text(&document.body(), label)
             .unwrap_or_else(|| panic!("no element says {label}"))
-            .click()
+            .perform_accessibility_action(div::AccessibilityAction::Click)
             .unwrap();
         document.update_all().unwrap();
     }
@@ -224,7 +275,7 @@ fn describe(document: &Document, node: &Node) -> Value {
         kebab(style.white_space_collapse),
         kebab(style.text_transform),
     );
-    if style.list_style_type == div::ListStyleType::None {
+    if style.list_style_type == div::typed_style::ListStyleType::None {
         css.push_str("; list-style: none");
     }
     attributes.insert("style".to_owned(), json!(css));
@@ -244,7 +295,7 @@ fn describe(document: &Document, node: &Node) -> Value {
     let mut described = vec![json!(tag), Value::Object(attributes)];
     // What a text area shows is its value, and it has no other content.
     if tag == "textarea" {
-        described.push(json!(element.value().unwrap()));
+        described.push(json!(element.control_value().unwrap().unwrap_or_default()));
     } else {
         described.extend(
             element
@@ -330,4 +381,105 @@ fn the_tree_of_each_component_matches_chromium() {
         failures.len(),
         failures.join("\n")
     );
+}
+
+fn by_role(parent: &Element, role: &str) -> Vec<Element> {
+    let mut found = Vec::new();
+    for child in elements(parent) {
+        if child.get_attribute("role").unwrap().as_deref() == Some(role) {
+            found.push(child.clone());
+        }
+        found.extend(by_role(&child, role));
+    }
+    found
+}
+
+fn section(name: &str) -> Document {
+    mount(LIST.iter().find(|case| case.0 == name).unwrap())
+}
+
+/// WAI-ARIA 1.2: `aria-expanded`, `aria-selected`, `aria-checked` and
+/// `aria-valuenow` say what a screen reader's action did.
+#[test]
+fn a_screen_reader_can_work_the_components() {
+    let attribute = |element: &Element, name: &str| element.get_attribute(name).unwrap();
+
+    // A menu opens on `pointerdown`, and a screen reader only says "expand".
+    let document = section("dropdown_menu");
+    let trigger = by_text(&document.body(), "Open")
+        .expect("the menu's trigger");
+    trigger
+        .perform_accessibility_action(div::AccessibilityAction::Expand)
+        .unwrap();
+    document.update_all().unwrap();
+    assert_eq!(attribute(&trigger, "aria-expanded").as_deref(), Some("true"));
+    let menu = by_role(&document.body(), "menu").remove(0);
+    let items = by_role(&menu, "menuitem");
+    let tree = Tree::read(&document);
+    let seen = tree.by_html_id(&attribute(&menu, "id").unwrap()).unwrap();
+    assert!(seen.size_of_set().unwrap() >= items.len());
+
+    // Expanding what is open does nothing.
+    trigger
+        .perform_accessibility_action(div::AccessibilityAction::Expand)
+        .unwrap();
+    assert_eq!(attribute(&trigger, "aria-expanded").as_deref(), Some("true"));
+
+    let document = section("accordion");
+    let trigger = elements_with(&document.body(), "aria-expanded").remove(0);
+    let before = attribute(&trigger, "aria-expanded").unwrap() == "true";
+    trigger
+        .perform_accessibility_action(if before {
+            div::AccessibilityAction::Collapse
+        } else {
+            div::AccessibilityAction::Expand
+        })
+        .unwrap();
+    assert_eq!(
+        attribute(&trigger, "aria-expanded").unwrap() == "true",
+        !before
+    );
+
+    // The arrow keys of the slider pattern (ARIA Authoring Practices).
+    let document = section("slider");
+    let thumb = by_role(&document.body(), "slider").remove(0);
+    let value = || attribute(&thumb, "aria-valuenow").unwrap().parse::<f64>().unwrap();
+    let start = value();
+    thumb
+        .perform_accessibility_action(div::AccessibilityAction::Decrement)
+        .unwrap();
+    assert!(value() < start, "{} is not below {start}", value());
+    thumb
+        .perform_accessibility_action(div::AccessibilityAction::Increment)
+        .unwrap();
+    assert_eq!(value(), start);
+
+    let document = section("radio_group");
+    let radio = by_role(&document.body(), "radio")
+        .into_iter()
+        .find(|radio| attribute(radio, "aria-checked").as_deref() == Some("false"))
+        .unwrap();
+    radio
+        .perform_accessibility_action(div::AccessibilityAction::Click)
+        .unwrap();
+    assert_eq!(attribute(&radio, "aria-checked").as_deref(), Some("true"));
+
+    let document = section("tabs");
+    let tabs = by_role(&document.body(), "tab");
+    tabs[1]
+        .perform_accessibility_action(div::AccessibilityAction::Click)
+        .unwrap();
+    assert_eq!(attribute(&tabs[1], "aria-selected").as_deref(), Some("true"));
+    assert_eq!(attribute(&tabs[0], "aria-selected").as_deref(), Some("false"));
+}
+
+fn elements_with(parent: &Element, name: &str) -> Vec<Element> {
+    let mut found = Vec::new();
+    for child in elements(parent) {
+        if child.get_attribute(name).unwrap().is_some() {
+            found.push(child.clone());
+        }
+        found.extend(elements_with(&child, name));
+    }
+    found
 }

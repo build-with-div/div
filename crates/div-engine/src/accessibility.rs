@@ -590,11 +590,17 @@ impl Engine {
     }
 
     pub(crate) fn handle_from_accessibility_id(&self, id: NodeId) -> Result<NodeHandle, EngineError> {
-        let raw = id.0 & !(1_u64 << 63);
-        let handle = NodeHandle {
-            document: self.id,
-            index: (raw >> 32) as u32,
-            generation: raw as u32,
+        // The top bits mark the nodes that stand for a part of an element:
+        // its first text run, a list item's marker, or a further run.
+        let handle = if id.0 >> 62 == 3 {
+            crate::text_runs::run_owner(self, id).ok_or(EngineError::StaleHandle)?
+        } else {
+            let raw = id.0 & !(3_u64 << 62);
+            NodeHandle {
+                document: self.id,
+                index: (raw >> 32) as u32,
+                generation: raw as u32,
+            }
         };
         self.resolve(handle)?;
         Ok(handle)
@@ -933,9 +939,11 @@ mod tests {
                     node: text_node_id(input),
                     character_index: 1,
                 },
+                // The emoji is one character: AccessKit counts what the
+                // caret steps over, not code points.
                 focus: TextPosition {
                     node: text_node_id(input),
-                    character_index: 4,
+                    character_index: 2,
                 },
             })),
         };

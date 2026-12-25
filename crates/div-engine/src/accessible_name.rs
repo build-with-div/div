@@ -211,9 +211,9 @@ impl Semantics<'_> {
             }
         }
         let title = filled(self.attribute(node, "title"));
-        if let Some(title) = title.filter(|_| {
-            !prohibits_name(role) || !nameless && role == Role::GenericContainer
-        }) {
+        if let Some(title) =
+            title.filter(|_| !prohibits_name(role) || !nameless && role == Role::GenericContainer)
+        {
             // An empty `alt` says that the picture has no name.
             if role != Role::Image || self.attribute(node, "alt") != Some("") {
                 return found(collapse(title), NameSource::Title);
@@ -395,7 +395,11 @@ impl Semantics<'_> {
             Leave(DomNodeId, usize),
         }
         let mut words = Words::default();
-        let mut stack: Vec<_> = self.reading_order(root).into_iter().map(Step::Enter).collect();
+        let mut stack: Vec<_> = self
+            .reading_order(root)
+            .into_iter()
+            .map(Step::Enter)
+            .collect();
         stack.reverse();
         while let Some(step) = stack.pop() {
             let node = match step {

@@ -177,8 +177,8 @@ impl<'a> Semantics<'a> {
         let mut shows_content = HashSet::new();
         for node in order.iter().rev() {
             let data = document.node(*node);
-            let shown = data.style.visibility == Visibility::Visible
-                && data.style.display != Display::None;
+            let shown =
+                data.style.visibility == Visibility::Visible && data.style.display != Display::None;
             if (shown || shows_content.contains(node)) && !data.parent.is_none() {
                 shows_content.insert(data.parent);
             }
@@ -447,7 +447,11 @@ impl<'a> Semantics<'a> {
                     self.document.node(part).tag != ElementTag::Text
                         && self.role(part) != Role::GenericContainer
                 });
-                return if has_parts { Role::SvgRoot } else { Role::Image };
+                return if has_parts {
+                    Role::SvgRoot
+                } else {
+                    Role::Image
+                };
             }
             Namespace::Svg | Namespace::MathMl => return Role::GenericContainer,
         }

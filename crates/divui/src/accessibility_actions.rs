@@ -31,10 +31,7 @@ impl Document {
         if !self.with_engine(|engine| engine.is_connected(target).unwrap_or(false))? {
             return Ok(());
         }
-        self.dispatch_click(
-            target,
-            &Event::keyboard("click", 0, None, Modifiers::NONE),
-        )
+        self.dispatch_click(target, &Event::keyboard("click", 0, None, Modifiers::NONE))
     }
 
     fn centre_of(&self, target: NodeHandle) -> Result<(f32, f32), Error> {
@@ -58,7 +55,7 @@ impl Document {
             AccessibilityAction::Decrement => (AccessibilityPlatformAction::Decrement, false),
             _ => return Ok(false),
         };
-        if self.with_engine(|engine| engine.has_native_accessibility_action(target, wanted))? {
+        if self.with_engine(|engine| engine.has_native_accessibility_action(target, wanted))?? {
             return Ok(false);
         }
         let node = self.with_engine_mut(|engine| engine.accessibility_node(target))?;
@@ -76,7 +73,11 @@ impl Document {
         // Up is more on a slider. A splitter moves the way the arrow points,
         // and it stands across that way.
         let upright = format!("{:?}", node.orientation()).contains("Vertical");
-        let key = match (node.role() == AccessibilityRole::Splitter, upright, increase) {
+        let key = match (
+            node.role() == AccessibilityRole::Splitter,
+            upright,
+            increase,
+        ) {
             (true, true, true) => Key::ArrowRight,
             (true, true, false) => Key::ArrowLeft,
             (true, false, true) | (false, _, false) => Key::ArrowDown,

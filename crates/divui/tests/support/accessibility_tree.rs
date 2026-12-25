@@ -16,16 +16,22 @@ use std::collections::{BTreeMap, HashMap};
 
 /// Build a page's body and focus the element it names.
 pub fn build(case: &Value) -> Document {
-    let document =
-        Document::with_viewport_metrics(ViewportMetrics::from_logical_size(800.0, 600.0, 1.0).unwrap())
-            .unwrap();
+    let document = Document::with_viewport_metrics(
+        ViewportMetrics::from_logical_size(800.0, 600.0, 1.0).unwrap(),
+    )
+    .unwrap();
     document.set_style_preset(StylePreset::BROWSER).unwrap();
     let body = document.body();
     for child in case["body"].as_array().unwrap() {
         append(&document, &body, child, false);
     }
     if let Some(id) = case["focus"].as_str() {
-        document.element_by_id(id).unwrap().unwrap().focus().unwrap();
+        document
+            .element_by_id(id)
+            .unwrap()
+            .unwrap()
+            .focus()
+            .unwrap();
     }
     document
 }
@@ -44,7 +50,9 @@ fn append(document: &Document, parent: &Element, node: &Value, in_svg: bool) {
         Element::create(document, tag).unwrap()
     };
     for (name, value) in parts[1].as_object().unwrap() {
-        element.set_attribute(name, value.as_str().unwrap()).unwrap();
+        element
+            .set_attribute(name, value.as_str().unwrap())
+            .unwrap();
     }
     for child in &parts[2..] {
         append(document, &element, child, svg);
@@ -290,10 +298,7 @@ impl Tree {
         fields.insert("readonly", json!(node.is_read_only()));
         fields.insert("modal", json!(node.is_modal()));
         fields.insert("busy", json!(node.is_busy()));
-        fields.insert(
-            "multiline",
-            json!(node.role() == Role::MultilineTextInput),
-        );
+        fields.insert("multiline", json!(node.role() == Role::MultilineTextInput));
         fields.insert("level", json!(node.level().map(|level| level + 1)));
         fields.insert("toggled", word(node.toggled()));
         fields.insert("orientation", word(node.orientation()));
@@ -306,10 +311,7 @@ impl Tree {
         };
         fields.insert("atomic", json!(!live.is_null() && node.is_live_atomic()));
         fields.insert("live", live);
-        fields.insert(
-            "roledescription",
-            text(node.role_description()),
-        );
+        fields.insert("roledescription", text(node.role_description()));
         fields.insert("keyshortcuts", text(node.keyboard_shortcut()));
         fields.insert("autocomplete", word(node.auto_complete()));
         fields.insert("controls", self.ids(node.controls()));
@@ -433,9 +435,7 @@ fn recorded_node(record: &Value) -> Vec<Seen> {
         "LabelText" | "subscript" | "superscript" | "LineBreak" | "MenuListPopup" => "generic",
         role => role,
     };
-    if role == "generic"
-        && (record["role"] == "LineBreak" || fields.values().all(is_default))
-    {
+    if role == "generic" && (record["role"] == "LineBreak" || fields.values().all(is_default)) {
         return children;
     }
     vec![Seen {

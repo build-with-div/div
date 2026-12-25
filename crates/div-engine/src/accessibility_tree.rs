@@ -5,8 +5,8 @@
 //! readers never see. Hidden content keeps its nodes with the hidden flag.
 
 use crate::accessibility::{dialog_reports_modal, node_id};
-use crate::aria::Semantics;
 use crate::accessible_name::NameSource;
+use crate::aria::Semantics;
 use crate::text_runs::text_runs;
 use crate::{Engine, EngineError, NodeHandle};
 use accesskit::{
@@ -275,8 +275,7 @@ impl Semantics<'_> {
                 || self.attribute(child_node, "inert").is_some()
                 || engine.is_unboxed_svg_content(child_node)
                 || closed_details && !self.is_disclosure(child_node)
-                || is_text
-                    && (!self.shows_text(child_node) || self.repeats_checkable(child_node))
+                || is_text && (!self.shows_text(child_node) || self.repeats_checkable(child_node))
                 || owners.contains_key(&child_node)
             {
                 continue;
@@ -420,7 +419,8 @@ impl Semantics<'_> {
 
         let in_modal_state =
             engine.modal_root == Some(handle) || engine.top_layer().contains(&handle);
-        let is_dialog = engine.is_dialog(handle)? || matches!(role, Role::Dialog | Role::AlertDialog);
+        let is_dialog =
+            engine.is_dialog(handle)? || matches!(role, Role::Dialog | Role::AlertDialog);
         if if is_dialog {
             dialog_reports_modal(role, in_modal_state, self.attribute(node, "aria-modal"))
         } else {
@@ -595,7 +595,10 @@ impl Semantics<'_> {
         if let Some(keys) = self.aria(node, "aria-keyshortcuts") {
             result.set_keyboard_shortcut(keys);
         }
-        if let Some(key) = self.attribute(node, "accesskey").filter(|key| !key.is_empty()) {
+        if let Some(key) = self
+            .attribute(node, "accesskey")
+            .filter(|key| !key.is_empty())
+        {
             result.set_access_key(key);
         }
         if role == Role::Link {
@@ -655,9 +658,7 @@ impl Semantics<'_> {
                 })
             }),
             Role::ListItem => authored.or_else(|| Some(depth(|role| role == Role::List).max(1))),
-            Role::TreeItem => {
-                authored.or_else(|| Some(depth(|role| role == Role::TreeItem) + 1))
-            }
+            Role::TreeItem => authored.or_else(|| Some(depth(|role| role == Role::TreeItem) + 1)),
             Role::Comment => authored.or_else(|| Some(depth(|role| role == Role::Comment) + 1)),
             Role::Row => authored,
             _ => None,
@@ -698,7 +699,9 @@ impl Semantics<'_> {
     }
 
     fn popup(&self, node: DomNodeId, role: Role) -> Option<HasPopup> {
-        let authored = self.aria(node, "aria-haspopup").map(str::to_ascii_lowercase);
+        let authored = self
+            .aria(node, "aria-haspopup")
+            .map(str::to_ascii_lowercase);
         match authored.as_deref() {
             Some("true" | "menu") => Some(HasPopup::Menu),
             Some("listbox") => Some(HasPopup::Listbox),
@@ -742,9 +745,11 @@ impl Semantics<'_> {
         let mixed = matches!(role, Role::Button | Role::CheckBox | Role::MenuItemCheckBox)
             || matches!(role, Role::ListBoxOption | Role::TreeItem);
         match self.aria(node, name) {
-            Some(value) if value.eq_ignore_ascii_case("mixed") => {
-                Some(if mixed { Toggled::Mixed } else { Toggled::False })
-            }
+            Some(value) if value.eq_ignore_ascii_case("mixed") => Some(if mixed {
+                Toggled::Mixed
+            } else {
+                Toggled::False
+            }),
             Some(value) => Some((!value.eq_ignore_ascii_case("false")).into()),
             // A checkbox without a state is one that is not checked. An
             // option or tree item without one has no box to check.
@@ -758,7 +763,12 @@ impl Semantics<'_> {
             return Some(self.is_chosen(node));
         }
         let implied = matches!(role, Role::ListBoxOption | Role::Tab | Role::TreeItem);
-        if !implied && !matches!(role, Role::GridCell | Role::Row | Role::ColumnHeader | Role::RowHeader) {
+        if !implied
+            && !matches!(
+                role,
+                Role::GridCell | Role::Row | Role::ColumnHeader | Role::RowHeader
+            )
+        {
             return None;
         }
         if let Some(selected) = self.aria_flag(node, "aria-selected") {
@@ -891,7 +901,13 @@ impl Semantics<'_> {
         };
         let now = now.map(|now| {
             let now = min.map_or(now, |min| now.max(min));
-            max.map_or(now, |max| if min.is_none_or(|min| min <= max) { now.min(max) } else { now })
+            max.map_or(now, |max| {
+                if min.is_none_or(|min| min <= max) {
+                    now.min(max)
+                } else {
+                    now
+                }
+            })
         });
         Some(Range {
             now,
