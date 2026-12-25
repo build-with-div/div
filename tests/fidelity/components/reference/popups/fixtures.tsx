@@ -287,7 +287,7 @@ export const popupFixtures: PopupFixture[] = [
   ...both("popover", "Popover with a header, aligned to the start", popover, [16, 56]),
   ...both("hover-card", "Hover card, aligned to the start", hoverCard, [16, 56]),
   ...both("dropdown-menu", "Dropdown menu, aligned to the start", dropdownMenu, [16, 56]),
-  ...both("menubar", "Menubar with the File menu", menubar, [17, 57]),
+  ...both("menubar", "Menubar with the File menu", menubar, [17, 56]),
   ...both("select", "Select, popper position, aligned to the start", select, [16, 52]),
   // Trigger 120px and content 96px + px-3: centred equals aligned to the start.
   ...both("tooltip", "Tooltip below a 120px trigger, as wide as it", tooltip, [16, 57]),
