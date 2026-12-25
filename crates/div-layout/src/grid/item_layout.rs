@@ -11,8 +11,8 @@ use crate::constraint_space::ConstraintSpace;
 use crate::fragment::Fragment;
 use crate::layout_context::LayoutDocument;
 
-use super::alignment::resolved_self_alignment;
 use super::container::{constrained_item_size, is_replaced_box, layout_parallel_child};
+use super::self_alignment::item_alignment;
 use super::subgrid::{subgridded_axes, with_subgrid, SubgridSpace};
 
 /// How an item sits in its area, in the axes of the grid.
@@ -69,10 +69,8 @@ impl ItemSpace {
             }
         };
         let normal_uses_start = is_replaced_box(doc, node) || style.aspect_ratio.is_some();
-        let justify =
-            resolved_self_alignment(style.justify_self, container.justify_items, normal_uses_start);
-        let align =
-            resolved_self_alignment(style.align_self, container.align_items, normal_uses_start);
+        let justify = item_alignment(style, container, direction, true, normal_uses_start);
+        let align = item_alignment(style, container, direction, false, normal_uses_start);
         let (inline_size, block_size) = if direction.is_horizontal() {
             (&style.width, &style.height)
         } else {
@@ -157,12 +155,17 @@ pub(super) fn layout_grid_child(
             &style.height
         };
         if !stretch_block && inline_size.is_auto() && doc.node(node).replaced.is_none() {
-            let sizes =
-                crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(doc, node);
-            own_inline = if own_inline.is_indefinite() {
-                sizes.max
+            let (min, max) = if own_direction.is_horizontal() {
+                let sizes =
+                    crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(doc, node);
+                (sizes.min, sizes.max)
             } else {
-                crate::intrinsic_sizing::shrink_to_fit_inline_size(sizes.min, sizes.max, own_inline)
+                super::vertical_sizes::vertical_inline_sizes(doc, node)
+            };
+            own_inline = if own_inline.is_indefinite() {
+                max
+            } else {
+                crate::intrinsic_sizing::shrink_to_fit_inline_size(min, max, own_inline)
             };
             own_inline = limited(false, own_inline);
             fixed_inline = true;

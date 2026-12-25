@@ -30,17 +30,20 @@ mod fragmentation;
 mod item_layout;
 mod lines;
 mod placement;
+mod self_alignment;
 mod sizing;
 mod solver;
 mod subgrid;
 mod template;
 mod track_sizing;
+mod vertical_sizes;
 
+pub(crate) use self::self_alignment::item_alignment;
+pub(crate) use self::subgrid::runs_forward;
 pub use self::subgrid::SubgridSpace;
 
 use self::alignment::{
-    content_alignment, item_alignment_offset, resolve_gap, resolved_self_alignment,
-    tracks_used_size, TrackPositions,
+    content_alignment, item_alignment_offset, resolve_gap, tracks_used_size, TrackPositions,
 };
 use self::baseline::{container_baselines, item_baseline, BaselineKind, TrackBaselines};
 use self::container::{
@@ -50,6 +53,7 @@ use self::container::{
 use self::fragmentation::{apply_row_fragmentation_breaks, fragment_inline_content};
 use self::item_layout::{auto_margins, layout_grid_child, ItemSpace};
 use self::placement::{cells_free, occupy, positioned_area, AxisRange, GridItem, ItemPlacement, Occupied};
+use self::self_alignment::content_position;
 use self::sizing::{Axis, SizingConstraint};
 use self::solver::{subgrid_edges, AxisSpace, Grid, Measure, SizedAxis};
 use self::subgrid::measured_subgrid;
@@ -438,7 +442,7 @@ pub(crate) fn grid_layout_contents(
         // stretches an auto column before a wrapping item's block contribution
         // is measured.
         let (initial, between) = content_alignment(
-            style.justify_content,
+            content_position(style.justify_content, writing_direction, true),
             content_inline,
             &mut grid.columns.tracks,
             column_gap,
@@ -489,7 +493,7 @@ pub(crate) fn grid_layout_contents(
         }
         measure.set_definite_block(!block_size.is_indefinite());
         let constraint = if block_size.is_indefinite() {
-            SizingConstraint::MaxContent
+            SizingConstraint::Indefinite
         } else {
             SizingConstraint::Definite(block_size)
         };
@@ -593,17 +597,51 @@ pub(crate) fn grid_layout_contents(
         axis.positions(&mut grid.rows.tracks, edges(false))
     } else {
         let (initial, between) = content_alignment(
-            style.align_content,
+            content_position(style.align_content, writing_direction, false),
             content_block,
             &mut grid.rows.tracks,
             row_gap,
         );
         TrackPositions::new(&grid.rows.tracks, initial, row_gap + between)
     };
+    let areas = |item: &GridItem| {
+        (
+            column_positions.area(item.column_start, item.column_span),
+            row_positions.area(item.row_start, item.row_span),
+        )
+    };
+    let layout_child = |item: &GridItem, subgrid| {
+        let ((_, inline), (_, block)) = areas(item);
+        layout_grid_child(doc, item.node_id, space, style, (inline, block), subgrid)
+    };
+    // The items that are no subgrids come first, for the baselines that they
+    // share with the items of subgrids.
+    let mut laid_out = Vec::with_capacity(grid.items.len());
+    for item in &grid.items {
+        if self::subgrid::subgridded_axes(doc, item.node_id) == (false, false) {
+            let ((_, area_inline), _) = areas(item);
+            let margins = grid.margins(item.node_id, area_inline);
+            laid_out.push((item, layout_child(item, None), margins));
+        }
+    }
+    if inherited_columns.is_none() {
+        column_baselines = grid.final_baselines(&column_baselines, true, &laid_out);
+    }
+    if inherited_rows.is_none() {
+        row_baselines = grid.final_baselines(&row_baselines, false, &laid_out);
+    }
+    let sized_columns = SizedAxis {
+        positions: &column_positions,
+        baselines: &column_baselines,
+    };
     let sized_rows = SizedAxis {
         positions: &row_positions,
         baselines: &row_baselines,
     };
+    let mut laid_out: HashMap<NodeId, Fragment> = laid_out
+        .into_iter()
+        .map(|(item, child, _)| (item.node_id, child))
+        .collect();
 
     let physical_size =
         logical_box.physical_size(LogicalSize::new(container_inline, container_block));
@@ -643,14 +681,12 @@ pub(crate) fn grid_layout_contents(
         );
         let [auto_inline_start, auto_inline_end, auto_block_start, auto_block_end] =
             auto_margins(child_style, writing_direction);
-        let mut child = layout_grid_child(
-            doc,
-            item.node_id,
-            space,
-            style,
-            (area_inline, area_block),
-            grid.subgrid_space(item, Some(sized_columns), Some(sized_rows), None),
-        );
+        let mut child = laid_out.remove(&item.node_id).unwrap_or_else(|| {
+            layout_child(
+                item,
+                grid.subgrid_space(item, Some(sized_columns), Some(sized_rows), None),
+            )
+        });
         let stretched_block_extent = stretch_block.then_some(child.size.height);
         if space.has_block_fragmentation() && writing_direction.is_horizontal() {
             crate::block::apply_forced_descendant_offsets_at(
@@ -777,7 +813,7 @@ pub(crate) fn grid_layout_contents(
     let mut descendant_oof_candidates = Vec::new();
     if writing_direction.is_horizontal() {
         (fragment.first_baseline, fragment.last_baseline) =
-            container_baselines(doc, &grid, &item_fragments);
+            container_baselines(doc, &grid, &item_fragments, node_id, physical_size.height);
     }
     for (_, mut child) in item_fragments {
         for mut candidate in std::mem::take(&mut child.oof_candidates) {
@@ -865,14 +901,11 @@ pub(crate) fn grid_layout_contents(
                 LogicalSize::new(content_inline, content_block),
             )
         };
-        let justify = resolved_self_alignment(child_style.justify_self, style.justify_items, false);
-        let align = resolved_self_alignment(child_style.align_self, style.align_items, false);
+        let justify = item_alignment(child_style, style, writing_direction, true, false);
+        let align = item_alignment(child_style, style, writing_direction, false, false);
         let edge = |position| match position {
             ItemPosition::Center => StaticPositionEdge::Center,
-            ItemPosition::End
-            | ItemPosition::SelfEnd
-            | ItemPosition::FlexEnd
-            | ItemPosition::Right => StaticPositionEdge::End,
+            ItemPosition::End | ItemPosition::LastBaseline => StaticPositionEdge::End,
             _ => StaticPositionEdge::Start,
         };
         let justify_edge = edge(justify);

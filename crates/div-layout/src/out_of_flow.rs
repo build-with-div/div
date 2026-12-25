@@ -1307,9 +1307,21 @@ fn layout_out_of_flow_child_with_gutter(
     // padding edge. Fragment offsets are in the parent's border-box coordinates.
     // Add the containing block's border to convert from padding-edge to border-box.
     let cb_border = &candidate.containing_block_border;
+    let alignment = crate::abspos_alignment::inset_alignment_shift(
+        doc,
+        candidate,
+        OutOfFlowAxisMapping::for_candidate(doc, candidate).containing_block,
+        child_fragment.size,
+        &BoxStrut::new(
+            resolved_margin_top,
+            resolved_margin_right,
+            resolved_margin_bottom,
+            resolved_margin_left,
+        ),
+    );
     child_fragment.offset = PhysicalOffset::new(
-        final_left + cb_border.left + candidate.containing_block_offset.left,
-        final_top + cb_border.top + candidate.containing_block_offset.top,
+        final_left + cb_border.left + candidate.containing_block_offset.left + alignment.left,
+        final_top + cb_border.top + candidate.containing_block_offset.top + alignment.top,
     );
     child_fragment.positioned_fragmentation = Some(crate::fragment::PositionedFragmentationData {
         static_position: candidate.static_position,

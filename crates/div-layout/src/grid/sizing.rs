@@ -17,6 +17,8 @@ use super::track_sizing::{
 pub(super) enum SizingConstraint {
     /// Its content box has this size.
     Definite(LayoutUnit),
+    /// Its size follows from the tracks.
+    Indefinite,
     MinContent,
     MaxContent,
 }
@@ -70,7 +72,7 @@ pub(super) fn size_tracks(
             maximize_tracks(tracks, &limits, size, axis.gap);
         }
         SizingConstraint::MinContent => {}
-        SizingConstraint::MaxContent => {
+        SizingConstraint::Indefinite | SizingConstraint::MaxContent => {
             for (track, limit) in tracks.iter_mut().zip(&limits) {
                 track.base = *limit;
             }
@@ -80,7 +82,7 @@ pub(super) fn size_tracks(
     match constraint {
         SizingConstraint::Definite(size) => distribute_flexible_tracks(tracks, size, axis.gap),
         SizingConstraint::MinContent => {}
-        SizingConstraint::MaxContent => {
+        SizingConstraint::Indefinite | SizingConstraint::MaxContent => {
             let items: Vec<_> = flexible
                 .iter()
                 .map(|item| (item.start..item.end, item.max_content))
@@ -141,7 +143,17 @@ fn raise_base_sizes(
             }
             let limited = |size| item.limited(size, tracks, axis.gap, axis.percentage_base);
             let contribution = match step {
-                BaseStep::Minimum if matches!(constraint, SizingConstraint::Definite(_)) => {
+                BaseStep::Minimum
+                    if matches!(
+                        constraint,
+                        SizingConstraint::Definite(_) | SizingConstraint::Indefinite
+                    ) =>
+                {
+                    item.minimum(tracks, axis.gap, axis.percentage_base)
+                }
+                // Chromium 147 keeps a definite minimum size here, where the
+                // specification has the limited min-content contribution.
+                BaseStep::Minimum if item.has_definite_minimum() => {
                     item.minimum(tracks, axis.gap, axis.percentage_base)
                 }
                 BaseStep::Minimum => limited(item.base_content),

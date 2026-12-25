@@ -4,11 +4,10 @@ use std::collections::HashSet;
 
 use div_dom::{ElementTag, NodeId, PseudoElementKind};
 use div_geometry::LayoutUnit;
-use div_style::{Display, GridLine, GridPlacement};
+use div_style::Display;
 
 use super::alignment::TrackPositions;
 use super::lines::{AxisLines, AxisPlacement};
-use super::subgrid::{automatic_span, subgridded_axes};
 use crate::layout_context::LayoutDocument;
 
 #[derive(Clone)]
@@ -89,7 +88,6 @@ pub(super) fn item_placements(
     children: &[NodeId],
     columns: &AxisLines,
     rows: &AxisLines,
-    horizontal: bool,
 ) -> (Vec<ItemPlacement>, usize, usize) {
     let mut before = (0, 0);
     let resolved: Vec<_> = children
@@ -97,9 +95,9 @@ pub(super) fn item_placements(
         .filter(|child| !doc.node(**child).style.position.is_absolutely_positioned())
         .map(|child| {
             let style = &doc.node(*child).style;
-            let spans = automatic_spans(doc, *child, horizontal);
-            let column = columns.resolve(&with_automatic_span(&style.grid_column, spans.0));
-            let row = rows.resolve(&with_automatic_span(&style.grid_row, spans.1));
+            // The line names of a subgrid don't give it a span in Chromium 147.
+            let column = columns.resolve(&style.grid_column);
+            let row = rows.resolve(&style.grid_row);
             let missing = |placement| match placement {
                 AxisPlacement::Lines { start, .. } => (-start).max(0) as usize,
                 AxisPlacement::Auto { .. } => 0,
@@ -131,45 +129,6 @@ pub(super) fn item_placements(
         })
         .collect();
     (items, before.0, before.1)
-}
-
-/// The spans that the line names of a subgrid give it in the columns and the
-/// rows of its parent grid.
-fn automatic_spans(
-    doc: &dyn LayoutDocument,
-    child: NodeId,
-    horizontal: bool,
-) -> (Option<usize>, Option<usize>) {
-    if subgridded_axes(doc, child) == (false, false) {
-        return (None, None);
-    }
-    let style = &doc.node(child).style;
-    let columns = automatic_span(&style.grid_template_columns);
-    let rows = automatic_span(&style.grid_template_rows);
-    if style.writing_mode.is_horizontal() == horizontal {
-        (columns, rows)
-    } else {
-        (rows, columns)
-    }
-}
-
-fn with_automatic_span(placement: &GridPlacement, span: Option<usize>) -> GridPlacement {
-    let mut placement = placement.clone();
-    let has_span = [&placement.start, &placement.end]
-        .iter()
-        .any(|line| matches!(line, GridLine::Span { .. }));
-    if let Some(span) = span.filter(|_| !has_span) {
-        let span = GridLine::Span {
-            count: span as u32,
-            name: None,
-        };
-        if placement.end == GridLine::Auto {
-            placement.end = span;
-        } else if placement.start == GridLine::Auto {
-            placement.start = span;
-        }
-    }
-    placement
 }
 
 /// The start and the size of the area between two lines, in the coordinates

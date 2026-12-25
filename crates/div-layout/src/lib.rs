@@ -2,6 +2,7 @@
 //!
 //! SP9: block layout. SP10: flexbox layout. SP12: full block layout + floats.
 
+mod abspos_alignment;
 mod authored_projection;
 pub mod bfc_resolution;
 pub mod block;

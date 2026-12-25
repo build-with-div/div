@@ -39,6 +39,8 @@ pub(super) struct Contribution {
     pub(super) max_content: LayoutUnit,
     /// The item's place in a baseline-sharing group of this axis.
     pub(super) baseline: Option<BaselinePosition>,
+    /// The item is in a subgrid.
+    pub(super) nested: bool,
 }
 
 impl Contribution {
@@ -54,6 +56,7 @@ impl Contribution {
             min_content: size,
             max_content: size,
             baseline: None,
+            nested: true,
         }
     }
 
@@ -71,6 +74,10 @@ impl Contribution {
         if let Minimum::Definite(size) = &mut self.minimum {
             *size = *size + extra;
         }
+    }
+
+    pub(super) fn has_definite_minimum(&self) -> bool {
+        matches!(self.minimum, Minimum::Definite(_))
     }
 
     pub(super) fn span(&self) -> usize {

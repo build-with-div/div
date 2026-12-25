@@ -256,10 +256,14 @@ impl AxisLines {
             (None, Some(end)) => (end - 1, end),
             (None, None) => {
                 let span = match (&placement.start, &placement.end) {
-                    (GridLine::Span { count, name }, _) | (_, GridLine::Span { count, name })
-                        if name.is_none() =>
-                    {
-                        (*count).max(1) as usize
+                    // Of two spans the one at the end is dropped, and a span to
+                    // a named line alone is one track.
+                    (GridLine::Span { count, name }, _) | (_, GridLine::Span { count, name }) => {
+                        if name.is_none() {
+                            (*count).max(1) as usize
+                        } else {
+                            1
+                        }
                     }
                     _ => 1,
                 };

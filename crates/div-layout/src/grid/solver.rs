@@ -13,7 +13,7 @@ use crate::constraint_space::ConstraintSpace;
 use crate::intrinsic_sizing::{compute_child_intrinsic_contribution_with_layout, IntrinsicSizes};
 use crate::layout_context::LayoutDocument;
 
-use super::alignment::{resolved_self_alignment, visible_track_count, TrackPositions};
+use super::alignment::{visible_track_count, TrackPositions};
 use super::baseline::{item_baseline, BaselineKind, BaselinePosition, TrackBaselines};
 use super::container::{is_replaced_box, style_axis_size};
 use super::contribution::{Contribution, Minimum};
@@ -21,6 +21,7 @@ use super::fragmentation::fragmented_inline_content_extent;
 use super::item_layout::layout_grid_child;
 use super::place_items;
 use super::placement::{collect_grid_children, item_placements, GridItem};
+use super::self_alignment::item_alignment;
 use super::sizing::{size_tracks, Axis, SizingConstraint};
 use super::subgrid::{
     runs_forward, subgridded_axes, with_subgrid, InheritedAxis, Report, SubgridEdges, SubgridSpace,
@@ -32,6 +33,7 @@ use super::track_sizing::{
     cyclic_ratio_contribution, cyclic_ratio_contribution_with_opposite_basis,
     grid_item_min_contribution,
 };
+use super::vertical_sizes::vertical_inline_sizes;
 
 /// The space of a grid container in one axis, before its tracks have sizes.
 #[derive(Clone, Copy)]
@@ -146,7 +148,6 @@ impl<'a> Grid<'a> {
             &children,
             &column_tracks.lines,
             &row_tracks.lines,
-            direction.is_horizontal(),
         );
         let mut items = place_items(
             doc,
@@ -474,6 +475,7 @@ impl<'a> Grid<'a> {
             min_content,
             max_content,
             baseline: None,
+            nested: false,
         }
     }
 
@@ -582,6 +584,7 @@ impl<'a> Grid<'a> {
             min_content: floor,
             max_content: floor,
             baseline: None,
+            nested: false,
         };
         if measure.space.is_none() && !columns {
             // The block size of a grid whose own size is still being measured.
@@ -700,15 +703,47 @@ impl<'a> Grid<'a> {
         }
     }
 
+    /// The baseline groups of one axis once the items are laid out in their
+    /// areas: a percentage size moves a baseline from where it was measured.
+    pub(super) fn final_baselines(
+        &self,
+        measured: &TrackBaselines,
+        columns: bool,
+        items: &[(&GridItem, crate::fragment::Fragment, div_geometry::LogicalBoxStrut)],
+    ) -> TrackBaselines {
+        measured.with_items(items.iter().filter_map(|(item, child, margins)| {
+            let kind = self.baseline_kind(item, columns)?;
+            let horizontal = columns == self.direction.is_horizontal();
+            let forward = runs_forward(self.direction, columns);
+            let (first, last) = item_baseline(self.doc, child, horizontal, forward);
+            let (start, span, before, after) = if columns {
+                (
+                    item.column_start,
+                    item.column_span,
+                    margins.inline_start,
+                    margins.inline_end,
+                )
+            } else {
+                (
+                    item.row_start,
+                    item.row_span,
+                    margins.block_start,
+                    margins.block_end,
+                )
+            };
+            let distance = match kind {
+                BaselineKind::First => before + first,
+                BaselineKind::Last => last + after,
+            };
+            Some((start, start + span, BaselinePosition { kind, distance }))
+        }))
+    }
+
     /// Which baseline the item shares in this axis, if it takes part in
     /// baseline alignment. Automatic margins win over alignment.
     pub(super) fn baseline_kind(&self, item: &GridItem, columns: bool) -> Option<BaselineKind> {
         let style = &self.doc.node(item.node_id).style;
-        let position = if columns {
-            resolved_self_alignment(style.justify_self, self.style.justify_items, false)
-        } else {
-            resolved_self_alignment(style.align_self, self.style.align_items, false)
-        };
+        let position = item_alignment(style, self.style, self.direction, columns, false);
         let kind = match position {
             ItemPosition::Baseline => BaselineKind::First,
             ItemPosition::LastBaseline => BaselineKind::Last,
@@ -721,40 +756,6 @@ impl<'a> Grid<'a> {
         };
         (!automatic).then_some(kind)
     }
-}
-
-/// The border-box min-content and max-content sizes of a box with a vertical
-/// writing mode in its inline axis.
-fn vertical_inline_sizes(doc: &dyn LayoutDocument, node: NodeId) -> (LayoutUnit, LayoutUnit) {
-    let style = &doc.node(node).style;
-    let sizes = crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(doc, node);
-    let edges = resolve_border(style).block_sum()
-        + resolve_padding(style, LayoutUnit::zero()).block_sum();
-    let border_box = |length: &div_geometry::Length| {
-        length.is_fixed().then(|| {
-            let size = LayoutUnit::from_f32(length.value());
-            if style.box_sizing == div_style::BoxSizing::BorderBox {
-                size.max_of(edges)
-            } else {
-                size + edges
-            }
-        })
-    };
-    let (mut min, mut max) = match border_box(&style.height) {
-        Some(size) => (size, size),
-        None => match style.height.length_type() {
-            LengthType::MinContent => (sizes.min, sizes.min),
-            LengthType::MaxContent => (sizes.max, sizes.max),
-            _ => (sizes.min, sizes.max),
-        },
-    };
-    if let Some(limit) = border_box(&style.max_height) {
-        (min, max) = (min.min_of(limit), max.min_of(limit));
-    }
-    if let Some(limit) = border_box(&style.min_height) {
-        (min, max) = (min.max_of(limit), max.max_of(limit));
-    }
-    (min, max)
 }
 
 /// The edges of a subgrid in one of its own axes.

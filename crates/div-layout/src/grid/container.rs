@@ -57,11 +57,15 @@ pub(super) fn layout_parallel_child(
     let child_logical = crate::ResolvedLogicalBox::from_style(child_style);
     let auto_inline_fit = !stretch_inline && child_logical.sizes.inline_size.is_auto();
     if auto_inline_fit && doc.node(child_id).tag != ElementTag::Text {
+        let vertical = !child_style.writing_mode.is_horizontal();
         // An auto-sized Grid item which is not stretched is fit-content in
         // the inline axis.  When its block size is definite, that measure
         // participates in intrinsic sizing first so percentage-height and
         // aspect-ratio descendants can transfer a width back to the item.
-        let intrinsic = if !available_block.is_indefinite()
+        let intrinsic = if vertical {
+            let (min, max) = super::vertical_sizes::vertical_inline_sizes(doc, child_id);
+            div_geometry::MinMaxSizes::new(min, max)
+        } else if !available_block.is_indefinite()
             && (stretch_block || !child_logical.sizes.block_size.is_auto())
         {
             crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_block_size_with_layout(

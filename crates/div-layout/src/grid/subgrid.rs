@@ -212,6 +212,7 @@ impl InheritedAxis {
                     position.reverse();
                 }
             }
+            item.nested = true;
             item.start += self.first_track;
             item.end += self.first_track;
         }
@@ -266,20 +267,9 @@ fn line_names(list: &GridTrackList, lines: usize) -> Vec<Vec<String>> {
     names
 }
 
-/// How many tracks a subgrid spans where its placement does not say: one for
-/// each pair of lines that its line names name.
-pub(super) fn automatic_span(list: &GridTrackList) -> Option<usize> {
-    let lines = match list {
-        GridTrackList::Subgrid(names) => names.len(),
-        GridTrackList::RepeatedSubgrid { before, after, .. } => before.len() + after.len(),
-        _ => return None,
-    };
-    Some(lines.saturating_sub(1).max(1))
-}
-
 /// Whether the inline or the block axis of a box runs toward larger
 /// coordinates.
-pub(super) fn runs_forward(direction: WritingDirectionMode, inline: bool) -> bool {
+pub(crate) fn runs_forward(direction: WritingDirectionMode, inline: bool) -> bool {
     if inline {
         if direction.is_horizontal() {
             !direction.is_rtl()

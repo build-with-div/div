@@ -1,6 +1,7 @@
 //! Baseline alignment of the items that share a row or a column (CSS Grid 2,
 //! section 10.6; CSS Align 3, section 9).
 
+use div_dom::NodeId;
 use div_geometry::LayoutUnit;
 
 use crate::fragment::Fragment;
@@ -49,26 +50,54 @@ impl BaselinePosition {
 /// The largest distance in the two baseline-sharing groups of each track.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(super) struct TrackBaselines {
+    /// What the items of subgrids share, with the tracks they span.
+    nested: Vec<(usize, usize, BaselinePosition)>,
     first: Vec<Option<LayoutUnit>>,
     last: Vec<Option<LayoutUnit>>,
 }
 
 impl TrackBaselines {
-    pub(super) fn new(contributions: &[Contribution], tracks: usize) -> Self {
-        let mut result = Self {
+    fn empty(tracks: usize) -> Self {
+        Self {
+            nested: Vec::new(),
             first: vec![None; tracks],
             last: vec![None; tracks],
-        };
+        }
+    }
+
+    pub(super) fn new(contributions: &[Contribution], tracks: usize) -> Self {
+        let mut result = Self::empty(tracks);
         for item in contributions {
             let Some(position) = item.baseline else {
                 continue;
             };
-            let group = result.group_mut(position.kind, item.start, item.end);
-            *group = Some(group.map_or(position.distance, |distance| {
-                distance.max_of(position.distance)
-            }));
+            result.share(item.start, item.end, position);
+            if item.nested {
+                result.nested.push((item.start, item.end, position));
+            }
         }
         result
+    }
+
+    /// The groups of items that have been laid out in their areas. Those of
+    /// subgrids stay as they were measured.
+    pub(super) fn with_items(
+        &self,
+        items: impl Iterator<Item = (usize, usize, BaselinePosition)>,
+    ) -> Self {
+        let mut result = Self::empty(self.first.len());
+        for (start, end, position) in self.nested.iter().copied().chain(items) {
+            result.share(start, end, position);
+        }
+        result.nested.clone_from(&self.nested);
+        result
+    }
+
+    fn share(&mut self, start: usize, end: usize, position: BaselinePosition) {
+        let group = self.group_mut(position.kind, start, end);
+        *group = Some(group.map_or(position.distance, |distance| {
+            distance.max_of(position.distance)
+        }));
     }
 
     fn group_mut(
@@ -112,10 +141,7 @@ impl TrackBaselines {
         reversed: bool,
         edges: impl Fn(usize) -> (LayoutUnit, LayoutUnit),
     ) -> Self {
-        let mut result = Self {
-            first: vec![None; span],
-            last: vec![None; span],
-        };
+        let mut result = Self::empty(span);
         for index in 0..span {
             let (before, after) = edges(index);
             let track = start + if reversed { span - 1 - index } else { index };
@@ -155,9 +181,15 @@ pub(super) fn item_baseline(
     } else {
         child.size.height
     };
-    // Lines stack along the block axis, so only that axis has baselines.
-    let has_baselines = child.node_id.is_none()
-        || doc.node(child.node_id).style.writing_mode.is_horizontal() != horizontal;
+    // Lines stack along the block axis, so only that axis has baselines. A
+    // fragment counts them from its block-start edge.
+    let own = (!child.node_id.is_none()).then(|| {
+        let style = &doc.node(child.node_id).style;
+        style.direction.writing_direction(style.writing_mode)
+    });
+    let has_baselines = own.is_none_or(|own| own.is_horizontal() != horizontal);
+    let from_right = own.is_some_and(|own| !own.is_horizontal() && own.is_flipped_blocks());
+    let physical = |baseline: LayoutUnit| if from_right { size - baseline } else { baseline };
     let under = if horizontal && !forward {
         LayoutUnit::zero()
     } else {
@@ -167,12 +199,12 @@ pub(super) fn item_baseline(
         .first_baseline
         .or(child.last_baseline)
         .filter(|_| has_baselines)
-        .unwrap_or(under);
+        .map_or(under, physical);
     let last = child
         .last_baseline
         .or(child.first_baseline)
         .filter(|_| has_baselines)
-        .unwrap_or(under);
+        .map_or(under, physical);
     if forward {
         (first, size - last)
     } else {
@@ -187,6 +219,8 @@ pub(super) fn container_baselines(
     doc: &dyn LayoutDocument,
     grid: &Grid<'_>,
     items: &[(GridItem, Fragment)],
+    node: NodeId,
+    size: LayoutUnit,
 ) -> (Option<LayoutUnit>, Option<LayoutUnit>) {
     let aligned = |item: &GridItem, kind| grid.baseline_kind(item, false) == Some(kind);
     let first_row = items.iter().map(|(item, _)| item.row_start).min();
@@ -211,5 +245,10 @@ pub(super) fn container_baselines(
         .map(|(_, child)| {
             child.offset.top + child.size.height - item_baseline(doc, child, false, true).1
         });
+    // A scroll container's baselines are within its border box.
+    if crate::scroll_area::is_scroll_container(doc, node) {
+        let inside = |baseline: LayoutUnit| baseline.max_of(LayoutUnit::zero()).min_of(size);
+        return (first.map(inside), last.map(inside));
+    }
     (first, last)
 }
