@@ -498,6 +498,7 @@ fn panel(theme: Theme, mine: Themes, chosen: Signal<usize>, shown: Signal<Themes
     view! {
         <div
             data-panel={name}
+            class={if theme.dark { "dark" } else { "" }}
             style:display={if matches!(shown.get(), Themes::Both) || shown.get() == mine {
                 "flex"
             } else {
@@ -1082,6 +1083,7 @@ mod frame_times {
                     .collect::<Vec<_>>();
                 view! {
                     <div
+                        class={if theme.dark { "dark" } else { "" }}
                         style:display="flex"
                         style:flex-direction="column"
                         style:gap="16px"
@@ -1672,6 +1674,101 @@ mod tests {
         let document = app.document().clone();
         document.update_all().unwrap();
         (app, document)
+    }
+
+    /// The colors, borders, shadows and corners of the components' elements
+    /// and icons below `element`. The gallery's own boxes are left out: they
+    /// write the colors of `current_theme()`.
+    fn looks(element: &Element, found: &mut Vec<String>) {
+        let slot = element.get_attribute("data-slot").unwrap();
+        let name = element.local_name().unwrap();
+        if slot.is_some() || name.as_deref() == Some("svg") {
+            let style = element.computed_style().unwrap();
+            found.push(format!(
+                "{name:?} {slot:?} {:?}",
+                (
+                    (style.color, style.background_color),
+                    (style.border_top_color, style.border_right_color),
+                    (style.border_bottom_color, style.border_left_color),
+                    (style.border_top_left_radius, style.border_top_right_radius),
+                    (
+                        style.border_bottom_left_radius,
+                        style.border_bottom_right_radius
+                    ),
+                    (style.outline_color(), &style.box_shadow),
+                    (style.fill(), style.stroke()),
+                )
+            ));
+        }
+        let mut child = element.first_child().unwrap();
+        while let Some(node) = child {
+            looks(&node, found);
+            child = node.next_sibling().unwrap();
+        }
+    }
+
+    /// Every component, mounted on a light page: with the class `dark` on
+    /// the root, and without it again, each of its parts looks as in one
+    /// built with that theme.
+    #[test]
+    fn every_component_follows_the_pages_class() {
+        fn mount(build: impl FnOnce() -> ViewNode) -> Document {
+            let document = Document::new(800, 600).unwrap();
+            div::with_document(&document, || {
+                prepare_document();
+                create_scope(|| div::mount_view(&document.body(), build()));
+            });
+            document
+        }
+        fn settled(document: &Document) -> Vec<String> {
+            document.update_all().unwrap();
+            // Longer than every transition.
+            document.advance_time_by(1000.0).unwrap();
+            document.update_all().unwrap();
+            let mut found = Vec::new();
+            looks(&document.body(), &mut found);
+            found
+        }
+        let mut differences = Vec::new();
+        for entry in COMPONENTS {
+            // It keeps its toaster's theme itself; `toasts_follow_the_page`
+            // in the components' tests has it.
+            if entry.name == "Toast" {
+                continue;
+            }
+            let followed = mount(entry.build);
+            let root = followed.document_element();
+            let light = settled(&followed);
+            root.add_class("dark").unwrap();
+            let dark = settled(&followed);
+            root.remove_class("dark").unwrap();
+            let again = settled(&followed);
+            for (name, theme, seen) in [
+                ("light", Theme::LIGHT, light),
+                ("dark", Theme::DARK, dark),
+                ("light again", Theme::LIGHT, again),
+            ] {
+                let page = mount(|| with_theme(theme, entry.build));
+                if theme.dark {
+                    // For the gallery's own `var(--border)`.
+                    page.document_element().add_class("dark").unwrap();
+                }
+                let built = settled(&page);
+                assert!(!built.is_empty(), "{}", entry.name);
+                assert_eq!(seen.len(), built.len(), "{} {name}", entry.name);
+                for (seen, built) in seen.iter().zip(&built) {
+                    if seen != built {
+                        differences.push(format!("{} {name}:\n  {seen}\n  {built}", entry.name));
+                    }
+                }
+            }
+        }
+        assert!(
+            differences.is_empty(),
+            "{} differ:\n{}",
+            differences.len(),
+            differences.join("\n")
+        );
     }
 
     /// Move to the middle of `element`, press and release.

@@ -33,9 +33,11 @@ fn a_task_survives_a_change_of_theme() {
     let mut ui = ui(state);
     let add = ui.by_text("Add");
     ui.click(&add);
+    let task = ui.by_text("Water the plants");
     state.dark.set(true);
-    ui.find_by_text("Water the plants");
     ui.find_by_text("3 open");
+    // The same element: a change of theme builds nothing again.
+    assert!(ui.by_text("Water the plants").is_same_node(&task).unwrap());
 }
 
 #[test]

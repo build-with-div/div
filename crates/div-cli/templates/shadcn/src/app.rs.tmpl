@@ -9,25 +9,30 @@ use div_components::primitives::{
     TabsState,
 };
 use div_components::{
-    register_fonts, with_theme, Badge, BadgeProps, BadgeVariant, Button, ButtonProps, ButtonSize,
+    register_fonts, Badge, BadgeProps, BadgeVariant, Button, ButtonProps, ButtonSize,
     ButtonVariant, Card, CardContent, CardContentProps, CardDescription, CardDescriptionProps,
     CardHeader, CardHeaderProps, CardProps, CardTitle, CardTitleProps, Checkbox, CheckboxProps,
     Input, InputProps, Switch, SwitchProps, SwitchSize, Tabs, TabsContent,
-    TabsContentProps, TabsList, TabsListProps, TabsProps, TabsTrigger, TabsTriggerProps, Theme,
+    TabsContentProps, TabsList, TabsListProps, TabsProps, TabsTrigger, TabsTriggerProps,
 };
 
 /// The window's content in the theme the switch selects.
 pub fn root(state: State) -> ViewNode {
     register_fonts(&current_document()).expect("the bundled fonts are valid");
-    Show(
-        move || state.dark.get(),
-        move || with_theme(Theme::LIGHT, || page(state)),
-        move || with_theme(Theme::DARK, || page(state)),
-    )
+    // The class `dark` on the root switches every color of the theme, in the
+    // components too. Nothing is built again.
+    let html = current_document().document_element();
+    create_effect(move || {
+        if state.dark.get() {
+            html.add_class("dark").expect("a class name");
+        } else {
+            html.remove_class("dark").expect("a class name");
+        }
+    });
+    page(state)
 }
 
 fn page(state: State) -> ViewNode {
-    let theme = div_components::current_theme();
     let tabs = TabsState::new(TabsOptions {
         value: Some(state.tab),
         // A primitive given a signal reports changes and leaves the write to
@@ -43,8 +48,8 @@ fn page(state: State) -> ViewNode {
             style:font-family="Geist"
             style:font-size="14px"
             style:line-height="1.5"
-            style:background-color={theme.background.color()}
-            style:color={theme.foreground.color()}
+            style:background-color="var(--background)"
+            style:color="var(--foreground)"
         >
             <div style:display="flex" style:flex-direction="column" style:gap="16px">
                 <div style:display="flex" style:align-items="center" style:gap="8px">

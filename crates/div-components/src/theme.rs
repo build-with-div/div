@@ -374,11 +374,8 @@ impl Deref for Look {
 /// tokens: until it does, they are [`Theme::LIGHT`]'s, and [`Theme::DARK`]'s
 /// inside an element with the class `dark`.
 pub(crate) fn look() -> Look {
-    let look = Look::current();
-    if !look.pinned {
-        DEFAULTS.with(|sheet| crate::states::adopt_once("div-theme-defaults", sheet));
-    }
-    look
+    DEFAULTS.with(|sheet| crate::states::adopt_once("div-theme-defaults", sheet));
+    Look::current()
 }
 
 thread_local! {

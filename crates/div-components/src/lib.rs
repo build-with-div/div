@@ -1,9 +1,10 @@
 //! Styled UI components for Div, with headless behavior in [`primitives`].
 //!
 //! Use the components as `view!` tags. Start a document with [`PRESET`] to
-//! install its base rules and theme variables. Use `class="dark"` to apply
-//! the dark token values in a subtree, or [`with_theme`] for components
-//! that select tokens while they build their views.
+//! install its base rules and theme variables. Components follow the page's
+//! theme while they are mounted: `class="dark"` on the root (or on a part of
+//! the page) makes them dark, and a changed token such as `--primary` changes
+//! them. [`with_theme`] builds components that keep one theme instead.
 //!
 //! ```
 //! use div::prelude::*;
