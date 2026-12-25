@@ -46,14 +46,14 @@
 //! not resolve to a `clipPath`, which leave the element unclipped, and the
 //! reference that closes a cycle.
 
+use crate::canvas::Canvas;
 use crate::geometry::FillRule;
 use crate::paint::to_sk_matrix;
 use crate::shapes::Geometry;
 use crate::transform::Matrix;
 use crate::Rect;
-use skia_safe::canvas::SaveLayerRec;
 use skia_safe::{
-    BlendMode, Canvas, ClipOp, Matrix as SkMatrix, OpBuilder, Paint, Path, PathFillType, PathOp,
+    BlendMode, ClipOp, Matrix as SkMatrix, OpBuilder, Paint, Path, PathFillType, PathOp,
     Rect as SkRect,
 };
 
@@ -231,7 +231,7 @@ impl ClipPath {
 
     /// Clips `canvas` to the path-based clip. `false`, with the canvas
     /// untouched, when the clip must be a mask.
-    fn clip_canvas(&self, canvas: &Canvas, reference_box: Rect) -> bool {
+    fn clip_canvas<C: Canvas + ?Sized>(&self, canvas: &C, reference_box: Rect) -> bool {
         let Some((path, transform)) = self.path_clip(reference_box) else {
             return false;
         };
@@ -270,7 +270,7 @@ impl ClipPath {
     /// Draws the clip's coverage for a mask-based clip, in the clipped
     /// element's user space, which is the canvas's current one (Blink:
     /// `PaintClipPathAsMaskImage`).
-    pub fn paint_mask(&self, canvas: &Canvas, reference_box: Rect) {
+    pub fn paint_mask<C: Canvas + ?Sized>(&self, canvas: &C, reference_box: Rect) {
         let mut current = Some(self);
         let mut first = true;
         let mut rest_applied = false;
@@ -280,7 +280,7 @@ impl ClipPath {
             } else {
                 let mut paint = Paint::default();
                 paint.set_blend_mode(BlendMode::DstIn);
-                canvas.save_layer(&SaveLayerRec::default().paint(&paint));
+                canvas.save_layer(Some(&paint));
             }
             if let Some(nested) = clip.clip_path.as_ref().and_then(ClipReference::resolved) {
                 rest_applied = nested.clip_canvas(canvas, reference_box);
@@ -295,7 +295,7 @@ impl ClipPath {
 
     /// The content's coverage in its own coordinates: each shape child's
     /// fill, opaque, drawn as the shape painter draws it.
-    fn paint_content(&self, canvas: &Canvas) {
+    fn paint_content<C: Canvas + ?Sized>(&self, canvas: &C) {
         for child in &self.children {
             let ClipContent::Shape {
                 path,
@@ -310,12 +310,12 @@ impl ClipPath {
             canvas.concat(&to_sk_matrix(&child.transform));
             let mut path = path.clone();
             path.set_fill_type(fill_type(*clip_rule));
-            let draw = |canvas: &Canvas| {
+            let draw = |canvas: &C| {
                 let mut paint = Paint::default();
                 paint.set_anti_alias(*anti_alias);
                 match geometry {
-                    Geometry::Rectangle => canvas.draw_rect(path.bounds(), &paint),
-                    Geometry::Ellipse => canvas.draw_oval(path.bounds(), &paint),
+                    Geometry::Rectangle => canvas.draw_rect(*path.bounds(), &paint),
+                    Geometry::Ellipse => canvas.draw_oval(*path.bounds(), &paint),
                     Geometry::Path => canvas.draw_path(&path, &paint),
                 };
             };
@@ -346,18 +346,18 @@ fn fill_type(rule: FillRule) -> PathFillType {
 /// is drawn into a layer, clipped to the clip's bounds, and the mask is
 /// composited onto it with `DstIn`. The bounds clip only the content: the
 /// mask is drawn unclipped, as Chromium's pixels show.
-pub fn clip_content(
-    canvas: &Canvas,
+pub fn clip_content<C: Canvas + ?Sized>(
+    canvas: &C,
     clip: &ClipPath,
     reference_box: Rect,
-    content: impl FnOnce(&Canvas),
+    content: impl FnOnce(&C),
 ) {
     canvas.save();
     if clip.clip_canvas(canvas, reference_box) {
         content(canvas);
     } else {
         let matrix = canvas.local_to_device();
-        canvas.save_layer(&SaveLayerRec::default());
+        canvas.save_layer(None);
         canvas.save();
         if let Some(bounds) = clip.bounds(reference_box) {
             canvas.clip_rect(bounds, ClipOp::Intersect, false);
@@ -367,7 +367,7 @@ pub fn clip_content(
         canvas.set_matrix(&matrix);
         let mut paint = Paint::default();
         paint.set_blend_mode(BlendMode::DstIn);
-        canvas.save_layer(&SaveLayerRec::default().paint(&paint));
+        canvas.save_layer(Some(&paint));
         clip.paint_mask(canvas, reference_box);
         canvas.restore();
         canvas.restore();

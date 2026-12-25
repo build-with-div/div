@@ -32,6 +32,39 @@ fn modal(document: &Document, class: Option<&str>) -> Element {
     dialog
 }
 
+stylesheet!(nested_sheet {
+    dialog::backdrop, .plain {
+        background-color: rgb(0, 0, 255);
+        .title { width: 30px }
+        &.dim { width: 40px }
+        @media (min-width: 1px) { opacity: 0.5 }
+    }
+});
+
+/// CSS Nesting 1, section 3: `&` cannot stand for a pseudo-element.
+#[test]
+fn a_rule_nested_in_a_backdrop_rule_matches_no_element_through_it() {
+    let document = Document::new(200, 200).unwrap();
+    document.adopt_stylesheet(&nested_sheet::SHEET).unwrap();
+    let dialog = modal(&document, Some("dim"));
+    let title = |parent: &Element| {
+        let title = Element::create(&document, "div").unwrap();
+        title.add_class("title").unwrap();
+        parent.append_child(&title).unwrap();
+        title.computed_style().unwrap().width
+    };
+    dialog.show_modal().unwrap();
+    assert_ne!(title(&dialog), Length::px(30.0));
+    assert_eq!(dialog.computed_style().unwrap().width, Length::px(10.0));
+    // Declarations of a group rule in the block still style the backdrop.
+    assert_eq!(dialog.backdrop_style().unwrap().unwrap().opacity, 0.5);
+    // The list's other selector is not affected.
+    let plain = Element::create(&document, "div").unwrap();
+    plain.add_class("plain").unwrap();
+    document.body().append_child(&plain).unwrap();
+    assert_eq!(title(&plain), Length::px(30.0));
+}
+
 #[test]
 fn a_backdrop_rule_styles_the_backdrop_not_the_element() {
     let document = Document::new(200, 200).unwrap();

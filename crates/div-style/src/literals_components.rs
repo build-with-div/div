@@ -246,6 +246,16 @@ pub(crate) fn literal(property: StyleProperty, input: &str) -> Option<Option<Sty
         .map(R::Isolation),
         P::WillChange => will_change(input).map(R::WillChange),
         P::UserSelect => UserSelect::from_css(input).map(R::UserSelect),
+        P::Resize => match input {
+            "none" => Some(crate::Resize::None),
+            "both" => Some(crate::Resize::Both),
+            "horizontal" => Some(crate::Resize::Horizontal),
+            "vertical" => Some(crate::Resize::Vertical),
+            "block" => Some(crate::Resize::Block),
+            "inline" => Some(crate::Resize::Inline),
+            _ => None,
+        }
+        .map(R::Resize),
         P::TouchAction => TouchAction::from_css(input).map(R::TouchAction),
         P::Appearance => Appearance::from_css(input).map(R::Appearance),
         P::ColorScheme => ColorScheme::from_css(input).map(R::ColorScheme),

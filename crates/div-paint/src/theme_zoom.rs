@@ -6,7 +6,9 @@
 //! pixels, rounded down, at least one.
 
 use div_dom::Document;
-use skia_safe::{Canvas, Rect};
+use skia_safe::Rect;
+
+type Canvas = dyn crate::paint_record::PaintCanvas;
 
 /// The device-pixel width of a theme line that is one CSS pixel wide.
 pub(crate) fn line_width(doc: &Document) -> f32 {

@@ -200,6 +200,20 @@ fn creates_group(style: &ComputedStyle) -> bool {
         || style.z_index.is_some() && style.position != div_style::Position::Static
 }
 
+/// The one filter of an SVG element: what `filter` and the properties of its
+/// functions say, in the units of `style`.
+pub(crate) fn element_filter(style: &ComputedStyle) -> Option<ImageFilter> {
+    let mut operations = Vec::new();
+    if style.filter_blur > 0.0 {
+        operations.push(FilterOperation::Blur(style.filter_blur));
+    }
+    if style.filter_grayscale > 0.0 {
+        operations.push(FilterOperation::Grayscale(style.filter_grayscale));
+    }
+    operations.extend(style.filter.iter().cloned());
+    image_filter(&operations, None)
+}
+
 /// How many layers [`begin`] opened, and what they leave to the caller.
 pub(crate) struct Effects {
     layers: usize,

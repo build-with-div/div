@@ -98,7 +98,7 @@ pub fn Switch(state: SwitchState, size: SwitchSize) -> ViewNode {
             rule.border_color(theme.ring)
                 .shadow(vec![ring(translucent(theme.ring, 0.5)), shadow.clone()])
         })
-        .apply(&root, &format!("div-switch-{}", theme_name(theme.dark)));
+        .apply(&root, &format!("div-switch-{}", theme_name(theme)));
     set_transition(&root, "all");
     if state.disabled() {
         set(&root, &[("cursor", "not-allowed"), ("opacity", "0.5")]);

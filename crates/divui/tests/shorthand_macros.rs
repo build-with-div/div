@@ -67,6 +67,7 @@ fn style_constructs_the_longhands_of_every_shorthand() {
         "background-attachment: fixed",
         "mask: linear-gradient(black, transparent) no-repeat center / 10px",
         "mask-image: conic-gradient(from 45deg, red, blue)",
+        "-webkit-text-stroke: 1px red",
         "overflow-clip-margin: content-box 5px",
         "border-image: linear-gradient(red, blue) 10 / 5px / 2px round",
         "border-top-left-radius: 1px 2px",

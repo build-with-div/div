@@ -19,8 +19,8 @@ pub fn in_flow_paint_phase(style: &ComputedStyle) -> InFlowPaintPhase {
         || style.transform_style == div_style::TransformStyle::Preserve3d
         || style.filter_blur > 0.0
         || style.filter_grayscale > 0.0
-        || style.clip_path_inset.is_some()
-        || !style.mask_layers.is_empty()
+        || style.has_clip_path()
+        || style.has_mask()
         || style.has_paint_containment()
     {
         InFlowPaintPhase::StackingContext

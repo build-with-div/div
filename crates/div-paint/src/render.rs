@@ -114,6 +114,57 @@ impl RecordedPicture {
     /// whole viewport is safe: a different viewport, scale, raster
     /// configuration or raster strategy, or chunks that cannot be compared
     /// (RFC 0006 A1).
+    /// Like [`Self::damage_since`], but content that moved as a whole (a
+    /// scroll) comes back as one shift, `([x, y, width, height] of the
+    /// clip, [dx, dy])`, beside the damage, instead of as damage: inside the
+    /// clip, a pixel no damage rect covers equals the previous recording's
+    /// pixel `[dx, dy]` before it.
+    #[doc(hidden)]
+    pub fn damage_and_shift_since(
+        &self,
+        previous: &RecordedPicture,
+    ) -> Option<(Vec<[f32; 4]>, Option<([f32; 4], [f32; 2])>)> {
+        if self.viewport != previous.viewport
+            || self.raster_configuration != previous.raster_configuration
+            || self.lcd_surface != previous.lcd_surface
+            || self.direct_replay != previous.direct_replay
+            || self.content_requires_tiling != previous.content_requires_tiling
+        {
+            return None;
+        }
+        let viewport = Rect::from_wh(
+            self.viewport.logical_width() as f32,
+            self.viewport.logical_height() as f32,
+        );
+        let (mut rects, mut shift) = self.chunks.damage_and_shift_since(&previous.chunks)?;
+        // Moved pixels equal fresh ones only where a pixel's bytes don't
+        // depend on where it lies. Dither does: its pattern starts at each
+        // tile's corner (tiles step by 254 pixels, not a multiple of the
+        // pattern's 8), and inside a layer at the layer's.
+        let dithered =
+            |chunks: &crate::damage::PaintChunks| chunks.clip_sensitive || chunks.dithered;
+        if dithered(&self.chunks) || dithered(&previous.chunks) {
+            if let Some(moved) = shift.take() {
+                rects.push(moved.clip);
+            }
+        }
+        let rects = rects
+            .into_iter()
+            .filter_map(|mut rect| {
+                rect.intersect(viewport)
+                    .then(|| [rect.left, rect.top, rect.width(), rect.height()])
+            })
+            .collect();
+        let shift = shift.map(|shift| {
+            let clip = shift.clip;
+            (
+                [clip.left, clip.top, clip.width(), clip.height()],
+                [shift.delta.0, shift.delta.1],
+            )
+        });
+        Some((rects, shift))
+    }
+
     pub fn damage_since(&self, previous: &RecordedPicture) -> Option<Vec<[f32; 4]>> {
         if self.viewport != previous.viewport
             || self.raster_configuration != previous.raster_configuration

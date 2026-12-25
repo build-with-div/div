@@ -299,6 +299,15 @@ impl std::fmt::Debug for LocalName {
     }
 }
 
+/// Caret state of a text control that its value and selection don't tell.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct TextCaret {
+    /// The caret is in the off phase of its blink.
+    pub hidden: bool,
+    /// Where a line wraps, the caret is at the end of the earlier line.
+    pub upstream: bool,
+}
+
 /// Generated pseudo-element identity stored on an ordinary arena node.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PseudoElementKind {
@@ -409,6 +418,9 @@ pub struct NodeData {
     /// For text nodes: the text content.
     pub text: Option<String>,
 
+    /// How a focused text control's caret is shown.
+    pub text_caret: TextCaret,
+
     /// User-defined debug label (optional, for test output).
     pub label: Option<String>,
 }
@@ -473,6 +485,7 @@ impl NodeData {
             next_sibling: NodeId::NONE,
             prev_sibling: NodeId::NONE,
             text: None,
+            text_caret: TextCaret::default(),
             label: None,
         }
     }
@@ -1450,9 +1463,9 @@ impl Document {
         self.image_resources.len()
     }
 
-    /// Whether an image with this content hash is registered.
-    pub fn has_image_content(&self, sha256: &str) -> bool {
-        self.image_resources.holds_content(sha256)
+    /// Whether a node shows an image with this content hash.
+    pub fn shows_image_content(&self, sha256: &str) -> bool {
+        self.image_resources.shows_content(sha256)
     }
 
     /// Set the frame a canvas slot shows.
@@ -1614,9 +1627,11 @@ pub(crate) fn resolve_generated_items(
         match item {
             GeneratedContentItem::String(value) => output.push_str(value),
             GeneratedContentItem::Attribute(name) => {
-                let value =
-                    origin.and_then(|origin| origin.attributes.get(&origin.attribute_name(name)));
-                output.push_str(value.map_or("", String::as_str));
+                // A name without a prefix is one without a namespace (CSS
+                // Values 5, "attr()"), in the letter case of the element.
+                let value = origin
+                    .and_then(|origin| origin.plain_attribute(&origin.attribute_name(name)));
+                output.push_str(value.unwrap_or_default());
             }
             GeneratedContentItem::Counter { name, style } => {
                 let value = counters
@@ -2002,6 +2017,36 @@ mod tests {
         let after_text = doc.children(after).next().unwrap();
         assert_eq!(doc.node(before_text).text.as_deref(), Some("value:"));
         assert_eq!(doc.node(after_text).text.as_deref(), Some("A"));
+    }
+
+    #[test]
+    fn attr_text_matches_names_in_the_letter_case_of_the_element() {
+        for (namespace, stored, asked, text) in [
+            (Namespace::Html, "dataLabel", "DATALABEL", "x"),
+            (Namespace::Svg, "dataLabel", "dataLabel", "x"),
+            (Namespace::MathMl, "dataLabel", "dataLabel", "x"),
+            (Namespace::MathMl, "dataLabel", "datalabel", ""),
+        ] {
+            let mut doc = Document::new();
+            let origin = doc.create_node(ElementTag::Div);
+            doc.node_mut(origin).namespace = namespace;
+            doc.append_child(doc.root(), origin);
+            doc.set_attribute(origin, stored, "x");
+            let before = doc.insert_pseudo_element(origin, PseudoElementKind::Before);
+            doc.update_resolved_style(before, |style| {
+                style.content = Some(vec![
+                    GeneratedContentItem::String(">".into()),
+                    GeneratedContentItem::Attribute(asked.into()),
+                ])
+            });
+            doc.materialize_generated_content();
+            let node = doc.children(before).next().unwrap();
+            assert_eq!(
+                doc.node(node).text.as_deref(),
+                Some(format!(">{text}").as_str()),
+                "attr({asked}) of {stored} in {namespace:?}"
+            );
+        }
     }
 
     #[test]

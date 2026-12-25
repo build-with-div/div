@@ -1049,7 +1049,10 @@ impl Engine {
                 .attribute_positions(name, old, new)
                 .scope()
             {
-                Some(scope) => self.restyle_scoped(vec![(node, scope)]),
+                Some(scope) => {
+                    self.restyle_scoped(vec![(node, scope)])?;
+                    self.note_backdrop_changes()
+                }
                 None => Ok(()),
             },
             SelectorChange::Children(node) => {
@@ -1236,6 +1239,7 @@ impl Engine {
             }
         }
         self.restyle_scoped(candidates)?;
+        self.note_backdrop_changes()?;
         for (index, bits) in current {
             self.rule_set.state_cache.insert(index, bits);
         }

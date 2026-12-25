@@ -285,6 +285,11 @@ pub(crate) fn is_replaced_layout_box(doc: &dyn LayoutDocument, node: NodeId) -> 
         )
 }
 
+/// A textarea is sized like a replaced box but scrolls the text it edits.
+pub(crate) fn scrolls_own_text(doc: &dyn LayoutDocument, node: NodeId) -> bool {
+    doc.node(node).form_control == Some(div_dom::FormControlRole::TextArea)
+}
+
 pub(crate) fn viewport_defining_element(doc: &dyn LayoutDocument) -> Option<NodeId> {
     if doc.body_overflow_is_propagated() {
         doc.body_element()
@@ -318,7 +323,7 @@ pub(crate) fn used_overflow_pair_with_layout(
         return (Overflow::Visible, Overflow::Visible);
     }
     let pair = overflow_pair(&item.style);
-    if is_replaced_layout_box(doc, node) {
+    if is_replaced_layout_box(doc, node) && !scrolls_own_text(doc, node) {
         let clip = |value| {
             if value == Overflow::Visible {
                 value
@@ -581,6 +586,28 @@ pub(crate) fn populate(doc: &dyn LayoutDocument, fragment: &mut Fragment) {
             let bounds = PhysicalRect::new(offset, child.size);
             inflow = Some(inflow.map_or(bounds, |current| union(current, bounds)));
         }
+    }
+    if let Some((left, right, height)) =
+        crate::text_control::textarea_extent(doc.source_document(), fragment)
+    {
+        // The editor box fills the content width; its lines may overflow it.
+        let padding = ScrollArea::used_padding(fragment);
+        let height = LayoutUnit::from_f32(height);
+        let editor = PhysicalRect::from_xywh(
+            client.x(),
+            client.y(),
+            client.width(),
+            height + padding.top + padding.bottom,
+        );
+        let left = LayoutUnit::from_f32(left);
+        let lines = PhysicalRect::from_xywh(
+            client.x() + padding.left + left,
+            client.y() + padding.top,
+            LayoutUnit::from_f32(right) - left,
+            height,
+        );
+        content = union(content, reachable(editor, client, negative_x, negative_y));
+        content = union(content, reachable(lines, client, negative_x, negative_y));
     }
     if is_scrollable_pair((overflow_x, overflow_y)) {
         if let Some(inflow) = inflow {

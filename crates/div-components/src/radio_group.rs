@@ -134,7 +134,7 @@ pub fn RadioGroupItem(
         })
         .apply(
             &item,
-            &format!("div-radio-group-item-{}", theme_name(theme.dark)),
+            &format!("div-radio-group-item-{}", theme_name(theme)),
         );
     set_transition(&item, "color, box-shadow");
     if disabled || state.disabled() {
@@ -459,7 +459,6 @@ mod tests {
     /// The checked item's dot is Lucide's circle, 8px, centred in the
     /// item, as a button centres its content.
     #[test]
-    #[ignore = "engine gap: div-layout centres a button's content only with native appearance (block.rs, 'Native buttons center'); HTML's button layout centres it for appearance: none too"]
     fn the_checked_item_draws_a_centred_dot() {
         let (document, items) = page(Theme::LIGHT, RadioGroupOptions::default(), false);
         click(&document, &items[0]);

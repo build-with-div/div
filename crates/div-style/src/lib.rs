@@ -69,6 +69,7 @@ mod zoom;
 pub use image_url::{image_for_url, url_of_image};
 pub use authored_boxes::any_style_blends;
 pub use clip_path::ClipShape;
+pub use color_spaces::{parse_css_color_in_space, SpacedColor};
 pub use contextual::{ContextualValue, LengthContext};
 pub use filter::FilterOperation;
 pub use logical::settle as settle_virtual_properties;

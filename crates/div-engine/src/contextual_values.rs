@@ -12,6 +12,7 @@ impl Engine {
         declarations: &[AuthoredStyleContribution],
         style: &ComputedStyle,
         parent: &ComputedStyle,
+        root_font: f32,
         is_root: bool,
     ) -> Option<Vec<AuthoredStyleContribution>> {
         let needs = |test: fn(&div_style::ContextualValue) -> bool| {
@@ -60,8 +61,14 @@ impl Engine {
         };
         let root = root_metrics.then(|| {
             // On the root element these units are the initial font's.
-            let root = &self.document.node(self.document.root()).style;
-            self.native_font_length_metrics(if is_root { parent } else { root })
+            if is_root {
+                return self.native_font_length_metrics(parent);
+            }
+            // The cascade that is under way may have a newer font size than
+            // the published style.
+            let mut root = self.document.node(self.rem_root()).computed_style().clone();
+            root.update_derived(|root| root.font_size = root_font);
+            self.native_font_length_metrics(&root)
         });
         Some(
             declarations

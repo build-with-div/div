@@ -129,13 +129,6 @@ impl ComputedStyle {
             || !self.fields.filter.is_empty()
     }
 
-    /// Whether the element is cut out by a `clip-path`.
-    #[doc(hidden)]
-    #[inline]
-    pub fn has_clip_path(&self) -> bool {
-        self.fields.clip_path_inset.is_some() || self.fields.clip_path.shape().is_some()
-    }
-
     /// Whether the element is drawn as one image into its backdrop, for an
     /// effect that has no older field.
     #[doc(hidden)]

@@ -80,10 +80,10 @@ impl ImageRegistry {
         self.images.len()
     }
 
-    pub(crate) fn holds_content(&self, sha256: &str) -> bool {
+    pub(crate) fn shows_content(&self, sha256: &str) -> bool {
         self.images
             .values()
-            .any(|image| image.resource.sha256 == sha256)
+            .any(|image| image.shown_by > 0 && image.resource.sha256 == sha256)
     }
 
     /// One more node shows `content`.
