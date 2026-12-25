@@ -16,6 +16,7 @@ use div_style::{
 };
 
 use crate::attributes::Attributes;
+use crate::identity::Identity;
 
 /// Encoded raster or static-SVG bytes owned by a document.
 ///
@@ -452,6 +453,7 @@ impl NodeData {
 /// without any parsing, events, or script execution. It's just a tree.
 #[derive(Clone)]
 pub struct Document {
+    identity: Identity,
     nodes: Vec<NodeData>,
     free_nodes: Vec<u32>,
     root: NodeId,
@@ -490,6 +492,7 @@ impl Document {
         device_scale_factor: f64,
     ) -> Self {
         let mut doc = Self {
+            identity: Identity::new(),
             nodes: Vec::new(),
             free_nodes: Vec::new(),
             root: NodeId::NONE,
@@ -678,6 +681,12 @@ impl Document {
     #[doc(hidden)]
     pub fn apply_internal_style(&mut self, node: NodeId, value: RendererInternalStyleValue) {
         value.apply_to(&mut self.nodes[node.index()].style);
+    }
+
+    /// A number no other document in this process has, a clone included.
+    /// Unlike its address, it is never used again after the document is gone.
+    pub fn identity(&self) -> u64 {
+        self.identity.get()
     }
 
     pub fn font_collection(&self) -> &std::sync::Arc<div_text::FontCollection> {

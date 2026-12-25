@@ -9,15 +9,19 @@
 //! borrowed immutably for that whole time, and collection and shaping are
 //! functions of the document, the layout context it is seen through, the
 //! block and its children. The same holds for the font metrics of an item's
-//! style, which each line and each nested box asks for. Every context that overrides styles or children
-//! has an identity of its own, so its items are never taken for another's.
+//! style, which each line and each nested box asks for.
+//!
+//! A pass also makes documents of its own, for the anonymous cell around
+//! text directly in a table row, and contexts that override styles or
+//! children. Each has an identity of its own, so its items are never taken
+//! for another's.
 
 use std::cell::{OnceCell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use div_dom::{Document, NodeId};
+use div_dom::NodeId;
 use div_style::ComputedStyle;
 use div_text::FontMetrics;
 
@@ -59,9 +63,9 @@ impl CollectedItems {
     }
 }
 
-/// The document, the identity of the context it is seen through, the block,
-/// and the children collected when they are not all of the block's.
-type Key = (*const Document, u64, NodeId, Option<Box<[NodeId]>>);
+/// The identity of the document, that of the context it is seen through, the
+/// block, and the children collected when they are not all of the block's.
+type Key = (u64, u64, NodeId, Option<Box<[NodeId]>>);
 
 /// How many items the memo keeps: enough for the measured boxes of a large
 /// table to be found again when they are laid out.
@@ -110,6 +114,12 @@ thread_local! {
     pub(super) static COLLECTED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
+/// Whether this thread lays out with the memo and the steps that rely on it.
+#[cfg(test)]
+pub(crate) fn enabled() -> bool {
+    ENABLED.get()
+}
+
 /// Keeps the memo alive while the outermost layout on this thread runs.
 pub(crate) struct Scope {
     owner: bool,
@@ -117,7 +127,7 @@ pub(crate) struct Scope {
 
 pub(crate) fn enter() -> Scope {
     #[cfg(test)]
-    if !ENABLED.get() {
+    if !enabled() {
         return Scope { owner: false };
     }
     MEMO.with_borrow_mut(|memo| {
@@ -146,7 +156,7 @@ pub(crate) fn collect(
     children: Option<&[NodeId]>,
 ) -> Rc<CollectedItems> {
     let key: Key = (
-        doc.source_document(),
+        doc.source_document().identity(),
         doc.context_id(),
         block_node_id,
         children.map(Into::into),

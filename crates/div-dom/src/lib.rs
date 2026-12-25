@@ -9,6 +9,7 @@
 //! that the layout algorithm traverses.
 
 mod attributes;
+mod identity;
 mod tree;
 
 pub use attributes::Attributes;
