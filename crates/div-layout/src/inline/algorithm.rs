@@ -64,6 +64,7 @@ fn configure_line_breaker(
     breaker.set_container_white_space(style.white_space);
     breaker.set_preserve_leading_inline_fragment(
         style.line_clamp != div_style::LineClamp::None
+            || style.text_wrap == div_style::TextWrap::Balance
             || space.line_clamp_context.is_some(),
     );
     breaker.set_hyphenation(style.hyphens, style.hyphenate_limit_chars, locale);
@@ -1903,12 +1904,15 @@ pub(crate) fn inline_layout_from_items_with_layout(
         text_indent
     };
 
-    let wrap_plan = if inline_float_placeholders.is_empty()
+    let supports_wrap_search = inline_float_placeholders.is_empty()
         && space.exclusion_space.is_none()
         && style.line_clamp == div_style::LineClamp::None
         && space.line_clamp_context.is_none()
-        && first_line_breaker.is_none()
-    {
+        && first_line_breaker.is_none();
+    let uses_quality_balance = supports_wrap_search
+        && style.text_wrap == div_style::TextWrap::Balance
+        && super::pretty_wrap::has_uniform_text_metrics(working_items_data, style);
+    let wrap_plan = if supports_wrap_search {
         let first_width = (available_inline_size - text_indent).clamp_negative_to_zero();
         match style.text_wrap {
             div_style::TextWrap::Pretty => super::pretty_wrap::pretty(
@@ -1917,7 +1921,8 @@ pub(crate) fn inline_layout_from_items_with_layout(
                 available_inline_size,
                 first_width,
             ),
-            div_style::TextWrap::Balance => {
+            div_style::TextWrap::Balance if uses_quality_balance => {
+                line_breaker.set_preserve_leading_inline_fragment(false);
                 super::pretty_wrap::balance(&mut line_breaker, available_inline_size, first_width)
             }
             _ => None,
@@ -1926,7 +1931,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
         None
     };
 
-    let balanced_width = if wrap_plan.is_some() {
+    let balanced_width = if uses_quality_balance {
         None
     } else {
         balanced_wrap_width(
