@@ -60,6 +60,8 @@ fn resolve_relative_size(input: &str, base: (f32, f32)) -> Option<String> {
             "em" => value * base.0,
             "%" => value / 100.0 * base.0,
             "rem" => value * base.1,
+            // A numeric weight, or the angle of `oblique`: the size follows.
+            "" | "deg" | "grad" | "rad" | "turn" => continue,
             _ => return None,
         };
         let mut rewritten: Vec<String> = tokens.iter().map(|t| t.to_string()).collect();
@@ -70,6 +72,12 @@ fn resolve_relative_size(input: &str, base: (f32, f32)) -> Option<String> {
         return Some(rewritten.join(" "));
     }
     None
+}
+
+/// Whether [`CanvasRenderingContext2D::set_font`] resolves this font's size
+/// against the base that `set_font_size_base` sets.
+pub fn font_size_is_relative(font: &str) -> bool {
+    resolve_relative_size(font, (1.0, 1.0)).is_some()
 }
 
 impl CanvasRenderingContext2D {
@@ -333,6 +341,12 @@ impl CanvasRenderingContext2D {
         self.shape_caches.did_switch_frame();
     }
 
+    /// How many shaped texts are kept for later draws. For tests.
+    #[doc(hidden)]
+    pub fn cached_text_count(&self) -> usize {
+        self.shape_caches.text_count()
+    }
+
     pub fn fill_text(&mut self, text: &str, x: f64, y: f64, max_width: Option<f64>) {
         self.draw_text(text, x, y, max_width, PaintType::Fill);
     }
@@ -460,7 +474,16 @@ mod tests {
             resolve_relative_size("1.5rem/2 monospace", base).as_deref(),
             Some("24px/2 monospace")
         );
+        assert_eq!(
+            resolve_relative_size("700 2em serif", base).as_deref(),
+            Some("700 40px serif")
+        );
+        assert_eq!(
+            resolve_relative_size("oblique 10deg 600 1.5rem/2 serif", base).as_deref(),
+            Some("oblique 10deg 600 24px/2 serif")
+        );
         assert_eq!(resolve_relative_size("12px serif", base), None);
+        assert_eq!(resolve_relative_size("700 12px '2em'", base), None);
         assert_eq!(resolve_relative_size("1e1px serif", base), None);
         assert_eq!(resolve_relative_size("italic 700 serif", base), None);
     }

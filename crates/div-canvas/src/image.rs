@@ -3,8 +3,9 @@
 //! `drawImage`'s rectangle clipping and anti-aliasing rule and the sampling
 //! each smoothing quality selects. A decoded image reaches the raster as a
 //! decode cache gives it: pre-scaled to a mip level, then sampled
-//! bilinearly whatever the smoothing quality. A canvas's own bitmap is drawn
-//! directly with the quality's sampling.
+//! bilinearly whatever the smoothing quality. The scaled copies are kept with
+//! the image. A canvas's own bitmap is drawn directly with the quality's
+//! sampling, and an SVG image as vectors.
 //!
 //! Upstream files (Chromium 147.0.7727.50, BSD-3-Clause):
 //! `third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.cc`,
@@ -18,83 +19,252 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use skia_safe::{
-    image::CachingHint, images, matrix::TypeMask, AlphaType, ColorType, CubicResampler, Data,
-    FilterMode, IRect, Image, ImageInfo, Matrix, MipmapMode, Pixmap, Rect, SamplingOptions, Shader,
-    TileMode,
+    image::{CachingHint, RequiredProperties},
+    images,
+    matrix::TypeMask,
+    AlphaType, ColorSpace, ColorType, CubicResampler, Data, FilterMode, IRect, Image, ImageInfo,
+    Matrix, MipmapMode, Picture, Pixmap, Rect, SamplingOptions, Shader, TileMode,
 };
 
 use crate::affine::AffineTransform;
 use crate::path2d::DomMatrix2DInit;
 use crate::CanvasError;
 
-/// A `CanvasImageSource`: a decoded bitmap, from an image file or another
-/// canvas. Clones share the pixels.
+/// The scaled copies [`decode_for_draw`] made of one decoded image, most
+/// recently used last: the source rectangle, the mip level and the pixels.
+#[derive(Default)]
+struct ScaledCopies(Vec<((i32, i32, i32, i32), u32, Image)>);
+
+impl ScaledCopies {
+    fn find(&mut self, area: (i32, i32, i32, i32), level: u32) -> Option<Image> {
+        let index = self.0.iter().position(|c| c.0 == area && c.1 == level)?;
+        let copy = self.0.remove(index);
+        let image = copy.2.clone();
+        self.0.push(copy);
+        Some(image)
+    }
+
+    /// Keeps `image`, and drops the oldest copies while all of them together
+    /// hold more than `limit` pixels.
+    fn insert(&mut self, area: (i32, i32, i32, i32), level: u32, image: Image, limit: i64) {
+        self.0.push((area, level, image));
+        let pixels = |image: &Image| i64::from(image.width()) * i64::from(image.height());
+        let mut total: i64 = self.0.iter().map(|copy| pixels(&copy.2)).sum();
+        while total > limit && self.0.len() > 1 {
+            total -= pixels(&self.0.remove(0).2);
+        }
+    }
+}
+
+#[derive(Clone)]
+pub(crate) enum ImageKind {
+    /// Pixels drawn directly: another canvas's bitmap, or an application's.
+    Bitmap(Image),
+    /// Decoded from a file, so drawn through the decode cache.
+    Decoded(DecodedImage),
+    /// A vector image, drawn at the destination's resolution.
+    Vector(Picture),
+}
+
+/// A decoded image file and its scaled copies.
+#[derive(Clone)]
+pub(crate) struct DecodedImage {
+    image: Image,
+    scaled: Arc<Mutex<ScaledCopies>>,
+}
+
+/// A `CanvasImageSource`: a decoded image file, raw pixels or another
+/// canvas's bitmap. Clones share the pixels.
 #[derive(Clone)]
 pub struct CanvasImage {
-    image: Image,
-    /// Decoded from a file, so drawn through the decode cache.
-    decoded: bool,
+    kind: ImageKind,
+    /// The natural size; a vector image's may be fractional.
+    size: (f32, f32),
 }
 
 impl CanvasImage {
-    /// The image as it is. `None` for an empty one.
-    pub fn new(image: Image) -> Option<Self> {
-        (image.width() > 0 && image.height() > 0).then_some(Self {
-            image,
-            decoded: false,
+    /// The bitmap as it is. `None` for an empty one.
+    pub(crate) fn from_bitmap(image: Image) -> Option<Self> {
+        let size = (image.width() as f32, image.height() as f32);
+        (size.0 > 0.0 && size.1 > 0.0).then_some(Self {
+            kind: ImageKind::Bitmap(image),
+            size,
         })
     }
 
+    /// An image from `width * height` pixels of four bytes each: red, green,
+    /// blue and alpha in sRGB, not multiplied by alpha, as in an `ImageData`.
+    /// `None` when a dimension is zero or `rgba` has another length.
+    pub fn from_rgba(width: u32, height: u32, rgba: &[u8]) -> Option<Self> {
+        let size = (i32::try_from(width).ok()?, i32::try_from(height).ok()?);
+        let row_bytes = (width as usize).checked_mul(4)?;
+        if size.0 == 0 || size.1 == 0 || row_bytes.checked_mul(height as usize)? != rgba.len() {
+            return None;
+        }
+        let info = ImageInfo::new(size, ColorType::RGBA8888, AlphaType::Unpremul, None);
+        Self::from_bitmap(images::raster_from_data(
+            &info,
+            Data::new_copy(rgba),
+            row_bytes,
+        )?)
+    }
+
     /// Decodes an encoded image (PNG, JPEG, GIF, WebP, BMP or ICO): its first
-    /// frame, decoded now. `None` if the bytes do not decode, which is an
+    /// frame, decoded now and converted from its colour profile to sRGB, the
+    /// canvas's colour space. `None` if the bytes do not decode, which is an
     /// `HTMLImageElement` in the broken state. Whether it is opaque follows
     /// the file's colour type, not its pixels: an RGBA PNG whose pixels are
     /// all opaque is still drawn as a non-opaque image, as in Chromium.
     pub fn decode(bytes: &[u8]) -> Option<Self> {
         let deferred = Image::from_encoded(Data::new_copy(bytes))?;
-        let image = deferred.make_raster_image(None, CachingHint::Allow)?;
-        let mut image = Self::new(image)?;
-        image.decoded = true;
-        Some(image)
+        let mut image = deferred.make_raster_image(None, CachingHint::Allow)?;
+        let converts = image.color_space().is_some_and(|space| !space.is_srgb())
+            && !png_has_only_a_neutral_gamma(bytes);
+        if converts {
+            image = convert_to_srgb(bytes, &image)?;
+        }
+        let size = (image.width() as f32, image.height() as f32);
+        (size.0 > 0.0 && size.1 > 0.0).then(|| Self {
+            kind: ImageKind::Decoded(DecodedImage {
+                image,
+                scaled: Arc::default(),
+            }),
+            size,
+        })
     }
 
-    /// Whether the image came from [`CanvasImage::decode`].
-    pub fn is_decoded(&self) -> bool {
-        self.decoded
+    /// A vector image that `picture` draws in a box of `width` by `height`.
+    /// `None` for an empty box. For Div's engine: the type is Skia's, so this
+    /// is not stable API.
+    #[doc(hidden)]
+    pub fn from_picture(picture: Picture, width: f32, height: f32) -> Option<Self> {
+        (width > 0.0 && height > 0.0 && width.is_finite() && height.is_finite()).then_some(Self {
+            kind: ImageKind::Vector(picture),
+            size: (width, height),
+        })
     }
 
+    /// The image a pattern repeats: an SVG image is drawn once at its natural
+    /// size, and the tile is then scaled as pixels.
+    fn pattern_tile(&self) -> Self {
+        let ImageKind::Vector(picture) = &self.kind else {
+            return self.clone();
+        };
+        skia_safe::surfaces::raster_n32_premul((self.width(), self.height()))
+            .and_then(|mut surface| {
+                surface.canvas().draw_picture(picture, None, None);
+                Self::from_bitmap(surface.image_snapshot())
+            })
+            .unwrap_or_else(|| self.clone())
+    }
+
+    pub(crate) fn kind(&self) -> &ImageKind {
+        &self.kind
+    }
+
+    /// The natural size.
+    pub(crate) fn size(&self) -> (f32, f32) {
+        self.size
+    }
+
+    /// The natural width, rounded up for an SVG image.
     pub fn width(&self) -> i32 {
-        self.image.width()
+        self.size.0.ceil() as i32
     }
 
+    /// The natural height, rounded up for an SVG image.
     pub fn height(&self) -> i32 {
-        self.image.height()
-    }
-
-    /// The pixels.
-    pub fn image(&self) -> &Image {
-        &self.image
+        self.size.1.ceil() as i32
     }
 
     /// `CanvasImageSource::IsOpaque`: the bitmap has no alpha, so a shadow can
     /// be drawn with the shape's draw looper instead of a drop-shadow filter.
     pub fn is_opaque(&self) -> bool {
-        self.image.is_opaque()
+        match &self.kind {
+            ImageKind::Bitmap(image) => image.is_opaque(),
+            ImageKind::Decoded(decoded) => decoded.image.is_opaque(),
+            ImageKind::Vector(_) => false,
+        }
     }
 
     /// The image as a PNG file, as `toBlob` and `toDataURL` encode a canvas
     /// by default: its pixels without premultiplied alpha. The pixels decode
     /// to Chromium's, but the file's bytes (compression, chunks) may differ.
+    /// `None` for an SVG image, which has no pixels.
     pub fn encode_png(&self) -> Option<Vec<u8>> {
+        let image = match &self.kind {
+            ImageKind::Bitmap(image) => image,
+            ImageKind::Decoded(decoded) => &decoded.image,
+            ImageKind::Vector(_) => return None,
+        };
         skia_safe::png_encoder::encode_image(
             None,
-            &self.image,
+            image,
             &skia_safe::png_encoder::Options::default(),
         )
         .map(|data| data.as_bytes().to_vec())
     }
+}
+
+/// The file's pixels in sRGB. They are converted before they are multiplied
+/// by alpha, which decides how translucent ones round.
+fn convert_to_srgb(bytes: &[u8], image: &Image) -> Option<Image> {
+    let (source, alpha_type) = if image.is_opaque() {
+        (image.clone(), AlphaType::Opaque)
+    } else {
+        let data = Data::new_copy(bytes);
+        (
+            images::deferred_from_encoded_data(data, AlphaType::Unpremul)?,
+            AlphaType::Premul,
+        )
+    };
+    let info = ImageInfo::new_n32(image.dimensions(), alpha_type, ColorSpace::new_srgb());
+    let row_bytes = info.min_row_bytes();
+    let mut pixels = vec![0u8; info.compute_min_byte_size()];
+    if !source.read_pixels(
+        &info,
+        &mut pixels,
+        row_bytes,
+        (0, 0),
+        CachingHint::Disallow,
+    ) {
+        return None;
+    }
+    images::raster_from_data(&info, Data::new_copy(&pixels), row_bytes)
+}
+
+/// Whether the only colour information in a PNG file is a `gAMA` chunk close
+/// to 1/2.2. Chromium takes such pixels as sRGB; the decoder here gives them
+/// a power-curve profile. The canvas-sources-v1 capture records it.
+fn png_has_only_a_neutral_gamma(bytes: &[u8]) -> bool {
+    let Some(mut chunks) = bytes.strip_prefix(b"\x89PNG\r\n\x1a\n") else {
+        return false;
+    };
+    let mut neutral = false;
+    while let Some((header, rest)) = chunks.split_at_checked(8) {
+        let length = u32::from_be_bytes([header[0], header[1], header[2], header[3]]) as usize;
+        match &header[4..] {
+            b"cICP" | b"iCCP" | b"sRGB" | b"cHRM" => return false,
+            b"gAMA" => {
+                let Some(&[a, b, c, d]) = rest.first_chunk::<4>() else {
+                    return false;
+                };
+                let relative = f64::from(u32::from_be_bytes([a, b, c, d])) / 100_000.0 * 2.2;
+                neutral = relative > 0.95 && relative < 1.05;
+            }
+            b"IDAT" => break,
+            _ => {}
+        }
+        // The data, then a four-byte checksum.
+        let Some(next) = length.checked_add(4).and_then(|end| rest.get(end..)) else {
+            return false;
+        };
+        chunks = next;
+    }
+    neutral
 }
 
 /// `ImageSmoothingQuality`.
@@ -259,11 +429,12 @@ fn round_to_int(value: f32) -> i32 {
 /// `matrix` (the canvas transform times the source-to-destination mapping),
 /// or `None` when nothing is drawn.
 pub(crate) fn decode_for_draw(
-    image: &Image,
+    decoded: &DecodedImage,
     src: &Rect,
     matrix: &Matrix,
     quality: FilterQuality,
 ) -> Option<DecodedDraw> {
+    let image = &decoded.image;
     let (scale, decomposable) = extract_scale(matrix);
     // `roundOut`, then `GetSrcRect`.
     let int_src = (
@@ -308,7 +479,7 @@ pub(crate) fn decode_for_draw(
                 let subset = image.make_subset(
                     None,
                     area,
-                    skia_safe::image::RequiredProperties::default(),
+                    RequiredProperties::default(),
                 )?;
                 return Some(DecodedDraw {
                     image: subset,
@@ -328,6 +499,39 @@ pub(crate) fn decode_for_draw(
     // `kSubrectAndScale`: the source rectangle scaled to the mip level's size
     // with medium quality.
     let size = size_for_level((src_rect.2, src_rect.3), level);
+    let scaled = scaled_copy(decoded, src_rect, level, size)?;
+    // `GetScaleAdjustmentForSize(src, target)`, with the mip size as target.
+    let adjust_level = mip_level_for_size((src_rect.2, src_rect.3), size);
+    let adjusted = size_for_level((src_rect.2, src_rect.3), adjust_level);
+    Some(DecodedDraw {
+        image: scaled,
+        src_offset: (-src_rect.0 as f32, -src_rect.1 as f32),
+        scale_adjustment: (
+            adjusted.0 as f32 / src_rect.2 as f32,
+            adjusted.1 as f32 / src_rect.3 as f32,
+        ),
+        sampling,
+    })
+}
+
+/// `src_rect` of the image at `size`, its size at mip `level`: the copy an
+/// earlier draw made, or a new one.
+fn scaled_copy(
+    decoded: &DecodedImage,
+    src_rect: (i32, i32, i32, i32),
+    level: u32,
+    size: (i32, i32),
+) -> Option<Image> {
+    let lock = || {
+        decoded
+            .scaled
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    };
+    if let Some(copy) = lock().find(src_rect, level) {
+        return Some(copy);
+    }
+    let image = &decoded.image;
     let pixmap = image.peek_pixels()?;
     let area = IRect::from_xywh(src_rect.0, src_rect.1, src_rect.2, src_rect.3);
     let sub = pixmap.extract_subset(area)?;
@@ -344,18 +548,9 @@ pub(crate) fn decode_for_draw(
         }
     }
     let scaled = images::raster_from_data(&info, Data::new_copy(&pixels), row_bytes)?;
-    // `GetScaleAdjustmentForSize(src, target)`, with the mip size as target.
-    let adjust_level = mip_level_for_size((src_rect.2, src_rect.3), size);
-    let adjusted = size_for_level((src_rect.2, src_rect.3), adjust_level);
-    Some(DecodedDraw {
-        image: scaled,
-        src_offset: (-src_rect.0 as f32, -src_rect.1 as f32),
-        scale_adjustment: (
-            adjusted.0 as f32 / src_rect.2 as f32,
-            adjusted.1 as f32 / src_rect.3 as f32,
-        ),
-        sampling,
-    })
+    let limit = i64::from(image.width()) * i64::from(image.height());
+    lock().insert(src_rect, level, scaled.clone(), limit);
+    Some(scaled)
 }
 
 /// A `CanvasPattern`'s repetition.
@@ -411,7 +606,7 @@ pub struct CanvasPattern(Rc<RefCell<Pattern>>);
 impl CanvasPattern {
     pub(crate) fn new(image: CanvasImage, repetition: PatternRepetition) -> Self {
         Self(Rc::new(RefCell::new(Pattern {
-            image,
+            image: image.pattern_tile(),
             repetition,
             transform: AffineTransform::IDENTITY,
         })))
@@ -439,17 +634,22 @@ impl CanvasPattern {
         let pattern = self.0.borrow();
         let local: Matrix = pattern.transform.to_sk_matrix();
         let tiles = Some(pattern.repetition.tile_modes());
-        let image = &pattern.image;
-        if !image.decoded {
-            return image.image.to_shader(
-                tiles,
-                sampling(quality, ScalingOperation::Unknown),
-                Some(&local),
-            );
-        }
+        let (width, height) = pattern.image.size();
+        let full = Rect::from_wh(width, height);
+        let image = match pattern.image.kind() {
+            ImageKind::Bitmap(image) => {
+                return image.to_shader(
+                    tiles,
+                    sampling(quality, ScalingOperation::Unknown),
+                    Some(&local),
+                );
+            }
+            // Too large for a tile (see `pattern_tile`).
+            ImageKind::Vector(_) => return None,
+            ImageKind::Decoded(image) => image,
+        };
         let total = Matrix::concat(&local, ctm);
-        let full = Rect::from_iwh(image.width(), image.height());
-        let decoded = decode_for_draw(&image.image, &full, &total, quality)?;
+        let decoded = decode_for_draw(image, &full, &total, quality)?;
         let mut final_matrix = local;
         if decoded.scale_adjustment != (1.0, 1.0) {
             final_matrix.pre_scale(
@@ -578,6 +778,53 @@ mod tests {
             Ok(PatternRepetition::RepeatX)
         );
         assert_eq!(PatternRepetition::parse("Repeat"), Err(CanvasError::Syntax));
+    }
+
+    #[test]
+    fn a_scaled_copy_is_made_once_and_the_copies_stay_bounded() {
+        let pixels = vec![200; 64 * 64 * 4];
+        let png = CanvasImage::from_rgba(64, 64, &pixels)
+            .unwrap()
+            .encode_png()
+            .unwrap();
+        let image = CanvasImage::decode(&png).unwrap();
+        let ImageKind::Decoded(decoded) = image.kind() else {
+            panic!("a decoded file");
+        };
+        let draw = |src: Rect, scale: f32| {
+            decode_for_draw(
+                decoded,
+                &src,
+                &Matrix::scale((scale, scale)),
+                FilterQuality::Low,
+            )
+            .unwrap()
+            .image
+        };
+        let full = Rect::from_wh(64.0, 64.0);
+        let first = draw(full, 0.25);
+        assert_eq!((first.width(), first.height()), (16, 16));
+        assert_eq!(draw(full, 0.25).unique_id(), first.unique_id());
+        assert_ne!(draw(full, 0.5).unique_id(), first.unique_id());
+        for x in 0..32 {
+            draw(Rect::from_xywh(x as f32, 0.0, 32.0, 64.0), 0.5);
+        }
+        let held: i32 = decoded
+            .scaled
+            .lock()
+            .unwrap()
+            .0
+            .iter()
+            .map(|copy| copy.2.width() * copy.2.height())
+            .sum();
+        assert!(held <= 64 * 64, "{held} pixels held");
+    }
+
+    #[test]
+    fn raw_pixels_need_the_length_of_their_size() {
+        assert!(CanvasImage::from_rgba(2, 2, &[0; 16]).is_some());
+        assert!(CanvasImage::from_rgba(2, 2, &[0; 15]).is_none());
+        assert!(CanvasImage::from_rgba(0, 2, &[]).is_none());
     }
 
     #[test]

@@ -12,14 +12,16 @@ impl HtmlCanvasElement {
         let image = self
             .element
             .document
-            .with_engine_mut(|engine| engine.canvas_image_source(self.element.handle))?;
+            .with_engine_mut(|engine| engine.canvas_image_source(self.element.handle))?
+            .image();
         Ok(image.and_then(|image| image.encode_png()))
     }
 
-    /// `toDataURL(type)`: `data:image/png;base64,...`, or `data:,` for a
+    /// `toDataURL(type, quality)`: `data:image/png;base64,...`, or `data:,` for a
     /// canvas with no pixels. Every type encodes PNG for now; Chromium also
-    /// encodes `image/jpeg` and `image/webp` (named gap).
-    pub fn to_data_url(&self, _mime_type: &str) -> Result<String, Error> {
+    /// encodes `image/jpeg` and `image/webp` (named gap), the only types that
+    /// use `quality`, a number from 0 to 1.
+    pub fn to_data_url(&self, _mime_type: &str, _quality: Option<f64>) -> Result<String, Error> {
         Ok(match self.to_png()? {
             Some(png) => format!("data:image/png;base64,{}", base64(&png)),
             None => "data:,".to_owned(),
@@ -27,19 +29,50 @@ impl HtmlCanvasElement {
     }
 }
 
+/// The file [`HtmlCanvasElement::to_blob`] makes (`Blob`).
+#[cfg(feature = "async")]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Blob {
+    bytes: Vec<u8>,
+    mime_type: &'static str,
+}
+
+#[cfg(feature = "async")]
+impl Blob {
+    /// The file's type (`type`), such as `image/png`.
+    pub fn mime_type(&self) -> &str {
+        self.mime_type
+    }
+
+    /// The file's bytes.
+    pub fn bytes(&self) -> &[u8] {
+        &self.bytes
+    }
+
+    /// The file's bytes, without a copy.
+    pub fn into_bytes(self) -> Vec<u8> {
+        self.bytes
+    }
+}
+
 #[cfg(feature = "async")]
 impl HtmlCanvasElement {
-    /// `toBlob(callback, type)`: the bitmap is encoded now, as it is at this
-    /// call, and `callback` gets the Blob's bytes (`image/png`) in a later
-    /// task; `None` for a canvas with no pixels. Every type encodes PNG for
+    /// `toBlob(callback, type, quality)`: the bitmap is encoded now, as it is
+    /// at this call, and `callback` gets the Blob in a later task; `None` for
+    /// a canvas with no pixels. As on the web, a type that cannot be encoded
+    /// gives a PNG, so read [`Blob::mime_type`]. Every type encodes PNG for
     /// now (named gap, as for [`Self::to_data_url`]).
     pub fn to_blob(
         &self,
-        callback: impl FnOnce(Option<Vec<u8>>) + 'static,
+        callback: impl FnOnce(Option<Blob>) + 'static,
         _mime_type: &str,
+        _quality: Option<f64>,
     ) -> Result<(), Error> {
-        let png = self.to_png()?;
-        crate::task::spawn_local(async move { callback(png) }).detach();
+        let blob = self.to_png()?.map(|bytes| Blob {
+            bytes,
+            mime_type: "image/png",
+        });
+        crate::task::spawn_local(async move { callback(blob) }).detach();
         Ok(())
     }
 }

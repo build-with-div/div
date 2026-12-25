@@ -124,6 +124,7 @@ mod path2d_methods;
 mod readback;
 mod shadow_methods;
 mod text_methods;
+pub use text_methods::font_size_is_relative;
 
 type Bounds = (f32, f32, f32, f32);
 

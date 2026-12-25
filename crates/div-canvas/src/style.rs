@@ -293,7 +293,9 @@ impl CanvasStyle {
     /// image filter, and this crate has neither yet.
     ///
     /// A pattern, like a gradient, draws through a black paint with the
-    /// global alpha; its image is sampled for `quality` under `ctm`.
+    /// global alpha; its image is sampled for `quality` under `ctm`. A
+    /// pattern without a shader (its image scaled to nothing, or a transform
+    /// that cannot be inverted) paints nothing, so its paint is transparent.
     pub fn apply_to_paint(
         &self,
         paint: &mut Paint,
@@ -314,8 +316,10 @@ impl CanvasStyle {
                 paint.set_color4f(Color4f::new(0.0, 0.0, 0.0, global_alpha), None);
             }
             Self::Pattern(pattern) => {
-                paint.set_shader(pattern.shader(quality, ctm));
-                paint.set_color4f(Color4f::new(0.0, 0.0, 0.0, global_alpha), None);
+                let shader = pattern.shader(quality, ctm);
+                let alpha = if shader.is_some() { global_alpha } else { 0.0 };
+                paint.set_shader(shader);
+                paint.set_color4f(Color4f::new(0.0, 0.0, 0.0, alpha), None);
             }
         }
     }
