@@ -413,7 +413,7 @@ impl Engine {
             }));
         }
         let Some(ReplacedContent {
-            resource: ReplacedResourceKind::Image(id),
+            resource: ReplacedResourceKind::Image(id) | ReplacedResourceKind::StaticSvg(id),
             ..
         }) = self.document.node(node).replaced
         else {

@@ -9,12 +9,16 @@
 //! Not applied to elements inside an `svg` yet: `mix-blend-mode`,
 //! `isolation`, `backdrop-filter` and the shapes of `clip-path`.
 
+mod attributes;
 mod bounds;
 mod boxes;
 mod canvas;
 mod hit;
+mod image;
 mod references;
+mod sheet;
 mod style;
+mod xml;
 
 use std::cell::{Cell, RefCell};
 
@@ -33,13 +37,16 @@ use div_svg::Rect;
 use skia_safe::canvas::SaveLayerFlags;
 use skia_safe::{Color4f, Paint, Rect as SkRect, M44};
 
+pub use attributes::{svg_declared_properties, svg_presentation_declarations};
 pub use boxes::BoxClipRegion;
 pub(crate) use boxes::{BoxClip, BoxMask};
-pub use hit::svg_element_at;
+pub use hit::{svg_element_at, svg_element_rect};
+pub(crate) use image::SvgImage;
 pub use style::presentation_transform;
 use style::{
     color4f, fill_rule, paint_order, shape_rendering, stroke_style, Props, Source, Viewport,
 };
+pub(crate) use xml::is_svg as is_svg_file;
 
 type Canvas = dyn crate::paint_record::PaintCanvas;
 
@@ -313,7 +320,7 @@ impl<'a> Painter<'a> {
         target: NodeId,
         viewport: Viewport,
     ) -> Option<NestedViewport> {
-        self.use_attributes(element).instance_viewport(
+        self.use_attributes(element, viewport).instance_viewport(
             &self.source.viewport_attributes(target, viewport),
             &self.source.context(element, viewport),
         )
@@ -326,7 +333,7 @@ impl<'a> Painter<'a> {
             return transform;
         }
         let context = self.source.context(node, viewport);
-        transform.then_apply(&self.use_attributes(node).translation(&context))
+        transform.then_apply(&self.use_attributes(node, viewport).translation(&context))
     }
 
     fn children(&self, canvas: &Canvas, parent: &Element<'a>, ctm: &Matrix, space: Space) {

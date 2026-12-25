@@ -421,6 +421,10 @@ struct HitEntry {
     width: f32,
     height: f32,
     clips: Vec<HitClip>,
+    /// Whether the box itself takes the hit; the shapes of an outer `svg`
+    /// may take one where it does not.
+    takes_hits: bool,
+    outer_svg: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -3640,9 +3644,23 @@ impl Engine {
         let (x, y) = self.device_point(x, y);
         for entry in self.hit_test.iter().rev() {
             let (local_x, local_y) = entry.world_to_local.project_point(x, y);
-            if rounded_rect_contains(local_x, local_y, entry.width, entry.height, [(0.0, 0.0); 4])
-                && entry.clips.iter().all(|clip| clip.contains(x, y))
-            {
+            let hits_box = entry.takes_hits
+                && rounded_rect_contains(
+                    local_x,
+                    local_y,
+                    entry.width,
+                    entry.height,
+                    [(0.0, 0.0); 4],
+                );
+            if (hits_box || entry.outer_svg) && entry.clips.iter().all(|clip| clip.contains(x, y)) {
+                let shape = if entry.outer_svg {
+                    self.svg_descendant_at(entry.node, local_x, local_y)
+                } else {
+                    None
+                };
+                if !hits_box && shape.is_none() {
+                    continue;
+                }
                 let Some(&index) = self.node_slots.get(&self.authored_owner(entry.node)) else {
                     continue;
                 };
@@ -3664,7 +3682,6 @@ impl Engine {
                 if self.is_inert(handle) {
                     continue;
                 }
-                let shape = self.svg_descendant_at(entry.node, local_x, local_y);
                 return Ok(Some(shape.unwrap_or(handle)));
             }
         }
@@ -3681,7 +3698,12 @@ impl Engine {
         }
         self.update()?;
         let rects = self.fragment_rects.get(&node).into_iter().flatten();
-        Ok(rects.map(|rect| self.css_rect(*rect)).collect())
+        let shape = self.svg_descendant_rect(node);
+        Ok(rects
+            .copied()
+            .chain(shape)
+            .map(|rect| self.css_rect(rect))
+            .collect())
     }
 
     /// Bounds of all nonempty border-box fragments. If every fragment is
@@ -3741,7 +3763,9 @@ impl Engine {
 
     /// [`Self::bounds`] in the layout's device pixels.
     fn node_bounds(&self, node: NodeId) -> Option<SceneRect> {
-        let rects = self.fragment_rects.get(&node)?;
+        let Some(rects) = self.fragment_rects.get(&node) else {
+            return self.svg_descendant_rect(node);
+        };
         let bounds = rects
             .iter()
             .copied()
@@ -3994,10 +4018,16 @@ impl Engine {
                         region: Some(region),
                     });
                 }
-                let pointer_eligible = subtree_hittable
-                    && owns_box
+                let outer_svg = owns_box
+                    && document
+                        .node(fragment.node_id)
+                        .replaced
+                        .as_ref()
+                        .is_some_and(|content| content.resource == ReplacedResourceKind::InlineSvg);
+                let takes_hits = owns_box
                     && style.visibility == div_style::Visibility::Visible
                     && style.pointer_events == div_style::PointerEvents::Auto;
+                let pointer_eligible = subtree_hittable && (takes_hits || outer_svg);
                 if let Some(world_to_local) = world_to_local
                     .filter(|_| pointer_eligible && box_width > 0.0 && box_height > 0.0)
                 {
@@ -4007,6 +4037,8 @@ impl Engine {
                         width: box_width,
                         height: box_height,
                         clips: own_clips.clone(),
+                        takes_hits,
+                        outer_svg,
                     });
                 }
                 // CSS overflow uses the final layout policy, including table,

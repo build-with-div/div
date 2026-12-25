@@ -9,6 +9,7 @@ use div_svg::transform::Matrix;
 use div_svg::viewport::NestedViewport;
 use div_svg::{Point, Rect};
 
+use super::bounds::map_rect;
 use super::style::{fill_rule, stroke_style, Props, Source, Viewport};
 use super::{root, Element, Kind, Painter};
 
@@ -39,6 +40,51 @@ pub fn svg_element_at(
     };
     let point = Point::new(x - root.origin.0 as f32, y - root.origin.1 as f32);
     painter.child_at(&element, &root.transform, root.viewport, point)
+}
+
+/// The bounds of an element's geometry inside an outer `svg`, in the
+/// coordinates of the `svg`'s border box, `fragment`. `None` for an element
+/// that is not rendered where it is.
+pub fn svg_element_rect(doc: &Document, fragment: &Fragment, node: NodeId) -> Option<Rect> {
+    let source = Source { doc };
+    let root = root(source, fragment, PhysicalOffset::zero())?;
+    let painter = Painter::new(source);
+    let mut path = vec![node];
+    loop {
+        let parent = doc.node(*path.last()?).parent;
+        if parent == fragment.node_id {
+            break;
+        }
+        path.push(parent);
+    }
+    let (mut ctm, mut viewport) = (root.transform, root.viewport);
+    let mut element = Element {
+        node: fragment.node_id,
+        props: Props::own(source.style(fragment.node_id)),
+        instance: false,
+    };
+    for step in path.into_iter().rev() {
+        element = painter
+            .rendered_children(&element)
+            .into_iter()
+            .find(|child| child.node == step)?;
+        ctm = ctm.then_apply(&painter.local_transform(step, viewport));
+        if step == node {
+            break;
+        }
+        match painter.kind(step) {
+            Kind::Group => {}
+            Kind::Viewport => {
+                let nested = painter.nested_viewport(step, viewport)?;
+                let (width, height) = nested.content_size();
+                ctm = ctm.then_apply(&nested.content_transform());
+                viewport = Viewport { width, height };
+            }
+            Kind::Use | Kind::Shape | Kind::Nothing => return None,
+        }
+    }
+    let bounds = painter.fill_box(&element, viewport)?;
+    Some(map_rect(&ctm, bounds))
 }
 
 fn contains(rect: Rect, point: Point) -> bool {

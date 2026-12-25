@@ -429,8 +429,10 @@ def style_inventory() -> dict[str, object]:
     # covered by the same strict gate, and thirty of the SVG properties (all
     # but `text-anchor` and `dominant-baseline`, which SVG text will read).
     # The fourteen transition and animation longhands are read by the engine.
-    if public_count != 261:
-        raise ValueError(f"expected 261 consumed author fields, found {public_count}")
+    # Filters, blending, `isolation`, `color-scheme` and the individual
+    # transforms make eight more.
+    if public_count != 269:
+        raise ValueError(f"expected 269 consumed author fields, found {public_count}")
     return {
         "schema_version": 1,
         "source": COMPUTED.relative_to(ROOT).as_posix(),
