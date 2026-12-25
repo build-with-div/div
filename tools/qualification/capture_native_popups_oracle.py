@@ -282,6 +282,14 @@ CONTROLS = {
     "range_rtl": scenario([field("range", dir="rtl")], ("focus", "i"), *RANGE_KEYS),
     "range_drag": scenario([field("range", 116, min="0", max="10")], ("press_at", 38, 20),
                            ("move_at", 78, 20), ("move_at", 79, 20), ("move_at", 400, 20), ("release_at", 400, 20)),
+    "range_click": scenario([field("range", 116, min="0", max="10")], ("press_at", 38, 20), ("release_at", 38, 20),
+                            ("press_at", 78, 20), ("move_at", 98, 20), ("release_at", 98, 20)),
+    "number_spin_shown": scenario([field("number", 100, value="3")], ("move_at", 100, 20), ("wait", 100),
+                                  ("press_at", 100, 26), ("release_at", 100, 26), ("press_at", 100, 15),
+                                  ("release_at", 100, 15), ("press_at", 100, 15), ("release_at", 100, 15)),
+    "number_spin_up": scenario([field("number", 100, value="3")], ("press_at", 100, 17), ("release_at", 100, 17),
+                               ("press_at", 100, 17), ("release_at", 100, 17), ("press_at", 100, 14),
+                               ("release_at", 100, 14)),
     "date_typing": scenario([field("date")], ("focus", "i"), *keys("1", "2", "2", "4", "2", "0", "2", "6"),
                             ("blur", "i")),
     "date_typing_short": scenario([field("date")], ("focus", "i"), *keys("3", "9", "1", "9", "9", "9", "ArrowLeft",
@@ -700,6 +708,71 @@ def boxes(chrome: Path, directory: Path) -> dict:
     return records
 
 
+# The spin button of a number field: the field's attributes, and where the pointer is and whether it presses.
+SPIN_SMALL = "left: 10px; top: 10px; width: 100px; height: 20px; font: 13px Arial"
+SPIN_LARGE = "left: 10px; top: 10px; width: 100px; height: 40px; font: 30px Arial"
+SPINS = {
+    "rest": (SPIN_SMALL, "", None, False), "hover_field": (SPIN_SMALL, "", (30, 22), False),
+    "hover_up": (SPIN_SMALL, "", (106, 19), False), "hover_down": (SPIN_SMALL, "", (106, 26), False),
+    "press_up": (SPIN_SMALL, "", (106, 19), True), "press_down": (SPIN_SMALL, "", (106, 26), True),
+    "focus": (SPIN_SMALL, "autofocus", None, False), "disabled": (SPIN_SMALL, "disabled", (106, 19), False),
+    "readonly": (SPIN_SMALL, "readonly", (106, 19), False), "dark": (SPIN_SMALL + "; color-scheme: dark", "", (30, 22), False),
+    "dark_up": (SPIN_SMALL + "; color-scheme: dark", "", (106, 19), False),
+    "dark_press": (SPIN_SMALL + "; color-scheme: dark", "", (106, 19), True),
+    "textfield": (SPIN_SMALL + "; appearance: textfield", "", (106, 19), False),
+    "large": (SPIN_LARGE, "", (30, 22), False), "large_up": (SPIN_LARGE, "", (106, 25), False),
+    "large_down": (SPIN_LARGE, "", (106, 40), False), "large_press": (SPIN_LARGE, "", (106, 40), True),
+    "none": (SPIN_SMALL + "; appearance: none", "", (30, 22), False),
+    "zoom": (SPIN_SMALL + "; left: 5px; zoom: 2", "", (60, 40), False),
+    "own_look": (SPIN_SMALL + "; border: 1px solid; background: #808080", "", (30, 22), False),
+    "focus_left": (SPIN_SMALL, "", (30, 22), "leave"),
+    **{f"font_{size}": (f"left: 10px; top: 10px; width: 100px; height: 60px; font: {size}px Arial", "", (30, 40), False)
+       for size in (4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 28, 36, 50)},
+}
+
+
+def spins(chrome: Path, directory: Path) -> dict:
+    records = {}
+    page = directory / "spin.html"
+    for name, (style, attributes, at, pressed) in SPINS.items():
+        with offsets.LinuxChrome(chrome) as browser:
+            page.write_text("<!DOCTYPE html><style>body { margin: 0 } input { position: absolute; margin: 0; outline: 0 }"
+                            f"</style><input type='number' value='3' style='{style}' {attributes}>", encoding="utf-8")
+            browser.load(page)
+            driver = Page(browser)
+            if at:
+                driver.pointer("move", 5, 5)
+                driver.pointer("move", *at)
+                driver.pointer("press" if pressed else "move", *at)
+            if pressed == "leave":
+                driver.pointer("release", *at)
+                driver.pointer("move", 300, 200)
+            browser.evaluate(FRAMES, await_promise=True)
+            clip = [96, 12, 20, 64]
+            if "zoom" in style:
+                clip = [192, 20, 40, 64]
+            shot = browser.client.command("Page.captureScreenshot", {"format": "png", "clip": {
+                "x": clip[0], "y": clip[1], "width": clip[2], "height": clip[3], "scale": 1}})["data"]
+            rows = browser.evaluate("""(async () => {
+              const image = new Image(); image.src = 'data:image/png;base64,SHOT'; await image.decode();
+              const canvas = new OffscreenCanvas(image.width, image.height), context = canvas.getContext('2d');
+              context.drawImage(image, 0, 0);
+              const data = context.getImageData(0, 0, image.width, image.height).data, rows = [];
+              for (let y = 0; y < image.height; y++) {
+                let row = '';
+                for (let x = 0; x < image.width; x++) {
+                  const at = 4 * (y * image.width + x);
+                  if (data[at] !== data[at + 1] || data[at] !== data[at + 2]) return `colour at ${x},${y}`;
+                  row += data[at].toString(16).padStart(2, '0');
+                }
+                rows.push(row);
+              }
+              return rows; })()""".replace("SHOT", shot), await_promise=True)
+            records[name] = {"style": style, "attributes": attributes, "pointer": at, "pressed": pressed, "clip": clip,
+                             "rows": rows}
+    return records
+
+
 def values(chrome: Path, directory: Path) -> dict:
     page = directory / "values.html"
     page.write_text("<!DOCTYPE html>", encoding="utf-8")
@@ -722,19 +795,25 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--chrome", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=FIXTURES)
-    parser.add_argument("--only", choices=["popovers", "controls", "pickers", "values", "boxes"])
+    parser.add_argument("--only", choices=["popovers", "controls", "pickers", "values", "boxes", "spins"])
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="div-native-popups-") as name:
         directory = Path(name)
-        for part, specs in [("popovers", POPOVERS), ("controls", CONTROLS), ("pickers", PICKERS), ("values", None), ("boxes", BOXES)]:
+        empty = directory / "empty.html"
+        empty.write_text("<!DOCTYPE html>", encoding="utf-8")
+        with offsets.LinuxChrome(args.chrome) as browser:
+            browser.load(empty)
+            viewport = browser.evaluate("[innerWidth, innerHeight]")
+        for part, specs in [("popovers", POPOVERS), ("controls", CONTROLS), ("pickers", PICKERS), ("values", None), ("boxes", BOXES),
+                            ("spins", None)]:
             if args.only not in (None, part):
                 continue
             if part in ("popovers", "controls", "pickers"):
                 records = twice(lambda: scenarios(args.chrome, directory, specs))
                 content = {key: {**spec, "records": records[key]} for key, spec in specs.items()}
             else:
-                capture = values if part == "values" else boxes
+                capture = {"values": values, "boxes": boxes, "spins": spins}[part]
                 content = twice(lambda: capture(args.chrome, directory))
                 if part == "boxes":
                     content = {key: {"html": BOXES.get(key), "record": value} for key, value in content.items()}
@@ -742,7 +821,7 @@ def main() -> int:
             lines = ",\n".join(f"  {json.dumps(key)}: {json.dumps(value, ensure_ascii=False)}"
                                for key, value in content.items())
             path.write_text(f'{{\n "chromium": "{offsets.CHROMIUM_VERSION}",\n "platform": "linux",\n'
-                            f' "cases": {{\n{lines}\n }}\n}}\n', encoding="utf-8", newline="\n")
+                            f' "viewport": {viewport},\n "cases": {{\n{lines}\n }}\n}}\n', encoding="utf-8", newline="\n")
             print(f"wrote {path}")
     return 0
 

@@ -1181,6 +1181,9 @@ impl Document {
 
     /// Set the viewport's logical size and scale, invalidating affected layout and media queries.
     pub fn set_viewport(&self, viewport: ViewportMetrics) -> Result<(), Error> {
+        if self.with_engine(|engine| engine.viewport())? != viewport {
+            self.close_popups(crate::native_popup::Closing::Dismissed)?;
+        }
         self.with_engine_mut(|engine| engine.set_viewport(viewport))?;
         self.note_media_input_change();
         Ok(())
@@ -2066,6 +2069,9 @@ impl Document {
                 })
                 .map(|_| KeyDefault::Handled);
         }
+        if self.native_control_key(target, key_code, key, modifiers)? {
+            return Ok(KeyDefault::Handled);
+        }
         if modifiers.contains(Modifiers::CTRL) || modifiers.contains(Modifiers::META) {
             let handled = |result: Result<(), Error>| result.map(|_| KeyDefault::Handled);
             match key.to_ascii_lowercase().as_str() {
@@ -2080,9 +2086,6 @@ impl Document {
                 "v" => return handled(self.paste_clipboard()),
                 _ => {}
             }
-        }
-        if self.native_control_key(target, key_code, key, modifiers)? {
-            return Ok(KeyDefault::Handled);
         }
         if self.date_field_key(target, key_code, key, modifiers)? {
             return Ok(KeyDefault::Handled);

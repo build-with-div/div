@@ -25,11 +25,12 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use div_engine::NodeHandle;
-use div_geometry::ViewportMetrics;
 
 use crate::document::Document;
 use crate::pointer::{PointerInput, PointerInputKind};
-use crate::{Element, Error, Event, KeyEventType, Modifiers, MouseButton, WheelDeltaMode};
+use crate::{
+    Element, Error, Event, KeyEventType, Modifiers, MouseButton, ViewportMetrics, WheelDeltaMode,
+};
 
 pub use file_chooser::FileChooserRequest;
 pub(crate) use overlay::Pixels;
@@ -134,6 +135,8 @@ pub(crate) struct Popup {
     /// The popup's own document.
     pub document: Document,
     pub panel: Element,
+    /// What the panel holds.
+    shown: RefCell<Vec<Element>>,
     pub place: Cell<Place>,
     /// The height the popup scrolls from.
     pub most_height: Cell<f32>,
@@ -160,7 +163,7 @@ impl Popup {
 
     /// Replace everything the popup shows.
     pub(crate) fn show(&self, content: &[Element]) -> Result<(), Error> {
-        for child in self.panel.child_elements()? {
+        for child in self.shown.replace(content.to_vec()) {
             child.remove()?;
         }
         for element in content {
@@ -278,6 +281,7 @@ impl Document {
             owner,
             document,
             panel,
+            shown: RefCell::default(),
             place: Cell::new(Place {
                 x: 0.0,
                 y: 0.0,

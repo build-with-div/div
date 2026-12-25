@@ -236,6 +236,7 @@ impl Document {
             if self.with_engine(|engine| engine.is_changeable(target))?? {
                 let changed = self.step_number(target, up)?;
                 self.inner.native_popups.spinning.set(Some((target, changed)));
+                self.with_engine_mut(|engine| engine.press_spin_button(target, Some(up)))?;
                 if changed {
                     self.dispatch_to(target, &Event::keyboard("input", 0, None, Modifiers::NONE))?;
                 }
@@ -246,8 +247,11 @@ impl Document {
 
     /// The main button came up: what a press changed is final.
     pub(crate) fn release_native_control(&self) -> Result<(), Error> {
-        if let Some((field, true)) = self.inner.native_popups.spinning.take() {
+        if let Some((field, changed)) = self.inner.native_popups.spinning.take() {
             if self.target_is_live(field)? {
+                self.with_engine_mut(|engine| engine.press_spin_button(field, None))?;
+            }
+            if changed && self.target_is_live(field)? {
                 self.dispatch_to(field, &Event::keyboard("change", 0, None, Modifiers::NONE))?;
             }
         }

@@ -15,9 +15,6 @@ use div_style::{Color, Display};
 use crate::form_validation::{civil, days_since_1970, first_week, to_number};
 use crate::{Engine, EngineError, NodeHandle};
 
-/// The width of a number field's spin button (native-popups-v1, `boxes`).
-const SPIN_BUTTON: f32 = 15.0;
-
 /// A row of the list a select shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SelectRow {
@@ -305,8 +302,13 @@ impl Engine {
         select: NodeHandle,
         value: &str,
     ) -> Result<(), EngineError> {
+        let options = self.list_of_options(select)?;
+        if options.is_empty() {
+            // A select that gets its value before its options keeps it.
+            return self.set_control_value(select, value);
+        }
         let mut found = None;
-        for (index, option) in self.list_of_options(select)?.into_iter().enumerate() {
+        for (index, option) in options.into_iter().enumerate() {
             if found.is_none() && self.option_value(option)? == value {
                 found = Some(index);
             }
@@ -411,6 +413,17 @@ impl Engine {
         Ok(scheme.is_dark(self.color_scheme == div_style::media_query::ColorScheme::Dark))
     }
 
+    /// A form control that takes the focus: the options of a list belong to
+    /// their select, which has it.
+    pub(crate) fn is_focusable_control(&self, handle: NodeHandle) -> bool {
+        self.controls.get(&handle.index).is_some_and(|control| {
+            !matches!(
+                control.role,
+                FormControlRole::Option | FormControlRole::OptGroup
+            )
+        })
+    }
+
     /// How many rows a list box shows (HTML's display size).
     pub fn list_box_rows(&self, select: NodeHandle) -> Result<u32, EngineError> {
         Ok(div_layout::browser_control::display_size(
@@ -472,22 +485,41 @@ impl Engine {
         x: f32,
         y: f32,
     ) -> Result<Option<bool>, EngineError> {
-        if self.input_type(handle)? != Some("number")
-            || !self.browser_defaults()
-            || self.computed_style(handle)?.appearance == div_style::Appearance::None
-            || !self.is_changeable(handle)?
-        {
+        if self.input_type(handle)? != Some("number") || !self.is_changeable(handle)? {
             return Ok(None);
         }
-        let Some(right) = self.content_right(handle)? else {
+        let Some(bounds) = self.bounds(handle)? else {
             return Ok(None);
         };
-        let Some(bounds) = self.client_rects(handle)?.first().copied() else {
+        let node = self.resolve(handle)?;
+        let button = self
+            .reveal_fragment(node)
+            .and_then(|fragment| div_layout::spin_button::spin_button(&self.document, fragment));
+        let Some((left, top, right, bottom)) = button else {
             return Ok(None);
         };
-        Ok((right - SPIN_BUTTON..right)
-            .contains(&x)
-            .then_some(y < bounds.y + bounds.height / 2.0))
+        let css = |value: f32| self.css_px(f64::from(value)) as f32;
+        let (across, down) = (x - bounds.x, y - bounds.y);
+        // A pixel that the box covers in part belongs to it
+        // (native-popups-v1, `number_spin_shown`).
+        let inside = (css(left)..css(right)).contains(&across)
+            && down + 1.0 > css(top)
+            && down < css(bottom);
+        Ok(inside.then_some(down < css(top + bottom) / 2.0))
+    }
+
+    /// Show a half of a number field's spin button pressed, or none.
+    pub fn press_spin_button(
+        &mut self,
+        handle: NodeHandle,
+        half: Option<bool>,
+    ) -> Result<(), EngineError> {
+        self.resolve(handle)?;
+        if let Some(control) = self.controls.get_mut(&handle.index) {
+            control.spinning = half;
+            self.mark_dirty(div_style::InvalidationClass::Paint);
+        }
+        Ok(())
     }
 
     /// The right edge of an element's content box in the viewport.

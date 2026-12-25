@@ -181,6 +181,7 @@ impl Engine {
                     choices,
                     parts,
                     picker,
+                    spinning: control.spinning,
                     moving: moving.get(&index).copied(),
                 }))
             } else {

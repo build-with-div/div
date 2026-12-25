@@ -1,0 +1,135 @@
+//! The two arrows at the end of a number field, which show while the pointer
+//! is over the field or the keyboard is in it (native-popups-v1, `spins`).
+
+use div_dom::Document;
+use div_geometry::PhysicalOffset;
+use div_layout::Fragment;
+use skia_safe::{Canvas, Color4f, Paint, Rect};
+
+/// How wide an arrow is at its base, and how far its box starts from the
+/// top of a half, on a half that is `width` wide and `height` high. Whole
+/// pixels, fitted to the sizes the capture has.
+fn arrow(width: i32, height: i32) -> (i32, f32) {
+    let base = match height {
+        ..=2 => 1,
+        4 => 6,
+        6 => 7,
+        3 | 5 => 5,
+        _ if height > width => height / 4 * 2 + 1,
+        _ => {
+            // Even on an even height and odd on an odd one.
+            let base = ((width + 1) / 2).min(height);
+            base + (base + height) % 2
+        }
+    };
+    let half = height as f32 / 2.0;
+    let raised = match base {
+        1 => 0.5,
+        5 => 1.5,
+        6 | 8 => 2.0,
+        7 | 9 => 2.5,
+        _ => base as f32 * 0.34,
+    };
+    (base, (half - raised).floor().max(0.0))
+}
+
+/// Paint the arrows of a number field that shows them.
+pub(super) fn paint(
+    canvas: &Canvas,
+    doc: &Document,
+    fragment: &Fragment,
+    offset: PhysicalOffset,
+    opacity: f32,
+) {
+    let node = fragment.node_id;
+    let Some(control) = doc.node(node).browser_control.as_deref() else {
+        return;
+    };
+    let focused = doc.attribute(node, "data-divui-focused").is_some();
+    if !(control.hovered || focused)
+        || doc.effective_form_control_disabled(node)
+        || doc.attribute(node, "readonly").is_some()
+    {
+        return;
+    }
+    let Some((left, top, right, bottom)) = div_layout::spin_button::spin_button(doc, fragment)
+    else {
+        return;
+    };
+    let (x, y) = (offset.left.to_f32(), offset.top.to_f32());
+    // Only whole pixels inside the box.
+    let area = Rect::from_ltrb(
+        (x + left).ceil(),
+        (y + top).ceil(),
+        (x + right).floor(),
+        (y + bottom).floor(),
+    );
+    if area.width() < 1.0 || area.height() < 2.0 {
+        return;
+    }
+    let paint_of = |level: u8| {
+        let level = f32::from(level) / 255.0;
+        let mut paint = Paint::new(Color4f::new(level, level, level, opacity), None);
+        paint.set_anti_alias(false);
+        paint
+    };
+    let (face, rest, pressed) = if control.dark {
+        (0x2c, 0x9f, 0xd1)
+    } else {
+        (0xfc, 0x8b, 0x63)
+    };
+    canvas.draw_rect(area, &paint_of(face));
+    let height = (area.height() / 2.0).floor();
+    let (base, start) = arrow(area.width() as i32, height as i32);
+    let rows = (base + 1) / 2;
+    let middle = area.left + (area.width() / 2.0).floor();
+    for up in [true, false] {
+        let color = if control.spinning == Some(up) {
+            pressed
+        } else {
+            rest
+        };
+        let paint = paint_of(color);
+        for row in 0..rows.min(height as i32) {
+            // The apex is one pixel wide on an odd base, two on an even one.
+            let span = 2 - base % 2 + 2 * row;
+            let left = middle - (span / 2) as f32;
+            let down = start + row as f32;
+            let top = if up {
+                area.top + down
+            } else {
+                area.bottom - down - 1.0
+            };
+            canvas.draw_rect(Rect::from_xywh(left, top, span as f32, 1.0), &paint);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::arrow;
+
+    /// Half the button's height, the arrow's base and its first row
+    /// (`spins`, the `font_*` cases, 15 pixels wide; `zoom`, 30 wide).
+    #[test]
+    fn arrows_have_the_sizes_chromium_paints() {
+        for (height, base, start) in [
+            (4, 6, 0),
+            (5, 5, 1),
+            (6, 7, 0),
+            (7, 7, 1),
+            (8, 8, 2),
+            (9, 9, 2),
+            (10, 8, 3),
+            (12, 8, 4),
+            (14, 8, 5),
+            (16, 9, 5),
+            (17, 9, 6),
+            (20, 11, 6),
+            (29, 15, 9),
+        ] {
+            assert_eq!(arrow(15, height), (base, start as f32), "{height}");
+        }
+        assert_eq!(arrow(30, 15), (15, 2.0));
+    }
+}

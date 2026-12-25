@@ -227,6 +227,7 @@ pub struct ControlState {
     /// The parts of a date or time field that has been edited, and whether a
     /// program has set a value since.
     pub(crate) date_edit: Option<crate::date_fields::DateEdit>,
+    pub(crate) spinning: Option<bool>,
     pub(crate) date_outdated: bool,
     /// When the moving bar of a progress element started.
     pub(crate) moving_since: Option<f64>,
@@ -288,6 +289,7 @@ impl ControlState {
             caret_column: None,
             last_committed_value: String::new(),
             date_edit: None,
+            spinning: None,
             date_outdated: false,
             moving_since: None,
             pending_user_edit: false,

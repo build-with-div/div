@@ -1,7 +1,7 @@
 //! What opens a picker, and how the popups look.
 
 use div_engine::NodeHandle;
-use div_style::stylesheet::StyleSheet;
+use div_style::stylesheet::{CascadeOrigin, StyleSheet};
 
 use crate::document::Document;
 use crate::{Element, Error, Event, Modifiers};
@@ -58,7 +58,7 @@ const LOOK: &str = "
 pub(super) fn sheet() -> StyleSheet {
     thread_local! {
         static SHEET: StyleSheet = StyleSheet::parse(LOOK)
-            .unwrap_or_else(|_| StyleSheet::new(div_style::CascadeOrigin::Author));
+            .unwrap_or_else(|_| StyleSheet::new(CascadeOrigin::Author));
     }
     SHEET.with(StyleSheet::clone)
 }
@@ -97,10 +97,7 @@ impl Document {
             }
             _ => false,
         };
-        let usable = opens
-            && self.with_engine(|engine| engine.is_changeable(target))??
-            && !self.closed_by_this_press(target);
-        if usable {
+        if opens && self.with_engine(|engine| engine.is_changeable(target))?? {
             self.open_picker(target)?;
         }
         Ok(())

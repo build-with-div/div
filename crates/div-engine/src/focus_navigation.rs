@@ -96,7 +96,7 @@ impl Engine {
     /// control, `summary` or `dialog`.
     pub fn has_focus_semantics(&self, handle: NodeHandle) -> bool {
         self.tabindex(handle).is_some()
-            || self.controls.contains_key(&handle.index)
+            || self.is_focusable_control(handle)
             || self.element_tag(handle) == Ok(ElementTag::Summary)
             || self.is_link(handle)
             || self.is_dialog(handle).unwrap_or(false)

@@ -60,6 +60,8 @@ mod browser_controls;
 pub(crate) use browser_controls::native_ring_radius;
 #[path = "date_fields.rs"]
 mod date_fields;
+#[path = "spin_button.rs"]
+mod spin_button;
 
 use crate::paint_order::is_grid_item_with_z_index;
 
@@ -2910,7 +2912,8 @@ fn paint_form_control(
             doc.node(fragment.node_id).form_control_native_appearance,
         ),
         Some(FormControlRole::TextInput) => {
-            text_control_painter::paint(canvas, fragment, doc, abs_offset, opacity_multiplier)
+            text_control_painter::paint(canvas, fragment, doc, abs_offset, opacity_multiplier);
+            spin_button::paint(canvas, doc, fragment, abs_offset, opacity_multiplier)
         }
         Some(FormControlRole::ColorInput) => {
             if doc.zoom() == 1.0 {

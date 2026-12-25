@@ -187,6 +187,10 @@ impl Engine {
                 if let Some(first) = first {
                     return Ok(vec![first]);
                 }
+                // A value that no option has chose none.
+                if control.value_dirty && control.value.is_empty() {
+                    return Ok(Vec::new());
+                }
             }
         }
         let mut chosen = Vec::new();
@@ -267,7 +271,13 @@ impl Engine {
             }
             Some("url") => validity.type_mismatch = !value.is_empty() && !is_absolute_url(&value),
             Some("number") => validity.bad_input = value.is_empty() && !state.value.is_empty(),
-            _ => {}
+            _ => {
+                // A date with some parts but no value.
+                validity.bad_input = value.is_empty()
+                    && self
+                        .date_field(control)?
+                        .is_some_and(|field| field.parts.iter().any(|part| part.is_filled()));
+            }
         }
         if let Some(scale) = self.scale(control)? {
             let below = scale.min.is_some_and(|min| scale.value < min);

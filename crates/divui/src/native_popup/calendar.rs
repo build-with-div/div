@@ -619,11 +619,12 @@ impl Document {
         else {
             return Ok(());
         };
-        let (original, dark, (base, step)) = self.with_engine(|engine| {
+        let (original, dark, (base, step), (least, _)) = self.with_engine(|engine| {
             Ok::<_, div_engine::EngineError>((
                 engine.control_value(field)?.unwrap_or_default(),
                 engine.is_dark(field)?,
                 engine.field_steps(field)?,
+                engine.field_limits(field)?,
             ))
         })??;
         let now = local_now();
@@ -635,7 +636,8 @@ impl Document {
         let seconds = original.matches(':').count() > 1;
         let has_time = matches!(kind, Kind::Time | Kind::DateTime);
         let columns = if has_time {
-            Column::all(step, base, seconds)
+            // The value isn't where the columns start, only `min` is.
+            Column::all(step, least.unwrap_or(0.0), seconds)
         } else {
             Vec::new()
         };

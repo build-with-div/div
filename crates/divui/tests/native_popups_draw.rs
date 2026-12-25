@@ -1,0 +1,178 @@
+//! What native controls draw and do beyond the captured events: lists and
+//! pickers over the page, chosen files, and the arrows of number fields.
+#![cfg(feature = "testing")]
+
+use div::testing::TestApp;
+use div::{Element, Key, LogicalSize, Modifiers, MouseButton, Point, StylePreset};
+use serde_json::Value;
+use std::cell::RefCell;
+use std::path::PathBuf;
+use std::rc::Rc;
+
+fn app(width: f64, height: f64) -> TestApp {
+    let app = TestApp::new(LogicalSize::new(width, height)).style_preset(StylePreset::BROWSER);
+    app.document().body().set_attribute("style", "margin: 0").unwrap();
+    app
+}
+
+fn element(app: &TestApp, tag: &str, attributes: &[(&str, &str)]) -> Element {
+    let element = Element::create(app.document(), tag).unwrap();
+    for (name, value) in attributes {
+        element.set_attribute(name, value).unwrap();
+    }
+    app.document().body().append_child(&element).unwrap();
+    element
+}
+
+fn frame(app: &mut TestApp) {
+    app.advance_frame(16.0);
+    app.advance_frame(16.0);
+}
+
+/// The colour at a point of a rendered page.
+fn color_at(app: &TestApp, x: usize, y: usize) -> [u8; 3] {
+    let bitmap = app.document().render_to_bitmap().unwrap();
+    let at = y * bitmap.stride + x * 4;
+    [bitmap.pixels[at], bitmap.pixels[at + 1], bitmap.pixels[at + 2]]
+}
+
+#[test]
+fn a_select_draws_its_list_over_the_page_and_takes_the_pointer() {
+    let mut app = app(300.0, 200.0);
+    let select = element(
+        &app,
+        "select",
+        &[("style", "position: absolute; left: 10px; top: 10px; width: 100px; height: 20px; margin: 0")],
+    );
+    for name in ["Apple", "Banana", "Cherry"] {
+        let option = Element::create(app.document(), "option").unwrap();
+        option.set_text(name).unwrap();
+        select.append_child(&option).unwrap();
+    }
+    let below = element(
+        &app,
+        "div",
+        &[("style", "position: absolute; left: 0; top: 30px; width: 300px; height: 170px; background: #00ff00")],
+    );
+    let heard = Rc::new(RefCell::new(Vec::new()));
+    for name in ["mousedown", "click", "change"] {
+        for (who, target) in [("page", &below), ("select", &select)] {
+            let heard = heard.clone();
+            target.on(name, move |_| heard.borrow_mut().push((who, name))).unwrap();
+        }
+    }
+    frame(&mut app);
+    assert_eq!(color_at(&app, 60, 40), [0, 255, 0]);
+    app.click(&select);
+    frame(&mut app);
+    assert!(app.document().has_open_popup() && select.is_picker_open().unwrap());
+    // The chosen option is marked right under the select.
+    assert_eq!(color_at(&app, 100, 40), [0, 0x75, 0xff]);
+    assert_eq!(color_at(&app, 200, 40), [0, 255, 0], "the page beside the list");
+    heard.borrow_mut().clear();
+    // The second option: a press and release over the page's green box.
+    let banana = Point::new(60.0, 60.0);
+    app.pointer_down(banana, MouseButton::Main, Modifiers::NONE);
+    app.pointer_up(banana, MouseButton::Main, Modifiers::NONE);
+    frame(&mut app);
+    assert_eq!(select.control_value().unwrap().as_deref(), Some("Banana"));
+    assert_eq!(*heard.borrow(), [("select", "change"), ("select", "click")]);
+    assert_eq!(color_at(&app, 60, 40), [0, 255, 0], "the list is gone");
+}
+
+#[test]
+fn a_file_field_asks_the_chooser_and_tells_the_page() {
+    let mut app = app(400.0, 100.0);
+    let field = element(
+        &app,
+        "input",
+        &[("type", "file"), ("accept", ".PNG, image/jpeg"), ("multiple", "")],
+    );
+    let heard = Rc::new(RefCell::new(Vec::new()));
+    for name in ["input", "change", "cancel"] {
+        let heard = heard.clone();
+        field.on(name, move |_| heard.borrow_mut().push(name)).unwrap();
+    }
+    let files = vec![PathBuf::from("/a/one.png"), PathBuf::from("/a/two.png")];
+    let answer = Rc::new(RefCell::new(Some(files.clone())));
+    let given = answer.clone();
+    app.document().set_file_chooser(move |request| {
+        assert_eq!(request.accept(), [".png", "image/jpeg"]);
+        assert!(request.multiple());
+        match given.borrow_mut().take() {
+            Some(files) => request.choose(files).unwrap(),
+            None => request.cancel().unwrap(),
+        }
+    });
+    frame(&mut app);
+    app.click(&field);
+    assert_eq!(*heard.borrow(), ["input", "change"]);
+    assert_eq!(field.files().unwrap(), files);
+    // HTML: a file input's value names its first file under `C:\fakepath\`.
+    assert_eq!(field.control_value().unwrap().as_deref(), Some("C:\\fakepath\\one.png"));
+    heard.borrow_mut().clear();
+    app.press(Key::Space);
+    assert_eq!(*heard.borrow(), ["cancel"]);
+    assert_eq!(field.files().unwrap().len(), 2);
+    field.set_control_value("").unwrap();
+    assert!(field.files().unwrap().is_empty());
+}
+
+/// `spins-linux.json`: the arrows of a number field, pixel for pixel.
+#[test]
+fn number_fields_draw_the_arrows_chromium_draws() {
+    let fixture: Value = serde_json::from_str(include_str!(
+        "../../../tests/fidelity/fixtures/native-popups-v1/spins-linux.json"
+    ))
+    .unwrap();
+    let mut problems = Vec::new();
+    for (name, case) in fixture["cases"].as_object().unwrap() {
+        let mut app = app(400.0, 300.0);
+        let style = format!(
+            "position: absolute; margin: 0; outline: 0; {}",
+            case["style"].as_str().unwrap()
+        );
+        let mut attributes = vec![("type", "number"), ("value", "3"), ("style", &style)];
+        let extra = case["attributes"].as_str().unwrap();
+        if !extra.is_empty() && extra != "autofocus" {
+            attributes.push((extra, ""));
+        }
+        element(&app, "input", &attributes);
+        frame(&mut app);
+        if let Some(at) = case["pointer"].as_array() {
+            let at = Point::new(at[0].as_f64().unwrap(), at[1].as_f64().unwrap());
+            app.pointer_move(at, Modifiers::NONE);
+            if case["pressed"] != false {
+                app.pointer_down(at, MouseButton::Main, Modifiers::NONE);
+            }
+            if case["pressed"] == "leave" {
+                app.pointer_up(at, MouseButton::Main, Modifiers::NONE);
+                app.pointer_move(Point::new(300.0, 200.0), Modifiers::NONE);
+            }
+        }
+        frame(&mut app);
+        let clip: Vec<usize> = case["clip"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|value| value.as_u64().unwrap() as usize)
+            .collect();
+        let bitmap = app.document().render_to_bitmap().unwrap();
+        let mut different = Vec::new();
+        for (row, expected) in case["rows"].as_array().unwrap().iter().enumerate() {
+            let start = (clip[1] + row) * bitmap.stride + clip[0] * 4;
+            let actual: String = (0..clip[2])
+                .map(|x| format!("{:02x}", bitmap.pixels[start + x * 4]))
+                .collect();
+            if actual != expected.as_str().unwrap() {
+                different.push(format!("{} {}\n    {}", clip[1] + row, expected.as_str().unwrap(), actual));
+            }
+        }
+        if !different.is_empty() {
+            let count = different.len();
+            different.truncate(3);
+            problems.push(format!("{name}: {count} rows\n  {}", different.join("\n  ")));
+        }
+    }
+    assert!(problems.is_empty(), "{} cases differ:\n{}", problems.len(), problems.join("\n"));
+}
