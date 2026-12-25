@@ -129,7 +129,9 @@ impl RovingFocusGroup {
         let state = group.clone();
         create_effect(move || {
             let excluded = state.tabbing_back_out.get()
-                || state.disabled.get().iter().all(|(_, item)| item.get());
+                || state
+                    .disabled
+                    .with(|items| items.iter().all(|(_, item)| item.get()));
             if let Some(root) = tabindex_root.upgrade() {
                 set_attribute(&root, "tabindex", if excluded { "-1" } else { "0" });
             }
