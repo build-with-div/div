@@ -118,6 +118,11 @@ def line_cases() -> dict[str, dict]:
                 "<sup id=sup>x</sup>", "<sub id=sub>x</sub>", '<sup id=small style="font-size:10px">x</sup>',
                 '<span id=big style="font-size:23px">x</span>',
                 '<span id=box style="display:inline-block;height:20.3px;width:9px"></span>'))) + "</div>"}
+    cases["line-scrollers"] = {"probe": True, "html": f'<div style="{PROBE}font-size:16px">' + "".join(
+        f'x<span id={name} style="display:inline-block;height:30px;{style}">x</span>' for name, style in (
+            ("visible", ""), ("hidden", "overflow:hidden"), ("clip", "overflow:clip"), ("auto", "overflow:auto"),
+            ("scroll", "overflow-y:scroll"), ("both", "overflow:scroll"), ("margin", "overflow:hidden;margin-bottom:5px"),
+            ("flex", "display:inline-flex;overflow:hidden"), ("grid", "display:inline-grid;overflow:hidden"))) + "</div>"}
     text = "\u00a0" * 7
     rows = {
         "elements": [f"<u>{text}</u>", f"<s>{text}</s>", f"<ins>{text}</ins>", f"<del>{text}</del>", f"<strike>{text}</strike>",

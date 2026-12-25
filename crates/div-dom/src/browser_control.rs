@@ -7,6 +7,8 @@
 pub struct BrowserControl {
     pub hovered: bool,
     pub active: bool,
+    /// Whether its used `color-scheme` is dark.
+    pub dark: bool,
     /// Text the control shows that is not its content in the document: a
     /// button's `value`, a drop-down's chosen option, a file field's name.
     pub label: Option<String>,

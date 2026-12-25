@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use div::prelude::*;
 use div::typed_style::{
     Color, FontFamily, FontStyleEnum, Length, LineHeight, StyleColor, TextDecorationLine,
+    VerticalAlign,
 };
 use div::{ComputedStyle, PointerInput, PointerInputKind, StylePreset};
 use serde_json::Value;
@@ -181,7 +182,10 @@ fn div_value(style: &ComputedStyle, name: &str) -> Option<String> {
         "text-overflow" => kebab(style.text_overflow),
         "text-transform" => kebab(style.text_transform),
         "text-wrap-mode" => kebab(style.text_wrap_mode),
-        "vertical-align" => kebab(style.vertical_align),
+        "vertical-align" => match style.vertical_align {
+            VerticalAlign::Length(value) => format!("{}px", number(value)),
+            other => kebab(other),
+        },
         "white-space-collapse" => kebab(style.white_space_collapse),
         _ => return None,
     })
@@ -327,10 +331,15 @@ fn different_pixels(
         let at = ((top + y) * i64::from(picture.width()) + left + x) as usize * 4;
         let div = &picture.pixels()[at..at + 3];
         if div != chromium {
+            let hex = |c: &[u8]| c.iter().map(|c| format!("{c:02x}")).collect::<String>();
+            let place = format!("({},{}) {}/{}", x - 3, y - 3, hex(&chromium), hex(div));
+            // The worst pixels first.
             if (0..3).any(|channel| div[channel].abs_diff(chromium[channel]) > 1) {
                 property = "pixels";
+                different.insert(0, place);
+            } else {
+                different.push(place);
             }
-            different.push(format!("({},{}) {chromium:02x?} {div:02x?}", x - 3, y - 3));
         }
     }
     (!different.is_empty()).then(|| {

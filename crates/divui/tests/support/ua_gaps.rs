@@ -24,30 +24,57 @@ const fn gap(
     }
 }
 
-const APPEARANCE: &str = "Div has no `appearance` property yet: `none` is not read, and a native \
-                          checkbox does not drop an author's border and padding";
-
 pub const GAPS: &[Gap] = &[
     gap(
-        "*",
-        "progress|meter",
-        "vertical-align",
-        "sheets read no `em` length there yet",
+        "look-*",
+        "button|submit|lines|tiny|color|swatch|meter",
+        "pixels-by-one-level",
+        "smoothed corners round to the neighbouring level",
     ),
     gap(
-        "progress|meter",
-        "*",
-        "vertical-align",
-        "sheets read no `em` length there yet",
+        "look-disabled",
+        "select|noselect",
+        "pixels",
+        "`opacity` on a frame that is itself translucent rounds otherwise",
     ),
     gap(
-        "author-*",
-        "checkbox|radio",
-        "border-*|padding-*",
-        APPEARANCE,
+        "look-shadow",
+        "button|submit|lines|tiny|color|swatch",
+        "pixels",
+        "the shadow doesn't show around the native frame's round corners",
     ),
-    gap("author-*", "checkbox|radio", "box", APPEARANCE),
-    gap("css-wide", "unset", "*", "Div has no `all` shorthand yet"),
+    gap(
+        "look-radius",
+        "button|submit|lines|tiny|input",
+        "pixels",
+        "two sides overlap by a pixel where they meet in a round corner",
+    ),
+    gap(
+        "look-large|look-sized",
+        "meter",
+        "pixels",
+        "the bar's corners differ by two levels",
+    ),
+    gap(
+        "look-padded",
+        "meter",
+        "pixels",
+        "padding doesn't make the native bar smaller",
+    ),
+    #[cfg(windows)]
+    gap(
+        "look-*",
+        "listbox",
+        "pixels",
+        "a scrollbar's arrows are Linux Chromium's, not the larger ones on Windows",
+    ),
+    #[cfg(not(windows))]
+    gap(
+        "look-focus-listbox",
+        "listbox",
+        "pixels",
+        "a list box has its focus ring outside its border, not on it",
+    ),
     gap(
         "input-hidden",
         "*",
@@ -87,7 +114,10 @@ pub const NOT_COMPARED: &[(&str, &str)] = &[
     ("border-bottom-right-radius", "a list box's; not compared"),
     ("border-top-left-radius", "a list box's; not compared"),
     ("border-top-right-radius", "a list box's; not compared"),
+    ("box-shadow", "an author's, in the case's own style"),
     ("column-gap", "an option's; it has one child"),
+    ("grid-template-columns", "a grid's used tracks; its box is compared"),
+    ("grid-template-rows", "a grid's used tracks; its box is compared"),
     ("counter-increment", "list items count without a counter"),
     ("cursor", "`ComputedStyle` has no public accessor for it"),
     ("justify-self", "a legend's; its box is not compared either"),

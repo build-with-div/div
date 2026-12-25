@@ -10,6 +10,7 @@ use std::collections::HashSet;
 use div_dom::{BrowserControl, ElementTag, FormControlRole, NodeId, ReplacedContent, ReplacedResourceKind};
 use div_layout::browser_control::{is_list_box, label_line, DROP_DOWN_SPACE};
 use div_geometry::Length;
+use div_style::media_query::ColorScheme;
 use div_style::{AuthoredStyleDeclarations, BorderStyle, ComputedStyle, InvalidationClass, StyleProperty};
 use div_text::FontDescription;
 
@@ -30,6 +31,15 @@ pub(crate) fn sets_frame(declarations: &AuthoredStyleDeclarations) -> bool {
         .any(|contribution| is_frame_property(contribution.property()))
 }
 
+fn content(width: f32, height: f32) -> ReplacedContent {
+    ReplacedContent {
+        resource: ReplacedResourceKind::TransparentCanvas,
+        intrinsic_width: Some(width),
+        intrinsic_height: Some(height),
+        intrinsic_ratio: None,
+    }
+}
+
 impl Engine {
     /// Record in a control's style whether the browser draws its frame.
     pub(crate) fn set_native_frame(
@@ -42,7 +52,18 @@ impl Engine {
         let native = self.browser_defaults()
             && !author_frame
             && data.form_control.is_some()
-            && style.appearance != div_style::Appearance::None;
+            && style.appearance != div_style::Appearance::None
+            // An author's shadow counts on a field and a drop-down only.
+            && (style.box_shadow.is_empty()
+                || !matches!(
+                    data.form_control,
+                    Some(
+                        FormControlRole::TextInput
+                            | FormControlRole::TextArea
+                            | FormControlRole::DateInput
+                            | FormControlRole::Select
+                    )
+                ));
         let checkable = matches!(
             data.form_control,
             Some(FormControlRole::Checkbox | FormControlRole::Radio)
@@ -95,6 +116,12 @@ impl Engine {
                 Some(Box::new(BrowserControl {
                     hovered: hovered.contains(&handle),
                     active: pressed.contains(&handle) && self.is_active(handle)?,
+                    dark: self
+                        .document
+                        .node(node)
+                        .style
+                        .color_scheme
+                        .is_dark(self.color_scheme == ColorScheme::Dark),
                     label,
                     choices,
                 }))
@@ -199,6 +226,16 @@ impl Engine {
     pub(crate) fn browser_control_size(&self, node: NodeId) -> Option<ReplacedContent> {
         let data = self.document.node(node);
         let control = data.browser_control.as_ref()?;
+        let role = data.form_control?;
+        if matches!(role, FormControlRole::Checkbox | FormControlRole::Radio) {
+            // Without its native look there is nothing to give it a size.
+            let side = if data.form_control_native_appearance {
+                self.document.zoomed(13.0)
+            } else {
+                0.0
+            };
+            return Some(content(side, side));
+        }
         let label = control.label.as_ref()?;
         let style = data.computed_style();
         let font = self
@@ -208,7 +245,7 @@ impl Engine {
         let widest = |texts: &mut dyn Iterator<Item = &str>| {
             texts.map(|text| font.width(text)).fold(0.0, f32::max)
         };
-        let (width, height) = match data.form_control? {
+        let (width, height) = match role {
             FormControlRole::Select => {
                 let text = widest(&mut control.choices.iter().map(String::as_str)).ceil();
                 if data.form_control_native_appearance {
@@ -232,11 +269,6 @@ impl Engine {
                 line * label.split('\n').count() as f32,
             ),
         };
-        Some(ReplacedContent {
-            resource: ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: Some(width),
-            intrinsic_height: Some(height),
-            intrinsic_ratio: None,
-        })
+        Some(content(width, height))
     }
 }

@@ -765,9 +765,24 @@ fn form_control_atomic_baseline(
     }
 }
 
+/// Whether an inline block sits on the line with its margin edge although it
+/// has text: CSS 2.2, section 10.8.1, for one that is a scroll container
+/// (ua-defaults-v1, case `line-scrollers`). A control keeps its own baseline.
+fn hides_its_baseline(
+    doc: &dyn LayoutDocument,
+    fragment: &Fragment,
+    style: &ComputedStyle,
+) -> bool {
+    use div_style::Overflow::{Clip, Visible};
+    style.display == Display::InlineBlock
+        && !matches!(style.overflow_x, Visible | Clip)
+        && !fragment.node_id.is_none()
+        && doc.node(fragment.node_id).form_control.is_none()
+}
+
 /// The baseline of a control without text: a native checkbox or radio button
 /// sits on the line with its border box, not with its margin, and an empty
-/// button with its bottom padding edge (ua-defaults-v1, cases `checkbox-line`
+/// button with the end of its content box (ua-defaults-v1, cases `checkbox-line`
 /// and `look-*`).
 fn control_edge_baseline(doc: &dyn LayoutDocument, fragment: &Fragment) -> Option<LayoutUnit> {
     use div_dom::FormControlRole::{Button, Checkbox, Radio};
@@ -777,7 +792,9 @@ fn control_edge_baseline(doc: &dyn LayoutDocument, fragment: &Fragment) -> Optio
     let node = doc.node(fragment.node_id);
     match node.form_control? {
         Checkbox | Radio if node.form_control_native_appearance => Some(fragment.size.height),
-        Button => Some(fragment.size.height - fragment.border.bottom),
+        Button => {
+            Some(fragment.size.height - fragment.border.bottom - fragment.padding.bottom)
+        }
         _ => None,
     }
 }
@@ -4292,6 +4309,8 @@ fn create_line_box(
                                             // contain no author-visible line box.
                                             form_control_atomic_baseline(doc, result)
                                         })
+                                } else if hides_its_baseline(doc, result, style) {
+                                    None
                                 } else {
                                     result
                                     .first_baseline
@@ -4355,14 +4374,14 @@ fn create_line_box(
                     VerticalAlign::TextTop => {
                         // Margin-top of item aligns with parent inline's font ascent.
                         let parent_metrics = inline_metrics_stack.last().unwrap_or(block_metrics);
-                        let font_ascent = parent_metrics.ascent;
+                        let font_ascent = parent_metrics.int_ascent();
                         line_ascent = line_ascent.max(font_ascent);
                         line_descent = line_descent.max((margin_box_height - font_ascent).max(0.0));
                     }
                     VerticalAlign::TextBottom => {
                         // Margin-bottom of item aligns with parent inline's font descent.
                         let parent_metrics = inline_metrics_stack.last().unwrap_or(block_metrics);
-                        let font_descent = parent_metrics.descent;
+                        let font_descent = parent_metrics.int_descent();
                         line_ascent = line_ascent.max((margin_box_height - font_descent).max(0.0));
                         line_descent = line_descent.max(font_descent);
                     }
@@ -5203,6 +5222,8 @@ fn create_line_box(
                                         .flatten()
                                     })
                                     .or_else(|| form_control_atomic_baseline(doc, result))
+                            } else if hides_its_baseline(doc, result, style) {
+                                None
                             } else {
                                 result
                                     .first_baseline
@@ -5241,12 +5262,12 @@ fn create_line_box(
                     VerticalAlign::TextTop => {
                         // Top margin edge aligns with parent font ascent.
                         let parent_metrics = inline_metrics_stack.last().unwrap_or(block_metrics);
-                        baseline - LayoutUnit::from_f32_ceil(parent_metrics.ascent) + margin_top_lu
+                        baseline - LayoutUnit::from_f32(parent_metrics.int_ascent()) + margin_top_lu
                     }
                     VerticalAlign::TextBottom => {
                         // Bottom margin edge aligns with parent font descent.
                         let parent_metrics = inline_metrics_stack.last().unwrap_or(block_metrics);
-                        baseline + LayoutUnit::from_f32_ceil(parent_metrics.descent)
+                        baseline + LayoutUnit::from_f32(parent_metrics.int_descent())
                             - item_height
                             - margin_bottom_lu
                     }

@@ -53,29 +53,49 @@ fn gray(level: u8, alpha: u8) -> Color {
 
 /// The colour of a control's one-pixel edge.
 pub(super) fn edge_color(doc: &Document, node: NodeId) -> Color {
-    match state(doc, node) {
-        State::Rest => gray(118, 255),
-        State::Hovered => gray(79, 255),
-        State::Pressed => gray(141, 255),
-        State::Disabled => gray(118, DISABLED_ALPHA),
+    edge_in(dark(doc, node), state(doc, node))
+}
+
+fn edge_in(dark: bool, state: State) -> Color {
+    match (state, dark) {
+        (State::Rest, false) => gray(118, 255),
+        (State::Hovered, false) => gray(79, 255),
+        (State::Pressed, false) => gray(141, 255),
+        (State::Disabled, false) => gray(118, DISABLED_ALPHA),
+        (State::Rest, true) => gray(133, 255),
+        (State::Hovered, true) => gray(172, 255),
+        (State::Pressed, true) => gray(110, 255),
+        (State::Disabled, true) => gray(98, 255),
     }
 }
 
 /// The colour of the edge of a slider's or progress bar's track.
 pub(super) fn track_edge_color(doc: &Document, node: NodeId) -> Color {
-    match state(doc, node) {
-        State::Rest => gray(117, 128),
-        State::Disabled => gray(118, DISABLED_ALPHA),
-        _ => Color {
+    let state = state(doc, node);
+    match (state, accent_is_dark_scheme(doc, node)) {
+        (State::Rest, false) => gray(117, 128),
+        (State::Disabled, _) => gray(118, DISABLED_ALPHA),
+        (_, false) => Color {
             a: 128.0 / 255.0,
-            ..edge_color(doc, node)
+            ..edge_in(false, state)
         },
+        (_, true) => edge_in(true, state),
     }
 }
 
-/// The colour of a button's face and of a track.
-pub(super) fn face_color(doc: &Document, node: NodeId) -> Color {
-    match state(doc, node) {
+/// The colour of a button's face.
+pub(super) fn button_color(doc: &Document, node: NodeId) -> Color {
+    match (state(doc, node), dark(doc, node)) {
+        (State::Rest, true) => gray(107, 255),
+        (State::Hovered, true) => gray(123, 255),
+        (State::Pressed, true) => gray(97, 255),
+        (State::Disabled, true) => gray(54, 255),
+        (state, false) => light_face(state),
+    }
+}
+
+fn light_face(state: State) -> Color {
+    match state {
         State::Rest => gray(239, 255),
         State::Hovered => gray(229, 255),
         State::Pressed => gray(245, 255),
@@ -83,13 +103,89 @@ pub(super) fn face_color(doc: &Document, node: NodeId) -> Color {
     }
 }
 
+/// The colour of a slider's or progress bar's track.
+pub(super) fn track_color(doc: &Document, node: NodeId) -> Color {
+    match state(doc, node) {
+        State::Disabled => light_face(State::Disabled),
+        _ if accent_is_dark_scheme(doc, node) => gray(DARK_FACE, 255),
+        state => light_face(state),
+    }
+}
+
+/// The colour inside a field, a drop-down, a checkbox or a radio button.
+pub(super) fn field_color(doc: &Document, node: NodeId) -> Color {
+    match (dark(doc, node), state(doc, node)) {
+        (true, _) => gray(DARK_FACE, 255),
+        (false, State::Disabled) => gray(255, 153),
+        (false, _) => gray(255, 255),
+    }
+}
+
+/// The colour of a check mark: light, or dark on a light accent.
+pub(super) fn mark_color(doc: &Document, node: NodeId) -> Color {
+    if state(doc, node) == State::Disabled {
+        gray(255, 153)
+    } else if accent_is_dark_scheme(doc, node) {
+        gray(DARK_FACE, 255)
+    } else {
+        gray(255, 255)
+    }
+}
+
+/// The face of dark fields and tracks, and the dark mark.
+const DARK_FACE: u8 = 59;
+
+/// Whether the control's used `color-scheme` is dark.
+fn dark(doc: &Document, node: NodeId) -> bool {
+    control(doc, node).is_some_and(|control| control.dark)
+}
+
+/// Whether what surrounds the control's accent has the dark scheme's colours:
+/// the control's scheme, unless the accent stands out less than 3:1 from it.
+fn accent_is_dark_scheme(doc: &Document, node: NodeId) -> bool {
+    if control(doc, node).is_none() {
+        return false;
+    }
+    let accent = luminance(own_accent(doc, node).unwrap_or_else(|| doc.form_control_accent()));
+    let contrast = |color: Color| {
+        let (a, b) = (accent + 0.05, luminance(color) + 0.05);
+        a.max(b) / a.min(b)
+    };
+    if dark(doc, node) {
+        contrast(gray(DARK_FACE, 255)) >= 3.0
+    } else {
+        contrast(Color::WHITE) < 3.0
+    }
+}
+
+/// Relative luminance (WCAG 2.2).
+fn luminance(color: Color) -> f32 {
+    let linear = |value: f32| {
+        if value <= 0.040_45 {
+            value / 12.92
+        } else {
+            ((value + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * linear(color.r) + 0.7152 * linear(color.g) + 0.0722 * linear(color.b)
+}
+
+/// The control's `accent-color`, on white if it is translucent.
+fn own_accent(doc: &Document, node: NodeId) -> Option<Color> {
+    let style = &doc.node(node).style;
+    let color = style.accent_color.as_ref()?.resolve(&style.color);
+    let on_white = |value: f32| value * color.a + 1.0 - color.a;
+    Some(Color {
+        r: on_white(color.r),
+        g: on_white(color.g),
+        b: on_white(color.b),
+        a: 1.0,
+    })
+}
+
 /// The accent of a control in its state.
 pub(super) fn accent_color(doc: &Document, node: NodeId) -> Color {
-    let style = &doc.node(node).style;
-    let own = style.accent_color.as_ref().map(|color| match color {
-        div_style::StyleColor::Resolved(color) => *color,
-        div_style::StyleColor::CurrentColor => style.color,
-    });
+    let own = own_accent(doc, node);
     let accent = own.unwrap_or_else(|| doc.form_control_accent());
     let lighter = match state(doc, node) {
         State::Disabled if doc.node(node).form_control == Some(FormControlRole::Range) => {
@@ -98,6 +194,11 @@ pub(super) fn accent_color(doc: &Document, node: NodeId) -> Color {
         State::Rest | State::Disabled => return accent,
         State::Hovered => -0.11,
         State::Pressed => 0.11,
+    };
+    let lighter = if accent_is_dark_scheme(doc, node) {
+        -lighter
+    } else {
+        lighter
     };
     if own.is_none() && doc.platform_accent_color().is_none() {
         // The default accent has its own two shades.
@@ -180,10 +281,10 @@ impl Frame {
 
 fn button_frame(doc: &Document, node: NodeId) -> Frame {
     Frame {
-        face: face_color(doc, node),
+        face: button_color(doc, node),
         edge: edge_color(doc, node),
         smooth: true,
-        disabled: state(doc, node) == State::Disabled,
+        disabled: state(doc, node) == State::Disabled && !dark(doc, node),
     }
 }
 
@@ -203,6 +304,31 @@ pub(super) fn snapped_origin(doc: &Document, node: NodeId, offset: PhysicalOffse
     } else {
         offset
     }
+}
+
+/// The edge of a progress bar's `track`, kept inside it.
+pub(super) fn paint_track_edge(
+    canvas: &Canvas,
+    doc: &Document,
+    node: NodeId,
+    track: Rect,
+    opacity: f32,
+) {
+    let line = line_width(doc);
+    let mut paint = fill_paint(&track_edge_color(doc, node), opacity, true);
+    paint.set_style(PaintStyle::Stroke);
+    paint.set_stroke_width(line);
+    let radius = track.height() / 2.0;
+    let middle = track.with_inset((line / 2.0, line / 2.0));
+    let inner = radius - line / 2.0;
+    canvas.save();
+    canvas.clip_rrect(
+        RRect::new_rect_xy(track, radius, radius),
+        ClipOp::Intersect,
+        true,
+    );
+    canvas.draw_round_rect(middle, inner, inner, &paint);
+    canvas.restore();
 }
 
 /// The grip of a resizable text area, two diagonal lines each with a light
@@ -280,14 +406,14 @@ pub(super) fn paint_frame(
             | FormControlRole::DateInput
             | FormControlRole::Select,
         ) => {
-            let disabled = state(doc, node) == State::Disabled;
+            let disabled = state(doc, node) == State::Disabled && !dark(doc, node);
             let edge = match state(doc, node) {
                 // A pressed field shows its focus ring, not another edge.
-                State::Pressed => gray(118, 255),
+                State::Pressed => edge_in(dark(doc, node), State::Rest),
                 _ => edge_color(doc, node),
             };
             Frame {
-                face: gray(255, if disabled { 153 } else { 255 }),
+                face: field_color(doc, node),
                 edge,
                 smooth: false,
                 disabled,
@@ -341,6 +467,10 @@ pub(super) fn paint_contents(
         }
         Some(FormControlRole::Progress) if !node.style.native_frame => {
             paint_plain_progress(canvas, fragment, doc, offset, opacity);
+            true
+        }
+        Some(FormControlRole::Meter) if !node.style.native_frame => {
+            paint_plain_meter(canvas, fragment, doc, offset, opacity);
             true
         }
         _ => false,
@@ -564,21 +694,131 @@ fn paint_plain_progress(
     offset: PhysicalOffset,
     opacity: f32,
 ) {
-    let track = content_box(fragment, offset);
-    let track = Rect::from_ltrb(
-        track.left.round(),
-        track.top.round(),
-        track.right.round(),
-        track.bottom.round(),
-    );
+    let track = content_box(fragment, offset).round();
+    let track = Rect::from_irect(track);
     canvas.draw_rect(track, &fill_paint(&gray(128, 255), opacity, false));
     if let Some(fraction) = progress_fraction(doc, fragment.node_id) {
-        let right = (track.left + track.width() * fraction).round();
+        let width = (track.width() * fraction).round();
         canvas.draw_rect(
-            Rect::from_ltrb(track.left, track.top, right, track.bottom),
+            started_part(doc, fragment.node_id, track, width),
             &fill_paint(&Color::from_rgba8(0, 128, 0, 255), opacity, false),
         );
     }
+}
+
+/// The part of a bar `width` long, from the side its text starts on.
+pub(super) fn started_part(doc: &Document, node: NodeId, track: Rect, width: f32) -> Rect {
+    if doc.node(node).style.direction == div_style::Direction::Rtl {
+        Rect::from_ltrb(track.right - width, track.top, track.right, track.bottom)
+    } else {
+        Rect::from_ltrb(track.left, track.top, track.left + width, track.bottom)
+    }
+}
+
+/// A meter without its native look: a bar half as high as its content box,
+/// shaded from top to bottom.
+fn paint_plain_meter(
+    canvas: &Canvas,
+    fragment: &Fragment,
+    doc: &Document,
+    offset: PhysicalOffset,
+    opacity: f32,
+) {
+    let content = content_box(fragment, offset);
+    let height = content.height() / 2.0;
+    let top = content.top + height / 2.0;
+    let track = Rect::from_ltrb(content.left, top, content.right, top + height);
+    let track = Rect::from_irect(track.round());
+    let (fraction, rank) = meter_value(doc, fragment.node_id);
+    let width = (track.width() * fraction).round();
+    let value = started_part(doc, fragment.node_id, track, width);
+    let (edge, light, middle) = match rank {
+        MeterRank::Good => ((170, 221, 119), (204, 238, 170), (119, 170, 51)),
+        MeterRank::Fair => ((255, 238, 119), (255, 255, 204), (221, 187, 51)),
+        MeterRank::Poor => ((255, 119, 119), (255, 204, 204), (221, 68, 68)),
+    };
+    let empty = ((221, 221, 221), (238, 238, 238), (204, 204, 204));
+    for (rect, (edge, light, middle)) in [(track, empty), (value, (edge, light, middle))] {
+        let color = |(r, g, b): (u8, u8, u8)| {
+            let color = Color::from_rgba8(r, g, b, 255);
+            Color4f::new(color.r, color.g, color.b, opacity)
+        };
+        let colors = [edge, light, middle, middle, edge].map(color);
+        let mut paint = Paint::default();
+        paint.set_dither(true);
+        paint.set_shader(gradient_shader::linear_with_interpolation(
+            (
+                Point::new(rect.left, rect.top),
+                Point::new(rect.left, rect.bottom),
+            ),
+            (colors.as_slice(), None),
+            [0.0, 0.2, 0.45, 0.55, 1.0].as_slice(),
+            skia_safe::TileMode::Clamp,
+            gradient_shader::Interpolation::default(),
+            None,
+        ));
+        canvas.draw_rect(rect, &paint);
+    }
+}
+
+/// How good a meter's value is (HTML section 4.10.14).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum MeterRank {
+    Good,
+    Fair,
+    Poor,
+}
+
+/// The colour of a native meter's value.
+pub(super) fn meter_color(rank: MeterRank) -> Color {
+    match rank {
+        MeterRank::Good => Color::from_rgba8(16, 124, 16, 255),
+        MeterRank::Fair => Color::from_rgba8(255, 185, 0, 255),
+        MeterRank::Poor => Color::from_rgba8(216, 59, 1, 255),
+    }
+}
+
+/// How far a meter's value is between its bounds, and how good it is, as HTML
+/// section 4.10.14 bounds and compares its attributes.
+pub(super) fn meter_value(doc: &Document, node: NodeId) -> (f32, MeterRank) {
+    let number = |name: &str| {
+        let value = doc.attribute(node, name)?.trim().parse::<f32>().ok()?;
+        value.is_finite().then_some(value)
+    };
+    let min = number("min").unwrap_or(0.0);
+    let max = number("max").unwrap_or(1.0).max(min);
+    let bounded = |value: f32, low: f32| value.max(low).min(max);
+    let value = bounded(number("value").unwrap_or(0.0), min);
+    let low = number("low").map_or(min, |low| bounded(low, min));
+    let high = number("high").map_or(max, |high| bounded(high, low));
+    let optimum = number("optimum").map_or((min + max) / 2.0, |optimum| bounded(optimum, min));
+    let rank = if optimum < low {
+        if value <= low {
+            MeterRank::Good
+        } else if value <= high {
+            MeterRank::Fair
+        } else {
+            MeterRank::Poor
+        }
+    } else if optimum > high {
+        if value >= high {
+            MeterRank::Good
+        } else if value >= low {
+            MeterRank::Fair
+        } else {
+            MeterRank::Poor
+        }
+    } else if (low..=high).contains(&value) {
+        MeterRank::Good
+    } else {
+        MeterRank::Fair
+    };
+    let fraction = if max > min {
+        (value - min) / (max - min)
+    } else {
+        0.0
+    };
+    (fraction, rank)
 }
 
 /// How far a progress bar is, or `None` without a `value` (HTML section

@@ -23,6 +23,7 @@ mod layered_program;
 mod list_marker;
 mod outline;
 pub mod paint_order;
+mod rounded_sides;
 mod paint_program;
 mod paint_record;
 mod painter;

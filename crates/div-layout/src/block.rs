@@ -604,6 +604,11 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
                     / LayoutUnit::from_i32(2))
                 + LayoutUnit::from_f32(line.ascent)
         }
+        Some(div_dom::FormControlRole::Checkbox | div_dom::FormControlRole::Radio)
+            if node.browser_control.is_some() && node.form_control_native_appearance =>
+        {
+            fragment.size.height
+        }
         _ => crate::browser_control::label_baseline(doc, &fragment)
             .unwrap_or(fragment.size.height - fragment.margin.bottom),
     };

@@ -17,7 +17,7 @@
 input, button, textarea, select {
   display: inline-block;
   margin: 0;
-  font: 13.3333px Arial;
+  font: 13.333333px Arial;
   color: black;
   letter-spacing: normal;
   word-spacing: normal;
@@ -84,8 +84,6 @@ input[type=color i] {
 
 input:is([type=checkbox i], [type=radio i]) {
   box-sizing: border-box;
-  width: 13px;
-  height: 13px;
   margin: 3px 3px 3px 4px;
   padding: 0;
   border: none;

@@ -4244,7 +4244,8 @@ fn paint_checkable_control(
     } else {
         browser_controls::edge_color(doc, fragment.node_id)
     };
-    let background = Color::from_rgba8(255, 255, 255, if disabled { 153 } else { 255 });
+    let background = browser_controls::field_color(doc, fragment.node_id);
+    let mark = browser_controls::mark_color(doc, fragment.node_id);
     let mut paint = Paint::default();
     paint.set_style(PaintStyle::Fill);
     // Keep each native control inside its own border-box display item.
@@ -4305,7 +4306,7 @@ fn paint_checkable_control(
     } else if checked || indeterminate {
         set_paint_css_color_with_alpha(&mut paint, &accent, opacity_multiplier);
         canvas.draw_rrect(RRect::new_rect_xy(rect, radius, radius), &paint);
-        set_paint_css_color_with_alpha(&mut paint, &background, opacity_multiplier);
+        set_paint_css_color_with_alpha(&mut paint, &mark, opacity_multiplier);
         if indeterminate {
             let x_inset = 2.5 * side / 13.0;
             let y_inset = 5.5 * side / 13.0;
@@ -5529,8 +5530,11 @@ fn paint_meter_control(
     let control_height = fragment.size.height.to_f32();
     let px = |size: f32| doc.zoomed(size);
     let line = line_width(doc);
-    let compact_native_meter = control_height <= px(16.0);
-    let track_height = if compact_native_meter {
+    let browser_meter = browser_controls::draws(doc, fragment.node_id);
+    let compact_native_meter = control_height <= px(16.0) || browser_meter;
+    let track_height = if browser_meter {
+        control_height / 2.0
+    } else if compact_native_meter {
         px(8.0).min(control_height)
     } else {
         (control_height / 2.0).max(0.0)
@@ -5565,12 +5569,17 @@ fn paint_meter_control(
                 1.0
             },
     );
-    let outer_radius_x = if compact_native_meter {
+    let browser_radius = px(20.0).min(track_height / 2.0);
+    let outer_radius_x = if browser_meter {
+        browser_radius
+    } else if compact_native_meter {
         px(4.0)
     } else {
         px(20.0).min(width / 2.0)
     };
-    let outer_radius_y = if compact_native_meter {
+    let outer_radius_y = if browser_meter {
+        browser_radius
+    } else if compact_native_meter {
         px(4.0)
     } else {
         px(20.0).min(track_height / 2.0)
@@ -5617,12 +5626,16 @@ fn paint_meter_control(
         &Color::from_rgba8(239, 239, 239, 255),
         opacity_multiplier,
     );
-    let inner_radius_x = if compact_native_meter {
+    let inner_radius_x = if browser_meter {
+        browser_radius - line
+    } else if compact_native_meter {
         px(3.0)
     } else {
         px(19.2).min((width - 2.0 * line).max(0.0) / 2.0)
     };
-    let inner_radius_y = if compact_native_meter {
+    let inner_radius_y = if browser_meter {
+        browser_radius - line
+    } else if compact_native_meter {
         px(3.0)
     } else {
         px(19.0).min((track_height / 2.0 - line).max(0.0))
@@ -5632,23 +5645,7 @@ fn paint_meter_control(
         &paint,
     );
 
-    let value = doc
-        .attribute(fragment.node_id, "value")
-        .and_then(|value| value.parse::<f32>().ok())
-        .unwrap_or(0.0);
-    let minimum = doc
-        .attribute(fragment.node_id, "min")
-        .and_then(|value| value.parse::<f32>().ok())
-        .unwrap_or(0.0);
-    let maximum = doc
-        .attribute(fragment.node_id, "max")
-        .and_then(|value| value.parse::<f32>().ok())
-        .unwrap_or(1.0);
-    let fraction = if maximum > minimum {
-        ((value - minimum) / (maximum - minimum)).clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
+    let (fraction, rank) = browser_controls::meter_value(doc, fragment.node_id);
     let mut value_edge = (x + width * fraction).ceil();
     let physical_value_edge = value_edge * device_scale;
     let fractional_value_edge = (physical_value_edge - physical_value_edge.round()).abs() > 1.0e-5;
@@ -5660,23 +5657,27 @@ fn paint_meter_control(
     }
     canvas.save();
     canvas.clip_rect(
-        Rect::from_ltrb(x, y, value_edge, y + track_height),
+        browser_controls::started_part(doc, fragment.node_id, outer, value_edge - x),
         ClipOp::Intersect,
         fractional_value_edge,
     );
     set_paint_css_color_with_alpha(
         &mut paint,
-        &Color::from_rgba8(16, 124, 16, 255),
+        &browser_controls::meter_color(rank),
         opacity_multiplier,
     );
     let value_shape = RRect::new_rect_xy(
         inner,
-        if compact_native_meter {
+        if browser_meter {
+            browser_radius - line
+        } else if compact_native_meter {
             px(3.0)
         } else {
             px(19.0).min((width - 2.0 * line).max(0.0) / 2.0)
         },
-        if compact_native_meter {
+        if browser_meter {
+            browser_radius - line
+        } else if compact_native_meter {
             px(3.0)
         } else {
             px(19.0).min((track_height / 2.0 - line).max(0.0))
@@ -5714,7 +5715,7 @@ fn paint_progress_control(
     paint.set_anti_alias(true);
     set_paint_css_color_with_alpha(
         &mut paint,
-        &browser_controls::face_color(doc, fragment.node_id),
+        &browser_controls::track_color(doc, fragment.node_id),
         opacity_multiplier,
     );
     let track_shape = RRect::new_rect_xy(track, doc.zoomed(40.0), doc.zoomed(40.0));
@@ -5724,20 +5725,38 @@ fn paint_progress_control(
     canvas.clip_rrect(track_shape, ClipOp::Intersect, true);
     set_paint_css_color_with_alpha(&mut paint, &browser_controls::accent_color(doc, fragment.node_id), opacity_multiplier);
     canvas.draw_rect(
-        Rect::from_ltrb(x, y, (x + width * fraction).floor(), y + track_height),
+        browser_controls::started_part(
+            doc,
+            fragment.node_id,
+            track,
+            (x + width * fraction).floor() - x,
+        ),
         &paint,
     );
     canvas.restore();
+    if browser_controls::draws(doc, fragment.node_id) {
+        return browser_controls::paint_track_edge(
+            canvas,
+            doc,
+            fragment.node_id,
+            track,
+            opacity_multiplier,
+        );
+    }
 
     paint.set_style(PaintStyle::Stroke);
     // The native Linux progress ring packs the outside and inside halves of
     // its one-pixel contour separately. The outer half uses quarter alpha;
     // the inner half closes to half alpha after the two source-over passes.
     let line = line_width(doc);
-    let edge = browser_controls::track_edge_color(doc, fragment.node_id);
     paint.set_stroke_width(line);
     paint.set_color4f(
-        Color4f::new(edge.r, edge.g, edge.b, 0.25 * opacity_multiplier),
+        Color4f::new(
+            117.0 / 255.0,
+            117.0 / 255.0,
+            117.0 / 255.0,
+            0.25 * opacity_multiplier,
+        ),
         None::<&ColorSpace>,
     );
     let border_inset = line / 2.0;
@@ -5757,9 +5776,9 @@ fn paint_progress_control(
     canvas.clip_rrect(border_shape, ClipOp::Intersect, false);
     paint.set_color4f(
         Color4f::new(
-            edge.r,
-            edge.g,
-            edge.b,
+            117.0 / 255.0,
+            117.0 / 255.0,
+            117.0 / 255.0,
             (70.0 / 255.0) * opacity_multiplier,
         ),
         None::<&ColorSpace>,
@@ -5831,7 +5850,7 @@ fn paint_range_control(
         let track_rrect = RRect::new_rect_xy(track, px(40.0), px(40.0));
         set_paint_css_color_with_alpha(
             &mut paint,
-            &browser_controls::face_color(doc, fragment.node_id),
+            &browser_controls::track_color(doc, fragment.node_id),
             opacity_multiplier,
         );
         canvas.draw_rrect(track_rrect, &paint);
@@ -23760,6 +23779,18 @@ pub(crate) fn paint_borders(
             let representative_width = bt.max(br).max(bb).max(bl);
             let outer_radii =
                 fragment_border_radii(style, fragment, &border_rect, representative_width);
+            if !platform_3d_fieldset_coverage
+                && crate::rounded_sides::paint(
+                    canvas,
+                    style,
+                    border_rect,
+                    [bt, br, bb, bl],
+                    outer_radii,
+                    inherited_color,
+                )
+            {
+                return;
+            }
             canvas.save();
             canvas.clip_rrect(
                 RRect::new_rect_radii(border_rect, &outer_radii),
@@ -26812,9 +26843,16 @@ fn darken_color(color: &Color4f) -> Color4f {
     )
 }
 
-/// The raised half uses the authored color; the recessed half is darkened.
+/// The raised half uses the authored color, or a lighter one where that is too
+/// dark to tell from the recessed half.
 fn lighten_color(color: &Color4f) -> Color4f {
-    *color
+    let light = crate::collapsed_table_painter::css_light_side(Color {
+        r: color.r,
+        g: color.g,
+        b: color.b,
+        a: color.a,
+    });
+    Color4f::new(light.r, light.g, light.b, light.a)
 }
 
 /// Dark and light grays Chromium's theme paints for the default black
