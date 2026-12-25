@@ -153,7 +153,7 @@ pub(crate) struct RuleFlags {
 }
 
 /// The state pseudo-classes, each one bit of an element's selector state.
-const STATE_PSEUDO_CLASSES: [PseudoClass; 15] = [
+const STATE_PSEUDO_CLASSES: [PseudoClass; 16] = [
     PseudoClass::Hover,
     PseudoClass::Active,
     PseudoClass::Focus,
@@ -169,6 +169,7 @@ const STATE_PSEUDO_CLASSES: [PseudoClass; 15] = [
     PseudoClass::Required,
     PseudoClass::Open,
     PseudoClass::Modal,
+    PseudoClass::PopoverOpen,
 ];
 
 fn state_bit(pseudo: &PseudoClass) -> Option<usize> {
@@ -1031,7 +1032,10 @@ impl Engine {
                 .attribute_positions(name, old, new)
                 .scope()
             {
-                Some(scope) => self.restyle_scoped(vec![(node, scope)]),
+                Some(scope) => {
+                    self.restyle_scoped(vec![(node, scope)])?;
+                    self.note_backdrop_changes()
+                }
                 None => Ok(()),
             },
             SelectorChange::Children(node) => {
@@ -1218,6 +1222,7 @@ impl Engine {
             }
         }
         self.restyle_scoped(candidates)?;
+        self.note_backdrop_changes()?;
         for (index, bits) in current {
             self.rule_set.state_cache.insert(index, bits);
         }

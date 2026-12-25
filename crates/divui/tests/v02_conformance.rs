@@ -1780,15 +1780,18 @@ fn ime_commits_final_text_after_platform_clears_preview_as_one_undo_step() {
     );
     assert_eq!(
         events.borrow().as_slice(),
+        // Previews are edits too, and `input` comes before `compositionend`:
+        // the `max_compose_*` scenarios of the text-entry-v1 capture.
         [
-            ("beforeinput".into(), "漢字".into(), "leftright".into()),
-            (
-                "compositionend".into(),
-                "漢字".into(),
-                "left漢字right".into()
-            ),
-            ("input".into(), "漢字".into(), "left漢字right".into()),
+            ("beforeinput", "ka", "leftかなright"),
+            ("input", "ka", "leftkaright"),
+            ("beforeinput", "kanji", "leftkaright"),
+            ("input", "kanji", "leftkanjiright"),
+            ("beforeinput", "漢字", "leftright"),
+            ("input", "漢字", "left漢字right"),
+            ("compositionend", "漢字", "left漢字right"),
         ]
+        .map(|(name, text, value)| (name.to_owned(), text.to_owned(), value.to_owned()))
     );
     assert_eq!(input.selection().unwrap(), Some((10, 10)));
     assert!(input
@@ -1842,7 +1845,8 @@ fn ime_cancel_restores_selection_pixels_and_existing_redo() {
     document.dispatch_composition_cancel().unwrap();
     assert_eq!(input.control_value().unwrap().as_deref(), Some("original"));
     assert_eq!(input.selection().unwrap(), Some((2, 6)));
-    assert_eq!(inputs.get(), 0);
+    // One for each preview, none for the cancellation.
+    assert_eq!(inputs.get(), 2);
     assert!(input
         .get_attribute("data-divui-composition-start")
         .unwrap()
@@ -1881,42 +1885,31 @@ fn ime_ignores_noneditable_controls_and_cancels_when_disabled() {
 }
 
 #[test]
-fn ime_commit_can_be_canceled_by_a_native_beforeinput_callback() {
-    let document = document();
-    let input = child(&document, "input");
-    input.set_control_value("kept").unwrap();
-    input.set_selection(0, 4).unwrap();
-    input.focus().unwrap();
-    input
-        .on("beforeinput", |event| event.prevent_default())
-        .unwrap();
-    let inputs = Rc::new(Cell::new(0));
-    let observed = inputs.clone();
-    input
-        .on("input", move |_| observed.set(observed.get() + 1))
-        .unwrap();
-    document.dispatch_composition_start().unwrap();
-    document.dispatch_composition_update("preview").unwrap();
-    document.dispatch_composition_end("committed").unwrap();
-    assert_eq!(input.control_value().unwrap().as_deref(), Some("kept"));
-    assert_eq!(input.selection().unwrap(), Some((0, 4)));
-    assert_eq!(inputs.get(), 0);
-
-    input.remove_event("beforeinput").unwrap();
-    let retained = document.clone();
-    input
-        .on("compositionstart", move |event| {
-            retained
-                .dispatch_composition_update("reentrant preview")
-                .unwrap();
-            event.prevent_default();
-        })
-        .unwrap();
-    document.dispatch_composition_start().unwrap();
-    document.dispatch_composition_end("ignored commit").unwrap();
-    assert_eq!(input.control_value().unwrap().as_deref(), Some("kept"));
-    assert_eq!(inputs.get(), 0);
-    input.remove_event("compositionstart").unwrap();
+fn ime_edits_cannot_be_canceled_by_callbacks() {
+    // `compose_cancel_*` and `commit_cancel_*` in the text-entry-v1 capture:
+    // cancelling a composition's events changes nothing in Chromium.
+    for name in ["beforeinput", "compositionstart", "compositionupdate"] {
+        let document = document();
+        let input = child(&document, "input");
+        input.set_control_value("kept").unwrap();
+        input.set_selection(0, 4).unwrap();
+        input.focus().unwrap();
+        input.on(name, |event| event.prevent_default()).unwrap();
+        let inputs = Rc::new(Cell::new(0));
+        let observed = inputs.clone();
+        input
+            .on("input", move |_| observed.set(observed.get() + 1))
+            .unwrap();
+        document.dispatch_composition_start().unwrap();
+        document.dispatch_composition_update("preview").unwrap();
+        assert_eq!(input.control_value().unwrap().as_deref(), Some("preview"));
+        document.dispatch_composition_end("committed").unwrap();
+        assert_eq!(input.control_value().unwrap().as_deref(), Some("committed"));
+        assert_eq!(input.selection().unwrap(), Some((9, 9)));
+        assert_eq!(inputs.get(), 2);
+        input.remove_event(name).unwrap();
+        input.remove_event("input").unwrap();
+    }
 }
 
 #[test]
@@ -1938,7 +1931,12 @@ fn ime_callbacks_cannot_redirect_an_edit_to_a_different_focused_control() {
         .dispatch_composition_update("late preview")
         .unwrap();
     document.dispatch_composition_end("late commit").unwrap();
-    assert_eq!(first.control_value().unwrap().as_deref(), Some("first"));
+    // The preview stays: `commit_blur_in_beforeinput` in the text-entry-v1
+    // capture.
+    assert_eq!(
+        first.control_value().unwrap().as_deref(),
+        Some("firstpreview")
+    );
     assert_eq!(second.control_value().unwrap().as_deref(), Some("second"));
     first.remove_event("beforeinput").unwrap();
 }

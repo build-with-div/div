@@ -35,6 +35,7 @@ pub mod size_constraints;
 pub mod sticky;
 mod sticky_layout;
 pub mod table;
+pub mod text_control;
 mod transform;
 mod viewport;
 

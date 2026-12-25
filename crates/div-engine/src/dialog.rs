@@ -280,6 +280,7 @@ impl Engine {
         }
         self.top_layer.elements.retain(|element| *element != handle);
         self.top_layer.elements.push(handle);
+        self.note_top_layer_entry(handle);
         self.note_top_layer_change();
         self.set_attribute(handle, "open", "")?;
         self.dialog_focusing_steps(handle)

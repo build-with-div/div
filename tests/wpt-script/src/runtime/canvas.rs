@@ -222,7 +222,7 @@ impl Rt {
                     return Err(Throw::unsupported(format!("surface:toDataURL({kind})")));
                 }
                 canvas
-                    .to_data_url(&kind)
+                    .to_data_url(&kind, None)
                     .map(|url| Value::str(&url))
                     .map_err(|error| Throw::unsupported(format!("toDataURL ({error:?})")))
             })),
