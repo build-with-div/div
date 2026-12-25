@@ -69,6 +69,10 @@ pub(super) fn paint(
     {
         return;
     }
+    if let Some((_, triangle)) = div_layout::spin_button::list_indicator(doc, fragment) {
+        paint_indicator(canvas, triangle, offset, control.dark, opacity);
+        return;
+    }
     let Some((left, top, right, bottom)) = div_layout::spin_button::spin_button(doc, fragment)
     else {
         return;
@@ -184,4 +188,25 @@ mod tests {
         }
         assert_eq!(arrow(30, 15), (15, [2, 2]));
     }
+}
+
+/// The picker indicator of a field with a `list`: a filled triangle that
+/// points down, black (white on dark) as in datalist-v1.
+fn paint_indicator(
+    canvas: &Canvas,
+    [left, top, right, apex]: [f32; 4],
+    offset: PhysicalOffset,
+    dark: bool,
+    opacity: f32,
+) {
+    let (x, y) = (offset.left.to_f32(), offset.top.to_f32());
+    let shade = if dark { 1.0 } else { 0.0 };
+    let mut paint = Paint::new(Color4f::new(shade, shade, shade, opacity), None);
+    paint.set_anti_alias(true);
+    let mut path = skia_safe::PathBuilder::new();
+    path.move_to(skia_safe::Point::new(x + left, y + top));
+    path.line_to(skia_safe::Point::new(x + right, y + top));
+    path.line_to(skia_safe::Point::new(x + (left + right) / 2.0, y + apex));
+    path.close();
+    canvas.draw_path(&path.detach(), &paint);
 }

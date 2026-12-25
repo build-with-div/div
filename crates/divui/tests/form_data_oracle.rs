@@ -20,18 +20,7 @@ const ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/form-data-v1/chromium-linux.json");
 
 /// `scenario/part`, the value Div has there, and the cause.
-const KNOWN_DIFFERENCES: &[(&str, &str, &str)] = &[
-    (
-        "entries_disabled/entries",
-        r#"[["c","3"]]"#,
-        "Div has no datalist element, so the test leaves out the one here and its field",
-    ),
-    (
-        "entries_disabled/controls",
-        r#"{"a":{"flags":[],"message":"","willValidate":false},"b":{"flags":[],"message":"","willValidate":false},"c":{"flags":[],"message":"","willValidate":false}}"#,
-        "the same missing datalist",
-    ),
-];
+const KNOWN_DIFFERENCES: &[(&str, &str, &str)] = &[];
 
 type Elements = Vec<(String, Element)>;
 
@@ -49,8 +38,6 @@ fn build(document: &Document, node: &Value, elements: &mut Elements) -> Element 
     for child in node[3].as_array().unwrap() {
         match child.as_str() {
             Some(text) => element.set_text(text).unwrap(),
-            // Div has no `datalist`.
-            None if child[0] == "datalist" => {}
             None => element
                 .append_child(&build(document, child, elements))
                 .unwrap(),

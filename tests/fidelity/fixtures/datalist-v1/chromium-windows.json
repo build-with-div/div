@@ -1,0 +1,67 @@
+{
+ "results": {
+  "headless_list": {
+   "events": [
+    [
+     "keydown",
+     "field",
+     "ArrowDown"
+    ],
+    [
+     "keyup",
+     "field",
+     "ArrowDown"
+    ],
+    [
+     "keydown",
+     "field",
+     "Enter"
+    ],
+    [
+     "keyup",
+     "field",
+     "Enter"
+    ]
+   ],
+   "value": "ap"
+  },
+  "indicator": {
+   "box": [
+    0,
+    0,
+    208,
+    21
+   ],
+   "unfocused": "iVBORw0KGgoAAAANSUhEUgAAANAAAAAVCAIAAAC44/ckAAAAZklEQVR4nOzbsRHDMAwEQcnjmskaUDWlJnTRboIGbpD9/5yz977gezNzr7Xec8H33tf2uyAkOFKCIyU4UoIjJThSgiMlOFKCIyU4UoIjJThSgiMlOFKCIyU4UoIjJThSt00DmZl5AAAA//+ddTG6AAAABklEQVQDADeXEIca3AHRAAAAAElFTkSuQmCC",
+   "plain": "iVBORw0KGgoAAAANSUhEUgAAANAAAAAVCAIAAAC44/ckAAAAZklEQVR4nOzbsRHDMAwEQcnjmskaUDWlJnTRboIGbpD9/5yz977gezNzr7Xec8H33tf2uyAkOFKCIyU4UoIjJThSgiMlOFKCIyU4UoIjJThSgiMlOFKCIyU4UoIjJThSt00DmZl5AAAA//+ddTG6AAAABklEQVQDADeXEIca3AHRAAAAAElFTkSuQmCC",
+   "hovered": "iVBORw0KGgoAAAANSUhEUgAAANAAAAAVCAIAAAC44/ckAAABAElEQVR4nOzbMQ5EQBTGcbvZRDQ6jUbnDG5BR+kIlJyAylXmKA6g4AbiAnaym2w21sqG9ar/r8HMm+7L8xRu8zxHUWQA51NKXcIw1BcDOJ9ubVcDEETgIIrAQRSBgygCB1E3A9hlHMe2bVe3fN93XXd1i8BhJ8uy0jQdhmGxbtt213XfTvFKxU6maVZV9bleFIXjON9OETjslyRJEATvK57n5Xm+cYTA4ZCmad4fdc/TnW+jnsDhEN3h4jh+3euet11P4HBUXdfPrrbodqv4SsVRem7Lsqzv+8U8t4rA4Q/Kspym6ZdKAoc/sB9+qWSGgygCB1EEDqIu/NMAMUqpOwAAAP//Gc7MrQAAAAZJREFUAwDg9jcQXOSVZAAAAABJRU5ErkJggg==",
+   "focused": "iVBORw0KGgoAAAANSUhEUgAAANAAAAAVCAIAAAC44/ckAAABgElEQVR4nOzaMauCUBgG4GMF0SIltEQQLf2Goq05GlpqrH/Q2hRBQ039kaCloSloCBpbGoIGHQRFRLmDjt7vGsilrHtRj9P7DAePfm4vn56jOU3TZrPZ4XAwDIMB8FEulzudznw+z5qmudlsHMdhANxQwK7Xq6qqQr1etyxrt9u1220GwMfpdOp2u5IkCcVikeaUORoFQfA8jwFwUCqVaMwwgBQhcJAqBA5SlWMAkdi2fblcQi81Go1KpRJ6CYGDiAqFwmg0UhTl6bwoivf7/d1deKRCRPl8frlcvp6fTqe0zfvuLmyLQCytVut8PgfTWq12u90oi6+V2BaBBKzX699T6nmhaQsgcBBLs9kcDAbB8XA4/FyPwEFcq9Xq0dWeul0orFIhLnpvm0wmsixTh/uzGIsGSMCXr1qtfqh5LBrQ4SABou8/lXiHg1RlJEli/u9KNOJ5Cpwcj0caf/6HG4/H2+2WAfDX7/ez+/1e0zRd113XZQB80MeuXq+3WCy+AQAA//8OEzg1AAAABklEQVQDAM5OfEM2q3RBAAAAAElFTkSuQmCC"
+  },
+  "indicator_press": {
+   "events": [
+    [
+     "pointerdown",
+     "field"
+    ],
+    [
+     "mousedown",
+     "field"
+    ],
+    [
+     "focus",
+     "field"
+    ],
+    [
+     "mouseup",
+     "field"
+    ],
+    [
+     "click",
+     "field"
+    ]
+   ],
+   "down_enter_value": ""
+  },
+  "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/147.0.0.0 Safari/537.36"
+ }
+}

@@ -29,7 +29,7 @@ impl Document {
     }
 
     /// Send `beforeinput`. Whether the edit goes on.
-    fn before_edit(
+    pub(crate) fn before_edit(
         &self,
         target: NodeHandle,
         input_type: InputType,
@@ -49,7 +49,7 @@ impl Document {
         Ok(!event.default_prevented() && self.editing_target()? == Some(target))
     }
 
-    fn after_edit(
+    pub(crate) fn after_edit(
         &self,
         target: NodeHandle,
         input_type: InputType,
@@ -68,7 +68,16 @@ impl Document {
                 data,
                 composing,
             ),
-        )
+        )?;
+        // What the user typed filters a `list`'s suggestions; one taken
+        // from them closes the list.
+        if input_type != InputType::InsertReplacementText
+            && !composing
+            && self.target_is_live(target)?
+        {
+            self.refresh_suggestions(target)?;
+        }
+        Ok(())
     }
 
     fn enter_text(&self, text: &str, entry: TextEntry) -> Result<(), Error> {
