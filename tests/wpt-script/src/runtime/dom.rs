@@ -60,6 +60,28 @@ impl Rt {
                     .map_err(|error| dom_error("element.remove", error))?;
                 Ok(Value::Undefined)
             })),
+            "getAttribute" => Ok(Value::function("getAttribute", move |rt, _, args| {
+                let name = rt.to_string(&args.first().cloned().unwrap_or_default())?;
+                Ok(element
+                    .get_attribute(&name.to_ascii_lowercase())
+                    .map_err(|error| dom_error("element.getAttribute", error))?
+                    .map_or(Value::Null, |value| Value::str(&value)))
+            })),
+            "setAttribute" => Ok(Value::function("setAttribute", move |rt, _, args| {
+                let name = rt.to_string(&args.first().cloned().unwrap_or_default())?;
+                let value = rt.to_string(&args.get(1).cloned().unwrap_or_default())?;
+                element
+                    .set_attribute(&name.to_ascii_lowercase(), &value)
+                    .map_err(|error| dom_error("element.setAttribute", error))?;
+                Ok(Value::Undefined)
+            })),
+            "removeAttribute" => Ok(Value::function("removeAttribute", move |rt, _, args| {
+                let name = rt.to_string(&args.first().cloned().unwrap_or_default())?;
+                element
+                    .remove_attribute(&name.to_ascii_lowercase())
+                    .map_err(|error| dom_error("element.removeAttribute", error))?;
+                Ok(Value::Undefined)
+            })),
             "appendChild" => Ok(Value::function("appendChild", move |_, _, args| {
                 let Some(Value::Host(Host::Element(child))) = args.into_iter().next() else {
                     return Err(Throw::unsupported("surface:appendChild(non-element)"));
@@ -69,7 +91,9 @@ impl Rt {
                     .map_err(|error| dom_error("element.appendChild", error))?;
                 Ok(Value::Host(Host::Element(child)))
             })),
-            other => Err(Throw::unsupported(format!("surface:element.{other}"))),
+            other => self
+                .canvas_element_member(&element, other)
+                .unwrap_or_else(|| Err(Throw::unsupported(format!("surface:element.{other}")))),
         }
     }
 

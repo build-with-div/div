@@ -659,6 +659,36 @@ impl div_platform::PlatformApplication for App {
                     div_style::Cursor::Text => div_platform::CursorIcon::Text,
                     div_style::Cursor::Move => div_platform::CursorIcon::Move,
                     div_style::Cursor::NotAllowed => div_platform::CursorIcon::NotAllowed,
+                    div_style::Cursor::None => div_platform::CursorIcon::None,
+                    div_style::Cursor::ContextMenu => div_platform::CursorIcon::ContextMenu,
+                    div_style::Cursor::Help => div_platform::CursorIcon::Help,
+                    div_style::Cursor::Progress => div_platform::CursorIcon::Progress,
+                    div_style::Cursor::Wait => div_platform::CursorIcon::Wait,
+                    div_style::Cursor::Cell => div_platform::CursorIcon::Cell,
+                    div_style::Cursor::Crosshair => div_platform::CursorIcon::Crosshair,
+                    div_style::Cursor::VerticalText => div_platform::CursorIcon::VerticalText,
+                    div_style::Cursor::Alias => div_platform::CursorIcon::Alias,
+                    div_style::Cursor::Copy => div_platform::CursorIcon::Copy,
+                    div_style::Cursor::NoDrop => div_platform::CursorIcon::NoDrop,
+                    div_style::Cursor::Grab => div_platform::CursorIcon::Grab,
+                    div_style::Cursor::Grabbing => div_platform::CursorIcon::Grabbing,
+                    div_style::Cursor::EResize => div_platform::CursorIcon::EResize,
+                    div_style::Cursor::NResize => div_platform::CursorIcon::NResize,
+                    div_style::Cursor::NeResize => div_platform::CursorIcon::NeResize,
+                    div_style::Cursor::NwResize => div_platform::CursorIcon::NwResize,
+                    div_style::Cursor::SResize => div_platform::CursorIcon::SResize,
+                    div_style::Cursor::SeResize => div_platform::CursorIcon::SeResize,
+                    div_style::Cursor::SwResize => div_platform::CursorIcon::SwResize,
+                    div_style::Cursor::WResize => div_platform::CursorIcon::WResize,
+                    div_style::Cursor::EwResize => div_platform::CursorIcon::EwResize,
+                    div_style::Cursor::NsResize => div_platform::CursorIcon::NsResize,
+                    div_style::Cursor::NeswResize => div_platform::CursorIcon::NeswResize,
+                    div_style::Cursor::NwseResize => div_platform::CursorIcon::NwseResize,
+                    div_style::Cursor::ColResize => div_platform::CursorIcon::ColResize,
+                    div_style::Cursor::RowResize => div_platform::CursorIcon::RowResize,
+                    div_style::Cursor::AllScroll => div_platform::CursorIcon::AllScroll,
+                    div_style::Cursor::ZoomIn => div_platform::CursorIcon::ZoomIn,
+                    div_style::Cursor::ZoomOut => div_platform::CursorIcon::ZoomOut,
                 })
             })
             .map_err(|error| error.to_string())
@@ -793,6 +823,8 @@ fn system_raster_configuration() -> Option<div_engine::RasterConfiguration> {
 
 pub struct HeadlessApp {
     app: App,
+    // After `app`, whose cleanup can still open something.
+    _keep_opened: crate::shell::Keep,
 }
 
 impl HeadlessApp {
@@ -802,8 +834,9 @@ impl HeadlessApp {
 
     /// Create a headless application with explicit, immutable engine options.
     pub fn with_options(viewport: ViewportMetrics, options: EngineOptions) -> Result<Self, Error> {
-        crate::shell::keep();
+        let keep_opened = crate::shell::Keep::new();
         Ok(Self {
+            _keep_opened: keep_opened,
             app: App {
                 document: Document::with_options(viewport, options)?,
                 options: WindowOptions {

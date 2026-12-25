@@ -18,6 +18,7 @@ use div_style::{
 
 use crate::attributes::Attributes;
 use crate::identity::Identity;
+use crate::image_registry::ImageRegistry;
 use crate::namespace::{AttributeNamespace, Namespace};
 
 /// Encoded raster or static-SVG bytes owned by a document.
@@ -512,7 +513,7 @@ pub struct Document {
     /// Whether each arena entry is in `free_nodes`, by index.
     released: Vec<bool>,
     root: NodeId,
-    image_resources: Vec<EncodedImageResource>,
+    image_resources: ImageRegistry,
     /// Each canvas slot's current frame, indexed by [`CanvasSlotId`].
     canvas_frames: Vec<Option<CanvasFrame>>,
     legacy_canvas_body: Option<NodeId>,
@@ -554,7 +555,7 @@ impl Document {
             free_nodes: Vec::new(),
             released: Vec::new(),
             root: NodeId::NONE,
-            image_resources: Vec::new(),
+            image_resources: ImageRegistry::default(),
             canvas_frames: Vec::new(),
             legacy_canvas_body: None,
             font_collection,
@@ -710,9 +711,7 @@ impl Document {
     /// natural size is in the used style's units already.
     #[doc(hidden)]
     pub fn set_used_replaced_content(&mut self, node: NodeId, content: Option<ReplacedContent>) {
-        let node = &mut self.nodes[node.index()];
-        node.replaced = content;
-        node.natural = None;
+        self.replace_content(node, content, None);
     }
 
     /// Set a node's replaced content, whose natural size is in CSS pixels.
@@ -724,9 +723,29 @@ impl Document {
             ..content
         });
         let natural = content.filter(|_| self.zoom != 1.0);
+        self.replace_content(node, used, natural);
+    }
+
+    fn replace_content(
+        &mut self,
+        node: NodeId,
+        used: Option<ReplacedContent>,
+        natural: Option<ReplacedContent>,
+    ) {
+        // The new image counts first: it can be the one shown now.
+        self.image_resources.shown(used);
         let node = &mut self.nodes[node.index()];
-        node.replaced = used;
+        let previous = std::mem::replace(&mut node.replaced, used);
         node.natural = natural;
+        self.image_resources.hidden(previous);
+    }
+
+    /// Replace everything a new node holds with a copy of another node's data.
+    #[doc(hidden)]
+    pub fn install_copied_node(&mut self, node: NodeId, data: NodeData) {
+        self.image_resources.shown(data.replaced);
+        let previous = std::mem::replace(&mut self.nodes[node.index()], data);
+        self.image_resources.hidden(previous.replaced);
     }
 
     /// Accent of checked native form controls and range progress.
@@ -1007,7 +1026,7 @@ impl Document {
             self.legacy_canvas_body = None;
         }
         self.released[node.index()] = true;
-        self.nodes[node.index()] = NodeData::new(ElementTag::Div);
+        self.install_copied_node(node, NodeData::new(ElementTag::Div));
         self.free_nodes.push(node.0);
         true
     }
@@ -1431,34 +1450,36 @@ impl Document {
         sha256: impl Into<String>,
         bytes: impl Into<Vec<u8>>,
     ) -> ImageResourceId {
-        let source = source.into();
-        let sha256 = sha256.into();
-        if let Some((index, _)) = self
-            .image_resources
-            .iter()
-            .enumerate()
-            .find(|(_, resource)| resource.source == source && resource.sha256 == sha256)
-        {
-            return ImageResourceId::new(index as u32);
-        }
-        let id = ImageResourceId::new(self.image_resources.len() as u32);
-        self.image_resources.push(EncodedImageResource {
-            source,
-            mime_type: mime_type.into(),
-            sha256,
-            bytes: bytes.into(),
-        });
-        id
+        self.image_resources
+            .register(source.into(), mime_type, sha256.into(), bytes, true)
+    }
+
+    /// Register an image for the elements that will show it. Unlike one from
+    /// [`Self::register_image_resource`], it is dropped with the last of them.
+    pub fn register_shown_image(
+        &mut self,
+        source: impl Into<String>,
+        mime_type: impl Into<String>,
+        sha256: impl Into<String>,
+        bytes: impl Into<Vec<u8>>,
+    ) -> ImageResourceId {
+        self.image_resources
+            .register(source.into(), mime_type, sha256.into(), bytes, false)
     }
 
     #[inline]
     pub fn image_resource(&self, id: ImageResourceId) -> Option<&EncodedImageResource> {
-        self.image_resources.get(id.index())
+        self.image_resources.get(id)
     }
 
     #[inline]
     pub fn image_resource_count(&self) -> usize {
         self.image_resources.len()
+    }
+
+    /// Whether an image with this content hash is registered.
+    pub fn has_image_content(&self, sha256: &str) -> bool {
+        self.image_resources.holds_content(sha256)
     }
 
     /// Set the frame a canvas slot shows.
@@ -1621,11 +1642,11 @@ fn resolve_generated_items(
         match item {
             GeneratedContentItem::String(value) => output.push_str(value),
             GeneratedContentItem::Attribute(name) => {
+                // A name without a prefix is one without a namespace (CSS
+                // Values 5, "attr()"), in the letter case of the element.
                 if !origin.is_none() {
-                    if let Some(value) = nodes[origin.index()]
-                        .attributes
-                        .get(&name.to_ascii_lowercase())
-                    {
+                    let origin = &nodes[origin.index()];
+                    if let Some(value) = origin.plain_attribute(&origin.attribute_name(name)) {
                         output.push_str(value);
                     }
                 }
@@ -2018,6 +2039,36 @@ mod tests {
         let after_text = doc.children(after).next().unwrap();
         assert_eq!(doc.node(before_text).text.as_deref(), Some("value:"));
         assert_eq!(doc.node(after_text).text.as_deref(), Some("A"));
+    }
+
+    #[test]
+    fn attr_text_matches_names_in_the_letter_case_of_the_element() {
+        for (namespace, stored, asked, text) in [
+            (Namespace::Html, "dataLabel", "DATALABEL", "x"),
+            (Namespace::Svg, "dataLabel", "dataLabel", "x"),
+            (Namespace::MathMl, "dataLabel", "dataLabel", "x"),
+            (Namespace::MathMl, "dataLabel", "datalabel", ""),
+        ] {
+            let mut doc = Document::new();
+            let origin = doc.create_node(ElementTag::Div);
+            doc.node_mut(origin).namespace = namespace;
+            doc.append_child(doc.root(), origin);
+            doc.set_attribute(origin, stored, "x");
+            let before = doc.insert_pseudo_element(origin, PseudoElementKind::Before);
+            doc.update_resolved_style(before, |style| {
+                style.content = Some(vec![
+                    GeneratedContentItem::String(">".into()),
+                    GeneratedContentItem::Attribute(asked.into()),
+                ])
+            });
+            doc.materialize_generated_content();
+            let node = doc.children(before).next().unwrap();
+            assert_eq!(
+                doc.node(node).text.as_deref(),
+                Some(format!(">{text}").as_str()),
+                "attr({asked}) of {stored} in {namespace:?}"
+            );
+        }
     }
 
     #[test]

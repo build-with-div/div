@@ -255,6 +255,14 @@ pub fn SheetTitle(
         "sheet-title",
         &[("font-weight", "600"), ("color", theme.foreground.css())],
     );
+    // Preflight's `h1, h2, … { font-size: inherit }`, over the user agent's
+    // `h2 { font-size: 1.5em }`; Div's literals take no CSS-wide keyword.
+    title
+        .set_property(
+            div::typed_style::StyleProperty::FontSize,
+            div::typed_style::StyleValue::Wide(div::typed_style::CssWideKeyword::Inherit),
+        )
+        .expect("set font-size: inherit");
     holding(title, children)
 }
 
@@ -310,6 +318,19 @@ mod tests {
         click(&document, &trigger);
         assert!(is_open(&content));
         (document, content)
+    }
+
+    /// The title is an `h2` at the sheet's own size (preflight's `font-size:
+    /// inherit`), not the user agent's 1.5em.
+    #[test]
+    fn the_title_takes_the_sheet_font_size() {
+        let (_document, content) = open(800, SheetSide::Right);
+        let header = child(&content, 0);
+        let title = child(&header, 0);
+        assert_eq!(title.local_name().unwrap().as_deref(), Some("h2"));
+        let style = title.computed_style().unwrap();
+        assert_eq!(style.font_size, content.computed_style().unwrap().font_size);
+        assert_eq!(style.font_size, 16.0);
     }
 
     #[test]

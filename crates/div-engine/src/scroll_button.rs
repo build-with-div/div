@@ -229,7 +229,7 @@ fn length_pixels(length: Length, reference: f32) -> f32 {
     let value = match length.length_type() {
         LengthType::Fixed => length.value(),
         LengthType::Percent => length.value() * reference / 100.0,
-        LengthType::Calculated => length.calc_offset() + length.value() * reference / 100.0,
+        LengthType::Calculated => length.calculated(reference),
         _ => 0.0,
     };
     value

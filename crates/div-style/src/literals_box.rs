@@ -89,7 +89,10 @@ pub(crate) fn absolute_length(input: &str) -> Option<LengthValue> {
 pub(crate) fn length_percentage(input: &str) -> Option<LengthValue> {
     length(input).filter(|value| match value {
         LengthValue::Computed(value) => {
-            matches!(value.length_type(), LengthType::Fixed | LengthType::Percent)
+            matches!(
+                value.length_type(),
+                LengthType::Fixed | LengthType::Percent | LengthType::Calculated
+            )
         }
         _ => true,
     })
@@ -105,13 +108,20 @@ fn length_percentage_or_auto(input: &str) -> Option<LengthValue> {
 /// A `<length-percentage [0,∞]>`.
 pub(crate) fn non_negative(input: &str) -> Option<LengthValue> {
     length_percentage(input)
-        .filter(|value| value.resolve((100.0, 100.0), 16.0, 16.0).value() >= 0.0)
+        .filter(|value| {
+            let value = value.resolve((100.0, 100.0), 16.0, 16.0);
+            value.is_calculated() || value.value() >= 0.0
+        })
+        .map(|value| match value {
+            LengthValue::Computed(value) => LengthValue::Computed(value.with_non_negative_calc()),
+            value => value,
+        })
 }
 
 /// A `<length [0,∞]>`.
 pub(crate) fn non_negative_length(input: &str) -> Option<LengthValue> {
     non_negative(input)
-        .filter(|value| !matches!(value, LengthValue::Computed(value) if value.is_percent()))
+        .filter(|value| !matches!(value, LengthValue::Computed(value) if !value.is_fixed()))
 }
 
 fn gap(property: StyleProperty, input: &str) -> Option<StyleValue> {

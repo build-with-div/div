@@ -13,7 +13,7 @@
 
 use div::prelude::*;
 
-use crate::css::{black_shadow, set, set_border, styled, with_opacity};
+use crate::css::{black_shadow, set, set_border, set_transition, styled, with_opacity};
 use crate::current_theme;
 use crate::states::{ring, theme_name, translucent, StateRules, When};
 
@@ -251,8 +251,9 @@ pub(crate) fn style_button(
         })
         .apply(
             &button,
-            &format!("div-button-{}-{}", variant.name(), theme_name(theme.dark)),
+            &format!("div-button-{}-{}", variant.name(), theme_name(theme)),
         );
+    set_transition(&button, "all");
 
     if disabled {
         button.set_attribute("disabled", "").expect("set disabled");
