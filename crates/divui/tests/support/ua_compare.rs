@@ -424,6 +424,10 @@ fn case_document(suite: &Suite, case: &Value) -> (Document, Vec<(String, Element
     if case["probe"].as_bool() == Some(true) {
         (suite.font)(&document);
     }
+    if !case["dark"].is_null() {
+        let root = document.document_element();
+        root.set_attribute("style", "color-scheme: dark").unwrap();
+    }
     let mut elements = Vec::new();
     for node in case["tree"].as_array().unwrap() {
         build(&document, &document.body(), node, &mut elements);
@@ -468,6 +472,13 @@ pub fn compare(suite: &Suite) {
             continue;
         }
         let (document, elements) = case_document(suite, case);
+        // Under a dark `color-scheme` other values are every element's own.
+        let mut reference = reference.clone();
+        if let Some(dark) = case["dark"].as_object() {
+            for (name, value) in dark {
+                reference.insert(name.clone(), value.as_str().unwrap().to_owned());
+            }
+        }
         let mut picture = None;
         for (id, element) in &elements {
             let expected = &case["elements"][id];

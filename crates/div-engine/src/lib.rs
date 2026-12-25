@@ -3395,6 +3395,7 @@ impl Engine {
             self.dirty.hit_test = false;
         }
         self.sync_browser_controls()?;
+        self.sync_canvas_scheme();
         if !self.dirty.visual() {
             return self
                 .latest_scene

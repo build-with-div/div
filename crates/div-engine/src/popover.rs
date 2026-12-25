@@ -71,8 +71,7 @@ pub enum PopoverValidity {
 /// The `[popover]` rules of the HTML Standard's rendering section (15.3.3),
 /// adapted as `dialog.rs` adapts the dialog rules, with their selectors in
 /// [`popover_user_agent_selectors`]. Gaps shared with the
-/// dialog: `Canvas` and `CanvasText` are their light-scheme values, white and
-/// black, and `border: solid`'s medium width is 3px. `fit-content` width
+/// dialog: `border: solid`'s medium width is 3px. `fit-content` width
 /// and height are added as values below.
 const POPOVER_USER_AGENT_RULES: &[(&str, &str)] = &[
     (
@@ -83,7 +82,7 @@ const POPOVER_USER_AGENT_RULES: &[(&str, &str)] = &[
             "border-right-style: solid; border-right-width: 3; border-right-color: currentcolor; ",
             "border-bottom-style: solid; border-bottom-width: 3; border-bottom-color: currentcolor; ",
             "border-left-style: solid; border-left-width: 3; border-left-color: currentcolor; ",
-            "padding: 0.25em; overflow: auto; color: black; background-color: white",
+            "padding: 0.25em; overflow: auto; color: CanvasText; background-color: Canvas",
         ),
     ),
     ("[popover]:not(:popover-open):not(dialog[open])", "display: none"),

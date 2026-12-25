@@ -322,6 +322,19 @@ def look_cases() -> dict[str, dict]:
                 continue
             cases[f"look-{state}-{name}"] = {"probe": True, "pixels": True, "state": [state, name],
                                              **({"accent": True} if name in ACCENTED else {}), "html": page({name: html}, "")}
+    # The same under `color-scheme: dark` on the root element.
+    plain = {k: v for k, v in LOOKS.items() if k != "file"}
+    for name, extra in {"rest": "", "disabled": " disabled", "background": "background:yellow"}.items():
+        cases[f"dark-look-{name}"] = {"probe": True, "pixels": True, "dark": True, "html": page(plain, extra)}
+        cases[f"dark-look-accent-{name}"] = {"probe": True, "pixels": True, "accent": True, "dark": True,
+                                             "html": page(ACCENTED, extra)}
+    for state in ("hover", "press"):
+        for name in ("button", "select", "input", "checkbox", "checked", "range", "meter"):
+            if state == "press" and name in ("select", "input"):
+                continue
+            cases[f"dark-look-{state}-{name}"] = {
+                "probe": True, "pixels": True, "state": [state, name], "dark": True,
+                **({"accent": True} if name in ACCENTED else {}), "html": page({name: {**LOOKS, **ACCENTED}[name]}, "")}
     cases["look-focus-listbox"] = {"probe": True, "pixels": True, "focus": "listbox",
                                    "html": page({"listbox": LOOKS["listbox"]}, "")}
     return cases
@@ -359,10 +372,27 @@ line</pre><hr id=hr><blockquote id=quote>Quote</blockquote><figure id=figure><fi
         ("text", text), ("lists", lists), ("table", table), ("forms", forms), ("dark", dark), ("media", media))}
 
 
+def dark_cases() -> dict[str, dict]:
+    text = """<p id=p>Text <a id=a href="https://example.com/">link</a> <a id=none>no link</a> <mark id=mark>mark</mark></p>
+<hr id=hr><hr id=noshade noshade><table id=table border=1><tr id=tr><td id=td>x</table><table id=plain><tr><td id=cell>x</table>
+<fieldset id=fieldset><legend id=legend>x</legend></fieldset><dialog id=dialog open>x</dialog><h1 id=h1>x</h1>"""
+    forms = """<button id=button>x</button><button id=off disabled>x</button><input id=input><input id=dis disabled>
+<input id=readonly readonly><input type=submit id=submit><input type=file id=file><input type=color id=color>
+<input type=color id=colordis disabled><input type=date id=date><input type=range id=range><input type=range id=rangedis disabled>
+<input type=checkbox id=checkbox><input type=radio id=radio disabled><textarea id=textarea></textarea><textarea id=areadis disabled></textarea>
+<select id=select><option id=option>x</select><select id=selectdis disabled><option>x</select>
+<select size=3 id=list><option id=one>x<option id=two selected>y<option id=three disabled>z</select>
+<select size=3 id=listdis disabled><option id=four>x<option id=five selected>x</select><progress id=progress></progress><meter id=meter></meter>
+<button id=red style="background:red">x</button><output id=output>x</output><label id=label>x</label>"""
+    return {"dark-text": {"dark": True, "html": text}, "dark-forms": {"dark": True, "html": forms},
+            "dark-focus": {"dark": True, "focus": "a", "html": '<p id=p><a id=a href="https://example.com/">link</a></p>'},
+            "dark-focus-list": {"dark": True, "focus": "list", "html": "<select size=3 id=list><option id=one selected>x</select>"}}
+
+
 def all_cases() -> dict[str, dict]:
     if SHEET_CASES:
         return sheet_cases()
-    return {**text_cases(), **line_cases(), **list_cases(), **table_cases(), **form_cases(), **look_cases()}
+    return {**text_cases(), **line_cases(), **list_cases(), **table_cases(), **form_cases(), **look_cases(), **dark_cases()}
 
 
 SCRIPT = """
@@ -469,12 +499,13 @@ def capture(browser_class, chrome: Path) -> dict:
                 for case_id, case in all_cases().items():
                     if case.get("height", HEIGHT) != height:
                         continue
+                    scheme = " style='color-scheme:dark'" if case.get("dark") else ""
                     face = (f"<style>@font-face {{ font-family: Probe; src: url('{FONT.as_uri()}') }}</style>"
                             if case.get("probe") else "")
                     if SHEET_CASES:
                         face = f"<link rel=stylesheet href='{SHEET.as_uri()}'>"
                     page = Path(directory) / f"{case_id}.html"
-                    page.write_text(f"<!DOCTYPE html><html><head><title>ua</title>{face}</head>"
+                    page.write_text(f"<!DOCTYPE html><html{scheme}><head><title>ua</title>{face}</head>"
                                     f"<body>{case['html']}<x-ref>x</x-ref></body></html>", encoding="utf-8")
                     browser.load(page)
                     result = json.loads(browser.evaluate(SCRIPT % json.dumps(case.get("focus")), await_promise=True))
@@ -482,7 +513,9 @@ def capture(browser_class, chrome: Path) -> dict:
                                if not DERIVED.match(k) and k not in ("height", "width")}
                     if reference is None:
                         reference = current
-                    if current != reference:
+                    if case.get("dark"):
+                        result["dark"] = {k: v for k, v in current.items() if reference.get(k) != v}
+                    elif current != reference:
                         raise RuntimeError(f"{case_id}: x-ref changed: "
                                            f"{ {k: v for k, v in current.items() if reference.get(k) != v} }")
                     elements = result["elements"]
@@ -507,7 +540,8 @@ def capture(browser_class, chrome: Path) -> dict:
                         for element in elements.values():
                             element["ink"] = ink(image, element["box"])
                     record[case_id] = {"tree": result["tree"], "elements": elements,
-                                       **{key: case[key] for key in ("probe", "height", "focus", "state") if key in case}}
+                                       **{key: case[key] for key in ("probe", "height", "focus", "state") if key in case},
+                                       **({"dark": result["dark"]} if case.get("dark") else {})}
     return {"reference": reference, "cases": {name: record[name] for name in all_cases()}}
 
 

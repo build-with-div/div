@@ -4233,8 +4233,6 @@ fn paint_checkable_control(
     };
     let border = if checked {
         accent
-    } else if disabled {
-        Color::from_rgba8(118, 118, 118, 77)
     } else {
         browser_controls::edge_color(doc, fragment.node_id)
     };
@@ -5342,6 +5340,7 @@ fn paint_meter_control(
     let control_height = fragment.size.height.to_f32();
     let px = |size: f32| doc.zoomed(size);
     let line = line_width(doc);
+    let (meter_edge, meter_track) = browser_controls::meter_colors(doc, fragment.node_id);
     let browser_meter = browser_controls::draws(doc, fragment.node_id);
     let compact_native_meter = control_height <= px(16.0) || browser_meter;
     let track_height = if browser_meter {
@@ -5373,7 +5372,7 @@ fn paint_meter_control(
         (device_scale - device_scale.round()).abs() > f32::EPSILON && !compact_native_meter;
     set_paint_css_color_with_alpha(
         &mut paint,
-        &Color::from_rgba8(203, 203, 203, 255),
+        &meter_edge,
         opacity_multiplier
             * if packed_fractional_contour {
                 7.0 / 8.0
@@ -5417,7 +5416,7 @@ fn paint_meter_control(
         );
         set_paint_css_color_with_alpha(
             &mut paint,
-            &Color::from_rgba8(203, 203, 203, 255),
+            &meter_edge,
             opacity_multiplier,
         );
         canvas.draw_rrect(
@@ -5435,7 +5434,7 @@ fn paint_meter_control(
     );
     set_paint_css_color_with_alpha(
         &mut paint,
-        &Color::from_rgba8(239, 239, 239, 255),
+        &meter_track,
         opacity_multiplier,
     );
     let inner_radius_x = if browser_meter {
@@ -5475,7 +5474,7 @@ fn paint_meter_control(
     );
     set_paint_css_color_with_alpha(
         &mut paint,
-        &browser_controls::meter_color(rank),
+        &browser_controls::meter_color(doc, fragment.node_id, rank),
         opacity_multiplier,
     );
     let value_shape = RRect::new_rect_xy(
@@ -7125,7 +7124,7 @@ fn paint_composited_svg_edge_samples(
         .canvas_background_source()
         .map(|node| doc.node(node).style.background_color)
         .filter(Color::is_opaque)
-        .unwrap_or(Color::WHITE);
+        .unwrap_or_else(|| canvas_color(doc));
     let source = Color::from_rgba8(svg_color.r(), svg_color.g(), svg_color.b(), svg_color.a());
     let composite = |foreground: Color, alpha: f32, background: Color| Color {
         r: foreground.r * alpha + background.r * (1.0 - alpha),
@@ -14604,7 +14603,7 @@ fn paint_element_scrollbars(
                 doc.device_scale_factor(),
             );
             let scope = OverflowControlsClipScope::new(canvas, Some(enclosing));
-            canvas.draw_rect(enclosing, &native_scrollbar_track_paint(style));
+            canvas.draw_rect(enclosing, &native_scrollbar_track_paint(doc, style));
             scope
         }
         // In the page layer the snapped clip is replayed antialiased
@@ -14624,10 +14623,24 @@ fn paint_element_scrollbars(
     );
 }
 
+/// The gray of a scroller's track and that of its thumb and arrows, in its
+/// used `color-scheme` (pinned Chromium, measured).
+fn native_scrollbar_grays(doc: &Document, style: &ComputedStyle) -> (Color, Color) {
+    let (track, thumb) = if style.color_scheme.is_dark(doc.prefers_dark) {
+        (0x2c, 0x9f)
+    } else {
+        (252, 139)
+    };
+    (
+        Color::from_rgba8(track, track, track, 255),
+        Color::from_rgba8(thumb, thumb, thumb, 255),
+    )
+}
+
 /// The Fluent track color, or the author's `scrollbar-color` track.
-fn native_scrollbar_track_paint(style: &ComputedStyle) -> Paint {
+fn native_scrollbar_track_paint(doc: &Document, style: &ComputedStyle) -> Paint {
     let mut track = Paint::default();
-    track.set_color(skia_safe::Color::from_rgb(252, 252, 252));
+    set_paint_css_color(&mut track, &native_scrollbar_grays(doc, style).0);
     if let Some(color) = style.scrollbar_track_color {
         set_paint_css_color(&mut track, &color);
     }
@@ -14710,14 +14723,15 @@ fn paint_native_scrollbars(
     let client_width = scrollport.client_rect.width().to_f32();
     let client_height = scrollport.client_rect.height().to_f32();
     let node = doc.node(fragment.node_id);
+    let (track_gray, thumb_gray) = native_scrollbar_grays(doc, style);
     let mut track = Paint::default();
-    track.set_color(skia_safe::Color::from_rgb(252, 252, 252));
+    set_paint_css_color(&mut track, &track_gray);
     if let Some(color) = style.scrollbar_track_color {
         set_paint_css_color(&mut track, &color);
     }
     let mut thumb = Paint::default();
     thumb.set_anti_alias(true);
-    thumb.set_color(skia_safe::Color::from_rgb(139, 139, 139));
+    set_paint_css_color(&mut thumb, &thumb_gray);
     if let Some(color) = style.scrollbar_thumb_color {
         set_paint_css_color(&mut thumb, &color);
     }
@@ -18439,6 +18453,16 @@ fn fragment_rect_for_node<'a>(
         .find_map(|child| fragment_rect_for_node(child, node_id, offset))
 }
 
+/// The colour under the page's own background: `Canvas` in the root element's
+/// colour scheme, a gray in both.
+fn canvas_color(doc: &Document) -> Color {
+    if doc.dark_canvas {
+        Color::from_rgba8(0x12, 0x12, 0x12, 255)
+    } else {
+        Color::WHITE
+    }
+}
+
 /// Paint the propagated html/body background across the viewport canvas.
 pub(crate) fn paint_canvas_background(
     canvas: &Canvas,
@@ -18448,6 +18472,19 @@ pub(crate) fn paint_canvas_background(
     height: f32,
 ) {
     set_paint_viewport_size(width, height);
+    if doc.dark_canvas {
+        let _source_item = crate::source_layer_program::PaintDisplayItemScope::new(
+            canvas.raw_tracking_target(),
+            crate::PaintProgramOwner {
+                node_id: doc.document_element().unwrap_or(doc.root()),
+                owns_element_box: true,
+            },
+            crate::PaintDisplayItemRole::DocumentBackground,
+        );
+        let mut paint = Paint::default();
+        set_paint_css_color(&mut paint, &canvas_color(doc));
+        canvas.draw_rect(Rect::from_xywh(0.0, 0.0, width, height), &paint);
+    }
     let Some(source) = doc.canvas_background_source() else {
         return;
     };
@@ -18495,10 +18532,11 @@ fn paint_scrolling_canvas_background(
     let authored = source.map_or(Color::TRANSPARENT, |source| {
         doc.node(source).style.background_color
     });
+    let canvas_color = canvas_color(doc).r;
     let color = Color::from_rgba_f32(
-        authored.r * authored.a + 1.0 - authored.a,
-        authored.g * authored.a + 1.0 - authored.a,
-        authored.b * authored.a + 1.0 - authored.a,
+        authored.r * authored.a + canvas_color * (1.0 - authored.a),
+        authored.g * authored.a + canvas_color * (1.0 - authored.a),
+        authored.b * authored.a + canvas_color * (1.0 - authored.a),
         1.0,
     );
     let mut paint = Paint::default();

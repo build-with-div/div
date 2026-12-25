@@ -4,13 +4,13 @@
  * F0004). */
 
 button, input:is([type=submit i], [type=reset i], [type=button i], [type=color i]) {
-  background-color: rgb(240, 240, 240);
+  background-color: light-dark(rgb(240, 240, 240), rgb(107, 107, 107));
 }
 button:disabled, input:is([type=submit i], [type=reset i], [type=button i], [type=color i]):disabled {
-  background-color: rgba(239, 239, 239, 0.3);
+  background-color: light-dark(rgba(239, 239, 239, 0.3), rgba(19, 1, 1, 0.3));
 }
-input[type=range i] { color: rgb(16, 16, 16); }
+input[type=range i] { color: light-dark(rgb(16, 16, 16), white); }
 input[type=range i]:disabled { color: rgb(197, 197, 197); }
-select { background-color: white; }
-select:disabled, option:disabled:not(:checked), optgroup:disabled { color: rgb(109, 109, 109); }
-fieldset { border-color: rgb(240, 240, 240); }
+select { background-color: light-dark(white, rgb(59, 59, 59)); }
+select:disabled, option:disabled:not(:checked), optgroup:disabled { color: light-dark(rgb(109, 109, 109), rgb(170, 170, 170)); }
+fieldset { border-color: light-dark(rgb(240, 240, 240), rgb(107, 107, 107)); }

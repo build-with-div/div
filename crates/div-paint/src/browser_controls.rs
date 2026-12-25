@@ -280,9 +280,15 @@ impl Frame {
 }
 
 fn button_frame(doc: &Document, node: NodeId) -> Frame {
+    let face = button_color(doc, node);
     Frame {
-        face: button_color(doc, node),
-        edge: edge_color(doc, node),
+        face,
+        // A dark button has no edge of its own colour.
+        edge: if dark(doc, node) {
+            face
+        } else {
+            edge_color(doc, node)
+        },
         smooth: true,
         disabled: state(doc, node) == State::Disabled && !dark(doc, node),
     }
@@ -769,8 +775,24 @@ pub(super) enum MeterRank {
     Poor,
 }
 
+/// The colours of a meter's edge and of the part without a value.
+pub(super) fn meter_colors(doc: &Document, node: NodeId) -> (Color, Color) {
+    if dark(doc, node) {
+        (gray(133, 255), gray(DARK_FACE, 255))
+    } else {
+        (gray(203, 255), gray(239, 255))
+    }
+}
+
 /// The colour of a native meter's value.
-pub(super) fn meter_color(rank: MeterRank) -> Color {
+pub(super) fn meter_color(doc: &Document, node: NodeId, rank: MeterRank) -> Color {
+    if dark(doc, node) {
+        return match rank {
+            MeterRank::Good => Color::from_rgba8(116, 179, 116, 255),
+            MeterRank::Fair => Color::from_rgba8(242, 200, 18, 255),
+            MeterRank::Poor => Color::from_rgba8(233, 143, 109, 255),
+        };
+    }
     match rank {
         MeterRank::Good => Color::from_rgba8(16, 124, 16, 255),
         MeterRank::Fair => Color::from_rgba8(255, 185, 0, 255),

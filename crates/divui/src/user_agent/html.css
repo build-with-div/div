@@ -117,8 +117,9 @@ pre[wrap] { white-space: pre-wrap; }
 /* 15.3.5 Bidirectional text. Chromium 147 isolates every block too, which
  * shows nowhere. */
 
-/* Chromium's standard font. Div's own initial family is `sans-serif`. */
-:root { font-family: "Times New Roman"; }
+/* Chromium's standard font and `CanvasText`. Div's own initial family is
+ * `sans-serif`. */
+:root { font-family: "Times New Roman"; color: light-dark(black, white); }
 
 [dir=ltr i] { direction: ltr; unicode-bidi: isolate; }
 [dir=rtl i] { direction: rtl; unicode-bidi: isolate; }
@@ -151,7 +152,7 @@ big { font-size: larger; }
 small { font-size: smaller; }
 
 a[href], area[href] {
-  color: #0000EE; text-decoration: underline; cursor: pointer;
+  color: light-dark(#0000EE, #9E9EFF); text-decoration: underline; cursor: pointer;
 }
 a[href]:active, area[href]:active { color: #FF0000; }
 

@@ -115,6 +115,22 @@ impl Engine {
         }
     }
 
+    /// Tell the painter which canvas the root element's `color-scheme` wants.
+    pub(crate) fn sync_canvas_scheme(&mut self) {
+        let root = self
+            .document
+            .document_element()
+            .unwrap_or(self.document.root());
+        let scheme = self.document.node(root).style.color_scheme;
+        let prefers_dark = self.color_scheme == ColorScheme::Dark;
+        let dark = scheme.is_dark(prefers_dark);
+        if (self.document.dark_canvas, self.document.prefers_dark) != (dark, prefers_dark) {
+            self.document.dark_canvas = dark;
+            self.document.prefers_dark = prefers_dark;
+            self.mark_dirty(InvalidationClass::Paint);
+        }
+    }
+
     /// Bring every control's `BrowserControl` up to date before layout and
     /// paint. Without the browser preset no control has one.
     pub(crate) fn sync_browser_controls(&mut self) -> Result<(), EngineError> {

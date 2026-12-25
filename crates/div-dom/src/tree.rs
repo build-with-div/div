@@ -531,6 +531,11 @@ pub struct Document {
     image_resources: ImageRegistry,
     /// Each canvas slot's current frame, indexed by [`CanvasSlotId`].
     canvas_frames: Vec<Option<CanvasFrame>>,
+    /// Whether the root element's `color-scheme` is dark, which makes the
+    /// canvas under its background dark (CSS Color Adjustment 1, 2.3).
+    pub dark_canvas: bool,
+    /// Whether the user prefers dark colours, for `color-scheme: light dark`.
+    pub prefers_dark: bool,
     legacy_canvas_body: Option<NodeId>,
     font_collection: std::sync::Arc<div_text::FontCollection>,
     raster_configuration: RasterConfiguration,
@@ -573,6 +578,8 @@ impl Document {
             root: NodeId::NONE,
             image_resources: ImageRegistry::default(),
             canvas_frames: Vec::new(),
+            dark_canvas: false,
+            prefers_dark: false,
             legacy_canvas_body: None,
             font_collection,
             raster_configuration,

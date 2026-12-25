@@ -4,6 +4,30 @@ use super::ua_compare::{gap, Gap};
 
 pub const GAPS: &[Gap] = &[
     gap(
+        "dark-look-*",
+        "button|submit|lines|tiny|color|swatch",
+        "pixels",
+        "smoothed corners differ by up to three levels",
+    ),
+    gap(
+        "dark-look-*",
+        "meter",
+        "pixels",
+        "the dark bar's round corners are lighter than Chromium's",
+    ),
+    gap(
+        "dark-look-disabled",
+        "radio",
+        "pixels",
+        "smoothed corners differ by up to two levels",
+    ),
+    gap(
+        "dark-look-*",
+        "*",
+        "pixels-by-one-level",
+        "smoothed corners round to the neighbouring level",
+    ),
+    gap(
         "look-*",
         "button|submit|lines|tiny|color|swatch|meter",
         "pixels-by-one-level",
@@ -40,7 +64,7 @@ pub const GAPS: &[Gap] = &[
     ),
     #[cfg(windows)]
     gap(
-        "look-*",
+        "look-*|dark-look-*",
         "listbox",
         "pixels",
         "a scrollbar's arrows are Linux Chromium's, not the larger ones on Windows",

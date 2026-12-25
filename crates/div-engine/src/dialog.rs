@@ -62,13 +62,6 @@ const SHOW_MODAL_DISCONNECTED: &str = "The element is not in a Document.";
 ///   `inset-inline` or `inset-block`, so the sheet uses `left`, `right`,
 ///   `top` and `bottom`. A non-modal dialog in a vertical writing mode gets
 ///   the wrong axis.
-/// - **System colors** (engine, with the `color-scheme` property of item
-///   S7). Div has no `Canvas` or `CanvasText`, so the sheet uses their
-///   light-scheme values, white and black. A dialog under a dark
-///   `color-scheme` property keeps them. Only that property closes this
-///   gap: with `prefers-color-scheme: dark` and no `color-scheme` property,
-///   pinned Chromium keeps the white background and black text, so RFC
-///   0014's `Document::set_color_scheme` alone must not change them.
 /// - **`dialog:modal`'s `max-width` and `max-height`**,
 ///   `calc(100% - 6px - 2em)` (engine 0.2 PR 2: `calc()` in `width`,
 ///   `height`, `min-*` and `max-*`, with `em` and `%`). Div's lengths cannot hold a percentage less a
@@ -83,7 +76,7 @@ pub(crate) const DIALOG_USER_AGENT_RULES: &[(&str, &str)] = &[
             "border-right-style: solid; border-right-width: 3; border-right-color: currentcolor; ",
             "border-bottom-style: solid; border-bottom-width: 3; border-bottom-color: currentcolor; ",
             "border-left-style: solid; border-left-width: 3; border-left-color: currentcolor; ",
-            "padding: 1em; background-color: white; color: black",
+            "padding: 1em; background-color: Canvas; color: CanvasText",
         ),
     ),
     ("dialog:not([open])", "display: none"),

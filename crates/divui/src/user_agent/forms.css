@@ -7,7 +7,7 @@
  * values here are measured from pinned Chrome 147
  * (tests/fidelity/fixtures/ua-defaults-v1, cases `input-*`, `button`,
  * `textarea`, `select`, `progress`, `meter`, `fieldset`, `label` and
- * `control-inherit`; ledger F0004). They are Linux Chrome's; windows.css has
+ * `control-inherit`; ledger F0004), and the dark ones in the cases `dark-*`. They are Linux Chrome's; windows.css has
  * what differs on Windows.
  *
  * Left out, each a named gap: `min-width: min-content` on `fieldset`,
@@ -18,7 +18,7 @@ input, button, textarea, select {
   display: inline-block;
   margin: 0;
   font: 13.333333px Arial;
-  color: black;
+  color: light-dark(black, white);
   letter-spacing: normal;
   word-spacing: normal;
   text-transform: none;
@@ -35,15 +35,15 @@ button, textarea, select, progress, meter { appearance: auto; }
 
 input {
   padding: 1px 2px;
-  border: 2px inset rgb(118, 118, 118);
-  background-color: white;
+  border: 2px inset light-dark(rgb(118, 118, 118), rgb(133, 133, 133));
+  background-color: light-dark(white, rgb(59, 59, 59));
   cursor: text;
 }
 textarea {
   font-family: monospace;
   padding: 2px;
-  border: 1px solid rgb(118, 118, 118);
-  background-color: white;
+  border: 1px solid light-dark(rgb(118, 118, 118), rgb(133, 133, 133));
+  background-color: light-dark(white, rgb(59, 59, 59));
   cursor: text;
   overflow: auto;
   resize: both;
@@ -66,8 +66,8 @@ input:is([type=date i], [type=time i], [type=datetime-local i], [type=month i], 
 button, input:is([type=submit i], [type=reset i], [type=button i], [type=color i]) {
   box-sizing: border-box;
   padding: 1px 6px;
-  border: 2px outset black;
-  background-color: rgb(239, 239, 239);
+  border: 2px outset light-dark(black, white);
+  background-color: light-dark(rgb(239, 239, 239), rgb(107, 107, 107));
   text-align: center;
   cursor: default;
 }
@@ -76,7 +76,7 @@ input[type=color i] {
   width: 50px;
   height: 27px;
   padding: 1px 2px;
-  border: 1px solid black;
+  border: 1px solid light-dark(black, white);
   text-align: start;
 }
 
@@ -97,6 +97,7 @@ input[type=range i] {
   margin: 2px;
   padding: 0;
   border: none;
+  background-color: light-dark(white, rgb(59, 59, 59));
   color: rgb(157, 150, 142);
   cursor: default;
 }
@@ -117,15 +118,15 @@ input[type=image i] {
 
 select {
   box-sizing: border-box;
-  border: 1px solid rgb(118, 118, 118);
-  background-color: rgb(239, 239, 239);
+  border: 1px solid light-dark(rgb(118, 118, 118), rgb(133, 133, 133));
+  background-color: light-dark(rgb(239, 239, 239), rgb(107, 107, 107));
   align-items: center;
   white-space: pre;
 }
 select:is([multiple], [size]:not([size="0"], [size="1"])) {
   align-items: flex-start;
   border-radius: 2px;
-  background-color: white;
+  background-color: light-dark(white, rgb(59, 59, 59));
   overflow-x: hidden;
   overflow-y: scroll;
   white-space: nowrap;
@@ -140,31 +141,31 @@ option {
 optgroup { display: block; font-weight: bold; white-space: nowrap; }
 optgroup option { padding-left: 20px; font-weight: normal; }
 select:is([multiple], [size]:not([size="0"], [size="1"])) option:checked {
-  background-color: rgb(206, 206, 206);
-  color: rgb(16, 16, 16);
+  background-color: light-dark(rgb(206, 206, 206), rgb(84, 84, 84));
+  color: light-dark(rgb(16, 16, 16), white);
 }
 select:is([multiple], [size]:not([size="0"], [size="1"])):focus option:checked {
-  background-color: rgb(25, 103, 210);
-  color: white;
+  background-color: light-dark(rgb(25, 103, 210), rgb(153, 200, 255));
+  color: light-dark(white, rgb(59, 59, 59));
 }
-option:disabled, optgroup:disabled { color: gray; }
+option:disabled, optgroup:disabled { color: light-dark(gray, rgb(170, 170, 170)); }
 select:is([multiple], [size]:not([size="0"], [size="1"])) option:checked:disabled,
 select:is([multiple], [size]:not([size="0"], [size="1"])):disabled option:checked {
-  color: gray;
+  color: light-dark(gray, rgb(170, 170, 170));
 }
 
 /* Disabled controls. */
 
 input:disabled, textarea:disabled {
   border-color: rgba(118, 118, 118, 0.3);
-  background-color: rgba(239, 239, 239, 0.3);
-  color: rgb(84, 84, 84);
+  background-color: light-dark(rgba(239, 239, 239, 0.3), rgba(59, 59, 59, 0.3));
+  color: light-dark(rgb(84, 84, 84), rgb(170, 170, 170));
   cursor: default;
 }
 button:disabled, input:is([type=submit i], [type=reset i], [type=button i], [type=color i]):disabled {
-  border-color: rgba(118, 118, 118, 0.3);
-  background-color: rgba(239, 239, 239, 0.3);
-  color: rgba(16, 16, 16, 0.3);
+  border-color: light-dark(rgba(118, 118, 118, 0.3), rgba(195, 195, 195, 0.3));
+  background-color: light-dark(rgba(239, 239, 239, 0.3), rgba(19, 1, 1, 0.3));
+  color: light-dark(rgba(16, 16, 16, 0.3), rgba(255, 255, 255, 0.3));
 }
 input:is([type=checkbox i], [type=radio i], [type=range i], [type=file i], [type=image i]):disabled {
   background-color: transparent;
@@ -173,7 +174,7 @@ input:is([type=checkbox i], [type=radio i]):disabled { border-color: currentcolo
 input[type=range i]:disabled { color: rgb(197, 197, 197); }
 select:disabled {
   border-color: rgba(118, 118, 118, 0.3);
-  color: gray;
+  color: light-dark(gray, rgb(170, 170, 170));
   opacity: 0.7;
 }
 
@@ -192,7 +193,7 @@ fieldset {
   display: block;
   margin: 0 2px;
   padding: 0.35em 0.75em 0.625em;
-  border: 2px groove rgb(239, 239, 239);
+  border: 2px groove light-dark(rgb(239, 239, 239), rgb(107, 107, 107));
 }
 legend { display: block; padding: 0 2px; }
 legend[align=left i] { justify-self: left; }
