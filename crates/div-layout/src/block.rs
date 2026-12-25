@@ -579,8 +579,17 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
     content_width = content_width.clamp(min_width, max_width);
     content_height = content_height.clamp(min_height, max_height);
     crate::field_content_size::fit_textarea_block(
-        doc, node_id, space, specified_width.is_some(), specified_height.is_some(),
-        min_width, max_width, min_height, max_height, &mut content_width, &mut content_height,
+        doc,
+        node_id,
+        space,
+        specified_width.is_some(),
+        specified_height.is_some(),
+        min_width,
+        max_width,
+        min_height,
+        max_height,
+        &mut content_width,
+        &mut content_height,
     );
 
     let mut fragment = Fragment::new_box(

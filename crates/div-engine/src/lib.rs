@@ -1,7 +1,6 @@
 //! Retained, thread-affine Div document engine.
 
 mod accessibility;
-mod subtree_walk;
 mod animation;
 mod animation_timeline;
 mod authored_source;
@@ -19,8 +18,8 @@ mod css_images;
 mod custom_properties;
 mod dialog;
 mod element_dimensions;
-mod font_face_sheet;
 mod focus_navigation;
+mod font_face_sheet;
 mod font_size_defaults;
 mod foreign_elements;
 mod form_validation;
@@ -30,6 +29,7 @@ mod hit_geometry;
 mod html_hints;
 mod image;
 mod image_fallback;
+mod subtree_walk;
 pub use css_images::LoadedImage;
 #[doc(hidden)]
 pub use div_paint::RecordingReuseMode;
@@ -58,9 +58,9 @@ mod selector_match;
 mod svg_presentation;
 mod table_spans;
 mod text_caret;
-mod textarea_value;
 mod text_entry;
 mod text_range;
+mod textarea_value;
 mod top_layer;
 mod window_focus;
 mod zoom;
@@ -109,8 +109,8 @@ pub use interaction::{
     RangeSelectionMode, RouteStep, SelectionDirection, TextDirection, TextUnit, MOUSE_POINTER_ID,
 };
 
-pub use text_caret::CaretMove;
 pub use page_selection::{PagePoint, PagePress, PageSelection, SelectionMove};
+pub use text_caret::CaretMove;
 pub use text_entry::{TextEdit, TextEntry};
 
 use authored_source::NativeStyleSource;
@@ -2360,8 +2360,7 @@ impl Engine {
         } else {
             substituted
         };
-        let bound = 
-            self.bind_contextual_values(&substituted, &style, parent, root_font, is_root);
+        let bound = self.bind_contextual_values(&substituted, &style, parent, root_font, is_root);
         let declarations: &[AuthoredStyleContribution] = bound.as_deref().unwrap_or(&substituted);
         let parent_font = parent.font_size;
         let parent_metrics = declarations
@@ -3575,7 +3574,9 @@ impl Engine {
                     if seen.insert(fragment.node_id) {
                         let node = document.node(fragment.node_id);
                         let line = (node.scroll_left != 0.0)
-                            .then(|| div_layout::text_control::line_scroll_range(document, fragment))
+                            .then(|| {
+                                div_layout::text_control::line_scroll_range(document, fragment)
+                            })
                             .flatten();
                         let (x, y) = match line {
                             Some((left, right)) => (node.scroll_left.clamp(left, right), 0.0),

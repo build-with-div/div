@@ -6,15 +6,17 @@ mod authored_projection;
 pub mod bfc_resolution;
 pub mod block;
 pub mod browser_control;
-pub mod date_control;
 mod constraint_space;
 mod containment;
 pub mod css_sizing;
+pub mod date_control;
 pub mod exclusions;
 pub mod flex;
 mod fragment;
 mod fragment_geometry;
 pub use authored_projection::AuthoredProjection;
+#[doc(hidden)]
+pub mod field_content_size;
 pub mod fragmentation;
 pub mod grid;
 pub mod inflow_position;
@@ -40,8 +42,6 @@ pub mod sticky;
 mod sticky_layout;
 pub mod table;
 pub mod text_control;
-#[doc(hidden)]
-pub mod field_content_size;
 mod transform;
 mod viewport;
 

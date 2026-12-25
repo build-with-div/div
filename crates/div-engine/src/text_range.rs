@@ -6,9 +6,9 @@
 //! Div. Layout keeps the text it shaped, after white space processing; the
 //! two are lined up here character by character.
 
+use crate::hit_geometry::WorldTransform;
 use crate::page_text::PageText;
 use crate::{Engine, EngineError, NodeHandle};
-use crate::hit_geometry::WorldTransform;
 use div_compositor::SceneRect;
 use div_dom::{Document, ElementTag, NodeId};
 use div_layout::Fragment;
@@ -112,8 +112,7 @@ fn source_offsets(document: &Document, data: &str, runs: &[TextRun]) -> Vec<Vec<
         let text = run.fragment.text_content.as_deref().unwrap_or_default();
         let shaped: Vec<char> = text.chars().collect();
         let shape = run.fragment.shape_result.as_deref();
-        let position =
-            |index: usize| shape.map_or(0.0, |shape| shape.x_position_for_offset(index));
+        let position = |index: usize| shape.map_or(0.0, |shape| shape.x_position_for_offset(index));
         let style = &document.node(run.node).style;
         let mut offsets = Vec::with_capacity(shaped.len() + 1);
         let mut end = offset(next);
@@ -133,10 +132,7 @@ fn source_offsets(document: &Document, data: &str, runs: &[TextRun]) -> Vec<Vec<
                 continue;
             };
             // A preserved newline ends a line and is never shown as a space.
-            let preserves = !matches!(
-                style.white_space,
-                WhiteSpace::Normal | WhiteSpace::Nowrap
-            );
+            let preserves = !matches!(style.white_space, WhiteSpace::Normal | WhiteSpace::Nowrap);
             while preserves && shown == ' ' && source[at].1 == '\n' && at + 1 < source.len() {
                 at += 1;
             }
@@ -236,12 +232,7 @@ struct Piece {
     line_break: bool,
 }
 
-fn pieces(
-    document: &Document,
-    data: &str,
-    runs: &[TextRun],
-    offsets: &[Vec<usize>],
-) -> Vec<Piece> {
+fn pieces(document: &Document, data: &str, runs: &[TextRun], offsets: &[Vec<usize>]) -> Vec<Piece> {
     let mut pieces = Vec::new();
     for (index, (run, offsets)) in runs.iter().zip(offsets).enumerate() {
         let last = offsets.len() - 1;
@@ -304,7 +295,13 @@ impl Engine {
             return Ok(Vec::new());
         };
         let mut runs = Vec::new();
-        collect(&self.document, &root, WorldTransform::IDENTITY, 0.0, &mut runs);
+        collect(
+            &self.document,
+            &root,
+            WorldTransform::IDENTITY,
+            0.0,
+            &mut runs,
+        );
         runs.retain(|run| run.node == node);
         let offsets = source_offsets(&self.document, &data, &runs);
         let pieces = pieces(&self.document, &data, &runs, &offsets);

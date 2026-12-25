@@ -2492,8 +2492,7 @@ pub(crate) fn compute_child_intrinsic_contribution_with_layout(
     // For text nodes and inline-level elements, use inline intrinsic sizing.
     // Block-size contribution requires running inline layout at the given
     // width to determine how many lines wrap.
-    let child_intrinsic = if is_replaced(doc.node(child_id))
-    {
+    let child_intrinsic = if is_replaced(doc.node(child_id)) {
         // Replaced elements are atomic in both axes even when their computed
         // outer display is inline-level. Their natural block size therefore
         // participates in Grid row sizing; treating an inline-block control
@@ -2999,8 +2998,8 @@ fn compute_logical_intrinsic_inline_sizes_impl(
                     )
                 })
                 .unwrap_or_else(MinMaxSizes::zero)
-        } else if let Some(content_block_size) = definite_content_block_size
-            .filter(|_| is_replaced(child))
+        } else if let Some(content_block_size) =
+            definite_content_block_size.filter(|_| is_replaced(child))
         {
             // The intrinsic walk normally measures a replaced child without a
             // containing-block opportunity. Once this vertical container's

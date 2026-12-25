@@ -294,7 +294,9 @@ impl Engine {
             PseudoClass::Link => self.is_link(element),
             PseudoClass::Visited => false,
             PseudoClass::Lang(ranges) => match self.element_language(element)? {
-                Some(language) => ranges.iter().any(|range| language_matches(range, &language)),
+                Some(language) => ranges
+                    .iter()
+                    .any(|range| language_matches(range, &language)),
                 None => false,
             },
             PseudoClass::Empty => self.is_empty_element(element)?,

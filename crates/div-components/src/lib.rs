@@ -37,8 +37,8 @@ mod table;
 mod tabs;
 #[cfg(test)]
 mod test_support;
-mod textarea;
 mod text_limits;
+mod textarea;
 mod theme;
 mod toast;
 mod tooltip;

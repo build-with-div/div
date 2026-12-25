@@ -13,6 +13,9 @@ vendor/** -text -whitespace
 # message ends in an empty last field, so a trailing tab is data.
 tests/wpt-script/expected/*.tsv -whitespace
 
+# A vendored upstream stylesheet, kept byte-for-byte with its licence.
+tests/fidelity/components/reference/tw-animate-css/** -whitespace
+
 # Historical accountability tables committed with CRLF or mixed endings keep
 # their stored bytes.
 tools/accountability/data/**/*.csv -text

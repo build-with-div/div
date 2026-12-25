@@ -160,7 +160,9 @@ impl Engine {
                 Some(text) => {
                     crate::interaction::scalar_boundary(text, point.offset.min(text.len()))
                 }
-                None => point.offset.min(authored_children(&self.document, node).count()),
+                None => point
+                    .offset
+                    .min(authored_children(&self.document, node).count()),
             };
             Some(PagePoint { offset, ..point })
         };
@@ -665,16 +667,14 @@ impl Engine {
                 let line = page.line_of(gap).and_then(|line| page.line_edges(line));
                 line.map_or(gap, side)
             }
-            SelectionMove::Document => {
-                page.first_gap().zip(page.last_gap()).map_or(gap, side)
-            }
+            SelectionMove::Document => page.first_gap().zip(page.last_gap()).map_or(gap, side),
         };
         let places = self
             .point_place(&page, selection.anchor, anchor)
             .zip(page.start_place(next));
-        let Some(extended) = places.and_then(|(from, to)| {
-            self.page_selection_between(&page, (anchor, from), (next, to))
-        }) else {
+        let Some(extended) = places
+            .and_then(|(from, to)| self.page_selection_between(&page, (anchor, from), (next, to)))
+        else {
             return Ok(None);
         };
         self.page_selection.origin = None;
