@@ -2,7 +2,7 @@
 //! section 10.6; CSS Align 3, section 9).
 
 use div_dom::NodeId;
-use div_geometry::LayoutUnit;
+use div_geometry::{LayoutUnit, PhysicalSize};
 
 use crate::fragment::Fragment;
 use crate::layout_context::LayoutDocument;
@@ -220,8 +220,24 @@ pub(super) fn container_baselines(
     grid: &Grid<'_>,
     items: &[(GridItem, Fragment)],
     node: NodeId,
-    size: LayoutUnit,
+    size: PhysicalSize,
 ) -> (Option<LayoutUnit>, Option<LayoutUnit>) {
+    let direction = grid.direction();
+    // Baselines are counted from the block-start edge.
+    let (vertical, flipped) = (!direction.is_horizontal(), direction.is_flipped_blocks());
+    let size = if vertical { size.width } else { size.height };
+    let edges = |child: &Fragment| {
+        let (offset, extent) = if vertical {
+            (child.offset.left, child.size.width)
+        } else {
+            (child.offset.top, child.size.height)
+        };
+        if vertical && flipped {
+            (size - offset - extent, size - offset)
+        } else {
+            (offset, offset + extent)
+        }
+    };
     let aligned = |item: &GridItem, kind| grid.baseline_kind(item, false) == Some(kind);
     let first_row = items.iter().map(|(item, _)| item.row_start).min();
     let last_row = items
@@ -232,7 +248,7 @@ pub(super) fn container_baselines(
         .iter()
         .filter(|(item, _)| Some(item.row_start) == first_row)
         .min_by_key(|(item, _)| (!aligned(item, BaselineKind::First), item.column_start))
-        .map(|(_, child)| child.offset.top + item_baseline(doc, child, false, true).0);
+        .map(|(_, child)| edges(child).0 + item_baseline(doc, child, vertical, !vertical || !flipped).0);
     let last = items
         .iter()
         .filter(|(item, _)| Some(item.row_start + item.row_span) == last_row)
@@ -243,7 +259,7 @@ pub(super) fn container_baselines(
             )
         })
         .map(|(_, child)| {
-            child.offset.top + child.size.height - item_baseline(doc, child, false, true).1
+            edges(child).1 - item_baseline(doc, child, vertical, !vertical || !flipped).1
         });
     // A scroll container's baselines are within its border box.
     if crate::scroll_area::is_scroll_container(doc, node) {

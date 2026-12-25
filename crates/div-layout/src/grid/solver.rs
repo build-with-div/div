@@ -199,6 +199,10 @@ impl<'a> Grid<'a> {
         }
     }
 
+    pub(super) fn direction(&self) -> WritingDirectionMode {
+        self.direction
+    }
+
     fn axis(&self, columns: bool) -> (&AxisTracks, Axis) {
         if columns {
             (&self.columns, self.column_axis)
@@ -743,6 +747,33 @@ impl<'a> Grid<'a> {
     /// baseline alignment. Automatic margins win over alignment.
     pub(super) fn baseline_kind(&self, item: &GridItem, columns: bool) -> Option<BaselineKind> {
         let style = &self.doc.node(item.node_id).style;
+        let own_columns = columns == self.is_parallel(item.node_id);
+        let subgridded = subgridded_axes(self.doc, item.node_id);
+        if if own_columns { subgridded.0 } else { subgridded.1 } {
+            // A subgrid fills its area whatever its alignment.
+            return None;
+        }
+        // The size of a replaced or perpendicular item that is a percentage of
+        // an intrinsic track would move with the baseline it shares.
+        let size = if columns == self.direction.is_horizontal() {
+            &style.width
+        } else {
+            &style.height
+        };
+        if (size.is_percent() || size.length_type() == LengthType::Calculated)
+            && (own_columns != columns || is_replaced_box(self.doc, item.node_id))
+        {
+            let (tracks, _) = self.axis(columns);
+            let (start, span) = if columns {
+                (item.column_start, item.column_span)
+            } else {
+                (item.row_start, item.row_span)
+            };
+            let spanned = &tracks.tracks[start..start + span];
+            if spanned.iter().any(|track| !track.is_definite()) {
+                return None;
+            }
+        }
         let position = item_alignment(style, self.style, self.direction, columns, false);
         let kind = match position {
             ItemPosition::Baseline => BaselineKind::First,

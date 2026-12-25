@@ -315,8 +315,19 @@ pub(crate) fn grid_layout_contents(
     let logical_scrollbars = scrollbar_insets.to_logical(writing_direction);
     let border_scrollbar_padding_inline = border_padding_inline + logical_scrollbars.inline_sum();
     let border_scrollbar_padding_block = border_padding_block + logical_scrollbars.block_sum();
-    let container_inline =
-        resolve_container_inline_size(doc, node_id, style, space, border_padding_inline);
+    let subgrid = space
+        .subgrid
+        .as_ref()
+        .filter(|(owner, _)| *owner == node_id)
+        .map(|(_, subgrid)| subgrid.as_ref());
+    let inherited_columns = subgrid.and_then(|subgrid| subgrid.columns.as_ref());
+    let inherited_rows = subgrid.and_then(|subgrid| subgrid.rows.as_ref());
+    // A subgrid ignores its own size in the axes it takes from its parent.
+    let container_inline = if inherited_columns.is_some() && space.is_fixed_inline_size {
+        space.available_inline_size.max_of(border_padding_inline)
+    } else {
+        resolve_container_inline_size(doc, node_id, style, space, border_padding_inline)
+    };
     let content_inline =
         (container_inline - border_scrollbar_padding_inline).clamp_negative_to_zero();
     let column_gap = resolve_gap(&style.column_gap, content_inline);
@@ -371,11 +382,6 @@ pub(crate) fn grid_layout_contents(
             preliminary_block
         },
     );
-    let subgrid = space
-        .subgrid
-        .as_ref()
-        .filter(|(owner, _)| *owner == node_id)
-        .map(|(_, subgrid)| subgrid.as_ref());
     let edges = |columns: bool| {
         subgrid_edges(
             style,
@@ -389,8 +395,6 @@ pub(crate) fn grid_layout_contents(
             },
         )
     };
-    let inherited_columns = subgrid.and_then(|subgrid| subgrid.columns.as_ref());
-    let inherited_rows = subgrid.and_then(|subgrid| subgrid.rows.as_ref());
     let own_gap = |columns: bool| if columns { style.column_gap } else { style.row_gap };
     let column_gap = inherited_columns.map_or(column_gap, |axis| {
         axis.gap(own_gap(true).is_some().then_some(column_gap))
@@ -549,14 +553,18 @@ pub(crate) fn grid_layout_contents(
     let intrinsic_container_block = crate::containment::logical_block_fallback(style)
         .unwrap_or(intrinsic_content_block)
         + border_scrollbar_padding_block;
-    let container_block = resolve_container_block_size(
-        style,
-        space,
-        intrinsic_container_block,
-        border_padding_block,
-        container_inline,
-        border_padding_inline,
-    );
+    let container_block = if inherited_rows.is_some() && space.is_fixed_block_size {
+        space.available_block_size.max_of(border_padding_block)
+    } else {
+        resolve_container_block_size(
+            style,
+            space,
+            intrinsic_container_block,
+            border_padding_block,
+            container_inline,
+            border_padding_inline,
+        )
+    };
     let content_block = (container_block - border_scrollbar_padding_block).clamp_negative_to_zero();
     // Percentages that depend on the block size of a grid sized by its rows
     // behave as `auto` for that size, then resolve against it (CSS Grid 2,
@@ -811,10 +819,8 @@ pub(crate) fn grid_layout_contents(
         item_fragments.push((item.clone(), child));
     }
     let mut descendant_oof_candidates = Vec::new();
-    if writing_direction.is_horizontal() {
-        (fragment.first_baseline, fragment.last_baseline) =
-            container_baselines(doc, &grid, &item_fragments, node_id, physical_size.height);
-    }
+    (fragment.first_baseline, fragment.last_baseline) =
+        container_baselines(doc, &grid, &item_fragments, node_id, physical_size);
     for (_, mut child) in item_fragments {
         for mut candidate in std::mem::take(&mut child.oof_candidates) {
             // A right-to-left block reports the static position of its own
@@ -873,15 +879,37 @@ pub(crate) fn grid_layout_contents(
             let index = |line: Option<i64>| line.map(|line| (line + before) as usize);
             (index(start), index(end))
         };
+        let columns = lines(&grid.columns, &child_style.grid_column);
+        let rows = lines(&grid.rows, &child_style.grid_row);
+        // Chromium 147 leaves the scrollbars out of the padding box only for
+        // a box without any line of its own.
+        let placed = [columns.0, columns.1, rows.0, rows.1]
+            .iter()
+            .any(Option::is_some);
+        let padding_box = |edges: (LayoutUnit, LayoutUnit), start, end| {
+            if placed {
+                (edges.0 - start, edges.1 + end)
+            } else {
+                edges
+            }
+        };
         let (inline_start, inline_size) = positioned_area(
-            lines(&grid.columns, &child_style.grid_column),
+            columns,
             &column_positions,
-            inline_padding_box,
+            padding_box(
+                inline_padding_box,
+                logical_scrollbars.inline_start,
+                logical_scrollbars.inline_end,
+            ),
         );
         let (block_start, block_size) = positioned_area(
-            lines(&grid.rows, &child_style.grid_row),
+            rows,
             &row_positions,
-            block_padding_box,
+            padding_box(
+                block_padding_box,
+                logical_scrollbars.block_start,
+                logical_scrollbars.block_end,
+            ),
         );
         (
             LogicalOffset::new(inline_start, block_start),

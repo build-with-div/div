@@ -29,9 +29,9 @@ pub(crate) fn item_alignment(
             let own_forward = runs_forward(own, own.is_horizontal() == horizontal);
             (own_forward == forward) == (position == ItemPosition::SelfStart)
         }
-        // Only a horizontal axis has a left and a right side.
-        ItemPosition::Left => forward || !horizontal,
-        ItemPosition::Right => !forward || !horizontal,
+        // In a vertical axis Chromium 147 takes the top for the left side.
+        ItemPosition::Left => forward,
+        ItemPosition::Right => !forward,
         ItemPosition::FlexStart => true,
         ItemPosition::FlexEnd => false,
         _ => return position,
@@ -50,11 +50,10 @@ pub(super) fn content_position(
     direction: WritingDirectionMode,
     columns: bool,
 ) -> ContentAlignment {
-    let horizontal = columns == direction.is_horizontal();
     let forward = runs_forward(direction, columns);
     let same_side = match alignment.position {
-        ContentPosition::Left => forward || !horizontal,
-        ContentPosition::Right => !forward || !horizontal,
+        ContentPosition::Left => forward,
+        ContentPosition::Right => !forward,
         _ => return alignment,
     };
     ContentAlignment {

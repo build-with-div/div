@@ -24,8 +24,6 @@ fn append(document: &Document, parent: &Element, tree: &Value, boxes: &mut Vec<E
             .set_style(name.trim(), value.trim())
             .unwrap_or_else(|error| panic!("{declaration}: {error:?}"));
     }
-    // The capture's headless Chromium draws no scrollbars.
-    element.set_style("scrollbar-width", "none").unwrap();
     parent.append_child(&element).unwrap();
     boxes.push(element.clone());
     for child in &tree[1..] {
