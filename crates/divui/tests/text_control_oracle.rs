@@ -45,7 +45,9 @@ impl Field {
         let own = control["css"].as_str().unwrap();
         for declaration in page.split(';').chain(own.split(';')) {
             if let Some((name, value)) = declaration.split_once(':') {
-                element.set_style(name.trim(), value.trim()).unwrap();
+                if !matches!(name, "caret-color" | "resize") {
+                    element.set_style(name.trim(), value.trim()).unwrap();
+                }
             }
         }
         body.append_child(&element).unwrap();

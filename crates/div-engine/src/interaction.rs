@@ -1445,12 +1445,21 @@ impl Engine {
         let (left, right) = (&control.value[..start], &control.value[end..]);
         let accepted = kind.accept(text, TextEntry::Typed, left, right);
         let inserted = text_entry::fitting(&accepted, limit, [left, right]).to_owned();
+        // The caret goes after the whole text, or as far as the value reaches
+        // when the control took only a part.
+        let caret = start + accepted.len();
         self.update_composition(handle, &inserted)?;
         self.finish_composition(handle)?;
-        self.controls
+        let control = self
+            .controls
             .get_mut(&handle.index)
-            .ok_or(EngineError::NotEditable)?
-            .note_user_edit(&before);
+            .ok_or(EngineError::NotEditable)?;
+        control.note_user_edit(&before);
+        if inserted != accepted {
+            let caret = scalar_boundary(&control.value, caret);
+            control.select((caret, caret, SelectionDirection::Forward));
+            self.sync_selection_attributes(handle);
+        }
         Ok(inserted)
     }
 
@@ -1945,6 +1954,7 @@ impl Engine {
                     .unwrap_or(1.0)
             }
             "type" if is_input => {
+                control.select((0, 0, SelectionDirection::Forward));
                 control.role = match value.to_ascii_lowercase().as_str() {
                     "checkbox" => FormControlRole::Checkbox,
                     "radio" => FormControlRole::Radio,
