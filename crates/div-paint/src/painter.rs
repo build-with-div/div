@@ -17667,8 +17667,8 @@ fn paint_css_image_tile(
                         Some(&tile_matrix),
                     ));
                 } else if gradient.color_space == GradientColorSpace::Srgb
-                && !crate::effects::has_translucent_stop(&gradient.stops, &style.color)
-            {
+                    && !crate::effects::has_translucent_stop(&gradient.stops, &style.color)
+                {
                     let colors = hinted_stops.as_ref().map_or_else(
                         || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
                         |stops| resolved_gradient_colors(stops, opacity_multiplier),

@@ -2930,12 +2930,7 @@ mod tests {
                 "{literal}"
             );
         }
-        for literal in [
-            "none",
-            "currentColor",
-            "unknown-color",
-            "rgb(1,2)",
-        ] {
+        for literal in ["none", "currentColor", "unknown-color", "rgb(1,2)"] {
             assert_eq!(parse_svg_color(literal), None, "{literal}");
         }
     }

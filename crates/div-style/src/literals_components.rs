@@ -72,7 +72,11 @@ pub(crate) fn literal(property: StyleProperty, input: &str) -> Option<Option<Sty
         P::Filter => crate::filter::literal(input).map(R::Filter),
         P::BackdropFilter => crate::filter::literal(input).map(R::BackdropFilter),
         P::ClipPath => crate::SvgReference::parse(input)
-            .or_else(|| Some(crate::SvgReference::Shape(crate::clip_path::literal(input)??)))
+            .or_else(|| {
+                Some(crate::SvgReference::Shape(crate::clip_path::literal(
+                    input,
+                )??))
+            })
             .map(R::ClipPath),
         P::Translate => translate(input).map(R::Translate),
         P::Rotate => rotate(input).map(R::Rotate),
