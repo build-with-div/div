@@ -1,7 +1,8 @@
 //! Canvas board: draw on a `<canvas>` with the mouse.
 //!
 //! Pick a tool in the toolbar (or press V, R, O, L, P) and drag on the board
-//! to draw rectangles, ellipses, lines and freehand strokes. With Select,
+//! to draw rectangles, ellipses, lines and freehand strokes; with Text, click
+//! and type, and Enter or Escape ends the text. With Select,
 //! click a shape to select it and drag it to move it; drag the empty board
 //! to pan. The middle button pans with any tool, and the wheel zooms about
 //! the cursor. Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes, Delete removes
@@ -16,7 +17,7 @@ use std::cell::RefCell;
 use std::f64::consts::TAU;
 use std::rc::Rc;
 
-use board::{Board, Kind, Tool, COLORS};
+use board::{Board, Kind, Tool, COLORS, TEXT_LINE, TEXT_SIZE};
 use div::prelude::*;
 use div::{
     CanvasRenderingContext2d, CanvasRenderingContext2dSettings, HtmlCanvasElement, Modifiers,
@@ -26,7 +27,6 @@ use div::{
 const SIZE: (f64, f64) = (1200.0, 800.0);
 /// The toolbar's height; the board fills the rest.
 const TOOLBAR: f64 = 52.0;
-const BOARD: (u32, u32) = (SIZE.0 as u32, (SIZE.1 - TOOLBAR) as u32);
 
 /// The signals the toolbar shows, kept in step with the board.
 #[derive(Clone, Copy)]
@@ -63,6 +63,7 @@ fn application_view(board: Rc<RefCell<Board>>) -> ViewNode {
     let ellipse_tool = tool_button(Tool::Ellipse, &board, shown);
     let line_tool = tool_button(Tool::Line, &board, shown);
     let pen_tool = tool_button(Tool::Pen, &board, shown);
+    let text_tool = tool_button(Tool::Text, &board, shown);
     let color_0 = color_button(COLORS[0], &board, shown);
     let color_1 = color_button(COLORS[1], &board, shown);
     let color_2 = color_button(COLORS[2], &board, shown);
@@ -103,6 +104,7 @@ fn application_view(board: Rc<RefCell<Board>>) -> ViewNode {
                 {ellipse_tool}
                 {line_tool}
                 {pen_tool}
+                {text_tool}
                 <div style:width="12px"></div>
                 {color_0}
                 {color_1}
@@ -110,14 +112,14 @@ fn application_view(board: Rc<RefCell<Board>>) -> ViewNode {
                 {color_3}
                 {color_4}
                 <div style:width="12px"></div>
-                <button id="undo" style:padding="6px 10px" on:click={move |_| undo(Board::undo)}>"Undo"</button>
-                <button id="redo" style:padding="6px 10px" on:click={move |_| redo(Board::redo)}>"Redo"</button>
-                <button id="clear" style:padding="6px 10px" on:click={move |_| clear(Board::clear)}>"Clear"</button>
-                <button id="reset-view" style:padding="6px 10px" on:click={move |_| reset(Board::reset_view)}>"Reset view"</button>
+                <button id="undo" style:padding="6px 10px" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| undo(Board::undo)}>"Undo"</button>
+                <button id="redo" style:padding="6px 10px" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| redo(Board::redo)}>"Redo"</button>
+                <button id="clear" style:padding="6px 10px" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| clear(Board::clear)}>"Clear"</button>
+                <button id="reset-view" style:padding="6px 10px" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| reset(Board::reset_view)}>"Reset view"</button>
                 <div style:flex-grow="1"></div>
                 <div id="status" style:color="#495057">{shown.status.get()}</div>
             </div>
-            <div id="board" style:flex-grow="1" style:overflow="hidden">{canvas}</div>
+            <div id="board" style:position="relative" style:flex-grow="1" style:min-height="0px" style:overflow="hidden">{canvas}</div>
         </div>
     }
 }
@@ -134,6 +136,7 @@ fn tool_button(tool: Tool, board: &Rc<RefCell<Board>>, shown: Shown) -> ViewNode
     let board = board.clone();
     view! {
         <button
+            id={tool.id()}
             style:padding="6px 10px"
             style:border="1px solid #ced4da"
             style:border-radius="6px"
@@ -176,10 +179,41 @@ fn color_button(color: &'static str, board: &Rc<RefCell<Board>>, shown: Shown) -
 fn board_canvas(board: Rc<RefCell<Board>>, shown: Shown) -> HtmlCanvasElement {
     let document = current_document();
     let canvas = HtmlCanvasElement::create(&document).expect("a canvas element");
-    canvas.set_width(BOARD.0).unwrap();
-    canvas.set_height(BOARD.1).unwrap();
     let element = canvas.element().clone();
     element.set_attribute("id", "canvas").unwrap();
+    // The canvas fills the board; its bitmap follows its size in device
+    // pixels, as a web app sizes one with a ResizeObserver, so it stays
+    // sharp on a scaled display.
+    element
+        .apply_style(&style!(
+            "position: absolute; left: 0px; top: 0px; display: block; width: 100%; height: 100%"
+        ))
+        .unwrap();
+    {
+        let board = board.clone();
+        let canvas = canvas.clone();
+        let observer = ResizeObserver::new(&document, move |entries, _| {
+            let Some(entry) = entries.last() else { return };
+            let css = entry.content_box_size;
+            let device = entry.device_pixel_content_box_size;
+            if css.inline_size <= 0.0 || css.block_size <= 0.0 {
+                return;
+            }
+            let (width, height) = (device.inline_size.round(), device.block_size.round());
+            if canvas.width().ok() != Some(width as u32) {
+                canvas.set_width(width as u32).unwrap();
+            }
+            if canvas.height().ok() != Some(height as u32) {
+                canvas.set_height(height as u32).unwrap();
+            }
+            let mut board = board.borrow_mut();
+            board.resize(css.inline_size, css.block_size, width / css.inline_size);
+            // A new bitmap starts blank.
+            board.dirty = true;
+        });
+        observer.observe(&element, ResizeObserverBox::DevicePixelContentBox);
+        on_cleanup(move || observer.disconnect());
+    }
 
     // Screen coordinates are relative to the canvas's top left corner.
     let local = {
@@ -240,6 +274,10 @@ fn board_canvas(board: Rc<RefCell<Board>>, shown: Shown) -> HtmlCanvasElement {
     }
     {
         let board = board.clone();
+        let measure = canvas
+            .get_context_2d(CanvasRenderingContext2dSettings::default())
+            .unwrap()
+            .expect("the canvas's 2D context");
         document
             .on("keydown", move |event: &Event| {
                 let modifiers = Modifiers(event.modifiers as u32);
@@ -247,6 +285,21 @@ fn board_canvas(board: Rc<RefCell<Board>>, shown: Shown) -> HtmlCanvasElement {
                     modifiers.contains(Modifiers::CTRL) || modifiers.contains(Modifiers::META);
                 let shift = modifiers.contains(Modifiers::SHIFT);
                 let mut board = board.borrow_mut();
+                if board.editing.is_some() && !command {
+                    match event.key() {
+                        Some(Key::Char(c)) => board.type_char(c),
+                        Some(Key::Space) => board.type_char(' '),
+                        Some(Key::Backspace) => board.backspace(),
+                        Some(Key::Enter | Key::Escape) => board.commit_text(),
+                        _ => return,
+                    }
+                    if let Some(text) = board.editing_text() {
+                        let width = text_width(&measure, text);
+                        board.set_editing_width(width);
+                    }
+                    shown.sync(&board);
+                    return;
+                }
                 match event.key() {
                     Some(Key::Char(c)) if command && c.eq_ignore_ascii_case(&'z') => {
                         if shift {
@@ -290,9 +343,23 @@ fn board_canvas(board: Rc<RefCell<Board>>, shown: Shown) -> HtmlCanvasElement {
     canvas
 }
 
+/// The board's text font.
+fn text_font() -> String {
+    format!("{TEXT_SIZE}px sans-serif")
+}
+
+/// A text's advance width in world units.
+fn text_width(context: &CanvasRenderingContext2d, text: &str) -> f64 {
+    context.save();
+    context.set_font(&text_font());
+    let width = context.measure_text(text).width;
+    context.restore();
+    width
+}
+
 fn draw(context: &CanvasRenderingContext2d, board: &Board) {
-    let (width, height) = (f64::from(BOARD.0), f64::from(BOARD.1));
-    context.reset_transform();
+    let (width, height, scale) = board.view;
+    context.set_transform(scale, 0.0, 0.0, scale, 0.0, 0.0);
     context.set_line_dash(&[]);
     context.set_fill_style("#ffffff");
     context.fill_rect(0.0, 0.0, width, height);
@@ -323,7 +390,7 @@ fn draw(context: &CanvasRenderingContext2d, board: &Board) {
         context.set_font("16px sans-serif");
         context.set_text_align("center");
         context.fill_text(
-            "Drag to draw. Wheel to zoom, middle button to pan, Ctrl+Z to undo.",
+            "Drag to draw, T to type. Wheel to zoom, middle button to pan, Ctrl+Z to undo.",
             width / 2.0,
             height / 2.0,
             None,
@@ -332,17 +399,25 @@ fn draw(context: &CanvasRenderingContext2d, board: &Board) {
     }
 
     context.set_transform(
-        board.zoom,
+        scale * board.zoom,
         0.0,
         0.0,
-        board.zoom,
-        board.offset.0,
-        board.offset.1,
+        scale * board.zoom,
+        scale * board.offset.0,
+        scale * board.offset.1,
     );
     context.set_line_width(2.0);
     context.set_line_cap("round");
     context.set_line_join("round");
     for shape in &board.shapes {
+        if shape.kind == Kind::Text {
+            let (x, y) = shape.points[0];
+            context.set_fill_style(shape.color);
+            context.set_font(&text_font());
+            context.set_text_baseline("top");
+            context.fill_text(&shape.text, x, y + (TEXT_LINE - TEXT_SIZE) / 2.0, None);
+            continue;
+        }
         context.set_stroke_style(shape.color);
         context.begin_path();
         match shape.kind {
@@ -373,11 +448,22 @@ fn draw(context: &CanvasRenderingContext2d, board: &Board) {
                     context.line_to(x + 0.01, y);
                 }
             }
+            Kind::Text => {}
         }
         context.stroke();
     }
+    // The caret of the text being typed.
+    if let Some(shape) = board.editing.and_then(|i| board.shapes.get(i)) {
+        let (x, y) = shape.points[0];
+        context.set_stroke_style(shape.color);
+        context.set_line_width(1.5);
+        context.begin_path();
+        context.move_to(x + shape.width + 2.0, y + 2.0);
+        context.line_to(x + shape.width + 2.0, y + TEXT_LINE - 2.0);
+        context.stroke();
+    }
 
-    context.reset_transform();
+    context.set_transform(scale, 0.0, 0.0, scale, 0.0, 0.0);
     if let Some(shape) = board.selected.and_then(|i| board.shapes.get(i)) {
         let (l, t, r, b) = shape.bounds();
         let (z, (ox, oy)) = (board.zoom, board.offset);
@@ -457,6 +543,29 @@ mod tests {
             .unwrap()
             .starts_with("1 shape"));
 
+        app.click(&app.by_id("tool-text"));
+        app.pointer_down(
+            Point::new(400.0, top + 300.0),
+            MouseButton::Main,
+            Modifiers::NONE,
+        );
+        app.pointer_up(
+            Point::new(400.0, top + 300.0),
+            MouseButton::Main,
+            Modifiers::NONE,
+        );
+        for key in [Key::H, Key::I] {
+            app.press(key);
+        }
+        app.press(Key::Enter);
+        {
+            let board = board.borrow();
+            let text = board.shapes.last().unwrap();
+            assert_eq!(text.text.to_lowercase(), "hi");
+            assert!(text.width > 5.0, "measured: {}", text.width);
+        }
+        app.press_with(Modifiers::CTRL, Key::Z);
+        assert_eq!(board.borrow().shapes.len(), 1, "Ctrl+Z removed the text");
         app.press_with(Modifiers::CTRL, Key::Z);
         assert!(board.borrow().shapes.is_empty(), "Ctrl+Z undid it");
         app.advance_frame(16.0);
