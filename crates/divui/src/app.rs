@@ -616,17 +616,7 @@ impl div_platform::PlatformApplication for App {
             .map_err(|error| error.to_string())
     }
 
-    fn clipboard_text(&self) -> Result<String, String> {
-        self.document
-            .clipboard_text()
-            .map_err(|error| error.to_string())
-    }
 
-    fn set_clipboard_text(&mut self, text: String) -> Result<(), String> {
-        self.document
-            .set_clipboard_text(text)
-            .map_err(|error| error.to_string())
-    }
 
     fn is_animating(&self) -> bool {
         self.document.is_animating().unwrap_or(false)

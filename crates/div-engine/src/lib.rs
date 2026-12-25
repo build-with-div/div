@@ -33,6 +33,8 @@ mod scroll_overflow;
 mod selector_match;
 mod svg_presentation;
 mod table_spans;
+mod text_caret;
+mod text_entry;
 mod top_layer;
 mod window_focus;
 mod zoom;
@@ -74,6 +76,9 @@ pub use interaction::{
     EditCommand, EventPhase, EventRoute, FocusOrigin, PointerEventKind, PointerUpdate,
     RangeSelectionMode, RouteStep, SelectionDirection, TextDirection, TextUnit, MOUSE_POINTER_ID,
 };
+
+pub use text_caret::CaretMove;
+pub use text_entry::{TextEdit, TextEntry};
 
 use authored_source::NativeStyleSource;
 use div_compositor::{SceneGeneration, SceneRect, SceneSnapshot};
@@ -461,6 +466,7 @@ pub struct Engine {
     /// to. Changes only when pending capture is processed.
     pointer_capture: HashMap<u64, NodeHandle>,
     pointers: interaction::PointerStates,
+    text_entry: text_caret::TextPress,
     hover_paths: HashMap<u64, Vec<NodeHandle>>,
     /// Each pressed pointer's press target, which a release activates.
     /// Removing it drops the entry, so that release clicks nothing.
@@ -593,6 +599,7 @@ impl Engine {
             window_focus: Default::default(),
             pointer_capture: HashMap::new(),
             pointers: interaction::PointerStates::default(),
+            text_entry: Default::default(),
             hover_paths: HashMap::new(),
             active_pointers: HashMap::new(),
             active_chains: HashMap::new(),
@@ -1067,6 +1074,7 @@ impl Engine {
         self.refresh_inherited_styles(child_node)?;
         self.reconcile_radio_subtree(child_node)?;
         self.restyle_for_selectors(SelectorChange::Children(parent_node))?;
+        self.text_children_changed(parent_node)?;
         self.mark_dirty(InvalidationClass::Subtree);
         Ok(())
     }
@@ -1240,6 +1248,10 @@ impl Engine {
             // A moved node takes its state along, so the ancestors above
             // both parents can start or stop matching `:focus-within`.
             self.note_selector_state_change();
+        }
+        self.text_children_changed(parent_node)?;
+        if former_parent != parent_node {
+            self.text_children_changed(former_parent)?;
         }
         self.mark_dirty(InvalidationClass::Subtree);
         Ok(())
@@ -1569,6 +1581,7 @@ impl Engine {
         self.scroll_notifications.retire(&removed_handles);
         if !former_parent.is_none() {
             self.restyle_for_selectors(SelectorChange::Children(former_parent))?;
+            self.text_children_changed(former_parent)?;
         }
         self.note_selector_state_change();
         self.mark_dirty(InvalidationClass::Subtree);
@@ -1588,6 +1601,7 @@ impl Engine {
             return Ok(());
         }
         self.document.node_mut(node).text = Some(text);
+        self.text_children_changed(self.document.node(node).parent)?;
         self.mark_dirty(InvalidationClass::Intrinsic);
         Ok(())
     }
@@ -2910,6 +2924,12 @@ impl Engine {
         self.mark_dirty_node(
             if sticky {
                 InvalidationClass::Layout
+            } else if matches!(
+                self.document.node(node).form_control,
+                Some(FormControlRole::TextInput | FormControlRole::TextArea)
+            ) {
+                // The control paints its own text at the scroll offset.
+                InvalidationClass::Paint
             } else {
                 InvalidationClass::Composite
             },
@@ -2929,7 +2949,7 @@ impl Engine {
     }
 
     /// The legal offset nearest to one in device pixels.
-    fn clamp_scroll_offset(
+    pub(crate) fn clamp_scroll_offset(
         &mut self,
         handle: NodeHandle,
         x: f64,
@@ -2937,6 +2957,9 @@ impl Engine {
     ) -> Result<(f32, f32), EngineError> {
         let node = self.resolve(handle)?;
         self.update()?;
+        if let Some((left, right)) = self.text_line_scroll_range(node) {
+            return Ok(((x as f32).clamp(left, right), 0.0));
+        }
         Ok(self
             .layout_scroll_area(node)
             .map_or((0.0, 0.0), |area| area.clamp_offset(x, y)))

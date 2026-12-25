@@ -510,13 +510,7 @@ pub trait PlatformApplication: 'static {
         Ok(false)
     }
 
-    fn clipboard_text(&self) -> Result<String, String> {
-        Ok(String::new())
-    }
 
-    fn set_clipboard_text(&mut self, _text: String) -> Result<(), String> {
-        Ok(())
-    }
 
     fn is_animating(&self) -> bool {
         false

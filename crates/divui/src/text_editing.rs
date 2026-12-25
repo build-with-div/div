@@ -1,0 +1,524 @@
+//! Editing in the focused text control: typing, deleting, undo, the
+//! clipboard, input methods, caret keys and the mouse.
+//!
+//! The events, their order and data, and what each action leaves in the value
+//! and on the clipboard are recorded from Chromium 147 in
+//! `tests/fidelity/fixtures/text-entry-v1`; caret positions and scrolling in
+//! `text-control-v1`.
+
+use super::*;
+use div_engine::{CaretMove, TextEdit, TextEntry};
+
+impl Document {
+    /// Type `text` into the focused text control, as keys do.
+    pub fn dispatch_text_input(&self, text: &str) -> Result<(), Error> {
+        self.enter_text(text, TextEntry::Typed)
+    }
+
+    /// The Enter key in a text area.
+    pub(super) fn enter_line_break(&self) -> Result<(), Error> {
+        self.enter_text("\n", TextEntry::LineBreak)
+    }
+
+    /// The focused text control, if the user may edit it.
+    fn editing_target(&self) -> Result<Option<NodeHandle>, Error> {
+        match self.with_engine(Engine::focused)? {
+            Some(target) if self.is_editable_target(target)? => Ok(Some(target)),
+            _ => Ok(None),
+        }
+    }
+
+    /// Send `beforeinput`. Whether the edit goes on.
+    fn before_edit(
+        &self,
+        target: NodeHandle,
+        input_type: InputType,
+        data: Option<&str>,
+        composing: bool,
+    ) -> Result<bool, Error> {
+        let event = Event::input(
+            "beforeinput",
+            0,
+            data,
+            Modifiers::NONE,
+            input_type,
+            data,
+            composing,
+        );
+        self.dispatch_to(target, &event)?;
+        Ok(!event.default_prevented() && self.editing_target()? == Some(target))
+    }
+
+    fn after_edit(
+        &self,
+        target: NodeHandle,
+        input_type: InputType,
+        data: Option<&str>,
+        composing: bool,
+    ) -> Result<(), Error> {
+        self.with_engine_mut(|engine| engine.reveal_caret(target))?;
+        self.dispatch_to(
+            target,
+            &Event::input(
+                "input",
+                0,
+                data,
+                Modifiers::NONE,
+                input_type,
+                data,
+                composing,
+            ),
+        )
+    }
+
+    fn enter_text(&self, text: &str, entry: TextEntry) -> Result<(), Error> {
+        let Some(target) = self.editing_target()? else {
+            return Ok(());
+        };
+        let some = |text: &str| (!text.is_empty()).then(|| text.to_owned());
+        let (input_type, data) = match entry {
+            TextEntry::Typed => (InputType::InsertText, Some(text.to_owned())),
+            TextEntry::Pasted => (InputType::InsertFromPaste, some(text)),
+            TextEntry::LineBreak => (InputType::InsertLineBreak, None),
+        };
+        if !self.before_edit(target, input_type, data.as_deref(), false)? {
+            return Ok(());
+        }
+        let edit =
+            self.mutate_control(target, false, |engine| engine.enter_text(target, text, entry))?;
+        let data = match entry {
+            TextEntry::Typed if edit.edited => Some(edit.inserted),
+            // A paste always reports back, even if nothing went in.
+            TextEntry::Pasted => some(&edit.inserted),
+            TextEntry::LineBreak if edit.edited => None,
+            TextEntry::Typed | TextEntry::LineBreak => return Ok(()),
+        };
+        self.after_edit(target, input_type, data.as_deref(), false)
+    }
+
+    /// Begin an IME edit on the focused, enabled text control. A focus change
+    /// commits the edit; later updates cannot move it to a different control.
+    pub fn dispatch_composition_start(&self) -> Result<(), Error> {
+        self.dispatch_composition_cancel()?;
+        let Some(target) = self.editing_target()? else {
+            return Ok(());
+        };
+        let generation = self.inner.composition_generation.get().wrapping_add(1);
+        self.inner.composition_generation.set(generation);
+        self.inner.composition_target.set(Some(target));
+        let replaced = self.selected_text(target)?.unwrap_or_default();
+        let event = Event::composition("compositionstart", &replaced);
+        self.dispatch_to(target, &event)?;
+        if event.default_prevented() && self.inner.composition_generation.get() == generation {
+            self.dispatch_composition_cancel()?;
+        }
+        Ok(())
+    }
+
+    /// Whether the composition that had this generation still edits `target`.
+    fn still_composing(&self, target: NodeHandle, generation: u64) -> Result<bool, Error> {
+        Ok(self.inner.composition_generation.get() == generation
+            && self.active_composition_target()? == Some(target))
+    }
+
+    /// Replace the active edit's preview. An empty preview clears its visible
+    /// text while retaining the edit for a later commit or cancellation.
+    pub fn dispatch_composition_update(&self, text: &str) -> Result<(), Error> {
+        let Some(target) = self.active_composition_target()? else {
+            return Ok(());
+        };
+        let generation = self.inner.composition_generation.get();
+        let event = Event::composition("compositionupdate", text);
+        self.dispatch_to(target, &event)?;
+        if event.default_prevented() || !self.still_composing(target, generation)? {
+            return Ok(());
+        }
+        let input_type = InputType::InsertCompositionText;
+        if !text.is_empty()
+            && (!self.before_edit(target, input_type, Some(text), true)?
+                || !self.still_composing(target, generation)?)
+        {
+            return Ok(());
+        }
+        self.mutate_control(target, false, |engine| {
+            engine.update_composition(target, text)
+        })?;
+        if text.is_empty() {
+            return self.with_engine_mut(|engine| engine.reveal_caret(target));
+        }
+        self.after_edit(target, input_type, Some(text), true)
+    }
+
+    /// Commit the final text, which may differ from the last preview. Empty
+    /// text ends the edit without any. A `beforeinput` callback may cancel it.
+    pub fn dispatch_composition_end(&self, text: &str) -> Result<(), Error> {
+        let Some(target) = self.active_composition_target()? else {
+            return Ok(());
+        };
+        let generation = self.inner.composition_generation.get();
+        if !text.is_empty() {
+            self.dispatch_to(target, &Event::composition("compositionupdate", text))?;
+            if !self.still_composing(target, generation)? {
+                return Ok(());
+            }
+        }
+        let input_type = InputType::InsertCompositionText;
+        let accepted = self.before_edit(target, input_type, Some(text), true)?;
+        if self.inner.composition_generation.get() != generation {
+            return Ok(());
+        }
+        if !accepted {
+            return self.dispatch_composition_cancel();
+        }
+        let inserted = self.mutate_control(target, false, |engine| {
+            engine.commit_composition(target, text)
+        })?;
+        self.inner.composition_target.set(None);
+        let data = (!text.is_empty()).then_some(inserted.as_str());
+        self.after_edit(target, input_type, data, true)?;
+        if self.target_is_live(target)? {
+            self.dispatch_to(target, &Event::composition("compositionend", text))?;
+        }
+        Ok(())
+    }
+
+    /// Commit the preview as it is, as Chromium does when the focus leaves.
+    pub(super) fn commit_composition_preview(&self) -> Result<(), Error> {
+        let Some(target) = self.active_composition_target()? else {
+            return Ok(());
+        };
+        let preview = self.with_engine(|engine| {
+            engine.control_state(target).map(|state| {
+                state
+                    .and_then(|state| Some((state, state.composition?)))
+                    .map(|(state, (start, end))| state.value[start..end].to_owned())
+            })
+        })??;
+        match preview {
+            Some(preview) => self.dispatch_composition_end(&preview),
+            None => self.dispatch_composition_cancel(),
+        }
+    }
+
+    /// Cancel an active IME edit without generating an `input` event or an
+    /// undo entry. Native platform adapters also call this on focus loss.
+    pub fn dispatch_composition_cancel(&self) -> Result<(), Error> {
+        let Some(target) = self.inner.composition_target.take() else {
+            return Ok(());
+        };
+        if !self.target_is_live(target)? {
+            return Ok(());
+        }
+        self.mutate_control(target, false, |engine| engine.cancel_composition(target))?;
+        self.dispatch_to(target, &Event::composition("compositionend", ""))
+    }
+
+    fn active_composition_target(&self) -> Result<Option<NodeHandle>, Error> {
+        let Some(target) = self.inner.composition_target.get() else {
+            return Ok(None);
+        };
+        if self.editing_target()? == Some(target) {
+            return Ok(Some(target));
+        }
+        self.dispatch_composition_cancel()?;
+        Ok(None)
+    }
+
+    /// The clipboard's text: the system's while the app runs in a window,
+    /// else this document's own.
+    pub fn clipboard_text(&self) -> Result<String, Error> {
+        if crate::clipboard::is_native() {
+            return crate::clipboard::read_text();
+        }
+        Ok(self
+            .inner
+            .clipboard
+            .try_borrow()
+            .map_err(|_| Error::ReentrantMutation)?
+            .clone())
+    }
+
+    /// Replace the text on the clipboard that [`Self::clipboard_text`] reads.
+    pub fn set_clipboard_text(&self, text: impl Into<String>) -> Result<(), Error> {
+        let text = text.into();
+        if crate::clipboard::is_native() {
+            crate::clipboard::write_text(text);
+            return Ok(());
+        }
+        *self
+            .inner
+            .clipboard
+            .try_borrow_mut()
+            .map_err(|_| Error::ReentrantMutation)? = text;
+        Ok(())
+    }
+
+    /// The text selected in a control, if it has any selected.
+    fn selected_text(&self, target: NodeHandle) -> Result<Option<String>, Error> {
+        self.with_engine(|engine| {
+            engine.control_state(target).map(|state| {
+                state
+                    .filter(|state| {
+                        matches!(
+                            state.role,
+                            FormControlRole::TextInput | FormControlRole::TextArea
+                        )
+                    })
+                    .and_then(|state| {
+                        let (start, end) = state.selection();
+                        (start < end).then(|| state.value[start..end].to_owned())
+                    })
+            })
+        })?
+        .map_err(Into::into)
+    }
+
+    /// Copy the focused control's selection, and with `cut` delete it. With
+    /// only a caret, or in a password field, the clipboard stays as it is and
+    /// nothing is deleted.
+    pub(crate) fn copy_selection(&self, cut: bool) -> Result<(), Error> {
+        let Some(target) = self.with_engine(Engine::focused)? else {
+            return Ok(());
+        };
+        let password = self.with_engine(|engine| {
+            engine
+                .control_state(target)
+                .map(|state| state.is_some_and(|state| state.password))
+        })??;
+        let Some(selection) = self.selected_text(target)?.filter(|_| !password) else {
+            return Ok(());
+        };
+        if cut && self.editing_target()? != Some(target) {
+            return Ok(());
+        }
+        self.set_clipboard_text(selection)?;
+        if !cut || !self.before_edit(target, InputType::DeleteByCut, None, false)? {
+            return Ok(());
+        }
+        if self
+            .mutate_control(target, false, |engine| engine.cut_text(target))?
+            .edited
+        {
+            self.after_edit(target, InputType::DeleteByCut, None, false)?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn paste_clipboard(&self) -> Result<(), Error> {
+        if self.editing_target()?.is_none() {
+            return Ok(());
+        }
+        // Without text on it, or while another program uses it, the clipboard
+        // has nothing to paste.
+        let Ok(text) = self.clipboard_text() else {
+            return Ok(());
+        };
+        self.enter_text(&text, TextEntry::Pasted)
+    }
+
+    pub(crate) fn edit_focused(&self, command: EditCommand) -> Result<(), Error> {
+        let Some(target) = self.with_engine(Engine::focused)? else {
+            return Ok(());
+        };
+        if let Some(input_type) = Self::edit_input_type(command) {
+            if self.editing_target()? != Some(target) {
+                return Ok(());
+            }
+            let (undo, redo) = self.with_engine(|engine| engine.text_history(target))??;
+            let nothing = match command {
+                EditCommand::Undo => !undo,
+                EditCommand::Redo => !redo,
+                _ => false,
+            };
+            if nothing || !self.before_edit(target, input_type, None, false)? {
+                return Ok(());
+            }
+        }
+        match self.edit_control(target, command) {
+            // Keyboard editing on a noneditable focused control has no effect.
+            Err(Error::Engine(div_engine::EngineError::NotEditable)) => Ok(()),
+            result => result,
+        }
+    }
+
+    pub(crate) fn edit_control(
+        &self,
+        target: NodeHandle,
+        command: EditCommand,
+    ) -> Result<(), Error> {
+        let edit: TextEdit = self.mutate_control(target, true, |engine| {
+            engine.edit_text_with_result(target, command)
+        })?;
+        match Self::edit_input_type(command) {
+            Some(_) if edit.joined_word_deletion => {
+                self.after_edit(target, InputType::DeleteWordBackward, None, false)
+            }
+            Some(input_type) if edit.edited => self.after_edit(target, input_type, None, false),
+            _ => self.with_engine_mut(|engine| engine.reveal_caret(target)),
+        }
+    }
+
+    fn edit_input_type(command: EditCommand) -> Option<InputType> {
+        match command {
+            EditCommand::Delete {
+                direction: TextDirection::Backward,
+                unit: TextUnit::Word,
+            } => Some(InputType::DeleteWordBackward),
+            EditCommand::Delete {
+                direction: TextDirection::Forward,
+                unit: TextUnit::Word,
+            } => Some(InputType::DeleteWordForward),
+            EditCommand::Delete {
+                direction: TextDirection::Backward,
+                ..
+            } => Some(InputType::DeleteContentBackward),
+            EditCommand::Delete {
+                direction: TextDirection::Forward,
+                ..
+            } => Some(InputType::DeleteContentForward),
+            EditCommand::Undo => Some(InputType::HistoryUndo),
+            EditCommand::Redo => Some(InputType::HistoryRedo),
+            _ => None,
+        }
+    }
+
+    /// The default action of a caret or deletion key in a text control.
+    /// Whether the control used the key.
+    pub(super) fn text_key(
+        &self,
+        target: NodeHandle,
+        key_code: i32,
+        key: &str,
+        modifiers: Modifiers,
+    ) -> Result<bool, Error> {
+        let control = modifiers.contains(Modifiers::CTRL);
+        let extend = modifiers.contains(Modifiers::SHIFT);
+        let is = |code: i32, name: &str| key_code == code || key.eq_ignore_ascii_case(name);
+        let unit = if control {
+            TextUnit::Word
+        } else {
+            TextUnit::Grapheme
+        };
+        for (code, name, direction) in [
+            (8, "backspace", TextDirection::Backward),
+            (46, "delete", TextDirection::Forward),
+        ] {
+            if is(code, name) {
+                // Shift+Delete is the old shortcut of cut.
+                if code == 46 && extend && !control {
+                    self.copy_selection(true)?;
+                } else {
+                    self.edit_focused(EditCommand::Delete { direction, unit })?;
+                }
+                return Ok(true);
+            }
+        }
+        if is(45, "insert") && (control != extend) {
+            if control {
+                self.copy_selection(false)?;
+            } else {
+                self.paste_clipboard()?;
+            }
+            return Ok(true);
+        }
+        let left = is(37, "arrowleft");
+        if left || is(39, "arrowright") {
+            let rtl = self.with_engine(|engine| {
+                engine
+                    .computed_style(target)
+                    .map(|style| style.direction == div_style::Direction::Rtl)
+            })??;
+            let direction = if left == rtl {
+                TextDirection::Forward
+            } else {
+                TextDirection::Backward
+            };
+            self.edit_focused(EditCommand::Move {
+                direction,
+                unit,
+                extend,
+            })?;
+            return Ok(true);
+        }
+        for (code, name, direction) in [
+            (36, "home", TextDirection::Backward),
+            (35, "end", TextDirection::Forward),
+        ] {
+            if is(code, name) {
+                self.edit_focused(EditCommand::Move {
+                    direction,
+                    unit: if control {
+                        TextUnit::Document
+                    } else {
+                        TextUnit::Line
+                    },
+                    extend,
+                })?;
+                return Ok(true);
+            }
+        }
+        let step = if is(38, "arrowup") {
+            if control {
+                CaretMove::ParagraphUp
+            } else {
+                CaretMove::LineUp
+            }
+        } else if is(40, "arrowdown") {
+            if control {
+                CaretMove::ParagraphDown
+            } else {
+                CaretMove::LineDown
+            }
+        } else if is(33, "pageup") {
+            CaretMove::PageUp
+        } else if is(34, "pagedown") {
+            CaretMove::PageDown
+        } else {
+            return Ok(false);
+        };
+        let page = matches!(step, CaretMove::PageUp | CaretMove::PageDown);
+        let moved = self.mutate_control(target, true, |engine| {
+            engine.move_caret(target, step, extend)
+        });
+        match moved {
+            Ok(moved) => Ok(!page || moved == Some(true)),
+            Err(Error::Engine(div_engine::EngineError::NotEditable)) => Ok(!page),
+            Err(error) => Err(error),
+        }
+    }
+
+    /// The default action of the primary button's press on a text control.
+    pub(super) fn press_text(
+        &self,
+        target: NodeHandle,
+        (x, y): (f32, f32),
+        clicks: u32,
+        modifiers: Modifiers,
+    ) -> Result<(), Error> {
+        if !self.target_is_live(target)? || self.with_engine(Engine::focused)? != Some(target) {
+            return Ok(());
+        }
+        let extend = modifiers.contains(Modifiers::SHIFT);
+        self.mutate_control(target, true, |engine| {
+            engine.press_text(target, x, y, clicks, extend)
+        })?;
+        Ok(())
+    }
+
+    /// Extend the selection that a press began.
+    pub(super) fn drag_text(&self, x: f32, y: f32) -> Result<(), Error> {
+        let Some(target) = self.with_engine(Engine::pressed_text)? else {
+            return Ok(());
+        };
+        self.mutate_control(target, true, |engine| engine.drag_text(x, y))
+    }
+
+    pub(super) fn release_text(&self) -> Result<(), Error> {
+        match self.with_engine(Engine::pressed_text)? {
+            Some(target) => {
+                self.mutate_control(target, true, |engine| engine.release_text())
+            }
+            None => Ok(()),
+        }
+    }
+}

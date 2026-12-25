@@ -18,6 +18,8 @@ pub enum InputType {
     DeleteWordForward,
     DeleteByCut,
     InsertFromPaste,
+    /// An input method's preview or its final text.
+    InsertCompositionText,
 }
 
 impl InputType {
@@ -34,6 +36,7 @@ impl InputType {
             Self::DeleteWordForward => "deleteWordForward",
             Self::DeleteByCut => "deleteByCut",
             Self::InsertFromPaste => "insertFromPaste",
+            Self::InsertCompositionText => "insertCompositionText",
         }
     }
 }

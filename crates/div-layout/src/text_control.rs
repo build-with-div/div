@@ -564,6 +564,18 @@ impl EditorLayout {
         (offset, wraps && offset == entry.end)
     }
 
+    /// The offset where a line starts or ends for the Home and End keys, and
+    /// whether it belongs to that line's end rather than the next line's start.
+    pub fn line_edge(&self, line: usize, end: bool) -> (usize, bool) {
+        let entry = &self.lines[line];
+        if end {
+            let wraps = !entry.hard_break && line + 1 < self.lines.len();
+            (entry.end, wraps)
+        } else {
+            (entry.start, false)
+        }
+    }
+
     /// The offset under a point.
     pub fn offset_at(&self, x: f32, y: f32) -> (usize, bool) {
         let line = ((y / self.line_height).floor().max(0.0) as usize).min(self.lines.len() - 1);

@@ -568,13 +568,7 @@ mod desktop {
             Ok(dispatched)
         }
 
-        fn clipboard_text(&self) -> Result<String, String> {
-            self.app.clipboard_text()
-        }
 
-        fn set_clipboard_text(&mut self, text: String) -> Result<(), String> {
-            self.with(|app| app.set_clipboard_text(text))
-        }
 
         fn is_animating(&self) -> bool {
             self.app.is_animating()

@@ -1,0 +1,613 @@
+//! The caret of a text control in its laid-out lines: moves by line and page,
+//! the mouse, and scrolling that keeps the caret in view.
+//!
+//! The expected moves, selections and scroll offsets are recorded from
+//! Chromium 147 in `tests/fidelity/fixtures/text-control-v1`.
+
+use div_dom::{ElementTag, FormControlRole, TextCaret};
+use div_layout::text_control::{value_editor, TextControlEditor};
+use div_style::InvalidationClass;
+
+use crate::text_entry::{self, TextKind};
+use crate::{Engine, EngineError, NodeHandle};
+
+/// A caret move that depends on how the text is laid out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CaretMove {
+    LineUp,
+    LineDown,
+    LineStart,
+    LineEnd,
+    ParagraphUp,
+    ParagraphDown,
+    PageUp,
+    PageDown,
+}
+
+/// What repeated clicks select, and dragging extends by.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PressUnit {
+    Caret,
+    Word,
+    Paragraph,
+}
+
+/// The press that made a control's selection.
+#[derive(Debug, Clone, Copy)]
+struct Press {
+    control: NodeHandle,
+    unit: PressUnit,
+    /// The selection the press itself made.
+    origin: (usize, usize),
+    /// The button is down.
+    held: bool,
+    /// The press was on the selection, which stays until a move or release.
+    on_selection: bool,
+}
+
+#[derive(Debug, Default)]
+pub(crate) struct TextPress {
+    press: Option<Press>,
+}
+
+impl TextPress {
+    /// The selection now comes from something else, so a later shift-click
+    /// extends it by characters.
+    pub(crate) fn forget_press(&mut self) {
+        self.press = None;
+    }
+}
+
+/// The caret's width, one CSS pixel, on whole device pixels.
+fn caret_width(zoom: f64) -> f32 {
+    zoom.floor().max(1.0) as f32
+}
+
+impl Engine {
+    pub(crate) fn text_kind(&self, handle: NodeHandle) -> Result<TextKind, EngineError> {
+        Ok(match self.element_tag(handle)? {
+            ElementTag::TextArea => TextKind::MultiLine,
+            _ => TextKind::of_input(self.attribute(handle, "type")?),
+        })
+    }
+
+    /// `maxlength`, which a number field doesn't have.
+    pub(crate) fn text_limit(&self, handle: NodeHandle) -> Result<Option<usize>, EngineError> {
+        if self.text_kind(handle)? == TextKind::Number {
+            return Ok(None);
+        }
+        Ok(text_entry::max_length(self.attribute(handle, "maxlength")?))
+    }
+
+    /// HTML's value sanitization for the text controls; other values stay.
+    pub(crate) fn sanitized_value(
+        &self,
+        handle: NodeHandle,
+        value: String,
+    ) -> Result<String, EngineError> {
+        let hidden = self
+            .attribute(handle, "type")?
+            .is_some_and(|kind| kind.eq_ignore_ascii_case("hidden"));
+        if hidden || !self.is_text_control(handle) {
+            return Ok(value);
+        }
+        Ok(self.text_kind(handle)?.sanitize(&value))
+    }
+
+    /// The value a text control has until something sets one: its `value`
+    /// attribute, or a text area's text.
+    pub(crate) fn default_text(&self, handle: NodeHandle) -> Result<Option<String>, EngineError> {
+        let Some(control) = self.control_state(handle)? else {
+            return Ok(None);
+        };
+        if control.default_value.is_none() && control.role == FormControlRole::TextArea {
+            return self.text_content(handle).map(Some);
+        }
+        Ok(control.default_value.clone())
+    }
+
+    /// The children of `parent` changed. Their text is a text area's value
+    /// until the user or a program sets another.
+    pub(crate) fn text_children_changed(
+        &mut self,
+        parent: div_dom::NodeId,
+    ) -> Result<(), EngineError> {
+        if parent.is_none() || self.document.node(parent).tag != ElementTag::TextArea {
+            return Ok(());
+        }
+        let Some(&index) = self.node_slots.get(&parent) else {
+            return Ok(());
+        };
+        let handle = self.handle_for_slot(index);
+        let state = &self.controls[&handle.index];
+        if state.value_dirty || state.default_value.is_some() {
+            return Ok(());
+        }
+        let text = TextKind::MultiLine.sanitize(&self.text_content(handle)?);
+        if let Some(control) = self.controls.get_mut(&handle.index) {
+            control.clear_composition();
+            control.set_default_text(text);
+        }
+        self.sync_selection_attributes(handle);
+        Ok(())
+    }
+
+    fn is_text_control(&self, handle: NodeHandle) -> bool {
+        self.controls.get(&handle.index).is_some_and(|control| {
+            matches!(
+                control.role,
+                FormControlRole::TextInput | FormControlRole::TextArea
+            )
+        })
+    }
+
+    /// A control's value as a program reads it. The text an email or number
+    /// field shows can differ from it: spaces around an address, or a text
+    /// that is not a number yet, whose value is empty.
+    pub fn control_value(&self, handle: NodeHandle) -> Result<Option<String>, EngineError> {
+        let Some(control) = self.control_state(handle)? else {
+            return Ok(None);
+        };
+        if !self.is_text_control(handle) {
+            return Ok(Some(control.value.clone()));
+        }
+        Ok(Some(self.text_kind(handle)?.value_of(&control.value)))
+    }
+
+    /// Tell painting where the caret is, and show it: a caret that moves is in
+    /// the visible phase of its blink.
+    pub(crate) fn show_caret(&mut self, handle: NodeHandle) {
+        let Some(control) = self.controls.get(&handle.index) else {
+            return;
+        };
+        let upstream = control.caret_upstream;
+        if let Ok(node) = self.resolve(handle) {
+            self.document.node_mut(node).text_caret = TextCaret {
+                hidden: false,
+                upstream,
+            };
+        }
+    }
+
+    /// Show or hide the focused control's caret, as it blinks. Returns whether
+    /// there is a caret that changed.
+    pub fn set_caret_visible(&mut self, visible: bool) -> bool {
+        let Some(control) = self.focused.filter(|&control| {
+            self.controls
+                .get(&control.index)
+                .is_some_and(|state| state.selection_anchor == state.selection_focus)
+                && self.can_edit_text(control).unwrap_or(false)
+        }) else {
+            return false;
+        };
+        let Ok(node) = self.resolve(control) else {
+            return false;
+        };
+        let caret = &mut self.document.node_mut(node).text_caret;
+        if caret.hidden != visible {
+            return false;
+        }
+        caret.hidden = !visible;
+        self.mark_dirty_node(InvalidationClass::Paint, node);
+        true
+    }
+
+    /// The control's laid-out value. `None` without a box.
+    fn text_editor(&mut self, handle: NodeHandle) -> Result<Option<TextControlEditor>, EngineError> {
+        let node = self.resolve(handle)?;
+        if !self.is_text_control(handle) || !self.node_is_connected(node) {
+            return Ok(None);
+        }
+        self.update()?;
+        Ok(self
+            .reveal_fragment(node)
+            .and_then(|fragment| value_editor(&self.document, fragment)))
+    }
+
+    /// The text offset under a viewport point in CSS pixels.
+    fn text_offset_at(
+        &mut self,
+        handle: NodeHandle,
+        x: f32,
+        y: f32,
+    ) -> Result<Option<(usize, bool)>, EngineError> {
+        let Some(editor) = self.text_editor(handle)? else {
+            return Ok(None);
+        };
+        let node = self.resolve(handle)?;
+        let Some(inverse) = self
+            .fragment_box_worlds
+            .get(&node)
+            .and_then(|world| world.inverse())
+        else {
+            return Ok(None);
+        };
+        let (x, y) = self.device_point(x, y);
+        let (x, y) = inverse.project_point(x, y);
+        let data = self.document.node(node);
+        let x = x - editor.origin.0 + data.scroll_left;
+        let y = y - editor.origin.1 + data.scroll_top;
+        let layout = &editor.layout;
+        Ok(Some(if editor.multiline {
+            layout.offset_at(x, y)
+        } else if y < 0.0 {
+            // Above the line is before its text, and below it is after.
+            (0, false)
+        } else if y >= layout.line_height {
+            (layout.len(), false)
+        } else {
+            layout.offset_on_line(0, x)
+        }))
+    }
+
+    /// Select for the user and put the caret on the right line.
+    fn select_text(
+        &mut self,
+        handle: NodeHandle,
+        anchor: usize,
+        focus: usize,
+        upstream: bool,
+        column: Option<f32>,
+    ) -> Result<bool, EngineError> {
+        let control = self
+            .controls
+            .get_mut(&handle.index)
+            .ok_or(EngineError::NotEditable)?;
+        control.finish_composition();
+        let before = (
+            control.selection_anchor,
+            control.selection_focus,
+            control.caret_upstream,
+        );
+        control.user_select(anchor, focus);
+        control.caret_upstream = upstream;
+        control.caret_column = column;
+        self.sync_selection_attributes(handle);
+        self.mark_dirty(InvalidationClass::Paint);
+        Ok(before != (anchor, focus, upstream))
+    }
+
+    /// Move the caret, or the end of the selection, through the control's
+    /// lines. Returns whether it moved, or `None` if the control has no box.
+    pub fn move_caret(
+        &mut self,
+        handle: NodeHandle,
+        step: CaretMove,
+        extend: bool,
+    ) -> Result<Option<bool>, EngineError> {
+        if self.is_effectively_disabled(handle)? {
+            return Err(EngineError::NotEditable);
+        }
+        let Some(editor) = self.text_editor(handle)? else {
+            return Ok(None);
+        };
+        let page = matches!(step, CaretMove::PageUp | CaretMove::PageDown);
+        if page && !editor.multiline {
+            return Ok(Some(false));
+        }
+        self.text_entry.forget_press();
+        let layout = &editor.layout;
+        let control = &self.controls[&handle.index];
+        let (anchor, focus) = (control.selection_anchor, control.selection_focus);
+        let line = layout.line_at(focus, control.caret_upstream);
+        let last = layout.lines.len() - 1;
+        let column = control.caret_column.unwrap_or_else(|| {
+            layout
+                .caret_rect(focus, control.caret_upstream, 0.0)
+                .x
+        });
+        // Seven eighths of the visible height, in whole lines.
+        let visible = editor.viewport.3 - editor.viewport.1;
+        let page_lines = ((visible * 0.875 / layout.line_height).floor() as usize).max(1);
+        let target = match step {
+            CaretMove::LineStart | CaretMove::LineEnd => None,
+            CaretMove::LineUp => Some(line.checked_sub(1)),
+            CaretMove::LineDown => Some(Some(line + 1).filter(|line| *line <= last)),
+            CaretMove::PageUp => Some(line.checked_sub(page_lines)),
+            CaretMove::PageDown => Some(Some(line + page_lines).filter(|line| *line <= last)),
+            CaretMove::ParagraphUp => Some(
+                (0..line)
+                    .rev()
+                    .find(|line| layout.lines[*line].hard_break),
+            ),
+            CaretMove::ParagraphDown => Some(
+                (line..last)
+                    .find(|line| layout.lines[*line].hard_break)
+                    .map(|line| line + 1),
+            ),
+        };
+        let down = matches!(
+            step,
+            CaretMove::LineDown | CaretMove::PageDown | CaretMove::ParagraphDown
+        );
+        let ((offset, upstream), column) = match target {
+            None => (layout.line_edge(line, step == CaretMove::LineEnd), None),
+            Some(Some(line)) => (layout.offset_on_line(line, column), Some(column)),
+            // Past the first or last line, the text's start or end.
+            Some(None) if down => ((layout.len(), false), Some(column)),
+            Some(None) => ((0, false), Some(column)),
+        };
+        let moved = self.select_text(
+            handle,
+            if extend { anchor } else { offset },
+            offset,
+            upstream,
+            column,
+        )?;
+        if page && !extend && moved {
+            // The caret's new line goes to the top of the control.
+            let top = editor.layout.lines[editor.layout.line_at(offset, upstream)].top;
+            let left = self.document.node(self.resolve(handle)?).scroll_left;
+            self.scroll_text(handle, left, editor.origin.1 - editor.viewport.1 + top)?;
+        }
+        self.reveal_caret(handle)?;
+        Ok(Some(moved))
+    }
+
+    /// The primary button went down in a control. `clicks` is the press's
+    /// click count; `extend` keeps the selection's anchor, as Shift does.
+    /// Returns whether the control handles the press.
+    pub fn press_text(
+        &mut self,
+        handle: NodeHandle,
+        x: f32,
+        y: f32,
+        clicks: u32,
+        extend: bool,
+    ) -> Result<bool, EngineError> {
+        if !self.is_text_control(handle) || self.is_effectively_disabled(handle)? {
+            return Ok(false);
+        }
+        let Some((offset, upstream)) = self.text_offset_at(handle, x, y)? else {
+            return Ok(false);
+        };
+        let previous = self
+            .text_entry
+            .press
+            .filter(|press| press.control == handle);
+        if extend {
+            let anchor = self.controls[&handle.index].selection_anchor;
+            self.text_entry.press = Some(Press {
+                held: true,
+                on_selection: false,
+                ..previous.unwrap_or(Press {
+                    control: handle,
+                    unit: PressUnit::Caret,
+                    origin: (anchor, anchor),
+                    held: true,
+                    on_selection: false,
+                })
+            });
+            return self.extend_press(handle, offset, upstream).map(|()| true);
+        }
+        let control = &self.controls[&handle.index];
+        let (start, end) = control.selection();
+        let unit = match clicks {
+            0 | 1 => PressUnit::Caret,
+            2 => PressUnit::Word,
+            _ => PressUnit::Paragraph,
+        };
+        let origin = match unit {
+            PressUnit::Caret => (offset, offset),
+            PressUnit::Word => text_entry::word_at(&control.value, offset, control.password),
+            PressUnit::Paragraph => text_entry::paragraph_at(&control.value, offset),
+        };
+        let on_selection = unit == PressUnit::Caret && start < offset && offset < end;
+        if !on_selection {
+            let upstream = upstream && unit == PressUnit::Caret;
+            self.select_text(handle, origin.0, origin.1, upstream, None)?;
+        }
+        self.text_entry.press = Some(Press {
+            control: handle,
+            unit,
+            origin,
+            held: true,
+            on_selection,
+        });
+        if !on_selection {
+            self.reveal_caret(handle)?;
+        }
+        Ok(true)
+    }
+
+    fn extend_press(
+        &mut self,
+        handle: NodeHandle,
+        offset: usize,
+        upstream: bool,
+    ) -> Result<(), EngineError> {
+        let Some(press) = self.text_entry.press else {
+            return Ok(());
+        };
+        let control = &self.controls[&handle.index];
+        let (start, end) = match press.unit {
+            PressUnit::Caret => (offset, offset),
+            PressUnit::Word => text_entry::word_at(&control.value, offset, control.password),
+            PressUnit::Paragraph => text_entry::paragraph_at(&control.value, offset),
+        };
+        let (anchor, focus) = if offset < press.origin.0 {
+            (press.origin.1, start)
+        } else {
+            (press.origin.0, end.max(press.origin.1))
+        };
+        self.select_text(handle, anchor, focus, upstream && focus == offset, None)?;
+        self.reveal_caret(handle)
+    }
+
+    /// The control whose text the held button selects.
+    pub fn pressed_text(&self) -> Option<NodeHandle> {
+        self.text_entry
+            .press
+            .filter(|press| press.held)
+            .map(|press| press.control)
+            .filter(|control| self.resolve(*control).is_ok())
+    }
+
+    /// The pointer moved with the button down: extend the selection that
+    /// [`Self::press_text`] began to the nearest text, wherever the point is.
+    pub fn drag_text(&mut self, x: f32, y: f32) -> Result<(), EngineError> {
+        let Some(control) = self.pressed_text() else {
+            return Ok(());
+        };
+        let Some((offset, upstream)) = self.text_offset_at(control, x, y)? else {
+            return Ok(());
+        };
+        if let Some(press) = &mut self.text_entry.press {
+            press.on_selection = false;
+        }
+        self.extend_press(control, offset, upstream)
+    }
+
+    /// The button is up again. A press on the selection that did not move
+    /// puts the caret there now.
+    pub fn release_text(&mut self) -> Result<(), EngineError> {
+        let Some(control) = self.pressed_text() else {
+            self.text_entry.forget_press();
+            return Ok(());
+        };
+        let Some(press) = &mut self.text_entry.press else {
+            return Ok(());
+        };
+        press.held = false;
+        if std::mem::take(&mut press.on_selection) {
+            let offset = press.origin.0;
+            self.select_text(control, offset, offset, false, None)?;
+        }
+        Ok(())
+    }
+
+    /// The caret's box in the viewport, in CSS pixels: left, top, width and
+    /// height. An input method puts its window there.
+    pub fn caret_client_rect(
+        &mut self,
+        handle: NodeHandle,
+    ) -> Result<Option<(f32, f32, f32, f32)>, EngineError> {
+        let Some(editor) = self.text_editor(handle)? else {
+            return Ok(None);
+        };
+        let node = self.resolve(handle)?;
+        let Some(world) = self.fragment_box_worlds.get(&node) else {
+            return Ok(None);
+        };
+        let control = &self.controls[&handle.index];
+        let data = self.document.node(node);
+        let rect = editor.layout.caret_rect(
+            control.selection_focus,
+            control.caret_upstream,
+            caret_width(self.document.zoom()),
+        );
+        let left = editor.origin.0 + rect.x - data.scroll_left;
+        let top = editor.origin.1 + rect.y - data.scroll_top;
+        let (x, y) = world.project_point(left, top);
+        let (right, bottom) = world.project_point(left + rect.width, top + rect.height);
+        let css = |value: f32| self.css_px(f64::from(value)) as f32;
+        Ok(Some((
+            css(x.min(right)),
+            css(y.min(bottom)),
+            css((right - x).abs()),
+            css((bottom - y).abs()),
+        )))
+    }
+
+    /// Scroll the control as little as it takes to show the caret.
+    pub fn reveal_caret(&mut self, handle: NodeHandle) -> Result<(), EngineError> {
+        let Some(editor) = self.text_editor(handle)? else {
+            return Ok(());
+        };
+        let width = caret_width(self.document.zoom());
+        let control = &self.controls[&handle.index];
+        let rect =
+            editor
+                .layout
+                .caret_rect(control.selection_focus, control.caret_upstream, width);
+        let data = self.document.node(self.resolve(handle)?);
+        let shown = |offset: f32, start: f32, end: f32, size: f32| {
+            if start < offset {
+                start
+            } else if end > offset + size {
+                end - size
+            } else {
+                offset
+            }
+        };
+        let (view_left, view_top, view_right, view_bottom) = editor.viewport;
+        let left = editor.origin.0 - view_left + rect.x;
+        let top = editor.origin.1 - view_top + rect.y;
+        let x = shown(
+            data.scroll_left,
+            left,
+            left + rect.width,
+            view_right - view_left,
+        );
+        let y = shown(
+            data.scroll_top,
+            top,
+            top + rect.height,
+            view_bottom - view_top,
+        );
+        self.scroll_text(handle, x, y)
+    }
+
+    /// Scroll a text control to an offset in device pixels, as far as its
+    /// text goes.
+    fn scroll_text(&mut self, handle: NodeHandle, x: f32, y: f32) -> Result<(), EngineError> {
+        let (x, y) = self.clamp_scroll_offset(handle, f64::from(x), f64::from(y))?;
+        self.scroll_to_resolved(handle, x, y)
+    }
+
+    /// How far a single line can scroll, in device pixels: its text beyond the
+    /// left and the right edge of the control. `None` for any other node.
+    pub(crate) fn text_line_scroll_range(&self, node: div_dom::NodeId) -> Option<(f32, f32)> {
+        if self.document.node(node).form_control != Some(FormControlRole::TextInput) {
+            return None;
+        }
+        let editor = value_editor(&self.document, self.reveal_fragment(node)?)?;
+        let (left, right) = editor.layout.overflow;
+        Some((left.min(0.0), (right - editor.layout.width).max(0.0)))
+    }
+
+    /// The value changed under a scrolled control.
+    pub(crate) fn keep_text_scroll_in_range(
+        &mut self,
+        handle: NodeHandle,
+    ) -> Result<(), EngineError> {
+        let data = self.document.node(self.resolve(handle)?);
+        let (x, y) = (data.scroll_left, data.scroll_top);
+        if (x, y) == (0.0, 0.0) || !self.is_text_control(handle) {
+            return Ok(());
+        }
+        self.scroll_text(handle, x, y)
+    }
+
+    /// The control took the focus: show its caret, or first select everything,
+    /// as the Tab key does in a single-line field.
+    pub fn focus_text(&mut self, handle: NodeHandle, select_all: bool) -> Result<(), EngineError> {
+        if !self.is_text_control(handle) {
+            return Ok(());
+        }
+        let control = &self.controls[&handle.index];
+        if select_all && control.role == FormControlRole::TextInput {
+            let end = control.value.len();
+            self.text_entry.forget_press();
+            self.select_text(handle, 0, end, false, None)?;
+        }
+        self.show_caret(handle);
+        self.reveal_caret(handle)
+    }
+
+    /// The control lost the focus: a single line shows its start again, and
+    /// typing after this is another undo step.
+    pub fn blur_text(&mut self, handle: NodeHandle) -> Result<(), EngineError> {
+        if self.resolve(handle).is_err() || !self.is_text_control(handle) {
+            return Ok(());
+        }
+        self.text_entry.forget_press();
+        if let Some(control) = self.controls.get_mut(&handle.index) {
+            control.history.close();
+            if control.role == FormControlRole::TextInput {
+                self.scroll_text(handle, 0.0, 0.0)?;
+            }
+        }
+        Ok(())
+    }
+}

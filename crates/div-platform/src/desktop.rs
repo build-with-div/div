@@ -962,20 +962,10 @@ impl WindowState {
 
     fn handle_key(
         &mut self,
-        clipboard: &NativeClipboard,
         event: winit::event::KeyEvent,
     ) -> Result<(), PlatformError> {
         let pressed = event.state == ElementState::Pressed;
         let key_text = logical_key_text(&event.logical_key);
-        let shortcut = key_text.as_deref().map(str::to_ascii_lowercase);
-        let command_modifier = self.modifiers.control || self.modifiers.meta;
-        if pressed && command_modifier && shortcut.as_deref() == Some("v") {
-            if let Ok(text) = clipboard.load() {
-                self.application
-                    .set_clipboard_text(text)
-                    .map_err(PlatformError::Application)?;
-            }
-        }
         self.application
             .key_input(crate::KeyboardInput {
                 phase: if pressed {
@@ -990,11 +980,6 @@ impl WindowState {
                 repeat: event.repeat,
             })
             .map_err(PlatformError::Application)?;
-        if pressed && command_modifier && matches!(shortcut.as_deref(), Some("c") | Some("x")) {
-            if let Ok(text) = self.application.clipboard_text() {
-                clipboard.store(text);
-            }
-        }
         self.request_redraw();
         Ok(())
     }
@@ -1031,7 +1016,6 @@ impl WindowState {
     fn handle_event(
         &mut self,
         event: WindowEvent,
-        clipboard: &NativeClipboard,
         display: &OwnedDisplayHandle,
         started: Instant,
     ) -> Result<(), PlatformError> {
@@ -1109,7 +1093,7 @@ impl WindowState {
                 })?;
                 self.request_redraw();
             }
-            WindowEvent::KeyboardInput { event, .. } => self.handle_key(clipboard, event)?,
+            WindowEvent::KeyboardInput { event, .. } => self.handle_key(event)?,
             WindowEvent::ModifiersChanged(modifiers) => {
                 let state = modifiers.state();
                 self.modifiers = Modifiers {
@@ -1464,7 +1448,7 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
                 let redraw = matches!(event, WindowEvent::RedrawRequested);
                 let state = &mut self.windows[index];
                 let result =
-                    state.handle_event(event, &self.clipboard, &self.display, self.started);
+                    state.handle_event(event, &self.display, self.started);
                 if redraw {
                     state.drawn_round = self.frame_round;
                 }
