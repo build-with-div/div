@@ -225,6 +225,8 @@ pub(crate) struct NativePopups {
     pub(super) typeahead: RefCell<options::Typeahead>,
     pub(super) list_box: Cell<Option<list_box::ListBoxState>>,
     pub(super) spinning: Cell<Option<(NodeHandle, bool)>>,
+    /// The half of the arrows held down, and when it steps again.
+    pub(super) spin_repeat: Cell<Option<(bool, f64)>>,
     pub(super) file_chooser: RefCell<Option<file_chooser::Chooser>>,
 }
 

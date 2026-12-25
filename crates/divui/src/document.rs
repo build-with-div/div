@@ -161,6 +161,8 @@ pub(crate) struct DocumentInner {
     form_events: form_submission::FormEvents,
     pointers: RefCell<pointer_dispatch::PointerDispatchState>,
     pub(crate) drag: RefCell<crate::drag_drop::DragState>,
+    /// A press began on a search field's clear button (search_field.rs).
+    pub(crate) search_cancel_press: Cell<Option<NodeHandle>>,
     pub(crate) selection_tasks: selection_tasks::SelectionTasks,
     pub(crate) dialog_events: crate::dialog_element::DialogEvents,
     pub(crate) image_elements: crate::image_element::ImageElements,
@@ -308,6 +310,7 @@ impl Document {
                 form_events: Default::default(),
                 pointers: RefCell::default(),
                 drag: RefCell::default(),
+                search_cancel_press: Cell::new(None),
                 selection_tasks: selection_tasks::SelectionTasks::default(),
                 dialog_events: Default::default(),
                 image_elements: Default::default(),
@@ -369,6 +372,7 @@ impl Document {
                 form_events: Default::default(),
                 pointers: RefCell::default(),
                 drag: RefCell::default(),
+                search_cancel_press: Cell::new(None),
                 selection_tasks: selection_tasks::SelectionTasks::default(),
                 dialog_events: Default::default(),
                 image_elements: Default::default(),
@@ -1687,6 +1691,7 @@ impl Document {
             Ok(())
         })?;
         self.advance_time(time_ms)?;
+        self.repeat_spin(time_ms)?;
         self.run_animation_frame_callbacks(time_ms);
         self.update_all()?;
         self.broadcast_resize_observations()?;
@@ -2048,6 +2053,9 @@ impl Document {
         }
         if event.default_prevented() {
             return Ok(KeyDefault::Cancelled);
+        }
+        if event_type == KeyEventType::Down && self.search_field_key(key)? {
+            return Ok(KeyDefault::Handled);
         }
         // The context menu key opens a menu on its release, and Shift+F10 on
         // its press, as pinned Windows Chromium 147 sends `contextmenu`

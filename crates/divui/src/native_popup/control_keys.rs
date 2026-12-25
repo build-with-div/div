@@ -11,6 +11,13 @@ use crate::{Error, Event, Modifiers};
 /// How far Page Up and Page Down go in a closed select.
 const SELECT_PAGE: isize = 3;
 
+
+/// How long a held arrow of a number field waits before it steps again, and
+/// how often it steps then (form-extras-v1, `number`: steps at 2ms, 258ms,
+/// then about every 50ms).
+const SPIN_DELAY_MS: f64 = 250.0;
+const SPIN_PERIOD_MS: f64 = 50.0;
+
 impl Document {
     fn role_of(&self, control: NodeHandle) -> Result<Option<FormControlRole>, Error> {
         self.with_engine(|engine| {
@@ -209,6 +216,7 @@ impl Document {
         if !self.target_is_live(target)? {
             return Ok(false);
         }
+        self.press_search_cancel(target, (x, y))?;
         let control = self.with_engine(|engine| {
             let mut node = Some(target);
             while let Some(current) = node {
@@ -239,6 +247,8 @@ impl Document {
                     .native_popups
                     .spinning
                     .set(Some((target, changed)));
+                let due = self.get_time()? + SPIN_DELAY_MS;
+                self.inner.native_popups.spin_repeat.set(Some((up, due)));
                 self.with_engine_mut(|engine| engine.press_spin_button(target, Some(up)))?;
                 if changed {
                     self.dispatch_to(target, &Event::keyboard("input", 0, None, Modifiers::NONE))?;
@@ -249,8 +259,49 @@ impl Document {
         Ok(false)
     }
 
+    /// Whether a number field's arrow is held down, which steps again.
+    pub(crate) fn is_spinning(&self) -> bool {
+        self.inner.native_popups.spin_repeat.get().is_some()
+    }
+
+    /// Step again a number field whose arrow is held down: 250ms after the
+    /// press, then every 50ms, each step with its `input`, as pinned Windows
+    /// Chromium 147 does (form-extras-v1, `number`).
+    pub(crate) fn repeat_spin(&self, time_ms: f64) -> Result<(), Error> {
+        let popups = &self.inner.native_popups;
+        let (Some((field, changed)), Some((up, mut due))) =
+            (popups.spinning.get(), popups.spin_repeat.get())
+        else {
+            return Ok(());
+        };
+        let mut changed_now = changed;
+        // A late frame takes at most a few steps, not a burst.
+        let mut steps = 0;
+        while time_ms >= due && steps < 4 {
+            if !self.target_is_live(field)? {
+                popups.spin_repeat.set(None);
+                return Ok(());
+            }
+            due += SPIN_PERIOD_MS;
+            steps += 1;
+            if self.step_number(field, up)? {
+                changed_now = true;
+                self.dispatch_to(field, &Event::keyboard("input", 0, None, Modifiers::NONE))?;
+            }
+        }
+        if time_ms >= due {
+            due = time_ms + SPIN_PERIOD_MS;
+        }
+        if popups.spinning.get().is_some() {
+            popups.spinning.set(Some((field, changed_now)));
+            popups.spin_repeat.set(Some((up, due)));
+        }
+        Ok(())
+    }
+
     /// The main button came up: what a press changed is final.
     pub(crate) fn release_native_control(&self) -> Result<(), Error> {
+        self.inner.native_popups.spin_repeat.set(None);
         if let Some((field, changed)) = self.inner.native_popups.spinning.take() {
             if self.target_is_live(field)? {
                 self.with_engine_mut(|engine| engine.press_spin_button(field, None))?;
