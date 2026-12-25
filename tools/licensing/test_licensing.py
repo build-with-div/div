@@ -884,7 +884,7 @@ class ProvenanceTests(unittest.TestCase):
     PATH = "crates/plain/src/lib.rs"
     LIST = "licensing/interfaces/crates/plain/src/lib.rs.txt"
     DECLARATIONS = (["#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]", "pub enum AlignmentBaselineKind {"]
-                    + [f"    AlignmentVariantNumber{i} = {i}," for i in range(20)]
+                    + [f"    AlignmentVariantNumber{i}," for i in range(20)]
                     + ["}", "pub fn compute_alignment_for_value(value: u32) -> AlignmentBaselineKind {"])
     BODY = [f"    let computed_value_number_{i} = value + {i};" for i in range(77)]
 
@@ -951,29 +951,35 @@ class ProvenanceTests(unittest.TestCase):
 
     def test_an_interface_list_holds_declaration_lines_of_the_new_file_only(self):
         base = self.interface_file()
-        self.rewrite(extra=["    let alignment_names = [",
+        self.rewrite(extra=["    let computed_alignment_result = value;",
+                            "    let alignment_names = [",
                             "        first_alignment_value, second_alignment_value,",
                             "    ];",
                             "    // AlignmentBaselineKind values follow their numbers",
                             "    let described_variants = \"",
-                            "    AlignmentVariantNumber99 = 99,",
+                            "    AlignmentVariantNumberNinety,",
                             "    \";"])
         declarations = [line.strip() for line in self.DECLARATIONS if line != "}"]
         self.keep_with_list(declarations + [
-            "let computed_value_number_3 = value + 3;",            # 24: a body line, not in the file
-            "let own_specification_step_3 = value * 3 + 7;",       # 25: a body line
+            "let never_written_alignment_value = value;",          # 24: not in the file
+            "let computed_alignment_result = value;",              # 25: a body line
             "first_alignment_value, second_alignment_value,",      # 26: names only, in a body
             "// AlignmentBaselineKind values follow their numbers",  # 27: a comment
-            "AlignmentVariantNumber99 = 99,",                      # 28: names only, in a string
-            "AlignmentVariantNumber3 = 3,",                        # 29: listed twice, declared once
+            "AlignmentVariantNumberNinety,",                       # 28: names only, in a string
+            "AlignmentVariantNumber3,",                            # 29: listed twice, declared once
             "pub fn padding_declaration_never_written(value: u32);",  # 30: padding
+            "pub const MAXIMUM_ALIGNMENT_DEPTH: usize = 512;",     # 31: a number
+            "pub fn checked_alignment(value: u32) -> u32 { value / other }",  # 32: an operator
         ])
         self.commit()
         output = self.check("--base", base)[1]
         self.assertIn(f"{self.LIST}:24: does not occur in {self.PATH}", output)
-        for number in (25, 26, 27, 28):
+        for number in (25, 26, 28):
             self.assertIn(f"{self.LIST}:{number}: occurs only in a body, a comment, a string or another place that "
                           f"is not a declaration in {self.PATH}", output)
+        for number in (27, 31, 32):
+            self.assertIn(f"{self.LIST}:{number}: holds more than names, keywords and the punctuation of "
+                          f"declarations", output)
         self.assertIn(f"{self.LIST}:29: does not occur in {self.PATH}", output)
         self.assertIn(f"{self.LIST}:30: does not occur in {self.PATH}", output)
         self.assertIn("class R files change only by", output)
@@ -1037,8 +1043,19 @@ pub enum Kind {
 }
 pub struct Record {
     pub ascent: f32,
+    descent: f32,
+    pub(crate) leading:
+        f32,
 }
 pub const LIMIT: usize = 512;
+pub const NORMAL: Self = Self {
+    ordinal: false,
+};
+#[cfg_attr(
+    feature = "constructor-tokens",
+    derive(Tokens)
+)]
+#[cfg(feature = "a-feature-with-a-long-name")]
 const TABLE: [u8; 4] = [1, 2, 3, 4];
 static LIST: &[u32] = &[
     100, 200,
@@ -1069,7 +1086,17 @@ pub trait Provider {
 }
 """
         flags = "".join("D" if flag else "." for flag in rust_items.declaration_flags(sample))
-        self.assertEqual(flags, "..DDDDD.DDDDDDDDD....DD...DDD....D..D..D..DD.")
+        features = frozenset({"constructor-tokens"})
+        self.assertTrue(rust_items.interface_only('feature = "constructor-tokens",', features))
+        self.assertFalse(rust_items.interface_only('feature = "constructor-tokens",'))
+        self.assertFalse(rust_items.interface_only('feature = "other-feature",', features))
+        self.assertFalse(rust_items.interface_only('name = "constructor-tokens",', features))
+        self.assertTrue(rust_items.interface_only("pub fn provide<'a>(&'a self) -> Option<&'a Kind>;"))
+        self.assertFalse(rust_items.interface_only("pub const THIN: Self = Self(100.0);"))
+        write(self.root, {"crates/plain/Cargo.toml": '[package]\n[features]\nconstructor-tokens = []\n'})
+        self.commit()
+        self.assertEqual(check_provenance.crate_features(self.root, "crates/plain/src/lib.rs"), features)
+        self.assertEqual(flags, "..DDDDD.DDDDDDD.DD.DD..DDDDD.D..DD...DDD....D..D..D..DD.")
 
     def test_downgrading_a_class_r_entry_needs_a_structured_approval(self):
         base = self.class_r_file()

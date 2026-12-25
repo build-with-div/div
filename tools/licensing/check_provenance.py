@@ -50,7 +50,9 @@ in the order they had when the file entered the baseline. A keep row also
 gives the reason and the measured shares: `forced`, `names` (names and
 keywords) and `rest`, in percent. It may name an interface list,
 licensing/interfaces/<path>.txt: declaration lines of the new file (see
-rust_items.py) that other code needs, possibly in their old order. Listed
+rust_items.py) that other code needs, possibly in their old order, holding
+only names, keywords and the punctuation of declarations (and the crate's
+own Cargo feature names in `cfg` predicates). Listed
 lines are left out of both counts; the rest, in any order and in order, is
 at most 10% each, and the row's `rest` may not be lower than measured.
 Approvals are append-only and each one is used by the pull request that
@@ -466,7 +468,22 @@ class KeepMeasure:
                 f"({self.rest_in_order:.0%} in order)")
 
 
-def measure_keep(path: str, origin: list[str], new: bytes, listing: bytes | None) -> KeepMeasure:
+def crate_features(root: Path, path: str) -> frozenset[str]:
+    """The Cargo features of the crate that holds `path`, at HEAD."""
+    parts = PurePosixPath(path).parts
+    for end in range(len(parts) - 1, 0, -1):
+        manifest = "/".join(parts[:end]) + "/Cargo.toml"
+        raw = read_blobs(root, "HEAD", [manifest]).get(manifest)
+        if raw is not None:
+            try:
+                return frozenset(tomllib.loads(raw.decode("utf-8")).get("features", {}))
+            except (tomllib.TOMLDecodeError, UnicodeDecodeError):
+                return frozenset()
+    return frozenset()
+
+
+def measure_keep(path: str, origin: list[str], new: bytes, listing: bytes | None,
+                 features: frozenset[str] = frozenset()) -> KeepMeasure:
     """The shares of `origin` that `new` keeps, with the lines of the interface
     list (declaration lines of `new`) left out of the rest."""
     errors: list[str] = []
@@ -485,10 +502,15 @@ def measure_keep(path: str, origin: list[str], new: bytes, listing: bytes | None
             entry = entry.strip()
             if not entry:
                 continue
-            wanted[entry] += 1
             if len(re.findall(r"[A-Za-z0-9]", entry)) < SUBSTANTIVE:
                 errors.append(f"{listed_name}:{number}: not a substantive line; list only lines the counts see")
-            elif wanted[entry] > declared[entry]:
+                continue
+            if not rust_items.interface_only(entry, features):
+                errors.append(f"{listed_name}:{number}: holds more than names, keywords and the punctuation of "
+                              f"declarations (a number, a string, a character, a comment or an operator)")
+                continue
+            wanted[entry] += 1
+            if wanted[entry] > declared[entry]:
                 where = ("occurs only in a body, a comment, a string or another place that is not a declaration"
                          if wanted[entry] <= present[entry] else "does not occur")
                 errors.append(f"{listed_name}:{number}: {where} in {path}; the list holds declaration lines of "
@@ -620,7 +642,7 @@ def ratchet(root: Path, base: str, baseline: dict[str, Entry], scanner: Scanner)
             if listing is None:
                 errors.append(f"{path}: the keep row names {row.interfaces}, which does not exist")
                 continue
-        measure = measure_keep(path, sequence(path), head[path], listing)
+        measure = measure_keep(path, sequence(path), head[path], listing, crate_features(root, path))
         print(f"{path}: {measure}")
         errors += measure.errors
         if listing is None:
