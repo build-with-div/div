@@ -184,6 +184,9 @@ fn number_fields_draw_the_arrows_chromium_draws() {
             continue;
         }
         let mut app = app(400.0, 300.0);
+        // Unlike the UA defaults capture, this Linux capture does not
+        // advertise a mouse. It injects pointer moves to exercise the arrows.
+        app.document().set_mouse_available(false).unwrap();
         let style = format!(
             "position: absolute; margin: 0; outline: 0; {}",
             case["style"].as_str().unwrap()

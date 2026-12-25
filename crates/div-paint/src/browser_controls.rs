@@ -42,7 +42,9 @@ fn state(doc: &Document, node: NodeId) -> State {
             State::Disabled
         }
         Some(control) if control.active => State::Pressed,
-        Some(control) if control.hovered => State::Hovered,
+        // The native hover look depends on device capability, not just a
+        // pointer hit. Injected moves can still reach a number field's arrows.
+        Some(control) if control.hovered && doc.mouse_available() => State::Hovered,
         Some(_) => State::Rest,
     }
 }
@@ -501,10 +503,8 @@ pub(super) fn paint_frame(
                 Some(FormControlRole::TextInput | FormControlRole::DateInput)
             );
             let edge = match state(doc, node) {
-                // A field of one line has another edge while it is pressed,
-                // which shows without its focus ring, and none under the
-                // pointer (native-popups-v1, `spins`).
-                State::Hovered if one_line => edge_in(dark(doc, node), State::Rest),
+                // A single-line field has a pressed edge that shows when
+                // the focus ring is suppressed (native-popups-v1, `spins`).
                 State::Pressed if one_line => edge_color(doc, node),
                 // A pressed field shows its focus ring, not another edge.
                 State::Pressed => edge_in(dark(doc, node), State::Rest),

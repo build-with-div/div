@@ -6,9 +6,9 @@ mod accessible_name;
 mod animation;
 mod animation_store;
 mod animation_timeline;
+mod aria;
 mod authored_source;
 mod base_sheets;
-mod aria;
 mod blockify;
 mod browser_controls;
 mod canvas_element;
@@ -44,8 +44,8 @@ mod interaction;
 mod keyboard_scroll;
 mod native_pickers;
 pub use native_pickers::{day_date, day_number, week_of_year, RangeMove, SelectRow};
-mod links;
 mod cursor_auto;
+mod links;
 mod match_media;
 mod node_tree;
 mod offset_metrics;
@@ -908,6 +908,21 @@ impl Engine {
             return;
         }
         self.document.set_platform_accent_color(color);
+        self.dirty.paint = true;
+        self.dirty.compositing = true;
+        self.paint_changes.unattributed = true;
+        self.dirty_generations.paint += 1;
+        self.dirty_generations.compositing += 1;
+    }
+
+    /// Select a desktop mouse or no pointing device for the native theme and media queries.
+    /// This does not discard injected pointer events.
+    pub fn set_mouse_available(&mut self, available: bool) {
+        if self.document.mouse_available() == available {
+            return;
+        }
+        self.document.set_mouse_available(available);
+        self.note_media_change();
         self.dirty.paint = true;
         self.dirty.compositing = true;
         self.paint_changes.unattributed = true;
