@@ -10,7 +10,8 @@ either.
 
 Each case is one page: a control in one state, in the light or the dark
 theme, 800 or 600 px wide. It records the computed values in `PROPERTIES` and
-the border box of every element with an id. `hover` moves a real mouse there,
+the border box of every element with an id, and the colors of a field's
+`::placeholder` and `::selection`. `hover` moves a real mouse there,
 `focus` focuses the element before any mouse press, so `:focus-visible`
 matches. Transitions are off: a page shows where they end.
 
@@ -230,6 +231,8 @@ def all_cases() -> dict[str, dict]:
                 add(name, markup.format(state=checked, cls=cls, attrs=attributes(states)), states=states)
         if control in ("input", "textarea"):
             add(f"{control}-narrow", markup.format(cls=cls, attrs=""), width=600)
+            add(f"{control}-placeholder", markup.format(cls=cls, attrs=' placeholder="MMMM"')
+                .replace(' value="Text"', "").replace(">Text<", "><"))
 
     text = html.escape(classes("label", "label"))
     label_html = f'<label id="target" class="{text}">Name</label>'
@@ -263,6 +266,11 @@ READ = """
     ...Object.fromEntries(PROPERTIES.map(name => [name, style.getPropertyValue(name)])),
     box: [box.width, box.height],
     ...(node.matches(':focus-visible') ? {focusVisible: true} : {}),
+    ...(node.matches('input, textarea') ? {pseudo: {
+      ...(node.placeholder ? {placeholder: getComputedStyle(node, '::placeholder').color} : {}),
+      selection: getComputedStyle(node, '::selection').color,
+      selectionBackground: getComputedStyle(node, '::selection').backgroundColor,
+    }} : {}),
   }];
 }))))()
 """

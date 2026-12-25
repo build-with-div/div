@@ -145,14 +145,7 @@ pub(crate) fn style_button(
         .expect("set data-size");
 
     match size {
-        ButtonSize::Default => set(
-            &button,
-            &[
-                ("height", "36px"),
-                ("padding-top", "8px"),
-                ("padding-bottom", "8px"),
-            ],
-        ),
+        ButtonSize::Default => set(&button, &[("height", "36px")]),
         ButtonSize::Xs => set(
             &button,
             &[
@@ -334,7 +327,14 @@ fn apply_size_rules(button: &Element, size: ButtonSize) {
     };
     let mut rules = StateRules::default();
     if let Some((text, with_icon)) = padding {
-        // `styled` reset them inline, which would outrank the rules.
+        // `styled` reset the padding inline, which outranks the rules. The
+        // top and bottom are set as longhands because a `padding` with sides
+        // removed still sets all four.
+        let vertical = if size == ButtonSize::Default { "8px" } else { "0" };
+        set(
+            button,
+            &[("padding-top", vertical), ("padding-bottom", vertical)],
+        );
         for side in [StyleProperty::PaddingLeft, StyleProperty::PaddingRight] {
             button.remove_property(side).expect("reset the padding");
         }

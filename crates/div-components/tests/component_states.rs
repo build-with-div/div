@@ -8,7 +8,7 @@ use div::typed_style::{
     parse_literal, BoxShadow, Color, LineHeight, StyleColor, StyleProperty, StyleValue,
     TextDecorationLine,
 };
-use div::{Modifiers, MouseButton, MouseEventType};
+use div::{Modifiers, MouseButton, MouseEventType, SelectionDirection};
 use div_components::primitives::{
     CheckboxOptions, CheckboxState, CheckedState, RadioGroupOptions, RadioGroupState,
     SelectOptions, SelectState, SwitchOptions, SwitchState,
@@ -195,6 +195,20 @@ fn cases() -> BTreeMap<String, Case> {
                 }
             }),
         );
+        if states.is_empty() {
+            add(
+                "input-placeholder".to_owned(),
+                "input",
+                states,
+                Box::new(|| view! { <Input input_type={"text"} placeholder={"MMMM"} /> }),
+            );
+            add(
+                "textarea-placeholder".to_owned(),
+                "textarea",
+                states,
+                Box::new(|| view! { <Textarea placeholder={"MMMM"} /> }),
+            );
+        }
         for narrow in [false, true] {
             if narrow && !states.is_empty() {
                 continue;
@@ -589,6 +603,61 @@ fn controls_look_as_in_chromium_in_every_state() {
         failures.join("\n")
     );
     assert!(compared > 6_000, "only {compared} values compared");
+}
+
+/// How many pixels of `document` have exactly `color`.
+fn pixels_of(document: &Document, color: &str) -> usize {
+    let bitmap = document.render_to_bitmap().unwrap();
+    let mut count = 0;
+    for row in bitmap.pixels().chunks(bitmap.stride()) {
+        for pixel in row[..bitmap.width() as usize * 4].chunks(4) {
+            // The channels' order doesn't matter: every color here is grey.
+            count += usize::from(format!("rgb({} {} {} / 1)", pixel[0], pixel[1], pixel[2]) == color);
+        }
+    }
+    count
+}
+
+/// A field draws its placeholder and its selected text in the colors that
+/// Chromium computes for `::placeholder` and `::selection`.
+#[test]
+fn a_field_draws_its_placeholder_and_selection_in_the_themes_colors() {
+    let oracle: Value = serde_json::from_str(ORACLE).unwrap();
+    let cases = cases();
+    for (theme, name) in [(Theme::LIGHT, "light"), (Theme::DARK, "dark")] {
+        for case in ["input-placeholder", "textarea-placeholder", "input-plain"] {
+            let recorded = |pseudo: &str| {
+                let record = &oracle["cases"][format!("{case}-{name}")]["target"]["pseudo"][pseudo];
+                oracle_color(record.as_str().unwrap())
+            };
+            let document = page(theme, 800);
+            let field = with_document(&document, || {
+                let ViewNode::Element(field) = with_theme(theme, || (cases[case].build)()) else {
+                    panic!("a field is one element")
+                };
+                document.body().append_child(&field).unwrap();
+                field
+            });
+            // Large enough for strokes that cover whole pixels.
+            let size = parse_literal(StyleProperty::FontSize, "32px").unwrap();
+            field.set_property(StyleProperty::FontSize, size).unwrap();
+            settle(&document);
+            if case == "input-plain" {
+                let (text, background) = (recorded("selection"), recorded("selectionBackground"));
+                let before = pixels_of(&document, &background);
+                field.focus().unwrap();
+                field
+                    .set_selection_range(0, 4, SelectionDirection::Forward)
+                    .unwrap();
+                settle(&document);
+                assert!(pixels_of(&document, &background) > before + 400, "{name}");
+                assert!(pixels_of(&document, &text) > 20, "{name}");
+            } else {
+                let placeholder = recorded("placeholder");
+                assert!(pixels_of(&document, &placeholder) > 20, "{case} {name}");
+            }
+        }
+    }
 }
 
 /// The comparison notices a control that doesn't take its state.
