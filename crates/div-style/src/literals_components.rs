@@ -189,7 +189,9 @@ pub(crate) fn literal(property: StyleProperty, input: &str) -> Option<Option<Sty
             input,
             &[
                 ("horizontal", WebkitBoxOrient::Horizontal),
+                ("inline-axis", WebkitBoxOrient::Horizontal),
                 ("vertical", WebkitBoxOrient::Vertical),
+                ("block-axis", WebkitBoxOrient::Vertical),
             ],
         )
         .map(R::WebkitBoxOrient),
