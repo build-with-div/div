@@ -110,7 +110,9 @@ impl SpaceKey {
     }
 }
 
-type BoxId = (*const Document, NodeId);
+/// The document's identity and the box. Not the document's address: a pass
+/// lays out short-lived documents too, one after another in the same place.
+type BoxId = (u64, NodeId);
 
 #[derive(Default)]
 struct Memo {
@@ -151,12 +153,12 @@ impl Drop for Scope {
 /// The box in the plain document, when `doc` is one. Wrapping contexts
 /// override styles or children, so their results are not the document's.
 fn plain_box(doc: &dyn LayoutDocument, node: NodeId) -> Option<BoxId> {
-    let source: *const Document = doc.source_document();
+    let source = doc.source_document();
     std::ptr::eq(
         doc as *const dyn LayoutDocument as *const u8,
-        source as *const u8,
+        source as *const Document as *const u8,
     )
-    .then_some((source, node))
+    .then(|| (source.identity(), node))
 }
 
 /// Lays a flex item out through the memo when one is active.

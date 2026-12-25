@@ -51,7 +51,7 @@ fn agree(text: &str) -> Option<Longhands> {
                 .into_iter()
                 .flat_map(|item| match item {
                     SheetItem::Rule(rule) => longhands(rule.declarations),
-                    SheetItem::Layers(_) => Vec::new(),
+                    SheetItem::Layers(_) | SheetItem::Keyframes(_) => Vec::new(),
                 })
                 .collect()
         });

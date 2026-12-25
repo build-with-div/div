@@ -18,8 +18,44 @@ impl ComputedStyle {
         &self.fields.anchor_name
     }
     #[inline]
+    pub fn animation_composition(&self) -> &crate::AnimationList<crate::CompositeOperation> {
+        &self.fields.animation_composition
+    }
+    #[inline]
+    pub fn animation_delay(&self) -> &crate::AnimationList<crate::AnimationTime> {
+        &self.fields.animation_delay
+    }
+    #[inline]
+    pub fn animation_direction(&self) -> &crate::AnimationList<crate::PlaybackDirection> {
+        &self.fields.animation_direction
+    }
+    #[inline]
+    pub fn animation_duration(&self) -> &crate::AnimationList<crate::AnimationTime> {
+        &self.fields.animation_duration
+    }
+    #[inline]
+    pub fn animation_fill_mode(&self) -> &crate::AnimationList<crate::FillMode> {
+        &self.fields.animation_fill_mode
+    }
+    #[inline]
+    pub fn animation_iteration_count(&self) -> &crate::AnimationList<crate::IterationCount> {
+        &self.fields.animation_iteration_count
+    }
+    #[inline]
+    pub fn animation_name(&self) -> &crate::AnimationList<crate::AnimationName> {
+        &self.fields.animation_name
+    }
+    #[inline]
+    pub fn animation_play_state(&self) -> &crate::AnimationList<crate::PlayState> {
+        &self.fields.animation_play_state
+    }
+    #[inline]
     pub fn animation_snapshot(&self) -> &Option<AnimationSnapshot> {
         &self.fields.animation_snapshot
+    }
+    #[inline]
+    pub fn animation_timing_function(&self) -> &crate::AnimationList<crate::Easing> {
+        &self.fields.animation_timing_function
     }
     #[inline]
     pub fn aspect_ratio(&self) -> &Option<AspectRatio> {
@@ -658,6 +694,10 @@ impl ComputedStyle {
         &self.fields.order
     }
     #[inline]
+    pub fn original_display(&self) -> &Option<Display> {
+        &self.fields.original_display
+    }
+    #[inline]
     pub fn orphans(&self) -> &u32 {
         &self.fields.orphans
     }
@@ -1080,6 +1120,26 @@ impl ComputedStyle {
     #[inline]
     pub fn transform_origin(&self) -> &(Length, Length) {
         &self.fields.transform_origin
+    }
+    #[inline]
+    pub fn transition_behavior(&self) -> &crate::AnimationList<crate::TransitionBehavior> {
+        &self.fields.transition_behavior
+    }
+    #[inline]
+    pub fn transition_delay(&self) -> &crate::AnimationList<crate::AnimationTime> {
+        &self.fields.transition_delay
+    }
+    #[inline]
+    pub fn transition_duration(&self) -> &crate::AnimationList<crate::AnimationTime> {
+        &self.fields.transition_duration
+    }
+    #[inline]
+    pub fn transition_property(&self) -> &crate::AnimationList<crate::TransitionTarget> {
+        &self.fields.transition_property
+    }
+    #[inline]
+    pub fn transition_timing_function(&self) -> &crate::AnimationList<crate::Easing> {
+        &self.fields.transition_timing_function
     }
     #[inline]
     pub fn unicode_bidi(&self) -> &UnicodeBidi {

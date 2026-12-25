@@ -6,7 +6,7 @@
 //! # Ok::<(), div::Error>(())
 //! ```
 //!
-//! On a thread that made a [`HeadlessApp`](crate::HeadlessApp) nothing opens:
+//! While a thread has a [`HeadlessApp`](crate::HeadlessApp) nothing opens:
 //! [`HeadlessApp::take_opened`](crate::HeadlessApp::take_opened) says what
 //! would have.
 
@@ -23,20 +23,48 @@ pub enum Opened {
     File(PathBuf),
 }
 
-thread_local! {
-    /// What a headless app would have opened.
-    static KEPT: RefCell<Option<Vec<Opened>>> = const { RefCell::new(None) };
+struct Kept {
+    /// The [`Keep`]s of this thread.
+    keepers: usize,
+    opened: Vec<Opened>,
 }
 
-/// From now on, keep what this thread opens instead of opening it.
-pub(crate) fn keep() {
-    KEPT.with_borrow_mut(|kept| {
-        kept.get_or_insert_default();
-    });
+thread_local! {
+    /// What a headless app would have opened.
+    static KEPT: RefCell<Kept> = const {
+        RefCell::new(Kept {
+            keepers: 0,
+            opened: Vec::new(),
+        })
+    };
+}
+
+/// While a thread has one of these, it keeps what it opens instead of opening
+/// it.
+pub(crate) struct Keep(());
+
+impl Keep {
+    pub(crate) fn new() -> Self {
+        KEPT.with_borrow_mut(|kept| kept.keepers += 1);
+        Self(())
+    }
+}
+
+impl Drop for Keep {
+    fn drop(&mut self) {
+        // An app in a thread local can go after this one.
+        let _ = KEPT.try_with(|kept| {
+            let mut kept = kept.borrow_mut();
+            kept.keepers -= 1;
+            if kept.keepers == 0 {
+                kept.opened.clear();
+            }
+        });
+    }
 }
 
 pub(crate) fn take_kept() -> Vec<Opened> {
-    KEPT.with_borrow_mut(|kept| kept.as_mut().map(std::mem::take).unwrap_or_default())
+    KEPT.with_borrow_mut(|kept| std::mem::take(&mut kept.opened))
 }
 
 /// Whether this thread keeps `opened`, and does not open it.
@@ -45,7 +73,13 @@ pub(crate) fn take_kept() -> Vec<Opened> {
     all(feature = "windows", target_os = "windows")
 ))]
 fn kept(opened: Opened) -> bool {
-    KEPT.with_borrow_mut(|kept| kept.as_mut().map(|kept| kept.push(opened)).is_some())
+    KEPT.with_borrow_mut(|kept| {
+        let keep = kept.keepers > 0;
+        if keep {
+            kept.opened.push(opened);
+        }
+        keep
+    })
 }
 
 /// Open a link in the user's browser, or a `mailto:` link in the mail
@@ -118,4 +152,36 @@ pub fn system_time_zone() -> Option<String> {
         all(feature = "windows", target_os = "windows")
     )))]
     None
+}
+
+#[cfg(all(
+    test,
+    any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    )
+))]
+mod tests {
+    use super::*;
+    use crate::{HeadlessApp, ViewportMetrics};
+
+    #[test]
+    fn links_open_again_after_the_last_headless_app() {
+        let app = || {
+            let viewport = ViewportMetrics::from_logical_size(100.0, 100.0, 1.0).unwrap();
+            HeadlessApp::new(viewport).unwrap()
+        };
+        let link = || Opened::Url("https://div.build/".to_owned());
+        assert!(!kept(link()));
+        let first = app();
+        let second = app();
+        assert!(kept(link()));
+        drop(first);
+        assert!(kept(link()));
+        assert_eq!(second.take_opened(), [link(), link()]);
+        assert!(kept(link()));
+        drop(second);
+        assert!(!kept(link()));
+        assert!(app().take_opened().is_empty());
+    }
 }

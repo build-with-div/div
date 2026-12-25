@@ -1,0 +1,5 @@
+@keyframes a{from{width:100px} to{width:200px}}
+@keyframes b{from{width:300px} to{width:400px}}
+#t{width:50px;animation:a 1s linear}
+#t.dur{animation-duration:2s}
+#t.b{animation-name:b}

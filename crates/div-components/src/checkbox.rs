@@ -11,14 +11,13 @@
 //! The background and text colors of each `data-state` are set inline by an
 //! effect on the state. The border color and shadow, which `focus-visible`, `aria-invalid` and
 //! `data-state` change, are style rules on a state class
-//! ([`crate::states`]). Not built: `transition-shadow`.
+//! ([`crate::states`]).
 //!
 //! Lucide's check is an inline `<svg>` with one stroked `<path>`.
 
 use div::prelude::*;
-use div::Namespace;
 
-use crate::css::{black_shadow, set, set_border, set_color, styled, with_opacity};
+use crate::css::{black_shadow, set, set_border, set_color, set_transition, styled, with_opacity};
 use crate::current_theme;
 use crate::primitives::{CheckboxState, CheckedState};
 use crate::states::{ring, theme_name, translucent, StateRules, When};
@@ -80,6 +79,7 @@ pub fn Checkbox(state: CheckboxState, invalid: bool) -> ViewNode {
             rule.border_color(theme.primary)
         })
         .apply(&root, &format!("div-checkbox-{}", theme_name(theme.dark)));
+    set_transition(&root, "box-shadow");
     if state.disabled() {
         set(&root, &[("cursor", "not-allowed"), ("opacity", "0.5")]);
     }
@@ -125,48 +125,7 @@ pub fn Checkbox(state: CheckboxState, invalid: bool) -> ViewNode {
     ViewNode::Element(root)
 }
 
-/// Lucide's `CheckIcon` (`lucide-react`), `size-3.5`: an `svg` 24 units
-/// square, stroked in `currentColor` at width 2 with round caps and joins,
-/// holding the path `M20 6 9 17l-5-5`.
+/// Lucide's `CheckIcon`, `size-3.5` (14px).
 fn check_icon() -> Element {
-    let create = |name| {
-        Element::create_ns(&current_document(), Namespace::Svg, name).expect("create an element")
-    };
-    let svg = create("svg");
-    for (name, value) in [
-        ("width", "24"),
-        ("height", "24"),
-        ("viewBox", "0 0 24 24"),
-        ("fill", "none"),
-        ("stroke", "currentColor"),
-        ("stroke-width", "2"),
-        ("stroke-linecap", "round"),
-        ("stroke-linejoin", "round"),
-        ("class", "lucide lucide-check size-3.5"),
-        ("aria-hidden", "true"),
-    ] {
-        svg.set_attribute(name, value)
-            .unwrap_or_else(|error| panic!("set {name}: {error}"));
-    }
-    // Preflight: `box-sizing: border-box; margin: 0; padding: 0; border: 0
-    // solid` and, for `svg`, `display: block; vertical-align: middle`;
-    // `size-3.5` is 14px.
-    set(
-        &svg,
-        &[
-            ("box-sizing", "border-box"),
-            ("margin", "0"),
-            ("padding", "0"),
-            ("display", "block"),
-            ("vertical-align", "middle"),
-            ("width", "14px"),
-            ("height", "14px"),
-        ],
-    );
-    set_border(&svg, "0");
-    let path = create("path");
-    path.set_attribute("d", "M20 6 9 17l-5-5")
-        .expect("set the path data");
-    svg.append_child(&path).expect("attach the path");
-    svg
+    crate::icons::icon_element(crate::icons::Icon::Check, 14.0)
 }

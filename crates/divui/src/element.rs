@@ -358,7 +358,7 @@ impl Element {
     /// Subsequent mutations do not change the returned value.
     pub fn computed_style(&self) -> Result<ComputedStyle, Error> {
         self.document.with_engine_mut(|engine| {
-            engine.synchronize_font_collection()?;
+            engine.flush_style()?;
             engine.computed_style(self.handle).cloned()
         })
     }

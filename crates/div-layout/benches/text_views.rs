@@ -1,8 +1,9 @@
 //! Benchmarks for views made of many short pieces of text.
 //!
 //! - `text_views/editor_edit_one_line`: a code view of 60 lines with a
-//!   gutter and one span per token, about 1,900 inline boxes. Each iteration
-//!   changes one token of one line and lays the retained document out again.
+//!   gutter and one span per token: 975 inline boxes (915 tokens and 60 line
+//!   numbers) around 975 text nodes. Each iteration changes one token of one
+//!   line and lays the retained document out again.
 //! - `text_views/table_edit_one_cell`: 200 rows of five short texts. Each
 //!   iteration changes one cell and lays the document out again.
 //! - `text_views/shrink_to_fit_labels`: 200 inline-block labels, whose inline

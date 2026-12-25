@@ -2,35 +2,20 @@
 //!
 //! Classes: `animate-pulse rounded-md bg-accent`. Tailwind's
 //! `animate-pulse` is `animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1)
-//! infinite` with `@keyframes pulse { 50% { opacity: 0.5 } }`. Div has no
-//! `animation` property or `@keyframes` rules yet, so the same animation
-//! is started through the element's Web Animations API: opacity keyframes
-//! 1, 0.5 and 1 at 0, 50% and 100%, each interval eased by the curve (a
-//! CSS animation's timing function applies per keyframe interval), two
-//! seconds per iteration, repeating forever.
-//!
-//! Differences from a CSS animation: the end keyframes are opacity 1
-//! where CSS takes the element's own opacity, and the animation starts
-//! when the skeleton is built rather than when its style is first computed.
+//! infinite` with `@keyframes pulse { 50% { opacity: 0.5 } }`, which this
+//! module's sheet holds.
 
 use div::prelude::*;
-use div::typed_style::{
-    AnimationOptions, Easing, IterationCount, Keyframe, Keyframes, StyleProperty,
-};
+use div::stylesheet;
 
 use crate::css::{element, set, set_color};
 use crate::current_theme;
+use crate::states::adopt_once;
 
-/// `animate-pulse`'s duration in milliseconds.
-const PULSE_MS: f64 = 2000.0;
-
-/// `cubic-bezier(0.4, 0, 0.6, 1)`.
-const PULSE_EASING: Easing = Easing::CubicBezier {
-    x1: 0.4,
-    y1: 0.0,
-    x2: 0.6,
-    y2: 1.0,
-};
+stylesheet!(pulse {
+    @keyframes pulse { 50% { opacity: 0.5 } }
+    .div-animate-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite }
+});
 
 /// A shadcn/ui skeleton. `css` adds declarations, as shadcn's `className`
 /// adds classes (`h-[20px] w-[100px] rounded-full` is
@@ -44,29 +29,11 @@ pub fn Skeleton(css: &'static [(&'static str, &'static str)]) -> ViewNode {
     let skeleton = element("div", "skeleton", &[("border-radius", &radius)]);
     set_color(&skeleton, "background-color", theme.accent);
     set(&skeleton, css);
-    pulse(&skeleton);
+    adopt_once("div-animate-pulse", &pulse::SHEET);
+    skeleton
+        .add_class(pulse::classes::div_animate_pulse.as_ref())
+        .expect("add the pulse class");
     ViewNode::Element(skeleton)
-}
-
-/// Start `animate-pulse` on `element`.
-fn pulse(element: &Element) {
-    let keyframes = Keyframes::new(vec![
-        Keyframe::new(0.0, 1.0_f32).easing(PULSE_EASING),
-        Keyframe::new(0.5, 0.5_f32).easing(PULSE_EASING),
-        Keyframe::new(1.0, 1.0_f32),
-    ])
-    .expect("the pulse keyframes are ordered from 0 to 1");
-    element
-        .animate(
-            StyleProperty::Opacity,
-            keyframes,
-            AnimationOptions {
-                duration_ms: PULSE_MS,
-                iterations: IterationCount::Infinite,
-                ..AnimationOptions::default()
-            },
-        )
-        .expect("start animate-pulse");
 }
 
 #[cfg(test)]

@@ -10,13 +10,10 @@
 //! indicator right (`translateX(50%)` for 150), where shadcn's template
 //! writes `translateX(--50%)`, which the browser rejects, keeping the
 //! previous transform.
-//!
-//! Not built: `transition-all` (no transitions built), so the indicator
-//! jumps to a new value instead of easing over 150ms.
 
 use div::prelude::*;
 
-use crate::css::{set, set_color, styled, with_opacity};
+use crate::css::{set, set_color, set_transition, styled, with_opacity};
 use crate::current_theme;
 use crate::primitives::{ProgressOptions, ProgressState};
 
@@ -62,6 +59,7 @@ pub fn Progress(
         ],
     );
     set_color(&indicator, "background-color", theme.primary);
+    set_transition(&indicator, "all");
     let weak = indicator.downgrade();
     create_effect(move || {
         // `value || 0`: no value, and NaN, show an empty bar.
@@ -83,6 +81,7 @@ pub fn Progress(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::states::settle;
     use crate::{with_theme, Theme};
 
     fn progress(value: Signal<Option<f64>>) -> (Document, Element) {
@@ -152,13 +151,13 @@ mod tests {
         let value = create_signal(Some(33.0));
         let (document, root) = progress(value);
         value.set(Some(100.0));
-        document.update_all().unwrap();
+        settle(&document);
         assert_eq!(attribute(&root, "aria-valuenow").as_deref(), Some("100"));
         assert_eq!(attribute(&root, "data-state").as_deref(), Some("complete"));
         assert!(offset(&root).abs() < 0.01);
 
         value.set(None);
-        document.update_all().unwrap();
+        settle(&document);
         assert_eq!(attribute(&root, "aria-valuenow"), None);
         assert_eq!(attribute(&root, "data-value"), None);
         assert_eq!(
@@ -170,7 +169,7 @@ mod tests {
         // Out of range: indeterminate for ARIA; the bar reads it as shadcn
         // does.
         value.set(Some(150.0));
-        document.update_all().unwrap();
+        settle(&document);
         assert_eq!(attribute(&root, "aria-valuenow"), None);
         assert_eq!(
             attribute(&root, "data-state").as_deref(),

@@ -40,7 +40,7 @@ impl Element {
     ///
     /// ```
     /// # use div::prelude::*;
-    /// # let document = Document::new().unwrap();
+    /// # let document = Document::new(200, 200).unwrap();
     /// # let element = Element::create(&document, "div").unwrap();
     /// element.set_style("padding", "8px 16px")?;
     /// element.set_style("color", "var(--accent, #2563eb)")?;
@@ -51,8 +51,11 @@ impl Element {
     /// It writes the same declarations as [`Self::set_property`] and
     /// [`Self::apply_style`]: the last write of a property wins. Text that
     /// is not a value of the property is an [`Error::InvalidStyle`] and
-    /// changes nothing.
+    /// changes nothing. An empty value removes the property, as in the DOM.
     pub fn set_style(&self, name: &str, value: &str) -> Result<(), Error> {
+        if value.is_empty() {
+            return self.remove_style(name).map(drop);
+        }
         self.apply_style(&declaration(name, value)?)
     }
 

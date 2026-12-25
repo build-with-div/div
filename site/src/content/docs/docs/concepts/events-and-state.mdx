@@ -122,8 +122,24 @@ element's size.
 
 ## Links
 
-A click on `<a href>` does nothing by itself: handle `on:click` and act in
-your own code.
+A click on `<a href>` does nothing by itself. Handle `on:click`, and open the
+page in the user's browser with
+[`shell::open_url`](/docs/services/desktop/#links):
+
+```rust
+<a href="https://div.build" on:click=|_| { let _ = div::shell::open_url("https://div.build"); }>"Website"</a>
+```
+
+## When the window loses the focus
+
+As in a browser, the window gets `blur`, and the focused element `blur` and
+`focusout`; it stays the document's focused element, but `:focus` no longer
+matches. Listen on the document, or ask `document.has_focus()`:
+
+```rust
+document.on("blur", move |_| paused.set(true))?;
+document.on("focus", move |_| paused.set(false))?;
+```
 
 ## Async work
 

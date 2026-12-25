@@ -3642,7 +3642,7 @@ spdx = "ISC"
 licence_display = "ISC"
 notice = "tests/fidelity/components/assets/icons/lucide/LICENSE"
 where = "`assets/icons/lucide/` with [LICENSE](../../tests/fidelity/components/assets/icons/lucide/LICENSE); `tests/fidelity/fixtures/svg-lucide-v1/` and `tests/fidelity/fixtures/svg-paint-v1/`"
-use = "Bundled: the 20 icons the new-york-v4 components import, unmodified. Not drawn by Div yet. The SVG fixtures in `tests/fidelity/fixtures/svg-lucide-v1/` and `tests/fidelity/fixtures/svg-paint-v1/` embed the 20 icons' markup without the `@license` comment in their JSON, and their PNGs are renders of it; the notice is at tests/fidelity/components/assets/icons/lucide/LICENSE."
+use = "Bundled: the 20 icons the new-york-v4 components import, unmodified. The shapes of 11 of them (check, chevron-down, chevron-right, chevron-up, circle, circle-check, info, loader-2, octagon-x, triangle-alert, x) are copied unmodified into `crates/div-components/src/icons.rs`, which draws them as inline SVG. The SVG fixtures in `tests/fidelity/fixtures/svg-lucide-v1/` and `tests/fidelity/fixtures/svg-paint-v1/` embed the 20 icons' markup without the `@license` comment in their JSON, and their PNGs are renders of it; the notice is at tests/fidelity/components/assets/icons/lucide/LICENSE."
 crates = ["crates/div-components"]
 
 [[material]]
@@ -3838,4 +3838,22 @@ used_by = [
     "crates/div-engine/src/zoom.rs",
     "tests/fidelity/fixtures/device-pixel-boxes-v1",
     "tools/qualification/capture_device_pixel_boxes_oracle.py",
+]
+
+[[fact]]
+id = "F0007"
+kind = "observed"
+subject = "What the pinned Chrome 147 does when a window loses the focus and gets it back"
+facts = [
+    "losing it fires change for an edit, blur and focusout on the focused element, blur on the window, then compositionend, and keeps the composition's text",
+    "getting it back fires focus on the window, then focus and focusin on the focused element",
+    "while it is away the focused element stays, and nothing matches :focus, :focus-visible or :focus-within",
+    "a pressed button stops matching :active for good and its ancestors do not; a held Space key makes the button alone match :active, until the window loses the focus",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_app_services_oracle.py)."
+used_by = [
+    "crates/div-engine/src/window_focus.rs",
+    "crates/divui/src/window_focus.rs",
+    "tests/fidelity/fixtures/app-services-v1",
+    "tools/qualification/capture_app_services_oracle.py",
 ]
