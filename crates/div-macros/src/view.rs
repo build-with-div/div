@@ -597,26 +597,33 @@ fn gen_attr_stmt(attr: &Attr) -> TokenStream {
             }
         }
         Attr::StyleStatic { prop, value, span } => {
-            let property = match property(prop, *span) {
-                Ok(value) => value,
-                Err(error) => return error,
+            let parsed = match div_style::Shorthand::from_css_name(prop) {
+                Some(shorthand) => shorthand.expand(&value.value()),
+                None => match property(prop, *span) {
+                    Ok(property) => div_style::parse_literal(property, &value.value())
+                        .map(|parsed| vec![(property, parsed)])
+                        .map_err(|error| error.to_string()),
+                    Err(error) => return error,
+                },
             };
-            let parsed = match div_style::parse_literal(property, &value.value()) {
-                Ok(parsed) => parsed,
-                Err(error) => {
-                    return syn::Error::new(value.span(), error.to_string()).to_compile_error()
-                }
-            };
-            // The literal is parsed here, once; the element receives the
-            // typed value through its constructors (RFC 0001).
-            let constructed = match typed_value_tokens(&parsed) {
-                Ok(tokens) => tokens,
+            let declarations = match parsed {
+                Ok(declarations) => declarations,
                 Err(error) => return syn::Error::new(value.span(), error).to_compile_error(),
             };
-            let property = property_tokens(property);
-            quote_spanned! {*span=>
-                __el.set_property(#property, #constructed).expect("set typed style");
+            // The literal is parsed here, once; the element receives the
+            // typed values through their constructors (RFC 0001).
+            let mut statements = TokenStream::new();
+            for (property, parsed) in declarations {
+                let constructed = match typed_value_tokens(&parsed) {
+                    Ok(tokens) => tokens,
+                    Err(error) => return syn::Error::new(value.span(), error).to_compile_error(),
+                };
+                let property = property_tokens(property);
+                statements.extend(quote_spanned! {*span=>
+                    __el.set_property(#property, #constructed).expect("set typed style");
+                });
             }
+            statements
         }
         Attr::StyleDynamic { prop, expr, span } => {
             let property = match property(prop, *span) {
@@ -1171,10 +1178,12 @@ mod tests {
         let body = parse_ok(quote! { <div style:padding="8px 16px" /> });
         let output = generate(&body).to_string();
         assert!(output.contains("set_property"));
-        assert!(output.contains("StyleProperty :: Padding"));
+        for side in ["Top", "Right", "Bottom", "Left"] {
+            assert!(output.contains(&format!("StyleProperty :: Padding{side} ")));
+        }
         // Parsed once at compile time: the runtime receives constructors.
         assert!(!output.contains("parse_literal"), "{output}");
-        assert!(output.contains("StyleValue :: Edges"), "{output}");
+        assert!(output.contains("StyleValue :: Length"), "{output}");
         assert!(output.contains("Length :: px"), "{output}");
         // 8.0_f32 and 16.0_f32 as bit patterns.
         assert!(output.contains("1090519040u32"), "{output}");

@@ -89,7 +89,9 @@ fn typed(
 ) -> StyleValue {
     value
         .substitute(&mut |name| custom.get_shared(name))
-        .and_then(|text| parse_substituted(contribution.property(), text.as_str()).ok())
+        .and_then(|text| {
+            parse_substituted(contribution.property(), value.shorthand(), text.as_str()).ok()
+        })
         .unwrap_or(StyleValue::Wide(CssWideKeyword::Unset))
 }
 

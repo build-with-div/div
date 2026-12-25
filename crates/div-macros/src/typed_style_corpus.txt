@@ -111,18 +111,18 @@ border-top-style: solid
 border-right-style: dashed
 border-bottom-style: hidden
 border-left-style: none
-border-top-width: 1
-border-right-width: 2
-border-bottom-width: 3
-border-left-width: 10
+border-top-width: 1px
+border-right-width: 2px
+border-bottom-width: 3px
+border-left-width: 10px
 border-radius: 8px
 border-radius: 50%
 border-spacing: 2px 3px
 outline-style: solid
-outline-width: 2
+outline-width: 2px
 outline-offset: 1
 column-rule-style: dashed
-column-rule-width: 3
+column-rule-width: 3px
 column-width: 30px
 column-height: 10px
 gap: 10px 20px
@@ -176,3 +176,11 @@ transform: translate(10px, 20px)
 transform: rotate(45deg)
 transform: scale(1.5)
 transform: translateX(-4px) rotate(90deg) scale(2, 0.5)
+grid-row: 1 / span 2 foo
+grid-column: foo / auto
+list-style-position: inside
+text-decoration-thickness: 0.1em
+border-top-width: thick
+outline-width: 0.5em
+row-gap: normal
+flex-basis: content

@@ -18,7 +18,7 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use crate::css_tokens::{tokenize_spans, Token};
-use crate::{ComputedStyle, LiteralError};
+use crate::{ComputedStyle, LiteralError, Shorthand};
 
 /// The CSS-wide keywords, valid for every property.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -248,6 +248,8 @@ pub enum UnparsedSegment {
 pub struct UnparsedValue {
     text: Arc<str>,
     segments: Arc<[UnparsedSegment]>,
+    /// The shorthand the text is a value of, when it pends on a longhand.
+    shorthand: Option<Shorthand>,
 }
 
 impl UnparsedValue {
@@ -272,6 +274,7 @@ impl UnparsedValue {
         Ok(Self {
             text: Arc::from(text),
             segments: segments.into(),
+            shorthand: None,
         })
     }
 
@@ -282,7 +285,23 @@ impl UnparsedValue {
         Self {
             text: Arc::from(text),
             segments: segments.into(),
+            shorthand: None,
         }
+    }
+
+    /// The same text as a value of `shorthand`, pending on one of its
+    /// longhands. After substitution, [`parse_substituted`] expands it and
+    /// takes that longhand's part.
+    #[doc(hidden)]
+    pub fn in_shorthand(mut self, shorthand: Shorthand) -> Self {
+        self.shorthand = Some(shorthand);
+        self
+    }
+
+    /// The shorthand the text is a value of, if it is one's.
+    #[doc(hidden)]
+    pub fn shorthand(&self) -> Option<Shorthand> {
+        self.shorthand
     }
 
     /// The value's text, as Chromium serializes it.
@@ -487,7 +506,14 @@ mod tokens {
                 .map(|segment| segment.constructor_tokens(root))
                 .collect::<Result<Vec<_>, _>>()?;
             let path = path(root, &["UnparsedValue", "from_checked"]);
-            Ok(quote!(#path(#text, ::std::vec![#(#segments),*])))
+            let shorthand = match self.shorthand {
+                Some(shorthand) => {
+                    let shorthand = shorthand.constructor_tokens(root)?;
+                    quote!(.in_shorthand(#shorthand))
+                }
+                None => TokenStream::new(),
+            };
+            Ok(quote!(#path(#text, ::std::vec![#(#segments),*]) #shorthand))
         }
     }
 }
@@ -643,10 +669,12 @@ pub fn runtime_style_limit(style: &crate::Style) -> Option<&'static str> {
 
 /// Parse a substituted value with `property`'s grammar, as the `style`
 /// attribute reads values. A result that is exactly a CSS-wide keyword acts
-/// as that keyword, as in Chromium 147.
+/// as that keyword, as in Chromium 147. The text of a `shorthand` is expanded
+/// first, and gives `property`'s part.
 #[doc(hidden)]
 pub fn parse_substituted(
     property: crate::StyleProperty,
+    shorthand: Option<Shorthand>,
     text: &str,
 ) -> Result<crate::StyleValue, String> {
     // A comment, including one substitution wrote, separates tokens.
@@ -657,6 +685,20 @@ pub fn parse_substituted(
     }
     if let Some(keyword) = CssWideKeyword::from_css(&text) {
         return Ok(crate::StyleValue::Wide(keyword));
+    }
+    if let Some(shorthand) = shorthand {
+        return shorthand
+            .expand(&text)?
+            .into_iter()
+            .find(|(longhand, _)| *longhand == property)
+            .map(|(_, value)| value)
+            .ok_or_else(|| {
+                format!(
+                    "`{}` sets no `{}`",
+                    shorthand.css_name(),
+                    property.metadata().css_name
+                )
+            });
     }
     crate::parse_value(property, &text)
 }
@@ -734,7 +776,7 @@ fn check(text: &str, tokens: &[(Token, Range<usize>)]) -> Result<(), LiteralErro
 
 /// The index of the token that closes the block or function opened at
 /// `open`, or `tokens.len()` when it does not close.
-fn matching_close(tokens: &[(Token, Range<usize>)], open: usize) -> usize {
+pub(crate) fn matching_close(tokens: &[(Token, Range<usize>)], open: usize) -> usize {
     let mut depth = 0usize;
     for (index, (token, _)) in tokens.iter().enumerate().skip(open) {
         if closer(token).is_some() {
