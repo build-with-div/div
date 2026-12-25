@@ -177,6 +177,9 @@ def list_cases() -> dict[str, dict]:
         cases[f"marker-type-{'lower' if kind.islower() else 'upper'}-{'alpha' if kind in 'aA' else 'roman'}"] = {
             "probe": True, "ink": True, "height": 1200,
             "html": markers("font-size:16px;line-height:60px", decimals, attrs=f'type="{kind}"')}
+    for name, kind in (("lower-greek", "lower-greek"), ("string", "'- '"), ("unknown", "foo"), ("empty", "''")):
+        cases[f"marker-type-{name}"] = {"probe": True, "ink": True, "height": 1200, "html": markers(
+            f"font-size:16px;line-height:60px;list-style-type:{kind}", decimals)}
     item = "<li{0}>&nbsp;</li>"
     def numbered(prefix: str, attrs: list[str]) -> str:
         return "".join(f"<li id={prefix}{i} {a}>&nbsp;</li>" for i, a in enumerate(attrs))

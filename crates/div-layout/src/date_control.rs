@@ -53,11 +53,10 @@ pub fn natural_size(
         .sum();
     let (side, space) = picker_size(doc, node, picker);
     let button = side + 2.0 * space;
-    // The clock keeps its distance from the text, another one on Windows
-    // (ua-defaults-v1, case `date-buttons` on both platforms).
+    // The clock keeps its distance from the text.
     let gap = match picker {
         ControlPicker::Calendar => 0.0,
-        ControlPicker::Clock => doc.zoomed(if cfg!(windows) { 8.0 } else { 6.0 }),
+        ControlPicker::Clock => doc.zoomed(8.0),
     };
     (text.ceil() + gap + button, (line + padding).max(button))
 }

@@ -1,6 +1,6 @@
 //! Editing of date and time fields against pinned Chromium 147.
 //!
-//! `tests/fidelity/fixtures/date-fields-v1/chromium.json` comes from
+//! `tests/fidelity/fixtures/date-fields-v1/chromium-*.json` comes from
 //! `tools/qualification/capture_date_fields_oracle.py`. This test plays its
 //! steps to Div under the browser preset and compares after each one the parts
 //! that are shown, the part that is edited, the value, the events with the
@@ -13,7 +13,11 @@ use serde_json::{json, Value};
 use std::cell::RefCell;
 use std::rc::Rc;
 
-const ORACLE: &str = include_str!("../../../tests/fidelity/fixtures/date-fields-v1/chromium.json");
+const ORACLE: &str = if cfg!(windows) {
+    include_str!("../../../tests/fidelity/fixtures/date-fields-v1/chromium-windows.json")
+} else {
+    include_str!("../../../tests/fidelity/fixtures/date-fields-v1/chromium-linux.json")
+};
 
 /// Where Div differs: the run's type and attributes, the step's index, the
 /// entries and why. Each must still differ.

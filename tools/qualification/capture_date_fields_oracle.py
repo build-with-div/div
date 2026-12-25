@@ -8,11 +8,12 @@ and presses go through the DevTools protocol's `Input` domain, so Chromium
 handles them as real input. The parts are read from the field's own tree; the
 edited one is the one with a background.
 
-The page is offline: a local file without references but the probe font. Run
-on Windows; nothing here depends on the platform.
+The page is offline: a local file without references but the probe font. The
+texts between the parts depend on the platform, so there is a record of
+Windows and one of Linux, there in a network namespace with only a loopback.
 
     python tools/qualification/capture_date_fields_oracle.py \\
-        --chrome <chrome.exe> --output out/date-fields.json
+        --chrome <chrome> --output out/date-fields.json
 
 `crates/divui/tests/date_fields_oracle.rs` plays the same steps to Div. A step
 is a character or one of `KEYS`, `set:<value>` from a program, `blur`,
@@ -27,6 +28,7 @@ import argparse
 import datetime
 import importlib.util
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -158,9 +160,9 @@ PAGE = """<!DOCTYPE html><meta charset=utf-8><style>@font-face { font-family: Pr
 for (const name of ["input", "change"]) field.addEventListener(name, () => log.push([name, field.value]));</script>""".replace("FONT", FONT.as_uri())
 
 
-def load_windows_chrome():
-    path = ROOT / "tools/qualification/windows_chrome.py"
-    spec = importlib.util.spec_from_file_location("windows_chrome", path)
+def load(name: str):
+    path = ROOT / f"tools/qualification/{name}.py"
+    spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
@@ -236,9 +238,15 @@ def main() -> None:
     parser.add_argument("--chrome", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     arguments = parser.parse_args()
-    module = load_windows_chrome()
+    if os.name == "nt":
+        module = load("windows_chrome")
+        browser = module.WindowsChrome(arguments.chrome, 800, 600, 1.0)
+    else:
+        module = load("capture_ua_sheet_oracle")
+        module.WIDTH, module.HEIGHT = 800, 600
+        browser = module.LinuxChrome(arguments.chrome)
     runs = []
-    with module.WindowsChrome(arguments.chrome, 800, 600, 1.0) as browser, tempfile.TemporaryDirectory() as directory:
+    with browser, tempfile.TemporaryDirectory() as directory:
         field = Field(browser.client)
         field.command("Emulation.setFocusEmulationEnabled", {"enabled": True})
         for number, (kind, attributes, steps) in enumerate(RUNS):
@@ -255,7 +263,7 @@ def main() -> None:
                 recorded = field.step(step)
                 states.append({"step": step, **recorded, **field.state()})
             runs.append({"type": kind, "attributes": dict(pair.partition("=")[::2] for pair in attributes.split()), "states": states})
-    record = {"chromium": module.CHROMIUM_VERSION, "year": datetime.date.today().year, "runs": runs}
+    record = {"chromium": "147.0.7727.50", "year": datetime.date.today().year, "runs": runs}
     lines = ",\n".join(json.dumps(run, separators=(",", ":")) for run in record.pop("runs"))
     head = json.dumps(record)[:-1]
     arguments.output.write_text(f'{head}, "runs": [\n{lines}\n]}}\n', encoding="utf-8", newline="\n")
