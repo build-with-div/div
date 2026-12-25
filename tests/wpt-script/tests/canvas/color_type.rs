@@ -8,6 +8,7 @@ use div_wpt_script::runtime::*;
 #[rustfmt::skip]
 fn page_2d_color_type_u8p3_to_f16srgb_to_u8p3() {
     let rt = Rt::new(Some("Canvas test: 2d.color.type.u8p3.to.f16srgb.to.u8p3"));
+    rt.set_page_path("html/canvas/element/color-type/2d.color.type.u8p3.to.f16srgb.to.u8p3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -53,6 +54,7 @@ fn page_2d_color_type_u8p3_to_f16srgb_to_u8p3() {
 #[rustfmt::skip]
 fn page_2d_color_type_u8p3_to_u8srgb_to_u8p3() {
     let rt = Rt::new(Some("Canvas test: 2d.color.type.u8p3.to.u8srgb.to.u8p3"));
+    rt.set_page_path("html/canvas/element/color-type/2d.color.type.u8p3.to.u8srgb.to.u8p3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -98,6 +100,7 @@ fn page_2d_color_type_u8p3_to_u8srgb_to_u8p3() {
 #[rustfmt::skip]
 fn page_2d_color_type_u8srgb_to_f16p3_to_u8srgb() {
     let rt = Rt::new(Some("Canvas test: 2d.color.type.u8srgb.to.f16p3.to.u8srgb"));
+    rt.set_page_path("html/canvas/element/color-type/2d.color.type.u8srgb.to.f16p3.to.u8srgb.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -143,6 +146,7 @@ fn page_2d_color_type_u8srgb_to_f16p3_to_u8srgb() {
 #[rustfmt::skip]
 fn page_2d_color_type_u8srgb_to_u8p3_to_u8srgb() {
     let rt = Rt::new(Some("Canvas test: 2d.color.type.u8srgb.to.u8p3.to.u8srgb"));
+    rt.set_page_path("html/canvas/element/color-type/2d.color.type.u8srgb.to.u8p3.to.u8srgb.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);

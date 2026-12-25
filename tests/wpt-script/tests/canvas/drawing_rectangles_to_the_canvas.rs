@@ -8,6 +8,7 @@ use div_wpt_script::runtime::*;
 #[rustfmt::skip]
 fn page_2d_clearrect_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.clearRect.basic"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.clearRect.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -51,6 +52,7 @@ fn page_2d_clearrect_basic() {
 #[rustfmt::skip]
 fn page_2d_clearrect_clip() {
     let rt = Rt::new(Some("Canvas test: 2d.clearRect.clip"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.clearRect.clip.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -99,6 +101,7 @@ fn page_2d_clearrect_clip() {
 #[rustfmt::skip]
 fn page_2d_clearrect_globalalpha() {
     let rt = Rt::new(Some("Canvas test: 2d.clearRect.globalalpha"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.clearRect.globalalpha.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -143,6 +146,7 @@ fn page_2d_clearrect_globalalpha() {
 #[rustfmt::skip]
 fn page_2d_clearrect_globalcomposite() {
     let rt = Rt::new(Some("Canvas test: 2d.clearRect.globalcomposite"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.clearRect.globalcomposite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -187,6 +191,7 @@ fn page_2d_clearrect_globalcomposite() {
 #[rustfmt::skip]
 fn page_2d_clearrect_negative() {
     let rt = Rt::new(Some("Canvas test: 2d.clearRect.negative"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.clearRect.negative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -236,6 +241,7 @@ fn page_2d_clearrect_negative() {
 #[rustfmt::skip]
 fn page_2d_clearrect_nonfinite() {
     let rt = Rt::new(Some("Canvas test: 2d.clearRect.nonfinite"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.clearRect.nonfinite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -301,6 +307,7 @@ fn page_2d_clearrect_nonfinite() {
 #[rustfmt::skip]
 fn page_2d_clearrect_path() {
     let rt = Rt::new(Some("Canvas test: 2d.clearRect.path"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.clearRect.path.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -346,6 +353,7 @@ fn page_2d_clearrect_path() {
 #[rustfmt::skip]
 fn page_2d_clearrect_shadow() {
     let rt = Rt::new(Some("Canvas test: 2d.clearRect.shadow"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.clearRect.shadow.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -393,6 +401,7 @@ fn page_2d_clearrect_shadow() {
 #[rustfmt::skip]
 fn page_2d_clearrect_transform() {
     let rt = Rt::new(Some("Canvas test: 2d.clearRect.transform"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.clearRect.transform.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -438,6 +447,7 @@ fn page_2d_clearrect_transform() {
 #[rustfmt::skip]
 fn page_2d_clearrect_zero() {
     let rt = Rt::new(Some("Canvas test: 2d.clearRect.zero"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.clearRect.zero.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -483,6 +493,7 @@ fn page_2d_clearrect_zero() {
 #[rustfmt::skip]
 fn page_2d_fillrect_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.fillRect.basic"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.fillRect.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -525,6 +536,7 @@ fn page_2d_fillrect_basic() {
 #[rustfmt::skip]
 fn page_2d_fillrect_clip() {
     let rt = Rt::new(Some("Canvas test: 2d.fillRect.clip"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.fillRect.clip.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -574,6 +586,7 @@ fn page_2d_fillrect_clip() {
 #[rustfmt::skip]
 fn page_2d_fillrect_negative() {
     let rt = Rt::new(Some("Canvas test: 2d.fillRect.negative"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.fillRect.negative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -624,6 +637,7 @@ fn page_2d_fillrect_negative() {
 #[rustfmt::skip]
 fn page_2d_fillrect_nonfinite() {
     let rt = Rt::new(Some("Canvas test: 2d.fillRect.nonfinite"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.fillRect.nonfinite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -690,6 +704,7 @@ fn page_2d_fillrect_nonfinite() {
 #[rustfmt::skip]
 fn page_2d_fillrect_path() {
     let rt = Rt::new(Some("Canvas test: 2d.fillRect.path"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.fillRect.path.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -736,6 +751,7 @@ fn page_2d_fillrect_path() {
 #[rustfmt::skip]
 fn page_2d_fillrect_shadow() {
     let rt = Rt::new(Some("Canvas test: 2d.fillRect.shadow"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.fillRect.shadow.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -783,6 +799,7 @@ fn page_2d_fillrect_shadow() {
 #[rustfmt::skip]
 fn page_2d_fillrect_transform() {
     let rt = Rt::new(Some("Canvas test: 2d.fillRect.transform"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.fillRect.transform.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -827,6 +844,7 @@ fn page_2d_fillrect_transform() {
 #[rustfmt::skip]
 fn page_2d_fillrect_zero() {
     let rt = Rt::new(Some("Canvas test: 2d.fillRect.zero"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.fillRect.zero.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -873,6 +891,7 @@ fn page_2d_fillrect_zero() {
 #[rustfmt::skip]
 fn page_2d_strokerect_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.strokeRect.basic"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.strokeRect.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -916,6 +935,7 @@ fn page_2d_strokerect_basic() {
 #[rustfmt::skip]
 fn page_2d_strokerect_clip() {
     let rt = Rt::new(Some("Canvas test: 2d.strokeRect.clip"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.strokeRect.clip.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -966,6 +986,7 @@ fn page_2d_strokerect_clip() {
 #[rustfmt::skip]
 fn page_2d_strokerect_globalalpha() {
     let rt = Rt::new(Some("Canvas test: 2d.strokeRect.globalalpha"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.strokeRect.globalalpha.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1010,6 +1031,7 @@ fn page_2d_strokerect_globalalpha() {
 #[rustfmt::skip]
 fn page_2d_strokerect_globalcomposite() {
     let rt = Rt::new(Some("Canvas test: 2d.strokeRect.globalcomposite"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.strokeRect.globalcomposite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1054,6 +1076,7 @@ fn page_2d_strokerect_globalcomposite() {
 #[rustfmt::skip]
 fn page_2d_strokerect_negative() {
     let rt = Rt::new(Some("Canvas test: 2d.strokeRect.negative"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.strokeRect.negative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1105,6 +1128,7 @@ fn page_2d_strokerect_negative() {
 #[rustfmt::skip]
 fn page_2d_strokerect_nonfinite() {
     let rt = Rt::new(Some("Canvas test: 2d.strokeRect.nonfinite"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.strokeRect.nonfinite.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1172,6 +1196,7 @@ fn page_2d_strokerect_nonfinite() {
 #[rustfmt::skip]
 fn page_2d_strokerect_path() {
     let rt = Rt::new(Some("Canvas test: 2d.strokeRect.path"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.strokeRect.path.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1219,6 +1244,7 @@ fn page_2d_strokerect_path() {
 #[rustfmt::skip]
 fn page_2d_strokerect_shadow() {
     let rt = Rt::new(Some("Canvas test: 2d.strokeRect.shadow"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.strokeRect.shadow.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1269,6 +1295,7 @@ fn page_2d_strokerect_shadow() {
 #[rustfmt::skip]
 fn page_2d_strokerect_transform() {
     let rt = Rt::new(Some("Canvas test: 2d.strokeRect.transform"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.strokeRect.transform.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1314,6 +1341,7 @@ fn page_2d_strokerect_transform() {
 #[rustfmt::skip]
 fn page_2d_strokerect_zero_1() {
     let rt = Rt::new(Some("Canvas test: 2d.strokeRect.zero.1"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.strokeRect.zero.1.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1357,6 +1385,7 @@ fn page_2d_strokerect_zero_1() {
 #[rustfmt::skip]
 fn page_2d_strokerect_zero_2() {
     let rt = Rt::new(Some("Canvas test: 2d.strokeRect.zero.2"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.strokeRect.zero.2.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1402,6 +1431,7 @@ fn page_2d_strokerect_zero_2() {
 #[rustfmt::skip]
 fn page_2d_strokerect_zero_3() {
     let rt = Rt::new(Some("Canvas test: 2d.strokeRect.zero.3"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.strokeRect.zero.3.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1445,6 +1475,7 @@ fn page_2d_strokerect_zero_3() {
 #[rustfmt::skip]
 fn page_2d_strokerect_zero_4() {
     let rt = Rt::new(Some("Canvas test: 2d.strokeRect.zero.4"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.strokeRect.zero.4.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1489,6 +1520,7 @@ fn page_2d_strokerect_zero_4() {
 #[rustfmt::skip]
 fn page_2d_strokerect_zero_5() {
     let rt = Rt::new(Some("Canvas test: 2d.strokeRect.zero.5"));
+    rt.set_page_path("html/canvas/element/drawing-rectangles-to-the-canvas/2d.strokeRect.zero.5.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);

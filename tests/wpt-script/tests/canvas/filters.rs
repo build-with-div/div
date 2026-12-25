@@ -8,6 +8,7 @@ use div_wpt_script::runtime::*;
 #[rustfmt::skip]
 fn page_2d_filter_canvasfilterobject_blur_exceptions_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.filter.canvasFilterObject.blur.exceptions.tentative"));
+    rt.set_page_path("html/canvas/element/filters/2d.filter.canvasFilterObject.blur.exceptions.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -67,6 +68,7 @@ fn page_2d_filter_canvasfilterobject_blur_exceptions_tentative() {
 #[rustfmt::skip]
 fn page_2d_filter_canvasfilterobject_colormatrix_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.filter.canvasFilterObject.colorMatrix.tentative"));
+    rt.set_page_path("html/canvas/element/filters/2d.filter.canvasFilterObject.colorMatrix.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -158,6 +160,7 @@ fn page_2d_filter_canvasfilterobject_colormatrix_tentative() {
 #[rustfmt::skip]
 fn page_2d_filter_canvasfilterobject_convolvematrix_exceptions_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.filter.canvasFilterObject.convolveMatrix.exceptions.tentative"));
+    rt.set_page_path("html/canvas/element/filters/2d.filter.canvasFilterObject.convolveMatrix.exceptions.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -251,6 +254,7 @@ fn page_2d_filter_canvasfilterobject_convolvematrix_exceptions_tentative() {
 #[rustfmt::skip]
 fn page_2d_filter_canvasfilterobject_dropshadow_exceptions_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.filter.canvasFilterObject.dropShadow.exceptions.tentative"));
+    rt.set_page_path("html/canvas/element/filters/2d.filter.canvasFilterObject.dropShadow.exceptions.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -496,6 +500,7 @@ fn page_2d_filter_canvasfilterobject_dropshadow_exceptions_tentative() {
 #[rustfmt::skip]
 fn page_2d_filter_canvasfilterobject_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.filter.canvasFilterObject.tentative"));
+    rt.set_page_path("html/canvas/element/filters/2d.filter.canvasFilterObject.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -553,6 +558,7 @@ fn page_2d_filter_canvasfilterobject_tentative() {
 #[rustfmt::skip]
 fn page_2d_filter_canvasfilterobject_turbulence_inputtypes_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.filter.canvasFilterObject.turbulence.inputTypes.tentative"));
+    rt.set_page_path("html/canvas/element/filters/2d.filter.canvasFilterObject.turbulence.inputTypes.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -586,6 +592,7 @@ fn page_2d_filter_canvasfilterobject_turbulence_inputtypes_tentative() {
 #[rustfmt::skip]
 fn page_2d_filter_layers_blur_exceptions_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.filter.layers.blur.exceptions.tentative"));
+    rt.set_page_path("html/canvas/element/filters/2d.filter.layers.blur.exceptions.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -645,6 +652,7 @@ fn page_2d_filter_layers_blur_exceptions_tentative() {
 #[rustfmt::skip]
 fn page_2d_filter_layers_colormatrix_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.filter.layers.colorMatrix.tentative"));
+    rt.set_page_path("html/canvas/element/filters/2d.filter.layers.colorMatrix.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -743,6 +751,7 @@ fn page_2d_filter_layers_colormatrix_tentative() {
 #[rustfmt::skip]
 fn page_2d_filter_layers_convolvematrix_exceptions_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.filter.layers.convolveMatrix.exceptions.tentative"));
+    rt.set_page_path("html/canvas/element/filters/2d.filter.layers.convolveMatrix.exceptions.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -838,6 +847,7 @@ fn page_2d_filter_layers_convolvematrix_exceptions_tentative() {
 #[rustfmt::skip]
 fn page_2d_filter_layers_dropshadow_exceptions_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.filter.layers.dropShadow.exceptions.tentative"));
+    rt.set_page_path("html/canvas/element/filters/2d.filter.layers.dropShadow.exceptions.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1170,6 +1180,7 @@ fn page_2d_filter_layers_dropshadow_exceptions_tentative() {
 #[rustfmt::skip]
 fn page_2d_filter_layers_turbulence_inputtypes_tentative() {
     let rt = Rt::new(Some("Canvas test: 2d.filter.layers.turbulence.inputTypes.tentative"));
+    rt.set_page_path("html/canvas/element/filters/2d.filter.layers.turbulence.inputTypes.tentative.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1203,6 +1214,7 @@ fn page_2d_filter_layers_turbulence_inputtypes_tentative() {
 #[rustfmt::skip]
 fn page_2d_filter_value() {
     let rt = Rt::new(Some("Canvas test: 2d.filter.value"));
+    rt.set_page_path("html/canvas/element/filters/2d.filter.value.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
