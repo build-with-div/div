@@ -16432,6 +16432,7 @@ fn clamp_negative_radial_gradient_stops(stops: &mut [ResolvedGradientStop]) {
 fn skia_gradient_interpolation(
     color_space: GradientColorSpace,
 ) -> skia_safe::gradient::Interpolation {
+    use div_style::{HueDirection, PolarColorSpace};
     use skia_safe::gradient::interpolation;
     skia_safe::gradient::Interpolation {
         in_premul: interpolation::InPremul::No,
@@ -16444,8 +16445,21 @@ fn skia_gradient_interpolation(
             GradientColorSpace::Hwb => interpolation::ColorSpace::HWB,
             GradientColorSpace::Lab => interpolation::ColorSpace::Lab,
             GradientColorSpace::Lch => interpolation::ColorSpace::LCH,
+            GradientColorSpace::Around(space, _) => match space {
+                PolarColorSpace::Hsl => interpolation::ColorSpace::HSL,
+                PolarColorSpace::Hwb => interpolation::ColorSpace::HWB,
+                PolarColorSpace::Lch => interpolation::ColorSpace::LCH,
+                PolarColorSpace::Oklch => interpolation::ColorSpace::OKLCH,
+            },
         },
-        hue_method: interpolation::HueMethod::Shorter,
+        hue_method: match color_space {
+            GradientColorSpace::Around(_, direction) => match direction {
+                HueDirection::Longer => interpolation::HueMethod::Longer,
+                HueDirection::Increasing => interpolation::HueMethod::Increasing,
+                HueDirection::Decreasing => interpolation::HueMethod::Decreasing,
+            },
+            _ => interpolation::HueMethod::Shorter,
+        },
     }
 }
 

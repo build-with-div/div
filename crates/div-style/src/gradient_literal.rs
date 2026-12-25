@@ -6,8 +6,8 @@ use crate::shorthand::{parts, Part};
 use crate::value_parts::{angle_or_zero, function, length_percentage, non_negative, position};
 use crate::{
     BackgroundPosition, ConicGradient, CssImage, CssLinearGradient, GradientColorSpace,
-    GradientStop, GradientStopPosition, RadialGradient, RadialGradientShape, RadialGradientSize,
-    StyleColor,
+    GradientStop, GradientStopPosition, HueDirection, PolarColorSpace, RadialGradient,
+    RadialGradientShape, RadialGradientSize, StyleColor,
 };
 
 /// A gradient, or the image `url()` names. That one is the element's to
@@ -114,11 +114,20 @@ fn interpolation<'a>(prelude: &[Part<'a>]) -> Option<(Vec<Part<'a>>, Option<Grad
         _ => return None,
     };
     let mut end = at + 2;
-    // `shorter hue` is the default; the other methods are not drawn yet.
+    let mut space = space;
     if let [method, hue, ..] = &prelude[end..] {
         if hue.is("hue") {
-            if !method.is("shorter") {
-                return None;
+            // Only a space with a hue can go round it.
+            let polar = PolarColorSpace::of(space)?;
+            let direction = match method.text.to_ascii_lowercase().as_str() {
+                "shorter" => None,
+                "longer" => Some(HueDirection::Longer),
+                "increasing" => Some(HueDirection::Increasing),
+                "decreasing" => Some(HueDirection::Decreasing),
+                _ => return None,
+            };
+            if let Some(direction) = direction {
+                space = GradientColorSpace::Around(polar, direction);
             }
             end += 2;
         }
