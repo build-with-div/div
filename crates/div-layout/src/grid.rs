@@ -36,8 +36,8 @@ use self::alignment::{
     tracks_used_size, TrackPositions,
 };
 use self::container::{
-    block_size_from_ratio, definite_sizes, layout_grid_child, overflow_from_children,
-    resolve_container_block_size, resolve_container_inline_size, stretched_block_size,
+    block_size_from_ratio, constrained_item_size, definite_sizes, layout_grid_child,
+    overflow_from_children, resolve_container_block_size, resolve_container_inline_size,
     style_axis_size,
 };
 use self::fragmentation::{apply_row_fragmentation_breaks, fragment_inline_content};
@@ -50,9 +50,9 @@ use self::template::{
     RepeatSpace, Track,
 };
 use self::track_sizing::{
-    distribute_flexible_tracks, grid_item_min_contribution, grow_spanning_tracks,
-    intrinsic_growth_limits, maximize_fixed_max_tracks, maximize_tracks,
-    shrink_fixed_minmax_tracks, size_intrinsic_tracks, size_row_tracks_from_layout,
+    content_sized_tracks, distribute_flexible_tracks, grid_item_min_contribution,
+    grow_spanning_tracks, intrinsic_growth_limits, maximize_fixed_max_tracks, maximize_tracks,
+    size_intrinsic_tracks, size_row_tracks_from_layout, PlannedSizes,
 };
 
 fn place_items(
@@ -489,8 +489,9 @@ pub(crate) fn grid_layout_contents(
     // Row contributions depend on the sized grid-area inline measure. The
     // intrinsic block contribution remains the stable first pass; child
     // layout below supplies the final used block size inside each area.
-    let size_rows = |tracks: &mut [Track], row_gap: LayoutUnit, block_size: LayoutUnit| {
-        size_row_tracks_from_layout(
+    let mut measured = HashMap::new();
+    let mut size_rows = |tracks: &mut [Track], row_gap: LayoutUnit, block_size: LayoutUnit| {
+        let inflexible_sizes = size_row_tracks_from_layout(
             doc,
             &items,
             tracks,
@@ -500,8 +501,8 @@ pub(crate) fn grid_layout_contents(
             block_size,
             space,
             writing_direction,
+            &mut measured,
         );
-        maximize_fixed_max_tracks(tracks, block_size, row_gap, block_size);
         if space.has_block_fragmentation() && writing_direction.is_horizontal() {
             apply_row_fragmentation_breaks(
                 doc,
@@ -511,10 +512,10 @@ pub(crate) fn grid_layout_contents(
                 space.fragmentainer_block_size,
             );
         }
-        shrink_fixed_minmax_tracks(tracks, block_size, row_gap);
         distribute_flexible_tracks(tracks, block_size, row_gap);
+        inflexible_sizes
     };
-    size_rows(&mut rows.tracks, row_gap, preliminary_block);
+    let inflexible_sizes = size_rows(&mut rows.tracks, row_gap, preliminary_block);
 
     let intrinsic_content_block = tracks_used_size(&rows.tracks, row_gap);
     let intrinsic_container_block = crate::containment::logical_block_fallback(style)
@@ -543,8 +544,22 @@ pub(crate) fn grid_layout_contents(
             track.reset(content_block);
         }
         size_rows(&mut rows.tracks, row_gap, content_block);
+    } else if content_block != preliminary_block {
+        // The flexible rows share the final size of the grid, which its
+        // minimum or maximum size may have settled (CSS Grid 2, section 12.7).
+        // Factors that add up to less than 1 leave a part of it over even when
+        // the rows gave the grid its size.
+        let factors: f32 = rows.tracks.iter().map(|track| track.flexible).sum();
+        let share_again = content_block != intrinsic_content_block || factors < 1.0;
+        if share_again && !space.has_block_fragmentation() {
+            for (track, size) in rows.tracks.iter_mut().zip(inflexible_sizes) {
+                track.base = size;
+            }
+        }
+        if share_again || space.has_block_fragmentation() {
+            distribute_flexible_tracks(&mut rows.tracks, content_block, row_gap);
+        }
     }
-    distribute_flexible_tracks(&mut rows.tracks, content_block, row_gap);
 
     let (row_initial, row_between) = content_alignment(
         style.align_content,
@@ -612,7 +627,14 @@ pub(crate) fn grid_layout_contents(
             space,
             available_inline,
             if stretch_block {
-                stretched_block_size(child_style, writing_direction, available_block, area_block)
+                constrained_item_size(
+                    child_style,
+                    writing_direction,
+                    false,
+                    available_block,
+                    area_block,
+                    area_inline,
+                )
             } else {
                 available_block
             },
@@ -1039,22 +1061,32 @@ pub(crate) fn compute_grid_intrinsic_sizes_with_layout(
         let intrinsic = *cache
             .entry(item.node_id)
             .or_insert_with(|| compute_child_intrinsic_contribution_with_layout(doc, item.node_id));
+        let range = item.column_start..item.column_start + item.column_span;
+        let growable = content_sized_tracks(&min_columns.tracks, range.clone());
+        let mut planned = PlannedSizes::new(&min_columns.tracks);
         grow_spanning_tracks(
-            &mut min_columns.tracks,
-            item.column_start,
-            item.column_span,
+            &min_columns.tracks,
+            &mut planned,
+            range,
+            &growable,
             grid_item_min_contribution(doc, item.node_id, intrinsic, true),
             column_gap,
             INDEFINITE_SIZE,
         );
+        planned.apply(&mut min_columns.tracks);
+        let range = item.row_start..item.row_start + item.row_span;
+        let growable = content_sized_tracks(&min_rows.tracks, range.clone());
+        let mut planned = PlannedSizes::new(&min_rows.tracks);
         grow_spanning_tracks(
-            &mut min_rows.tracks,
-            item.row_start,
-            item.row_span,
+            &min_rows.tracks,
+            &mut planned,
+            range,
+            &growable,
             grid_item_min_contribution(doc, item.node_id, intrinsic, false),
             row_gap,
             INDEFINITE_SIZE,
         );
+        planned.apply(&mut min_rows.tracks);
     }
     IntrinsicSizes {
         min_content_inline_size: tracks_used_size(&min_columns.tracks, column_gap) + bp_inline,

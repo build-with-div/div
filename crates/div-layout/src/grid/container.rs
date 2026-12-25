@@ -113,6 +113,16 @@ pub(super) fn layout_grid_child(
             }
         }
     }
+    if (stretch_inline || auto_inline_fit) && doc.node(child_id).tag != ElementTag::Text {
+        available_inline = constrained_item_size(
+            child_style,
+            parent_space.writing_direction,
+            true,
+            available_inline,
+            percentage_inline,
+            percentage_inline,
+        );
+    }
     let child_direction = child_style
         .direction
         .writing_direction(child_style.writing_mode);
@@ -210,25 +220,33 @@ pub(super) fn definite_sizes(
     }
 }
 
-/// The border-box block size of an item stretched to `size`: its minimum and
-/// maximum sizes still apply.
-pub(super) fn stretched_block_size(
+/// The border-box size of an item that would be `size` in one axis of the grid,
+/// within its minimum and maximum sizes. Percentages in these resolve against
+/// the grid area in that axis, `area`, and percentages in the padding against
+/// its inline size.
+pub(super) fn constrained_item_size(
     style: &div_style::ComputedStyle,
     writing_direction: div_geometry::WritingDirectionMode,
+    columns: bool,
     size: LayoutUnit,
-    percentage_base: LayoutUnit,
+    area: LayoutUnit,
+    area_inline: LayoutUnit,
 ) -> LayoutUnit {
     let border = resolve_border(style).to_logical(writing_direction);
-    let padding = resolve_padding(style, percentage_base).to_logical(writing_direction);
-    let border_padding = border.block_sum() + padding.block_sum();
-    let (minimum, maximum) = if writing_direction.is_horizontal() {
-        (&style.min_height, &style.max_height)
+    let padding = resolve_padding(style, area_inline).to_logical(writing_direction);
+    let border_padding = if columns {
+        border.inline_sum() + padding.inline_sum()
     } else {
+        border.block_sum() + padding.block_sum()
+    };
+    let (minimum, maximum) = if columns == writing_direction.is_horizontal() {
         (&style.min_width, &style.max_width)
+    } else {
+        (&style.min_height, &style.max_height)
     };
     let limits = definite_sizes(
         [&Length::auto(), minimum, maximum],
-        percentage_base,
+        area,
         border_padding,
         LayoutUnit::zero(),
         style.box_sizing,

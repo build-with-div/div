@@ -1,9 +1,11 @@
 # grid-tracks-v1
 
-Pinned Chromium's grid tracks and grid items for 676 grid containers: collapsed
+Pinned Chromium's grid tracks and grid items for 1,104 grid containers: collapsed
 `auto-fit` tracks, percentage sizes in tracks that depend on their content,
 percentage tracks and gutters, the number of `auto-fill` and `auto-fit`
-repetitions, and the minimum contributions of items. The native test
+repetitions, the minimum contributions of items, tracks with a fixed minimum,
+flexible tracks and their rounding, the minimum and maximum sizes of items, and
+items that overflow their area. The native test
 `crates/divui/tests/grid_tracks_oracle.rs` builds the same boxes and requires
 the same rectangles, exactly.
 
@@ -29,11 +31,11 @@ text.
   `0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848`), device
   scale 1, a 640x360 viewport.
 - Script: `tools/qualification/capture_grid_tracks_oracle.py` (sha256
-  `a668473d76c1d36375a3f77df0e63a4b4187e540795f9f1cc45110bcf9eb963c`), which
+  `8c8b357c920f632ba1c5da78a1d85fc63114735632c22db18a730e2197b39cd2`), which
   holds the cases.
-- Runs: twice on 24 December 2026, in a network namespace with only the
+- Runs: twice on 25 December 2026, in a network namespace with only the
   loopback interface. The two results were the same bytes (sha256
-  `550e951e47ad9b051ede6956c060b6ce2d718a6edaa651c0a57653931298413f`).
+  `3859d966615f67bf91dee11afd67fef91918335608074142f01144a43b529e2f`).
 
 The cases are original. To record them again:
 

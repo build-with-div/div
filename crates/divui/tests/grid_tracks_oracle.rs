@@ -1,7 +1,8 @@
 //! Pinned Chromium 147's grid tracks, items and grid areas (the
 //! `grid-tracks-v1` fixture): collapsed `auto-fit` tracks, percentage sizes in
 //! tracks that depend on their content, percentage tracks and gutters in a
-//! grid of automatic size, and the number of automatic repetitions.
+//! grid of automatic size, the number of automatic repetitions, tracks with a
+//! fixed minimum, flexible tracks, and the minimum and maximum sizes of items.
 //!
 //! Positions are compared relative to the grid: an `inline-grid` sits on the
 //! baseline of a line whose height depends on the platform's font.
@@ -69,20 +70,29 @@ fn set(element: &Element, name: &str, text: &str) {
                 RendererStyleValue::AlignContent(value),
             );
         }
-        "align-self" => {
+        "align-self" | "justify-self" => {
             let position = match text {
                 "start" => ItemPosition::Start,
+                "center" => ItemPosition::Center,
                 "end" => ItemPosition::End,
                 _ => panic!("{text}"),
             };
-            renderer(
-                element,
-                StyleProperty::AlignSelf,
-                RendererStyleValue::AlignSelf(ItemAlignment {
-                    position,
-                    ..ItemAlignment::default()
-                }),
-            );
+            let value = ItemAlignment {
+                position,
+                ..ItemAlignment::default()
+            };
+            let (property, value) = if name == "align-self" {
+                (
+                    StyleProperty::AlignSelf,
+                    RendererStyleValue::AlignSelf(value),
+                )
+            } else {
+                (
+                    StyleProperty::JustifySelf,
+                    RendererStyleValue::JustifySelf(value),
+                )
+            };
+            renderer(element, property, value);
         }
         "grid-column" => renderer(
             element,
@@ -183,7 +193,10 @@ fn numbers(value: &Value) -> Vec<f64> {
 const COLLAPSED_TRACKS: &[&str] = &["collapse-"];
 const PERCENTAGES: &[&str] = &["percent-"];
 const REPETITIONS: &[&str] = &["repeat-"];
-const CONTRIBUTIONS: &[&str] = &["minimum-", "small-maximum-", "stretch-"];
+const CONTRIBUTIONS: &[&str] = &["minimum-", "small-maximum-"];
+const FIXED_MINIMUMS: &[&str] = &["fixed-minimum-"];
+const FLEXIBLE_TRACKS: &[&str] = &["flexible-"];
+const ITEM_LIMITS: &[&str] = &["overflow-", "stretch-"];
 
 #[test]
 fn collapsed_tracks_match_chromium() {
@@ -206,9 +219,33 @@ fn minimum_contributions_match_chromium() {
 }
 
 #[test]
+fn items_in_tracks_with_a_fixed_minimum_match_chromium() {
+    compare_cases(FIXED_MINIMUMS);
+}
+
+#[test]
+fn flexible_tracks_match_chromium() {
+    compare_cases(FLEXIBLE_TRACKS);
+}
+
+#[test]
+fn item_sizes_and_overflow_match_chromium() {
+    compare_cases(ITEM_LIMITS);
+}
+
+#[test]
 fn every_case_is_in_one_group() {
     let oracle: Value = serde_json::from_str(ORACLE).unwrap();
-    let groups = [COLLAPSED_TRACKS, PERCENTAGES, REPETITIONS, CONTRIBUTIONS].concat();
+    let groups = [
+        COLLAPSED_TRACKS,
+        PERCENTAGES,
+        REPETITIONS,
+        CONTRIBUTIONS,
+        FIXED_MINIMUMS,
+        FLEXIBLE_TRACKS,
+        ITEM_LIMITS,
+    ]
+    .concat();
     for case in oracle["cases"].as_object().unwrap().keys() {
         let count = groups.iter().filter(|group| case.starts_with(**group));
         assert_eq!(count.count(), 1, "{case}");

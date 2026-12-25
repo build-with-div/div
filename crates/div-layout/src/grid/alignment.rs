@@ -166,10 +166,7 @@ pub(super) fn item_alignment_offset(
     free: LayoutUnit,
     overflow: OverflowAlignment,
 ) -> LayoutUnit {
-    // The default overflow alignment for Grid self-alignment is safe.  An
-    // oversized item therefore falls back to start rather than being
-    // centered equally outside both edges of its grid area.
-    let free = if overflow != OverflowAlignment::Unsafe {
+    let free = if overflow == OverflowAlignment::Safe {
         free.clamp_negative_to_zero()
     } else {
         free
