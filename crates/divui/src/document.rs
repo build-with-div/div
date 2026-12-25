@@ -152,7 +152,7 @@ pub(crate) struct DocumentInner {
     active_clicks: RefCell<HashSet<NodeHandle>>,
     form_events: form_submission::FormEvents,
     pointers: RefCell<pointer_dispatch::PointerDispatchState>,
-    selection_tasks: selection_tasks::SelectionTasks,
+    pub(crate) selection_tasks: selection_tasks::SelectionTasks,
     pub(crate) dialog_events: crate::dialog_element::DialogEvents,
     transaction_depth: Cell<usize>,
     /// The compositor `render_to_bitmap` keeps between frames, so a frame

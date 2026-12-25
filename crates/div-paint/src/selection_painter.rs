@@ -5,7 +5,7 @@ use div_dom::SelectedText;
 use div_style::ComputedStyle;
 use skia_safe::{ClipOp, Paint, PaintStyle, Rect};
 
-use crate::effects::set_paint_css_color_with_alpha;
+use crate::painter::set_paint_css_color_with_alpha;
 
 type Canvas = dyn crate::paint_record::PaintCanvas;
 

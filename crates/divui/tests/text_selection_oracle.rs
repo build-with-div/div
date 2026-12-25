@@ -7,23 +7,69 @@
 //! each character is a square and positions are whole pixels everywhere.
 
 use div::prelude::*;
+use div::stylesheet;
+use div::stylesheet::StyleSheet;
 use div::{
     EngineOptions, MouseButton, Node, PointerInput, PointerInputKind, RasterConfiguration,
     SelectionPoint, SelectionType, ViewportMetrics,
 };
 use serde_json::{json, Value};
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::Rc;
 
 const ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/text-selection-v1/chromium-linux.json");
 
+stylesheet!(author {
+    ::selection { background: rgb(255,0,0); color: rgb(0,0,255) }
+});
+stylesheet!(author_alpha {
+    ::selection { background: rgba(255,0,0,.5); color: rgb(0,0,255) }
+});
+stylesheet!(author_color_only {
+    ::selection { color: rgb(0,0,255) }
+});
+stylesheet!(author_background_only {
+    ::selection { background-color: rgb(0,160,0) }
+});
+stylesheet!(author_transparent {
+    ::selection { background: transparent }
+});
+stylesheet!(scoped {
+    #s::selection { background: rgb(255,0,0); color: rgb(0,0,255) }
+});
+stylesheet!(inherited {
+    #c::selection { background: rgb(255,0,0); color: rgb(0,0,255) }
+});
+
+/// The sheet with a capture's `css`.
+fn sheet(style: &str) -> Option<&'static StyleSheet> {
+    Some(match style {
+        "default" => return None,
+        "author" => &author::SHEET,
+        "author-alpha" => &author_alpha::SHEET,
+        "author-color-only" => &author_color_only::SHEET,
+        "author-background-only" => &author_background_only::SHEET,
+        "author-transparent" => &author_transparent::SHEET,
+        "scoped" => &scoped::SHEET,
+        "inherited" => &inherited::SHEET,
+        other => panic!("no sheet for {other}"),
+    })
+}
+
 struct Page {
     document: Document,
+    elements: HashMap<String, Element>,
     log: Rc<RefCell<Vec<Value>>>,
 }
 
-fn build(document: &Document, parent: &Element, spec: &Value) {
+fn build(
+    document: &Document,
+    parent: &Element,
+    spec: &Value,
+    elements: &mut HashMap<String, Element>,
+) {
     if let Some(text) = spec.as_str() {
         parent.append_text_node(text).unwrap();
         return;
@@ -36,8 +82,9 @@ fn build(document: &Document, parent: &Element, spec: &Value) {
         }
     }
     parent.append_child(&element).unwrap();
+    elements.insert(spec["id"].as_str().unwrap().to_owned(), element.clone());
     for child in spec["children"].as_array().unwrap() {
-        build(document, &element, child);
+        build(document, &element, child, elements);
     }
 }
 
@@ -79,7 +126,7 @@ fn event_target(name: &Value) -> Value {
 }
 
 impl Page {
-    fn new(spec: &Value, css: &str, cancel: Option<&str>) -> Self {
+    fn new(spec: &Value, css: Option<&StyleSheet>, cancel: Option<&str>) -> Self {
         let document = Document::with_options(
             ViewportMetrics::from_logical_size(480.0, 320.0, 1.0).unwrap(),
             EngineOptions {
@@ -94,12 +141,14 @@ impl Page {
                 FontFaceDescriptor::new("Ahem"),
             )
             .unwrap();
-        let css = format!("body{{margin:0;font:20px/20px Ahem;background:#fff}}{css}");
-        document
-            .add_stylesheet(StyleSheet::from_css(&css).unwrap())
-            .unwrap();
+        let body = "margin:0;font:20px/20px Ahem;background:#fff";
+        document.body().set_attribute("style", body).unwrap();
+        if let Some(sheet) = css {
+            document.adopt_stylesheet(sheet).unwrap();
+        }
+        let mut elements = HashMap::new();
         for child in spec.as_array().unwrap() {
-            build(&document, &document.body(), child);
+            build(&document, &document.body(), child, &mut elements);
         }
         document.update_all().unwrap();
         let log = Rc::new(RefCell::new(Vec::new()));
@@ -119,18 +168,22 @@ impl Page {
                         "#document" | "viewport" | "" => "#document".to_owned(),
                         name => name.to_owned(),
                     };
-                    log.borrow_mut().push(json!([event.event_type(), target]));
+                    log.borrow_mut().push(json!([event.event_type, target]));
                 })
                 .unwrap();
         }
         if let Some(cancel) = cancel {
             document.on(cancel, |event| event.prevent_default()).unwrap();
         }
-        Self { document, log }
+        Self {
+            document,
+            elements,
+            log,
+        }
     }
 
     fn element(&self, id: &str) -> Element {
-        self.document.get_element_by_id(id).unwrap().unwrap()
+        self.elements[id].clone()
     }
 
     fn node(&self, name: &str) -> Node {
@@ -158,7 +211,7 @@ impl Page {
             "key" => return self.key(step[1].as_str().unwrap(), step[2].as_u64().unwrap()),
             "scroll" => {
                 let element = self.element(step[1].as_str().unwrap());
-                element.set_scroll_top(step[2].as_f64().unwrap()).unwrap();
+                element.scroll_to(0.0, step[2].as_f64().unwrap()).unwrap();
                 return;
             }
             "down" => PointerInputKind::Down,
@@ -237,7 +290,7 @@ fn selections_are_chromiums() {
     let mut differences = Vec::new();
     for (name, scenario) in oracle["scenarios"].as_object().unwrap() {
         let page = &oracle["pages"][scenario["page"].as_str().unwrap()];
-        let page = Page::new(page, "", scenario["cancel"].as_str());
+        let page = Page::new(page, None, scenario["cancel"].as_str());
         let steps = scenario["steps"].as_array().unwrap();
         for (index, step) in steps.iter().enumerate() {
             page.step(step);
@@ -267,7 +320,7 @@ fn selections_are_chromiums() {
 fn a_drag_at_an_edge_scrolls() {
     let oracle = oracle();
     for (name, scenario) in oracle["autoscroll"].as_object().unwrap() {
-        let page = Page::new(&oracle["pages"]["scroller"], "", None);
+        let page = Page::new(&oracle["pages"]["scroller"], None, None);
         let scroller = page.element("box");
         for step in scenario["steps"].as_array().unwrap() {
             page.step(step);
@@ -307,7 +360,7 @@ fn selected_text_is_painted_in_its_colours() {
     let oracle = oracle();
     let mut differences = Vec::new();
     for (style, capture) in oracle["paint"].as_object().unwrap() {
-        let page = Page::new(&oracle["paint_page"], capture["css"].as_str().unwrap(), None);
+        let page = Page::new(&oracle["paint_page"], sheet(style), None);
         // One page shows every selection, so this repaints what changed too.
         for (name, selection) in capture["selections"].as_object().unwrap() {
             let end = |key: &str| {
@@ -355,7 +408,7 @@ fn selected_text_is_painted_in_its_colours() {
 #[test]
 fn script_selects_and_clears() {
     let oracle = oracle();
-    let page = Page::new(&oracle["pages"]["text"], "", None);
+    let page = Page::new(&oracle["pages"]["text"], None, None);
     let selection = page.document.selection();
     assert_eq!(selection.selection_type().unwrap(), SelectionType::None);
     selection.select_all_children(&page.element("c")).unwrap();

@@ -26,7 +26,8 @@ use crate::element::Element;
 use crate::events::{Event, Modifiers, MouseButton};
 use crate::node::Node;
 use crate::style::Error;
-use div_engine::{EditCommand, Engine, FormControlRole, NodeHandle, PagePoint, SelectionMove};
+use div_dom::FormControlRole;
+use div_engine::{EditCommand, Engine, NodeHandle, PagePoint, SelectionMove};
 
 /// What a [`Selection`] holds (DOM `Selection.type`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,7 +51,7 @@ pub struct SelectionPoint {
 }
 
 /// The selection of a document's text. See the [module](self).
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct Selection {
     document: Document,
 }
