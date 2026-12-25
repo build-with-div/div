@@ -36,7 +36,7 @@
 //! `fit-content` length is `fit-content(0px)`; a trigger outside a flex or
 //! inline context fills its line unless given `width`); the popper
 //! viewport's `h-[var(--radix-select-trigger-height)]`, which its `flex: 1`
-//! overrides in a column content; `select-none`; the scroll buttons;
+//! overrides in a column content; the scroll buttons;
 //! animations; scrolling an item-aligned list to keep the chosen item
 //! over the trigger near the viewport's edges.
 
@@ -365,6 +365,7 @@ pub fn SelectItem(
             ("line-height", "calc(1.25 / 0.875)"),
             // `outline-hidden`: `outline-style: none` outside forced colors.
             ("outline-style", "none"),
+            ("user-select", "none"),
         ],
     );
     if disabled {

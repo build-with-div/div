@@ -350,9 +350,6 @@ mod tests {
     #[test]
     fn focus_opens_it_and_escape_closes_it() {
         let mut page = page();
-        // An `a href` is focusable in HTML but not yet in Div (see the
-        // ignored test below): give it a tabindex.
-        page.trigger.set_attribute("tabindex", "0").unwrap();
         page.trigger.focus().unwrap();
         page.driver.frames(800.0);
         assert!(page.state.is_open(), "keyboard focus opens it too");
