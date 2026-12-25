@@ -210,7 +210,11 @@ async function main() {
         const name = `popup-${fixture.id}-${theme}.html`
         const file = path.join(stage, name)
         fs.writeFileSync(file, shell(fixture.id, theme, pass === 2))
-        pages.set(name, staticPage(fixture, theme, dump(file)))
+        let dom = dump(file)
+        for (let attempt = 1; attempt < 3 && !dom.includes("data-popup-ready"); attempt++) {
+          dom = dump(file)
+        }
+        pages.set(name, staticPage(fixture, theme, dom))
       }
     }
     css = compileCss(scratch, pages)

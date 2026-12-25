@@ -21,4 +21,5 @@ if (fixture.contextMenuAt) {
     new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 })
   )
 }
-requestAnimationFrame(() => setTimeout(() => document.body.setAttribute("data-popup-ready", ""), 50))
+// A plain timer: headless Chrome's virtual time can hold animation frames.
+setTimeout(() => document.body.setAttribute("data-popup-ready", ""), 200)
