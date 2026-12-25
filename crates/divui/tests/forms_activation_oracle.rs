@@ -11,7 +11,8 @@
 //! `:focus-visible`, and the controls' states.
 //!
 //! `KNOWN_DIFFERENCES` lists every step's part where Div differs, by its
-//! cause. Each must still differ; every other one must be equal.
+//! cause, with the value Div has there. Each must still differ in exactly that
+//! way; every other part must equal Chromium's.
 
 use div::prelude::*;
 use div::{Error, Modifiers, PointerInput, PointerInputKind};
@@ -23,104 +24,174 @@ use std::rc::Rc;
 const ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/forms-activation-v1/chromium-linux.json");
 
-/// Where Div differs from Chromium: a cause, and `scenario/step/part` keys.
-const KNOWN_DIFFERENCES: &[(&str, &[&str])] = &[
+/// Where Div differs from Chromium: a cause, and each `scenario/step/part`
+/// with what Div has there. The value isn't a target. It is here so that any
+/// other change to a listed part still fails.
+const KNOWN_DIFFERENCES: &[(&str, &[(&str, &str)])] = &[
     (
         "a select has no value until one is chosen, where Chromium selects its first option",
         &[
-            "enter_in_select/0/controls",
-            "enter_in_select/1/controls",
-            "label_select/0/controls",
+            ("enter_in_select/0/controls", r#"{"a":{"value":""}}"#),
+            ("enter_in_select/1/controls", r#"{"a":{"value":""}}"#),
+            ("label_select/0/controls", r#"{"c":{"value":""}}"#),
         ],
     ),
     (
         "a select focused by a click doesn't match :focus-visible",
-        &["label_select/0/focus_visible"],
+        &[("label_select/0/focus_visible", r#"[]"#)],
     ),
     (
         "Enter in a select or color input opens no popup, which takes the keyup in Chromium",
-        &["enter_in_color/1/events", "enter_in_select/1/events"],
+        &[
+            (
+                "enter_in_color/1/events",
+                r#"[["keydown","a"],["keypress","a"],["click","a",{"bubbles":true,"cancelable":true,"detail":0,"shift":false,"x":0.0,"y":0.0}],["keyup","a"]]"#,
+            ),
+            (
+                "enter_in_select/1/events",
+                r#"[["keydown","a"],["keypress","a"],["keyup","a"]]"#,
+            ),
+        ],
     ),
     (
         "a disabled control gets the mouse events that Chromium withholds",
         &[
-            "click_submit_disabled/0/events",
-            "inside_disabled_button/0/events",
-            "label_disabled_nested/1/events",
-            "reset_disabled_button/0/events",
+            (
+                "click_submit_disabled/0/events",
+                r#"[["mousedown","b",{"detail":1,"shift":false,"x":153.0,"y":53.0}],["mouseup","b",{"detail":1,"shift":false,"x":153.0,"y":53.0}]]"#,
+            ),
+            (
+                "inside_disabled_button/0/events",
+                r#"[["mousedown","x",{"detail":1,"shift":false,"x":23.0,"y":23.0}],["mouseup","x",{"detail":1,"shift":false,"x":23.0,"y":23.0}]]"#,
+            ),
+            (
+                "label_disabled_nested/1/events",
+                r#"[["mousedown","c",{"detail":1,"shift":false,"x":23.0,"y":23.0}],["mouseup","c",{"detail":1,"shift":false,"x":23.0,"y":23.0}]]"#,
+            ),
+            (
+                "reset_disabled_button/0/events",
+                r#"[["mousedown","r",{"detail":1,"shift":false,"x":153.0,"y":53.0}],["mouseup","r",{"detail":1,"shift":false,"x":153.0,"y":53.0}]]"#,
+            ),
         ],
     ),
     (
         "a press and a release on different elements click the released one, \
          where Chromium clicks their nearest common ancestor",
-        &["state_for/6/controls", "state_for/6/events"],
+        &[
+            ("state_for/6/controls", r#"{"c":{"checked":false}}"#),
+            (
+                "state_for/6/events",
+                r#"[["mouseup","c",{"detail":1,"shift":false,"x":153.0,"y":13.0}],["click","c",{"bubbles":true,"cancelable":true,"detail":1,"shift":false,"x":153.0,"y":13.0}],["input","c"],["change","c"]]"#,
+            ),
+        ],
     ),
     (
         "a drag over a label's text selects nothing, so it clicks and activates",
         &[
-            "label_select_text/3/controls",
-            "label_select_text/3/events",
-            "label_select_text/3/focus",
+            ("label_select_text/3/controls", r#"{"c":{"checked":true}}"#),
+            (
+                "label_select_text/3/events",
+                r#"[["mouseup","s",{"detail":1,"shift":false,"x":73.0,"y":53.0}],["click","s",{"bubbles":true,"cancelable":true,"detail":1,"shift":false,"x":73.0,"y":53.0}],["focus","c"],["focusin","c"],["click","c",{"bubbles":true,"cancelable":true,"detail":0,"shift":false,"x":73.0,"y":53.0}],["input","c"],["change","c"]]"#,
+            ),
+            ("label_select_text/3/focus", r#""c""#),
         ],
     ),
     (
         "click() on a button whose real click is being dispatched does nothing",
-        &["submit_clicks_submit/0/events"],
+        &[(
+            "submit_clicks_submit/0/events",
+            r#"[["mousedown","b",{"detail":1,"shift":false,"x":153.0,"y":53.0}],["focus","b"],["focusin","b"],["mouseup","b",{"detail":1,"shift":false,"x":153.0,"y":53.0}],["click","b",{"bubbles":true,"cancelable":true,"detail":1,"shift":false,"x":153.0,"y":53.0}],["submit","f",{"bubbles":true,"cancelable":true,"submitter":"b"}]]"#,
+        )],
     ),
     (
         "focus() puts the caret after the value, where Chromium puts it before",
         &[
-            "enter_on_reset/1/controls",
-            "enter_on_reset/2/controls",
-            "reset_edited/1/controls",
+            ("enter_on_reset/1/controls", r#"{"t":{"value":"vx"}}"#),
+            ("enter_on_reset/2/controls", r#"{"t":{"value":"vx"}}"#),
+            ("reset_edited/1/controls", r#"{"t":{"value":"onex"}}"#),
         ],
     ),
     (
-        "a value or checked attribute set after an edit changes the live state",
+        "a value attribute set after an edit changes the live value",
         &[
-            "reset_after_attribute/2/controls",
-            "reset_after_attribute/3/controls",
-            "reset_after_attribute/5/controls",
-            "reset_after_attribute/6/controls",
+            (
+                "reset_after_attribute/2/controls",
+                r#"{"c":{"checked":true},"t":{"value":"three"}}"#,
+            ),
+            (
+                "reset_after_attribute/3/controls",
+                r#"{"c":{"checked":true},"t":{"value":"three"}}"#,
+            ),
+        ],
+    ),
+    (
+        "removing a value attribute keeps the live value, also without an edit",
+        &[
+            (
+                "reset_after_attribute/5/controls",
+                r#"{"c":{"checked":true},"t":{"value":"three"}}"#,
+            ),
+            (
+                "reset_after_attribute/6/controls",
+                r#"{"c":{"checked":false},"t":{"value":"three"}}"#,
+            ),
         ],
     ),
     (
         "a label hovers the control it names now, where Chromium waits for the next move",
-        &["label_listener_changes_for/0/hover"],
+        &[("label_listener_changes_for/0/hover", r#"["l","d"]"#)],
     ),
     (
         "a dialog that closes under the pointer stays hovered until the next move",
         &[
-            "dialog_formmethod/2/hover",
-            "dialog_formmethod_only/1/hover",
-            "dialog_submit/1/hover",
+            ("dialog_formmethod/2/hover", r#"["d","f","b"]"#),
+            ("dialog_formmethod_only/1/hover", r#"["d","f","b"]"#),
+            ("dialog_submit/1/hover", r#"["d","f","b"]"#),
         ],
     ),
     (
         "the element a closed dialog took the focus from keeps its :focus-visible style",
         &[
-            "dialog_formmethod_only/1/focus_visible",
-            "dialog_request_submit/1/focus_visible",
-            "dialog_submit/1/focus_visible",
-            "dialog_submit_without_value/2/focus_visible",
+            ("dialog_formmethod_only/1/focus_visible", r#"["b"]"#),
+            ("dialog_request_submit/1/focus_visible", r#"["d"]"#),
+            ("dialog_submit/1/focus_visible", r#"["b"]"#),
+            ("dialog_submit_without_value/2/focus_visible", r#"["a"]"#),
         ],
     ),
     (
         "a toggled details fires input and change",
-        &["inside_details/1/events"],
+        &[(
+            "inside_details/1/events",
+            r#"[["mousedown","s",{"detail":1,"shift":false,"x":23.0,"y":23.0}],["focus","s"],["focusin","s"],["mouseup","s",{"detail":1,"shift":false,"x":23.0,"y":23.0}],["click","s",{"bubbles":true,"cancelable":true,"detail":1,"shift":false,"x":23.0,"y":23.0}],["input","x"],["change","x"]]"#,
+        )],
     ),
     (
         "a link can't be focused",
-        &["inside_link/0/events", "inside_link/0/focus"],
+        &[
+            (
+                "inside_link/0/events",
+                r#"[["mousedown","x",{"detail":1,"shift":false,"x":23.0,"y":23.0}],["mouseup","x",{"detail":1,"shift":false,"x":23.0,"y":23.0}],["click","x",{"bubbles":true,"cancelable":true,"detail":1,"shift":false,"x":23.0,"y":23.0}]]"#,
+            ),
+            ("inside_link/0/focus", r#"null"#),
+        ],
     ),
     (
         "a meter and a progress can be focused",
         &[
-            "inside_meter/0/events",
-            "label_meter/0/events",
-            "label_meter/0/focus",
-            "label_progress/0/events",
-            "label_progress/0/focus",
+            (
+                "inside_meter/0/events",
+                r#"[["mousedown","x",{"detail":1,"shift":false,"x":23.0,"y":23.0}],["focus","x"],["focusin","x"],["mouseup","x",{"detail":1,"shift":false,"x":23.0,"y":23.0}],["click","x",{"bubbles":true,"cancelable":true,"detail":1,"shift":false,"x":23.0,"y":23.0}],["blur","x"],["focusout","x"],["focus","c"],["focusin","c"],["click","c",{"bubbles":true,"cancelable":true,"detail":0,"shift":false,"x":23.0,"y":23.0}],["input","c"],["change","c"]]"#,
+            ),
+            (
+                "label_meter/0/events",
+                r#"[["mousedown","l",{"detail":1,"shift":false,"x":13.0,"y":13.0}],["mouseup","l",{"detail":1,"shift":false,"x":13.0,"y":13.0}],["click","l",{"bubbles":true,"cancelable":true,"detail":1,"shift":false,"x":13.0,"y":13.0}],["focus","c"],["focusin","c"],["click","c",{"bubbles":true,"cancelable":true,"detail":0,"shift":false,"x":13.0,"y":13.0}]]"#,
+            ),
+            ("label_meter/0/focus", r#""c""#),
+            (
+                "label_progress/0/events",
+                r#"[["mousedown","l",{"detail":1,"shift":false,"x":13.0,"y":13.0}],["mouseup","l",{"detail":1,"shift":false,"x":13.0,"y":13.0}],["click","l",{"bubbles":true,"cancelable":true,"detail":1,"shift":false,"x":13.0,"y":13.0}],["focus","c"],["focusin","c"],["click","c",{"bubbles":true,"cancelable":true,"detail":0,"shift":false,"x":13.0,"y":13.0}]]"#,
+            ),
+            ("label_progress/0/focus", r#""c""#),
         ],
     ),
 ];
@@ -505,10 +576,11 @@ fn exception(error: &Error) -> &'static str {
 fn forms_and_labels_match_chromium() {
     let oracle: Value = serde_json::from_str(ORACLE).unwrap();
     assert_eq!(oracle["chromium"], "147.0.7727.50");
-    let known: BTreeSet<&str> = KNOWN_DIFFERENCES
-        .iter()
-        .flat_map(|(_, keys)| keys.iter().copied())
-        .collect();
+    let mut known: BTreeMap<&str, Value> = BTreeMap::new();
+    for (key, div) in KNOWN_DIFFERENCES.iter().flat_map(|(_, parts)| *parts) {
+        let listed_before = known.insert(key, serde_json::from_str(div).unwrap());
+        assert!(listed_before.is_none(), "{key} is listed twice");
+    }
     let mut differing = BTreeSet::new();
     let mut compared = 0;
     let mut report = String::new();
@@ -530,11 +602,15 @@ fn forms_and_labels_match_chromium() {
                 compared += 1;
                 if actual[part] != expected {
                     let key = format!("{name}/{index}/{part}");
-                    if !known.contains(key.as_str()) {
+                    let listed = known.get(key.as_str());
+                    if listed != Some(&actual[part]) {
                         report += &format!(
                             "{key} {step}\n  chromium {expected}\n  div      {}\n",
                             actual[part]
                         );
+                        if let Some(listed) = listed {
+                            report += &format!("  listed   {listed}\n");
+                        }
                     }
                     differing.insert(key);
                 }
@@ -544,7 +620,7 @@ fn forms_and_labels_match_chromium() {
     }
     assert!(report.is_empty(), "{report}");
     let stale: Vec<_> = known
-        .iter()
+        .keys()
         .filter(|key| !differing.contains(**key))
         .collect();
     assert!(stale.is_empty(), "no longer different: {stale:?}");
