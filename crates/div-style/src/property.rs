@@ -40,7 +40,8 @@ use crate::{
 };
 use crate::{
     Appearance, BackgroundPosition, BackgroundRepeat, BackgroundSize, BlendMode, ClipShape,
-    ColorScheme, CssImage, FilterOperation, ImageRendering, Isolation, OverscrollBehavior, Rotate,
+    BackfaceVisibility, ColorScheme, CssImage, FieldSizing, FilterOperation, MaskComposite,
+    PrintColorAdjust, TransformBox, TransformStyle, ImageRendering, Isolation, OverscrollBehavior, Rotate,
     Scale, ScrollBehavior, TouchAction, Translate, UserSelect,
 };
 use div_geometry::{Length, LengthType, RasterConfiguration};
@@ -2171,6 +2172,7 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
     let property = property.typed_as();
     if let Some(value) = crate::literals_components::literal(property, input)
         .or_else(|| crate::background_literal::literal(property, input))
+        .or_else(|| crate::mask_literal::literal(property, input))
         .or_else(|| crate::literals_box::literal(property, input))
         .or_else(|| crate::border_literal::literal(property, input))
         .or_else(|| crate::literals_misc::literal(property, input))
@@ -3786,7 +3788,7 @@ mod tests {
         assert_eq!(StyleProperty::ScrollSnapAlignInline as u16, 249);
         assert_eq!(StyleProperty::WebkitTextFillColor as u16, 250);
         assert_eq!(StyleProperty::BorderBottomLeftRadiusY as u16, 258);
-        assert_eq!(PROPERTY_METADATA.len(), 374);
+        assert_eq!(PROPERTY_METADATA.len(), 402);
         assert_eq!(
             PROPERTY_METADATA.last().unwrap().property,
             StyleProperty::WebkitBoxDisplay

@@ -336,6 +336,9 @@ pub struct NodeData {
     /// `style`. Read it through [`NodeData::computed_style`].
     computed: Option<Box<ComputedStyle>>,
 
+    /// The `zoom` of this element and of those around it, multiplied.
+    element_zoom: f64,
+
     /// Identity and originating element for generated boxes. Pseudo boxes
     /// otherwise participate in layout and paint exactly like authored nodes.
     pub pseudo_kind: Option<PseudoElementKind>,
@@ -444,6 +447,7 @@ impl NodeData {
             svg_declared: 0,
             style,
             computed: None,
+            element_zoom: 1.0,
             pseudo_kind: None,
             pseudo_origin: NodeId::NONE,
             attributes: Attributes::new(),
@@ -826,7 +830,8 @@ impl Document {
     /// style is derived from it under the document's zoom.
     #[doc(hidden)]
     pub fn install_computed_style(&mut self, node: NodeId, mut style: ComputedStyle) {
-        if self.zoom == 1.0 {
+        let zoom = self.take_zoom(node, &style);
+        if zoom == 1.0 {
             self.install_resolved_style(node, style);
             return;
         }
@@ -834,8 +839,23 @@ impl Document {
         // which scale it is read at.
         style.set_raster_context(self.raster_configuration.at_display_scale(1.0), self.zoom);
         let node = &mut self.nodes[node.index()];
-        node.style = style.zoomed(self.zoom);
+        node.style = style.zoomed(zoom);
         node.computed = Some(Box::new(style));
+    }
+
+    /// Record what `style`'s `zoom` makes of the zoom around `node`, and
+    /// return it with the document's: used pixels per CSS pixel of the style.
+    /// The parent's style is installed before those of its children.
+    fn take_zoom(&mut self, node: NodeId, style: &ComputedStyle) -> f64 {
+        let parent = self.nodes[node.index()].parent;
+        let around = if parent.is_none() {
+            1.0
+        } else {
+            self.nodes[parent.index()].element_zoom
+        };
+        let zoom = around * f64::from(style.zoom);
+        self.nodes[node.index()].element_zoom = zoom;
+        self.zoom * zoom
     }
 
     fn edit_computed_style<R>(
@@ -848,7 +868,7 @@ impl Document {
             None => edit(&mut node.style),
             Some(style) => {
                 let result = edit(style);
-                node.style = style.zoomed(self.zoom);
+                node.style = style.zoomed(self.zoom * node.element_zoom);
                 result
             }
         }

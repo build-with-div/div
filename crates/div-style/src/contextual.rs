@@ -120,7 +120,7 @@ pub(crate) fn parse(property: StyleProperty, text: &str) -> Option<StyleValue> {
     let (mut needs, math) = needs(text);
     if !matches!(
         property,
-        StyleProperty::BackgroundImages | StyleProperty::BorderImage
+        StyleProperty::BackgroundImages | StyleProperty::BorderImage | StyleProperty::MaskImages
     ) {
         needs &= !IMAGES;
     }

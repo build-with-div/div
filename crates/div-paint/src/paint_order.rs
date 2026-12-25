@@ -15,6 +15,8 @@ pub fn in_flow_paint_phase(style: &ComputedStyle) -> InFlowPaintPhase {
         || style.opacity < 1.0
         || style.transform != Transform2D::IDENTITY
         || style.has_compositing_effect()
+        || !style.perspective.is_none()
+        || style.transform_style == div_style::TransformStyle::Preserve3d
         || style.filter_blur > 0.0
         || style.filter_grayscale > 0.0
         || style.clip_path_inset.is_some()

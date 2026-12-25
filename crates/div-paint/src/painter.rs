@@ -701,6 +701,12 @@ impl Drop for CssPaintMatrixScope {
     }
 }
 
+/// Whether an element is in the 3D space of its parent.
+fn shares_3d_space(doc: &Document, node: NodeId) -> bool {
+    let parent = doc.node(node).parent;
+    !parent.is_none() && doc.node(parent).style.preserves_3d()
+}
+
 fn style_has_transform(style: &ComputedStyle) -> bool {
     style.has_transform()
 }
@@ -1186,7 +1192,9 @@ fn paint_fragment_tracked(
     // Keep the projected parent plane, then apply this box's complete matrix.
     // Anonymous/style-borrowing helpers do not create another transform node.
     let inherited_css = CSS_PAINT_MATRIX.with(|current| current.get());
-    let flattens_depth = fragment.owns_element_box() && !inherited_css.is_2d();
+    let flattens_depth = fragment.owns_element_box()
+        && !inherited_css.is_2d()
+        && !shares_3d_space(doc, fragment.node_id);
     let _flat_css_scope = if flattens_depth {
         canvas.save();
         Some(CssPaintMatrixScope::new(flatten_inherited_css_transform(
@@ -1818,7 +1826,10 @@ fn paint_fragment_contents(
     if has_transform {
         css_matrix = css_matrix.concat(fragment_applied_transform(style, fragment, abs_offset));
     }
-    if !css_matrix.is_invertible() {
+    let turned_away = fragment.owns_element_box()
+        && style.backface_visibility == div_style::BackfaceVisibility::Hidden
+        && css_matrix.matrix.shows_back();
+    if turned_away || !css_matrix.is_invertible() {
         // Singular transforms keep their retained source/scene and can become
         // drawable again on a later animation tick, but paint no subtree ink.
         for _ in 0..promoted_transform_saves {
@@ -2419,15 +2430,13 @@ fn paint_fragment_contents(
             fragment.size.width.to_f32(),
             fragment.size.height.to_f32(),
         );
-        paint_background_layers(
+        crate::layer_blending::paint_mask(
             canvas,
             doc,
-            Some(fragment),
+            fragment,
             &mask_style,
             mask_rect,
-            1.0,
-            None,
-            false,
+            &style.mask_operators(),
         );
         canvas.restore();
         canvas.restore();
@@ -16167,7 +16176,7 @@ fn resolve_background_position(
     }
 }
 
-fn background_box_rect(
+pub(crate) fn background_box_rect(
     clip: BackgroundClip,
     border_rect: Rect,
     fragment: Option<&Fragment>,
@@ -16195,7 +16204,7 @@ fn background_box_rect(
     }
 }
 
-fn background_clip_radii(
+pub(crate) fn background_clip_radii(
     style: &ComputedStyle,
     fragment: Option<&Fragment>,
     border_rect: Rect,
@@ -17940,6 +17949,20 @@ pub(crate) fn paint_background_layers(
     clip_override: Option<Rect>,
     canvas_background: bool,
 ) {
+    if !style.background_blend_modes.is_empty()
+        && crate::layer_blending::paint_blended(
+            canvas,
+            doc,
+            fragment,
+            style,
+            border_rect,
+            opacity_multiplier,
+            clip_override,
+            canvas_background,
+        )
+    {
+        return;
+    }
     let fixed_is_local_to_transform = fragment.is_some_and(|fragment| {
         if fragment.node_id.is_none() {
             return false;
@@ -21425,6 +21448,13 @@ fn paint_box_decoration_background(
         }
     }
 
+    // Blended layers blend with the colour and each other, and with nothing
+    // behind the element.
+    let blends_background = !style.background_layer_blends().is_empty();
+    if blends_background {
+        canvas.save_layer_owned(None, None, SaveLayerFlags::empty());
+    }
+
     // ── 2. Background color ──────────────────────────────────────────
     let opaque_child_occludes_background = !has_radius
         && style.border_image.is_none()
@@ -21888,6 +21918,9 @@ fn paint_box_decoration_background(
             None,
             false,
         );
+    }
+    if blends_background {
+        canvas.restore();
     }
 
     // Compatibility path for historical generated builders. New paint-cohort

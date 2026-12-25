@@ -23,7 +23,7 @@ use crate::custom_property::matching_close;
 use crate::declaration_block::collapse_whitespace;
 use crate::{
     background_literal, border_literal, css_animations, font_keywords, grid_shorthands,
-    literals_box, literals_components, literals_misc, parse_value, ComputedStyle, CssWideKeyword,
+    literals_box, literals_components, literals_misc, mask_literal, parse_value, ComputedStyle, CssWideKeyword,
     StyleProperty, StyleValue, UnparsedValue,
 };
 
@@ -196,8 +196,21 @@ shorthands! {
         [BackgroundClips, BackgroundClip];
     BackgroundAttachment "background-attachment" background_literal::listed =>
         [BackgroundAttachments, BackgroundAttachment];
-    Mask "mask" background_literal::mask => [MaskLayers, MaskImage];
-    MaskImage "mask-image" background_literal::mask => [MaskLayers, MaskImage];
+    Mask "mask" mask_literal::mask => [
+        MaskLayers, MaskImage, MaskImages, MaskPositions, MaskSizes, MaskRepeats, MaskOrigins,
+        MaskClips, MaskComposites,
+    ];
+    MaskImage "mask-image" mask_literal::images => [MaskLayers, MaskImage, MaskImages];
+    WebkitTextStroke "-webkit-text-stroke" mask_literal::text_stroke =>
+        [WebkitTextStrokeWidth, WebkitTextStrokeColor];
+    ScrollMarginBlock "scroll-margin-block" literals_box::pair =>
+        [ScrollMarginBlockStart, ScrollMarginBlockEnd];
+    ScrollMarginInline "scroll-margin-inline" literals_box::pair =>
+        [ScrollMarginInlineStart, ScrollMarginInlineEnd];
+    ScrollPaddingBlock "scroll-padding-block" literals_box::pair =>
+        [ScrollPaddingBlockStart, ScrollPaddingBlockEnd];
+    ScrollPaddingInline "scroll-padding-inline" literals_box::pair =>
+        [ScrollPaddingInlineStart, ScrollPaddingInlineEnd];
     OverflowClipMargin "overflow-clip-margin" literals_components::overflow_clip_margin =>
         [OverflowClipMargin, OverflowClipBox];
     BorderImage "border-image" literals_components::border_image => [BorderImage];
@@ -298,8 +311,15 @@ pub(crate) fn unprefixed(name: &str) -> &str {
         | "flex-shrink"
         | "flex-wrap"
         | "justify-content"
+        | "backface-visibility"
         | "mask"
+        | "mask-clip"
+        | "mask-composite"
         | "mask-image"
+        | "mask-origin"
+        | "mask-position"
+        | "mask-repeat"
+        | "mask-size"
         | "opacity"
         | "order"
         | "shape-image-threshold"
@@ -307,7 +327,11 @@ pub(crate) fn unprefixed(name: &str) -> &str {
         | "shape-outside"
         | "text-size-adjust"
         | "transform"
+        | "perspective"
+        | "perspective-origin"
+        | "print-color-adjust"
         | "transform-origin"
+        | "transform-style"
         | "user-select" => plain,
         _ => name,
     }

@@ -61,6 +61,8 @@ INTERNAL_CSS_NAMES = (
     # The lists behind `background-clip` and `background-attachment`.
     "background-clip-layers",
     "background-attachment-layers",
+    # The list behind `mask-image`.
+    "mask-image-layers",
     # One axis of a flow-relative corner radius.
     "border-start-start-radius-x",
     "border-start-start-radius-y",
@@ -80,6 +82,8 @@ FLOW_RELATIVE = re.compile(
     r"|Border(Block|Inline)(Start|End)(Width|Style|Color)"
     r"|Border(Start|End)(Start|End)Radius[XY]"
     r"|(Min|Max)?(Inline|Block)Size"
+    r"|Scroll(Margin|Padding)(Block|Inline)(Start|End)"
+    r"|OverscrollBehavior(Block|Inline)"
 )
 
 # One line of a grid placement: `grid-row` and `grid-column` hold both.
@@ -252,6 +256,8 @@ def renderer_variant(name: str) -> str:
     if name in GRID_LINES:
         return title(GRID_LINES[name].replace("_", "-"))
     if FLOW_RELATIVE.fullmatch(name):
+        if name.startswith("Overscroll"):
+            return "OverscrollBehavior" + ("X" if name.endswith("Inline") else "Y")
         for flow, side in (("BlockStart", "Top"), ("BlockEnd", "Bottom"), ("InlineStart", "Left"), ("InlineEnd", "Right")):
             name = name.replace(flow, side)
     return name

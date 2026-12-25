@@ -79,7 +79,8 @@ fn boxes_before_and_after_take_part_in_layout() {
     // A press on one is a press on the element.
     let y = row.bounding_rect().unwrap().unwrap().y + 5.0;
     let hit = document.hit_test(left(&row) + 5.0, y).unwrap().unwrap();
-    assert_eq!(hit.attribute("id").unwrap().as_deref(), Some("row"));
+    let id = ("id".to_owned(), "row".to_owned());
+    assert!(hit.attributes().unwrap().contains(&id));
 
     item.remove().unwrap();
     more.remove().unwrap();

@@ -402,7 +402,25 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         first_letter_style,
         marker_style,
         placeholder_style,
+        perspective,
+        perspective_origin,
+        text_stroke_width,
         // Not lengths.
+        mask_images: _,
+        mask_positions: _,
+        mask_sizes: _,
+        mask_repeats: _,
+        mask_origins: _,
+        mask_clips: _,
+        mask_composites: _,
+        background_blend_modes: _,
+        transform_style: _,
+        transform_box: _,
+        backface_visibility: _,
+        zoom: _,
+        field_sizing: _,
+        print_color_adjust: _,
+        text_stroke_color: _,
         display: _,
         list_item_is_flow_root: _,
         original_display: _,
@@ -727,7 +745,10 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         translate.y = length(translate.y, zoom);
         translate.z = px(translate.z, zoom);
     }
-    for pair in [border_spacing, transform_origin] {
+    for value in [perspective, text_stroke_width] {
+        *value = length(*value, zoom);
+    }
+    for pair in [border_spacing, transform_origin, perspective_origin] {
         *pair = (length(pair.0, zoom), length(pair.1, zoom));
     }
 

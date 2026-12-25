@@ -63,7 +63,7 @@ pub(crate) fn literal(property: StyleProperty, input: &str) -> Option<Option<Sty
 }
 
 /// `none` or a gradient.
-fn image(parts: &[Part]) -> Option<Option<CssImage>> {
+pub(crate) fn image(parts: &[Part]) -> Option<Option<CssImage>> {
     match parts {
         [part] if part.is("none") => Some(None),
         [part] => crate::gradient_literal::image(part.text).map(Some),
@@ -78,7 +78,7 @@ fn clip(text: &str) -> Option<BackgroundClip> {
     keyword(text, &BOXES)
 }
 
-fn repeat(parts: &[Part]) -> Option<(BackgroundRepeat, BackgroundRepeat)> {
+pub(crate) fn repeat(parts: &[Part]) -> Option<(BackgroundRepeat, BackgroundRepeat)> {
     match parts {
         [part] if part.is("repeat-x") => {
             Some((BackgroundRepeat::Repeat, BackgroundRepeat::NoRepeat))
@@ -92,7 +92,7 @@ fn repeat(parts: &[Part]) -> Option<(BackgroundRepeat, BackgroundRepeat)> {
     }
 }
 
-fn size(parts: &[Part]) -> Option<BackgroundSize> {
+pub(crate) fn size(parts: &[Part]) -> Option<BackgroundSize> {
     let axis = |part: &Part| {
         if part.is("auto") {
             Some(Length::auto())
@@ -186,14 +186,14 @@ fn invalid(shorthand: Shorthand, parts: &[Part]) -> String {
     format!("invalid literal `{text}` for `{name}`")
 }
 
-struct Layer {
-    image: Option<CssImage>,
-    position: (BackgroundPosition, BackgroundPosition),
-    size: BackgroundSize,
-    repeat: (BackgroundRepeat, BackgroundRepeat),
+pub(crate) struct Layer {
+    pub(crate) image: Option<CssImage>,
+    pub(crate) position: (BackgroundPosition, BackgroundPosition),
+    pub(crate) size: BackgroundSize,
+    pub(crate) repeat: (BackgroundRepeat, BackgroundRepeat),
     attachment: BackgroundAttachment,
-    origin: BackgroundClip,
-    clip: BackgroundClip,
+    pub(crate) origin: BackgroundClip,
+    pub(crate) clip: BackgroundClip,
     color: Option<StyleValue>,
 }
 
@@ -288,56 +288,11 @@ const LISTS: [StyleProperty; 8] = [
     StyleProperty::BackgroundAttachments,
 ];
 
-/// `mask`: one reference to an SVG mask, or layers without a colour, joined at
-/// once because Div has no other `mask-*` longhand.
-pub(crate) fn mask(shorthand: Shorthand, parts: &[Part]) -> Result<Longhands, String> {
-    let value = |layers, reference| {
-        Ok(vec![
-            (
-                StyleProperty::MaskLayers,
-                StyleValue::Renderer(RendererStyleValue::MaskLayers(layers)),
-            ),
-            (
-                StyleProperty::MaskImage,
-                StyleValue::Renderer(RendererStyleValue::MaskImage(reference)),
-            ),
-        ])
-    };
-    if let [part] = parts {
-        // Any other `url()` is an image.
-        let reference = crate::SvgReference::parse(part.text).filter(|reference| {
-            *reference == crate::SvgReference::None || reference.fragment().is_some()
-        });
-        if let Some(reference) = reference {
-            return value(Vec::new(), reference);
-        }
-    }
-    let groups = comma_list(parts).ok_or_else(|| invalid(shorthand, parts))?;
-    let mut layers = Vec::new();
-    for group in groups {
-        let layer = Layer::parse(shorthand, group, false)?;
-        // `none` is a layer that hides nothing.
-        let Some(image) = layer.image else { continue };
-        layers.push(BackgroundLayer {
-            image,
-            repeat_x: layer.repeat.0,
-            repeat_y: layer.repeat.1,
-            position_x: layer.position.0,
-            position_y: layer.position.1,
-            size: layer.size,
-            origin: layer.origin,
-            clip: layer.clip,
-            attachment: layer.attachment,
-        });
-    }
-    value(layers, crate::SvgReference::None)
-}
-
 impl Layer {
     /// `<bg-image> || <bg-position> [ / <bg-size> ]? || <repeat-style> ||
     /// <attachment> || <visual-box> || <bg-clip>`, and the colour in the last
     /// layer.
-    fn parse(shorthand: Shorthand, parts: &[Part], last: bool) -> Result<Self, String> {
+    pub(crate) fn parse(shorthand: Shorthand, parts: &[Part], last: bool) -> Result<Self, String> {
         let name = shorthand.css_name();
         let mask = matches!(shorthand, Shorthand::Mask | Shorthand::MaskImage);
         // The initial origin of a mask is the border box.
@@ -473,12 +428,16 @@ fn is_position(part: &Part) -> bool {
 
 /// The layers of the lists: as many as there are images. A shorter list
 /// repeats and a longer one is cut (CSS Backgrounds 3, 2.1).
+/// The value of a list for a layer: a list shorter than the images starts
+/// again, and an empty one is initial.
+pub(crate) fn nth_or<T: Clone>(list: &[T], index: usize, initial: T) -> T {
+    list.get(index % list.len().max(1))
+        .cloned()
+        .unwrap_or(initial)
+}
+
 pub(crate) fn compose(fields: &crate::ComputedStyleFields) -> Vec<BackgroundLayer> {
-    fn at<T: Clone>(list: &[T], index: usize, initial: T) -> T {
-        list.get(index % list.len().max(1))
-            .cloned()
-            .unwrap_or(initial)
-    }
+    use nth_or as at;
     fields
         .background_images
         .iter()

@@ -1,9 +1,9 @@
 //! `mask` and its longhands (CSS Masking 1, section 7). The layers are read
 //! as those of `background` are; each also says how it joins the ones below.
 
-use crate::background_literal::{each, image, nth_or, repeat, size, Layer};
-use crate::shorthand::{initial, parts, Longhands, Part, Shorthand};
-use crate::value_parts::{comma_list, keyword, position};
+use crate::background_literal::{image, nth_or, repeat, size, Layer};
+use crate::shorthand::{initial, Longhands, Part, Shorthand};
+use crate::value_parts::{comma_list, each, keyword, position};
 use crate::{
     BackgroundAttachment, BackgroundClip, BackgroundLayer, BackgroundPosition, BackgroundRepeat,
     BackgroundSize, ComputedStyle, MaskComposite, RendererStyleValue, StyleProperty, StyleValue,
@@ -265,7 +265,7 @@ mod tests {
 
     fn declared(name: &str, text: &str) -> Longhands {
         let shorthand = Shorthand::from_css_name(name).unwrap();
-        shorthand.parse(&parts(text)).unwrap()
+        shorthand.expand(text).unwrap()
     }
 
     #[test]
