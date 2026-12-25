@@ -23,8 +23,8 @@ use crate::custom_property::matching_close;
 use crate::declaration_block::collapse_whitespace;
 use crate::{
     background_literal, border_literal, css_animations, font_keywords, grid_shorthands,
-    literals_box, literals_components, literals_misc, mask_literal, parse_value, ComputedStyle, CssWideKeyword,
-    StyleProperty, StyleValue, UnparsedValue,
+    literals_box, literals_components, literals_misc, mask_literal, parse_value, ComputedStyle,
+    CssWideKeyword, StyleProperty, StyleValue, UnparsedValue,
 };
 
 /// Longhand declarations, in the order they apply.

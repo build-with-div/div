@@ -68,10 +68,22 @@ impl Perspective {
         // columns.
         let w = -1.0 / self.distance;
         AppliedTransform::from_matrix(TransformMatrix([
-            1.0, 0.0, 0.0, 0.0, //
-            0.0, 1.0, 0.0, 0.0, //
-            x * w, y * w, 1.0, w, //
-            0.0, 0.0, 0.0, 1.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0, //
+            0.0,
+            1.0,
+            0.0,
+            0.0, //
+            x * w,
+            y * w,
+            1.0,
+            w, //
+            0.0,
+            0.0,
+            0.0,
+            1.0,
         ]))
     }
 }

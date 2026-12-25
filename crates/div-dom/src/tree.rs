@@ -1634,8 +1634,8 @@ pub(crate) fn resolve_generated_items(
             GeneratedContentItem::Attribute(name) => {
                 // A name without a prefix is one without a namespace (CSS
                 // Values 5, "attr()"), in the letter case of the element.
-                let value = origin
-                    .and_then(|origin| origin.plain_attribute(&origin.attribute_name(name)));
+                let value =
+                    origin.and_then(|origin| origin.plain_attribute(&origin.attribute_name(name)));
                 output.push_str(value.unwrap_or_default());
             }
             GeneratedContentItem::Counter { name, style } => {

@@ -297,7 +297,11 @@ impl Engine {
             .unwrap_or_default();
         let lines = text.split('\n');
         let shaper = div_text::TextShaper::new();
-        let width = |line| shaper.shape(line, font, div_text::TextDirection::Ltr).width();
+        let width = |line| {
+            shaper
+                .shape(line, font, div_text::TextDirection::Ltr)
+                .width()
+        };
         let widest = lines.clone().map(width).fold(0.0, f32::max);
         // An empty field has room for the caret (`field-*` in
         // everyday-css-boxes-v1).

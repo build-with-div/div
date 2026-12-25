@@ -377,9 +377,7 @@ fn box_shape(
 pub(crate) fn clip_region(doc: &Document, fragment: &Fragment, border_box: Rect) -> Option<Path> {
     let style = &doc.node(fragment.node_id).style;
     Some(match style.clip_path.shape()? {
-        ClipShape::Box(area) => {
-            Path::rrect(box_shape(*area, style, fragment, border_box), None)
-        }
+        ClipShape::Box(area) => Path::rrect(box_shape(*area, style, fragment, border_box), None),
         shape => clip_shape(shape, border_box),
     })
 }

@@ -66,9 +66,8 @@ fn reference(parts: &[Part]) -> Option<SvgReference> {
     let [part] = parts else {
         return None;
     };
-    SvgReference::parse(part.text).filter(|reference| {
-        *reference == SvgReference::None || reference.fragment().is_some()
-    })
+    SvgReference::parse(part.text)
+        .filter(|reference| *reference == SvgReference::None || reference.fragment().is_some())
 }
 
 fn invalid(shorthand: Shorthand, parts: &[Part]) -> String {
@@ -216,10 +215,18 @@ impl ComputedStyle {
     #[doc(hidden)]
     pub fn background_layer_blends(&self) -> Vec<crate::BlendMode> {
         let normal = crate::BlendMode::Normal;
-        if self.background_blend_modes.iter().all(|mode| *mode == normal) {
+        if self
+            .background_blend_modes
+            .iter()
+            .all(|mode| *mode == normal)
+        {
             return Vec::new();
         }
-        per_layer(&self.background_images, &self.background_blend_modes, normal)
+        per_layer(
+            &self.background_images,
+            &self.background_blend_modes,
+            normal,
+        )
     }
 }
 

@@ -21337,16 +21337,16 @@ fn paint_box_decoration_background(
         && opaque_in_flow_child_covers_inner_border_box(fragment, doc);
     let background_color_is_occluded = blends_background
         || opacity_multiplier >= 1.0
-        && (opaque_child_occludes_background
-            || repeated_background_image_occludes_color(doc, style, effective_background_clip)
-            || canvas_layer_occludes_background(
-                canvas,
-                fragment,
-                doc,
-                style,
-                abs_offset,
-                opacity_multiplier,
-            ));
+            && (opaque_child_occludes_background
+                || repeated_background_image_occludes_color(doc, style, effective_background_clip)
+                || canvas_layer_occludes_background(
+                    canvas,
+                    fragment,
+                    doc,
+                    style,
+                    abs_offset,
+                    opacity_multiplier,
+                ));
     if !style.background_color.is_transparent() && !background_color_is_occluded {
         // A local background is exposed through the scrollport's hard clip
         // before its rounded fill is rasterized (AdjustRectForScrolledContent).

@@ -37,7 +37,11 @@ pub(crate) fn paint_background(
     let colored = background_box_rect(style.background_clip, border_box, Some(fragment));
     canvas.save();
     if style.has_border_radius() {
-        let area = match style.background_layers.iter().any(|layer| layer.clip != style.background_clip) {
+        let area = match style
+            .background_layers
+            .iter()
+            .any(|layer| layer.clip != style.background_clip)
+        {
             true => border_box,
             false => colored,
         };
@@ -133,7 +137,12 @@ pub(crate) fn paint_mask(
         return paint(style);
     }
     let last = operators.len() - 1;
-    for (index, (layer, operator)) in style.background_layers.iter().zip(operators).enumerate().rev()
+    for (index, (layer, operator)) in style
+        .background_layers
+        .iter()
+        .zip(operators)
+        .enumerate()
+        .rev()
     {
         // The last layer has none below it to join.
         let mut blend = Paint::default();

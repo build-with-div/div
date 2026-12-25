@@ -233,8 +233,7 @@ impl Engine {
             AuthoredStyleDeclarations::default()
         };
         let handle = self.handle_for_slot(index);
-        let folded =
-            self.pseudo_element_declarations(handle, pseudo, base, declared.as_ref())?;
+        let folded = self.pseudo_element_declarations(handle, pseudo, base, declared.as_ref())?;
         Ok(folded.or(declared))
     }
 }

@@ -36,7 +36,9 @@ fn build(document: &Document, parent: &Element, node: &serde_json::Value, all: &
     let element = Element::create(document, node[0].as_str().unwrap()).unwrap();
     all.push(element.clone());
     for (name, value) in node[1].as_object().unwrap() {
-        element.set_attribute(name, value.as_str().unwrap()).unwrap();
+        element
+            .set_attribute(name, value.as_str().unwrap())
+            .unwrap();
     }
     match &node[2] {
         serde_json::Value::String(text) => {
@@ -67,10 +69,15 @@ fn differences(name: &str, case: &serde_json::Value, expected: &serde_json::Valu
         build(&document, &body, node, &mut all);
     }
     for (index, element) in all.iter().enumerate() {
-        element.set_attribute("data-index", &index.to_string()).unwrap();
+        element
+            .set_attribute("data-index", &index.to_string())
+            .unwrap();
     }
     let mut wrong = Vec::new();
-    for (index, (element, box_)) in all.iter().zip(expected["boxes"].as_array().unwrap()).enumerate()
+    for (index, (element, box_)) in all
+        .iter()
+        .zip(expected["boxes"].as_array().unwrap())
+        .enumerate()
     {
         let rect = element.bounding_rect().unwrap().unwrap();
         let chromium: [f32; 4] = serde_json::from_value(box_["rect"].clone()).unwrap();
@@ -80,12 +87,26 @@ fn differences(name: &str, case: &serde_json::Value, expected: &serde_json::Valu
             wrong.push(format!("{index}: Chromium at {chromium:?}, Div at {div:?}"));
         }
         for (kind, div) in [
-            ("offset", [element.offset_width().unwrap(), element.offset_height().unwrap()]),
-            ("client", [element.client_width().unwrap(), element.client_height().unwrap()]),
+            (
+                "offset",
+                [
+                    element.offset_width().unwrap(),
+                    element.offset_height().unwrap(),
+                ],
+            ),
+            (
+                "client",
+                [
+                    element.client_width().unwrap(),
+                    element.client_height().unwrap(),
+                ],
+            ),
         ] {
             let chromium: [i32; 2] = serde_json::from_value(box_[kind].clone()).unwrap();
             if div != chromium {
-                wrong.push(format!("{index}: Chromium's {kind} size {chromium:?}, Div's {div:?}"));
+                wrong.push(format!(
+                    "{index}: Chromium's {kind} size {chromium:?}, Div's {div:?}"
+                ));
             }
         }
     }
@@ -96,11 +117,14 @@ fn differences(name: &str, case: &serde_json::Value, expected: &serde_json::Valu
         .zip(expected["hits"].as_array().unwrap())
     {
         let at = |axis: usize| point[axis].as_f64().unwrap() as f32;
-        let found = document.hit_test(at(0), at(1)).unwrap().and_then(|element| {
-            let attributes = element.attributes().unwrap();
-            let index = attributes.iter().find(|(name, _)| name == "data-index");
-            index.map(|(_, value)| value.parse::<i64>().unwrap())
-        });
+        let found = document
+            .hit_test(at(0), at(1))
+            .unwrap()
+            .and_then(|element| {
+                let attributes = element.attributes().unwrap();
+                let index = attributes.iter().find(|(name, _)| name == "data-index");
+                index.map(|(_, value)| value.parse::<i64>().unwrap())
+            });
         if found.unwrap_or(-1) != hit.as_i64().unwrap() {
             wrong.push(format!("{point}: Chromium hits {hit}, Div {found:?}"));
         }

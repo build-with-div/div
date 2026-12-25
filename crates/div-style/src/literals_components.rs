@@ -224,9 +224,7 @@ pub(crate) fn literal(property: StyleProperty, input: &str) -> Option<Option<Sty
                 number_or_percentage(input).filter(|zoom| *zoom >= 0.0)
             };
             // Zero stands for `normal`.
-            return Some(zoom.map(|zoom| {
-                StyleValue::Number(if zoom == 0.0 { 1.0 } else { zoom })
-            }));
+            return Some(zoom.map(|zoom| StyleValue::Number(if zoom == 0.0 { 1.0 } else { zoom })));
         }
         P::WebkitTextStrokeColor => {
             color(input).map(|color| R::WebkitTextStrokeColor(color.into()))

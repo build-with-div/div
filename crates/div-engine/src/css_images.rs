@@ -51,7 +51,10 @@ impl Engine {
     pub(crate) fn want_css_images(&self, style: &ComputedStyle) {
         let layers = style.background_layers.iter().chain(&style.mask_layers);
         let border = style.border_image.as_ref().map(|image| &image.source);
-        for image in layers.map(|layer: &BackgroundLayer| &layer.image).chain(border) {
+        for image in layers
+            .map(|layer: &BackgroundLayer| &layer.image)
+            .chain(border)
+        {
             let CssImage::Raster(id) = image else {
                 continue;
             };

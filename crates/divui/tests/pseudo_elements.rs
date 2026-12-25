@@ -36,7 +36,12 @@ fn document() -> Document {
 }
 
 /// `parent`'s new last child, with attributes written as `name=value`.
-fn child_of(document: &Document, parent: &Element, tag: &str, attributes: &[(&str, &str)]) -> Element {
+fn child_of(
+    document: &Document,
+    parent: &Element,
+    tag: &str,
+    attributes: &[(&str, &str)],
+) -> Element {
     let element = Element::create(document, tag).unwrap();
     for (name, value) in attributes {
         element.set_attribute(name, *value).unwrap();
@@ -101,7 +106,10 @@ fn content_has_strings_attributes_quotes_and_counters() {
     let mut cases: Vec<(Element, &str)> = Vec::new();
     let label = child(&body, "span", &[("class", "label"), ("data-label", "Name")]);
     cases.push((label.clone(), "Name: "));
-    cases.push((child(&body, "span", &[("class", "quote")]), "\u{201c}\u{201d}"));
+    cases.push((
+        child(&body, "span", &[("class", "quote")]),
+        "\u{201c}\u{201d}",
+    ));
     let mut title = |tag: &str, text: &'static str| {
         let title = child(&body, tag, &[]);
         cases.push((child(&title, "span", &[]), text));

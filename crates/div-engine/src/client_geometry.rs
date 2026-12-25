@@ -201,8 +201,8 @@ fn source_world(
             } else {
                 parent.transform.flattened()
             }
-                .then(WorldTransform::translate(offset.0, offset.1))
-                .then(WorldTransform(source.local_transform)),
+            .then(WorldTransform::translate(offset.0, offset.1))
+            .then(WorldTransform(source.local_transform)),
             source_domain: parent.source_domain
                 || source.transformed_continuation
                 || source.promoted_ancestry,
