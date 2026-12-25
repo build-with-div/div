@@ -17,6 +17,7 @@ SCHEMA = ROOT / "crates/div-style/property-schema.csv"
 INTERNAL_SCHEMA = ROOT / "crates/div-style/internal-style-fields.csv"
 CANONICAL_SCHEMA = ROOT / "crates/div-style/canonical-style-fields.csv"
 CANONICAL_IDS_SCHEMA = ROOT / "crates/div-style/canonical-style-field-ids.csv"
+INHERITED_OVERRIDES = ROOT / "crates/div-style/property-inherited-overrides.csv"
 COMPUTED = ROOT / "crates/div-style/src/computed.rs"
 RUST_OUT = ROOT / "crates/div-style/src/generated_properties.rs"
 ACCESSORS_OUT = ROOT / "crates/div-style/src/generated_computed_accessors.rs"
@@ -174,6 +175,30 @@ def internal_rows() -> list[dict[str, str]]:
     return parsed
 
 
+def apply_inherited_overrides(parsed: list[dict[str, str]]) -> None:
+    """Correct the `inherited` column from INHERITED_OVERRIDES, strictly."""
+    lines = [line for line in INHERITED_OVERRIDES.read_text().splitlines() if not line.startswith("#")]
+    overrides = list(csv.DictReader(lines))
+    if not overrides or set(overrides[0]) != {"css_name", "inherited", "source"}:
+        raise SystemExit("inherited overrides need exactly the columns css_name, inherited, source")
+    by_name = {row["css_name"]: row for row in parsed}
+    seen = set()
+    for override in overrides:
+        name = override["css_name"]
+        if name in seen:
+            raise SystemExit(f"inherited override listed twice: {name}")
+        seen.add(name)
+        if name not in by_name:
+            raise SystemExit(f"inherited override for an unknown property: {name}")
+        if override["inherited"] not in {"true", "false"}:
+            raise SystemExit(f"inherited override must be true or false: {name}")
+        if not override["source"].strip():
+            raise SystemExit(f"inherited override needs a source: {name}")
+        if by_name[name]["inherited"] == override["inherited"]:
+            raise SystemExit(f"inherited override changes nothing, remove it: {name}")
+        by_name[name]["inherited"] = override["inherited"]
+
+
 def rows() -> list[dict[str, str]]:
     parsed = list(csv.DictReader(SCHEMA.read_text().splitlines()))
     required = {
@@ -209,6 +234,7 @@ def rows() -> list[dict[str, str]]:
             "style schema is missing Chromium 147 typography properties: "
             + ", ".join(missing_typography)
         )
+    apply_inherited_overrides(parsed)
     return parsed
 
 

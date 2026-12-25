@@ -1,0 +1,7 @@
+# Corrections to the `inherited` column of property-schema.csv, from the
+# named specification sections. property-schema.csv only takes added lines,
+# so a wrong row is corrected here. generate_properties.py rejects a row for
+# an unknown property and a row that changes nothing.
+# This file goes away when property-schema.csv is replaced as a whole.
+css_name,inherited,source
+caption-side,true,"CSS 2.2, section 17.4.1"
