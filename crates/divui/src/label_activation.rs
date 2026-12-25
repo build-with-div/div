@@ -72,6 +72,7 @@ impl Document {
             client,
             offset: Point::new(f64::from(offset_x), f64::from(offset_y)),
             screen: click.mouse_info().map_or(client, |info| info.screen),
+            movement: Point::default(),
             modifiers: Modifiers(click.modifiers as u32),
             detail: 0,
         };

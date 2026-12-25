@@ -82,6 +82,8 @@ struct ActivePointer {
     /// When the first button was pressed or the touch started, on the
     /// counters' clock.
     down_time: std::time::Duration,
+    /// The point of its last input, for `movementX` and `movementY`.
+    last_at: (f32, f32),
     /// A touch moved beyond the tap slop.
     moved: bool,
 }
@@ -104,8 +106,17 @@ struct Step {
     y: f32,
     modifiers: Modifiers,
     pressure: Option<f32>,
+    /// How far a move went since the pointer's last input, in whole pixels.
+    movement: Point,
     /// The click count: of a mouse press or release, or of a tap.
     detail: u32,
+}
+
+/// `movementX` and `movementY`: the difference of the two points in whole
+/// pixels, as pinned Chromium 147 reports it (`pointer-movement-v1`).
+fn movement(from: (f32, f32), to: (f32, f32)) -> Point {
+    let step = |from: f32, to: f32| f64::from(to.floor()) - f64::from(from.floor());
+    Point::new(step(from.0, to.0), step(from.1, to.1))
 }
 
 impl Step {
@@ -346,6 +357,7 @@ impl Document {
             y: 0.0,
             modifiers: Modifiers::NONE,
             pressure: None,
+            movement: Point::default(),
             detail: 0,
         };
         let cancel = self.pointer_event(&step, "pointercancel", source, None, true)?;
@@ -424,6 +436,7 @@ impl Document {
                 suppress_mouse: false,
                 down_at: (input.x, input.y),
                 down_time: now,
+                last_at: (input.x, input.y),
                 moved: false,
             });
         pointer.pointer_type = input.pointer_type;
@@ -450,7 +463,13 @@ impl Document {
             pointer.moved = true;
         }
         pointer.buttons = after;
+        let last = std::mem::replace(&mut pointer.last_at, (input.x, input.y));
         Ok(Step {
+            movement: if input.kind == PointerInputKind::Move {
+                movement(last, (input.x, input.y))
+            } else {
+                Point::default()
+            },
             id: input.pointer_id,
             pointer_type: input.pointer_type,
             is_primary: pointer.is_primary,
@@ -727,6 +746,7 @@ impl Document {
             y,
             modifiers,
             pressure: None,
+            movement: Point::default(),
             detail: 0,
         };
         let menu = self.pointer_event(&step, "contextmenu", target, None, false)?;
@@ -850,6 +870,7 @@ impl Document {
             y: input.y,
             modifiers: input.modifiers,
             pressure: input.pressure,
+            movement: Point::default(),
             detail: 0,
         };
         let step = self.count_clicks(input, step)?;
@@ -938,6 +959,11 @@ impl Document {
             client,
             offset: Point::new(f64::from(offset_x), f64::from(offset_y)),
             screen: client,
+            // Only the two move events report it (`pointer-movement-v1`).
+            movement: match name {
+                "pointermove" | "mousemove" => step.movement,
+                _ => Point::default(),
+            },
             modifiers: step.modifiers,
             detail: match name {
                 "mousedown" | "mouseup" | "click" | "auxclick" | "dblclick" => step.detail,

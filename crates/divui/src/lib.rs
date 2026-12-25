@@ -150,6 +150,8 @@ mod view_traversal;
 pub use error_boundary::{use_error_boundary, ErrorBoundary, ErrorBoundaryHandle};
 pub use panics::PanicPolicy;
 pub use reported_error::ReportedError;
+mod focus_options;
+pub use focus_options::FocusOptions;
 mod resize_observer;
 pub use resize_observer::{
     ResizeObserver, ResizeObserverBox, ResizeObserverEntry, ResizeObserverSize,

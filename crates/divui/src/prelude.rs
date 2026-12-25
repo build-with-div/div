@@ -13,6 +13,7 @@ pub use crate::app_spec::AppSpec;
 pub use crate::children::Children;
 pub use crate::context::{current_document, with_document};
 pub use crate::document::{Document, FormData};
+pub use crate::FocusOptions;
 pub use crate::element::{Element, WeakElement};
 pub use crate::error_boundary::{use_error_boundary, ErrorBoundary, ErrorBoundaryHandle};
 pub use crate::events::*;

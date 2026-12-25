@@ -137,6 +137,10 @@ pub struct MouseInfo {
     /// The point on the screen: the client point plus the window's
     /// position, which is zero headless.
     pub screen: Point,
+    /// The web's `movementX` and `movementY`: how far the pointer went since
+    /// its last input, on `mousemove` and `pointermove`, and 0 on every other
+    /// event.
+    pub movement: Point,
     /// Keyboard modifiers held at the time of the event.
     pub modifiers: Modifiers,
     /// The web's `UIEvent.detail`: the click count on `mousedown`,
