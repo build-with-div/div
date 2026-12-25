@@ -257,9 +257,10 @@ pub(crate) fn flex_layout_contents(
     // column-gap % resolves against inline size.
     let column_gap_pct_base = content_inline_size;
     let block_size = logical_box.sizes.block_size;
+    let block_size_is_auto = preferred_block_size_is_auto(block_size, space);
     let row_gap_pct_base = if space.is_fixed_block_size || space.stretch_block_size {
         (space.available_block_size - border_scrollbar_padding_block).clamp_negative_to_zero()
-    } else if !block_size.is_auto() && !block_size.is_content_or_intrinsic() {
+    } else if !block_size_is_auto && !block_size.is_content_or_intrinsic() {
         let raw = resolve_length(
             block_size,
             space.percentage_resolution_block_size,
@@ -351,7 +352,7 @@ pub(crate) fn flex_layout_contents(
         // container's authored percentage again against the child space
         // would apply the containing-block reduction twice.
         (space.available_block_size - border_scrollbar_padding_block).clamp_negative_to_zero()
-    } else if !block_size.is_auto() {
+    } else if !block_size_is_auto {
         if block_size.is_content_or_intrinsic() {
             // Intrinsic keyword on container height → treat as indefinite for child percentages
             LayoutUnit::from_raw(-64) // indefinite
@@ -410,7 +411,7 @@ pub(crate) fn flex_layout_contents(
     );
     let mut effective_main_axis_inner_size = main_axis_inner_size;
     if is_column
-        && block_size.is_auto()
+        && block_size_is_auto
         && !main_axis_inner_size.is_indefinite()
         && !logical_box.sizes.max_block_size.is_auto()
         && !logical_box.sizes.max_block_size.is_none()
@@ -564,7 +565,7 @@ pub(crate) fn flex_layout_contents(
             if space.is_fixed_block_size || space.stretch_block_size {
                 (space.available_block_size - border_scrollbar_padding_block)
                     .clamp_negative_to_zero()
-            } else if !block_size.is_auto() && !block_size.is_content_or_intrinsic() {
+            } else if !block_size_is_auto && !block_size.is_content_or_intrinsic() {
                 // Explicit height — use resolved content-box value
                 let raw = resolve_length(
                     block_size,
@@ -1124,6 +1125,14 @@ fn clamp_inline_size(
 
 /// Resolve the container's block size for flex layout.
 /// For column flex, this is the main-axis size. For row flex, just the cross size.
+// CSS Sizing 3 §5.1: an unresolved percentage preferred block size
+// behaves as auto, not zero, throughout flex sizing.
+fn preferred_block_size_is_auto(block_size: &Length, space: &ConstraintSpace) -> bool {
+    block_size.is_auto()
+        || (space.percentage_resolution_block_size.is_indefinite()
+            && (block_size.is_percent() || block_size.is_calculated()))
+}
+
 fn resolve_container_block_size_for_flex(
     style: &div_style::ComputedStyle,
     space: &ConstraintSpace,
@@ -1143,7 +1152,7 @@ fn resolve_container_block_size_for_flex(
         return (space.available_block_size - border_padding_block).clamp_negative_to_zero();
     }
 
-    if block_size.is_auto() {
+    if preferred_block_size_is_auto(block_size, space) {
         // CSS Sizing L4 §5.1: When a box has a preferred aspect ratio and
         // auto height but a definite width, the height is computed from the
         // width divided by the ratio.  For column flex this provides a
@@ -1175,7 +1184,12 @@ fn resolve_container_block_size_for_flex(
                     } else {
                         LayoutUnit::zero()
                     };
-                    let max_h = if !max_block_size.is_auto() && !max_block_size.is_none() {
+                    let max_h = if !max_block_size.is_auto()
+                        && !max_block_size.is_none()
+                        && !crate::length_resolver::max_size_is_indefinite(
+                            max_block_size,
+                            space.percentage_resolution_block_size,
+                        ) {
                         let raw = resolve_length(
                             max_block_size,
                             space.percentage_resolution_block_size,
@@ -1254,7 +1268,7 @@ fn resolve_total_block_size(
     } else if space.stretch_block_size {
         // Parent flex is stretching this container on the cross axis
         space.available_block_size
-    } else if block_size.is_auto() {
+    } else if preferred_block_size_is_auto(block_size, space) {
         // When aspect-ratio is set and width is definite, the block size is
         // determined from the ratio — even if content is smaller.
         if let Some(ar) = &style.aspect_ratio {

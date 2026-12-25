@@ -13,5 +13,8 @@ fn card_gallery_sections_can_set_a_title_limit() {
     let header = root.first_child().unwrap().unwrap();
     let title = header.first_child().unwrap().unwrap();
     let style = title.computed_style().unwrap();
-    assert_eq!(style.line_clamp(), &div::typed_style::LineClamp::Lines(2));
+    assert_eq!(
+        style.line_clamp(),
+        &div::typed_style::LineClamp::LegacyLines(2)
+    );
 }

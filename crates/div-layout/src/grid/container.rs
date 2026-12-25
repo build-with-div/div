@@ -320,7 +320,10 @@ pub(super) fn clamp_container_axis(
     } else {
         resolve_bound(min, LayoutUnit::zero())
     };
-    let max = if max.is_none() || max.is_content_or_intrinsic() {
+    let max = if max.is_none()
+        || max.is_content_or_intrinsic()
+        || crate::length_resolver::max_size_is_indefinite(max, percentage_base)
+    {
         LayoutUnit::max()
     } else {
         resolve_bound(max, LayoutUnit::max())
