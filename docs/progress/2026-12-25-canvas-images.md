@@ -13,4 +13,4 @@ Follows `2026-12-25-canvas-api-frames.md`. Owner: the Canvas 2D lane. Fast mode:
 | `div.py linux canvas-images test -p div-canvas --test chromium_traces --lib` (WSL) | 3 + 14 passed; 68 traces, 244 canvases, 588 observations |
 | `div.py linux canvas-images test -p divui --test canvas_api` (WSL) | 15 passed |
 
-Sources: `drawImage`, smoothing and pattern drawing are ported from Chromium 147.0.7727.50 (BSD-3-Clause; the ledger rows are listed in the commit). Everything else is original work, following the HTML Standard's canvas image sources.
+Sources: `drawImage`, smoothing and pattern drawing are ported from Chromium 147.0.7727.50 (BSD-3-Clause): new rows L0245, L0246, L0247, L0248, L0249 and L0250; existing rows L0005, L0006, L0104, L0110, L0179, L0180, L0234 and L0235 gain the new files. Everything else is original work, following the HTML Standard's canvas image sources.

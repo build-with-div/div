@@ -1,23 +1,20 @@
 //! `CanvasImageSource`, `CanvasPattern` and image smoothing.
 //!
-//! `drawImage`'s rectangle clipping and anti-aliasing rule, and the sampling
-//! each smoothing quality selects, follow `blink::Canvas2DRecorderContext`
-//! (`canvas_2d_recorder_context.cc`, Chromium BSD),
-//! `blink::CanvasRenderingContext2DState` (`canvas_rendering_context_2d_state.cc`,
-//! Chromium BSD) and `cc::PaintFlags::FilterQualityToSkSamplingOptions`
-//! (`cc/paint/paint_flags.cc`, Chromium BSD). The float rectangle follows
-//! `gfx::RectF` and `gfx::SizeF` (`ui/gfx/geometry`, Chromium BSD).
+//! `drawImage`'s rectangle clipping and anti-aliasing rule and the sampling
+//! each smoothing quality selects. A decoded image reaches the raster as a
+//! decode cache gives it: pre-scaled to a mip level, then sampled
+//! bilinearly whatever the smoothing quality. A canvas's own bitmap is drawn
+//! directly with the quality's sampling.
 //!
-//! A decoded image (Chromium's lazy-generated `PaintImage`) reaches the
-//! raster through the software image decode cache, which pre-scales it to a
-//! mip level and then samples it bilinearly whatever the smoothing quality:
-//! `DrawImageRectOp::RasterWithFlags` (`cc/paint/paint_op.cc`),
-//! `PaintShader::CreateDecodedImage` (`cc/paint/paint_shader.cc`),
-//! `SoftwareImageDecodeCacheUtils` (`cc/tiles/software_image_decode_cache_utils.cc`),
-//! `SoftwareImageDecodeCache` (`cc/tiles/software_image_decode_cache.cc`),
-//! `cc::DrawImage` (`cc/paint/draw_image.cc`) and `cc::MipMapUtil`
-//! (`cc/tiles/mipmap_util.cc`), all Chromium BSD. A canvas's own bitmap is
-//! drawn directly with the quality's sampling.
+//! Upstream files (Chromium 147.0.7727.50, BSD-3-Clause):
+//! `third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.cc`,
+//! `third_party/blink/renderer/modules/canvas/canvas2d/canvas_rendering_context_2d_state.cc`,
+//! `cc/paint/paint_flags.cc`, `cc/paint/paint_flags.h`, `cc/paint/paint_op.cc`,
+//! `cc/paint/paint_shader.cc`, `cc/paint/draw_image.cc`,
+//! `cc/tiles/software_image_decode_cache.cc`,
+//! `cc/tiles/software_image_decode_cache_utils.cc`, `cc/tiles/mipmap_util.cc`,
+//! `ui/gfx/geometry/rect_f.cc`, `ui/gfx/geometry/rect_f.h` and
+//! `ui/gfx/geometry/size_f.h`.
 
 use std::cell::RefCell;
 use std::rc::Rc;

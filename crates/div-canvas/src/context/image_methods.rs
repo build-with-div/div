@@ -1,5 +1,9 @@
 //! `drawImage`, `imageSmoothingEnabled`, `imageSmoothingQuality` and
-//! `createPattern`, from `Canvas2DRecorderContext` (see [`crate::image`]).
+//! `createPattern` (see [`crate::image`]).
+//!
+//! Upstream files (Chromium 147.0.7727.50, BSD-3-Clause):
+//! `third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.cc`
+//! and `cc/paint/paint_op.cc`.
 
 use skia_safe::{
     canvas::{SaveLayerRec, SrcRectConstraint},

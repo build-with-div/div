@@ -8,7 +8,8 @@
 //! `third_party/blink/renderer/modules/canvas/canvas2d/canvas_rendering_context_2d_state.h`,
 //! `third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.h`,
 //! `third_party/blink/renderer/platform/graphics/draw_looper_builder.cc`,
-//! `cc/paint/draw_looper.cc`, `cc/paint/draw_looper.h`, `cc/paint/paint_flags.h`,
+//! `cc/paint/draw_looper.cc`, `cc/paint/draw_looper.h`, `cc/paint/paint_filter.cc`,
+//! `cc/paint/paint_flags.h`,
 //! `ui/gfx/geometry/rect_f.cc`, `ui/gfx/geometry/rect_f.h` and
 //! `ui/gfx/geometry/size_f.h`.
 
