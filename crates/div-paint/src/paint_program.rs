@@ -768,6 +768,8 @@ pub(crate) struct PaintOwnerScope<'a> {
     fragment: bool,
     /// Whether this scope opened a fragment-phase interval on a capture.
     reuse_interval: bool,
+    /// Whether the fragment's kept recording is to be replayed.
+    replay: bool,
 }
 impl<'a> PaintOwnerScope<'a> {
     pub(crate) fn new(canvas: &'a Canvas, fragment: &Fragment) -> Self {
@@ -803,10 +805,11 @@ impl<'a> PaintOwnerScope<'a> {
         };
         let role = layout_scope_role(fragment);
         let mut reuse_interval = false;
+        let mut replay = false;
         if phase == PaintOwnerPhase::Fragment {
             crate::painter::enter_fragment_walk();
             if let Some(start) = operation_count(canvas) {
-                crate::recording_reuse::enter_fragment(
+                replay = crate::recording_reuse::enter_fragment(
                     canvas,
                     owner,
                     start,
@@ -828,7 +831,14 @@ impl<'a> PaintOwnerScope<'a> {
             canvas,
             fragment: phase == PaintOwnerPhase::Fragment,
             reuse_interval,
+            replay,
         }
+    }
+
+    /// Whether the painter replays the fragment's kept recording
+    /// (`recording_reuse::replay`) instead of painting it.
+    pub(crate) fn replays(&self) -> bool {
+        self.replay
     }
 }
 impl Drop for PaintOwnerScope<'_> {
@@ -849,8 +859,63 @@ impl Drop for PaintOwnerScope<'_> {
     }
 }
 
+/// A reused recording re-enters a nested owner: what
+/// [`PaintOwnerScope`] does on entry, without a fragment.
+pub(crate) fn replay_enter_owner(
+    canvas: &Canvas,
+    owner: PaintProgramOwner,
+    phase: PaintOwnerPhase,
+    role: PaintLayoutScopeRole,
+) {
+    crate::damage::enter_owner(canvas, owner.node_id, owner.owns_element_box, phase);
+    matching(canvas, |capture| {
+        capture.owners.push(owner);
+        capture
+            .program
+            .operations
+            .push(ProgramOperation::EnterOwner(owner, phase, role));
+    });
+}
+
+/// A reused recording leaves a nested owner.
+pub(crate) fn replay_exit_owner(canvas: &Canvas) {
+    crate::damage::exit_owner(canvas);
+    matching(canvas, |capture| {
+        capture.owners.pop();
+        capture.program.operations.push(ProgramOperation::ExitOwner);
+    });
+}
+
+/// The save count at which the capture on `canvas` started.
+pub(crate) fn capture_base_save_count(canvas: &Canvas) -> Option<usize> {
+    let mut base = None;
+    matching(canvas, |capture| base = Some(capture.base_save_count));
+    base
+}
+
+/// Appends a reused recording's side metadata: its source events, moved to
+/// start at `shift` operations later, and its canvas queries.
+pub(crate) fn replay_side_metadata(
+    canvas: &Canvas,
+    events: &[crate::source_layer_program::PaintSourceEvent],
+    shift: isize,
+    queries: usize,
+) {
+    matching(canvas, |capture| {
+        for event in events {
+            let mut event = event.clone();
+            event.operation = event
+                .operation
+                .checked_add_signed(shift)
+                .expect("a moved source event");
+            capture.program.source_events.push(event);
+        }
+        capture.program.canvas_queries += queries;
+    });
+}
+
 /// The number of operations captured so far on `canvas`, if it is captured.
-fn operation_count(canvas: &Canvas) -> Option<usize> {
+pub(crate) fn operation_count(canvas: &Canvas) -> Option<usize> {
     let mut count = None;
     matching(canvas, |capture| {
         count = Some(capture.program.operations.len())

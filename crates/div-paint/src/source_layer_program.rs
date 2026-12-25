@@ -108,7 +108,7 @@ pub(crate) struct PaintSourceContextInput {
 
 /// Capture-only node references are bound to live generations before publication.
 /// Operation positions locate the exact state spine; they are never layer IDs.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub(crate) enum PaintSourceEventKind {
     EnterContext(PaintSourceContextInput),
     ExitContext,
@@ -128,7 +128,7 @@ pub(crate) enum PaintSourceEventKind {
     },
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub(crate) struct PaintSourceEvent {
     pub operation: usize,
     pub save_depth: usize,

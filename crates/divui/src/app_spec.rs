@@ -22,6 +22,7 @@ use div_engine::EngineOptions;
 pub struct AppSpec {
     id: String,
     name: Option<String>,
+    icon: Option<crate::Image>,
     #[cfg(feature = "menu")]
     menu: Option<std::rc::Rc<dyn Fn() -> crate::menu::Menu>>,
     windows: Vec<(WindowSpec, ViewFn)>,
@@ -32,12 +33,15 @@ pub struct AppSpec {
 
 impl App {
     /// Declare an app. `id` is a reverse-DNS name such as
-    /// `dev.example.notes`; the runtime will use it for per-app state.
+    /// `dev.example.notes`. It names the app's folders
+    /// ([`paths`](crate::paths)) and, on Linux, ties its windows to its
+    /// `.desktop` file.
     #[allow(clippy::new_ret_no_self)] // `App::new(id)...run()` reads as one declaration.
     pub fn new(id: impl Into<String>) -> AppSpec {
         AppSpec {
             id: id.into(),
             name: None,
+            icon: None,
             #[cfg(feature = "menu")]
             menu: None,
             windows: Vec::new(),
@@ -56,6 +60,26 @@ impl AppSpec {
     /// The app's display name, and the title of windows that set none.
     pub fn name(mut self, name: impl Into<String>) -> Self {
         self.name = Some(name.into());
+        self
+    }
+
+    /// The icon of windows that set none, in the title bar, the task bar and
+    /// the window switcher: a PNG, JPEG or GIF image, best square and 128
+    /// pixels or more.
+    ///
+    /// ```no_run
+    /// use div::prelude::*;
+    /// use div::Image;
+    ///
+    /// # fn main() -> Result<(), div::Error> {
+    /// App::new("dev.example.notes")
+    ///     .icon(Image::from_bytes(include_bytes!("../../../brand/icon/icon-192.png"))?)
+    ///     .window(div::window::WindowSpec::new("main"), || "Notes")
+    ///     .run()
+    /// # }
+    /// ```
+    pub fn icon(mut self, icon: crate::Image) -> Self {
+        self.icon = Some(icon);
         self
     }
 
@@ -103,8 +127,11 @@ impl AppSpec {
     /// When `DIV_RENDER_PNG` names a file, render the first declared
     /// window's first frame there instead, as [`App::run`] does.
     pub fn run(self) -> Result<(), Error> {
+        crate::paths::set_current(&self.id);
         let defaults = Defaults {
             title: self.name.clone().unwrap_or_else(|| self.id.clone()),
+            id: Some(self.id),
+            icon: self.icon,
             backend: self.backend,
             engine_options: self.engine_options,
             #[cfg(feature = "menu")]
@@ -133,6 +160,8 @@ impl AppSpec {
 /// What a window takes from its app when its spec does not say.
 pub(crate) struct Defaults {
     pub(crate) title: String,
+    pub(crate) id: Option<String>,
+    pub(crate) icon: Option<crate::Image>,
     pub(crate) backend: BackendPreference,
     /// The app's explicit choice, if any (RFC 0012).
     pub(crate) engine_options: Option<EngineOptions>,
@@ -149,6 +178,9 @@ impl Defaults {
             .backend(self.backend);
         if let Some(options) = self.engine_options {
             builder = builder.engine_options(options);
+        }
+        if let Some(icon) = spec.icon.clone().or_else(|| self.icon.clone()) {
+            builder = builder.icon(icon);
         }
         let mut app = builder.build()?;
         window::with_current(key, || app.mount(view))?;
@@ -277,6 +309,12 @@ mod desktop {
                 width: options.size.width,
                 height: options.size.height,
                 backend: crate::app::platform_backend(options.backend),
+                icon: options
+                    .icon
+                    .map(|icon| icon.window_icon())
+                    .transpose()
+                    .map_err(|error| error.to_string())?,
+                app_id: self.defaults.id.clone(),
                 ..div_platform::WindowOptions::default()
             };
             if let Some(spec) = spec {
@@ -343,6 +381,13 @@ mod desktop {
                     }
                     Request::Close(id) => WindowCommand::Close(WindowId(id)),
                     Request::Focus(id) => WindowCommand::Focus(WindowId(id)),
+                    Request::SetIcon(id, icon) => {
+                        let icon = icon.map(|icon| icon.window_icon()).transpose();
+                        WindowCommand::SetIcon(
+                            WindowId(id),
+                            icon.map_err(|error| error.to_string())?,
+                        )
+                    }
                     Request::SetTitle(id, title) => WindowCommand::SetTitle(WindowId(id), title),
                     #[cfg(feature = "menu")]
                     Request::SetMenu(id, entries) => WindowCommand::SetMenu(WindowId(id), entries),

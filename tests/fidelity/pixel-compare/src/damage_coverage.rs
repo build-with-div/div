@@ -567,15 +567,21 @@ pub fn run(
         );
     }
     if reuse != RecordingReuseMode::Off {
-        print_reuse(&reuse_total, reuse_failures);
+        print_reuse(reuse, &reuse_total, reuse_failures);
     }
     failures == 0 && partial_failures == 0 && present_failures == 0 && reuse_failures == 0
 }
 
-fn print_reuse(total: &RecordingReuseReport, failures: usize) {
+fn print_reuse(mode: RecordingReuseMode, total: &RecordingReuseReport, failures: usize) {
+    let (name, verb) = match mode {
+        RecordingReuseMode::DryRun => ("dry run", "would be reused"),
+        RecordingReuseMode::On => ("on", "were replayed"),
+        RecordingReuseMode::Verify => ("verify", "were replayed and checked"),
+        RecordingReuseMode::Off => unreachable!("reuse is on"),
+    };
     println!(
-        "recording reuse (dry run): {} frames, {failures} mismatched intervals; \
-         {} of {} fragment recordings would be reused, holding {} of {} operations",
+        "recording reuse ({name}): {} frames, {failures} mismatched intervals; \
+         {} of {} fragment recordings {verb}, holding {} of {} operations",
         total.frames, total.reused, total.intervals, total.reused_operations, total.operations
     );
     let mut full: Vec<_> = total.full_frames.iter().collect();

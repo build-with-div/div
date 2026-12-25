@@ -7,6 +7,7 @@ mod cargo;
 mod dev;
 mod doctor;
 mod host;
+mod icon;
 mod new;
 mod release;
 mod skia;

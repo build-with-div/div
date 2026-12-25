@@ -409,7 +409,7 @@ impl Engine {
         value: StyleValue,
     ) -> Result<Option<AuthoredStyleDeclarations>, EngineError> {
         self.resolve(handle)?;
-        if !div_style::value_matches_property(property, &value) {
+        if !is_cascade_value(&value) && !div_style::value_matches_property(property, &value) {
             return Err(EngineError::PropertyType { property });
         }
         let mut candidate = self.slots[handle.index as usize].authored.clone();
