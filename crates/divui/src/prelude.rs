@@ -22,6 +22,8 @@ pub use crate::pointer::{
     Buttons, MouseInfo, Point, PointerId, PointerInfo, PointerInput, PointerInputKind, PointerType,
 };
 pub use crate::renderer::{DynChild, For, Show};
+pub use crate::error_boundary::{use_error_boundary, ErrorBoundary, ErrorBoundaryHandle};
+pub use crate::panics::PanicPolicy;
 pub use crate::reported_error::ReportedError;
 pub use crate::resize_observer::{
     ResizeObserver, ResizeObserverBox, ResizeObserverEntry, ResizeObserverSize,

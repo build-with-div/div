@@ -98,7 +98,12 @@ mod animation_frame;
 pub mod __attribute;
 pub use __attribute::{AttributeValue, ClassValue};
 pub use animation_frame::AnimationFrameHandle;
+mod error_boundary;
+mod listener_store;
+mod panics;
 mod reported_error;
+pub use error_boundary::{use_error_boundary, ErrorBoundary, ErrorBoundaryHandle};
+pub use panics::PanicPolicy;
 pub use reported_error::ReportedError;
 mod resize_observer;
 pub use resize_observer::{

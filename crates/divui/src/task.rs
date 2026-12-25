@@ -44,10 +44,10 @@ use std::time::{Duration, Instant};
 pub struct Task<T>(Inner<T>);
 
 enum Inner<T> {
-    Plain(async_task::Task<T>),
+    Plain(async_task::FallibleTask<T>),
     /// A UI task bound to a reactive scope; `None` means the scope was
     /// disposed first.
-    Scoped(async_task::Task<Option<T>>),
+    Scoped(async_task::FallibleTask<Option<T>>),
 }
 
 impl<T> Task<T> {
@@ -72,12 +72,22 @@ impl<T> Future for Task<T> {
 
     /// A UI task whose scope was disposed never completes; whoever awaits it
     /// normally belongs to that scope too and is cancelled with it.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the task did.
     fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<T> {
+        const FAILED: &str = "the awaited task panicked";
         match &mut self.0 {
-            Inner::Plain(task) => Pin::new(task).poll(cx),
+            Inner::Plain(task) => Pin::new(task)
+                .poll(cx)
+                .map(|value| value.expect(FAILED)),
             Inner::Scoped(task) => match Pin::new(task).poll(cx) {
-                Poll::Ready(Some(value)) => Poll::Ready(value),
-                Poll::Ready(None) | Poll::Pending => Poll::Pending,
+                Poll::Ready(value) => match value.expect(FAILED) {
+                    Some(value) => Poll::Ready(value),
+                    None => Poll::Pending,
+                },
+                Poll::Pending => Poll::Pending,
             },
         }
     }
@@ -122,7 +132,7 @@ where
     let future = in_document(crate::context::current_document_weak(), future);
     let (runnable, task) = async_task::spawn_local(future, move |runnable| queue.push(runnable));
     runnable.schedule();
-    Task(Inner::Scoped(task))
+    Task(Inner::Scoped(task.fallible()))
 }
 
 /// [`spawn_local`] without binding the task to the current scope.
@@ -140,7 +150,7 @@ where
     };
     let (runnable, task) = async_task::spawn_local(future, move |runnable| queue.push(runnable));
     runnable.schedule();
-    Task(Inner::Plain(task))
+    Task(Inner::Plain(task.fallible()))
 }
 
 /// Poll `future` as a callback of `document`, the document that was current
@@ -150,7 +160,15 @@ async fn in_document<F: Future>(document: Option<Weak<DocumentInner>>, future: F
     poll_fn(|cx| {
         let poll = || future.as_mut().poll(cx);
         match document.as_ref().and_then(Weak::upgrade) {
-            Some(inner) => crate::context::run_callback(&Document { inner }, poll),
+            Some(inner) => crate::context::run_callback(
+                &Document { inner },
+                || "a UI task".into(),
+                poll,
+            )
+            // Reported, but the task has no output and has to end.
+            .unwrap_or_else(|| {
+                std::panic::resume_unwind(Box::new(crate::panics::AlreadyReported))
+            }),
             None => crate::runtime::unowned(poll),
         }
     })
@@ -165,7 +183,7 @@ where
     F: Future + Send + 'static,
     F::Output: Send + 'static,
 {
-    Task(Inner::Plain(background().spawn(future)))
+    Task(Inner::Plain(background().spawn(future).fallible()))
 }
 
 /// Run a blocking function, such as file IO or a synchronous library call,
@@ -175,7 +193,7 @@ where
     F: FnOnce() -> T + Send + 'static,
     T: Send + 'static,
 {
-    Task(Inner::Plain(blocking::unblock(function)))
+    Task(Inner::Plain(blocking::unblock(function).fallible()))
 }
 
 /// Timers for UI and background tasks, driven by `async-io`'s reactor
@@ -324,7 +342,7 @@ pub(crate) fn run_turn() -> bool {
             .expect("the UI job queue lock is not poisoned"),
     );
     for job in jobs {
-        job();
+        crate::panics::run_queued(job);
     }
     loop {
         let runnable = queue
@@ -335,7 +353,9 @@ pub(crate) fn run_turn() -> bool {
         let Some(runnable) = runnable else {
             break;
         };
-        runnable.run();
+        crate::panics::run_queued(|| {
+            runnable.run();
+        });
         if Instant::now() >= deadline {
             break;
         }

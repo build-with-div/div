@@ -126,7 +126,12 @@ impl AppSpec {
     ///
     /// When `DIV_RENDER_PNG` names a file, render the first declared
     /// window's first frame there instead, as [`App::run`] does.
+    ///
+    /// A panic in a view, a listener or an effect does not end the app: see
+    /// [`PanicPolicy::Report`](crate::PanicPolicy::Report) and
+    /// [`AppSpec::error_view`].
     pub fn run(self) -> Result<(), Error> {
+        let _report = report_panics();
         crate::paths::set_current(&self.id);
         let defaults = Defaults {
             title: self.name.clone().unwrap_or_else(|| self.id.clone()),
@@ -155,6 +160,15 @@ impl AppSpec {
         }
         run_windows(defaults, self.exit_on_last_window_closed)
     }
+}
+
+/// Keep the app going when its code panics, until the result is dropped. An
+/// image of the first frame is asked for to find out whether the app works,
+/// so there a panic ends the program.
+pub(crate) fn report_panics() -> Option<crate::panics::ReportByDefault> {
+    std::env::var_os(RENDER_PNG_ENV)
+        .is_none()
+        .then(crate::panics::ReportByDefault::new)
 }
 
 /// What a window takes from its app when its spec does not say.

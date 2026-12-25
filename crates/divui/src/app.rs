@@ -341,16 +341,21 @@ impl App {
         }
         self.document.body().remove_all_children()?;
         let document = self.document.clone();
-        let scope = create_scope(|| {
-            let view = with_document(&document, || view().into_view());
-            mount_view(&document.body(), view);
-        });
+        let scope = crate::error_boundary::build_region(
+            &document.body(),
+            |build| create_scope(build),
+            || with_document(&document, || view().into_view()),
+        );
         self.root_scope = Some(scope);
         self.document.update_all()
     }
 
     /// Run the owned native event loop.
+    ///
+    /// A panic in the view, a listener or an effect does not end the app: see
+    /// [`PanicPolicy::Report`](crate::PanicPolicy::Report).
     pub fn run<V: IntoView>(mut self, view: impl FnOnce() -> V) -> Result<(), Error> {
+        let _report = crate::app_spec::report_panics();
         self.mount(view)?;
         self.run_document()
     }
