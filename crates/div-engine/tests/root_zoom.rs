@@ -6,7 +6,9 @@ use div_compositor::{Frame, SoftwareCompositor};
 use div_dom::ElementTag;
 use div_engine::{Engine, FontCollection, NodeHandle, ViewportMetrics};
 use div_style::{
-    parse_literal, parse_style_attribute, Declaration, LengthValue, RendererStyleValue, Style,
+    parse_literal, parse_style_attribute, BackgroundLayer, BackgroundPosition, BackgroundRepeat,
+    BackgroundSize, Color, CssImage, CssLinearGradient, Declaration, GradientColorSpace,
+    GradientStop, GradientStopPosition, Length, LengthValue, RendererStyleValue, Style, StyleColor,
     StyleProperty, StyleValue, Transform2D,
 };
 
@@ -264,8 +266,63 @@ fn a_text_control_in_a_closed_details_is_hidden_at_any_scale() {
     }
 }
 
-/// A modal dialog whose `::backdrop` has the declarations in `backdrop`.
-fn backdrop(unit: f64, scale: f64, backdrop: &str) -> (Page, NodeHandle) {
+/// A gradient from the top to the bottom.
+fn gradient(repeating: bool, stops: &[(Color, GradientStopPosition)]) -> BackgroundLayer {
+    BackgroundLayer::new(CssImage::LinearGradient(CssLinearGradient {
+        angle_degrees: 180.0,
+        corner_direction: None,
+        repeating,
+        color_space: GradientColorSpace::Srgb,
+        stops: stops
+            .iter()
+            .map(|(color, position)| GradientStop {
+                color: StyleColor::Resolved(*color),
+                position: position.clone(),
+            })
+            .collect(),
+    }))
+}
+
+/// Background layers whose sizes, positions and stops are pixel lengths,
+/// each `unit` times as long.
+fn pixel_layers(unit: f64) -> [BackgroundLayer; 3] {
+    let length = |value: f64| Length::px((value * unit) as f32);
+    let px = |value: f64| GradientStopPosition::Px((value * unit) as f32);
+    let half = || GradientStopPosition::Percent(50.0);
+    let mut tiled = gradient(false, &[(Color::RED, half()), (Color::BLUE, half())]);
+    tiled.size = BackgroundSize::Explicit(length(20.0), length(24.0));
+    let mut placed = gradient(
+        false,
+        &[
+            (Color::RED, px(0.0)),
+            (Color::RED, px(8.0)),
+            (Color::BLUE, px(8.0)),
+        ],
+    );
+    placed.size = BackgroundSize::Explicit(length(40.0), length(40.0));
+    placed.position_x = BackgroundPosition::Length(length(12.0));
+    placed.position_y = BackgroundPosition::Length(length(8.0));
+    placed.repeat_x = BackgroundRepeat::NoRepeat;
+    placed.repeat_y = BackgroundRepeat::NoRepeat;
+    let striped = gradient(
+        true,
+        &[
+            (Color::BLACK, px(0.0)),
+            (Color::BLACK, px(8.0)),
+            (Color::WHITE, px(8.0)),
+            (Color::WHITE, px(16.0)),
+        ],
+    );
+    [tiled, placed, striped]
+}
+
+/// A modal dialog whose `::backdrop` has `declarations` and `layer`.
+fn backdrop(
+    unit: f64,
+    scale: f64,
+    declarations: &str,
+    layer: Option<BackgroundLayer>,
+) -> (Page, NodeHandle) {
     let mut page = Page::new(unit, scale);
     let root = page.engine.root();
     let rem = StyleValue::from(LengthValue::px((10.0 * unit) as f32));
@@ -277,23 +334,14 @@ fn backdrop(unit: f64, scale: f64, backdrop: &str) -> (Page, NodeHandle) {
         .create_native_element_named(ElementTag::Div, "dialog")
         .unwrap();
     page.engine.append_child(root, dialog).unwrap();
+    // The default border is 3px in both pages, whatever `unit` is.
     page.declare(
         dialog,
-        "width: 40u; height: 30u; font-size: 16u; background-color: #22aa33",
+        "width: 40u; height: 30u; font-size: 16u; background-color: #22aa33;          border-top-width: 0; border-right-width: 0; border-bottom-width: 0; border-left-width: 0",
     );
-    let words: Vec<String> = backdrop
-        .split(' ')
-        .map(|word| match word.split_once('u') {
-            // `20u`, `20u,` and `20u)` are lengths.
-            Some((number, rest)) if number.parse::<f64>().is_ok() => {
-                format!("{}px{rest}", number.parse::<f64>().unwrap() * unit)
-            }
-            _ => word.to_owned(),
-        })
-        .collect();
-    let parsed = parse_style_attribute(&words.join(" "));
+    let parsed = parse_style_attribute(declarations);
     assert!(parsed.dropped.is_empty(), "{:?}", parsed.dropped);
-    let style: Style = parsed
+    let mut style: Style = parsed
         .declarations
         .into_iter()
         .map(|declaration| Declaration {
@@ -301,40 +349,28 @@ fn backdrop(unit: f64, scale: f64, backdrop: &str) -> (Page, NodeHandle) {
             value: declaration.value,
         })
         .collect();
+    if let Some(layer) = layer {
+        style = style.background_layers(vec![layer]);
+    }
     page.engine.set_backdrop_style(dialog, &style).unwrap();
     page.engine.show_modal(dialog).unwrap();
     (page, dialog)
 }
 
 #[test]
-fn a_backdrop_scales_its_font_relative_box_and_its_background_layers() {
-    let backdrops = [
-        "left: 1em; top: 2rem; right: auto; bottom: auto; width: 10em; height: 12rem; \
-         background-color: #aa3322",
-        "background-color: transparent; background-size: 20u 24u; \
-         background-image: linear-gradient(#ff0000 50%, #0000ff 50%)",
-        "background-color: transparent; background-size: 40u 40u; \
-         background-position: 12u 8u; background-repeat: no-repeat; \
-         background-image: linear-gradient(#ff0000 0 10u , #0000ff 10u 40u )",
-        "background-color: transparent; \
-         background-image: repeating-linear-gradient(#000000 0 10u , #ffffff 10u 20u )",
-    ];
+fn a_backdrop_scales_its_font_relative_box() {
+    let declarations = "left: 1em; top: 2rem; right: auto; bottom: auto; width: 10em; \
+                        height: 12rem; background-color: #aa3322";
     for scale in SCALES {
-        for declarations in backdrops {
-            let (mut scaled, _) = backdrop(1.0, scale, declarations);
-            let (mut authored, _) = backdrop(scale, 1.0, declarations);
-            assert!(
-                scaled.frame().pixels == authored.frame().pixels,
-                "{declarations} at {scale}"
-            );
-        }
+        let (mut page, dialog) = backdrop(1.0, scale, declarations, None);
+        let (mut authored, _) = backdrop(scale, 1.0, declarations, None);
+        assert!(page.frame().pixels == authored.frame().pixels, "at {scale}");
         // The style is read, and a press lands, in CSS pixels: the box is
         // 160 by 120 at (16, 20).
-        let (mut page, dialog) = backdrop(1.0, scale, backdrops[0]);
         let style = page.engine.backdrop_style(dialog).unwrap().unwrap();
         assert_eq!(style.font_size, 16.0);
-        assert_eq!(style.width, div_style::Length::px(160.0));
-        assert_eq!(style.height, div_style::Length::px(120.0));
+        assert_eq!(style.width, Length::px(160.0));
+        assert_eq!(style.height, Length::px(120.0));
         for (x, y, hit) in [
             (17.0, 21.0, true),
             (175.0, 139.0, true),
@@ -344,6 +380,22 @@ fn a_backdrop_scales_its_font_relative_box_and_its_background_layers() {
         ] {
             let target = page.engine.hit_test(x, y).unwrap();
             assert_eq!(target == Some(dialog), hit, "({x}, {y}) at {scale}");
+        }
+    }
+}
+
+/// Sizes, positions and gradient stops of the layers.
+#[test]
+fn a_backdrop_scales_the_lengths_of_its_background_layers() {
+    let clear = "background-color: transparent";
+    for scale in SCALES {
+        let without = backdrop(1.0, scale, clear, None).0.frame().pixels;
+        let layers = pixel_layers(1.0).into_iter().zip(pixel_layers(scale));
+        for (index, (layer, long)) in layers.enumerate() {
+            let pixels = backdrop(1.0, scale, clear, Some(layer)).0.frame().pixels;
+            let authored = backdrop(scale, 1.0, clear, Some(long)).0.frame().pixels;
+            assert!(pixels != without, "layer {index} is painted at {scale}");
+            assert!(pixels == authored, "layer {index} at {scale}");
         }
     }
 }
