@@ -72,7 +72,8 @@ macro_rules! shorthands {
 
 shorthands! {
     Display "display" crate::text_limits_literal::display => [Display, WebkitBoxDisplay];
-    WebkitLineClamp "-webkit-line-clamp" crate::text_limits_literal::webkit_line_clamp => [LineClamp];
+    WebkitLineClamp "-webkit-line-clamp" crate::text_limits_literal::webkit_line_clamp => [LineClamp, BlockEllipsis];
+    LineClamp "line-clamp" crate::text_limits_literal::line_clamp => [LineClamp, BlockEllipsis];
     Margin "margin" literals_box::sides =>
         [MarginTop, MarginRight, MarginBottom, MarginLeft];
     Padding "padding" literals_box::sides =>
