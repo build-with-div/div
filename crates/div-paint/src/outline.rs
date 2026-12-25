@@ -45,7 +45,11 @@ pub(crate) fn paint(
     // The round corners of a control with the browser's own look belong to that
     // look; the box that an outline goes around has square ones.
     let own_look = style.native_frame || style.native_button_text_metrics;
-    let radii = &if own_look { [Point::default(); 4] } else { *radii };
+    let radii = &if own_look {
+        [Point::default(); 4]
+    } else {
+        *radii
+    };
     let rounded = radii.iter().any(|radius| radius.x > 0.0 && radius.y > 0.0);
     if !rounded && style.outline_style == BorderStyle::Solid {
         return false;

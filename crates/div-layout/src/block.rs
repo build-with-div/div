@@ -2242,12 +2242,7 @@ pub(crate) fn block_layout_contents(
             let origin = doc.node(node_id).pseudo_origin;
             if !origin.is_none() {
                 let origin_fragment = block_layout_with_layout(doc, origin, space);
-                let column_count = origin_fragment
-                    .children
-                    .iter()
-                    .filter(|fragment| fragment.kind == FragmentKind::ColumnBox)
-                    .count()
-                    .max(1);
+                let column_count = crate::fieldset::column_boxes(&origin_fragment).max(1);
                 if column_count > 1 {
                     *markers = markers
                         .iter()
@@ -21429,6 +21424,22 @@ fn layout_multicol(
     let style = if style.height.is_content_or_intrinsic() {
         let mut copy = style.clone();
         copy.update_derived(|computed| computed.height = div_geometry::Length::auto());
+        automatic = copy;
+        &automatic
+    } else if style.height.is_auto()
+        && space.is_fixed_block_size
+        && !space.is_initial_block_size_indefinite
+        && !space.available_block_size.is_indefinite()
+    {
+        // The container's own algorithm has decided the size, as for the
+        // contents of a fieldset: the columns are as high as that.
+        let mut copy = style.clone();
+        copy.update_derived(|computed| {
+            computed.height = div_geometry::Length::px(space.available_block_size.to_f32());
+            computed.box_sizing = BoxSizing::BorderBox;
+            computed.min_height = div_geometry::Length::auto();
+            computed.max_height = div_geometry::Length::none();
+        });
         automatic = copy;
         &automatic
     } else {

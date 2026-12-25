@@ -1412,12 +1412,7 @@ fn construct_flex_items(
         let origin = doc.node(container_id).pseudo_origin;
         if !origin.is_none() {
             let origin_fragment = crate::block::block_layout_with_layout(doc, origin, space);
-            let column_count = origin_fragment
-                .children
-                .iter()
-                .filter(|fragment| fragment.kind == crate::fragment::FragmentKind::ColumnBox)
-                .count()
-                .max(1);
+            let column_count = crate::fieldset::column_boxes(&origin_fragment).max(1);
             if column_count > 1 {
                 flex_children = flex_children
                     .into_iter()

@@ -216,6 +216,42 @@ fn an_opening_edge_before_a_space_counts_for_the_line_it_ends() {
         text(&mut engine, second, last);
         size(&mut engine, block).2
     };
-    assert_eq!(width("slice", "aa", " aaa"), 14.0 + 30.0 + 22.0 + 20.0 + 14.0);
+    assert_eq!(
+        width("slice", "aa", " aaa"),
+        14.0 + 30.0 + 22.0 + 20.0 + 14.0
+    );
     assert_eq!(width("slice", "aa ", "aaa"), 14.0 + 30.0 + 22.0 + 20.0);
+}
+
+/// `css-overflow/scroll-markers/column-scroll-marker-004.html`: a fieldset's
+/// height is its columns' height, so 210px of contents take five of them.
+#[test]
+fn a_fieldset_with_a_height_fills_columns_of_that_height() {
+    let mut engine = engine();
+    let root = engine.root();
+    let fieldset = element(
+        &mut engine,
+        root,
+        ElementTag::Fieldset,
+        "display: block; margin: 0; padding: 0; border: 15px solid; width: 90px; height: 50px; \
+         columns: 3; column-gap: 0; column-fill: auto",
+    );
+    let contents = element(
+        &mut engine,
+        fieldset,
+        ElementTag::Div,
+        "display: block; height: 210px",
+    );
+    let columns = engine.client_rects(contents).unwrap();
+    let columns: Vec<_> = columns.iter().map(|b| (b.x, b.y, b.height)).collect();
+    assert_eq!(
+        columns,
+        [
+            (15.0, 15.0, 50.0),
+            (45.0, 15.0, 50.0),
+            (75.0, 15.0, 50.0),
+            (105.0, 15.0, 50.0),
+            (135.0, 15.0, 10.0)
+        ]
+    );
 }
