@@ -1010,6 +1010,262 @@
     }
    ]
   },
+  "gradient-conic-more": {
+   "canvases": {
+    "alpha-clip": {
+     "height": 32,
+     "sha256": "4b2b8af03d4ff6211d7f10b7462851ddcc0bb72eb874225c143b64ec9308f259",
+     "width": 48
+    },
+    "corner": {
+     "height": 32,
+     "sha256": "5797c781e71f8c4f5ee6403c3834d289da4e721163855b244285ed4e69e91759",
+     "width": 48
+    },
+    "created-under-transform": {
+     "height": 32,
+     "sha256": "2e863c9a54f74a25fbf39e5caf07ecc1d508be0592cc7f1fe7fdce3ccfe1d68c",
+     "width": 48
+    },
+    "css-colors": {
+     "height": 32,
+     "sha256": "22bb8f0233b3a949c98d2035681a296c864ed7941e86b5a7954f4d38c4b6d901",
+     "width": 48
+    },
+    "current-color": {
+     "height": 32,
+     "sha256": "287ea69450599657589fedd93e91ffee215d4f274c90e940e5d2313e3ee65308",
+     "width": 48
+    },
+    "full-turn": {
+     "height": 32,
+     "sha256": "c278eeeaf5937c4e67f4e33277e51161098ba02779f1cbf749decfc06156ef9d",
+     "width": 48
+    },
+    "hsl-legacy": {
+     "height": 32,
+     "sha256": "a317e0d7833c08bdd4d5f9bc57c8611aa75b3cfbbf7dc55a3b20235e9d7429e2",
+     "width": 48
+    },
+    "hsl-oklab": {
+     "height": 32,
+     "sha256": "943db0b71c8b2439c0146fe6563365ab305ae9653d23795dcb2df61d5f2b4e08",
+     "width": 48
+    },
+    "hwb-oklab": {
+     "height": 32,
+     "sha256": "c4af4e91c4a60398a52d5918d6d809ee2277f1c422e74b7988fa259afaf18377",
+     "width": 48
+    },
+    "many-stops": {
+     "height": 32,
+     "sha256": "7fb648abef246bd58ecddd64cd75e6a21af337094c4a31e4c182859220da6354",
+     "width": 48
+    },
+    "minus-half-pi": {
+     "height": 32,
+     "sha256": "496feac9fe30acceeda2f76772b61604a91e12dfa3bc04754bbb00133a949d1d",
+     "width": 48
+    },
+    "mirror": {
+     "height": 32,
+     "sha256": "a4552c3207311beac97ceed734cea3fa5d3f27b22090c3a65447870a1f0e6e0a",
+     "width": 48
+    },
+    "off-below": {
+     "height": 32,
+     "sha256": "e774b16e0dff8970ee9e33e3e696d1a372fe453e4a7022173c37926bac68f3fd",
+     "width": 48
+    },
+    "off-left-top": {
+     "height": 32,
+     "sha256": "6eb1ddc9e3f8cec818839ad153c6e46b575226fcab96618b73a501ccd22d8790",
+     "width": 48
+    },
+    "off-right": {
+     "height": 32,
+     "sha256": "d37504948deef758a173b8162171329f25aa82a7cf59292103050030fa2aef7e",
+     "width": 48
+    },
+    "pi": {
+     "height": 32,
+     "sha256": "87be4772d10dcdeacf3343bca77356a8d6f88d469d7064b56e814db941211cea",
+     "width": 48
+    },
+    "rgb-oklab": {
+     "height": 32,
+     "sha256": "8a548d85442e52f1eba240893892b8f22fbb37202f2c04b36cf7f612a7d55388",
+     "width": 48
+    },
+    "same-offset": {
+     "height": 32,
+     "sha256": "f60b9c9c7d9c2526caf462c0e563ddfe24cde2d6de20435c53621065d74cae49",
+     "width": 48
+    },
+    "seam-hard": {
+     "height": 32,
+     "sha256": "8442dbe12aed6846a828cb4f52dc04eb1c7fed8273223981b5ebf2a689e2154b",
+     "width": 48
+    },
+    "set-transform": {
+     "height": 32,
+     "sha256": "bcfc9145d649e4d0fe0523cc47ada77e48a5de925ea86a336fe3eaed8264f384",
+     "width": 48
+    },
+    "srgb-oklab": {
+     "height": 32,
+     "sha256": "943db0b71c8b2439c0146fe6563365ab305ae9653d23795dcb2df61d5f2b4e08",
+     "width": 48
+    },
+    "stroke-arc": {
+     "height": 32,
+     "sha256": "e007f728a97e51920cfa6c5fcab3d8e0e2a5d4f60eb5904a8abc65a6e2a86b10",
+     "width": 48
+    },
+    "tiny-angle": {
+     "height": 32,
+     "sha256": "2049ca6a06994c4dace80ed5ebd0f00e60faee617c523878c25628441cb5b50e",
+     "width": 48
+    },
+    "transparent": {
+     "height": 32,
+     "sha256": "6878fa80751386f8c7abe6de0add959940867b8f151f3d326ca8e22b52fad0ac",
+     "width": 48
+    },
+    "wide-gamut": {
+     "height": 32,
+     "sha256": "dd06715f104c93e5c7b3dabc8465da48e3b71ac62a6a14cbc5b8a1f9657f45eb",
+     "width": 48
+    }
+   },
+   "observations": [
+    {
+     "call": "createConicGradient",
+     "canvas": "css-colors",
+     "return": "CanvasGradient"
+    },
+    {
+     "call": "createConicGradient",
+     "canvas": "wide-gamut",
+     "return": "CanvasGradient"
+    },
+    {
+     "call": "createConicGradient",
+     "canvas": "transparent",
+     "return": "CanvasGradient"
+    },
+    {
+     "call": "createConicGradient",
+     "canvas": "current-color",
+     "return": "CanvasGradient"
+    },
+    {
+     "call": "createConicGradient",
+     "canvas": "hsl-oklab",
+     "return": "CanvasGradient"
+    },
+    {
+     "call": "createConicGradient",
+     "canvas": "srgb-oklab",
+     "return": "CanvasGradient"
+    },
+    {
+     "call": "createConicGradient",
+     "canvas": "rgb-oklab",
+     "return": "CanvasGradient"
+    },
+    {
+     "call": "createConicGradient",
+     "canvas": "hwb-oklab",
+     "return": "CanvasGradient"
+    },
+    {
+     "call": "createConicGradient",
+     "canvas": "hsl-legacy",
+     "return": "CanvasGradient"
+    },
+    {
+     "call": "createConicGradient",
+     "canvas": "full-turn",
+     "return": "CanvasGradient"
+    },
+    {
+     "call": "createConicGradient",
+     "canvas": "minus-half-pi",
+     "return": "CanvasGradient"
+    },
+    {
+     "call": "createConicGradient",
+     "canvas": "pi",
+     "return": "CanvasGradient"
+    },
+    {
+     "call": "createConicGradient",
+     "canvas": "tiny-angle",
+     "return": "CanvasGradient"
+    },
+    {
+     "call": "createConicGradient",
+     "canvas": "off-left-top",
+     "return": "CanvasGradient"
+    },
+    {
+     "call": "createConicGradient",
+     "canvas": "off-right",
+     "return": "CanvasGradient"
+    },
+    {
+     "call": "createConicGradient",
+     "canvas": "off-below",
+     "return": "CanvasGradient"
+    },
+    {
+     "call": "createConicGradient",
+     "canvas": "corner",
+     "return": "CanvasGradient"
+    },
+    {
+     "call": "createConicGradient",
+     "canvas": "same-offset",
+     "return": "CanvasGradient"
+    },
+    {
+     "call": "createConicGradient",
+     "canvas": "seam-hard",
+     "return": "CanvasGradient"
+    },
+    {
+     "call": "createConicGradient",
+     "canvas": "many-stops",
+     "return": "CanvasGradient"
+    },
+    {
+     "call": "createConicGradient",
+     "canvas": "set-transform",
+     "return": "CanvasGradient"
+    },
+    {
+     "call": "createConicGradient",
+     "canvas": "created-under-transform",
+     "return": "CanvasGradient"
+    },
+    {
+     "call": "createConicGradient",
+     "canvas": "mirror",
+     "return": "CanvasGradient"
+    },
+    {
+     "call": "createConicGradient",
+     "canvas": "stroke-arc",
+     "return": "CanvasGradient"
+    },
+    {
+     "call": "createConicGradient",
+     "canvas": "alpha-clip",
+     "return": "CanvasGradient"
+    }
+   ]
+  },
   "gradient-errors": {
    "canvases": {
     "factories": {
@@ -3905,6 +4161,753 @@
      "canvas": "d",
      "get": "font",
      "value": "10px sans-serif"
+    }
+   ]
+  },
+  "text-kerning-spacing": {
+   "canvases": {
+    "em-refont": {
+     "height": 50,
+     "sha256": "be9dfaefdd69a03df8303f8eb1672a9c5b163795131d770cff58d006e462c25a",
+     "width": 200
+    },
+    "kern-sans": {
+     "height": 66,
+     "sha256": "2feafae45ef78f339abe30aaf39ab6df9beac0b1e5872a55743827d144676628",
+     "width": 170
+    },
+    "kern-serif": {
+     "height": 66,
+     "sha256": "8983d01e9757e911d406f5e9b1b3e14d7dabaf43d496ecbd9302bda35824edea",
+     "width": 170
+    },
+    "liga-spacing": {
+     "height": 108,
+     "sha256": "48982963a88d5ada766b343d64a2bc380d761e7ea0f9cbafb6207d2124594cf9",
+     "width": 220
+    },
+    "render-13-auto": {
+     "height": 23,
+     "sha256": "06b45ea2a03625e43514df549bdf5263adb2c4ae2688ec8b2f4216b598268d15",
+     "width": 130
+    },
+    "render-13-geometric": {
+     "height": 23,
+     "sha256": "9a8c107b0b61ef8aa1823238d14cc138cdc303ffe82c9750de8447ec795a13bf",
+     "width": 130
+    },
+    "render-13-legibility": {
+     "height": 23,
+     "sha256": "06b45ea2a03625e43514df549bdf5263adb2c4ae2688ec8b2f4216b598268d15",
+     "width": 130
+    },
+    "render-13-speed": {
+     "height": 23,
+     "sha256": "00e2de03e6266fcd83b3dec9787d243c1c04b1de45da2287e1c5072d68d9a29c",
+     "width": 130
+    },
+    "render-22-auto": {
+     "height": 32,
+     "sha256": "83c45e19e9cbe64ce8283e8cdde131e1d7412c244dcd1a5ee8463ff8ef9933c8",
+     "width": 220
+    },
+    "render-22-geometric": {
+     "height": 32,
+     "sha256": "397a2a268e1e67a143b651085c2a007768a775489a83c1d7098e5eb2059ec262",
+     "width": 220
+    },
+    "render-22-legibility": {
+     "height": 32,
+     "sha256": "83c45e19e9cbe64ce8283e8cdde131e1d7412c244dcd1a5ee8463ff8ef9933c8",
+     "width": 220
+    },
+    "render-22-speed": {
+     "height": 32,
+     "sha256": "3198dc0ec2377b8cf30eca00964c5b0a420cf9b1a5b45087ff17f628d4a13faa",
+     "width": 220
+    },
+    "render-kern-geometric-none": {
+     "height": 24,
+     "sha256": "0519b29fc07a898299f507abc48e84e1d926948a135599bbda69ae1317ed2a9a",
+     "width": 140
+    },
+    "render-kern-legibility-none": {
+     "height": 24,
+     "sha256": "285a09fa9a7630c9811a314c30d6ec802d39d2152421c5efe3afcb2cfaa3a5f7",
+     "width": 140
+    },
+    "render-kern-speed-auto": {
+     "height": 24,
+     "sha256": "f4a12079a12ab19b1a85de92a9be9fcd51282e6d5ea8afb2e6a20ef9bf46d1a7",
+     "width": 140
+    },
+    "render-kern-speed-normal": {
+     "height": 24,
+     "sha256": "f4a12079a12ab19b1a85de92a9be9fcd51282e6d5ea8afb2e6a20ef9bf46d1a7",
+     "width": 140
+    },
+    "spaced-max": {
+     "height": 50,
+     "sha256": "4ce09a6bf10326cf06a6c052ec8a76631b912d67a185d2450caadc88870d89aa",
+     "width": 200
+    },
+    "spaced-scaled": {
+     "height": 40,
+     "sha256": "2f2fd1ede15f8c477a3f8185a819b96dd5802d5805f552ef786e3899ab943c65",
+     "width": 100
+    },
+    "units": {
+     "height": 130,
+     "sha256": "dd3c82f022286f79bcc4e86715c82a4aa3960c441065935649e5487f726bcbd5",
+     "width": 220
+    },
+    "words": {
+     "height": 90,
+     "sha256": "c2d40beafc518caf1859f7812e7a6d866f568a89c4efe7b2fe46c01c172c69c6",
+     "width": 230
+    }
+   },
+   "observations": [
+    {
+     "call": "measureText",
+     "canvas": "kern-sans",
+     "return": {
+      "actualBoundingBoxAscent": 12,
+      "actualBoundingBoxDescent": 3,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 130.61474609375,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 14,
+      "fontBoundingBoxDescent": 4,
+      "hangingBaseline": 11.199999809265137,
+      "ideographicBaseline": -4,
+      "width": 131.806640625
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "kern-sans",
+     "return": {
+      "actualBoundingBoxAscent": 12,
+      "actualBoundingBoxDescent": 3,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 130.61474609375,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 14,
+      "fontBoundingBoxDescent": 4,
+      "hangingBaseline": 11.199999809265137,
+      "ideographicBaseline": -4,
+      "width": 131.806640625
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "kern-sans",
+     "return": {
+      "actualBoundingBoxAscent": 12,
+      "actualBoundingBoxDescent": 3,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 143.322265625,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 14,
+      "fontBoundingBoxDescent": 4,
+      "hangingBaseline": 11.199999809265137,
+      "ideographicBaseline": -4,
+      "width": 144.51416015625
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "kern-serif",
+     "return": {
+      "actualBoundingBoxAscent": 11,
+      "actualBoundingBoxDescent": 3,
+      "actualBoundingBoxLeft": 1,
+      "actualBoundingBoxRight": 141.4658203125,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 14,
+      "fontBoundingBoxDescent": 4,
+      "hangingBaseline": 11.199999809265137,
+      "ideographicBaseline": -4,
+      "width": 141.40869140625
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "kern-serif",
+     "return": {
+      "actualBoundingBoxAscent": 11,
+      "actualBoundingBoxDescent": 3,
+      "actualBoundingBoxLeft": 1,
+      "actualBoundingBoxRight": 141.4658203125,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 14,
+      "fontBoundingBoxDescent": 4,
+      "hangingBaseline": 11.199999809265137,
+      "ideographicBaseline": -4,
+      "width": 141.40869140625
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "kern-serif",
+     "return": {
+      "actualBoundingBoxAscent": 11,
+      "actualBoundingBoxDescent": 3,
+      "actualBoundingBoxLeft": 1,
+      "actualBoundingBoxRight": 149.654296875,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 14,
+      "fontBoundingBoxDescent": 4,
+      "hangingBaseline": 11.199999809265137,
+      "ideographicBaseline": -4,
+      "width": 149.59716796875
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "render-13-auto",
+     "return": {
+      "actualBoundingBoxAscent": 10,
+      "actualBoundingBoxDescent": 0,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 74.57421875,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 12,
+      "fontBoundingBoxDescent": 3,
+      "hangingBaseline": 9.600000381469727,
+      "ideographicBaseline": -3,
+      "width": 74.572265625
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "render-13-speed",
+     "return": {
+      "actualBoundingBoxAscent": 10,
+      "actualBoundingBoxDescent": 0,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 74.77099609375,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 12,
+      "fontBoundingBoxDescent": 3,
+      "hangingBaseline": 9.600000381469727,
+      "ideographicBaseline": -3,
+      "width": 74.76904296875
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "render-13-legibility",
+     "return": {
+      "actualBoundingBoxAscent": 10,
+      "actualBoundingBoxDescent": 0,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 74.57421875,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 12,
+      "fontBoundingBoxDescent": 3,
+      "hangingBaseline": 9.600000381469727,
+      "ideographicBaseline": -3,
+      "width": 74.572265625
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "render-13-geometric",
+     "return": {
+      "actualBoundingBoxAscent": 10,
+      "actualBoundingBoxDescent": 1,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 74.57421875,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 11,
+      "fontBoundingBoxDescent": 4,
+      "hangingBaseline": 8.800000190734863,
+      "ideographicBaseline": -4,
+      "width": 74.572265625
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "render-22-auto",
+     "return": {
+      "actualBoundingBoxAscent": 16,
+      "actualBoundingBoxDescent": 0,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 125.6640625,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 20,
+      "fontBoundingBoxDescent": 5,
+      "hangingBaseline": 16,
+      "ideographicBaseline": -5,
+      "width": 126.19921875
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "render-22-speed",
+     "return": {
+      "actualBoundingBoxAscent": 16,
+      "actualBoundingBoxDescent": 0,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 125.9970703125,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 20,
+      "fontBoundingBoxDescent": 5,
+      "hangingBaseline": 16,
+      "ideographicBaseline": -5,
+      "width": 126.5322265625
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "render-22-legibility",
+     "return": {
+      "actualBoundingBoxAscent": 16,
+      "actualBoundingBoxDescent": 0,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 125.6640625,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 20,
+      "fontBoundingBoxDescent": 5,
+      "hangingBaseline": 16,
+      "ideographicBaseline": -5,
+      "width": 126.19921875
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "render-22-geometric",
+     "return": {
+      "actualBoundingBoxAscent": 17,
+      "actualBoundingBoxDescent": 1,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 125.6640625,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 19,
+      "fontBoundingBoxDescent": 6,
+      "hangingBaseline": 15.199999809265137,
+      "ideographicBaseline": -6,
+      "width": 126.19921875
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "render-kern-speed-normal",
+     "return": {
+      "actualBoundingBoxAscent": 11,
+      "actualBoundingBoxDescent": 0,
+      "actualBoundingBoxLeft": 1,
+      "actualBoundingBoxRight": 90.65771484375,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 14,
+      "fontBoundingBoxDescent": 4,
+      "hangingBaseline": 11.199999809265137,
+      "ideographicBaseline": -4,
+      "width": 90.53466796875
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "render-kern-legibility-none",
+     "return": {
+      "actualBoundingBoxAscent": 11,
+      "actualBoundingBoxDescent": 0,
+      "actualBoundingBoxLeft": 1,
+      "actualBoundingBoxRight": 92.12255859375,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 14,
+      "fontBoundingBoxDescent": 4,
+      "hangingBaseline": 11.199999809265137,
+      "ideographicBaseline": -4,
+      "width": 91.99951171875
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "render-kern-geometric-none",
+     "return": {
+      "actualBoundingBoxAscent": 12,
+      "actualBoundingBoxDescent": 1,
+      "actualBoundingBoxLeft": 1,
+      "actualBoundingBoxRight": 92.12255859375,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 14,
+      "fontBoundingBoxDescent": 4,
+      "hangingBaseline": 11.199999809265137,
+      "ideographicBaseline": -4,
+      "width": 91.99951171875
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "render-kern-speed-auto",
+     "return": {
+      "actualBoundingBoxAscent": 11,
+      "actualBoundingBoxDescent": 0,
+      "actualBoundingBoxLeft": 1,
+      "actualBoundingBoxRight": 90.65771484375,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 14,
+      "fontBoundingBoxDescent": 4,
+      "hangingBaseline": 11.199999809265137,
+      "ideographicBaseline": -4,
+      "width": 90.53466796875
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "liga-spacing",
+     "return": {
+      "actualBoundingBoxAscent": 12,
+      "actualBoundingBoxDescent": 3,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 129.0546875,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 15,
+      "fontBoundingBoxDescent": 4,
+      "hangingBaseline": 12,
+      "ideographicBaseline": -4,
+      "width": 129.5234375
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "liga-spacing",
+     "return": {
+      "actualBoundingBoxAscent": 12,
+      "actualBoundingBoxDescent": 3,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 138.5,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 15,
+      "fontBoundingBoxDescent": 4,
+      "hangingBaseline": 12,
+      "ideographicBaseline": -4,
+      "width": 139.46875
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "liga-spacing",
+     "return": {
+      "actualBoundingBoxAscent": 12,
+      "actualBoundingBoxDescent": 3,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 120.5,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 15,
+      "fontBoundingBoxDescent": 4,
+      "hangingBaseline": 12,
+      "ideographicBaseline": -4,
+      "width": 120.46875
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "liga-spacing",
+     "return": {
+      "actualBoundingBoxAscent": 12,
+      "actualBoundingBoxDescent": 3,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 158.29983520507812,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 15,
+      "fontBoundingBoxDescent": 4,
+      "hangingBaseline": 12,
+      "ideographicBaseline": -4,
+      "width": 160.3685760498047
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "liga-spacing",
+     "return": {
+      "actualBoundingBoxAscent": 12,
+      "actualBoundingBoxDescent": 3,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 165.5,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 15,
+      "fontBoundingBoxDescent": 4,
+      "hangingBaseline": 12,
+      "ideographicBaseline": -4,
+      "width": 167.96875
+     }
+    },
+    {
+     "canvas": "units",
+     "get": "letterSpacing",
+     "value": "1ex"
+    },
+    {
+     "canvas": "units",
+     "get": "wordSpacing",
+     "value": "1em"
+    },
+    {
+     "call": "measureText",
+     "canvas": "units",
+     "return": {
+      "actualBoundingBoxAscent": 11,
+      "actualBoundingBoxDescent": 0,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 271.8466796875,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 13,
+      "fontBoundingBoxDescent": 3,
+      "hangingBaseline": 10.399999618530273,
+      "ideographicBaseline": -3,
+      "width": 280.1318359375
+     }
+    },
+    {
+     "canvas": "units",
+     "get": "letterSpacing",
+     "value": "1ch"
+    },
+    {
+     "canvas": "units",
+     "get": "wordSpacing",
+     "value": "1ic"
+    },
+    {
+     "call": "measureText",
+     "canvas": "units",
+     "return": {
+      "actualBoundingBoxAscent": 11,
+      "actualBoundingBoxDescent": 0,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 284.5478515625,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 13,
+      "fontBoundingBoxDescent": 3,
+      "hangingBaseline": 10.399999618530273,
+      "ideographicBaseline": -3,
+      "width": 293.740234375
+     }
+    },
+    {
+     "canvas": "units",
+     "get": "letterSpacing",
+     "value": "0.25em"
+    },
+    {
+     "canvas": "units",
+     "get": "wordSpacing",
+     "value": "0.5ch"
+    },
+    {
+     "call": "measureText",
+     "canvas": "units",
+     "return": {
+      "actualBoundingBoxAscent": 11,
+      "actualBoundingBoxDescent": 0,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 180.20751953125,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 13,
+      "fontBoundingBoxDescent": 3,
+      "hangingBaseline": 10.399999618530273,
+      "ideographicBaseline": -3,
+      "width": 183.99267578125
+     }
+    },
+    {
+     "canvas": "units",
+     "get": "letterSpacing",
+     "value": "1.5pt"
+    },
+    {
+     "canvas": "units",
+     "get": "wordSpacing",
+     "value": "2mm"
+    },
+    {
+     "call": "measureText",
+     "canvas": "units",
+     "return": {
+      "actualBoundingBoxAscent": 11,
+      "actualBoundingBoxDescent": 0,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 168.52383422851562,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 13,
+      "fontBoundingBoxDescent": 3,
+      "hangingBaseline": 10.399999618530273,
+      "ideographicBaseline": -3,
+      "width": 170.80899047851562
+     }
+    },
+    {
+     "canvas": "units",
+     "get": "letterSpacing",
+     "value": "1rem"
+    },
+    {
+     "canvas": "units",
+     "get": "wordSpacing",
+     "value": "-0.2em"
+    },
+    {
+     "call": "measureText",
+     "canvas": "units",
+     "return": {
+      "actualBoundingBoxAscent": 11,
+      "actualBoundingBoxDescent": 0,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 305.44671630859375,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 13,
+      "fontBoundingBoxDescent": 3,
+      "hangingBaseline": 10.399999618530273,
+      "ideographicBaseline": -3,
+      "width": 319.73187255859375
+     }
+    },
+    {
+     "canvas": "units",
+     "get": "letterSpacing",
+     "value": "-1px"
+    },
+    {
+     "canvas": "units",
+     "get": "wordSpacing",
+     "value": "6px"
+    },
+    {
+     "call": "measureText",
+     "canvas": "units",
+     "return": {
+      "actualBoundingBoxAscent": 11,
+      "actualBoundingBoxDescent": 0,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 121.8466796875,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 13,
+      "fontBoundingBoxDescent": 3,
+      "hangingBaseline": 10.399999618530273,
+      "ideographicBaseline": -3,
+      "width": 121.1318359375
+     }
+    },
+    {
+     "canvas": "em-refont",
+     "get": "letterSpacing",
+     "value": "0.3em"
+    },
+    {
+     "call": "measureText",
+     "canvas": "em-refont",
+     "return": {
+      "actualBoundingBoxAscent": 14,
+      "actualBoundingBoxDescent": 0,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 140.32925415039062,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 17,
+      "fontBoundingBoxDescent": 4,
+      "hangingBaseline": 13.600000381469727,
+      "ideographicBaseline": -4,
+      "width": 145.741943359375
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "em-refont",
+     "return": {
+      "actualBoundingBoxAscent": 10,
+      "actualBoundingBoxDescent": 0,
+      "actualBoundingBoxLeft": 1,
+      "actualBoundingBoxRight": 96.51829528808594,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 11,
+      "fontBoundingBoxDescent": 3,
+      "hangingBaseline": 8.800000190734863,
+      "ideographicBaseline": -3,
+      "width": 100.3428955078125
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "words",
+     "return": {
+      "actualBoundingBoxAscent": 12,
+      "actualBoundingBoxDescent": 0,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 106.56884765625,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 14,
+      "fontBoundingBoxDescent": 4,
+      "hangingBaseline": 11.199999809265137,
+      "ideographicBaseline": -4,
+      "width": 107.09033203125
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "words",
+     "return": {
+      "actualBoundingBoxAscent": 12,
+      "actualBoundingBoxDescent": 0,
+      "actualBoundingBoxLeft": -11.76806640625,
+      "actualBoundingBoxRight": 58.712890625,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 14,
+      "fontBoundingBoxDescent": 4,
+      "hangingBaseline": 11.199999809265137,
+      "ideographicBaseline": -4,
+      "width": 70.658203125
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "words",
+     "return": {
+      "actualBoundingBoxAscent": 12,
+      "actualBoundingBoxDescent": 0,
+      "actualBoundingBoxLeft": -4.76806640625,
+      "actualBoundingBoxRight": 48.22119140625,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 14,
+      "fontBoundingBoxDescent": 4,
+      "hangingBaseline": 11.199999809265137,
+      "ideographicBaseline": -4,
+      "width": 53.16650390625
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "words",
+     "return": {
+      "actualBoundingBoxAscent": 12,
+      "actualBoundingBoxDescent": 3,
+      "actualBoundingBoxLeft": 0,
+      "actualBoundingBoxRight": 81.193359375,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 14,
+      "fontBoundingBoxDescent": 4,
+      "hangingBaseline": 11.199999809265137,
+      "ideographicBaseline": -4,
+      "width": 82.3203125
+     }
+    },
+    {
+     "call": "measureText",
+     "canvas": "words",
+     "return": {
+      "actualBoundingBoxAscent": 12,
+      "actualBoundingBoxDescent": 3,
+      "actualBoundingBoxLeft": 41.16015625,
+      "actualBoundingBoxRight": 40.033203125,
+      "alphabeticBaseline": "-0",
+      "fontBoundingBoxAscent": 14,
+      "fontBoundingBoxDescent": 4,
+      "hangingBaseline": 11.199999809265137,
+      "ideographicBaseline": -4,
+      "width": 82.3203125
+     }
     }
    ]
   },
