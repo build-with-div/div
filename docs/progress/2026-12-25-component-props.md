@@ -19,7 +19,7 @@ Evidence: `tests/fidelity/fixtures/component-states-v1`, 372 pages in pinned Chr
 `tools/qualification/capture_component_states_oracle.py` with shadcn/ui's class lists. `component_states.rs` compares
 the computed values and boxes of all of them; `reactive_props.rs` tests focus, clicks, form data and look.
 `text-control-selection-v1`: 28 pages of a field with a selection, by `capture_text_control_selection_oracle.py`;
-`text_control_selection.rs` compares their pixels. The accessibility cases with icons were captured again.
+`text_control_selection.rs` compares two pixels of each run of one color 3px or wider. The accessibility cases with icons were captured again.
 
 Verify: `cargo test -p div-components --test component_states --test reactive_props --test accessibility_tree` and
 `cargo test -p divui --features testing --test text_control_selection`.
@@ -32,7 +32,8 @@ Named gaps:
 - An open select list stays open when its trigger becomes disabled.
 - Still a plain `bool`: `disabled` of Command and Combobox items, and of Navigation Menu, Accordion and Collapsible.
 - `Field disabled` also disables the control. That is Div's addition; shadcn/ui only fades the label.
-- The state cases were captured on Linux only, and compare computed values, boxes and four field colours. No picture of
+- Selected text that isn't in the focused field isn't highlighted, as before; Chrome was not captured for it.
+- All captures here are from Linux. The state cases compare computed values, boxes and four field colours. No picture of
   the new icon sizes is compared, because new reference pages need a package install.
 - Existing pages change: icons in buttons, fields narrower than 768px, faded labels, dark outline buttons in focus.
 - Clean-up: the captured dark outline border needs a fact row in the ledger; its id comes from the orchestrator.
@@ -40,4 +41,4 @@ Named gaps:
 ## Sources
 
 Reimplements shadcn/ui 4.23.0 class lists (MIT, listed in `licensing/ledger.toml` as "shadcn/ui component and theme
-sources"). The rest is original work, from the capture above.
+sources"). The rest is original work, from the captures above.
