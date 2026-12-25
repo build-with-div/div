@@ -481,7 +481,6 @@ impl MenuState {
         *self.menu.popup.borrow_mut() = Some(popup);
         *self.menu.content.borrow_mut() = Some(content.clone());
 
-
         let state = self.clone();
         listen(&content, "keydown", move |event| state.key_down(event));
         if let Some(parent) = self.menu.parent.clone() {
