@@ -944,7 +944,8 @@
         "crates/div-layout/src/containment.rs",
         "crates/div-layout/src/scroll_area.rs",
         "crates/div-layout/src/sticky_layout.rs",
-        "crates/div-paint/src/painter.rs"
+        "crates/div-paint/src/painter.rs",
+        "crates/div-engine/src/animation_timeline.rs"
       ],
       "css_name": "contain",
       "field": "contain",

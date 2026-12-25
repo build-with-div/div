@@ -1,14 +1,15 @@
 ---
 title: dialog
-description: A box that stays hidden until it has the open attribute. Modal dialogs cannot be opened from divui yet.
+description: A box that stays hidden until it has the open attribute. It can be opened modally with show_modal.
 ---
 
 import ElementTable from '../../../components/ElementTable.astro';
 
 `<dialog>` is a box that stays hidden until it has the `open` attribute.
-Today you can use it from `divui` only as a plain, non-modal box. The engine
-already tracks modal state and focus, but `divui` has no way to call them
-yet, and a modal dialog is not painted above the page.
+`Element::show_modal()` opens it above the page, makes the rest of the page
+inert and moves focus into it. `show()` opens it without blocking the page,
+and `close()` and `request_close()` close it. `beforetoggle`, `toggle`,
+`cancel` and `close` events are sent.
 
 This page is about the HTML element. For the system's file pickers, see
 [Dialogs](/docs/services/dialogs/).

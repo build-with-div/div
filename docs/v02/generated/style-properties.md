@@ -162,7 +162,7 @@
 | 157 | `break-after` | `break_after` | `BreakValue` | `renderer-initial` | false | layout | discrete |
 | 158 | `break-before` | `break_before` | `BreakValue` | `renderer-initial` | false | layout | discrete |
 | 159 | `break-inside` | `break_inside` | `BreakInside` | `renderer-initial` | false | layout | discrete |
-| 160 | `caption-side` | `caption_side` | `CaptionSide` | `renderer-initial` | false | layout | discrete |
+| 160 | `caption-side` | `caption_side` | `CaptionSide` | `renderer-initial` | true | layout | discrete |
 | 161 | `clear` | `clear` | `Clear` | `renderer-initial` | false | layout | discrete |
 | 162 | `clip-path-inset` | `clip_path_inset` | `Option<[Length; 4]>` | `renderer-initial` | false | paint | discrete |
 | 163 | `column-count` | `column_count` | `Option<u32>` | `renderer-initial` | false | layout | integer |
