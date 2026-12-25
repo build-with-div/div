@@ -820,7 +820,7 @@ impl Runaway {
         match self.document.and_then(|document| document.upgrade()) {
             Some(inner) => {
                 let document = Document { inner };
-                unowned(|| document.report_error(&message));
+                document.report_error(&message);
             }
             None => eprintln!("div: {message}"),
         }

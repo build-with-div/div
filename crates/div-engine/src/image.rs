@@ -19,6 +19,24 @@ impl Engine {
         }
     }
 
+    /// Show the image `source` names, or one with the same name and content
+    /// that the document has. The document keeps a copy of its bytes for as
+    /// long as an element shows it.
+    pub fn show_image_file(
+        &mut self,
+        handle: NodeHandle,
+        source: &str,
+        sha256: &str,
+        file: ImageFile,
+        bytes: &[u8],
+    ) -> Result<(), EngineError> {
+        self.resolve(handle)?;
+        let resource =
+            self.document
+                .register_shown_image(source, file.mime_type, sha256, bytes);
+        self.show_image(handle, Some((resource, file)))
+    }
+
     /// Show a registered image with the natural size its file states, or
     /// show none.
     pub fn show_image(

@@ -7,7 +7,7 @@
 #![allow(non_snake_case)]
 
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::hash::Hash;
 
 use crate::context::current_document;
@@ -104,6 +104,9 @@ where
 /// - **Creates** new DOM elements for newly-appearing keys.
 /// - **Reorders** existing DOM elements to match the new order.
 ///
+/// Keys should be unique. Items with equal keys each have an element; the
+/// first of them keeps the first one's, the second the second's, and so on.
+///
 /// Each item is wrapped in a transparent `<div style="display:contents">`
 /// container to simplify tracking.
 ///
@@ -151,13 +154,17 @@ where
 
         // Build the new key list and a fast lookup set.
         let new_keys: Vec<K> = new_data.iter().map(&key).collect();
-        let new_key_set: HashMap<K, ()> = new_keys.iter().map(|k| (k.clone(), ())).collect();
+        let mut wanted: HashMap<K, usize> = HashMap::new();
+        for k in &new_keys {
+            *wanted.entry(k.clone()).or_default() += 1;
+        }
 
         // Partition old items into kept (reusable) and removed.
-        let mut kept: HashMap<K, (ScopeId, WeakElement)> = HashMap::new();
+        let mut kept: HashMap<K, VecDeque<(ScopeId, WeakElement)>> = HashMap::new();
         for (k, scope_id, element) in old_state.drain(..) {
-            if new_key_set.contains_key(&k) {
-                kept.insert(k, (scope_id, element));
+            if let Some(count) = wanted.get_mut(&k).filter(|count| **count > 0) {
+                *count -= 1;
+                kept.entry(k).or_default().push_back((scope_id, element));
             } else {
                 dispose_scope(scope_id);
                 if let Some(element) = element.upgrade() {
@@ -172,7 +179,7 @@ where
         // another tree, so an item the app took out is inserted instead.
         let mut new_state = Vec::with_capacity(new_data.len());
         for (item, k) in new_data.into_iter().zip(new_keys.into_iter()) {
-            if let Some((scope_id, element)) = kept.remove(&k) {
+            if let Some((scope_id, element)) = kept.get_mut(&k).and_then(VecDeque::pop_front) {
                 // Re-use existing element — move it to the end.
                 if let Some(element_ref) = element.upgrade() {
                     let parent = element_ref.parent().expect("For: find item");

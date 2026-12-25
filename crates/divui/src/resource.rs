@@ -106,8 +106,12 @@ where
         let future = fetch(input);
         let task = spawn_local_unscoped(async move {
             let result = future.await;
-            resource.value.set(Some(result));
-            resource.loading.set(false);
+            // Together: an effect that sees the result can start the next
+            // fetch, whose `loading` must stay.
+            crate::batch(|| {
+                resource.value.set(Some(result));
+                resource.loading.set(false);
+            });
         });
         crate::runtime::drop_unowned(running.replace(Some(task)));
         resource.loading.set(true);

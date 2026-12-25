@@ -48,7 +48,7 @@ impl Document {
             return;
         }
         for handler in handlers {
-            crate::context::with_document(self, || crate::runtime::untracked(|| handler(&error)));
+            crate::context::run_callback(self, || handler(&error));
         }
     }
 }
