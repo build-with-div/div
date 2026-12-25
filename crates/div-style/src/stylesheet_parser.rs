@@ -679,7 +679,7 @@ mod tests {
     fn rule(item: &SheetItem) -> &SheetRule {
         match item {
             SheetItem::Rule(rule) => rule,
-            SheetItem::Layers(_) => panic!("expected a rule"),
+            SheetItem::Layers(_) | SheetItem::Keyframes(_) => panic!("expected a rule"),
         }
     }
 

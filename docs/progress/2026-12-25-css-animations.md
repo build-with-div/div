@@ -17,14 +17,20 @@ updates and cancels the effects at each `update()`, and they run in the engine b
 
 Evidence: `tests/fidelity/fixtures/css-animations-v1`, captured from Chromium 147.0.7727.50 by
 `tools/qualification/capture_css_animations_oracle.py` (two equal runs, offline).
-Verify: `cargo test -p divui --features testing --test css_animations_oracle --test css_animations`.
+Verify: `cargo test -p divui --features testing --test css_animations_oracle --test css_animations`
+(three oracle tests: 22 pages of computed values, 6 of events, 38 declarations that are or are not valid).
 
 Gaps:
 - `::before`, `::after` and other pseudo-elements neither transition nor animate.
 - A custom property (`--x`) in `transition-property` or a keyframe keeps its place but does not animate; Div has no `@property`.
 - `@starting-style`, `animation-timeline`, `animation-range` and `calc()` in times are not read.
 - `@keyframes` inside `css!` is an error; it belongs in `stylesheet!`.
-- Discrete in Div, interpolated in Chromium: grid tracks, `aspect-ratio`, background images, positions and sizes.
+- Stepped in Div although CSS interpolates them: grid tracks, `aspect-ratio`, `object-position`, background layers and
+  gradients, `font-variation-settings`.
+- An ancestor's running CSS animation is not taken into account when a descendant's after-change style is worked out.
+
+Clean-up: `transition: all` compares every property of a changed element; each element's animations are found by a linear
+scan; the 22 value cases use one shared probe page.
 
 ## Sources
 

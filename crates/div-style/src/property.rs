@@ -3592,7 +3592,7 @@ mod tests {
         assert_eq!(StyleProperty::ScrollPaddingTop as u16, 238);
         assert_eq!(StyleProperty::ScrollSnapAlignInline as u16, 249);
         assert_eq!(StyleProperty::WebkitTextFillColor as u16, 250);
-        assert_eq!(PROPERTY_METADATA.len(), 290);
+        assert_eq!(PROPERTY_METADATA.len(), 304);
         assert_eq!(
             PROPERTY_METADATA.last().unwrap().property,
             StyleProperty::MarkerEnd
