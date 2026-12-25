@@ -179,7 +179,7 @@ fn tabs() -> ViewNode {
 type Case = (&'static str, fn() -> ViewNode, &'static [&'static str]);
 
 /// Each case: its name, what it mounts, and the texts of the elements it
-/// clicks, in order.
+/// clicks (or focuses), in order.
 const LIST: &[Case] = &[
     ("accordion", accordion::section, &[]),
     ("alert", alert::section, &[]),
@@ -191,6 +191,11 @@ const LIST: &[Case] = &[
     ("card", card::section, &[]),
     ("checkables", checkables, &[]),
     ("collapsible", collapsible::section, &[]),
+    (
+        "collapsible_open",
+        collapsible::section,
+        &["Release details"],
+    ),
     ("controls", controls, &[]),
     ("dialog", dialog::section, &[]),
     ("dialog_open", dialog::section, &["Edit profile"]),
@@ -199,6 +204,11 @@ const LIST: &[Case] = &[
     ("form", form::section, &[]),
     ("kbd", kbd::section, &[]),
     ("navigation_menu", navigation_menu::section, &[]),
+    (
+        "navigation_menu_open",
+        navigation_menu::section,
+        &["Products"],
+    ),
     ("pagination", pagination::section, &[]),
     ("progress", progress::section, &[]),
     ("radio_group", radio_group::section, &[]),
@@ -207,6 +217,7 @@ const LIST: &[Case] = &[
     ("select", select::section, &[]),
     ("select_open", select::section, &["Theme"]),
     ("sheet", sheet::section, &[]),
+    ("sheet_open", sheet::section, &["Open right"]),
     ("sidebar", sidebar::section, &[]),
     ("skeleton", skeleton::section, &[]),
     ("slider", slider::section, &[]),
@@ -215,9 +226,15 @@ const LIST: &[Case] = &[
     ("tabs", tabs, &[]),
     ("textarea", textarea::section, &[]),
     ("toast", toast::section, &[]),
+    (
+        "toast_shown",
+        toast::section,
+        &["Default", "Error", "With action", "With close"],
+    ),
     ("toggle", toggle::section, &[]),
     ("toggle_group", toggle_group::section, &[]),
     ("tooltip", tooltip::section, &[]),
+    ("tooltip_open", tooltip::section, &["focus Right"]),
 ];
 
 fn mount((_, section, clicks): &Case) -> Document {
@@ -225,10 +242,14 @@ fn mount((_, section, clicks): &Case) -> Document {
     document.set_style_preset(PRESET).unwrap();
     with_document(&document, || mount_view(&document.body(), section()));
     document.update_all().unwrap();
-    for label in *clicks {
+    for step in *clicks {
+        let (label, action) = match step.strip_prefix("focus ") {
+            Some(label) => (label, div::AccessibilityAction::Focus),
+            None => (*step, div::AccessibilityAction::Click),
+        };
         by_text(&document.body(), label)
             .unwrap_or_else(|| panic!("no element says {label}"))
-            .perform_accessibility_action(div::AccessibilityAction::Click)
+            .perform_accessibility_action(action)
             .unwrap();
         document.update_all().unwrap();
     }

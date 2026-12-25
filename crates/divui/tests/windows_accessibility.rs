@@ -7,7 +7,8 @@
 //! answers the event loop.
 //!
 //! The control types and patterns are the ones Core Accessibility API
-//! Mappings 1.2 gives each role for UI Automation.
+//! Mappings 1.2 gives each role for UI Automation, but for `status`: there it
+//! is a group, and AccessKit reports a status bar.
 
 #![cfg(all(target_os = "windows", feature = "windows"))]
 
@@ -26,8 +27,7 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Accessibility::*;
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, PeekMessageW, RegisterClassW,
-    TranslateMessage, CW_USEDEFAULT, MSG, PM_REMOVE, WINDOW_EX_STYLE, WNDCLASSW,
-    WS_OVERLAPPEDWINDOW,
+    TranslateMessage, MSG, PM_REMOVE, WINDOW_EX_STYLE, WNDCLASSW, WS_POPUP,
 };
 
 const LIMIT: Duration = Duration::from_secs(60);
@@ -53,9 +53,9 @@ fn hidden_window() -> HWND {
             WINDOW_EX_STYLE(0),
             class.lpszClassName,
             w!("Div accessibility test"),
-            WS_OVERLAPPEDWINDOW,
-            CW_USEDEFAULT,
-            CW_USEDEFAULT,
+            WS_POPUP,
+            0,
+            0,
             400,
             300,
             None,
@@ -170,7 +170,7 @@ fn read(client: &Client) {
             named(UIA_ButtonControlTypeId, "Wi-Fi"),
             named(UIA_SliderControlTypeId, "Volume"),
             named(UIA_EditControlTypeId, "Your name"),
-            named(UIA_GroupControlTypeId, ""),
+            named(UIA_StatusBarControlTypeId, ""),
             named(UIA_TextControlTypeId, "Ready"),
         ]
     );
@@ -187,6 +187,10 @@ fn read(client: &Client) {
         let slider: IUIAutomationRangeValuePattern = pattern(&slider, UIA_RangeValuePatternId);
         assert_eq!(slider.CurrentValue().unwrap(), 40.0);
         assert_eq!(slider.CurrentMaximum().unwrap(), 100.0);
+
+        let status = client.find(UIA_StatusBarControlTypeId, "");
+        let status: IUIAutomationElement2 = status.cast().unwrap();
+        assert_eq!(status.CurrentLiveSetting().unwrap(), Polite);
 
         let field = client.find(UIA_EditControlTypeId, "Your name");
         let value: IUIAutomationValuePattern = pattern(&field, UIA_ValuePatternId);
