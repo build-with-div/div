@@ -2551,7 +2551,7 @@ impl Engine {
             pseudo,
             &declarations_to_resolve,
             &origin,
-            self.document.node(self.document.root()).style.font_size,
+            self.document.node(self.rem_root()).style.font_size,
             viewport,
             false,
         )?;

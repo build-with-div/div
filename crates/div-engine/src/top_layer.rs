@@ -70,6 +70,14 @@ pub(crate) fn top_layer_user_agent_sheet() -> Result<StyleSheet, EngineError> {
 }
 
 impl Engine {
+    /// The element whose font size `rem` refers to (CSS Values 4): the
+    /// document element, or the viewport in a document without one.
+    pub(crate) fn rem_root(&self) -> NodeId {
+        self.document
+            .document_element()
+            .unwrap_or(self.document.root())
+    }
+
     /// Adopt the top layer's user agent rules beside the dialog rules.
     pub(crate) fn adopt_top_layer_user_agent_sheet(&mut self) -> Result<(), EngineError> {
         let sheet = top_layer_user_agent_sheet()?;
@@ -140,7 +148,7 @@ impl Engine {
         node: NodeId,
     ) -> Result<ComputedStyle, EngineError> {
         let origin = self.document.node(node).style.clone();
-        let root_font = self.document.node(self.document.root()).style.font_size;
+        let root_font = self.document.node(self.rem_root()).style.font_size;
         let viewport = (
             self.viewport.logical_width() as f32,
             self.viewport.logical_height() as f32,
@@ -172,8 +180,8 @@ impl Engine {
     }
 
     /// The hit-test list with the top layer last, in its order. Each
-    /// element's `::backdrop` covers the viewport below it; a press on the
-    /// backdrop targets the element.
+    /// element's `::backdrop` box lies below it; a press on the backdrop
+    /// targets the element.
     pub(crate) fn order_top_layer_hits(&self, entries: Vec<HitEntry>) -> Vec<HitEntry> {
         let top: Vec<NodeId> = self
             .document
@@ -181,15 +189,19 @@ impl Engine {
             .iter()
             .map(|entry| entry.node)
             .collect();
-        let hittable: Vec<bool> = self
+        let width = self.viewport.logical_width() as f32;
+        let height = self.viewport.logical_height() as f32;
+        // Each hittable backdrop's box, as `(x, y, width, height)`.
+        let backdrops: Vec<Option<(f32, f32, f32, f32)>> = self
             .document
             .top_layer()
             .iter()
             .map(|entry| {
                 let backdrop = &entry.backdrop;
-                backdrop.display != div_style::Display::None
+                (backdrop.display != div_style::Display::None
                     && backdrop.visibility == div_style::Visibility::Visible
-                    && backdrop.pointer_events != div_style::PointerEvents::None
+                    && backdrop.pointer_events != div_style::PointerEvents::None)
+                    .then(|| div_dom::backdrop_rect(backdrop, width, height))
             })
             .collect();
         if top.is_empty() {
@@ -203,17 +215,15 @@ impl Engine {
                 None => page.push(entry),
             }
         }
-        let width = self.viewport.logical_width() as f32;
-        let height = self.viewport.logical_height() as f32;
-        for ((node, layer), hittable) in top.into_iter().zip(layers).zip(hittable) {
+        for ((node, layer), backdrop) in top.into_iter().zip(layers).zip(backdrops) {
             // An element that is not rendered has no backdrop.
             if layer.is_empty() {
                 continue;
             }
-            if hittable {
+            if let Some((x, y, width, height)) = backdrop {
                 page.push(HitEntry {
                     node,
-                    world_to_local: WorldTransform::IDENTITY,
+                    world_to_local: WorldTransform::translate(-f64::from(x), -f64::from(y)),
                     width,
                     height,
                     clips: Vec::new(),

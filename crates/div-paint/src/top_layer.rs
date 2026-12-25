@@ -69,7 +69,7 @@ pub(crate) fn paint_page_and_top_layer(
     }
 }
 
-/// A `::backdrop` covers the viewport (`position: fixed; inset: 0`).
+/// A `::backdrop`, at its box in the viewport.
 fn paint_backdrop(
     canvas: &(dyn PaintCanvas + 'static),
     doc: &Document,
@@ -83,6 +83,8 @@ fn paint_backdrop(
     {
         return;
     }
+    let (x, y, box_width, box_height) = div_dom::backdrop_rect(style, width, height);
+    let rect = Rect::from_xywh(x, y, box_width, box_height);
     let layered = style.opacity < 1.0;
     if layered {
         canvas.save_layer_opacity_f(style.opacity);
@@ -90,18 +92,9 @@ fn paint_backdrop(
     if style.background_color.a > 0.0 {
         let mut paint = skia_safe::Paint::default();
         crate::painter::set_paint_css_color_with_alpha(&mut paint, &style.background_color, 1.0);
-        canvas.draw_rect(Rect::from_xywh(0.0, 0.0, width, height), &paint);
+        canvas.draw_rect(rect, &paint);
     }
-    crate::painter::paint_background_layers(
-        canvas,
-        doc,
-        None,
-        style,
-        Rect::from_xywh(0.0, 0.0, width, height),
-        1.0,
-        None,
-        false,
-    );
+    crate::painter::paint_background_layers(canvas, doc, None, style, rect, 1.0, None, false);
     if layered {
         canvas.restore();
     }

@@ -115,12 +115,12 @@ impl Engine {
                 } else {
                     self.document.node(parent_node).style.clone()
                 };
-                let root_font = if node == self.document.root() {
+                let root_font = if node == self.rem_root() {
                     initial.font_size
-                } else if let Some(position) = staged.get(&self.document.root()) {
+                } else if let Some(position) = staged.get(&self.rem_root()) {
                     updates[*position].style.font_size
                 } else {
-                    self.document.node(self.document.root()).style.font_size
+                    self.document.node(self.rem_root()).style.font_size
                 };
                 let mut source = slot.native_source.style().clone();
                 source.set_raster_context(
@@ -137,7 +137,7 @@ impl Engine {
                     &parent,
                     root_font,
                     viewport,
-                    node == self.document.root(),
+                    node == self.rem_root(),
                 )?;
                 // Animations rank below `!important` declarations.
                 let font_effects: Vec<_> = self
@@ -164,7 +164,7 @@ impl Engine {
                         &parent,
                         root_font,
                         viewport,
-                        node == self.document.root(),
+                        node == self.rem_root(),
                     )?
                 };
                 for (property, value) in self
@@ -191,7 +191,7 @@ impl Engine {
                         fields.overflow_y = overflow_y;
                     });
                 }
-                let pseudo_root_font = if node == self.document.root() {
+                let pseudo_root_font = if node == self.rem_root() {
                     style.font_size
                 } else {
                     root_font
@@ -358,10 +358,10 @@ impl Engine {
         } else {
             self.document.node(parent_node).style.clone()
         };
-        let root_font = if node == self.document.root() {
+        let root_font = if node == self.rem_root() {
             initial.font_size
         } else {
-            self.document.node(self.document.root()).style.font_size
+            self.document.node(self.rem_root()).style.font_size
         };
         let mut style = slot.native_source.style().clone();
         style.set_raster_context(
@@ -380,7 +380,7 @@ impl Engine {
                 self.viewport.logical_width() as f32,
                 self.viewport.logical_height() as f32,
             ),
-            node == self.document.root(),
+            node == self.rem_root(),
         )
     }
 

@@ -44,6 +44,7 @@ pub struct FixtureEngine {
     inner: Engine,
     authored_scrollbar_widths: std::collections::HashMap<NodeId, ScrollbarWidth>,
     native_geometry_requests: std::collections::HashMap<NodeId, div_dom::FormControlRole>,
+    backdrop_styles: std::collections::HashMap<NodeId, Style>,
 }
 
 impl FixtureEngine {
@@ -70,6 +71,7 @@ impl FixtureEngine {
             inner,
             authored_scrollbar_widths: std::collections::HashMap::new(),
             native_geometry_requests: std::collections::HashMap::new(),
+            backdrop_styles: std::collections::HashMap::new(),
         })
     }
 
@@ -120,6 +122,25 @@ impl FixtureEngine {
         self.inner
             .set_property(node, property, value)
             .expect("fixture author declaration");
+    }
+
+    /// One author declaration of a top-layer dialog's `::backdrop`. A later
+    /// one of a property overrides an earlier one: the porter emits them in
+    /// cascade order, lowest first.
+    fn set_backdrop_literal(&mut self, node: NodeId, name: &str, value: &str) {
+        let property = StyleProperty::from_css_name(name)
+            .unwrap_or_else(|| panic!("porter-checked property {name}"));
+        let value = parse_value(property, value)
+            .unwrap_or_else(|error| panic!("porter-checked value {name}: {value}: {error}"));
+        let style = self
+            .backdrop_styles
+            .remove(&node)
+            .unwrap_or_default()
+            .with_declaration(Declaration { property, value });
+        self.inner
+            .set_backdrop_style(node, &style)
+            .expect("fixture backdrop declaration");
+        self.backdrop_styles.insert(node, style);
     }
 
     fn show_modal(&mut self, node: NodeId) {

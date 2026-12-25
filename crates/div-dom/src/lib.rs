@@ -13,7 +13,7 @@ mod top_layer;
 mod tree;
 
 pub use attributes::Attributes;
-pub use top_layer::TopLayerBox;
+pub use top_layer::{backdrop_rect, TopLayerBox};
 
 pub use tree::{
     CanvasFrame, CanvasSlotId, ContainerQueryProperty, ContainerQueryRule, Document, ElementTag,
