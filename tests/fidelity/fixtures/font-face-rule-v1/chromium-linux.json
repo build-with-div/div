@@ -6202,6 +6202,86 @@
     "@font-face { font-family: T; src: url(\"../../../components/assets/fonts/inter/InterVariable.woff2\"); font-variation-settings: \"wght\" 900; }"
    ]
   },
+  "weight_auto_static": {
+   "faces": [
+    [
+     "T",
+     "normal",
+     "auto",
+     "normal",
+     "U+0-10FFFF",
+     "normal",
+     "normal",
+     "auto",
+     "normal",
+     "normal",
+     "normal",
+     "100%",
+     "loaded"
+    ],
+    [
+     "T",
+     "normal",
+     "500",
+     "normal",
+     "U+0-10FFFF",
+     "normal",
+     "normal",
+     "auto",
+     "normal",
+     "normal",
+     "normal",
+     "100%",
+     "loaded"
+    ]
+   ],
+   "probes": [
+    [
+     67.484375,
+     117
+    ],
+    [
+     71.59375,
+     117
+    ],
+    [
+     59.28125,
+     117
+    ],
+    [
+     69.59375,
+     117
+    ],
+    [
+     67.828125,
+     117
+    ],
+    [
+     206.890625,
+     117
+    ],
+    [
+     100,
+     100
+    ],
+    [
+     100,
+     100
+    ],
+    [
+     67.484375,
+     117
+    ],
+    [
+     100,
+     100
+    ]
+   ],
+   "rules": [
+    "@font-face { font-family: T; src: url(\"../../../../../crates/div-text/fonts/DejaVuSans-Bold.ttf\"); font-weight: auto; }",
+    "@font-face { font-family: T; src: url(\"../../../../../crates/div-text/fonts/Ahem.ttf\"); font-weight: 500; }"
+   ]
+  },
   "weight_auto_variable": {
    "faces": [
     [
@@ -6536,6 +6616,86 @@
    ],
    "rules": [
     "@font-face { font-family: T; src: url(\"../../../components/assets/fonts/inter/InterVariable.woff2\"); font-weight: normal; }"
+   ]
+  },
+  "weight_omitted_static": {
+   "faces": [
+    [
+     "T",
+     "normal",
+     "normal",
+     "normal",
+     "U+0-10FFFF",
+     "normal",
+     "normal",
+     "auto",
+     "normal",
+     "normal",
+     "normal",
+     "100%",
+     "loaded"
+    ],
+    [
+     "T",
+     "normal",
+     "500",
+     "normal",
+     "U+0-10FFFF",
+     "normal",
+     "normal",
+     "auto",
+     "normal",
+     "normal",
+     "normal",
+     "100%",
+     "loaded"
+    ]
+   ],
+   "probes": [
+    [
+     67.484375,
+     117
+    ],
+    [
+     71.59375,
+     117
+    ],
+    [
+     59.28125,
+     117
+    ],
+    [
+     69.59375,
+     117
+    ],
+    [
+     67.828125,
+     117
+    ],
+    [
+     206.890625,
+     117
+    ],
+    [
+     100,
+     100
+    ],
+    [
+     100,
+     100
+    ],
+    [
+     67.484375,
+     117
+    ],
+    [
+     100,
+     100
+    ]
+   ],
+   "rules": [
+    "@font-face { font-family: T; src: url(\"../../../../../crates/div-text/fonts/DejaVuSans-Bold.ttf\"); }",
+    "@font-face { font-family: T; src: url(\"../../../../../crates/div-text/fonts/Ahem.ttf\"); font-weight: 500; }"
    ]
   },
   "weight_one_variable": {

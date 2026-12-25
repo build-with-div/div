@@ -61,6 +61,10 @@ pub(crate) enum Target {
     /// Its children with a tag (`"*"` for any): `.class > tag`, Tailwind's
     /// `[&>tag]:` variant.
     Child(&'static str),
+    /// Its descendants with a tag while the element itself meets the
+    /// rule's conditions: `.class[state] tag`, as Tailwind's `group-data-*`
+    /// variants. (With the other targets the conditions are the target's.)
+    DescendantWhile(&'static str),
 }
 
 /// The declarations of one rule.
@@ -151,7 +155,7 @@ impl StateRules {
         let mut sheet = StyleSheet::new(CascadeOrigin::Author);
         for (target, conditions, Rule(declarations)) in &self.rules {
             let class_selector = SimpleSelector::Class(class.to_owned());
-            let (mut simple, ancestors) = match *target {
+            let (mut simple, mut ancestors) = match *target {
                 Target::Itself => (vec![class_selector], Vec::new()),
                 Target::Descendant(tag) => (
                     vec![tag_selector(tag)],
@@ -171,8 +175,17 @@ impl StateRules {
                         },
                     )],
                 ),
+                Target::DescendantWhile(tag) => (
+                    vec![tag_selector(tag)],
+                    vec![(
+                        Combinator::Descendant,
+                        Compound {
+                            simple: vec![class_selector],
+                        },
+                    )],
+                ),
             };
-            simple.extend(conditions.iter().map(|condition| match *condition {
+            let conditions = conditions.iter().map(|condition| match *condition {
                 When::Hover => SimpleSelector::PseudoClass(PseudoClass::Hover),
                 When::FocusVisible => SimpleSelector::PseudoClass(PseudoClass::FocusVisible),
                 When::Focus => SimpleSelector::PseudoClass(PseudoClass::Focus),
@@ -195,7 +208,11 @@ impl StateRules {
                         },
                     }]))
                 }
-            }));
+            });
+            match *target {
+                Target::DescendantWhile(_) => ancestors[0].1.simple.extend(conditions),
+                _ => simple.extend(conditions),
+            }
             let selector = Selector {
                 subject: Compound { simple },
                 ancestors,

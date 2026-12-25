@@ -74,7 +74,9 @@ pub use dropdown_menu::{
     DropdownMenuItemProps, DropdownMenuItemVariant, DropdownMenuLabel, DropdownMenuLabelProps,
     DropdownMenuProps, DropdownMenuRadioGroup, DropdownMenuRadioGroupProps, DropdownMenuRadioItem,
     DropdownMenuRadioItemProps, DropdownMenuSeparator, DropdownMenuSeparatorProps,
-    DropdownMenuShortcut, DropdownMenuShortcutProps, DropdownMenuTrigger, DropdownMenuTriggerProps,
+    DropdownMenuShortcut, DropdownMenuShortcutProps, DropdownMenuSub, DropdownMenuSubContent,
+    DropdownMenuSubContentProps, DropdownMenuSubProps, DropdownMenuSubTrigger,
+    DropdownMenuSubTriggerProps, DropdownMenuTrigger, DropdownMenuTriggerProps,
 };
 pub use fonts::register_fonts;
 pub use form::{
@@ -89,7 +91,7 @@ pub use progress::{Progress, ProgressProps};
 pub use radio_group::{RadioGroup, RadioGroupItem, RadioGroupItemProps, RadioGroupProps};
 pub use select::{
     Select, SelectContent, SelectContentProps, SelectGroup, SelectGroupProps, SelectItem,
-    SelectItemProps, SelectLabel, SelectLabelProps, SelectProps, SelectSeparator,
+    SelectItemProps, SelectLabel, SelectLabelProps, SelectPosition, SelectProps, SelectSeparator,
     SelectSeparatorProps, SelectSize, SelectTrigger, SelectTriggerProps, SelectValue,
     SelectValueProps,
 };
