@@ -101,6 +101,15 @@ fn spinner_exposes_a_non_focusable_status() {
     assert_eq!(attr(&status, "aria-label").as_deref(), Some("Loading"));
     assert_eq!(attr(&status, "aria-hidden"), None);
     assert_eq!(attr(&status, "tabindex"), None);
+    let tree = doc.accessibility_update().unwrap();
+    let status = tree
+        .nodes
+        .iter()
+        .map(|(_, node)| node)
+        .find(|node| node.role() == div::AccessibilityRole::Status)
+        .unwrap();
+    assert_eq!(status.label(), Some("Loading"));
+    assert_eq!(status.live(), Some(div::AccessibilityLive::Polite));
 }
 
 #[test]
@@ -110,6 +119,22 @@ fn aspect_ratio_keeps_the_preferred_height() {
     let ratio = child(&child(&doc.body(), 0), 0);
     let rect = ratio.bounding_rect().unwrap().unwrap();
     assert_eq!((rect.width, rect.height), (240.0, 135.0));
+}
+
+#[test]
+fn spinner_animates_only_without_a_reduced_motion_preference() {
+    // Media Queries Level 5: prefers-reduced-motion distinguishes `reduce` from `no-preference`.
+    let doc = page(spinner_gallery::section);
+    let svg = child(&child(&doc.body(), 0), 0);
+    doc.begin_frame(0.0).unwrap();
+    let initial = svg.computed_style().unwrap().transform;
+    doc.begin_frame(125.0).unwrap();
+    assert_ne!(svg.computed_style().unwrap().transform, initial);
+    doc.set_prefers_reduced_motion(true).unwrap();
+    doc.begin_frame(250.0).unwrap();
+    let reduced = svg.computed_style().unwrap().transform;
+    doc.begin_frame(375.0).unwrap();
+    assert_eq!(svg.computed_style().unwrap().transform, reduced);
 }
 
 #[test]

@@ -340,6 +340,7 @@ impl SliderState {
     pub fn thumb(&self, index: usize) -> Element {
         let thumb = self.part("div");
         set_attribute(&thumb, "role", "slider");
+        crate::landmark_parts::role(&thumb, div::AccessibilityRole::Slider);
         set(&thumb, &[("position", "absolute")]);
         if self.slider.orientation == Orientation::Vertical {
             set_attribute(&thumb, "aria-orientation", "vertical");
@@ -380,6 +381,9 @@ impl SliderState {
                 set_attribute(&thumb, "aria-valuemax", &max.to_string());
             }
             set_attribute(&thumb, "aria-valuenow", &value.to_string());
+            thumb
+                .set_accessibility_value(&value.to_string())
+                .expect("thumb accessibility value");
             if let Some(input) = &input {
                 set_attribute(input, "value", &value.to_string());
             }

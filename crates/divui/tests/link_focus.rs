@@ -24,10 +24,6 @@ const KNOWN_GAPS: &[(&str, &str)] = &[
         "editable",
         "Div has no editing hosts: contenteditable makes nothing focusable",
     ),
-    (
-        "select",
-        "a select focused by a click doesn't match :focus-visible (forms_activation_oracle)",
-    ),
 ];
 
 div::stylesheet!(states {
@@ -46,7 +42,11 @@ fn name_of(element: Option<Element>) -> Value {
         None => Value::Null,
         Some(element) => match element.get_attribute("id").unwrap() {
             Some(id) => json!(id),
-            None => json!("BODY"),
+            None => json!(element
+                .local_name()
+                .unwrap()
+                .unwrap_or_default()
+                .to_uppercase()),
         },
     }
 }
@@ -79,6 +79,18 @@ impl Page {
             let option = Element::create(&page.document, "option").unwrap();
             option.set_text(text).unwrap();
             select.append_child(&option).unwrap();
+        }
+        for (id, top, attribute) in [
+            ("listbox", 80, ("size", "3")),
+            ("multiple", 160, ("multiple", "")),
+        ] {
+            let style = format!("{BOX}; left: 220px; top: {top}px; height: 60px");
+            let select = page.add(&body, "select", id, &[attribute, ("style", &style)]);
+            for text in ["one", "two", "three"] {
+                let option = Element::create(&page.document, "option").unwrap();
+                option.set_text(text).unwrap();
+                select.append_child(&option).unwrap();
+            }
         }
         let details = page.add(&body, "details", "details", &[("style", &at(120))]);
         page.add(&details, "summary", "summary", &[])
@@ -256,7 +268,7 @@ fn a_click_focuses_as_chromium_does() {
 fn the_known_gaps_still_differ() {
     let oracle: Value = serde_json::from_str(ORACLE).unwrap();
     // The gaps Div builds must still differ, or the gap is closed.
-    for target in ["select", "editable"] {
+    for target in ["editable"] {
         let expected = &oracle["clicks"][target];
         let mut page = Page::new();
         let point = page.centre(target);

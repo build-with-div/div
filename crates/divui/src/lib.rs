@@ -168,6 +168,7 @@ pub mod canvas;
 mod caret_blink;
 pub mod click_count;
 mod date_fields;
+mod select_keys;
 mod dialog_element;
 mod dom_exception;
 mod popover_element;
@@ -203,6 +204,8 @@ pub mod text_node;
 pub mod __view_child;
 mod children;
 pub mod context;
+mod presence;
+pub use presence::{use_presence, Presence, PresenceFor, PresenceHold, PresenceMode, PresenceShow};
 pub mod renderer;
 pub mod view_node;
 

@@ -131,9 +131,10 @@ impl Engine {
         if control.role == FormControlRole::Select {
             // The value of the first option that is chosen, by the user, a
             // program, or because one always is.
-            if let Some(&option) = self.chosen_options(handle)?.first() {
-                return self.option_value(option).map(Some);
-            }
+            return match self.chosen_options(handle)?.first() {
+                Some(&option) => self.option_value(option).map(Some),
+                None => Ok(Some(String::new())),
+            };
         }
         if !self.is_text_control(handle) {
             return Ok(Some(control.value.clone()));
@@ -565,6 +566,24 @@ impl Engine {
         &mut self,
         handle: NodeHandle,
     ) -> Result<Option<(f32, f32, f32, f32)>, EngineError> {
+        self.text_offset_client_rect(handle, false)
+    }
+
+    /// The caret's box at the start of the selection, as
+    /// [`Self::caret_client_rect`] gives it at the selection's focus. A
+    /// keyboard context menu opens there.
+    pub fn selection_start_client_rect(
+        &mut self,
+        handle: NodeHandle,
+    ) -> Result<Option<(f32, f32, f32, f32)>, EngineError> {
+        self.text_offset_client_rect(handle, true)
+    }
+
+    fn text_offset_client_rect(
+        &mut self,
+        handle: NodeHandle,
+        start: bool,
+    ) -> Result<Option<(f32, f32, f32, f32)>, EngineError> {
         let Some(editor) = self.text_editor(handle)? else {
             return Ok(None);
         };
@@ -574,11 +593,15 @@ impl Engine {
         };
         let control = &self.controls[&handle.index];
         let data = self.document.node(node);
-        let rect = editor.layout.caret_rect(
-            control.selection_focus,
-            control.caret_upstream,
-            caret_width(self.document.zoom()),
-        );
+        let first = control.selection_anchor.min(control.selection_focus);
+        let (offset, upstream) = if !start || first == control.selection_focus {
+            (control.selection_focus, control.caret_upstream)
+        } else {
+            (first, false)
+        };
+        let rect = editor
+            .layout
+            .caret_rect(offset, upstream, caret_width(self.document.zoom()));
         let left = editor.origin.0 + rect.x - data.scroll_left;
         let top = editor.origin.1 + rect.y - data.scroll_top;
         let (x, y) = world.project_point(left, top);

@@ -59,8 +59,8 @@ impl CanvasRenderingContext2D {
         dw: f64,
         dh: f64,
     ) {
-        // `GetOrCreatePaintCanvas` comes first, so even a call that draws
-        // nothing creates the backing.
+        // The backing bitmap is created first, so even a call that draws
+        // nothing creates it.
         self.ensure_backing();
         if ![sx, sy, sw, sh, dx, dy, dw, dh]
             .iter()
@@ -151,8 +151,8 @@ impl CanvasRenderingContext2D {
     }
 }
 
-/// `DrawImageInternal` for a bitmap. A paint with an image filter (a
-/// non-opaque image's shadow) draws through a layer in device space.
+/// Draws a bitmap image. A paint with an image filter (a non-opaque image's
+/// shadow) draws through a layer in device space.
 fn draw_image_internal(
     canvas: &Canvas,
     image: &CanvasImage,
@@ -161,8 +161,8 @@ fn draw_image_internal(
     quality: FilterQuality,
     paint: &Paint,
 ) {
-    // `DrawImageRectOp::RasterWithFlags`: the image, source rectangle and
-    // sampling the raster uses.
+    // The image, source rectangle and sampling that rasterising the draw
+    // uses.
     let matrix = Matrix::concat(
         &canvas.local_to_device().to_m33(),
         &Matrix::rect_2_rect(src, dst, skia_safe::matrix::ScaleToFit::Fill).unwrap_or_default(),
@@ -235,8 +235,8 @@ fn draw_vector_image(canvas: &Canvas, picture: &Picture, src: &Rect, dst: &Rect,
     canvas.draw_picture(picture, None, None);
 }
 
-/// `ShouldDrawImageAntialiased`: always under a rotation or skew, otherwise
-/// only for a destination under one device pixel wide or high.
+/// Whether the image edge is antialiased: always under a rotation or skew,
+/// otherwise only for a destination under one device pixel wide or high.
 fn should_antialias(ctm: &Matrix, dst: &Rect) -> bool {
     if !ctm.rect_stays_rect() {
         return true;

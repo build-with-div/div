@@ -1,10 +1,9 @@
 //! Date and time fields as the browser draws them: the parts, the one the
 //! keyboard edits, and the button at the end.
 //!
-//! Places, colours and the two pictures are measured from pinned Chromium 147:
-//! cases `date-*`, `time-*` and `focus-*` of
-//! `tests/fidelity/fixtures/ua-defaults-v1`. The outlines of the pictures were
-//! read off captures at sizes from 10 to 240 pixels.
+//! Positions and colours are measured from pinned Chromium 147: cases
+//! `date-*`, `time-*` and `focus-*` of `tests/fidelity/fixtures/ua-defaults-v1`.
+//! The picker glyphs are drawn from simple shapes sized to their boxes.
 
 use div_dom::ControlPicker;
 use div_layout::browser_control::{label_line, label_top};
@@ -106,76 +105,130 @@ fn highlight(doc: &Document, dark: bool) -> (Color, Color) {
 
 fn paint_picture(canvas: &Canvas, picker: ControlPicker, area: Rect, paint: &Paint) {
     let side = area.width().min(area.height());
+    if side <= 0.0 {
+        return;
+    }
+    let center = area.center();
+    let weight = side * 0.08;
     let mut path = PathBuilder::new_with_fill_type(PathFillType::EvenOdd);
-    canvas.save();
     match picker {
-        // A sheet with two rings, on a grid of 12 units that are 15/16 of the
-        // box.
         ControlPicker::Calendar => {
-            let width = (side * 15.0 / 16.0).round();
-            canvas.translate((area.left + (side - width) / 2.0, area.top));
-            canvas.scale((width / 12.0, width / 12.0));
-            for left in [2.5, 8.5] {
-                path.add_rect(Rect::from_ltrb(left, 0.5, left + 1.0, 1.5), None, None);
+            let half_width = side * 0.4;
+            let sheet = Rect::from_ltrb(
+                center.x - half_width,
+                center.y - side * 0.3,
+                center.x + half_width,
+                center.y + side * 0.4,
+            );
+            path.add_rrect(RRect::new_rect_xy(sheet, weight, weight), None, None);
+            path.add_rect(
+                Rect::from_ltrb(
+                    sheet.left + weight,
+                    sheet.top + 2.5 * weight,
+                    sheet.right - weight,
+                    sheet.bottom - weight,
+                ),
+                None,
+                None,
+            );
+            for tab_center in [center.x - half_width / 2.0, center.x + half_width / 2.0] {
+                path.add_rect(
+                    Rect::from_xywh(
+                        tab_center - weight / 2.0,
+                        sheet.top - weight,
+                        weight,
+                        weight,
+                    ),
+                    None,
+                    None,
+                );
             }
-            add_round_rect(&mut path, Rect::from_ltrb(1.0, 1.5, 11.0, 11.5), 1.0);
-            path.add_rect(Rect::from_ltrb(2.0, 4.0, 10.0, 10.5), None, None);
         }
-        // A ring with two hands, on a grid of 24 units.
         ControlPicker::Clock => {
-            canvas.translate((area.left, area.top));
-            canvas.scale((side / 24.0, side / 24.0));
-            add_round_rect(&mut path, Rect::from_ltrb(2.0, 2.0, 22.0, 22.0), 10.0);
-            add_round_rect(&mut path, Rect::from_ltrb(4.0, 4.0, 20.0, 20.0), 8.0);
-            path.move_to((11.0, 7.0));
-            for (x, y) in [
-                (12.5, 7.0),
-                (12.5, 12.25),
-                (17.0, 14.92),
-                (16.25, 16.15),
-                (11.0, 13.0),
-            ] {
-                path.line_to((x, y));
-            }
-            path.close();
+            let outer_radius = side * 0.42;
+            path.add_circle(center, outer_radius, None);
+            path.add_circle(center, outer_radius - weight, None);
+            // The hands meet at an edge so the even-odd fill leaves no hole.
+            let hand_left = center.x - weight / 2.0;
+            let hand_top = center.y - weight / 2.0;
+            let reach = side * 0.23;
+            path.add_rect(
+                Rect::from_ltrb(hand_left, center.y - reach, hand_left + weight, hand_top),
+                None,
+                None,
+            );
+            path.add_rect(
+                Rect::from_ltrb(hand_left, hand_top, center.x + reach, hand_top + weight),
+                None,
+                None,
+            );
         }
     }
     canvas.draw_path(&path.detach(), paint);
-    canvas.restore();
 }
 
-/// A rectangle whose corners are quarter circles of cubic Bézier curves, as in
-/// a drawing, not of the arcs that Skia's own shapes have: their smoothed
-/// pixels differ.
-fn add_round_rect(path: &mut PathBuilder, area: Rect, radius: f32) {
-    // The usual distance of the inner points from the corner.
-    let near = radius * (1.0 - 0.552);
-    let Rect {
-        left,
-        top,
-        right,
-        bottom,
-    } = area;
-    path.move_to((left + radius, top));
-    path.line_to((right - radius, top));
-    path.cubic_to(
-        (right - near, top),
-        (right, top + near),
-        (right, top + radius),
-    );
-    path.line_to((right, bottom - radius));
-    path.cubic_to(
-        (right, bottom - near),
-        (right - near, bottom),
-        (right - radius, bottom),
-    );
-    path.line_to((left + radius, bottom));
-    path.cubic_to(
-        (left + near, bottom),
-        (left, bottom - near),
-        (left, bottom - radius),
-    );
-    path.line_to((left, top + radius));
-    path.cubic_to((left, top + near), (left + near, top), (left + radius, top));
-    path.close();
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn check_picker(picker: ControlPicker, marks: &[(f32, f32, bool)]) {
+        for side in [32, 64] {
+            let mut surface =
+                skia_safe::surfaces::raster_n32_premul((side + 24, side + 16)).unwrap();
+            let area = Rect::from_xywh(4.0, 8.0, side as f32 + 16.0, side as f32);
+            let canvas = surface.canvas();
+            canvas.clear(skia_safe::Color::TRANSPARENT);
+            let mut paint = Paint::default();
+            paint.set_anti_alias(true);
+            paint_picture(canvas, picker, area, &paint);
+            let info = skia_safe::ImageInfo::new(
+                (1, 1),
+                skia_safe::ColorType::RGBA8888,
+                skia_safe::AlphaType::Premul,
+                None,
+            );
+            let center = area.center();
+            for &(x, y, filled) in marks {
+                let point = (
+                    (center.x + x * side as f32).floor() as i32,
+                    (center.y + y * side as f32).floor() as i32,
+                );
+                let mut pixel = [0; 4];
+                assert!(surface.read_pixels(&info, &mut pixel, 4, point));
+                assert_eq!(pixel[3], if filled { 255 } else { 0 }, "at {point:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn clock_has_a_hollow_ring_and_joined_hands() {
+        check_picker(
+            ControlPicker::Clock,
+            &[
+                (0.0, -0.38, true),  // Ring
+                (0.0, -0.28, false), // Inside the ring, above the hand
+                (0.0, -0.17, true),  // Upright hand
+                (0.0, 0.0, true),    // Join
+                (0.17, 0.0, true),   // Rightward hand
+                (0.16, 0.16, false),
+                (0.46, 0.0, false),
+            ],
+        );
+    }
+
+    #[test]
+    fn calendar_has_a_hollow_sheet_and_two_tabs() {
+        check_picker(
+            ControlPicker::Calendar,
+            &[
+                (-0.2, -0.34, true),
+                (0.2, -0.34, true),
+                (0.0, -0.34, false), // Gap between tabs
+                (0.0, -0.2, true),   // Header
+                (0.0, 0.0, false),   // Inside the sheet
+                (0.0, 0.36, true),   // Bottom edge
+                (0.46, 0.0, false),
+            ],
+        );
+    }
 }
