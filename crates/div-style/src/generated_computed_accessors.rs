@@ -2,6 +2,10 @@
 
 impl ComputedStyle {
     #[inline]
+    pub fn accent_color(&self) -> &Option<StyleColor> {
+        &self.fields.accent_color
+    }
+    #[inline]
     pub fn align_content(&self) -> &ContentAlignment {
         &self.fields.align_content
     }
@@ -18,20 +22,72 @@ impl ComputedStyle {
         &self.fields.anchor_name
     }
     #[inline]
+    pub fn animation_composition(&self) -> &crate::AnimationList<crate::CompositeOperation> {
+        &self.fields.animation_composition
+    }
+    #[inline]
+    pub fn animation_delay(&self) -> &crate::AnimationList<crate::AnimationTime> {
+        &self.fields.animation_delay
+    }
+    #[inline]
+    pub fn animation_direction(&self) -> &crate::AnimationList<crate::PlaybackDirection> {
+        &self.fields.animation_direction
+    }
+    #[inline]
+    pub fn animation_duration(&self) -> &crate::AnimationList<crate::AnimationTime> {
+        &self.fields.animation_duration
+    }
+    #[inline]
+    pub fn animation_fill_mode(&self) -> &crate::AnimationList<crate::FillMode> {
+        &self.fields.animation_fill_mode
+    }
+    #[inline]
+    pub fn animation_iteration_count(&self) -> &crate::AnimationList<crate::IterationCount> {
+        &self.fields.animation_iteration_count
+    }
+    #[inline]
+    pub fn animation_name(&self) -> &crate::AnimationList<crate::AnimationName> {
+        &self.fields.animation_name
+    }
+    #[inline]
+    pub fn animation_play_state(&self) -> &crate::AnimationList<crate::PlayState> {
+        &self.fields.animation_play_state
+    }
+    #[inline]
     pub fn animation_snapshot(&self) -> &Option<AnimationSnapshot> {
         &self.fields.animation_snapshot
+    }
+    #[inline]
+    pub fn animation_timing_function(&self) -> &crate::AnimationList<crate::Easing> {
+        &self.fields.animation_timing_function
+    }
+    #[inline]
+    pub fn appearance(&self) -> &crate::Appearance {
+        &self.fields.appearance
     }
     #[inline]
     pub fn aspect_ratio(&self) -> &Option<AspectRatio> {
         &self.fields.aspect_ratio
     }
     #[inline]
+    pub fn backdrop_filter(&self) -> &Vec<crate::FilterOperation> {
+        &self.fields.backdrop_filter
+    }
+    #[inline]
     pub fn background_attachment(&self) -> &BackgroundAttachment {
         &self.fields.background_attachment
     }
     #[inline]
+    pub fn background_attachments(&self) -> &Vec<BackgroundAttachment> {
+        &self.fields.background_attachments
+    }
+    #[inline]
     pub fn background_clip(&self) -> &BackgroundClip {
         &self.fields.background_clip
+    }
+    #[inline]
+    pub fn background_clips(&self) -> &Vec<BackgroundClip> {
+        &self.fields.background_clips
     }
     #[inline]
     pub fn background_color(&self) -> &Color {
@@ -42,12 +98,36 @@ impl ComputedStyle {
         &self.fields.background_current_color
     }
     #[inline]
+    pub fn background_images(&self) -> &Vec<Option<CssImage>> {
+        &self.fields.background_images
+    }
+    #[inline]
     pub fn background_layers(&self) -> &Vec<BackgroundLayer> {
         &self.fields.background_layers
     }
     #[inline]
     pub fn background_linear_gradient(&self) -> &Option<LinearGradient> {
         &self.fields.background_linear_gradient
+    }
+    #[inline]
+    pub fn background_origins(&self) -> &Vec<BackgroundClip> {
+        &self.fields.background_origins
+    }
+    #[inline]
+    pub fn background_position_x(&self) -> &Vec<BackgroundPosition> {
+        &self.fields.background_position_x
+    }
+    #[inline]
+    pub fn background_position_y(&self) -> &Vec<BackgroundPosition> {
+        &self.fields.background_position_y
+    }
+    #[inline]
+    pub fn background_repeats(&self) -> &Vec<(BackgroundRepeat, BackgroundRepeat)> {
+        &self.fields.background_repeats
+    }
+    #[inline]
+    pub fn background_sizes(&self) -> &Vec<BackgroundSize> {
+        &self.fields.background_sizes
     }
     #[inline]
     pub fn block_ellipsis(&self) -> &BlockEllipsis {
@@ -170,16 +250,32 @@ impl ComputedStyle {
         &self.fields.caption_side
     }
     #[inline]
+    pub fn caret_color(&self) -> &Option<StyleColor> {
+        &self.fields.caret_color
+    }
+    #[inline]
     pub fn clear(&self) -> &Clear {
         &self.fields.clear
+    }
+    #[inline]
+    pub fn clip_path(&self) -> &crate::SvgReference {
+        &self.fields.clip_path
     }
     #[inline]
     pub fn clip_path_inset(&self) -> &Option<[Length; 4]> {
         &self.fields.clip_path_inset
     }
     #[inline]
+    pub fn clip_rule(&self) -> &crate::SvgFillRule {
+        &self.fields.clip_rule
+    }
+    #[inline]
     pub fn color(&self) -> &Color {
         &self.fields.color
+    }
+    #[inline]
+    pub fn color_scheme(&self) -> &crate::ColorScheme {
+        &self.fields.color_scheme
     }
     #[inline]
     pub fn column_count(&self) -> &Option<u32> {
@@ -278,6 +374,10 @@ impl ComputedStyle {
         &self.fields.display
     }
     #[inline]
+    pub fn dominant_baseline(&self) -> &crate::SvgDominantBaseline {
+        &self.fields.dominant_baseline
+    }
+    #[inline]
     pub fn embedded_document_text(&self) -> &bool {
         &self.fields.embedded_document_text
     }
@@ -288,6 +388,22 @@ impl ComputedStyle {
     #[inline]
     pub fn establishes_transform_containing_block(&self) -> &bool {
         &self.fields.establishes_transform_containing_block
+    }
+    #[inline]
+    pub fn fill(&self) -> &crate::SvgPaintValue {
+        &self.fields.fill
+    }
+    #[inline]
+    pub fn fill_opacity(&self) -> &f32 {
+        &self.fields.fill_opacity
+    }
+    #[inline]
+    pub fn fill_rule(&self) -> &crate::SvgFillRule {
+        &self.fields.fill_rule
+    }
+    #[inline]
+    pub fn filter(&self) -> &Vec<crate::FilterOperation> {
+        &self.fields.filter
     }
     #[inline]
     pub fn filter_blur(&self) -> &f32 {
@@ -478,12 +594,20 @@ impl ComputedStyle {
         &self.fields.hyphens
     }
     #[inline]
+    pub fn image_rendering(&self) -> &crate::ImageRendering {
+        &self.fields.image_rendering
+    }
+    #[inline]
     pub fn initial_letter(&self) -> &Option<InitialLetter> {
         &self.fields.initial_letter
     }
     #[inline]
     pub fn is_first_letter_pseudo(&self) -> &bool {
         &self.fields.is_first_letter_pseudo
+    }
+    #[inline]
+    pub fn isolation(&self) -> &crate::Isolation {
+        &self.fields.isolation
     }
     #[inline]
     pub fn justify_content(&self) -> &ContentAlignment {
@@ -562,12 +686,32 @@ impl ComputedStyle {
         &self.fields.margin_trim
     }
     #[inline]
+    pub fn marker_end(&self) -> &crate::SvgReference {
+        &self.fields.marker_end
+    }
+    #[inline]
+    pub fn marker_mid(&self) -> &crate::SvgReference {
+        &self.fields.marker_mid
+    }
+    #[inline]
+    pub fn marker_start(&self) -> &crate::SvgReference {
+        &self.fields.marker_start
+    }
+    #[inline]
     pub fn marker_style(&self) -> &Option<Box<ComputedStyle>> {
         &self.fields.marker_style
     }
     #[inline]
+    pub fn mask_image(&self) -> &crate::SvgReference {
+        &self.fields.mask_image
+    }
+    #[inline]
     pub fn mask_layers(&self) -> &Vec<BackgroundLayer> {
         &self.fields.mask_layers
+    }
+    #[inline]
+    pub fn mask_type(&self) -> &crate::SvgMaskType {
+        &self.fields.mask_type
     }
     #[inline]
     pub fn max_height(&self) -> &Length {
@@ -584,6 +728,10 @@ impl ComputedStyle {
     #[inline]
     pub fn min_width(&self) -> &Length {
         &self.fields.min_width
+    }
+    #[inline]
+    pub fn mix_blend_mode(&self) -> &crate::BlendMode {
+        &self.fields.mix_blend_mode
     }
     #[inline]
     pub fn native_button_text_metrics(&self) -> &bool {
@@ -612,6 +760,10 @@ impl ComputedStyle {
     #[inline]
     pub fn order(&self) -> &i32 {
         &self.fields.order
+    }
+    #[inline]
+    pub fn original_display(&self) -> &Option<Display> {
+        &self.fields.original_display
     }
     #[inline]
     pub fn orphans(&self) -> &u32 {
@@ -654,6 +806,14 @@ impl ComputedStyle {
         &self.fields.overflow_y
     }
     #[inline]
+    pub fn overscroll_behavior_x(&self) -> &crate::OverscrollBehavior {
+        &self.fields.overscroll_behavior_x
+    }
+    #[inline]
+    pub fn overscroll_behavior_y(&self) -> &crate::OverscrollBehavior {
+        &self.fields.overscroll_behavior_y
+    }
+    #[inline]
     pub fn padding_bottom(&self) -> &Length {
         &self.fields.padding_bottom
     }
@@ -668,6 +828,10 @@ impl ComputedStyle {
     #[inline]
     pub fn padding_top(&self) -> &Length {
         &self.fields.padding_top
+    }
+    #[inline]
+    pub fn paint_order(&self) -> &crate::SvgPaintOrder {
+        &self.fields.paint_order
     }
     #[inline]
     pub fn placeholder_style(&self) -> &Option<Box<ComputedStyle>> {
@@ -706,6 +870,10 @@ impl ComputedStyle {
         &self.fields.right
     }
     #[inline]
+    pub fn rotate(&self) -> &Option<crate::Rotate> {
+        &self.fields.rotate
+    }
+    #[inline]
     pub fn row_gap(&self) -> &Option<Length> {
         &self.fields.row_gap
     }
@@ -720,6 +888,14 @@ impl ComputedStyle {
     #[inline]
     pub fn ruby_position(&self) -> &RubyPosition {
         &self.fields.ruby_position
+    }
+    #[inline]
+    pub fn scale(&self) -> &Option<crate::Scale> {
+        &self.fields.scale
+    }
+    #[inline]
+    pub fn scroll_behavior(&self) -> &crate::ScrollBehavior {
+        &self.fields.scroll_behavior
     }
     #[inline]
     pub fn scroll_margin_bottom(&self) -> &Length {
@@ -814,6 +990,78 @@ impl ComputedStyle {
         &self.fields.shape_outside
     }
     #[inline]
+    pub fn shape_rendering(&self) -> &crate::SvgShapeRendering {
+        &self.fields.shape_rendering
+    }
+    #[inline]
+    pub fn stop_color(&self) -> &StyleColor {
+        &self.fields.stop_color
+    }
+    #[inline]
+    pub fn stop_opacity(&self) -> &f32 {
+        &self.fields.stop_opacity
+    }
+    #[inline]
+    pub fn stroke(&self) -> &crate::SvgPaintValue {
+        &self.fields.stroke
+    }
+    #[inline]
+    pub fn stroke_dasharray(&self) -> &crate::SvgDashArray {
+        &self.fields.stroke_dasharray
+    }
+    #[inline]
+    pub fn stroke_dashoffset(&self) -> &Length {
+        &self.fields.stroke_dashoffset
+    }
+    #[inline]
+    pub fn stroke_linecap(&self) -> &crate::SvgLineCap {
+        &self.fields.stroke_linecap
+    }
+    #[inline]
+    pub fn stroke_linejoin(&self) -> &crate::SvgLineJoin {
+        &self.fields.stroke_linejoin
+    }
+    #[inline]
+    pub fn stroke_miterlimit(&self) -> &f32 {
+        &self.fields.stroke_miterlimit
+    }
+    #[inline]
+    pub fn stroke_opacity(&self) -> &f32 {
+        &self.fields.stroke_opacity
+    }
+    #[inline]
+    pub fn stroke_width(&self) -> &Length {
+        &self.fields.stroke_width
+    }
+    #[inline]
+    pub fn svg_cx(&self) -> &Length {
+        &self.fields.svg_cx
+    }
+    #[inline]
+    pub fn svg_cy(&self) -> &Length {
+        &self.fields.svg_cy
+    }
+    #[inline]
+    pub fn svg_r(&self) -> &Length {
+        &self.fields.svg_r
+    }
+    #[inline]
+    pub fn svg_rx(&self) -> &Length {
+        &self.fields.svg_rx
+    }
+    #[inline]
+    pub fn svg_ry(&self) -> &Length {
+        &self.fields.svg_ry
+    }
+    #[inline]
+    pub fn svg_x(&self) -> &Length {
+        &self.fields.svg_x
+    }
+    #[inline]
+    pub fn svg_y(&self) -> &Length {
+        &self.fields.svg_y
+    }
+    #[inline]
     pub fn tab_size(&self) -> &TabSize {
         &self.fields.tab_size
     }
@@ -822,12 +1070,20 @@ impl ComputedStyle {
         &self.fields.table_layout
     }
     #[inline]
+    pub fn tap_highlight_color(&self) -> &Option<StyleColor> {
+        &self.fields.tap_highlight_color
+    }
+    #[inline]
     pub fn text_align(&self) -> &TextAlign {
         &self.fields.text_align
     }
     #[inline]
     pub fn text_align_last(&self) -> &TextAlignLast {
         &self.fields.text_align_last
+    }
+    #[inline]
+    pub fn text_anchor(&self) -> &crate::SvgTextAnchor {
+        &self.fields.text_anchor
     }
     #[inline]
     pub fn text_autospace(&self) -> &TextAutospace {
@@ -946,6 +1202,10 @@ impl ComputedStyle {
         &self.fields.top
     }
     #[inline]
+    pub fn touch_action(&self) -> &crate::TouchAction {
+        &self.fields.touch_action
+    }
+    #[inline]
     pub fn transform(&self) -> &Transform2D {
         &self.fields.transform
     }
@@ -958,8 +1218,40 @@ impl ComputedStyle {
         &self.fields.transform_origin
     }
     #[inline]
+    pub fn transition_behavior(&self) -> &crate::AnimationList<crate::TransitionBehavior> {
+        &self.fields.transition_behavior
+    }
+    #[inline]
+    pub fn transition_delay(&self) -> &crate::AnimationList<crate::AnimationTime> {
+        &self.fields.transition_delay
+    }
+    #[inline]
+    pub fn transition_duration(&self) -> &crate::AnimationList<crate::AnimationTime> {
+        &self.fields.transition_duration
+    }
+    #[inline]
+    pub fn transition_property(&self) -> &crate::AnimationList<crate::TransitionTarget> {
+        &self.fields.transition_property
+    }
+    #[inline]
+    pub fn transition_timing_function(&self) -> &crate::AnimationList<crate::Easing> {
+        &self.fields.transition_timing_function
+    }
+    #[inline]
+    pub fn translate(&self) -> &Option<crate::Translate> {
+        &self.fields.translate
+    }
+    #[inline]
     pub fn unicode_bidi(&self) -> &UnicodeBidi {
         &self.fields.unicode_bidi
+    }
+    #[inline]
+    pub fn user_select(&self) -> &crate::UserSelect {
+        &self.fields.user_select
+    }
+    #[inline]
+    pub fn vector_effect(&self) -> &crate::SvgVectorEffect {
+        &self.fields.vector_effect
     }
     #[inline]
     pub fn vertical_align(&self) -> &VerticalAlign {
@@ -968,6 +1260,10 @@ impl ComputedStyle {
     #[inline]
     pub fn visibility(&self) -> &Visibility {
         &self.fields.visibility
+    }
+    #[inline]
+    pub fn webkit_box_display(&self) -> &bool {
+        &self.fields.webkit_box_display
     }
     #[inline]
     pub fn webkit_box_orient(&self) -> &WebkitBoxOrient {
@@ -988,6 +1284,10 @@ impl ComputedStyle {
     #[inline]
     pub fn width(&self) -> &Length {
         &self.fields.width
+    }
+    #[inline]
+    pub fn will_change(&self) -> &Vec<String> {
+        &self.fields.will_change
     }
     #[inline]
     pub fn will_change_transform(&self) -> &bool {

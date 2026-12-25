@@ -1,15 +1,34 @@
-//! Components gallery: every shadcn/ui component of `div-components`, in the
-//! light and the dark theme side by side, to click through.
+//! Components gallery: every shadcn/ui component of `div-components`, one at
+//! a time, in the light and the dark theme side by side.
 //!
-//! Hover the buttons and the tab triggers, press Tab to move the focus ring
-//! through the controls, toggle the checkboxes and switches, type in the
-//! inputs and switch tabs. The disabled examples ignore the pointer, and the
-//! invalid ones keep their destructive border and ring while focused.
+//! The sidebar lists the components; choose one to see its examples, and
+//! "Both", "Light" or "Dark" to choose the themes. Hover the buttons, press
+//! Tab to move the focus ring through the controls, open the dialogs, menus
+//! and selects, and raise toasts.
 //!
-//! With the `linux` or `windows` feature it opens a window; without one it
-//! renders `components-gallery.png` headlessly.
+//! With the `linux` or `windows` feature it opens a window. Without one it
+//! renders every component in each theme headlessly, as
+//! `<component>-light.png` and `<component>-dark.png` in the folder given as
+//! its argument (the current folder by default).
+//!
+//! A new component comes as a module with a `section()` function: add its
+//! `mod` line and its entry in [`COMPONENTS`], with the `data-slot` names its
+//! section must show.
 
+mod alert;
+mod alert_dialog;
+mod avatar;
+mod dialog;
+mod dropdown_menu;
+mod progress;
+mod radio_group;
+mod select;
+mod sheet;
+mod skeleton;
+mod table;
 mod textarea;
+mod toast;
+mod tooltip;
 
 use div::prelude::*;
 use div_components::primitives::{
@@ -32,56 +51,310 @@ const SIZE: (f64, f64) = (1280.0, 900.0);
 /// `w-full max-w-sm` on the example card.
 const CARD: &[(&str, &str)] = &[("width", "100%"), ("max-width", "384px")];
 
-fn application_view() -> ViewNode {
+/// One component in the sidebar.
+struct Entry {
+    /// The sidebar's name for it.
+    name: &'static str,
+    /// Its examples, built in the current theme.
+    build: fn() -> ViewNode,
+    /// `data-slot` names its examples show; the gallery's test checks them.
+    slots: &'static [&'static str],
+}
+
+/// Every component, in the sidebar's (alphabetical) order.
+const COMPONENTS: &[Entry] = &[
+    Entry {
+        name: "Alert",
+        build: alert::section,
+        slots: &["alert", "alert-title", "alert-description"],
+    },
+    Entry {
+        name: "Alert Dialog",
+        build: alert_dialog::section,
+        slots: &["alert-dialog-trigger", "alert-dialog-content"],
+    },
+    Entry {
+        name: "Avatar",
+        build: avatar::section,
+        slots: &["avatar", "avatar-image", "avatar-group-count"],
+    },
+    Entry {
+        name: "Badge",
+        build: badges,
+        slots: &["badge"],
+    },
+    Entry {
+        name: "Button",
+        build: buttons,
+        slots: &["button"],
+    },
+    Entry {
+        name: "Card",
+        build: card,
+        slots: &["card", "card-title", "separator"],
+    },
+    Entry {
+        name: "Checkbox",
+        build: checkboxes,
+        slots: &["checkbox", "label"],
+    },
+    Entry {
+        name: "Dialog",
+        build: dialog::section,
+        slots: &["dialog-trigger", "dialog-content"],
+    },
+    Entry {
+        name: "Dropdown Menu",
+        build: dropdown_menu::section,
+        slots: &["dropdown-menu-trigger"],
+    },
+    Entry {
+        name: "Input",
+        build: inputs,
+        slots: &["input", "label"],
+    },
+    Entry {
+        name: "Progress",
+        build: progress::section,
+        slots: &["progress"],
+    },
+    Entry {
+        name: "Radio Group",
+        build: radio_group::section,
+        slots: &["radio-group", "radio-group-item"],
+    },
+    Entry {
+        name: "Select",
+        build: select::section,
+        slots: &["select-trigger"],
+    },
+    Entry {
+        name: "Sheet",
+        build: sheet::section,
+        slots: &["sheet-trigger", "sheet-content"],
+    },
+    Entry {
+        name: "Skeleton",
+        build: skeleton::section,
+        slots: &["skeleton"],
+    },
+    Entry {
+        name: "Switch",
+        build: switches,
+        slots: &["switch"],
+    },
+    Entry {
+        name: "Table",
+        build: table::section,
+        slots: &["table"],
+    },
+    Entry {
+        name: "Tabs",
+        build: tabs,
+        slots: &["tabs"],
+    },
+    Entry {
+        name: "Textarea",
+        build: textarea::section,
+        slots: &["textarea"],
+    },
+    Entry {
+        name: "Toast",
+        build: toast::section,
+        slots: &["button"],
+    },
+    Entry {
+        name: "Tooltip",
+        build: tooltip::section,
+        slots: &["button"],
+    },
+];
+
+/// Which themes the page shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Themes {
+    Both,
+    Light,
+    Dark,
+}
+
+/// The fonts, and the body's font: menus, toasts and tooltips are appended
+/// to the body, so the page's font is the body's, as on a shadcn page
+/// (`font-sans` on the body).
+fn prepare_document() {
     register_fonts(&current_document()).expect("register the bundled fonts");
+    let body = current_document().body();
+    for (name, value) in [
+        ("font-family", "Geist"),
+        ("line-height", "1.5"),
+        ("margin-top", "0px"),
+        ("margin-right", "0px"),
+        ("margin-bottom", "0px"),
+        ("margin-left", "0px"),
+    ] {
+        let property = div::typed_style::StyleProperty::from_css_name(name).expect("a property");
+        let value = div::typed_style::parse_literal(property, value).expect("a value");
+        body.set_property(property, value).expect("style the body");
+    }
+}
+
+fn application_view() -> ViewNode {
+    gallery(0, Themes::Both)
+}
+
+/// The sidebar and the chosen component, starting on `COMPONENTS[first]`.
+fn gallery(first: usize, themes: Themes) -> ViewNode {
+    prepare_document();
+    let chosen = create_signal(first);
+    let shown = create_signal(themes);
     view! {
         <div
             style:display="flex"
-            style:min-height="100vh"
+            style:height="100vh"
             style:font-family="Geist"
             style:line-height="1.5"
         >
-            {panel(Theme::LIGHT, "Light")}
-            {panel(Theme::DARK, "Dark")}
+            {sidebar(chosen, shown)}
+            {panel(Theme::LIGHT, Themes::Light, chosen, shown)}
+            {panel(Theme::DARK, Themes::Dark, chosen, shown)}
         </div>
     }
 }
 
-/// One theme's half of the gallery: shadcn's `bg-background
-/// text-foreground` page holding every component.
-fn panel(theme: Theme, name: &'static str) -> ViewNode {
-    with_theme(theme, || {
-        view! {
-            <div
-                style:flex-grow="1"
-                style:flex-basis="0px"
-                style:display="flex"
-                style:flex-direction="column"
-                style:gap="24px"
-                style:padding="24px"
-                style:background-color={theme.background.color()}
-                style:color={theme.foreground.color()}
-            >
-                <h1 style:font-size="20px" style:font-weight="600">{name}</h1>
-                {section("Button", buttons())}
-                {section("Badge", badges())}
-                {section("Input and Label", inputs())}
-                {section("Checkbox", checkboxes())}
-                {section("Switch", switches())}
-                {section("Tabs", tabs())}
-                {section("Card and Separator", card())}
-                {section("Textarea", textarea::section())}
-            </div>
-        }
+/// The component list, and the theme switch above it, in the light theme.
+fn sidebar(chosen: Signal<usize>, shown: Signal<Themes>) -> ViewNode {
+    let theme = Theme::LIGHT;
+    let themes = [
+        (Themes::Both, "Both"),
+        (Themes::Light, "Light"),
+        (Themes::Dark, "Dark"),
+    ]
+    .into_iter()
+    .map(|(themes, name)| {
+        nav_button(
+            name,
+            "gallery-theme",
+            move || shown.get() == themes,
+            move || shown.set(themes),
+        )
     })
+    .collect::<Vec<_>>();
+    let items = COMPONENTS
+        .iter()
+        .enumerate()
+        .map(|(index, entry)| {
+            nav_button(
+                entry.name,
+                "gallery-nav-item",
+                move || chosen.get() == index,
+                move || chosen.set(index),
+            )
+        })
+        .collect::<Vec<_>>();
+    view! {
+        <nav
+            style:width="200px"
+            style:flex-shrink="0"
+            style:display="flex"
+            style:flex-direction="column"
+            style:gap="2px"
+            style:padding="16px 8px"
+            style:overflow-y="auto"
+            style:background-color={theme.muted.color()}
+            style:color={theme.foreground.color()}
+        >
+            <div style:display="flex" style:gap="2px" style:padding-bottom="12px">{themes}</div>
+            <div
+                style:padding="0px 8px 4px"
+                style:font-size="12px"
+                style:font-weight="500"
+                style:color={theme.muted_foreground.color()}
+            >
+                "Components"
+            </div>
+            {items}
+        </nav>
+    }
 }
 
-/// A titled group of examples.
-fn section(title: &'static str, content: ViewNode) -> ViewNode {
+/// A sidebar button, highlighted while `active`.
+fn nav_button(
+    name: &'static str,
+    slot: &'static str,
+    active: impl Fn() -> bool + Copy + 'static,
+    choose: impl Fn() + 'static,
+) -> ViewNode {
+    let theme = Theme::LIGHT;
     view! {
-        <div style:display="flex" style:flex-direction="column" style:gap="8px">
-            <h2 style:font-size="14px" style:font-weight="600">{title}</h2>
-            {content}
+        <button
+            data-slot={slot}
+            on:click={move |_| choose()}
+            style:display="flex"
+            style:padding="6px 8px"
+            style:border-top-style="none"
+            style:border-right-style="none"
+            style:border-bottom-style="none"
+            style:border-left-style="none"
+            style:border-radius="6px"
+            style:font-family="Geist"
+            style:font-size="14px"
+            style:line-height="20px"
+            style:color={theme.foreground.color()}
+            style:background-color={if active() {
+                theme.background.color()
+            } else {
+                Color::TRANSPARENT
+            }}
+            style:font-weight={if active() { "500" } else { "400" }}
+        >
+            {name}
+        </button>
+    }
+}
+
+/// One theme's half of the page: shadcn's `bg-background text-foreground`
+/// page holding the chosen component's examples.
+fn panel(theme: Theme, mine: Themes, chosen: Signal<usize>, shown: Signal<Themes>) -> ViewNode {
+    let examples = COMPONENTS
+        .iter()
+        .enumerate()
+        .map(|(index, entry)| {
+            let build = entry.build;
+            Show(
+                move || chosen.get() == index,
+                || ViewNode::Empty,
+                move || with_theme(theme, build),
+            )
+        })
+        .collect::<Vec<_>>();
+    let name = if theme.dark { "Dark" } else { "Light" };
+    view! {
+        <div
+            data-panel={name}
+            style:display={if matches!(shown.get(), Themes::Both) || shown.get() == mine {
+                "flex"
+            } else {
+                "none"
+            }}
+            style:flex-grow="1"
+            style:flex-basis="0px"
+            style:min-width="0px"
+            style:flex-direction="column"
+            style:gap="16px"
+            style:padding="24px"
+            style:overflow-y="auto"
+            style:background-color={theme.background.color()}
+            style:color={theme.foreground.color()}
+        >
+            <div style:display="flex" style:align-items="baseline" style:gap="8px">
+                <h1 style:font-size="20px" style:font-weight="600">
+                    {COMPONENTS[chosen.get()].name}
+                </h1>
+                <span style:font-size="12px" style:color={theme.muted_foreground.color()}>
+                    {name}
+                </span>
+            </div>
+            {examples}
         </div>
     }
 }
@@ -327,67 +600,341 @@ fn main() -> Result<(), Error> {
 
 #[cfg(not(any(feature = "linux", feature = "windows")))]
 fn main() -> Result<(), Error> {
-    let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0)?)?;
-    app.mount(application_view)?;
-    app.render_png_to(0.0, "components-gallery.png")?;
-    println!("Rendered components-gallery.png");
+    if std::env::args().any(|argument| argument == "--frame-times") {
+        let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0)?)?;
+        app.mount(frame_times::everything)?;
+        return frame_times::run(&app);
+    }
+    let folder = std::env::args().nth(1).unwrap_or_else(|| ".".to_owned());
+    std::fs::create_dir_all(&folder).expect("create the output folder");
+    for (index, entry) in COMPONENTS.iter().enumerate() {
+        for (themes, suffix) in [(Themes::Light, "light"), (Themes::Dark, "dark")] {
+            let mut app =
+                HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0)?)?;
+            app.mount(move || gallery(index, themes))?;
+            let name = entry.name.to_lowercase().replace(' ', "-");
+            let path = std::path::Path::new(&folder).join(format!("{name}-{suffix}.png"));
+            let path = path.to_str().expect("a UTF-8 path");
+            app.render_png_to(0.0, path)?;
+            println!("Rendered {path}");
+        }
+    }
     Ok(())
+}
+
+/// `--frame-times`: what one frame costs after hovering, clicking a switch,
+/// typing one letter and scrolling, split by phase. Each frame does what the
+/// window's frame does (begin the frame, build the scene, raster it), then
+/// copies the whole frame once, as the software present does.
+#[cfg(not(any(feature = "linux", feature = "windows")))]
+mod frame_times {
+    use super::*;
+    use div::PhaseTimes;
+    use std::time::{Duration, Instant};
+
+    const FRAMES: usize = 60;
+
+    /// Every component in both themes on one long page. The sidebar shows one
+    /// at a time, which would hide the cost of a full page.
+    pub fn everything() -> ViewNode {
+        prepare_document();
+        let panels = [Theme::LIGHT, Theme::DARK]
+            .into_iter()
+            .map(|theme| {
+                let examples = COMPONENTS
+                    .iter()
+                    .map(|entry| with_theme(theme, entry.build))
+                    .collect::<Vec<_>>();
+                view! {
+                    <div
+                        style:display="flex"
+                        style:flex-direction="column"
+                        style:gap="16px"
+                        style:padding="24px"
+                        style:background-color={theme.background.color()}
+                        style:color={theme.foreground.color()}
+                    >
+                        {examples}
+                    </div>
+                }
+            })
+            .collect::<Vec<_>>();
+        view! {
+            <div style:font-family="Geist" style:line-height="1.5">{panels}</div>
+        }
+    }
+
+    #[derive(Default, Clone, Copy)]
+    struct Frame {
+        input: Duration,
+        style: Duration,
+        layout: Duration,
+        paint_recording: Duration,
+        scene: Duration,
+        other: Duration,
+        raster: Duration,
+        present: Duration,
+        rest: Duration,
+    }
+
+    impl Frame {
+        fn total(&self) -> Duration {
+            self.input
+                + self.style
+                + self.layout
+                + self.paint_recording
+                + self.scene
+                + self.other
+                + self.raster
+                + self.present
+                + self.rest
+        }
+    }
+
+    fn find(element: &Element, slot: &str, skip: &mut usize) -> Option<Element> {
+        if element.get_attribute("data-slot").unwrap().as_deref() == Some(slot)
+            && element.get_attribute("disabled").unwrap().is_none()
+        {
+            if *skip == 0 {
+                return Some(element.clone());
+            }
+            *skip -= 1;
+        }
+        let mut child = element.first_child().unwrap();
+        while let Some(node) = child {
+            if let Some(found) = find(&node, slot, skip) {
+                return Some(found);
+            }
+            child = node.next_sibling().unwrap();
+        }
+        None
+    }
+
+    fn center(document: &Document, slot: &str, index: usize) -> (f32, f32) {
+        let element = find(&document.body(), slot, &mut { index }).expect("the element");
+        let rect = element.bounding_rect().unwrap().expect("a box");
+        (
+            (rect.x + rect.width / 2.0) as f32,
+            (rect.y + rect.height / 2.0) as f32,
+        )
+    }
+
+    fn engine(phases: PhaseTimes) -> Duration {
+        phases.style + phases.layout + phases.paint_recording + phases.scene + phases.other
+    }
+
+    /// One frame after `input`, as the window draws it.
+    fn frame(document: &Document, time: &mut f64, input: impl FnOnce()) -> Frame {
+        document.take_phase_times().unwrap();
+        let start = Instant::now();
+        input();
+        let input_done = Instant::now();
+        let in_input = document.take_phase_times().unwrap();
+        *time += 16.0;
+        document.begin_frame(*time).unwrap();
+        let begin_done = Instant::now();
+        let in_begin = document.take_phase_times().unwrap();
+        let bitmap = document.render_to_bitmap().unwrap();
+        let render_done = Instant::now();
+        let in_render = document.take_phase_times().unwrap();
+        // The software present converts every pixel into the window buffer.
+        let mut buffer = vec![0u32; (bitmap.width() * bitmap.height()) as usize];
+        for (row, line) in bitmap.pixels().chunks(bitmap.stride()).enumerate() {
+            let out = &mut buffer[row * bitmap.width() as usize..][..bitmap.width() as usize];
+            for (pixel, rgba) in out.iter_mut().zip(line.chunks_exact(4)) {
+                *pixel = u32::from(rgba[0]) << 16 | u32::from(rgba[1]) << 8 | u32::from(rgba[2]);
+            }
+        }
+        std::hint::black_box(&buffer);
+        let present_done = Instant::now();
+        let all = [in_input, in_begin, in_render];
+        let sum = |field: fn(&PhaseTimes) -> Duration| all.iter().map(field).sum::<Duration>();
+        Frame {
+            input: (input_done - start).saturating_sub(engine(in_input)),
+            style: sum(|p| p.style),
+            layout: sum(|p| p.layout),
+            paint_recording: sum(|p| p.paint_recording),
+            scene: sum(|p| p.scene),
+            other: sum(|p| p.other),
+            raster: (render_done - begin_done).saturating_sub(engine(in_render)),
+            present: present_done - render_done,
+            rest: (begin_done - input_done).saturating_sub(engine(in_begin)),
+        }
+    }
+
+    fn median(frames: &mut [Frame], field: fn(&Frame) -> Duration) -> f64 {
+        let mut values: Vec<Duration> = frames.iter().map(field).collect();
+        values.sort();
+        values[values.len() / 2].as_secs_f64() * 1000.0
+    }
+
+    pub fn run(app: &HeadlessApp) -> Result<(), Error> {
+        let document = app.document().clone();
+        document.set_phase_timing(true)?;
+        let mut time = 0.0;
+        // Settle the first frames: fonts, layout, the first raster.
+        for _ in 0..3 {
+            frame(&document, &mut time, || {});
+        }
+        let mouse = |kind, (x, y): (f32, f32)| {
+            document
+                .dispatch_mouse_event(kind, x, y, MouseButton::Main, Modifiers::NONE)
+                .unwrap()
+        };
+        let buttons = [
+            center(&document, "button", 0),
+            center(&document, "button", 1),
+        ];
+        // Work per scenario, which unlike time doesn't depend on the
+        // machine's load: (name, frames, tiles, pixels rastered again).
+        let mut work: Vec<(&str, u64, u64, u64)> = Vec::new();
+        let mut counted = document.raster_stats();
+        let mut count = |name| {
+            let now = document.raster_stats();
+            work.push((
+                name,
+                now.0 - counted.0,
+                now.1 - counted.1,
+                now.2 - counted.2,
+            ));
+            counted = now;
+        };
+        let switch = center(&document, "switch", 0);
+        let input = center(&document, "input", 0);
+        let mut rows: Vec<(&str, Vec<Frame>)> = Vec::new();
+
+        let mut frames = Vec::new();
+        for index in 0..FRAMES {
+            frames.push(frame(&document, &mut time, || {
+                mouse(MouseEventType::Move, buttons[index % 2])
+            }));
+        }
+        rows.push(("hover", frames));
+        count("hover");
+        frame(&document, &mut time, || {
+            mouse(MouseEventType::Move, buttons[0])
+        });
+        let damage = document.last_render_damage().unwrap_or_default();
+        println!(
+            "one hover frame: {} damage rects: {:?}",
+            damage.len(),
+            &damage[..damage.len().min(40)]
+        );
+
+        let mut frames = Vec::new();
+        for _ in 0..FRAMES {
+            frames.push(frame(&document, &mut time, || {
+                mouse(MouseEventType::Down, switch);
+                mouse(MouseEventType::Up, switch);
+            }));
+        }
+        rows.push(("click a switch", frames));
+        count("click a switch");
+
+        frame(&document, &mut time, || {
+            mouse(MouseEventType::Down, input);
+            mouse(MouseEventType::Up, input);
+        });
+        count("focus");
+        let mut frames = Vec::new();
+        for _ in 0..FRAMES {
+            frames.push(frame(&document, &mut time, || {
+                document
+                    .dispatch_key_input(
+                        KeyEventType::Down,
+                        65,
+                        Some("a"),
+                        Some("a"),
+                        Modifiers::NONE,
+                    )
+                    .unwrap();
+                document
+                    .dispatch_key_input(KeyEventType::Up, 65, Some("a"), None, Modifiers::NONE)
+                    .unwrap();
+            }));
+        }
+        rows.push(("type one letter", frames));
+        count("type one letter");
+
+        let mut frames = Vec::new();
+        for index in 0..FRAMES {
+            let delta = if index % 2 == 0 { 40.0 } else { -40.0 };
+            frames.push(frame(&document, &mut time, || {
+                document
+                    .dispatch_wheel_event(640.0, 450.0, 0.0, delta, Modifiers::NONE)
+                    .unwrap()
+            }));
+        }
+        rows.push(("scroll 40px", frames));
+        count("scroll 40px");
+        println!("work per frame | partial frames | tiles | pixels rastered again");
+        for (name, partial, tiles, pixels) in &work {
+            if *name == "focus" {
+                continue;
+            }
+            let per = |value: u64| value as f64 / FRAMES as f64;
+            println!(
+                "{name} | {partial} of {FRAMES} | {:.1} | {:.0}",
+                per(*tiles),
+                per(*pixels)
+            );
+        }
+        println!("font cache {:?}", document.font_cache_stats()?);
+        println!(
+            "median ms over {FRAMES} frames | total | input | style | layout | paint recording | scene | engine other | raster | present (copy) | frame callbacks and other"
+        );
+        for (name, frames) in &mut rows {
+            let columns: [fn(&Frame) -> Duration; 10] = [
+                |f| f.total(),
+                |f| f.input,
+                |f| f.style,
+                |f| f.layout,
+                |f| f.paint_recording,
+                |f| f.scene,
+                |f| f.other,
+                |f| f.raster,
+                |f| f.present,
+                |f| f.rest,
+            ];
+            let cells: Vec<String> = columns
+                .iter()
+                .map(|c| format!("{:.2}", median(frames, *c)))
+                .collect();
+            println!("{name} | {}", cells.join(" | "));
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use div::{Modifiers, MouseButton, MouseEventType};
+    use div::{KeyEventType, Modifiers, MouseButton, MouseEventType};
 
     use super::*;
 
-    /// The gallery builds both panels with every section.
-    #[test]
-    fn the_gallery_builds_both_themes() {
+    /// A small page of one component's examples, in the light theme.
+    fn page(name: &str) -> (HeadlessApp, Document) {
+        let build = COMPONENTS
+            .iter()
+            .find(|entry| entry.name == name)
+            .expect("a component")
+            .build;
         let mut app =
-            HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
+            HeadlessApp::new(ViewportMetrics::from_logical_size(800.0, 600.0, 1.0).unwrap())
                 .unwrap();
-        app.mount(application_view).unwrap();
-        app.document().update_all().unwrap();
-        let text = app.document().body().text_content().unwrap();
-        for expected in [
-            "Light",
-            "Dark",
-            "Clicks: 0",
-            "Make changes to your account here.",
-        ] {
-            assert!(text.contains(expected), "{expected:?} in {text:?}");
-        }
-        for slot in [
-            "button",
-            "badge",
-            "input",
-            "checkbox",
-            "switch",
-            "tabs",
-            "card",
-            "separator",
-            "label",
-            "textarea",
-        ] {
-            assert!(
-                text_slots(&app.document().body()).contains(&slot.to_owned()),
-                "no {slot}"
-            );
-        }
-    }
-
-    /// Clicking a button updates the count below the buttons. With
-    /// `DIV_GALLERY_PNG` set, the test also writes the gallery there.
-    #[test]
-    fn clicking_a_button_counts() {
-        let mut app =
-            HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
-                .unwrap();
-        app.mount(application_view).unwrap();
+        app.mount(move || {
+            prepare_document();
+            with_theme(Theme::LIGHT, build)
+        })
+        .unwrap();
         let document = app.document().clone();
         document.update_all().unwrap();
-        let button = first_slot(&document.body(), "button").expect("a button");
-        let rect = button.bounding_rect().unwrap().expect("a box");
+        (app, document)
+    }
+
+    /// Move to the middle of `element`, press and release.
+    fn click(document: &Document, element: &Element) {
+        let rect = element.bounding_rect().unwrap().expect("a box");
         let (x, y) = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
         for kind in [
             MouseEventType::Move,
@@ -399,25 +946,230 @@ mod tests {
                 .unwrap();
         }
         document.update_all().unwrap();
+    }
+
+    fn key(document: &Document, key: div::Key) {
+        for kind in [KeyEventType::Down, KeyEventType::Up] {
+            document
+                .dispatch_key(kind, key, Modifiers::NONE, false)
+                .unwrap();
+        }
+        document.update_all().unwrap();
+    }
+
+    fn is_open(content: &Element) -> bool {
+        content.backdrop_style().unwrap().is_some()
+    }
+
+    /// The whole gallery: the sidebar lists every component, and choosing
+    /// one shows its examples in the light and the dark panel; the theme
+    /// switch hides a panel.
+    #[test]
+    fn every_component_shows_in_both_themes() {
+        let mut app =
+            HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
+                .unwrap();
+        app.mount(application_view).unwrap();
+        let document = app.document().clone();
+        document.update_all().unwrap();
+        let mut items = Vec::new();
+        all_slots(&document.body(), "gallery-nav-item", &mut items);
+        let names = items
+            .iter()
+            .map(|item| item.text_content().unwrap())
+            .collect::<Vec<_>>();
+        let expected = COMPONENTS
+            .iter()
+            .map(|entry| entry.name)
+            .collect::<Vec<_>>();
+        assert_eq!(names, expected);
+        let panels = ["Light", "Dark"].map(|name| {
+            find(&document.body(), &|element| {
+                element.get_attribute("data-panel").unwrap().as_deref() == Some(name)
+            })
+            .expect("a panel")
+        });
+        for (item, entry) in items.iter().zip(COMPONENTS) {
+            click(&document, item);
+            for panel in &panels {
+                let text = panel.text_content().unwrap();
+                assert!(text.starts_with(entry.name), "{} in {text:?}", entry.name);
+                let slots = text_slots(panel);
+                for slot in entry.slots {
+                    assert!(
+                        slots.contains(&slot.to_string()),
+                        "{}: no {slot} in {slots:?}",
+                        entry.name
+                    );
+                }
+            }
+        }
+        let mut themes = Vec::new();
+        all_slots(&document.body(), "gallery-theme", &mut themes);
+        let shows = |panel: &Element| {
+            panel
+                .bounding_rect()
+                .unwrap()
+                .is_some_and(|rect| rect.width > 0.0)
+        };
+        assert!(shows(&panels[0]) && shows(&panels[1]));
+        click(&document, &themes[2]);
+        assert!(!shows(&panels[0]) && shows(&panels[1]), "Dark only");
+        click(&document, &themes[1]);
+        assert!(shows(&panels[0]) && !shows(&panels[1]), "Light only");
+    }
+
+    /// Clicking a button updates the count below the buttons.
+    #[test]
+    fn clicking_a_button_counts() {
+        let (_app, document) = page("Button");
+        let button = first_slot(&document.body(), "button").expect("a button");
+        click(&document, &button);
         let text = document.body().text_content().unwrap();
         assert!(text.contains("Clicks: 1"), "{text:?}");
-        if let Ok(path) = std::env::var("DIV_GALLERY_PNG") {
-            app.render_png_to(0.0, &path).unwrap();
+    }
+
+    /// The profile dialog opens from its trigger over a backdrop, and its
+    /// cancel button closes it.
+    #[test]
+    fn the_profile_dialog_opens_and_cancels() {
+        let (_app, document) = page("Dialog");
+        let trigger = first_slot(&document.body(), "dialog-trigger").expect("a trigger");
+        let content = first_slot(&document.body(), "dialog-content").expect("a dialog");
+        click(&document, &trigger);
+        assert!(is_open(&content), "open");
+        let cancel = first_slot(&content, "dialog-close").expect("a cancel button");
+        assert_eq!(cancel.text_content().unwrap(), "Cancel");
+        click(&document, &cancel);
+        assert!(!is_open(&content), "closed");
+    }
+
+    /// The first alert dialog and the first sheet open from their triggers;
+    /// Escape closes them.
+    #[test]
+    fn the_alert_dialog_and_the_sheet_open_and_close() {
+        for (name, trigger, content) in [
+            (
+                "Alert Dialog",
+                "alert-dialog-trigger",
+                "alert-dialog-content",
+            ),
+            ("Sheet", "sheet-trigger", "sheet-content"),
+        ] {
+            let (_app, document) = page(name);
+            let trigger = first_slot(&document.body(), trigger).expect("a trigger");
+            let content = first_slot(&document.body(), content).expect("a content");
+            click(&document, &trigger);
+            assert!(is_open(&content), "{name} open");
+            key(&document, div::Key::Escape);
+            assert!(!is_open(&content), "{name} closed");
         }
     }
 
-    fn first_slot(element: &Element, slot: &str) -> Option<Element> {
-        if element.get_attribute("data-slot").unwrap().as_deref() == Some(slot) {
+    /// The dropdown menu's trigger opens the menu, and choosing an item
+    /// closes it and runs the item's action.
+    #[test]
+    fn the_dropdown_menu_opens_and_chooses() {
+        let (_app, document) = page("Dropdown Menu");
+        assert!(first_slot(&document.body(), "dropdown-menu-content").is_none());
+        let trigger =
+            first_slot(&document.body(), "dropdown-menu-trigger").expect("a menu trigger");
+        click(&document, &trigger);
+        let item = first_slot(&document.body(), "dropdown-menu-item").expect("an open menu");
+        assert_eq!(item.text_content().unwrap(), "Profile⇧⌘P");
+        click(&document, &item);
+        assert!(first_slot(&document.body(), "dropdown-menu-content").is_none());
+        let text = document.body().text_content().unwrap();
+        assert!(text.contains("Chosen: Profile"), "{text:?}");
+    }
+
+    /// The first select opens from the keyboard on its first option, and
+    /// Enter chooses it and shows it in the trigger.
+    #[test]
+    fn the_select_opens_and_chooses() {
+        let (_app, document) = page("Select");
+        let trigger = first_slot(&document.body(), "select-trigger").expect("a select");
+        assert_eq!(trigger.text_content().unwrap(), "Theme");
+        trigger.focus().unwrap();
+        key(&document, div::Key::Enter);
+        let item = first_slot(&document.body(), "select-item").expect("an open list");
+        assert!(item.has_focus().unwrap(), "the first option takes focus");
+        key(&document, div::Key::Enter);
+        assert!(first_slot(&document.body(), "select-content").is_none());
+        assert_eq!(trigger.text_content().unwrap(), "Light");
+    }
+
+    /// Hovering the tooltip demo's trigger shows "Add to library".
+    #[test]
+    fn hovering_shows_the_tooltip() {
+        let (_app, document) = page("Tooltip");
+        let trigger = slot_with_text(&document.body(), "button", "Hover").expect("the trigger");
+        let rect = trigger.bounding_rect().unwrap().expect("a box");
+        document
+            .dispatch_mouse_event(
+                MouseEventType::Move,
+                rect.x + rect.width / 2.0,
+                rect.y + rect.height / 2.0,
+                MouseButton::Main,
+                Modifiers::NONE,
+            )
+            .unwrap();
+        document.update_all().unwrap();
+        let content = slot_with_text(&document.body(), "tooltip-content", "Add to library")
+            .expect("the tooltip is open");
+        assert_eq!(
+            content.get_attribute("role").unwrap().as_deref(),
+            Some("tooltip")
+        );
+    }
+
+    /// Pressing "Default" raises a toast.
+    #[test]
+    fn pressing_default_raises_a_toast() {
+        let (_app, document) = page("Toast");
+        let button = slot_with_text(&document.body(), "button", "Default").expect("a button");
+        click(&document, &button);
+        let toast = slot_with_text(&document.body(), "toast-title", "Event has been created.")
+            .expect("a toast");
+        assert!(toast.is_connected().unwrap());
+    }
+
+    fn find(element: &Element, test: &dyn Fn(&Element) -> bool) -> Option<Element> {
+        if test(element) {
             return Some(element.clone());
         }
         let mut child = element.first_child().unwrap();
         while let Some(node) = child {
-            if let Some(found) = first_slot(&node, slot) {
+            if let Some(found) = find(&node, test) {
                 return Some(found);
             }
             child = node.next_sibling().unwrap();
         }
         None
+    }
+
+    fn first_slot(element: &Element, slot: &str) -> Option<Element> {
+        find(element, &|element| {
+            element.get_attribute("data-slot").unwrap().as_deref() == Some(slot)
+        })
+    }
+
+    fn slot_with_text(element: &Element, slot: &str, text: &str) -> Option<Element> {
+        find(element, &|element| {
+            element.get_attribute("data-slot").unwrap().as_deref() == Some(slot)
+                && element.text_content().unwrap().trim() == text
+        })
+    }
+
+    fn all_slots(element: &Element, slot: &str, found: &mut Vec<Element>) {
+        if element.get_attribute("data-slot").unwrap().as_deref() == Some(slot) {
+            found.push(element.clone());
+        }
+        let mut child = element.first_child().unwrap();
+        while let Some(node) = child {
+            all_slots(&node, slot, found);
+            child = node.next_sibling().unwrap();
+        }
     }
 
     fn text_slots(element: &Element) -> Vec<String> {

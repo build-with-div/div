@@ -24,6 +24,7 @@ mod writing_mode;
 pub use bfc_offset::{BfcDelta, BfcOffset, BfcRect};
 pub use box_strut::{BoxStrut, LogicalBoxStrut};
 pub use layout_unit::{LayoutUnit, INDEFINITE_SIZE};
+pub use length::CalcTree;
 pub use length::{Length, LengthType};
 pub use logical_offset::LogicalOffset;
 pub use logical_rect::LogicalRect;

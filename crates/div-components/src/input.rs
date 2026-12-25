@@ -23,14 +23,14 @@
 //! The border color and shadow, which `:focus-visible` and `aria-invalid`
 //! change, are style rules on a state class ([`crate::states`]).
 //!
-//! Not built: `transition-[color,box-shadow]`; the `selection:` colors
+//! Not built: the `selection:` colors
 //! (Div has no `::selection` style); the `file:` styles of a file input's
 //! button.
 
 use div::prelude::*;
 use div::typed_style::{Declaration, PseudoStyleTarget, Style, StyleProperty, StyleValue};
 
-use crate::css::{black_shadow, element, set, set_border, set_color, with_opacity};
+use crate::css::{black_shadow, element, set, set_border, set_color, set_transition, with_opacity};
 use crate::current_theme;
 use crate::states::{ring, theme_name, translucent, StateRules, When};
 
@@ -142,7 +142,8 @@ pub fn Input(
         .rule(&[invalid_state, When::FocusVisible], |rule| {
             rule.shadow(vec![ring(invalid_ring), shadow.clone()])
         })
-        .apply(&input, &format!("div-input-{}", theme_name(theme.dark)));
+        .apply(&input, &format!("div-input-{}", theme_name(theme)));
+    set_transition(&input, "color, box-shadow");
 
     ViewNode::Element(input)
 }

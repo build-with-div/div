@@ -37,7 +37,9 @@ pub fn run(options: &BuildOptions) -> Result<()> {
     let file_name = executable
         .file_name()
         .ok_or_else(|| format!("{} has no file name", executable.display()))?;
-    copy_file(&executable, &folder.join(file_name))?;
+    let packaged = folder.join(file_name);
+    copy_file(&executable, &packaged)?;
+    crate::icon::apply(&app, &folder, &packaged)?;
     let assets = app.directory().join(&app.assets);
     if assets.is_dir() {
         copy_tree(&assets, &folder.join(&app.assets))?;

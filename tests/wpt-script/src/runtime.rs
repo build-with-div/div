@@ -401,8 +401,28 @@ fn string_to_number(text: &str) -> Result<f64, Throw> {
     }
     let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
     let lower = unsigned.get(..2).map(str::to_ascii_lowercase);
-    if unsigned.len() == text.len() && matches!(lower.as_deref(), Some("0x" | "0o" | "0b")) {
-        return Err(Throw::unsupported("non-decimal-string-to-number"));
+    if let Some(radix) = match lower.as_deref() {
+        Some("0x") => Some(16),
+        Some("0o") => Some(8),
+        Some("0b") => Some(2),
+        _ => None,
+    } {
+        // StringNumericLiteral's NonDecimalIntegerLiteral: no sign, at least
+        // one digit; anything else is NaN.
+        let digits = &unsigned[2..];
+        if unsigned.len() != text.len()
+            || digits.is_empty()
+            || !digits.chars().all(|digit| digit.is_digit(radix))
+        {
+            return Ok(f64::NAN);
+        }
+        // The mathematical value, rounded to a double once.
+        return match u128::from_str_radix(digits, radix) {
+            Ok(value) => Ok(value as f64),
+            Err(_) => Err(Throw::unsupported(
+                "non-decimal-string-to-number:over-128-bits",
+            )),
+        };
     }
     if unsigned == "Infinity" {
         return Ok(if text.starts_with('-') {
@@ -750,6 +770,9 @@ impl Rt {
 
     fn new_test(&self, name: Option<&Value>) -> Result<usize, Throw> {
         let name = match name {
+            // An empty name is falsy, so testharness.js names the test as if
+            // none were given (Chromium's baselines name such canvas pages
+            // after their title).
             None | Some(Value::Undefined) => match &self.0.title {
                 // testharness.js's `next_default_test_name`.
                 Some(title) => {
@@ -762,6 +785,9 @@ impl Rt {
                 }
                 None => return Err(Throw::unsupported("default-test-name")),
             },
+            Some(Value::Str(text)) if text.is_empty() => {
+                return self.new_test(None);
+            }
             Some(Value::Str(text)) => text.to_string(),
             Some(other) => self.to_string(other)?,
         };
@@ -1032,7 +1058,7 @@ impl Rt {
             "ImageData" => Value::Host(Host::Constructor("ImageData")),
             "Path2D" => Value::Host(Host::Constructor("Path2D")),
             "DOMPoint" => Value::Host(Host::Constructor("DOMPoint")),
-            "CanvasFilter" => return Err(Throw::unsupported("chromium-experimental:CanvasFilter")),
+            "CanvasFilter" => return Err(Throw::unsupported("not-in-chrome:CanvasFilter")),
             "TypeError" => Value::Host(Host::Constructor("TypeError")),
             "RangeError" => Value::Host(Host::Constructor("RangeError")),
             "on_event" => Value::function("on_event", |rt, _, args| {
@@ -1052,6 +1078,14 @@ impl Rt {
                 }
             }),
             "window" | "self" | "globalThis" => Value::Host(Host::Window),
+            "getComputedStyle" => {
+                Value::function("getComputedStyle", |_, _, args| match args.first() {
+                    Some(Value::Host(Host::Element(element))) => {
+                        Ok(dom::computed_style_declaration(element.clone()))
+                    }
+                    _ => Err(Throw::unsupported("surface:getComputedStyle(non-element)")),
+                })
+            }
             "document" => Value::Host(Host::Document),
             "undefined" => Value::Undefined,
             "NaN" => Value::Number(f64::NAN),
@@ -1177,6 +1211,13 @@ impl Rt {
         match object {
             Value::Object(object) => match object.own(key) {
                 Some(value) => Ok(value),
+                None if object.record == Some("TextMetrics")
+                    && canvas::NOT_IN_CHROME_TEXT_METRICS.contains(&key) =>
+                {
+                    Err(Throw::unsupported(format!(
+                        "not-in-chrome:TextMetrics.{key}"
+                    )))
+                }
                 None if object.record.is_some() => Err(Throw::unsupported(format!(
                     "surface:{}.{key}",
                     object.record.unwrap_or_default()
@@ -1214,7 +1255,9 @@ impl Rt {
             Value::Host(Host::Math) => canvas::math_member(key),
             Value::Str(text) if key == "toString" || key == "valueOf" => {
                 let text = text.clone();
-                Ok(Value::function(key, move |_, _, _| Ok(Value::Str(text.clone()))))
+                Ok(Value::function(key, move |_, _, _| {
+                    Ok(Value::Str(text.clone()))
+                }))
             }
             Value::Bool(value) if key == "toString" => {
                 let value = *value;
@@ -1228,7 +1271,11 @@ impl Rt {
                     match args.first() {
                         None | Some(Value::Undefined) => {}
                         Some(radix) if rt.to_number(radix)? == 10.0 => {}
-                        Some(_) => return Err(Throw::unsupported("builtin:Number.prototype.toString(radix)")),
+                        Some(_) => {
+                            return Err(Throw::unsupported(
+                                "builtin:Number.prototype.toString(radix)",
+                            ))
+                        }
                     }
                     Ok(Value::str(&number_to_string(value)))
                 }))
@@ -1336,6 +1383,10 @@ impl Rt {
             Value::Number(value) => Ok(*value),
             Value::Str(text) => string_to_number(text),
             Value::Host(Host::FrameHandle(_)) => Err(Throw::unsupported("numeric-frame-handle")),
+            Value::Object(_) => {
+                let primitive = self.to_primitive(value, "number")?;
+                self.to_number(&primitive)
+            }
             other => Err(Throw::unsupported(format!("to-number:{}", other.kind()))),
         }
     }
@@ -1347,10 +1398,49 @@ impl Rt {
             Value::Bool(value) => Ok(value.to_string()),
             Value::Number(value) => Ok(number_to_string(*value)),
             Value::Str(text) => Ok(text.to_string()),
-            // ToPrimitive (an array's join, an object's own toString) is
-            // not translated.
+            Value::Object(_) => {
+                let primitive = self.to_primitive(value, "string")?;
+                self.to_string(&primitive)
+            }
+            // ToPrimitive of other values (functions, host objects) is not
+            // translated.
             other => Err(Throw::unsupported(format!("to-string:{}", other.kind()))),
         }
+    }
+
+    /// ECMAScript's OrdinaryToPrimitive for a plain object (not an array or
+    /// a host record) whose `toString` and `valueOf` are its own functions or
+    /// absent. Absent ones are `Object.prototype`'s: `toString` gives
+    /// `"[object Object]"` and `valueOf` the object itself.
+    fn to_primitive(&self, value: &Value, hint: &str) -> Res {
+        let Value::Object(object) = value else {
+            return Ok(value.clone());
+        };
+        if object.array || object.record.is_some() {
+            return Err(Throw::unsupported(format!("to-{hint}:{}", value.kind())));
+        }
+        let order = if hint == "string" {
+            ["toString", "valueOf"]
+        } else {
+            ["valueOf", "toString"]
+        };
+        for method in order {
+            match object.own(method) {
+                Some(function @ Value::Function(_)) => {
+                    let result = self.call(&function, value.clone(), Vec::new())?;
+                    if !matches!(result, Value::Object(_) | Value::Function(_)) {
+                        return Ok(result);
+                    }
+                }
+                // Not callable: skipped.
+                Some(_) => {}
+                None if method == "toString" => return Ok(Value::str("[object Object]")),
+                None => {}
+            }
+        }
+        Err(Throw::error(
+            "TypeError: Cannot convert object to primitive value",
+        ))
     }
 
     pub fn negate(&self, value: &Value) -> Res {
@@ -1971,10 +2061,18 @@ mod tests {
             assert!(string_to_number(text).unwrap().is_nan(), "{text:?}");
         }
         assert!(string_to_number("\u{feff}7").unwrap() == 7.0);
-        for text in ["0x10", "0b1", "0o7"] {
-            assert!(matches!(string_to_number(text), Err(Throw::Unsupported(_))));
+        // Values the pinned Chrome 147 gives for `Number(text)`.
+        for (text, value) in [
+            ("0x10", 16.0),
+            ("0b101", 5.0),
+            ("0o17", 15.0),
+            (" 0X1f ", 31.0),
+        ] {
+            assert_eq!(string_to_number(text).unwrap(), value, "{text:?}");
         }
-        assert!(string_to_number("-0x10").unwrap().is_nan());
+        for text in ["-0x10", "0x", "0x1g", "+0b1"] {
+            assert!(string_to_number(text).unwrap().is_nan(), "{text:?}");
+        }
     }
 
     type Log = Rc<RefCell<Vec<&'static str>>>;

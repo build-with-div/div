@@ -195,6 +195,21 @@ fn font_size_base(
     }
 }
 
+/// The canvas element's computed `color`, or black when it is not connected
+/// or style cannot be updated.
+fn current_color(
+    engine: &mut div_engine::Engine,
+    canvas: div_engine::NodeHandle,
+) -> div_style::Color {
+    if !engine.is_connected(canvas).unwrap_or(false) || engine.update().is_err() {
+        return div_style::Color::BLACK;
+    }
+    engine
+        .computed_style(canvas)
+        .map(|style| style.color)
+        .unwrap_or(div_style::Color::BLACK)
+}
+
 impl IntoView for HtmlCanvasElement {
     fn into_view(self) -> ViewNode {
         ViewNode::Element(self.element)
@@ -409,6 +424,51 @@ impl CanvasRenderingContext2d {
         }
     }
 
+    /// Sets `fillStyle` to a colour; a string that does not parse is
+    /// ignored. `currentcolor` is the canvas element's computed `color`
+    /// (black for a canvas that is not connected).
+    pub fn set_fill_style(&self, color: &str) {
+        self.with_current_color(color, |context| context.set_fill_style(color));
+    }
+
+    /// Sets `strokeStyle` to a colour; a string that does not parse is
+    /// ignored. `currentcolor` resolves as in [`Self::set_fill_style`].
+    pub fn set_stroke_style(&self, color: &str) {
+        self.with_current_color(color, |context| context.set_stroke_style(color));
+    }
+
+    /// Sets `shadowColor`; a string that does not parse is ignored.
+    /// `currentcolor` resolves as in [`Self::set_fill_style`].
+    pub fn set_shadow_color(&self, color: &str) {
+        self.with_current_color(color, |context| context.set_shadow_color(color));
+    }
+
+    /// Runs `f` after giving the context the canvas element's computed
+    /// `color`, which only a value naming `currentcolor` needs (reading it
+    /// flushes style).
+    fn with_current_color(
+        &self,
+        value: &str,
+        f: impl FnOnce(&mut div_canvas::CanvasRenderingContext2D),
+    ) {
+        let element = &self.canvas.element;
+        let mut engine = element
+            .document
+            .inner
+            .engine
+            .try_borrow_mut()
+            .expect("a canvas context call ran while divui held the document's engine");
+        let current = if value.to_ascii_lowercase().contains("currentcolor") {
+            current_color(&mut engine, element.handle)
+        } else {
+            div_style::Color::BLACK
+        };
+        if let Ok(Some(context)) = engine.canvas_context_2d(element.handle, true) {
+            context.set_current_color(current);
+            f(context);
+        }
+    }
+
     /// `isContextLost()`: true while the bitmap is too large to allocate.
     /// Setting a size that fits restores the context, cleared.
     pub fn is_context_lost(&self) -> bool {
@@ -470,16 +530,10 @@ impl CanvasRenderingContext2d {
 
         /// `fillStyle`.
         fn fill_style(&self) -> CanvasStyleValue = CanvasStyleValue::Color("#000000".to_owned());
-        /// Sets `fillStyle` to a colour; a string that does not parse is
-        /// ignored.
-        fn set_fill_style(&self, color: &str);
         /// Sets `fillStyle` to a gradient.
         fn set_fill_gradient(&self, gradient: &CanvasGradient);
         /// `strokeStyle`.
         fn stroke_style(&self) -> CanvasStyleValue = CanvasStyleValue::Color("#000000".to_owned());
-        /// Sets `strokeStyle` to a colour; a string that does not parse is
-        /// ignored.
-        fn set_stroke_style(&self, color: &str);
         /// Sets `strokeStyle` to a gradient.
         fn set_stroke_gradient(&self, gradient: &CanvasGradient);
         /// `createLinearGradient(x0, y0, x1, y1)`; `None` for a non-finite
@@ -616,8 +670,6 @@ impl CanvasRenderingContext2d {
         fn stroke_text(&self, text: &str, x: f64, y: f64, max_width: Option<f64>);
         /// `shadowColor`, serialized.
         fn shadow_color(&self) -> String = "rgba(0, 0, 0, 0)".to_owned();
-        /// Sets `shadowColor`; a string that does not parse is ignored.
-        fn set_shadow_color(&self, color: &str);
         /// `shadowBlur`.
         fn shadow_blur(&self) -> f64 = 0.0;
         /// Sets `shadowBlur`; negative and non-finite values are ignored.

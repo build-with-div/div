@@ -135,8 +135,8 @@ pub(crate) struct DocumentInner {
     pub listeners: RefCell<HashMap<ListenerKey, Vec<RegisteredListener>>>,
     pub resource_provider: RefCell<Option<Box<ResourceProvider>>>,
     pub clipboard: RefCell<String>,
-    composition_target: Cell<Option<NodeHandle>>,
-    keyboard_activation: Cell<Option<(NodeHandle, u64)>>,
+    pub(crate) composition_target: Cell<Option<NodeHandle>>,
+    pub(crate) keyboard_activation: Cell<Option<(NodeHandle, u64)>>,
     keyboard_activation_generation: Cell<u64>,
     composition_generation: Cell<u64>,
     modal_generation: Cell<u64>,
@@ -156,6 +156,8 @@ pub(crate) struct DocumentInner {
     /// the document.
     compositor: RefCell<Option<SoftwareCompositor>>,
     style_preset: Cell<crate::StylePreset>,
+    /// The classes of the `css!` blocks this document has adopted.
+    pub(crate) scoped_styles: RefCell<HashSet<&'static str>>,
     user_agent_sheet: Cell<Option<div_engine::StyleSheetId>>,
     #[cfg(feature = "ffi-integration")]
     foreign_event_handler: RefCell<Option<Rc<ForeignEventHandler>>>,
@@ -289,6 +291,7 @@ impl Document {
                 transaction_depth: Cell::new(0),
                 compositor: RefCell::new(None),
                 style_preset: Cell::new(crate::StylePreset::NONE),
+                scoped_styles: RefCell::default(),
                 user_agent_sheet: Cell::new(None),
                 #[cfg(feature = "ffi-integration")]
                 foreign_event_handler: RefCell::new(None),
@@ -342,6 +345,7 @@ impl Document {
                 transaction_depth: Cell::new(0),
                 compositor: RefCell::new(None),
                 style_preset: Cell::new(crate::StylePreset::NONE),
+                scoped_styles: RefCell::default(),
                 user_agent_sheet: Cell::new(None),
                 foreign_event_handler: RefCell::new(None),
             }),
@@ -648,6 +652,7 @@ impl Document {
         self.with_engine_mut(|engine| {
             engine.set_attribute(target, name.to_owned(), value.to_owned())
         })?;
+        self.follow_image_attribute(target, name, Some(value))?;
         self.settle_focus_after_attribute(name)
     }
 
@@ -658,6 +663,7 @@ impl Document {
     ) -> Result<bool, Error> {
         let removed = self.with_engine_mut(|engine| engine.remove_attribute(target, name))?;
         if removed {
+            self.follow_image_attribute(target, name, None)?;
             self.settle_focus_after_attribute(name)?;
         }
         Ok(removed)
@@ -956,7 +962,7 @@ impl Document {
 
     /// The viewport as a listener target. It is not returned to callers as
     /// an element, except as an event's current target.
-    fn viewport_target(&self) -> Result<Element, Error> {
+    pub(crate) fn viewport_target(&self) -> Result<Element, Error> {
         let root = self.with_engine(|engine| engine.root())?;
         Ok(Element::from_handle(self.clone(), root))
     }
@@ -1297,6 +1303,66 @@ impl Document {
         Ok(())
     }
 
+    /// Starts or stops measuring the engine's update phases (off by
+    /// default). For measuring frame costs; not stable API.
+    #[doc(hidden)]
+    pub fn set_phase_timing(&self, on: bool) -> Result<(), Error> {
+        self.with_engine_mut(|engine| {
+            engine.set_phase_timing(on);
+            Ok(())
+        })
+    }
+
+    /// Time per engine update phase since the last call (style, layout,
+    /// paint recording, scene), while phase timing is on. For measuring
+    /// frame costs; not stable API.
+    #[doc(hidden)]
+    pub fn take_phase_times(&self) -> Result<crate::PhaseTimes, Error> {
+        self.with_engine_mut(|engine| Ok(engine.take_phase_times()))
+    }
+
+    /// Partially rastered frames, their tiles and their pixels so far, and
+    /// the damaged physical area of the last render (`None`: all of it).
+    /// For measuring frame costs; not stable API.
+    #[doc(hidden)]
+    pub fn raster_stats(&self) -> (u64, u64, u64, Option<u64>) {
+        let compositor = self.inner.compositor.borrow();
+        let Some(compositor) = compositor.as_ref() else {
+            return (0, 0, 0, None);
+        };
+        let partial = compositor.partial_raster_stats();
+        let damage = compositor.last_render_damage().map(|rects| {
+            rects
+                .iter()
+                .map(|rect| u64::from(rect.width) * u64::from(rect.height))
+                .sum()
+        });
+        (partial.frames, partial.tiles, partial.pixels, damage)
+    }
+
+    /// The physical rects the last render re-rastered (`None`: all). For
+    /// measuring frame costs; not stable API.
+    #[doc(hidden)]
+    pub fn last_render_damage(&self) -> Option<Vec<(u32, u32, u32, u32)>> {
+        let compositor = self.inner.compositor.borrow();
+        compositor.as_ref()?.last_render_damage().map(|rects| {
+            rects
+                .iter()
+                .map(|r| (r.x, r.y, r.width, r.height))
+                .collect()
+        })
+    }
+
+    /// The font instance cache's hits, misses and size. For measuring frame
+    /// costs; not stable API.
+    #[doc(hidden)]
+    pub fn font_cache_stats(&self) -> Result<(u64, u64, usize), Error> {
+        self.with_engine(|engine| {
+            let stats = engine.font_collection().stats();
+            (stats.cache_hits, stats.cache_misses, stats.cached_instances)
+        })
+    }
+
     pub fn render_to_bitmap(&self) -> Result<Bitmap, Error> {
         let scene = self.with_engine_mut(|engine| engine.scene())?;
         self.dispatch_animation_events()?;
@@ -1480,10 +1546,18 @@ impl Document {
     pub fn begin_frame(&self, time_ms: f64) -> Result<(), Error> {
         self.dispatch_pending_events()?;
         crate::media_query_list::report_changes(self)?;
+        self.with_engine_mut(|engine| {
+            engine.set_between_frames(false);
+            Ok(())
+        })?;
         self.advance_time(time_ms)?;
         self.run_animation_frame_callbacks(time_ms);
         self.update_all()?;
         self.broadcast_resize_observations()?;
+        self.with_engine_mut(|engine| {
+            engine.set_between_frames(true);
+            Ok(())
+        })?;
         // HTML's focus fixup. Pinned Chromium 147 blurs an element that
         // stopped being rendered after a forced layout and before the second
         // frame (`focus-fixup-v1`), so not when script reads layout. Focus
@@ -1514,6 +1588,11 @@ impl Document {
             .try_borrow_mut()
             .map_err(|_| Error::ReentrantMutation)?
             .extend(events);
+        for event in self.with_engine_mut(|engine| Ok(engine.drain_css_animation_events()))? {
+            if self.with_engine(|engine| engine.event_route(event.target).is_ok())? {
+                self.dispatch_to(event.target, &Event::css_animation(&event))?;
+            }
+        }
         Ok(())
     }
 
@@ -1778,6 +1857,7 @@ impl Document {
         if let Some(release) = release {
             let armed = release.activation.map(|(node, _)| node);
             let was_armed = release.release();
+            self.show_key_press()?;
             if !event.default_prevented()
                 && was_armed
                 && armed == Some(target)
@@ -1988,6 +2068,7 @@ impl Document {
                 self.inner
                     .keyboard_activation
                     .set(Some((target, generation)));
+                self.show_key_press()?;
             }
             return Ok(KeyDefault::Unhandled);
         }
@@ -3014,6 +3095,7 @@ impl Document {
             return Ok(());
         }
         self.inner.keyboard_activation.set(None);
+        self.show_key_press()?;
         if self
             .inner
             .composition_target
@@ -3076,7 +3158,7 @@ impl Document {
         Ok(())
     }
 
-    fn commit_text_edit(&self, target: NodeHandle) -> Result<(), Error> {
+    pub(crate) fn commit_text_edit(&self, target: NodeHandle) -> Result<(), Error> {
         if self.with_engine_mut(|engine| engine.commit_text_edit(target))? {
             self.dispatch_to(target, &Event::keyboard("change", 0, None, Modifiers::NONE))?;
         }
@@ -3089,6 +3171,10 @@ impl Document {
         event_type: &str,
         related: Option<NodeHandle>,
     ) -> Result<(), Error> {
+        // Away from its window, focus moves without events.
+        if !self.has_focus() {
+            return Ok(());
+        }
         let related = related
             .map(|handle| self.with_engine(|engine| engine.public_event_target(handle)))
             .transpose()?

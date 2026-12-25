@@ -17,6 +17,8 @@ use div_style::{
 };
 
 use crate::attributes::Attributes;
+use crate::identity::Identity;
+use crate::image_registry::ImageRegistry;
 use crate::namespace::{AttributeNamespace, Namespace};
 
 /// Encoded raster or static-SVG bytes owned by a document.
@@ -44,6 +46,8 @@ pub enum ReplacedResourceKind {
     PackagedDocument(ImageResourceId),
     /// A `<canvas>` element's slot in the document's frame table.
     Canvas(CanvasSlotId),
+    /// An outer `svg` element, painted from its own subtree.
+    InlineSvg,
 }
 
 /// A canvas element's slot in the document's frame table (RFC 0008 §1).
@@ -320,6 +324,10 @@ pub struct NodeData {
     pub namespace: Namespace,
     /// The namespace prefix the element was created with.
     pub prefix: Option<LocalName>,
+    /// Which of `div_style::SVG_INHERITED_PROPERTIES` an SVG element declares
+    /// itself, a bit for each.
+    #[doc(hidden)]
+    pub svg_declared: u32,
     /// The used style: layout, paint and hit testing read it. Its lengths are
     /// multiplied by [`Document::zoom`].
     pub style: ComputedStyle,
@@ -432,6 +440,7 @@ impl NodeData {
             created_name: None,
             namespace: Namespace::Html,
             prefix: None,
+            svg_declared: 0,
             style,
             computed: None,
             pseudo_kind: None,
@@ -498,12 +507,13 @@ impl NodeData {
 /// without any parsing, events, or script execution. It's just a tree.
 #[derive(Clone)]
 pub struct Document {
+    identity: Identity,
     nodes: Vec<NodeData>,
     free_nodes: Vec<u32>,
     /// Whether each arena entry is in `free_nodes`, by index.
     released: Vec<bool>,
     root: NodeId,
-    image_resources: Vec<EncodedImageResource>,
+    image_resources: ImageRegistry,
     /// Each canvas slot's current frame, indexed by [`CanvasSlotId`].
     canvas_frames: Vec<Option<CanvasFrame>>,
     legacy_canvas_body: Option<NodeId>,
@@ -540,11 +550,12 @@ impl Document {
         device_scale_factor: f64,
     ) -> Self {
         let mut doc = Self {
+            identity: Identity::new(),
             nodes: Vec::new(),
             free_nodes: Vec::new(),
             released: Vec::new(),
             root: NodeId::NONE,
-            image_resources: Vec::new(),
+            image_resources: ImageRegistry::default(),
             canvas_frames: Vec::new(),
             legacy_canvas_body: None,
             font_collection,
@@ -700,9 +711,7 @@ impl Document {
     /// natural size is in the used style's units already.
     #[doc(hidden)]
     pub fn set_used_replaced_content(&mut self, node: NodeId, content: Option<ReplacedContent>) {
-        let node = &mut self.nodes[node.index()];
-        node.replaced = content;
-        node.natural = None;
+        self.replace_content(node, content, None);
     }
 
     /// Set a node's replaced content, whose natural size is in CSS pixels.
@@ -714,9 +723,29 @@ impl Document {
             ..content
         });
         let natural = content.filter(|_| self.zoom != 1.0);
+        self.replace_content(node, used, natural);
+    }
+
+    fn replace_content(
+        &mut self,
+        node: NodeId,
+        used: Option<ReplacedContent>,
+        natural: Option<ReplacedContent>,
+    ) {
+        // The new image counts first: it can be the one shown now.
+        self.image_resources.shown(used);
         let node = &mut self.nodes[node.index()];
-        node.replaced = used;
+        let previous = std::mem::replace(&mut node.replaced, used);
         node.natural = natural;
+        self.image_resources.hidden(previous);
+    }
+
+    /// Replace everything a new node holds with a copy of another node's data.
+    #[doc(hidden)]
+    pub fn install_copied_node(&mut self, node: NodeId, data: NodeData) {
+        self.image_resources.shown(data.replaced);
+        let previous = std::mem::replace(&mut self.nodes[node.index()], data);
+        self.image_resources.hidden(previous.replaced);
     }
 
     /// Accent of checked native form controls and range progress.
@@ -855,6 +884,12 @@ impl Document {
         self.edit_computed_style(node, |style| value.apply_to(style));
     }
 
+    /// A number no other document in this process has, a clone included.
+    /// Unlike its address, it is never used again after the document is gone.
+    pub fn identity(&self) -> u64 {
+        self.identity.get()
+    }
+
     pub fn font_collection(&self) -> &std::sync::Arc<div_text::FontCollection> {
         &self.font_collection
     }
@@ -991,7 +1026,7 @@ impl Document {
             self.legacy_canvas_body = None;
         }
         self.released[node.index()] = true;
-        self.nodes[node.index()] = NodeData::new(ElementTag::Div);
+        self.install_copied_node(node, NodeData::new(ElementTag::Div));
         self.free_nodes.push(node.0);
         true
     }
@@ -1415,34 +1450,36 @@ impl Document {
         sha256: impl Into<String>,
         bytes: impl Into<Vec<u8>>,
     ) -> ImageResourceId {
-        let source = source.into();
-        let sha256 = sha256.into();
-        if let Some((index, _)) = self
-            .image_resources
-            .iter()
-            .enumerate()
-            .find(|(_, resource)| resource.source == source && resource.sha256 == sha256)
-        {
-            return ImageResourceId::new(index as u32);
-        }
-        let id = ImageResourceId::new(self.image_resources.len() as u32);
-        self.image_resources.push(EncodedImageResource {
-            source,
-            mime_type: mime_type.into(),
-            sha256,
-            bytes: bytes.into(),
-        });
-        id
+        self.image_resources
+            .register(source.into(), mime_type, sha256.into(), bytes, true)
+    }
+
+    /// Register an image for the elements that will show it. Unlike one from
+    /// [`Self::register_image_resource`], it is dropped with the last of them.
+    pub fn register_shown_image(
+        &mut self,
+        source: impl Into<String>,
+        mime_type: impl Into<String>,
+        sha256: impl Into<String>,
+        bytes: impl Into<Vec<u8>>,
+    ) -> ImageResourceId {
+        self.image_resources
+            .register(source.into(), mime_type, sha256.into(), bytes, false)
     }
 
     #[inline]
     pub fn image_resource(&self, id: ImageResourceId) -> Option<&EncodedImageResource> {
-        self.image_resources.get(id.index())
+        self.image_resources.get(id)
     }
 
     #[inline]
     pub fn image_resource_count(&self) -> usize {
         self.image_resources.len()
+    }
+
+    /// Whether an image with this content hash is registered.
+    pub fn has_image_content(&self, sha256: &str) -> bool {
+        self.image_resources.holds_content(sha256)
     }
 
     /// Set the frame a canvas slot shows.

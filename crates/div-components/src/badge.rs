@@ -10,7 +10,9 @@
 use div::prelude::*;
 use div::typed_style::{Length, LengthValue, StyleProperty};
 
-use crate::css::{element, set, set_border, set_border_color, set_color, with_opacity};
+use crate::css::{
+    element, set, set_border, set_border_color, set_color, set_transition, with_opacity,
+};
 use crate::current_theme;
 
 /// `variant` in shadcn's `badgeVariants`.
@@ -71,6 +73,7 @@ pub fn Badge(variant: BadgeVariant, children: Vec<ViewNode>) -> ViewNode {
         .expect("set data-variant");
     set_border(&badge, "1");
     set_border_color(&badge, "transparent");
+    set_transition(&badge, "color, box-shadow");
 
     match variant {
         BadgeVariant::Default => {

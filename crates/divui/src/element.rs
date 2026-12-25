@@ -358,7 +358,7 @@ impl Element {
     /// Subsequent mutations do not change the returned value.
     pub fn computed_style(&self) -> Result<ComputedStyle, Error> {
         self.document.with_engine_mut(|engine| {
-            engine.synchronize_font_collection()?;
+            engine.flush_style()?;
             engine.computed_style(self.handle).cloned()
         })
     }
@@ -367,27 +367,14 @@ impl Element {
         self.set_attribute("lang", language.as_str())
     }
 
-    /// Apply `style`'s declarations to this element, in order.
-    ///
-    /// Custom properties, CSS-wide keywords and `var()` work in
-    /// [`stylesheet!`](crate::stylesheet) rules, in the `style`
-    /// attribute and in [`Element::set_pseudo_style`] (RFC 0014 step 4), and
-    /// in `apply_style` from step 5. Until then a `style` that holds any of
-    /// them returns `Err(Error::Engine(EngineError::InvalidInput(..)))`
-    /// naming the kind of its first such declaration, and nothing is
-    /// applied.
+    /// Apply `style`'s declarations to this element, in order: custom
+    /// properties, CSS-wide keywords and `var()` included. It is one change,
+    /// so a block of theme tokens restyles once.
     pub fn apply_style(&self, style: &Style) -> Result<(), Error> {
         self.document.refuse_viewport(self.handle)?;
-        // Check before writing: the transaction does not roll back.
-        if let Some(limit) = div_style::runtime_style_limit(style) {
-            return Err(Error::Engine(div_engine::EngineError::InvalidInput(limit)));
-        }
-        self.document.transaction(|_| {
-            for declaration in style.declarations() {
-                self.set_property(declaration.property, declaration.value.clone())?;
-            }
-            Ok(())
-        })
+        self.document
+            .with_engine_mut(|engine| engine.apply_style(self.handle, style))
+            .map(|_| ())
     }
 
     /// Select native control decoration or fully authored decoration.

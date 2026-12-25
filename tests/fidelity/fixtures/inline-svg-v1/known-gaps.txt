@@ -1,0 +1,26 @@
+# What crates/divui/tests/inline_svg_corpus.rs finds different from Chromium
+# 147.0.7727.50, and why. The sets are the svg-paint-v1 to v7 captures and
+# svg-lucide-v1 (inline cases, Linux only).
+#
+# <os> <set> <scale> <case> <pixels> <largest channel difference>
+#
+# svg-paint-v3 child/text: SVG text is not painted, in a clipPath either.
+# svg-paint-v4 and svg-paint-v7: the drawing library's own differences, listed
+# with the same sizes in those sets' known-gaps.txt.
+linux svg-paint-v3 1x child/text 1043 218
+linux svg-paint-v3 2x child/text 3864 218
+linux svg-paint-v4 2x rad/focal 2 1
+linux svg-paint-v4 2x rad/fr-focal 1 1
+linux svg-paint-v7 2x dir/polyline 4 7
+linux svg-paint-v7 2x pos/arc-degenerate 3 3
+linux svg-paint-v7 2x pos/cubic-degenerate 3 3
+linux svg-paint-v7 2x pos/quad 6 8
+linux svg-paint-v7 2x prop/inherited 4 7
+windows svg-paint-v3 1x child/text 637 218
+windows svg-paint-v3 2x child/text 2207 218
+windows svg-paint-v4 2x rad/fr-focal 1 1
+windows svg-paint-v7 2x dir/polyline 4 7
+windows svg-paint-v7 2x pos/arc-degenerate 3 3
+windows svg-paint-v7 2x pos/cubic-degenerate 3 3
+windows svg-paint-v7 2x pos/quad 6 8
+windows svg-paint-v7 2x prop/inherited 4 7

@@ -34,7 +34,7 @@ fn axis(start: Length, end: Length, size: Length, available: f32, zoom: f32) -> 
         } else if length.is_percent() {
             Some(length.value() * available / 100.0)
         } else if length.is_calculated() {
-            Some(length.value() * available / 100.0 + length.calc_offset() * zoom)
+            Some(div_style::zoomed_length(length, f64::from(zoom)).calculated(available))
         } else {
             None
         }

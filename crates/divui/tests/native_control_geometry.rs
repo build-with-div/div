@@ -29,12 +29,37 @@ fn document(scale: f64) -> Document {
     .unwrap()
 }
 
+#[path = "../../div-engine/tests/support/device_pixel_boxes.rs"]
+mod recorded;
+
+/// Gap `windows-control-widths` (RFC 0011, item E): from 1.75 the recorded
+/// widths use the unrounded average width of Linux fonts. The widths on
+/// Windows are not recorded.
+const SCALES: &[f64] = if cfg!(windows) {
+    &[1.0, 1.25, 1.5, 2.0, 3.0]
+} else {
+    &[1.0, 1.25, 1.5, 1.75, 2.0, 3.0]
+};
+
+fn recorded_size(scale: f64, step: &str) -> (f32, f32) {
+    // What this test expected on Windows at 2 and 3 before there was a capture
+    // for each scale: the sizes at 1. A change there shows, but a capture on
+    // Windows has to say what is right.
+    let scale = if cfg!(windows) && scale > 1.5 {
+        1.0
+    } else {
+        scale
+    };
+    let [_, _, width, height] = recorded::bounds(scale, "controls", step);
+    (width, height)
+}
+
 #[test]
 fn native_size_attribute_alone_relayouts_after_rust_callback_and_removal() {
-    for scale in [1.0, 1.25, 1.5, 2.0, 3.0] {
+    for &scale in SCALES {
         let document = document(scale);
         let input = control(&document, "input");
-        assert_eq!(size(&input), (320.0, 16.0));
+        assert_eq!(size(&input), recorded_size(scale, "input"));
         let calls = Rc::new(Cell::new(0));
         let observed = calls.clone();
         let weak = input.downgrade();
@@ -47,20 +72,14 @@ fn native_size_attribute_alone_relayouts_after_rust_callback_and_removal() {
             .unwrap();
         document.body().click().unwrap();
         assert_eq!(calls.get(), 1);
-        assert_eq!(size(&input), (112.0, 16.0));
+        assert_eq!(size(&input), recorded_size(scale, "size=7"));
         input.remove_attribute("size").unwrap();
-        assert_eq!(size(&input), (320.0, 16.0));
-        for (attribute, width) in [
-            (" \t+3suffix", 48.0),
-            ("0", 320.0),
-            ("-3", 320.0),
-            ("word", 320.0),
-            ("2147483648", 320.0),
-        ] {
+        assert_eq!(size(&input), recorded_size(scale, "input"));
+        for attribute in [" \t+3suffix", "0", "-3", "word", "2147483648"] {
             input.set_attribute("size", attribute).unwrap();
             assert_eq!(
                 size(&input),
-                (width, 16.0),
+                recorded_size(scale, &format!("size={}", attribute.trim())),
                 "size={attribute:?}, scale={scale}"
             );
         }
@@ -69,19 +88,19 @@ fn native_size_attribute_alone_relayouts_after_rust_callback_and_removal() {
 
 #[test]
 fn native_textarea_rows_cols_and_vertical_axis_mutations_relayout() {
-    for scale in [1.0, 1.25, 1.5, 2.0, 3.0] {
+    for &scale in SCALES {
         let document = document(scale);
         let textarea = control(&document, "textarea");
-        assert_eq!(size(&textarea), (335.0, 32.0));
+        assert_eq!(size(&textarea), recorded_size(scale, "textarea"));
         textarea.set_attribute("cols", "9").unwrap();
-        assert_eq!(size(&textarea), (159.0, 32.0));
+        assert_eq!(size(&textarea), recorded_size(scale, "cols"));
         textarea.set_attribute("rows", "3").unwrap();
-        assert_eq!(size(&textarea), (159.0, 48.0));
+        assert_eq!(size(&textarea), recorded_size(scale, "cols_rows"));
         textarea.set_writing_mode(WritingMode::VerticalRl).unwrap();
-        assert_eq!(size(&textarea), (48.0, 159.0));
+        assert_eq!(size(&textarea), recorded_size(scale, "vertical"));
         textarea.remove_attribute("cols").unwrap();
         textarea.remove_attribute("rows").unwrap();
-        assert_eq!(size(&textarea), (32.0, 335.0));
+        assert_eq!(size(&textarea), recorded_size(scale, "vertical_default"));
     }
 }
 

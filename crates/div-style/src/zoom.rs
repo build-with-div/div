@@ -57,6 +57,14 @@ fn length(value: Length, zoom: f64) -> Length {
     match value.length_type() {
         LengthType::Fixed => Length::px(px(value.value(), zoom)),
         LengthType::Calculated => {
+            if let Some(tree) = value.tree() {
+                let zoomed = Length::calc_tree(tree.zoomed(zoom));
+                return if value.is_non_negative_calc() {
+                    zoomed.with_non_negative_calc()
+                } else {
+                    zoomed
+                };
+            }
             let zoomed = Length::calc_percent_px(value.value(), px(value.calc_offset(), zoom));
             if value.is_non_negative_calc() {
                 zoomed.with_non_negative_calc()
@@ -397,6 +405,7 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         // Not lengths.
         display: _,
         list_item_is_flow_root: _,
+        original_display: _,
         list_style_position: _,
         list_style_type: _,
         position: _,
@@ -405,6 +414,20 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         position_area: _,
         establishes_transform_containing_block: _,
         will_change_transform: _,
+        transition_property: _,
+        transition_duration: _,
+        transition_timing_function: _,
+        transition_delay: _,
+        transition_behavior: _,
+        animation_name: _,
+        animation_duration: _,
+        animation_timing_function: _,
+        animation_delay: _,
+        animation_iteration_count: _,
+        animation_direction: _,
+        animation_fill_mode: _,
+        animation_play_state: _,
+        animation_composition: _,
         float: _,
         clear: _,
         overflow_x: _,
@@ -471,6 +494,36 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         scroll_snap_align_inline: _,
         object_fit: _,
         filter_grayscale: _,
+        filter,
+        backdrop_filter,
+        clip_path,
+        translate,
+        rotate: _,
+        scale: _,
+        mix_blend_mode: _,
+        isolation: _,
+        will_change: _,
+        user_select: _,
+        touch_action: _,
+        appearance: _,
+        color_scheme: _,
+        image_rendering: _,
+        caret_color: _,
+        accent_color: _,
+        scroll_behavior: _,
+        overscroll_behavior_x: _,
+        overscroll_behavior_y: _,
+        tap_highlight_color: _,
+        // Paint reads the composed layers.
+        background_images: _,
+        webkit_box_display: _,
+        background_position_x: _,
+        background_position_y: _,
+        background_sizes: _,
+        background_repeats: _,
+        background_origins: _,
+        background_clips: _,
+        background_attachments: _,
         shape_image_threshold: _,
         animation_snapshot: _,
         text_align: _,
@@ -564,6 +617,38 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         initial_letter: _,
         text_box_edge: _,
         text_box_trim: _,
+        // SVG lengths are user units; the outer `svg`'s transform has the zoom.
+        fill: _,
+        stroke: _,
+        fill_opacity: _,
+        stroke_opacity: _,
+        fill_rule: _,
+        clip_rule: _,
+        stroke_width: _,
+        stroke_linecap: _,
+        stroke_linejoin: _,
+        stroke_miterlimit: _,
+        stroke_dasharray: _,
+        stroke_dashoffset: _,
+        paint_order: _,
+        vector_effect: _,
+        shape_rendering: _,
+        svg_x: _,
+        svg_y: _,
+        svg_cx: _,
+        svg_cy: _,
+        svg_r: _,
+        svg_rx: _,
+        svg_ry: _,
+        stop_color: _,
+        stop_opacity: _,
+        text_anchor: _,
+        dominant_baseline: _,
+        mask_image: _,
+        mask_type: _,
+        marker_start: _,
+        marker_mid: _,
+        marker_end: _,
         custom_properties: _,
     } = fields;
 
@@ -629,6 +714,18 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         .flatten()
     {
         *value = length(*value, zoom);
+    }
+    for operation in filter.iter_mut().chain(backdrop_filter) {
+        *operation = operation.zoomed(zoom);
+    }
+    // A reference is to an SVG shape, in user units.
+    if let crate::SvgReference::Shape(shape) = clip_path {
+        *shape = shape.zoomed(zoom);
+    }
+    if let Some(translate) = translate {
+        translate.x = length(translate.x, zoom);
+        translate.y = length(translate.y, zoom);
+        translate.z = px(translate.z, zoom);
     }
     for pair in [border_spacing, transform_origin] {
         *pair = (length(pair.0, zoom), length(pair.1, zoom));

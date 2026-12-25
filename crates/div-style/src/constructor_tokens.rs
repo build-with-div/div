@@ -218,6 +218,13 @@ impl ConstructorTokens for Length {
                 constructor("fit_content_percent", &[value])?,
             ),
             LengthType::FitContent => (Length::fit_content(), constructor("fit_content", &[])?),
+            LengthType::Calculated if self.is_non_negative_calc() => {
+                let calculated = constructor("calc_percent_px", &[value, offset])?;
+                (
+                    Length::calc_percent_px(value, offset).with_non_negative_calc(),
+                    quote!(#calculated.with_non_negative_calc()),
+                )
+            }
             LengthType::Calculated => (
                 Length::calc_percent_px(value, offset),
                 constructor("calc_percent_px", &[value, offset])?,
@@ -227,7 +234,8 @@ impl ConstructorTokens for Length {
             LengthType::Content => (Length::content(), constructor("content", &[])?),
             LengthType::MinIntrinsic => return Err(Unsupported::new("Length::MinIntrinsic")),
         };
-        let same = rebuilt.length_type() == self.length_type()
+        let same = self.tree().is_none()
+            && rebuilt.length_type() == self.length_type()
             && rebuilt.value().to_bits() == value.to_bits()
             && rebuilt.calc_offset().to_bits() == offset.to_bits()
             && rebuilt.is_non_negative_calc() == self.is_non_negative_calc();

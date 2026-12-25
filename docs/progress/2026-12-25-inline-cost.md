@@ -1,47 +1,62 @@
 # Inline layout cost, 25 December 2026
 
-Laying out views made of many short texts costs 6 to 15 times less. Every fragment is the same as before.
+Laying out views made of many short texts costs 7 to 19 times less. No fragment differed from main in the comparisons below.
 
 ## What changed
 
-1. `crates/div-layout/benches/text_views.rs`: a code view (60 lines, a span per token, 1,950 inline boxes and text
-   nodes), a table of 200 rows by 5 cells, and 200 inline-block labels. Each iteration changes one text and lays the
+1. `crates/div-layout/benches/text_views.rs`: a code view (60 lines, a span per token: 975 inline boxes and 975 text
+   nodes, so half of the 1,900 inline boxes the plan asked for), a table of 200 rows by 5 cells, and 200 inline-block labels. Each iteration changes one text and lays the
    retained document out again.
 2. Font instances are found by comparing the font description's fields (`div-text/src/font/instance_key.rs`). Before,
    each lookup wrote the description out as text to make its key. The profile put about 38% of the code view's time
    there, so this came before the planned steps.
 3. Shaping results are kept in the font collection (`div-text/src/shaping/shape_cache.rs`), keyed by the text, its
    direction, every field of the font description (features, language, sizes, spacing, orientation, device scale) and
-   the resolved fonts. Registering or removing a face empties it. It holds about 16 MiB in two generations.
+   the resolved fonts. Registering or removing a face empties it. It has two bounds, each split over two generations:
+   about 16 MiB of results, and 256 distinct fonts. The fonts are not in the 16 MiB; the collection's instance cache
+   holds up to 256 of its own. On Windows, a text shaped at 2,000 sizes makes 3,918 fonts, and 256 are alive at the end.
 4. Inline items share computed styles behind `Arc`, and line layout borrows its items.
 5. A block's inline items are collected and shaped once while `block_layout` runs
    (`div-layout/src/inline/collected_items.rs`), and the primary font metrics of an item's style are looked up once.
    The children of purely inline content are no longer also measured one by one, since that result was replaced.
+6. `Document::identity` is a number no other document has. The kept items and the flex memo (`pass_cache.rs`) use it.
+   They used the document's address, which the short-lived documents made for text directly in a table row share:
+   before this was fixed on the branch, every such cell showed the first cell's text.
 
 `InlineItemsData::styles` is now `Vec<Arc<ComputedStyle>>`. No ABI change.
 
 ## Numbers
 
-`text_views`, release build, Windows 11, Core i9-12900KF, 64 GB, while other builds ran on the machine. The builds
-took turns for seven rounds; each figure is the median of the rounds' estimates in ms, with their range.
+`text_views`, release build, Windows 11, Core i9-12900KF, 64 GB, while other builds ran on the machine. Before is main at
+c6e6bdd40 with only the benchmark added; after is this branch at 146e7c724. The builds took turns for seven rounds; each
+figure is the median of the rounds' estimates in ms, with their range.
 
-| Change one text, then lay out | Before | Step 2 | Steps 3-5, without the metrics and children parts | All |
-| --- | --- | --- | --- | --- |
-| Code view | 440 (365-519) | 204 (169-247) | 58 (52-73) | 35 (26-41) |
-| Table | 266 (235-290) | 145 (140-175) | 58 (44-67) | 42 (37-46) |
-| Labels | 127 (113-162) | 78 (72-98) | 11 (10-13) | 8 (7-10) |
+| Change one text, then lay out | Before | After |
+| --- | --- | --- |
+| Code view | 524 (484-596) | 38 (34-46) |
+| Table | 338 (275-416) | 48 (43-51) |
+| Labels | 183 (160-287) | 9 (8-11) |
+
+An earlier run timed the steps apart, with builds made before the branch was rebased onto c6e6bdd40 and before the
+fixes for fonts and for text in table rows. For the code view, table and labels it gave 440, 266 and 127 before, 204, 145
+and 78 with step 2, 58, 58 and 11 with steps 3 to 5 less the metrics and children parts, and 35, 42 and 8 with all.
 
 This is layout only: restyling, paint and the window are not in it, and it was not compared with Chrome.
 
 ## Evidence that nothing moved
 
-- 150 generated documents (nested spans, bidi, CJK, Indic, emoji, floats, inline-blocks, positioned boxes,
+- 150 generated documents (text directly in table rows, nested spans, bidi, CJK, Indic, emoji, floats, inline-blocks, positioned boxes,
   first-letter and first-line, balance, ellipsis, vertical text, multicol, tables, grid, flex, fieldsets; scales 1,
-  1.25 and 2), each after three edits and at two widths, gave the same hash of every fragment on main at c6e6bdd40 and
-  on this branch: 900 layouts, 282,924 fragments. That comparison ran by hand, from the corpus the next test uses.
-- `inline::collected_items_tests` lays 30 such documents out with the caches on and off and compares every value.
-  A run over 200 documents compared 170,071 fragments. It fails when the shape cache ignores the description, and a
-  second test fails when a style-overriding context shares its items.
+  1.25 and 2), each as made and after each of three edits, at two widths, gave the same hashes on main at c6e6bdd40 and
+  on this branch at 146e7c724: 1,200 layouts, 367,598 fragments. That comparison ran by hand, from the corpus the next
+  test uses.
+- `inline::collected_items_tests` makes 30 such documents twice. One keeps its caches through every edit. The other is
+  laid out without the shape cache, without the kept items and metrics, and with the children of inline content
+  measured one by one. Every value is compared, and each layout after an edit must start with kept shapes and reuse
+  more than it shapes. Steps 2 and 4 have no switch; the comparison with main covers them.
+- Other tests there fail when a style-overriding context shares its items, and when text directly in a table row gets
+  another row's items. That last one and the corpus test both fail with the address as the key.
+- `shaping::shape_cache` checks the bound on fonts; it fails without it.
 - `font::instance_key` checks that two keys are equal exactly when their old text was.
 
 ## Verify

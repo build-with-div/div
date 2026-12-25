@@ -780,4 +780,352 @@ impl Element {
     pub fn set_border_bottom_left_radius_y(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderBottomLeftRadiusY, value.into())
     }
+    pub fn set_fill(&self, value: SvgPaintValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::Fill, StyleValue::Renderer(RendererStyleValue::Fill(value)))
+    }
+    pub fn set_stroke(&self, value: SvgPaintValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::Stroke, StyleValue::Renderer(RendererStyleValue::Stroke(value)))
+    }
+    pub fn set_fill_opacity(&self, value: f32) -> Result<(), Error> {
+        self.set_property(StyleProperty::FillOpacity, StyleValue::Renderer(RendererStyleValue::FillOpacity(value)))
+    }
+    pub fn set_stroke_opacity(&self, value: f32) -> Result<(), Error> {
+        self.set_property(StyleProperty::StrokeOpacity, StyleValue::Renderer(RendererStyleValue::StrokeOpacity(value)))
+    }
+    pub fn set_fill_rule(&self, value: SvgFillRule) -> Result<(), Error> {
+        self.set_property(StyleProperty::FillRule, StyleValue::Renderer(RendererStyleValue::FillRule(value)))
+    }
+    pub fn set_clip_rule(&self, value: SvgFillRule) -> Result<(), Error> {
+        self.set_property(StyleProperty::ClipRule, StyleValue::Renderer(RendererStyleValue::ClipRule(value)))
+    }
+    pub fn set_stroke_width(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::StrokeWidth, value.into())
+    }
+    pub fn set_stroke_linecap(&self, value: SvgLineCap) -> Result<(), Error> {
+        self.set_property(StyleProperty::StrokeLinecap, StyleValue::Renderer(RendererStyleValue::StrokeLinecap(value)))
+    }
+    pub fn set_stroke_linejoin(&self, value: SvgLineJoin) -> Result<(), Error> {
+        self.set_property(StyleProperty::StrokeLinejoin, StyleValue::Renderer(RendererStyleValue::StrokeLinejoin(value)))
+    }
+    pub fn set_stroke_miterlimit(&self, value: f32) -> Result<(), Error> {
+        self.set_property(StyleProperty::StrokeMiterlimit, StyleValue::Renderer(RendererStyleValue::StrokeMiterlimit(value)))
+    }
+    pub fn set_stroke_dasharray(&self, value: SvgDashArray) -> Result<(), Error> {
+        self.set_property(StyleProperty::StrokeDasharray, StyleValue::Renderer(RendererStyleValue::StrokeDasharray(value)))
+    }
+    pub fn set_stroke_dashoffset(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::StrokeDashoffset, value.into())
+    }
+    pub fn set_paint_order(&self, value: SvgPaintOrder) -> Result<(), Error> {
+        self.set_property(StyleProperty::PaintOrder, StyleValue::Renderer(RendererStyleValue::PaintOrder(value)))
+    }
+    pub fn set_vector_effect(&self, value: SvgVectorEffect) -> Result<(), Error> {
+        self.set_property(StyleProperty::VectorEffect, StyleValue::Renderer(RendererStyleValue::VectorEffect(value)))
+    }
+    pub fn set_shape_rendering(&self, value: SvgShapeRendering) -> Result<(), Error> {
+        self.set_property(StyleProperty::ShapeRendering, StyleValue::Renderer(RendererStyleValue::ShapeRendering(value)))
+    }
+    pub fn set_x(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::X, value.into())
+    }
+    pub fn set_y(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::Y, value.into())
+    }
+    pub fn set_cx(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::Cx, value.into())
+    }
+    pub fn set_cy(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::Cy, value.into())
+    }
+    pub fn set_r(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::R, value.into())
+    }
+    pub fn set_rx(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::Rx, value.into())
+    }
+    pub fn set_ry(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::Ry, value.into())
+    }
+    pub fn set_stop_color(&self, value: StyleColor) -> Result<(), Error> {
+        self.set_property(StyleProperty::StopColor, StyleValue::Renderer(RendererStyleValue::StopColor(value)))
+    }
+    pub fn set_stop_opacity(&self, value: f32) -> Result<(), Error> {
+        self.set_property(StyleProperty::StopOpacity, StyleValue::Renderer(RendererStyleValue::StopOpacity(value)))
+    }
+    pub fn set_text_anchor(&self, value: SvgTextAnchor) -> Result<(), Error> {
+        self.set_property(StyleProperty::TextAnchor, StyleValue::Renderer(RendererStyleValue::TextAnchor(value)))
+    }
+    pub fn set_dominant_baseline(&self, value: SvgDominantBaseline) -> Result<(), Error> {
+        self.set_property(StyleProperty::DominantBaseline, StyleValue::Renderer(RendererStyleValue::DominantBaseline(value)))
+    }
+    pub fn set_clip_path(&self, value: SvgReference) -> Result<(), Error> {
+        self.set_property(StyleProperty::ClipPath, StyleValue::Renderer(RendererStyleValue::ClipPath(value)))
+    }
+    pub fn set_mask_image(&self, value: SvgReference) -> Result<(), Error> {
+        self.set_property(StyleProperty::MaskImage, StyleValue::Renderer(RendererStyleValue::MaskImage(value)))
+    }
+    pub fn set_mask_type(&self, value: SvgMaskType) -> Result<(), Error> {
+        self.set_property(StyleProperty::MaskType, StyleValue::Renderer(RendererStyleValue::MaskType(value)))
+    }
+    pub fn set_marker_start(&self, value: SvgReference) -> Result<(), Error> {
+        self.set_property(StyleProperty::MarkerStart, StyleValue::Renderer(RendererStyleValue::MarkerStart(value)))
+    }
+    pub fn set_marker_mid(&self, value: SvgReference) -> Result<(), Error> {
+        self.set_property(StyleProperty::MarkerMid, StyleValue::Renderer(RendererStyleValue::MarkerMid(value)))
+    }
+    pub fn set_marker_end(&self, value: SvgReference) -> Result<(), Error> {
+        self.set_property(StyleProperty::MarkerEnd, StyleValue::Renderer(RendererStyleValue::MarkerEnd(value)))
+    }
+    pub fn set_transition_property(&self, value: AnimationList<TransitionTarget>) -> Result<(), Error> {
+        self.set_property(StyleProperty::TransitionProperty, StyleValue::Renderer(RendererStyleValue::TransitionProperty(value)))
+    }
+    pub fn set_transition_duration(&self, value: AnimationList<AnimationTime>) -> Result<(), Error> {
+        self.set_property(StyleProperty::TransitionDuration, StyleValue::Renderer(RendererStyleValue::TransitionDuration(value)))
+    }
+    pub fn set_transition_timing_function(&self, value: AnimationList<Easing>) -> Result<(), Error> {
+        self.set_property(StyleProperty::TransitionTimingFunction, StyleValue::Renderer(RendererStyleValue::TransitionTimingFunction(value)))
+    }
+    pub fn set_transition_delay(&self, value: AnimationList<AnimationTime>) -> Result<(), Error> {
+        self.set_property(StyleProperty::TransitionDelay, StyleValue::Renderer(RendererStyleValue::TransitionDelay(value)))
+    }
+    pub fn set_transition_behavior(&self, value: AnimationList<TransitionBehavior>) -> Result<(), Error> {
+        self.set_property(StyleProperty::TransitionBehavior, StyleValue::Renderer(RendererStyleValue::TransitionBehavior(value)))
+    }
+    pub fn set_animation_name(&self, value: AnimationList<AnimationName>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationName, StyleValue::Renderer(RendererStyleValue::AnimationName(value)))
+    }
+    pub fn set_animation_duration(&self, value: AnimationList<AnimationTime>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationDuration, StyleValue::Renderer(RendererStyleValue::AnimationDuration(value)))
+    }
+    pub fn set_animation_timing_function(&self, value: AnimationList<Easing>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationTimingFunction, StyleValue::Renderer(RendererStyleValue::AnimationTimingFunction(value)))
+    }
+    pub fn set_animation_delay(&self, value: AnimationList<AnimationTime>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationDelay, StyleValue::Renderer(RendererStyleValue::AnimationDelay(value)))
+    }
+    pub fn set_animation_iteration_count(&self, value: AnimationList<IterationCount>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationIterationCount, StyleValue::Renderer(RendererStyleValue::AnimationIterationCount(value)))
+    }
+    pub fn set_animation_direction(&self, value: AnimationList<PlaybackDirection>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationDirection, StyleValue::Renderer(RendererStyleValue::AnimationDirection(value)))
+    }
+    pub fn set_animation_fill_mode(&self, value: AnimationList<FillMode>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationFillMode, StyleValue::Renderer(RendererStyleValue::AnimationFillMode(value)))
+    }
+    pub fn set_animation_play_state(&self, value: AnimationList<PlayState>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationPlayState, StyleValue::Renderer(RendererStyleValue::AnimationPlayState(value)))
+    }
+    pub fn set_animation_composition(&self, value: AnimationList<CompositeOperation>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationComposition, StyleValue::Renderer(RendererStyleValue::AnimationComposition(value)))
+    }
+    pub fn set_background_image(&self, value: Vec<Option<CssImage>>) -> Result<(), Error> {
+        self.set_property(StyleProperty::BackgroundImages, StyleValue::Renderer(RendererStyleValue::BackgroundImages(value)))
+    }
+    pub fn set_background_position_x(&self, value: Vec<BackgroundPosition>) -> Result<(), Error> {
+        self.set_property(StyleProperty::BackgroundPositionX, StyleValue::Renderer(RendererStyleValue::BackgroundPositionX(value)))
+    }
+    pub fn set_background_position_y(&self, value: Vec<BackgroundPosition>) -> Result<(), Error> {
+        self.set_property(StyleProperty::BackgroundPositionY, StyleValue::Renderer(RendererStyleValue::BackgroundPositionY(value)))
+    }
+    pub fn set_background_size(&self, value: Vec<BackgroundSize>) -> Result<(), Error> {
+        self.set_property(StyleProperty::BackgroundSizes, StyleValue::Renderer(RendererStyleValue::BackgroundSizes(value)))
+    }
+    pub fn set_background_repeat(&self, value: Vec<(BackgroundRepeat, BackgroundRepeat)>) -> Result<(), Error> {
+        self.set_property(StyleProperty::BackgroundRepeats, StyleValue::Renderer(RendererStyleValue::BackgroundRepeats(value)))
+    }
+    pub fn set_background_origin(&self, value: Vec<BackgroundClip>) -> Result<(), Error> {
+        self.set_property(StyleProperty::BackgroundOrigins, StyleValue::Renderer(RendererStyleValue::BackgroundOrigins(value)))
+    }
+    pub fn set_background_clip_layers(&self, value: Vec<BackgroundClip>) -> Result<(), Error> {
+        self.set_property(StyleProperty::BackgroundClips, StyleValue::Renderer(RendererStyleValue::BackgroundClips(value)))
+    }
+    pub fn set_background_attachment_layers(&self, value: Vec<BackgroundAttachment>) -> Result<(), Error> {
+        self.set_property(StyleProperty::BackgroundAttachments, StyleValue::Renderer(RendererStyleValue::BackgroundAttachments(value)))
+    }
+    pub fn set_filter(&self, value: Vec<FilterOperation>) -> Result<(), Error> {
+        self.set_property(StyleProperty::Filter, StyleValue::Renderer(RendererStyleValue::Filter(value)))
+    }
+    pub fn set_backdrop_filter(&self, value: Vec<FilterOperation>) -> Result<(), Error> {
+        self.set_property(StyleProperty::BackdropFilter, StyleValue::Renderer(RendererStyleValue::BackdropFilter(value)))
+    }
+    pub fn set_translate(&self, value: Option<Translate>) -> Result<(), Error> {
+        self.set_property(StyleProperty::Translate, StyleValue::Renderer(RendererStyleValue::Translate(value)))
+    }
+    pub fn set_rotate(&self, value: Option<Rotate>) -> Result<(), Error> {
+        self.set_property(StyleProperty::Rotate, StyleValue::Renderer(RendererStyleValue::Rotate(value)))
+    }
+    pub fn set_scale(&self, value: Option<Scale>) -> Result<(), Error> {
+        self.set_property(StyleProperty::Scale, StyleValue::Renderer(RendererStyleValue::Scale(value)))
+    }
+    pub fn set_mix_blend_mode(&self, value: BlendMode) -> Result<(), Error> {
+        self.set_property(StyleProperty::MixBlendMode, StyleValue::Renderer(RendererStyleValue::MixBlendMode(value)))
+    }
+    pub fn set_isolation(&self, value: Isolation) -> Result<(), Error> {
+        self.set_property(StyleProperty::Isolation, StyleValue::Renderer(RendererStyleValue::Isolation(value)))
+    }
+    pub fn set_will_change(&self, value: Vec<String>) -> Result<(), Error> {
+        self.set_property(StyleProperty::WillChange, StyleValue::Renderer(RendererStyleValue::WillChange(value)))
+    }
+    pub fn set_user_select(&self, value: UserSelect) -> Result<(), Error> {
+        self.set_property(StyleProperty::UserSelect, StyleValue::Renderer(RendererStyleValue::UserSelect(value)))
+    }
+    pub fn set_touch_action(&self, value: TouchAction) -> Result<(), Error> {
+        self.set_property(StyleProperty::TouchAction, StyleValue::Renderer(RendererStyleValue::TouchAction(value)))
+    }
+    pub fn set_appearance(&self, value: Appearance) -> Result<(), Error> {
+        self.set_property(StyleProperty::Appearance, StyleValue::Renderer(RendererStyleValue::Appearance(value)))
+    }
+    pub fn set_color_scheme(&self, value: ColorScheme) -> Result<(), Error> {
+        self.set_property(StyleProperty::ColorScheme, StyleValue::Renderer(RendererStyleValue::ColorScheme(value)))
+    }
+    pub fn set_image_rendering(&self, value: ImageRendering) -> Result<(), Error> {
+        self.set_property(StyleProperty::ImageRendering, StyleValue::Renderer(RendererStyleValue::ImageRendering(value)))
+    }
+    pub fn set_caret_color(&self, value: Option<StyleColor>) -> Result<(), Error> {
+        self.set_property(StyleProperty::CaretColor, StyleValue::Renderer(RendererStyleValue::CaretColor(value)))
+    }
+    pub fn set_accent_color(&self, value: Option<StyleColor>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AccentColor, StyleValue::Renderer(RendererStyleValue::AccentColor(value)))
+    }
+    pub fn set_scroll_behavior(&self, value: ScrollBehavior) -> Result<(), Error> {
+        self.set_property(StyleProperty::ScrollBehavior, StyleValue::Renderer(RendererStyleValue::ScrollBehavior(value)))
+    }
+    pub fn set_overscroll_behavior_x(&self, value: OverscrollBehavior) -> Result<(), Error> {
+        self.set_property(StyleProperty::OverscrollBehaviorX, StyleValue::Renderer(RendererStyleValue::OverscrollBehaviorX(value)))
+    }
+    pub fn set_overscroll_behavior_y(&self, value: OverscrollBehavior) -> Result<(), Error> {
+        self.set_property(StyleProperty::OverscrollBehaviorY, StyleValue::Renderer(RendererStyleValue::OverscrollBehaviorY(value)))
+    }
+    pub fn set_webkit_tap_highlight_color(&self, value: Option<StyleColor>) -> Result<(), Error> {
+        self.set_property(StyleProperty::WebkitTapHighlightColor, StyleValue::Renderer(RendererStyleValue::WebkitTapHighlightColor(value)))
+    }
+    pub fn set_grid_row_start(&self, value: GridPlacement) -> Result<(), Error> {
+        self.set_property(StyleProperty::GridRowStart, StyleValue::Renderer(RendererStyleValue::GridRow(value)))
+    }
+    pub fn set_grid_row_end(&self, value: GridPlacement) -> Result<(), Error> {
+        self.set_property(StyleProperty::GridRowEnd, StyleValue::Renderer(RendererStyleValue::GridRow(value)))
+    }
+    pub fn set_grid_column_start(&self, value: GridPlacement) -> Result<(), Error> {
+        self.set_property(StyleProperty::GridColumnStart, StyleValue::Renderer(RendererStyleValue::GridColumn(value)))
+    }
+    pub fn set_grid_column_end(&self, value: GridPlacement) -> Result<(), Error> {
+        self.set_property(StyleProperty::GridColumnEnd, StyleValue::Renderer(RendererStyleValue::GridColumn(value)))
+    }
+    pub fn set_margin_block_start(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::MarginBlockStart, value.into())
+    }
+    pub fn set_margin_block_end(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::MarginBlockEnd, value.into())
+    }
+    pub fn set_margin_inline_start(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::MarginInlineStart, value.into())
+    }
+    pub fn set_margin_inline_end(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::MarginInlineEnd, value.into())
+    }
+    pub fn set_padding_block_start(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::PaddingBlockStart, value.into())
+    }
+    pub fn set_padding_block_end(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::PaddingBlockEnd, value.into())
+    }
+    pub fn set_padding_inline_start(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::PaddingInlineStart, value.into())
+    }
+    pub fn set_padding_inline_end(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::PaddingInlineEnd, value.into())
+    }
+    pub fn set_inset_block_start(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::InsetBlockStart, value.into())
+    }
+    pub fn set_inset_block_end(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::InsetBlockEnd, value.into())
+    }
+    pub fn set_inset_inline_start(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::InsetInlineStart, value.into())
+    }
+    pub fn set_inset_inline_end(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::InsetInlineEnd, value.into())
+    }
+    pub fn set_border_block_start_width(&self, value: i32) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderBlockStartWidth, StyleValue::Renderer(RendererStyleValue::BorderTopWidth(value)))
+    }
+    pub fn set_border_block_end_width(&self, value: i32) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderBlockEndWidth, StyleValue::Renderer(RendererStyleValue::BorderBottomWidth(value)))
+    }
+    pub fn set_border_inline_start_width(&self, value: i32) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderInlineStartWidth, StyleValue::Renderer(RendererStyleValue::BorderLeftWidth(value)))
+    }
+    pub fn set_border_inline_end_width(&self, value: i32) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderInlineEndWidth, StyleValue::Renderer(RendererStyleValue::BorderRightWidth(value)))
+    }
+    pub fn set_border_block_start_style(&self, value: BorderStyle) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderBlockStartStyle, StyleValue::Renderer(RendererStyleValue::BorderTopStyle(value)))
+    }
+    pub fn set_border_block_end_style(&self, value: BorderStyle) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderBlockEndStyle, StyleValue::Renderer(RendererStyleValue::BorderBottomStyle(value)))
+    }
+    pub fn set_border_inline_start_style(&self, value: BorderStyle) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderInlineStartStyle, StyleValue::Renderer(RendererStyleValue::BorderLeftStyle(value)))
+    }
+    pub fn set_border_inline_end_style(&self, value: BorderStyle) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderInlineEndStyle, StyleValue::Renderer(RendererStyleValue::BorderRightStyle(value)))
+    }
+    pub fn set_border_block_start_color(&self, value: StyleColor) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderBlockStartColor, StyleValue::Renderer(RendererStyleValue::BorderTopColor(value)))
+    }
+    pub fn set_border_block_end_color(&self, value: StyleColor) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderBlockEndColor, StyleValue::Renderer(RendererStyleValue::BorderBottomColor(value)))
+    }
+    pub fn set_border_inline_start_color(&self, value: StyleColor) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderInlineStartColor, StyleValue::Renderer(RendererStyleValue::BorderLeftColor(value)))
+    }
+    pub fn set_border_inline_end_color(&self, value: StyleColor) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderInlineEndColor, StyleValue::Renderer(RendererStyleValue::BorderRightColor(value)))
+    }
+    pub fn set_border_start_start_radius_x(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderStartStartRadiusX, value.into())
+    }
+    pub fn set_border_start_start_radius_y(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderStartStartRadiusY, value.into())
+    }
+    pub fn set_border_start_end_radius_x(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderStartEndRadiusX, value.into())
+    }
+    pub fn set_border_start_end_radius_y(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderStartEndRadiusY, value.into())
+    }
+    pub fn set_border_end_start_radius_x(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderEndStartRadiusX, value.into())
+    }
+    pub fn set_border_end_start_radius_y(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderEndStartRadiusY, value.into())
+    }
+    pub fn set_border_end_end_radius_x(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderEndEndRadiusX, value.into())
+    }
+    pub fn set_border_end_end_radius_y(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderEndEndRadiusY, value.into())
+    }
+    pub fn set_inline_size(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::InlineSize, value.into())
+    }
+    pub fn set_min_inline_size(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::MinInlineSize, value.into())
+    }
+    pub fn set_max_inline_size(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::MaxInlineSize, value.into())
+    }
+    pub fn set_block_size(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::BlockSize, value.into())
+    }
+    pub fn set_min_block_size(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::MinBlockSize, value.into())
+    }
+    pub fn set_max_block_size(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::MaxBlockSize, value.into())
+    }
+    pub fn set_webkit_box_display(&self, value: bool) -> Result<(), Error> {
+        self.set_property(StyleProperty::WebkitBoxDisplay, StyleValue::Renderer(RendererStyleValue::WebkitBoxDisplay(value)))
+    }
 }

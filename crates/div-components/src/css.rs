@@ -135,3 +135,20 @@ pub(crate) fn set_typed(element: &Element, property: StyleProperty, value: Rende
         .set_property(property, StyleValue::Renderer(value))
         .unwrap_or_else(|error| panic!("{property:?}: {error}"));
 }
+
+/// Tailwind's `transition-*` classes: `properties` change over 150 ms with
+/// its default curve.
+pub(crate) fn set_transition(element: &Element, properties: &str) {
+    set(
+        element,
+        &[
+            ("transition-property", properties),
+            ("transition-timing-function", "cubic-bezier(0.4, 0, 0.2, 1)"),
+            ("transition-duration", "150ms"),
+        ],
+    );
+}
+
+/// The properties of Tailwind's `transition-colors`.
+pub(crate) const COLORS: &str = "color, background-color, border-color, outline-color, \
+     text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to";

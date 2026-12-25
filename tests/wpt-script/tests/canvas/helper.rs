@@ -125,8 +125,8 @@ pub fn install(rt: &Rt) {
                 let v_matA = cell(args.get(0).cloned().unwrap_or_default());
                 let v_matB = cell(args.get(1).cloned().unwrap_or_default());
                 let v_i = cell(Value::Undefined);
-                let _ = { let t183 = { let t184 = load(&v_matA); let t185 = "toFloat32Array".to_owned(); let t186 = vec![]; rt.call_method(&t184, &t185, t186)? }; rt.unsupported("global-assignment:A")?; t183 };
-                let _ = { let t187 = { let t188 = load(&v_matB); let t189 = "toFloat32Array".to_owned(); let t190 = vec![]; rt.call_method(&t188, &t189, t190)? }; rt.unsupported("global-assignment:B")?; t187 };
+                let _ = { let t183 = { let t184 = load(&v_matA); let t185 = "toFloat32Array".to_owned(); let t186 = vec![]; rt.call_method(&t184, &t185, t186)? }; rt.set_global("A", t183.clone())?; t183 };
+                let _ = { let t187 = { let t188 = load(&v_matB); let t189 = "toFloat32Array".to_owned(); let t190 = vec![]; rt.call_method(&t188, &t189, t190)? }; rt.set_global("B", t187.clone())?; t187 };
                 let _ = { let t191 = rt.global("assert_equals")?; let t192 = vec![{ let t193 = rt.global("A")?; let t194 = "length".to_owned(); rt.get(&t193, &t194)? }, { let t195 = rt.global("B")?; let t196 = "length".to_owned(); rt.get(&t195, &t196)? }]; rt.call(&t191, Value::Undefined, t192)? };
                 {
                     store(&v_i, Value::Number(0.0));

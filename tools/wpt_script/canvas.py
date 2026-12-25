@@ -71,6 +71,27 @@ LEFTOVERS = {
     "html/canvas/element/pixel-manipulation/2d.imageData.object.ctor.size.bounds.html",
 }
 
+# The `-manual` pages at the pin (Amendment 2, section 4). Not run.
+MANUAL = {
+    f"html/canvas/element/{page}" for page in (
+        "canvas-host/2d.canvas.host.scaled-manual.html",
+        "shadows/2d.shadow.blur.high-manual.html",
+        "shadows/2d.shadow.blur.low-manual.html",
+        "text/2d.text.draw.fill.basic-manual.html",
+        "text/2d.text.draw.fill.maxWidth.large-manual.html",
+        "text/2d.text.draw.fill.rtl-manual.html",
+        "text/2d.text.draw.kern.consistent-manual.html",
+        "text/2d.text.draw.stroke.basic-manual.html",
+    )
+}
+
+
+def generated_pages(wpt_root: Path) -> set[str]:
+    """Every gentest.py-generated element page, relative to the WPT root."""
+    return {path.relative_to(wpt_root).as_posix()
+            for path in (wpt_root / SUITE).rglob("*.html")
+            if GENERATED_MARK in path.read_text(encoding="utf-8")}
+
 
 class CanvasMarkup(codegen.Markup):
     """`codegen.Markup` with the canvas pages' presentation-only parts."""
@@ -473,15 +494,34 @@ def clean(text: str) -> str:
     return re.sub(r"[\t\r\n]+", " ", text)
 
 
+def chromium_failures() -> set[tuple[str, str]]:
+    """(page, subtest) pairs the pinned Chromium also fails: its
+    `-expected.txt` baselines and failing `TestExpectations` lines, as the
+    ledger records them. Not a recording of Chrome."""
+    failing = set()
+    data = json.loads(LEDGER.read_text(encoding="utf-8"))
+    for page in data["pages"]:
+        for name, status in (page.get("baseline") or {}).items():
+            if status != "PASS":
+                failing.add((page["file"], name))
+        for line in page.get("test_expectations") or []:
+            if "Failure" in line and "[ Mac ]" not in line and "[ Win ]" not in line:
+                failing.add((page["file"], "*"))
+    return failing
+
+
 def summary(lines: list[str]) -> str:
     pages: dict[str, list[str]] = collections.defaultdict(list)
     subtests = collections.Counter()
     reasons = collections.Counter()
+    chromium = chromium_failures()
     for line in lines:
         page, name, status, reason = line.split("\t")
+        if status == "FAIL" and ((page, name) in chromium or (page, "*") in chromium):
+            status = "FAIL(chromium-too)"
         pages[page].append(status)
         subtests[status] += 1
-        if status in ("UNSUPPORTED", "FAIL", "NOSUBTEST"):
+        if status in ("UNSUPPORTED", "FAIL", "FAIL(chromium-too)", "NOSUBTEST"):
             key = reason.split(":", 2)[:2] if status == "UNSUPPORTED" else [reason[:60]]
             reasons[(status, ":".join(key))] += 1
     passing = sum(1 for s in pages.values() if all(x == "PASS" for x in s))
@@ -498,7 +538,18 @@ def main() -> int:
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--record", type=Path)
     parser.add_argument("--summary", nargs="?", const="", default=None)
+    parser.add_argument("--yaml-check", action="store_true",
+                        help="Amendment 2 point 2: pages against the YAML names (CI only)")
     args = parser.parse_args()
+    if args.yaml_check:
+        import canvas_yaml
+        root = Path(args.wpt_root).resolve()
+        failures = canvas_yaml.check(root, generated_pages(root), LEFTOVERS, MANUAL)
+        for failure in failures[:60]:
+            print(failure, file=sys.stderr)
+        if len(failures) > 60:
+            print(f"... {len(failures) - 60} more", file=sys.stderr)
+        return 1 if failures else 0
     if args.record:
         lines = tsv_rows(read_records(args.record))
         EXPECTED.parent.mkdir(parents=True, exist_ok=True)

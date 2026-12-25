@@ -56,7 +56,39 @@ INTERNAL_CSS_NAMES = (
     "font-synthesis-position",
     "hanging-punctuation",
     "ruby-overhang",
+    # Whether `display` is `-webkit-box`.
+    "webkit-box-display",
+    # The lists behind `background-clip` and `background-attachment`.
+    "background-clip-layers",
+    "background-attachment-layers",
+    # One axis of a flow-relative corner radius.
+    "border-start-start-radius-x",
+    "border-start-start-radius-y",
+    "border-start-end-radius-x",
+    "border-start-end-radius-y",
+    "border-end-start-radius-x",
+    "border-end-start-radius-y",
+    "border-end-end-radius-x",
+    "border-end-end-radius-y",
 )
+
+# Flow-relative properties. They have no field: `logical.rs` turns each into
+# the physical property for the element's writing mode when its style is
+# computed.
+FLOW_RELATIVE = re.compile(
+    r"(Margin|Padding|Inset)(Block|Inline)(Start|End)"
+    r"|Border(Block|Inline)(Start|End)(Width|Style|Color)"
+    r"|Border(Start|End)(Start|End)Radius[XY]"
+    r"|(Min|Max)?(Inline|Block)Size"
+)
+
+# One line of a grid placement: `grid-row` and `grid-column` hold both.
+GRID_LINES = {
+    "GridRowStart": "grid_row",
+    "GridRowEnd": "grid_row",
+    "GridColumnStart": "grid_column",
+    "GridColumnEnd": "grid_column",
+}
 
 # Frozen from Chromium 147.0.7727.24's css_properties.json5 after excluding
 # descriptors, SVG-only properties, and non-stable runtime flags. Keeping the
@@ -111,6 +143,8 @@ def canonical_group_fields(schema: list[dict[str, str]]) -> dict[str, list[str]]
     groups = {row["rust_name"]: field_names(row) for row in schema}
     groups["BackgroundColor"] += ["background_current_color"]
     groups["Transform"] += ["native_transform", "transform_matrix"]
+    for name, field in GRID_LINES.items():
+        groups[name] = [field]
     corners = ["BorderTopLeftRadius", "BorderTopRightRadius", "BorderBottomRightRadius", "BorderBottomLeftRadius"]
     for index, name in enumerate(corners):
         groups[name] += [f"border_radius_percent[{index}]", f"border_radius_lengths[{index}]"]
@@ -141,7 +175,7 @@ def canonical_rows(schema: list[dict[str, str]]) -> list[dict[str, str]]:
         names = row["canonical_groups"].split(";")
         if len(names) != len(set(names)) or any(name not in groups for name in names):
             raise SystemExit("invalid canonical groups for " + row["property"])
-        if any(not groups[name] and name != "Cursor" for name in names):
+        if any(not groups[name] and name != "Cursor" and not FLOW_RELATIVE.fullmatch(name) for name in names):
             raise SystemExit("canonical owner has no projection: " + row["property"])
         expected = list(dict.fromkeys(field for name in names for field in groups[name]))
         writes = [] if row["mutation_fields"] == "-" else row["mutation_fields"].split(";")
@@ -210,6 +244,17 @@ def rows() -> list[dict[str, str]]:
             + ", ".join(missing_typography)
         )
     return parsed
+
+
+def renderer_variant(name: str) -> str:
+    """The renderer value a property holds: a flow-relative one has the value
+    of its physical property in left-to-right horizontal text."""
+    if name in GRID_LINES:
+        return title(GRID_LINES[name].replace("_", "-"))
+    if FLOW_RELATIVE.fullmatch(name):
+        for flow, side in (("BlockStart", "Top"), ("BlockEnd", "Bottom"), ("InlineStart", "Left"), ("InlineEnd", "Right")):
+            name = name.replace(flow, side)
+    return name
 
 
 def title(value: str) -> str:
@@ -374,6 +419,8 @@ def rust_output(schema: list[dict[str, str]]) -> bytes:
             "balance": "Balance", "balance-all": "BalanceAll", "auto": "Auto",
         },
         "ColumnSpan": {"none": "None", "all": "All"},
+        "Clear": {"none": "None", "left": "Left", "right": "Right", "both": "Both"},
+        "Float": {"none": "None", "left": "Left", "right": "Right"},
         "ColumnWrap": {"auto": "Auto", "wrap": "Wrap", "nowrap": "NoWrap"},
         "ScrollSnapStrictness": {"mandatory": "Mandatory", "proximity": "Proximity"},
         "ScrollSnapStop": {"normal": "Normal", "always": "Always"},
@@ -474,7 +521,7 @@ def rust_output(schema: list[dict[str, str]]) -> bytes:
                 (
                     f"        self.with(StyleProperty::{row['rust_name']}, value)"
                     if int(row["id"]) <= 125 or row["rust_type"] == "LengthValue"
-                    else f"        self.with_renderer(StyleProperty::{row['rust_name']}, RendererStyleValue::{row['rust_name']}(value))"
+                    else f"        self.with_renderer(StyleProperty::{row['rust_name']}, RendererStyleValue::{renderer_variant(row['rust_name'])}(value))"
                 ),
                 "    }",
             )
@@ -714,7 +761,7 @@ def framework_output(schema: list[dict[str, str]]) -> bytes:
                 (
                     f"        self.set_property(StyleProperty::{row['rust_name']}, value.into())"
                     if int(row["id"]) <= 125 or row["rust_type"] == "LengthValue"
-                    else f"        self.set_property(StyleProperty::{row['rust_name']}, StyleValue::Renderer(RendererStyleValue::{row['rust_name']}(value)))"
+                    else f"        self.set_property(StyleProperty::{row['rust_name']}, StyleValue::Renderer(RendererStyleValue::{renderer_variant(row['rust_name'])}(value)))"
                 ),
                 "    }",
             )

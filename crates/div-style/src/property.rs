@@ -4,6 +4,10 @@
 mod grid_literal;
 
 use crate::{
+    AnimationList, AnimationName, AnimationTime, CompositeOperation, Easing, FillMode,
+    IterationCount, PlayState, PlaybackDirection, TransitionBehavior, TransitionTarget,
+};
+use crate::{
     AnimationSnapshot, AspectRatio, BackgroundAttachment, BackgroundClip, BackgroundLayer,
     BlockEllipsis, BorderCollapse, BorderImage, BorderStyle, BoxDecorationBreak, BoxShadow,
     BoxSizing, BreakInside, BreakValue, CaptionSide, Clear, Color, ColumnFill, ColumnSpan,
@@ -22,7 +26,9 @@ use crate::{
     OpenTypeFeatureList, Overflow, OverflowAlignment, OverflowClipBox, OverflowWrap, Position,
     PositionArea, QuotePair, Resize, RubyAlign, RubyOverhang, RubyPosition, ScrollMarkerGroup,
     ScrollSnapAlign, ScrollSnapAxis, ScrollSnapStop, ScrollSnapStrictness, ScrollTargetGroup,
-    ScrollbarGutter, ScrollbarWidth, ShapeOutside, StyleColor, TabSize, TableLayout, TextAlign,
+    ScrollbarGutter, ScrollbarWidth, ShapeOutside, StyleColor, SvgDashArray, SvgDominantBaseline,
+    SvgFillRule, SvgLineCap, SvgLineJoin, SvgMaskType, SvgPaintOrder, SvgPaintValue, SvgReference,
+    SvgShapeRendering, SvgTextAnchor, SvgVectorEffect, TabSize, TableLayout, TextAlign,
     TextAlignLast, TextAutospace, TextBoxEdge, TextBoxShorthand, TextBoxTrim, TextCombineUpright,
     TextDecorationLine, TextDecorationShorthand, TextDecorationSkipInk, TextDecorationStyle,
     TextDecorationThickness, TextEmphasisFill, TextEmphasisMark, TextEmphasisPosition,
@@ -31,6 +37,11 @@ use crate::{
     TextUnderlinePosition, TextWrap, TextWrapMode, TextWrapShorthand, TextWrapStyle, Transform2D,
     TypographyValue, UnicodeBidi, VerticalAlign, Visibility, WebkitBoxOrient, WhiteSpace,
     WhiteSpaceCollapse, WhiteSpaceShorthand, WordBreak, WritingMode,
+};
+use crate::{
+    Appearance, BackgroundPosition, BackgroundRepeat, BackgroundSize, BlendMode, ClipShape,
+    ColorScheme, CssImage, FilterOperation, ImageRendering, Isolation, OverscrollBehavior, Rotate,
+    Scale, ScrollBehavior, TouchAction, Translate, UserSelect,
 };
 use div_geometry::{Length, LengthType, RasterConfiguration};
 
@@ -299,6 +310,36 @@ pub enum Cursor {
     Text,
     Move,
     NotAllowed,
+    None,
+    ContextMenu,
+    Help,
+    Progress,
+    Wait,
+    Cell,
+    Crosshair,
+    VerticalText,
+    Alias,
+    Copy,
+    NoDrop,
+    Grab,
+    Grabbing,
+    EResize,
+    NResize,
+    NeResize,
+    NwResize,
+    SResize,
+    SeResize,
+    SwResize,
+    WResize,
+    EwResize,
+    NsResize,
+    NeswResize,
+    NwseResize,
+    ColResize,
+    RowResize,
+    AllScroll,
+    ZoomIn,
+    ZoomOut,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -441,6 +482,10 @@ pub enum StyleValue {
     /// A CSS-wide keyword: `inherit`, `initial`, `unset`, `revert` or
     /// `revert-layer`.
     Wide(crate::CssWideKeyword),
+    /// A checked value with relative lengths, `currentcolor` or other parts
+    /// that depend on the element, for a property whose typed value cannot
+    /// hold them.
+    Contextual(crate::ContextualValue),
     /// A value that contains `var()`, substituted and parsed with the
     /// property's grammar when the element's style is computed.
     Unparsed(crate::UnparsedValue),
@@ -476,7 +521,11 @@ impl StyleValue {
             }
             Self::CornerRadii(value) => edges(&value.0),
             Self::Transform(value) => crate::transform_depends_on_font_metrics(value),
+            Self::Renderer(RendererStyleValue::StrokeDasharray(value)) => {
+                value.0.iter().any(|dash| dash.depends_on_font_metrics())
+            }
             Self::Math(value) => value.depends_on_font_metrics(),
+            Self::Contextual(value) => value.depends_on_font_metrics(),
             _ => false,
         }
     }
@@ -760,9 +809,116 @@ pub(crate) fn length(input: &str) -> Option<LengthValue> {
                     return Some(make(number + 0.0));
                 }
             }
-            crate::literals_box::absolute_length(input)
+            crate::literals_box::absolute_length(input).or_else(|| calculated_length(input))
         }
     }
+}
+
+/// A math function of absolute lengths and percentages. One that keeps its
+/// `min()` or `max()` is only read for an element ([`crate::contextual`]).
+fn calculated_length(input: &str) -> Option<LengthValue> {
+    if !input.ends_with(')') && !input.contains('(') {
+        return None;
+    }
+    crate::css_math::length_percentage(input)
+        .filter(|length| length.tree().is_none() || crate::contextual::resolving())
+        .map(LengthValue::Computed)
+}
+
+/// The one keyword a `display` of two is (CSS Display 3, section 2).
+fn legacy_display(input: &str) -> &str {
+    let words: Vec<_> = input.split_ascii_whitespace().collect();
+    let [one, two] = words.as_slice() else {
+        return input;
+    };
+    let (outside, inside) = if matches!(*two, "block" | "inline") {
+        (*two, *one)
+    } else {
+        (*one, *two)
+    };
+    match (outside, inside) {
+        ("block", "flow") => "block",
+        ("block", "flow-root") => "flow-root",
+        ("block", "flex") => "flex",
+        ("block", "grid") => "grid",
+        ("block", "table") => "table",
+        ("inline", "flow") => "inline",
+        ("inline", "flow-root") => "inline-block",
+        ("inline", "flex") => "inline-flex",
+        ("inline", "grid") => "inline-grid",
+        ("inline", "table") => "inline-table",
+        _ => input,
+    }
+}
+
+/// `[ <url> [ <x> <y> ]? , ]* <keyword>`: Div draws no cursor from an image,
+/// so the keyword that stands in for one is the value.
+fn cursor_list(input: &str) -> Option<&str> {
+    let parts = crate::shorthand::parts(input);
+    let groups = crate::value_parts::comma_list(&parts)?;
+    let (last, images) = groups.split_last()?;
+    let image = |group: &&[crate::shorthand::Part]| {
+        let url = |part: &crate::shorthand::Part| {
+            crate::value_parts::function(part.text).is_some_and(|(name, _)| name == "url")
+        };
+        match group {
+            [image] => url(image),
+            [image, x, y] => {
+                url(image)
+                    && [x, y]
+                        .iter()
+                        .all(|n| crate::literals_box::number(n.text).is_some())
+            }
+            _ => false,
+        }
+    };
+    match last {
+        [keyword] if images.iter().all(image) => Some(keyword.text),
+        _ => None,
+    }
+}
+
+/// The cursor keywords of CSS UI 4, after `none` and its older ones.
+fn cursor_keyword(input: &str) -> Option<Cursor> {
+    crate::value_parts::keyword(
+        input,
+        &[
+            ("none", Cursor::None),
+            ("context-menu", Cursor::ContextMenu),
+            ("help", Cursor::Help),
+            ("progress", Cursor::Progress),
+            ("wait", Cursor::Wait),
+            ("cell", Cursor::Cell),
+            ("crosshair", Cursor::Crosshair),
+            ("vertical-text", Cursor::VerticalText),
+            ("alias", Cursor::Alias),
+            ("copy", Cursor::Copy),
+            ("no-drop", Cursor::NoDrop),
+            ("grab", Cursor::Grab),
+            ("grabbing", Cursor::Grabbing),
+            ("e-resize", Cursor::EResize),
+            ("n-resize", Cursor::NResize),
+            ("ne-resize", Cursor::NeResize),
+            ("nw-resize", Cursor::NwResize),
+            ("s-resize", Cursor::SResize),
+            ("se-resize", Cursor::SeResize),
+            ("sw-resize", Cursor::SwResize),
+            ("w-resize", Cursor::WResize),
+            ("ew-resize", Cursor::EwResize),
+            ("ns-resize", Cursor::NsResize),
+            ("nesw-resize", Cursor::NeswResize),
+            ("nwse-resize", Cursor::NwseResize),
+            ("col-resize", Cursor::ColResize),
+            ("row-resize", Cursor::RowResize),
+            ("all-scroll", Cursor::AllScroll),
+            ("zoom-in", Cursor::ZoomIn),
+            ("zoom-out", Cursor::ZoomOut),
+            ("-webkit-grab", Cursor::Grab),
+            ("-webkit-grabbing", Cursor::Grabbing),
+            ("-webkit-zoom-in", Cursor::ZoomIn),
+            ("-webkit-zoom-out", Cursor::ZoomOut),
+        ],
+    )
 }
 
 fn edges(input: &str) -> Option<Edges<LengthValue>> {
@@ -909,12 +1065,15 @@ pub(crate) fn content_alignment_literal(input: &str) -> Option<ContentAlignment>
     Some(value)
 }
 
-fn color(input: &str) -> Option<Color> {
-    legacy_srgb_color(input).or_else(|| crate::color_function::color_function(input))
+pub(crate) fn color(input: &str) -> Option<Color> {
+    legacy_srgb_color(input)
+        .or_else(|| crate::hsl_color::hsl_color(input))
+        .or_else(|| crate::color_function::color_function(input))
+        .or_else(|| crate::color_spaces::color(input))
 }
 
 /// Parses a CSS `<color>` string as the `color` property does: hex, `rgb()`,
-/// named colours and the colour functions [`crate::Color`] resolves. Keywords
+/// `hsl()`, named colours and the colour functions [`crate::Color`] resolves. Keywords
 /// that need an element (`currentcolor`, system colours) return `None`. Used
 /// by `div-canvas` for `fillStyle` and `strokeStyle`.
 pub fn parse_css_color(input: &str) -> Option<Color> {
@@ -951,11 +1110,7 @@ pub(crate) fn legacy_srgb_color(input: &str) -> Option<Color> {
 /// calc(), relative colors, missing channels and other color spaces require
 /// the richer color representation and are not accepted by this helper.
 fn rgb_color_literal(input: &str) -> Option<Color> {
-    let (name, body) = input.split_once('(')?;
-    if !name.eq_ignore_ascii_case("rgb") && !name.eq_ignore_ascii_case("rgba") {
-        return None;
-    }
-    let body = body.strip_suffix(')')?;
+    let body = crate::hsl_color::function_body(input, &["rgb", "rgba"])?;
     let (channels, alpha): (Vec<&str>, Option<&str>) = if body.contains(',') {
         let mut values: Vec<_> = body.split(',').map(str::trim).collect();
         let alpha = match values.len() {
@@ -987,7 +1142,7 @@ fn rgb_color_literal(input: &str) -> Option<Color> {
         } else {
             token
         };
-        let value = rgb_decimal(number, false)?;
+        let value = crate::hsl_color::css_number(number)?;
         let value = if percentage {
             value / 100.0 * 255.0
         } else {
@@ -999,31 +1154,13 @@ fn rgb_color_literal(input: &str) -> Option<Color> {
         None => 255,
         Some(token) => {
             let value = match token.strip_suffix('%') {
-                Some(percent) => rgb_decimal(percent, true)? / 100.0,
-                None => rgb_decimal(token, true)?,
+                Some(percent) => crate::hsl_color::css_number(percent)? / 100.0,
+                None => crate::hsl_color::css_number(token)?,
             };
             (value.clamp(0.0, 1.0) * 255.0).round() as u8
         }
     };
     Some(Color::from_rgba8(rgb[0], rgb[1], rgb[2], alpha))
-}
-
-/// Decimal grammar used by the pinned simple rgb path; reject Rust's NaN/inf
-/// spellings, exponent and plus syntax rather than silently invent CSS tokens.
-fn rgb_decimal(input: &str, allow_leading_point: bool) -> Option<f64> {
-    let unsigned = input.strip_prefix('-').unwrap_or(input);
-    let (whole, fraction) = match unsigned.split_once('.') {
-        Some((whole, fraction)) => (whole, Some(fraction)),
-        None => (unsigned, None),
-    };
-    if (whole.is_empty() && (!allow_leading_point || fraction.is_none()))
-        || !whole.bytes().all(|c| c.is_ascii_digit())
-        || fraction.is_some_and(|part| part.is_empty() || !part.bytes().all(|c| c.is_ascii_digit()))
-    {
-        return None;
-    }
-    let value = input.parse::<f64>().ok()?;
-    value.is_finite().then_some(value)
 }
 
 fn border(input: &str) -> Option<Border> {
@@ -2030,14 +2167,20 @@ fn parse_typography_literal(property: StyleProperty, input: &str) -> Option<Styl
 
 pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue, LiteralError> {
     use StyleProperty as P;
-    if let Some(value) = crate::literals_box::literal(property, input)
+    // A flow-relative property reads as its physical one.
+    let property = property.typed_as();
+    if let Some(value) = crate::literals_components::literal(property, input)
+        .or_else(|| crate::background_literal::literal(property, input))
+        .or_else(|| crate::literals_box::literal(property, input))
         .or_else(|| crate::border_literal::literal(property, input))
         .or_else(|| crate::literals_misc::literal(property, input))
+        .or_else(|| crate::css_animations::literal(property, input))
+        .or_else(|| crate::svg_style::parse(property, input, false))
     {
         return value.ok_or_else(|| invalid(property, input));
     }
     let result = match property {
-        P::Display => match input {
+        P::Display => match legacy_display(input) {
             "none" => Some(Display::None),
             "inline" => Some(Display::Inline),
             "block" => Some(Display::Block),
@@ -2197,7 +2340,8 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
             .filter(|value| value.is_valid_for_radius_axis())
             .map(StyleValue::Length),
         P::BorderRadius => edges(input).map(|v| StyleValue::CornerRadii(CornerRadii(v))),
-        P::Cursor => match input {
+        P::Cursor => match cursor_list(input).unwrap_or(input) {
+            input if cursor_keyword(input).is_some() => cursor_keyword(input),
             "auto" => Some(Cursor::Auto),
             "default" => Some(Cursor::Default),
             "pointer" => Some(Cursor::Pointer),
@@ -2229,12 +2373,16 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
         P::BorderSpacing => fixed_border_spacing(input)
             .map(|value| StyleValue::Renderer(RendererStyleValue::BorderSpacing(value))),
         P::GridTemplateColumns => grid_literal::list(input)
+            .or_else(|| crate::grid_shorthands::track_list(input))
             .map(|value| StyleValue::Renderer(RendererStyleValue::GridTemplateColumns(value))),
         P::GridTemplateRows => grid_literal::list(input)
+            .or_else(|| crate::grid_shorthands::track_list(input))
             .map(|value| StyleValue::Renderer(RendererStyleValue::GridTemplateRows(value))),
         P::GridAutoColumns => grid_literal::sizes(input)
+            .or_else(|| crate::grid_shorthands::track_sizes(input))
             .map(|value| StyleValue::Renderer(RendererStyleValue::GridAutoColumns(value))),
         P::GridAutoRows => grid_literal::sizes(input)
+            .or_else(|| crate::grid_shorthands::track_sizes(input))
             .map(|value| StyleValue::Renderer(RendererStyleValue::GridAutoRows(value))),
         P::ColumnCount => {
             if input == "auto" {
@@ -2561,6 +2709,23 @@ pub fn apply_to_computed(
         property,
         expected: property.metadata().value_kind,
     };
+    if let StyleValue::Contextual(contextual) = value {
+        // Without the Engine's font and colours: a check, or a style that is
+        // resolved again.
+        let context = crate::LengthContext::without_font(font_size, 16.0, viewport);
+        let value = contextual
+            .resolve(property, &context)
+            .ok_or_else(mismatch)?;
+        return apply_to_computed(style, property, &value, viewport);
+    }
+    if let Some(physical) = property.physical(style.fields.writing_mode, style.fields.direction) {
+        let value = crate::logical::retarget(physical, value);
+        return apply_to_computed(style, physical, &value, viewport);
+    }
+    if let Some(line) = crate::logical::grid_line_mut(style, property) {
+        *line = crate::logical::grid_line_of(property, value).ok_or_else(mismatch)?;
+        return Ok(property.metadata().invalidation);
+    }
     if let Some((corner, axis)) = property.radius_axis_coordinates() {
         let StyleValue::Length(value) = value else {
             return Err(mismatch());
@@ -2749,7 +2914,9 @@ pub fn apply_to_computed(
         (P::MaxHeight, StyleValue::Length(v)) => {
             style.fields.max_height = resolve(*v).with_non_negative_calc()
         }
-        (_, StyleValue::Math(function)) if property.accepts_sizing_calc() => {
+        (_, StyleValue::Math(function))
+            if property.accepts_sizing_calc() || property.is_svg_length() =>
+        {
             // Without a selected font, the metric units use the same
             // fallbacks as `LengthValue::resolve`.
             let resolver = crate::math::MathResolver {
@@ -2760,7 +2927,9 @@ pub fn apply_to_computed(
                 ex: font_size * 0.5,
                 lh: font_size * 1.2,
             };
-            let length = function.sizing_length(&resolver).ok_or_else(mismatch)?;
+            let length = function
+                .length_for(property, &resolver)
+                .ok_or_else(mismatch)?;
             return apply_to_computed(
                 style,
                 property,
@@ -2947,6 +3116,14 @@ pub fn apply_to_computed(
 /// underlying value without maintaining a second handwritten style model.
 pub fn value_from_computed(style: &ComputedStyle, property: StyleProperty) -> StyleValue {
     use StyleProperty as P;
+    if let Some(physical) = property.physical(style.fields.writing_mode, style.fields.direction) {
+        return value_from_computed(style, physical);
+    }
+    match property {
+        P::GridRowStart | P::GridRowEnd => return value_from_computed(style, P::GridRow),
+        P::GridColumnStart | P::GridColumnEnd => return value_from_computed(style, P::GridColumn),
+        _ => {}
+    }
     if let Some(value) = style.border_radius_axis_length(property) {
         return StyleValue::Length(value);
     }
@@ -3374,7 +3551,6 @@ mod tests {
             "NaNpx",
             "infpx",
             "2em",
-            "calc(2px)",
         ] {
             assert!(
                 parse_literal(StyleProperty::BorderSpacing, literal).is_err(),
@@ -3447,6 +3623,10 @@ mod tests {
             ("rgba(1, 2, 3, 12.5%)", Color::from_rgba8(1, 2, 3, 32)),
             ("rgb(1 2 3 / -5%)", Color::from_rgba8(1, 2, 3, 0)),
             ("rgb(1 2 3 / 150%)", Color::from_rgba8(1, 2, 3, 255)),
+            // CSS Syntax 3 number tokens: sign, leading point and exponent.
+            ("rgb(.5,0,0)", Color::from_rgba8(1, 0, 0, 255)),
+            ("rgb(+1,0,0)", Color::from_rgba8(1, 0, 0, 255)),
+            ("rgb(1e2,0,0)", Color::from_rgba8(100, 0, 0, 255)),
             ("#008080", Color::from_rgba8(0, 128, 128, 255)),
             ("teal", Color::from_rgba8(0, 128, 128, 255)),
         ] {
@@ -3486,24 +3666,33 @@ mod tests {
             "rgb(1,2,3 / .5)",
             "rgb(1 2 3 / .5 / .2)",
             "rgb(1, 2%, 3)",
-            "rgb(1 2% 3)",
             "rgb(NaN,0,0)",
             "rgb(inf,0,0)",
             "rgb(1.,0,0)",
-            "rgb(.5,0,0)",
-            "rgb(+1,0,0)",
-            "rgb(1e2,0,0)",
-            "rgb(none 0 0)",
-            "rgb(from teal r g b)",
-            "rgb(calc(1) 2 3)",
             "rgb (1,2,3)",
             "rgb(1,2,3) garbage",
-            "color(display-p3 1 0 0)",
         ] {
             assert!(
                 parse_literal(StyleProperty::Color, literal).is_err(),
                 "{literal}"
             );
+        }
+        // CSS Color 4 and 5: any number, mixed kinds, `none`, calculations and
+        // relative colours.
+        for (literal, red) in [
+            ("rgb(1 2% 3)", 1),
+            ("rgb(.5,0,0)", 1),
+            ("rgb(+1,0,0)", 1),
+            ("rgb(1e2,0,0)", 100),
+            ("rgb(none 0 0)", 0),
+            ("rgb(calc(1) 2 3)", 1),
+            ("rgb(from teal r g b)", 0),
+        ] {
+            let StyleValue::Color(color) = parse_literal(StyleProperty::Color, literal).unwrap()
+            else {
+                panic!("{literal}");
+            };
+            assert_eq!((color.r * 255.0).round() as i32, red, "{literal}");
         }
         assert!(matches!(
             parse_literal(StyleProperty::Color, "currentColor").unwrap(),
@@ -3596,10 +3785,11 @@ mod tests {
         assert_eq!(StyleProperty::ScrollPaddingTop as u16, 238);
         assert_eq!(StyleProperty::ScrollSnapAlignInline as u16, 249);
         assert_eq!(StyleProperty::WebkitTextFillColor as u16, 250);
-        assert_eq!(PROPERTY_METADATA.len(), 258);
+        assert_eq!(StyleProperty::BorderBottomLeftRadiusY as u16, 258);
+        assert_eq!(PROPERTY_METADATA.len(), 374);
         assert_eq!(
             PROPERTY_METADATA.last().unwrap().property,
-            StyleProperty::BorderBottomLeftRadiusY
+            StyleProperty::WebkitBoxDisplay
         );
         for (index, metadata) in PROPERTY_METADATA.iter().enumerate() {
             let id = u16::try_from(index + 1).unwrap();
@@ -3617,7 +3807,10 @@ mod tests {
             assert_eq!(parsed.dropped.len(), 1, "{name}");
         }
         assert_eq!(StyleProperty::from_u16(0), None);
-        assert_eq!(StyleProperty::from_u16(259), None);
+        assert_eq!(
+            StyleProperty::from_u16(PROPERTY_METADATA.len() as u16 + 1),
+            None
+        );
         assert_eq!(
             StyleProperty::Opacity.metadata().invalidation,
             InvalidationClass::Composite

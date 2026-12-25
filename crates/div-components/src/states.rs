@@ -20,7 +20,8 @@ use std::collections::HashSet;
 
 use div::prelude::Color;
 use div::typed_style::selector::{
-    AttributeMatcher, AttributeSelector, Compound, PseudoClass, Selector, SimpleSelector,
+    AttributeMatcher, AttributeSelector, Combinator, Compound, PseudoClass, RelativeSelector,
+    Selector, SimpleSelector,
 };
 use div::typed_style::stylesheet::{CascadeOrigin, StyleRule, StyleSheet};
 use div::typed_style::{
@@ -37,8 +38,29 @@ pub(crate) enum When {
     Hover,
     /// `:focus-visible`
     FocusVisible,
+    /// `:focus`
+    Focus,
     /// `[name="value"]`
     Attribute(&'static str, &'static str),
+    /// `[name]`
+    Present(&'static str),
+    /// `:last-child`
+    LastChild,
+    /// `:has([name="value"])`: a descendant has the attribute.
+    HasAttribute(&'static str, &'static str),
+}
+
+/// The element a rule styles, relative to the element with the class.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Target {
+    /// The element itself: `.class`.
+    Itself,
+    /// Its descendants with a tag (`"*"` for any): `.class tag`, Tailwind's
+    /// `[&_tag]:` variant.
+    Descendant(&'static str),
+    /// Its children with a tag (`"*"` for any): `.class > tag`, Tailwind's
+    /// `[&>tag]:` variant.
+    Child(&'static str),
 }
 
 /// The declarations of one rule.
@@ -74,7 +96,7 @@ impl Rule {
 /// A class's base declarations and its state rules.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct StateRules {
-    rules: Vec<(Vec<When>, Rule)>,
+    rules: Vec<(Target, Vec<When>, Rule)>,
 }
 
 impl StateRules {
@@ -83,9 +105,21 @@ impl StateRules {
     /// Rules apply in the order they are added, as Tailwind's variants do
     /// in its generated sheet; a rule with more conditions is more
     /// specific and wins over one with fewer.
-    pub(crate) fn rule(mut self, conditions: &[When], build: impl FnOnce(Rule) -> Rule) -> Self {
+    pub(crate) fn rule(self, conditions: &[When], build: impl FnOnce(Rule) -> Rule) -> Self {
+        self.rule_on(Target::Itself, conditions, build)
+    }
+
+    /// A rule for `target`, the element itself or its descendants or
+    /// children, that applies while every condition in `conditions` holds
+    /// for the target. Ordered as [`StateRules::rule`] is.
+    pub(crate) fn rule_on(
+        mut self,
+        target: Target,
+        conditions: &[When],
+        build: impl FnOnce(Rule) -> Rule,
+    ) -> Self {
         self.rules
-            .push((conditions.to_vec(), build(Rule::default())));
+            .push((target, conditions.to_vec(), build(Rule::default())));
         self
     }
 
@@ -115,20 +149,57 @@ impl StateRules {
             return;
         }
         let mut sheet = StyleSheet::new(CascadeOrigin::Author);
-        for (conditions, Rule(declarations)) in &self.rules {
-            let mut simple = vec![SimpleSelector::Class(class.to_owned())];
+        for (target, conditions, Rule(declarations)) in &self.rules {
+            let class_selector = SimpleSelector::Class(class.to_owned());
+            let (mut simple, ancestors) = match *target {
+                Target::Itself => (vec![class_selector], Vec::new()),
+                Target::Descendant(tag) => (
+                    vec![tag_selector(tag)],
+                    vec![(
+                        Combinator::Descendant,
+                        Compound {
+                            simple: vec![class_selector],
+                        },
+                    )],
+                ),
+                Target::Child(tag) => (
+                    vec![tag_selector(tag)],
+                    vec![(
+                        Combinator::Child,
+                        Compound {
+                            simple: vec![class_selector],
+                        },
+                    )],
+                ),
+            };
             simple.extend(conditions.iter().map(|condition| match *condition {
                 When::Hover => SimpleSelector::PseudoClass(PseudoClass::Hover),
                 When::FocusVisible => SimpleSelector::PseudoClass(PseudoClass::FocusVisible),
-                When::Attribute(name, value) => SimpleSelector::Attribute(AttributeSelector {
+                When::Focus => SimpleSelector::PseudoClass(PseudoClass::Focus),
+                When::Present(name) => SimpleSelector::Attribute(AttributeSelector {
                     name: name.to_owned(),
-                    matcher: AttributeMatcher::Exact(value.to_owned()),
+                    matcher: AttributeMatcher::Present,
                     case_insensitive: false,
                 }),
+                When::Attribute(name, value) => attribute(name, value),
+                When::LastChild => SimpleSelector::PseudoClass(PseudoClass::LastChild),
+                When::HasAttribute(name, value) => {
+                    SimpleSelector::PseudoClass(PseudoClass::Has(vec![RelativeSelector {
+                        combinator: Combinator::Descendant,
+                        selector: Selector {
+                            subject: Compound {
+                                simple: vec![attribute(name, value)],
+                            },
+                            ancestors: Vec::new(),
+                            pseudo_element: None,
+                        },
+                    }]))
+                }
             }));
             let selector = Selector {
                 subject: Compound { simple },
-                ancestors: Vec::new(),
+                ancestors,
+                pseudo_element: None,
             };
             let style = declarations
                 .iter()
@@ -142,13 +213,38 @@ impl StateRules {
     }
 }
 
-/// The class-name part for a theme: `light` or `dark`.
-pub(crate) fn theme_name(dark: bool) -> &'static str {
-    if dark {
-        "dark"
+/// A type selector, or `*` for the universal selector.
+fn tag_selector(tag: &str) -> SimpleSelector {
+    if tag == "*" {
+        SimpleSelector::Universal
     } else {
-        "light"
+        SimpleSelector::Tag(tag.to_owned())
     }
+}
+
+/// `[name="value"]`, matched case-sensitively.
+fn attribute(name: &str, value: &str) -> SimpleSelector {
+    SimpleSelector::Attribute(AttributeSelector {
+        name: name.to_owned(),
+        matcher: AttributeMatcher::Exact(value.to_owned()),
+        case_insensitive: false,
+    })
+}
+
+/// The class-name part for a theme: `light` or `dark` for the built-in
+/// themes, and for any other theme that word and a hash of all its tokens,
+/// because a class's rules are adopted once and hold the theme's colors.
+pub(crate) fn theme_name(theme: crate::Theme) -> String {
+    use std::hash::{Hash, Hasher};
+    let base = if theme.dark { "dark" } else { "light" };
+    if theme == crate::Theme::LIGHT || theme == crate::Theme::DARK {
+        return base.to_owned();
+    }
+    // `DefaultHasher::new` has fixed keys, so a theme names the same class
+    // every time.
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    format!("{theme:?}").hash(&mut hasher);
+    format!("{base}-{:016x}", hasher.finish())
 }
 
 /// Tailwind's opacity modifier as a color: `color-mix(in oklab, <token>
@@ -175,7 +271,22 @@ pub(crate) fn ring(color: Color) -> BoxShadow {
     }
 }
 
-fn declaration(name: &str, value: &str) -> Declaration {
+/// `ring-<spread>` in `color`: `0 0 0 <spread>px`. With
+/// `ring-offset-<width>`, the offset is a ring of the offset color drawn
+/// first: `ring-2 ring-offset-2` is a 2px offset ring under a 4px one.
+pub(crate) fn ring_of(color: Color, spread: f32) -> BoxShadow {
+    BoxShadow {
+        spread_radius: spread,
+        ..ring(color)
+    }
+}
+
+/// `name: value` as a typed declaration.
+///
+/// # Panics
+///
+/// If Div has no such property or the value does not parse.
+pub(crate) fn declaration(name: &str, value: &str) -> Declaration {
     let property = StyleProperty::from_css_name(name)
         .unwrap_or_else(|| panic!("Div has no CSS property `{name}`"));
     let value = parse_literal(property, value)
@@ -207,6 +318,28 @@ impl Adopted {
             }
         }
     }
+}
+
+/// Adopt `sheet` into the current document unless it already has it. `name`
+/// stands for the sheet, as a state class does for its rules.
+pub(crate) fn adopt_once(name: &str, sheet: &StyleSheet) {
+    let document = current_document();
+    let root = document.document_element();
+    if ADOPTED.with(|adopted| adopted.borrow_mut().insert(&root, name)) {
+        document
+            .adopt_stylesheet(sheet)
+            .expect("adopt the component's sheet");
+    }
+}
+
+/// Update `document` and let the transitions this starts end, so that a test
+/// reads the styles a change leads to.
+#[cfg(test)]
+pub(crate) fn settle(document: &div::Document) {
+    document.update_all().unwrap();
+    // Every transition of shadcn's takes 150 ms.
+    document.advance_time_by(150.0).unwrap();
+    document.update_all().unwrap();
 }
 
 thread_local! {
@@ -256,7 +389,7 @@ mod tests {
         document
             .dispatch_key_input(KeyEventType::Up, code, text, None, none)
             .unwrap();
-        document.update_all().unwrap();
+        settle(document);
     }
 
     fn mouse(document: &Document, kinds: &[MouseEventType], x: f32, y: f32) {
@@ -265,7 +398,7 @@ mod tests {
                 .dispatch_mouse_event(*kind, x, y, MouseButton::Main, Modifiers::NONE)
                 .unwrap();
         }
-        document.update_all().unwrap();
+        settle(document);
     }
 
     fn center(element: &Element) -> (f32, f32) {
@@ -348,7 +481,7 @@ mod tests {
         );
 
         button.blur().unwrap();
-        document.update_all().unwrap();
+        settle(&document);
         assert_eq!(style(&button), resting);
         let (x, y) = center(&button);
         mouse(
@@ -453,5 +586,47 @@ mod tests {
         assert!(!adopted.insert(&root, "div-a"));
         assert!(adopted.insert(&root, "div-b"));
         assert!(adopted.insert(&second_document.document_element(), "div-a"));
+    }
+
+    /// Two themes with the same `dark` flag keep their own colors: a blue
+    /// primary paints a default Button blue in a document that already has
+    /// a Theme::LIGHT button.
+    #[test]
+    fn a_custom_theme_gets_its_own_rules() {
+        let blue = Theme {
+            primary: crate::Token("rgb(37, 99, 235)"),
+            ..Theme::LIGHT
+        };
+        let document = Document::new(800, 600).unwrap();
+        let button = |theme: Theme| {
+            with_document(&document, || {
+                let view = with_theme(theme, || {
+                    view! {
+                        <Button variant={ButtonVariant::Default} size={ButtonSize::Default} disabled={false}>
+                            "Save"
+                        </Button>
+                    }
+                });
+                let ViewNode::Element(element) = view else {
+                    panic!("a button");
+                };
+                document.body().append_child(&element).unwrap();
+                element
+            })
+        };
+        let plain = button(Theme::LIGHT);
+        let custom = button(blue);
+        document.update_all().unwrap();
+        assert_eq!(
+            plain.computed_style().unwrap().background_color,
+            Theme::LIGHT.primary.color()
+        );
+        assert_eq!(
+            custom.computed_style().unwrap().background_color,
+            Color::from_rgba8(37, 99, 235, 255)
+        );
+        assert_eq!(theme_name(Theme::LIGHT), "light");
+        assert_eq!(theme_name(Theme::DARK), "dark");
+        assert!(theme_name(blue).starts_with("light-"));
     }
 }

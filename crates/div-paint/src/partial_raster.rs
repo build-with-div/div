@@ -28,6 +28,8 @@ use crate::RecordedPicture;
 pub struct RasterUpdate {
     /// The tiles rastered again, or `None` after a full raster.
     pub tiles: Option<usize>,
+    /// The physical pixels rastered again, or `None` after a full raster.
+    pub pixels: Option<u64>,
     /// The physical rects whose pixels can differ from the previous frame,
     /// or `None` when any pixel can.
     pub changed: Option<Vec<IRect>>,
@@ -37,6 +39,7 @@ impl RasterUpdate {
     fn full() -> Self {
         Self {
             tiles: None,
+            pixels: None,
             changed: None,
         }
     }
@@ -91,7 +94,7 @@ impl RetainedRaster {
             });
         }
         let mut content = viewport_surface(recording)?;
-        replay_tiles(recording, &mut content, &|_| true, false)?;
+        replay_tiles(recording, &mut content, &|visible| vec![visible], false)?;
         let mut raster = Self {
             key,
             untiled: false,
@@ -121,11 +124,18 @@ impl RetainedRaster {
             replay_tiles(
                 recording,
                 &mut self.content,
-                &|tile| damage.iter().any(|rect| overlaps(&tile, rect)),
+                &|tile| {
+                    damage
+                        .iter()
+                        .filter(|rect| overlaps(&tile, rect))
+                        .copied()
+                        .collect()
+                },
                 true,
             )?
         };
-        let tiles = drawn.len();
+        let pixels = pixel_count(&drawn);
+        let tiles = drawn_tiles(&drawn);
         let closed = self.compose(recording)?;
         let mut changed = drawn;
         // The viewport controls are drawn over a copy of the tiles each
@@ -141,6 +151,7 @@ impl RetainedRaster {
         }
         Ok(RasterUpdate {
             tiles: Some(tiles),
+            pixels: Some(pixels),
             changed: Some(changed),
         })
     }
@@ -176,4 +187,28 @@ impl RetainedRaster {
 
 fn overlaps(a: &IRect, b: &IRect) -> bool {
     a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+}
+
+/// The pixels of `rects`, counting each once.
+fn pixel_count(rects: &[IRect]) -> u64 {
+    let mut region = skia_safe::Region::new();
+    for rect in rects {
+        region.op_rect(rect, skia_safe::region::RegionOp::Union);
+    }
+    skia_safe::region::Iterator::new(&region)
+        .map(|rect| rect.width() as u64 * rect.height() as u64)
+        .sum()
+}
+
+/// The tiles that `rects`, rastered parts of tiles, fall in.
+fn drawn_tiles(rects: &[IRect]) -> usize {
+    let step = crate::render::RASTER_TILE_STEP_PX;
+    let mut tiles: Vec<(i32, i32)> = rects
+        .iter()
+        .map(|rect| (rect.left.max(1) - 1, rect.top.max(1) - 1))
+        .map(|(x, y)| (x / step, y / step))
+        .collect();
+    tiles.sort_unstable();
+    tiles.dedup();
+    tiles.len()
 }

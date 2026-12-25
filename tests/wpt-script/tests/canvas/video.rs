@@ -24,17 +24,17 @@ fn page_2d_video_invalid() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t59180 = rt.global("async_test")?; let t59181 = vec![Value::str("Verify test doesn't crash with invalid video.")]; rt.call(&t59180, Value::Undefined, t59181)? });
-            let _ = { let t59182 = rt.global("_addTest")?; let t59183 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t59330 = rt.global("async_test")?; let t59331 = vec![Value::str("Verify test doesn't crash with invalid video.")]; rt.call(&t59330, Value::Undefined, t59331)? });
+            let _ = { let t59332 = rt.global("_addTest")?; let t59333 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_v = cell(Value::Undefined);
-                        store(&v_v, { let t59184 = rt.global("document")?; let t59185 = "createElement".to_owned(); let t59186 = vec![Value::str("video")]; rt.call_method(&t59184, &t59185, t59186)? });
-                        let _ = { let t59187 = load(&v_v); let t59188 = "play".to_owned(); let t59189 = vec![]; rt.call_method(&t59187, &t59188, t59189)? };
-                        let _ = { let t59190 = load(&v_ctx); let t59191 = "createPattern".to_owned(); let t59192 = vec![load(&v_v), Value::str("repeat-x")]; rt.call_method(&t59190, &t59191, t59192)? };
-                        let _ = { let t59193 = load(&v_ctx); let t59194 = "drawImage".to_owned(); let t59195 = vec![load(&v_v), Value::Number(0.0), Value::Number(0.0)]; rt.call_method(&t59193, &t59194, t59195)? };
+                        store(&v_v, { let t59334 = rt.global("document")?; let t59335 = "createElement".to_owned(); let t59336 = vec![Value::str("video")]; rt.call_method(&t59334, &t59335, t59336)? });
+                        let _ = { let t59337 = load(&v_v); let t59338 = "play".to_owned(); let t59339 = vec![]; rt.call_method(&t59337, &t59338, t59339)? };
+                        let _ = { let t59340 = load(&v_ctx); let t59341 = "createPattern".to_owned(); let t59342 = vec![load(&v_v), Value::str("repeat-x")]; rt.call_method(&t59340, &t59341, t59342)? };
+                        let _ = { let t59343 = load(&v_ctx); let t59344 = "drawImage".to_owned(); let t59345 = vec![load(&v_v), Value::Number(0.0), Value::Number(0.0)]; rt.call_method(&t59343, &t59344, t59345)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t59182, Value::Undefined, t59183)? };
+                    } })]; rt.call(&t59332, Value::Undefined, t59333)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
