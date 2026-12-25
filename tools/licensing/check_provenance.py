@@ -46,8 +46,16 @@ P, the pull request adds a row to licensing/provenance-approvals.toml naming
 the file, the change, who approved it, the date and the record. A row with
 change = "keep" accepts a rewrite that keeps more than 10% of the file's
 lines only out of order, as a public interface is, while at most 10% stay
-in the order they had when the file entered the baseline. Approvals are
-append-only and each one is used by the pull request that adds it.
+in the order they had when the file entered the baseline. A keep row also
+gives the reason and the measured shares: `forced`, `names` (names and
+keywords) and `rest`, in percent. It may name an interface list,
+licensing/interfaces/<path>.txt: declaration lines of the new file (see
+rust_items.py) that other code needs, possibly in their old order. Listed
+lines are left out of both counts; the rest, in any order and in order, is
+at most 10% each, and the row's `rest` may not be lower than measured.
+Approvals are append-only and each one is used by the pull request that
+adds it. A file that has left the baseline may change later as long as it
+does not hold more of its origin than before.
 
 --root checks another checkout, so CI can run the base branch's copy of
 these rules against a pull request.
@@ -71,7 +79,7 @@ from pathlib import Path, PurePosixPath
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from tools.licensing import citations  # noqa: E402
+from tools.licensing import citations, rust_items  # noqa: E402
 from tools.licensing.common import (  # noqa: E402
     ROOT, Ledger, LedgerError, copyleft_grant, is_plain_text_name, leading_comment, load_ledger, tracked_files,
 )
@@ -101,6 +109,8 @@ ORIGINS_GRAMMAR = """\
 """
 APPROVALS = "licensing/provenance-approvals.toml"
 APPROVAL_CHANGES = ("remove", "downgrade", "keep")
+INTERFACES = "licensing/interfaces/"
+KEEP_SHARES = ("forced", "names", "rest")
 APPROVAL_RECORD = re.compile(r"(#\d+|https://github\.com/build-with-div/div/(pull|issues)/\d+(#[\w-]+)?)")
 
 
@@ -319,6 +329,23 @@ class Approval:
     approved_by: str
     date: str
     record: str
+    reason: str = ""
+    forced: str = ""
+    names: str = ""
+    rest: str = ""
+    interfaces: str = ""
+
+
+def percent(value: str) -> float | None:
+    try:
+        number = float(value.strip().rstrip("%"))
+    except ValueError:
+        return None
+    return number if 0 <= number <= 100 else None
+
+
+def interface_list(path: str) -> str:
+    return f"{INTERFACES}{path}.txt"
 
 
 def parse_approvals(text: str) -> tuple[list[Approval], list[str]]:
@@ -338,7 +365,21 @@ def parse_approvals(text: str) -> tuple[list[Approval], list[str]]:
             errors.append(f"{where}: date must be YYYY-MM-DD")
         if fields["record"] and not APPROVAL_RECORD.fullmatch(fields["record"]):
             errors.append(f"{where}: record must be #<number> or a pull request or issue URL of the repository")
-        rows.append(Approval(**fields))
+        extra = {key: str(row.get(key, "")).strip() for key in ("reason", *KEEP_SHARES, "interfaces")}
+        if fields["change"] == "keep":
+            if not extra["reason"]:
+                errors.append(f"{where}: a keep row gives its reason")
+            for key in KEEP_SHARES:
+                if percent(extra[key]) is None:
+                    errors.append(f"{where}: a keep row gives {key}, the measured share in percent (0 to 100)")
+            rest = percent(extra["rest"])
+            if rest is not None and rest > MAX_KEPT_SHARE * 100:
+                errors.append(f"{where}: rest is {extra['rest']}; it may be at most {MAX_KEPT_SHARE:.0%}")
+            if extra["interfaces"] and extra["interfaces"] != interface_list(fields["path"]):
+                errors.append(f"{where}: interfaces must be {interface_list(fields['path'])}")
+        elif extra["interfaces"]:
+            errors.append(f"{where}: only a keep row names an interface list")
+        rows.append(Approval(**fields, **extra))
     return rows, errors
 
 
@@ -408,6 +449,71 @@ def shared_at_base(root: Path, base: str, prints: set[str]) -> dict[str, set[str
             for fingerprint in fingerprints(raw).keys() & prints:
                 holders[fingerprint].add(path)
     return holders
+
+
+@dataclass
+class KeepMeasure:
+    kept: float
+    kept_in_order: float
+    listed: float
+    rest: float
+    rest_in_order: float
+    errors: list[str]
+
+    def __str__(self) -> str:
+        return (f"keeps {self.kept:.0%} of its substantive lines in any order ({self.kept_in_order:.0%} in order); "
+                f"{self.listed:.0%} are on its interface list; the rest is {self.rest:.0%} in any order "
+                f"({self.rest_in_order:.0%} in order)")
+
+
+def measure_keep(path: str, origin: list[str], new: bytes, listing: bytes | None) -> KeepMeasure:
+    """The shares of `origin` that `new` keeps, with the lines of the interface
+    list (declaration lines of `new`) left out of the rest."""
+    errors: list[str] = []
+    text = new.decode("utf-8", errors="replace")
+    lines = text.splitlines()
+    exempt: collections.Counter = collections.Counter()
+    if listing is not None:
+        listed_name = interface_list(path)
+        if not path.endswith(".rs"):
+            errors.append(f"{listed_name}: interface lists are for Rust files")
+        flags = rust_items.declaration_flags(text) if path.endswith(".rs") else [False] * len(lines)
+        declared = collections.Counter(line.strip() for line, flag in zip(lines, flags) if flag)
+        present = collections.Counter(line.strip() for line in lines)
+        wanted: collections.Counter = collections.Counter()
+        for number, entry in enumerate(listing.decode("utf-8", errors="replace").splitlines(), 1):
+            entry = entry.strip()
+            if not entry:
+                continue
+            wanted[entry] += 1
+            if len(re.findall(r"[A-Za-z0-9]", entry)) < SUBSTANTIVE:
+                errors.append(f"{listed_name}:{number}: not a substantive line; list only lines the counts see")
+            elif wanted[entry] > declared[entry]:
+                where = ("occurs only in a body, a comment, a string or another place that is not a declaration"
+                         if wanted[entry] <= present[entry] else "does not occur")
+                errors.append(f"{listed_name}:{number}: {where} in {path}; the list holds declaration lines of "
+                              f"the new file only")
+        exempt = wanted & declared
+        remaining = collections.Counter(exempt)
+        kept_lines = []
+        for line, flag in zip(lines, flags):
+            stripped = line.strip()
+            if len(re.findall(r"[A-Za-z0-9]", line)) < SUBSTANTIVE:
+                continue
+            if flag and remaining[stripped] > 0:
+                remaining[stripped] -= 1
+                continue
+            kept_lines.append(stripped)
+        rest_prints = [hashlib.sha256(line.encode("utf-8")).hexdigest()[:12] for line in kept_lines]
+    else:
+        rest_prints = fingerprint_list(new)
+    all_prints = fingerprint_list(new)
+    total = len(origin)
+    counted = collections.Counter(origin)
+    share = (lambda prints: sum((counted & collections.Counter(prints)).values()) / total) if total else (lambda _: 0.0)
+    kept, rest = share(all_prints), share(rest_prints)
+    return KeepMeasure(kept, in_order_share(origin, all_prints), kept - rest, rest,
+                       in_order_share(origin, rest_prints), errors)
 
 
 def class_r_change(scanner: Scanner, path: str, old: bytes, new: bytes, keep: bool = False) -> str | None:
@@ -498,9 +604,39 @@ def ratchet(root: Path, base: str, baseline: dict[str, Entry], scanner: Scanner)
     def sequence(path: str) -> list[str]:
         return old_origins.get(path) or (fingerprint_list(based[path]) if path in based else [])
 
-    kept_by_approval = {path for path in frozen | set(old_origins)
-                        if (path, "keep") in granted and path in head
-                        and in_order_share(sequence(path), fingerprint_list(head[path])) <= MAX_KEPT_SHARE}
+    new_rows = collections.Counter(approvals) - collections.Counter(old_approvals)
+    keep_rows = {a.path: a for a in new_rows if a.change == "keep"}
+    named_lists = {a.interfaces for a in approvals if a.change == "keep" and a.interfaces}
+    for listed in git(root, "ls-tree", "-r", "--name-only", "HEAD", "--", INTERFACES).stdout.decode().split():
+        if listed not in named_lists:
+            errors.append(f"{listed}: an interface list needs a keep row in {APPROVALS} that names it")
+    kept_by_approval = set()
+    for path, row in sorted(keep_rows.items()):
+        if path not in frozen | set(old_origins) or path not in head:
+            continue
+        listing = None
+        if row.interfaces:
+            listing = read_blobs(root, "HEAD", [row.interfaces]).get(row.interfaces)
+            if listing is None:
+                errors.append(f"{path}: the keep row names {row.interfaces}, which does not exist")
+                continue
+        measure = measure_keep(path, sequence(path), head[path], listing)
+        print(f"{path}: {measure}")
+        errors += measure.errors
+        if listing is None:
+            accepted = measure.kept_in_order <= MAX_KEPT_SHARE
+        else:
+            accepted = max(measure.rest, measure.rest_in_order) <= MAX_KEPT_SHARE
+            if not accepted:
+                errors.append(f"{path}: the rest beyond its interface list is {measure.rest:.0%} in any order and "
+                              f"{measure.rest_in_order:.0%} in order; each may be at most {MAX_KEPT_SHARE:.0%}")
+            stated = percent(row.rest)
+            measured = max(measure.rest, measure.rest_in_order) * 100
+            if stated is not None and stated + 1 < measured:
+                errors.append(f"{path}: the keep row states rest = {row.rest}, the measured rest is "
+                              f"{measured:.0f}%")
+        if accepted and not measure.errors:
+            kept_by_approval.add(path)
 
     for path in sorted(frozen & set(changed)):
         if path not in head or path not in based:
@@ -529,10 +665,16 @@ def ratchet(root: Path, base: str, baseline: dict[str, Entry], scanner: Scanner)
         then: collections.Counter = collections.Counter()
         holders = []
         for other, prints in head_prints.items():
+            if path in kept_by_approval and other == interface_list(path):
+                continue  # the accepted list: declaration lines of the file itself
             if other == path:
                 if path in additions or path in kept_by_approval:
                     continue
                 counted = prints & origin
+                if path not in frozen:
+                    # The file has left the baseline: it may change while it
+                    # holds no more of its origin than before.
+                    then += base_prints.get(path, collections.Counter()) & origin
             else:
                 counted = prints & own
                 then += base_prints.get(other, collections.Counter()) & own
