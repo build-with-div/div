@@ -174,8 +174,16 @@ impl ComputedStyle {
         &self.fields.clear
     }
     #[inline]
+    pub fn clip_path(&self) -> &crate::SvgReference {
+        &self.fields.clip_path
+    }
+    #[inline]
     pub fn clip_path_inset(&self) -> &Option<[Length; 4]> {
         &self.fields.clip_path_inset
+    }
+    #[inline]
+    pub fn clip_rule(&self) -> &crate::SvgFillRule {
+        &self.fields.clip_rule
     }
     #[inline]
     pub fn color(&self) -> &Color {
@@ -278,6 +286,10 @@ impl ComputedStyle {
         &self.fields.display
     }
     #[inline]
+    pub fn dominant_baseline(&self) -> &crate::SvgDominantBaseline {
+        &self.fields.dominant_baseline
+    }
+    #[inline]
     pub fn embedded_document_text(&self) -> &bool {
         &self.fields.embedded_document_text
     }
@@ -288,6 +300,18 @@ impl ComputedStyle {
     #[inline]
     pub fn establishes_transform_containing_block(&self) -> &bool {
         &self.fields.establishes_transform_containing_block
+    }
+    #[inline]
+    pub fn fill(&self) -> &crate::SvgPaintValue {
+        &self.fields.fill
+    }
+    #[inline]
+    pub fn fill_opacity(&self) -> &f32 {
+        &self.fields.fill_opacity
+    }
+    #[inline]
+    pub fn fill_rule(&self) -> &crate::SvgFillRule {
+        &self.fields.fill_rule
     }
     #[inline]
     pub fn filter_blur(&self) -> &f32 {
@@ -562,12 +586,32 @@ impl ComputedStyle {
         &self.fields.margin_trim
     }
     #[inline]
+    pub fn marker_end(&self) -> &crate::SvgReference {
+        &self.fields.marker_end
+    }
+    #[inline]
+    pub fn marker_mid(&self) -> &crate::SvgReference {
+        &self.fields.marker_mid
+    }
+    #[inline]
+    pub fn marker_start(&self) -> &crate::SvgReference {
+        &self.fields.marker_start
+    }
+    #[inline]
     pub fn marker_style(&self) -> &Option<Box<ComputedStyle>> {
         &self.fields.marker_style
     }
     #[inline]
+    pub fn mask_image(&self) -> &crate::SvgReference {
+        &self.fields.mask_image
+    }
+    #[inline]
     pub fn mask_layers(&self) -> &Vec<BackgroundLayer> {
         &self.fields.mask_layers
+    }
+    #[inline]
+    pub fn mask_type(&self) -> &crate::SvgMaskType {
+        &self.fields.mask_type
     }
     #[inline]
     pub fn max_height(&self) -> &Length {
@@ -668,6 +712,10 @@ impl ComputedStyle {
     #[inline]
     pub fn padding_top(&self) -> &Length {
         &self.fields.padding_top
+    }
+    #[inline]
+    pub fn paint_order(&self) -> &crate::SvgPaintOrder {
+        &self.fields.paint_order
     }
     #[inline]
     pub fn placeholder_style(&self) -> &Option<Box<ComputedStyle>> {
@@ -814,6 +862,78 @@ impl ComputedStyle {
         &self.fields.shape_outside
     }
     #[inline]
+    pub fn shape_rendering(&self) -> &crate::SvgShapeRendering {
+        &self.fields.shape_rendering
+    }
+    #[inline]
+    pub fn stop_color(&self) -> &StyleColor {
+        &self.fields.stop_color
+    }
+    #[inline]
+    pub fn stop_opacity(&self) -> &f32 {
+        &self.fields.stop_opacity
+    }
+    #[inline]
+    pub fn stroke(&self) -> &crate::SvgPaintValue {
+        &self.fields.stroke
+    }
+    #[inline]
+    pub fn stroke_dasharray(&self) -> &crate::SvgDashArray {
+        &self.fields.stroke_dasharray
+    }
+    #[inline]
+    pub fn stroke_dashoffset(&self) -> &Length {
+        &self.fields.stroke_dashoffset
+    }
+    #[inline]
+    pub fn stroke_linecap(&self) -> &crate::SvgLineCap {
+        &self.fields.stroke_linecap
+    }
+    #[inline]
+    pub fn stroke_linejoin(&self) -> &crate::SvgLineJoin {
+        &self.fields.stroke_linejoin
+    }
+    #[inline]
+    pub fn stroke_miterlimit(&self) -> &f32 {
+        &self.fields.stroke_miterlimit
+    }
+    #[inline]
+    pub fn stroke_opacity(&self) -> &f32 {
+        &self.fields.stroke_opacity
+    }
+    #[inline]
+    pub fn stroke_width(&self) -> &Length {
+        &self.fields.stroke_width
+    }
+    #[inline]
+    pub fn svg_cx(&self) -> &Length {
+        &self.fields.svg_cx
+    }
+    #[inline]
+    pub fn svg_cy(&self) -> &Length {
+        &self.fields.svg_cy
+    }
+    #[inline]
+    pub fn svg_r(&self) -> &Length {
+        &self.fields.svg_r
+    }
+    #[inline]
+    pub fn svg_rx(&self) -> &Length {
+        &self.fields.svg_rx
+    }
+    #[inline]
+    pub fn svg_ry(&self) -> &Length {
+        &self.fields.svg_ry
+    }
+    #[inline]
+    pub fn svg_x(&self) -> &Length {
+        &self.fields.svg_x
+    }
+    #[inline]
+    pub fn svg_y(&self) -> &Length {
+        &self.fields.svg_y
+    }
+    #[inline]
     pub fn tab_size(&self) -> &TabSize {
         &self.fields.tab_size
     }
@@ -828,6 +948,10 @@ impl ComputedStyle {
     #[inline]
     pub fn text_align_last(&self) -> &TextAlignLast {
         &self.fields.text_align_last
+    }
+    #[inline]
+    pub fn text_anchor(&self) -> &crate::SvgTextAnchor {
+        &self.fields.text_anchor
     }
     #[inline]
     pub fn text_autospace(&self) -> &TextAutospace {
@@ -960,6 +1084,10 @@ impl ComputedStyle {
     #[inline]
     pub fn unicode_bidi(&self) -> &UnicodeBidi {
         &self.fields.unicode_bidi
+    }
+    #[inline]
+    pub fn vector_effect(&self) -> &crate::SvgVectorEffect {
+        &self.fields.vector_effect
     }
     #[inline]
     pub fn vertical_align(&self) -> &VerticalAlign {

@@ -5,6 +5,7 @@ use proc_macro::TokenStream;
 mod component;
 mod style_macro;
 mod stylesheet_macro;
+mod svg_names;
 mod typed_style_cases;
 mod view;
 

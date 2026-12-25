@@ -836,6 +836,30 @@ impl Engine {
         Ok(true)
     }
 
+    /// [`Engine::set_presentational_hint`] for a parsed attribute, whose value
+    /// may also be a CSS-wide keyword or have a `var()`.
+    pub(crate) fn set_attribute_hint(
+        &mut self,
+        handle: NodeHandle,
+        property: StyleProperty,
+        value: StyleValue,
+    ) -> Result<(), EngineError> {
+        if !crate::custom_properties::is_cascade_value(&value) {
+            return self.set_presentational_hint(handle, property, value);
+        }
+        let node = self.resolve(handle)?;
+        let mut candidate = self.slots[handle.index as usize]
+            .presentational_hints
+            .clone();
+        if !candidate
+            .try_set_validated(property, value)
+            .map_err(|_| EngineError::AllocationFailure)?
+        {
+            return Ok(());
+        }
+        self.replace_presentational_hints(handle, node, candidate)
+    }
+
     fn replace_presentational_hints(
         &mut self,
         handle: NodeHandle,

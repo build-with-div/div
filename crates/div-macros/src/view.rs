@@ -3,6 +3,7 @@
 //! Parses a JSX-like syntax tree and emits Rust code that constructs
 //! DOM elements via the `divui` crate's API.
 
+use crate::svg_names::Context;
 use proc_macro2::{Span, TokenStream, TokenTree};
 use quote::{format_ident, quote, quote_spanned};
 use syn::ext::IdentExt;
@@ -488,9 +489,13 @@ pub(crate) fn view_macro(input: TokenStream) -> TokenStream {
 fn generate(body: &ViewBody) -> TokenStream {
     match body.nodes.len() {
         0 => quote! { ::div::ViewNode::Empty },
-        1 => gen_view_node(&body.nodes[0]),
+        1 => gen_view_node(&body.nodes[0], Context::Root),
         _ => {
-            let items: Vec<_> = body.nodes.iter().map(gen_view_node).collect();
+            let items: Vec<_> = body
+                .nodes
+                .iter()
+                .map(|node| gen_view_node(node, Context::Root))
+                .collect();
             quote! {
                 ::div::ViewNode::Fragment(::std::vec![#(#items),*])
             }
@@ -499,20 +504,20 @@ fn generate(body: &ViewBody) -> TokenStream {
 }
 
 /// Generate code for a single top-level view node.
-fn gen_view_node(node: &ViewNode) -> TokenStream {
+fn gen_view_node(node: &ViewNode, context: Context) -> TokenStream {
     match node {
         ViewNode::Element {
             is_component: false,
             tag,
             attrs,
             children,
-        } => gen_html_element(tag, attrs, children),
+        } => gen_html_element(tag, attrs, children, context),
         ViewNode::Element {
             is_component: true,
             tag,
             attrs,
             children,
-        } => gen_component_node(tag, attrs, children),
+        } => gen_component_node(tag, attrs, children, context),
         ViewNode::Text(lit) => {
             let val = lit.value();
             quote_spanned! {lit.span()=>
@@ -524,18 +529,25 @@ fn gen_view_node(node: &ViewNode) -> TokenStream {
 }
 
 /// Generate code for an HTML element that returns `ViewNode::Element(el)`.
-fn gen_html_element(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -> TokenStream {
-    let tag_str = tag.to_string();
+fn gen_html_element(
+    tag: &Ident,
+    attrs: &[Attr],
+    children: &[ViewNode],
+    context: Context,
+) -> TokenStream {
+    let (create, context) = context.create(&tag.to_string(), tag.span());
     let span = tag.span();
 
     let attr_stmts: Vec<_> = attrs.iter().map(gen_attr_stmt).collect();
-    let child_stmts: Vec<_> = children.iter().map(gen_child_stmt).collect();
+    let child_stmts: Vec<_> = children
+        .iter()
+        .map(|child| gen_child_stmt(child, context))
+        .collect();
 
     quote_spanned! {span=> {
         let __doc = ::div::current_document();
         #[allow(unused_variables)]
-        let __el = ::div::Element::create(&__doc, #tag_str)
-            .expect("failed to create element");
+        let __el = #create.expect("failed to create element");
         #(#attr_stmts)*
         #(#child_stmts)*
         ::div::ViewNode::Element(__el)
@@ -673,20 +685,20 @@ fn gen_attr_stmt(attr: &Attr) -> TokenStream {
 }
 
 /// Generate a child-appending statement (runs in scope where `__el` is parent).
-fn gen_child_stmt(child: &ViewNode) -> TokenStream {
+fn gen_child_stmt(child: &ViewNode, context: Context) -> TokenStream {
     match child {
         ViewNode::Element {
             is_component: false,
             tag,
             attrs,
             children,
-        } => gen_child_html_element(tag, attrs, children),
+        } => gen_child_html_element(tag, attrs, children, context),
         ViewNode::Element {
             is_component: true,
             tag,
             attrs,
             children,
-        } => gen_child_component(tag, attrs, children),
+        } => gen_child_component(tag, attrs, children, context),
         ViewNode::Text(lit) => {
             let text = lit.value();
             quote_spanned! {lit.span()=>
@@ -703,20 +715,27 @@ fn gen_child_stmt(child: &ViewNode) -> TokenStream {
 }
 
 /// Generate a child HTML element: create it in its own scope, then append.
-fn gen_child_html_element(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -> TokenStream {
-    let tag_str = tag.to_string();
+fn gen_child_html_element(
+    tag: &Ident,
+    attrs: &[Attr],
+    children: &[ViewNode],
+    context: Context,
+) -> TokenStream {
+    let (create, context) = context.create(&tag.to_string(), tag.span());
     let span = tag.span();
 
     let attr_stmts: Vec<_> = attrs.iter().map(gen_attr_stmt).collect();
-    let child_stmts: Vec<_> = children.iter().map(gen_child_stmt).collect();
+    let child_stmts: Vec<_> = children
+        .iter()
+        .map(|child| gen_child_stmt(child, context))
+        .collect();
 
     // Inner block defines its own `__el`; outer block appends to parent `__el`.
     quote_spanned! {span=> {
         let __child = {
             let __doc = ::div::current_document();
             #[allow(unused_variables)]
-            let __el = ::div::Element::create(&__doc, #tag_str)
-                .expect("failed to create element");
+            let __el = #create.expect("failed to create element");
             #(#attr_stmts)*
             #(#child_stmts)*
             __el
@@ -726,8 +745,13 @@ fn gen_child_html_element(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) ->
 }
 
 /// Generate a component call for a child position.
-fn gen_child_component(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -> TokenStream {
-    let view_expr = gen_component_call_expr(tag, attrs, children);
+fn gen_child_component(
+    tag: &Ident,
+    attrs: &[Attr],
+    children: &[ViewNode],
+    context: Context,
+) -> TokenStream {
+    let view_expr = gen_component_call_expr(tag, attrs, children, context);
     quote! {{
         let __child_view = ::div::IntoView::into_view(#view_expr);
         ::div::mount_view(&__el, __child_view);
@@ -735,8 +759,13 @@ fn gen_child_component(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -> To
 }
 
 /// Generate a component invocation that returns `ViewNode`.
-fn gen_component_node(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -> TokenStream {
-    let call = gen_component_call_expr(tag, attrs, children);
+fn gen_component_node(
+    tag: &Ident,
+    attrs: &[Attr],
+    children: &[ViewNode],
+    context: Context,
+) -> TokenStream {
+    let call = gen_component_call_expr(tag, attrs, children, context);
     quote! {
         ::div::IntoView::into_view(#call)
     }
@@ -757,7 +786,12 @@ fn gen_component_node(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -> Tok
 /// `on:` attributes are forwarded to the element the component returns (see
 /// `div::__forward_listener`). Attributes a component cannot take, `style:`
 /// and valueless ones, are compile errors rather than dropped.
-fn gen_component_call_expr(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -> TokenStream {
+fn gen_component_call_expr(
+    tag: &Ident,
+    attrs: &[Attr],
+    children: &[ViewNode],
+    context: Context,
+) -> TokenStream {
     let props_type = format_ident!("{}Props", tag);
     let tag_str = tag.to_string();
 
@@ -825,7 +859,10 @@ fn gen_component_call_expr(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -
                 format!("`<{tag_str}>` has children and a `children` prop; give one of them");
             return quote! {{ ::std::compile_error!(#message); ::div::ViewNode::Empty }};
         }
-        let child_exprs: Vec<_> = children.iter().map(gen_view_node).collect();
+        let child_exprs: Vec<_> = children
+            .iter()
+            .map(|child| gen_view_node(child, context))
+            .collect();
         // Built when the component calls `build()`, or, for a
         // `Vec<ViewNode>` prop, when the setter converts them. The closure
         // borrows rather than moves, so locals stay usable afterwards.
