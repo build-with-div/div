@@ -18,6 +18,7 @@ mod image;
 mod references;
 mod sheet;
 mod style;
+mod text;
 mod xml;
 
 use std::cell::{Cell, RefCell};
@@ -215,8 +216,9 @@ enum Kind {
     /// An `svg` inside another one.
     Viewport,
     Shape,
+    Text,
     /// Not painted where it is: resources, descriptions, and elements with
-    /// no painting here yet (`text`, `image`, `foreignObject`).
+    /// no painting here yet (`image`, `foreignObject`).
     Nothing,
 }
 
@@ -245,6 +247,7 @@ impl<'a> Painter<'a> {
         match self.source.name(node) {
             "g" | "a" | "switch" => Kind::Group,
             "use" => Kind::Use,
+            "text" => Kind::Text,
             "svg" => Kind::Viewport,
             _ if self.source.is_shape(node) => Kind::Shape,
             _ => Kind::Nothing,
@@ -374,6 +377,12 @@ impl<'a> Painter<'a> {
                         self.viewport(canvas, element, &ctm, &viewport, space)
                     });
                 }
+            }
+            Kind::Text => {
+                let ctm = ctm.then_apply(&self.source.transform(node, space.viewport));
+                self.with_effects(canvas, element, &ctm, space, |canvas| {
+                    self.text(canvas, element, &ctm, space)
+                });
             }
             Kind::Shape => {
                 if *element.props.visibility != Visibility::Visible {
