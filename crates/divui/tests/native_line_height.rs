@@ -94,7 +94,10 @@ const LINE_HEIGHT_REAL_ZOOM: &[Value] = &[
 
 /// Gap `em-line-height-rounding` (engine style): 2.5lh of a 1.5em line height
 /// is 1/64 device pixel short.
-const LINE_HEIGHT_GAPS: &[Gap] = &[(1.25, 3, "before"), (1.25, 3, "after")];
+const LINE_HEIGHT_GAPS: &[Gap] = &[
+    (1.25, 3, "before", 114.02500152587891),
+    (1.25, 3, "after", 114.02500152587891),
+];
 
 #[test]
 fn relative_line_height_updates_from_native_callbacks_and_inherits_fixed_values() {

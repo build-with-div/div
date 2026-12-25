@@ -61,6 +61,10 @@ pub(crate) enum Target {
     /// Its children with a tag (`"*"` for any): `.class > tag`, Tailwind's
     /// `[&>tag]:` variant.
     Child(&'static str),
+    /// Its descendants with a tag while the element itself meets the
+    /// rule's conditions: `.class[state] tag`, as Tailwind's `group-data-*`
+    /// variants. (With the other targets the conditions are the target's.)
+    DescendantWhile(&'static str),
 }
 
 /// The declarations of one rule.
@@ -151,7 +155,7 @@ impl StateRules {
         let mut sheet = StyleSheet::new(CascadeOrigin::Author);
         for (target, conditions, Rule(declarations)) in &self.rules {
             let class_selector = SimpleSelector::Class(class.to_owned());
-            let (mut simple, ancestors) = match *target {
+            let (mut simple, mut ancestors) = match *target {
                 Target::Itself => (vec![class_selector], Vec::new()),
                 Target::Descendant(tag) => (
                     vec![tag_selector(tag)],
@@ -171,8 +175,17 @@ impl StateRules {
                         },
                     )],
                 ),
+                Target::DescendantWhile(tag) => (
+                    vec![tag_selector(tag)],
+                    vec![(
+                        Combinator::Descendant,
+                        Compound {
+                            simple: vec![class_selector],
+                        },
+                    )],
+                ),
             };
-            simple.extend(conditions.iter().map(|condition| match *condition {
+            let conditions = conditions.iter().map(|condition| match *condition {
                 When::Hover => SimpleSelector::PseudoClass(PseudoClass::Hover),
                 When::FocusVisible => SimpleSelector::PseudoClass(PseudoClass::FocusVisible),
                 When::Focus => SimpleSelector::PseudoClass(PseudoClass::Focus),
@@ -195,7 +208,11 @@ impl StateRules {
                         },
                     }]))
                 }
-            }));
+            });
+            match *target {
+                Target::DescendantWhile(_) => ancestors[0].1.simple.extend(conditions),
+                _ => simple.extend(conditions),
+            }
             let selector = Selector {
                 subject: Compound { simple },
                 ancestors,
@@ -231,13 +248,20 @@ fn attribute(name: &str, value: &str) -> SimpleSelector {
     })
 }
 
-/// The class-name part for a theme: `light` or `dark`.
-pub(crate) fn theme_name(dark: bool) -> &'static str {
-    if dark {
-        "dark"
-    } else {
-        "light"
+/// The class-name part for a theme: `light` or `dark` for the built-in
+/// themes, and for any other theme that word and a hash of all its tokens,
+/// because a class's rules are adopted once and hold the theme's colors.
+pub(crate) fn theme_name(theme: crate::Theme) -> String {
+    use std::hash::{Hash, Hasher};
+    let base = if theme.dark { "dark" } else { "light" };
+    if theme == crate::Theme::LIGHT || theme == crate::Theme::DARK {
+        return base.to_owned();
     }
+    // `DefaultHasher::new` has fixed keys, so a theme names the same class
+    // every time.
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    format!("{theme:?}").hash(&mut hasher);
+    format!("{base}-{:016x}", hasher.finish())
 }
 
 /// Tailwind's opacity modifier as a color: `color-mix(in oklab, <token>
@@ -313,6 +337,28 @@ impl Adopted {
     }
 }
 
+/// Adopt `sheet` into the current document unless it already has it. `name`
+/// stands for the sheet, as a state class does for its rules.
+pub(crate) fn adopt_once(name: &str, sheet: &StyleSheet) {
+    let document = current_document();
+    let root = document.document_element();
+    if ADOPTED.with(|adopted| adopted.borrow_mut().insert(&root, name)) {
+        document
+            .adopt_stylesheet(sheet)
+            .expect("adopt the component's sheet");
+    }
+}
+
+/// Update `document` and let the transitions this starts end, so that a test
+/// reads the styles a change leads to.
+#[cfg(test)]
+pub(crate) fn settle(document: &div::Document) {
+    document.update_all().unwrap();
+    // Every transition of shadcn's takes 150 ms.
+    document.advance_time_by(150.0).unwrap();
+    document.update_all().unwrap();
+}
+
 thread_local! {
     static ADOPTED: RefCell<Adopted> = RefCell::default();
 }
@@ -360,7 +406,7 @@ mod tests {
         document
             .dispatch_key_input(KeyEventType::Up, code, text, None, none)
             .unwrap();
-        document.update_all().unwrap();
+        settle(document);
     }
 
     fn mouse(document: &Document, kinds: &[MouseEventType], x: f32, y: f32) {
@@ -369,7 +415,7 @@ mod tests {
                 .dispatch_mouse_event(*kind, x, y, MouseButton::Main, Modifiers::NONE)
                 .unwrap();
         }
-        document.update_all().unwrap();
+        settle(document);
     }
 
     fn center(element: &Element) -> (f32, f32) {
@@ -452,7 +498,7 @@ mod tests {
         );
 
         button.blur().unwrap();
-        document.update_all().unwrap();
+        settle(&document);
         assert_eq!(style(&button), resting);
         let (x, y) = center(&button);
         mouse(
@@ -557,5 +603,47 @@ mod tests {
         assert!(!adopted.insert(&root, "div-a"));
         assert!(adopted.insert(&root, "div-b"));
         assert!(adopted.insert(&second_document.document_element(), "div-a"));
+    }
+
+    /// Two themes with the same `dark` flag keep their own colors: a blue
+    /// primary paints a default Button blue in a document that already has
+    /// a Theme::LIGHT button.
+    #[test]
+    fn a_custom_theme_gets_its_own_rules() {
+        let blue = Theme {
+            primary: crate::Token("rgb(37, 99, 235)"),
+            ..Theme::LIGHT
+        };
+        let document = Document::new(800, 600).unwrap();
+        let button = |theme: Theme| {
+            with_document(&document, || {
+                let view = with_theme(theme, || {
+                    view! {
+                        <Button variant={ButtonVariant::Default} size={ButtonSize::Default} disabled={false}>
+                            "Save"
+                        </Button>
+                    }
+                });
+                let ViewNode::Element(element) = view else {
+                    panic!("a button");
+                };
+                document.body().append_child(&element).unwrap();
+                element
+            })
+        };
+        let plain = button(Theme::LIGHT);
+        let custom = button(blue);
+        document.update_all().unwrap();
+        assert_eq!(
+            plain.computed_style().unwrap().background_color,
+            Theme::LIGHT.primary.color()
+        );
+        assert_eq!(
+            custom.computed_style().unwrap().background_color,
+            Color::from_rgba8(37, 99, 235, 255)
+        );
+        assert_eq!(theme_name(Theme::LIGHT), "light");
+        assert_eq!(theme_name(Theme::DARK), "dark");
+        assert!(theme_name(blue).starts_with("light-"));
     }
 }

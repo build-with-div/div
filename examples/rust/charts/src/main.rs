@@ -20,7 +20,7 @@ use shapes::{slice, Plot};
 /// The window's size in CSS pixels.
 const SIZE: (f64, f64) = (1000.0, 720.0);
 const LINE: Plot = Plot {
-    width: 880.0,
+    width: 910.0,
     height: 220.0,
     top: 100.0,
 };
@@ -31,21 +31,6 @@ const BARS: Plot = Plot {
 };
 
 stylesheet!(sheet, "src/charts.css");
-
-/// Keep an attribute of a shape in step with the signals `value` reads.
-fn bind(node: ViewNode, name: &'static str, value: impl Fn() -> String + 'static) -> ViewNode {
-    if let ViewNode::Element(element) = &node {
-        let element = element.downgrade();
-        create_effect(move || {
-            if let Some(element) = element.upgrade() {
-                element
-                    .set_attribute(name, &value())
-                    .expect("set attribute");
-            }
-        });
-    }
-    node
-}
 
 fn grid(plot: Plot, steps: usize) -> Vec<ViewNode> {
     (0..=steps)
@@ -76,53 +61,17 @@ fn line_chart(year: Memo<&'static Year>) -> ViewNode {
             year.get().costs[month]
         ),
     };
-    let area = bind(
-        view! { <path fill="url(#revenue-area)"/> },
-        "d",
-        move || LINE.area(&year.get().revenue),
-    );
-    let revenue = bind(
-        view! { <path id="revenue" class="revenue"/> },
-        "d",
-        move || LINE.line(&year.get().revenue),
-    );
-    let costs = bind(view! { <path class="costs"/> }, "d", move || {
-        LINE.line(&year.get().costs)
-    });
     let dot = |color: &'static str, value: fn(&Year, usize) -> f64| {
-        bind(
-            view! { <circle class="dot" r="5" fill={color}/> },
-            "transform",
-            move || {
-                let index = month.get().unwrap_or(0);
-                let y = LINE.y(value(year.get(), index));
-                format!("translate({:.2} {y:.2})", LINE.x(index, 12))
-            },
-        )
+        view! {
+            <circle class="dot" r="5" fill={color}
+                    cx={LINE.x(month.get().unwrap_or(0), 12)}
+                    cy={LINE.y(value(year.get(), month.get().unwrap_or(0)))}/>
+        }
     };
-    let dots = [
+    let dots = vec![
         dot("#2563eb", |year, month| year.revenue[month]),
         dot("#f59e0b", |year, month| year.costs[month]),
     ];
-    let cursor = bind(view! { <path class="cursor"/> }, "d", move || {
-        format!(
-            "M{:.2},0V{}",
-            LINE.x(month.get().unwrap_or(0), 12),
-            LINE.height
-        )
-    });
-    let marks = bind(
-        view! { <g id="marks" pointer-events="none">{cursor}{Vec::from(dots)}</g> },
-        "visibility",
-        move || {
-            if month.get().is_some() {
-                "visible"
-            } else {
-                "hidden"
-            }
-            .to_owned()
-        },
-    );
     let pointed = move |event: &Event| {
         let svg = event.current_target().expect("a listening element");
         if let (Some(pointer), Ok(Some(rect))) = (event.mouse_info(), svg.bounding_rect()) {
@@ -145,10 +94,14 @@ fn line_chart(year: Memo<&'static Year>) -> ViewNode {
                     </linearGradient>
                 </defs>
                 {grid(LINE, 4)}
-                {area}
-                {costs}
-                {revenue}
-                {marks}
+                <path fill="url(#revenue-area)" d={LINE.area(&year.get().revenue)}/>
+                <path class="costs" d={LINE.line(&year.get().costs)}/>
+                <path class="revenue" d={LINE.line(&year.get().revenue)}/>
+                <g pointer-events="none" visibility={if month.get().is_some() { "visible" } else { "hidden" }}>
+                    <path class="cursor"
+                          d={format!("M{:.2},0V{}", LINE.x(month.get().unwrap_or(0), 12), LINE.height)}/>
+                    {dots}
+                </g>
             </svg>
             {axis(MONTHS)}
         </section>
@@ -163,14 +116,11 @@ fn bar_chart(year: Memo<&'static Year>) -> ViewNode {
     let pointed = create_signal(None::<usize>);
     let bars: Vec<ViewNode> = (0..12)
         .map(|month| {
-            let bar = view! {
-                <path class="bar" id={format!("bar-{month}")}
+            view! {
+                <path class="bar" d={BARS.bar(month, 12, profit(year.get(), month), 24.0)}
                       on:pointerenter={move |_| pointed.set(Some(month))}
                       on:pointerleave={move |_| pointed.set(None)}/>
-            };
-            bind(bar, "d", move || {
-                BARS.bar(month, 12, profit(year.get(), month), 24.0)
-            })
+            }
         })
         .collect();
     let reading = move || match pointed.get() {
@@ -197,11 +147,9 @@ fn pie_chart(year: Memo<&'static Year>) -> ViewNode {
         .iter()
         .enumerate()
         .map(|(index, (_, color))| {
-            bind(
-                view! { <path class="slice" fill={color}/> },
-                "d",
-                move || slice(&year.get().orders, index, 50.0, 90.0),
-            )
+            view! {
+                <path class="slice" fill={*color} d={slice(&year.get().orders, index, 50.0, 90.0)}/>
+            }
         })
         .collect();
     let legend: Vec<ViewNode> = CHANNELS
@@ -214,7 +162,7 @@ fn pie_chart(year: Memo<&'static Year>) -> ViewNode {
             };
             view! {
                 <div class="legend">
-                    <svg class="swatch" viewBox="0 0 1 1"><rect width="1" height="1" fill={color}/></svg>
+                    <svg class="swatch" viewBox="0 0 1 1"><rect width="1" height="1" fill={*color}/></svg>
                     <span>{*name}</span>
                     <span class="muted">{format!("{:.0}%", share())}</span>
                 </div>

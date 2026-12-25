@@ -175,6 +175,9 @@ pub struct Board {
     drag: Option<Drag>,
     undo: Vec<Vec<Shape>>,
     redo: Vec<Vec<Shape>>,
+    /// What `redo` held before the last snapshot, for a gesture that turns
+    /// out to change nothing.
+    cleared_redo: Vec<Vec<Shape>>,
     /// Something changed since the last draw.
     pub dirty: bool,
     /// The board's size in CSS pixels and its device pixel ratio.
@@ -194,6 +197,7 @@ impl Default for Board {
             drag: None,
             undo: Vec::new(),
             redo: Vec::new(),
+            cleared_redo: Vec::new(),
             dirty: true,
             view: (1200.0, 748.0, 1.0),
         }
@@ -218,14 +222,29 @@ impl Board {
 
     fn snapshot(&mut self) {
         self.undo.push(self.shapes.clone());
-        self.redo.clear();
+        self.cleared_redo = std::mem::take(&mut self.redo);
+    }
+
+    /// Takes the last snapshot back: nothing changed since.
+    fn cancel_snapshot(&mut self) {
+        self.undo.pop();
+        self.redo = std::mem::take(&mut self.cleared_redo);
+    }
+
+    /// Selects nothing, which ends a move of the selected shape.
+    pub fn deselect(&mut self) {
+        self.selected = None;
+        if matches!(self.drag, Some(Drag::Moving { .. })) {
+            self.drag = None;
+        }
+        self.dirty = true;
     }
 
     pub fn set_tool(&mut self, tool: Tool) {
         self.commit_text();
         self.tool = tool;
         if tool != Tool::Select {
-            self.selected = None;
+            self.deselect();
         }
         self.dirty = true;
     }
@@ -322,10 +341,13 @@ impl Board {
                 }
             }
             Some(Drag::Moving { last, moved }) => {
+                let Some(index) = self.selected else {
+                    self.drag = None;
+                    return;
+                };
                 if !moved {
                     self.snapshot();
                 }
-                let index = self.selected.expect("a selected shape");
                 self.shapes[index].translate(world.0 - last.0, world.1 - last.1);
                 self.drag = Some(Drag::Moving {
                     last: world,
@@ -346,7 +368,7 @@ impl Board {
             && self.shapes.last().is_some_and(Shape::is_degenerate)
         {
             self.shapes.pop();
-            self.undo.pop();
+            self.cancel_snapshot();
         }
         self.dirty = true;
     }
@@ -405,7 +427,7 @@ impl Board {
         if let Some(index) = self.editing.take() {
             if self.shapes[index].is_degenerate() {
                 self.shapes.remove(index);
-                self.undo.pop();
+                self.cancel_snapshot();
             }
             self.dirty = true;
         }
@@ -439,19 +461,21 @@ impl Board {
         if self.editing.is_some() {
             return;
         }
-        if let Some(index) = self.selected.take() {
+        if let Some(index) = self.selected {
+            self.deselect();
             self.snapshot();
             self.shapes.remove(index);
-            self.dirty = true;
         }
     }
 
     pub fn clear(&mut self) {
+        // The shape being typed or drawn is done first.
+        self.commit_text();
+        self.pointer_up();
         if !self.shapes.is_empty() {
             self.snapshot();
             self.shapes.clear();
-            self.selected = None;
-            self.dirty = true;
+            self.deselect();
         }
     }
 
@@ -523,6 +547,76 @@ mod tests {
         board.pointer_up();
         assert!(board.shapes.is_empty());
         assert!(!board.can_undo());
+    }
+
+    fn draw_rectangle(board: &mut Board, at: f64) {
+        board.pointer_down((at, at), 0);
+        board.pointer_move((at + 20.0, at + 20.0));
+        board.pointer_up();
+    }
+
+    #[test]
+    fn losing_the_selection_ends_its_move() {
+        let lose: [fn(&mut Board); 4] = [
+            Board::delete_selected,
+            Board::deselect,
+            Board::clear,
+            |board| board.set_tool(Tool::Rectangle),
+        ];
+        for lose in lose {
+            let mut board = Board::default();
+            draw_rectangle(&mut board, 10.0);
+            board.set_tool(Tool::Select);
+            board.pointer_down((20.0, 20.0), 0);
+            lose(&mut board);
+            assert!(!board.is_dragging());
+            let shapes = board.shapes.clone();
+            board.pointer_move((40.0, 40.0));
+            assert_eq!(board.shapes, shapes);
+        }
+    }
+
+    #[test]
+    fn clearing_ends_what_is_being_drawn_or_typed() {
+        for tool in [Tool::Rectangle, Tool::Text] {
+            let mut board = Board::default();
+            draw_rectangle(&mut board, 10.0);
+            board.set_tool(tool);
+            board.pointer_down((100.0, 100.0), 0);
+            board.clear();
+            board.pointer_move((140.0, 140.0));
+            board.type_char('a');
+            board.commit_text();
+            board.pointer_up();
+            assert!(board.shapes.is_empty());
+            board.undo();
+            assert_eq!(board.shapes.len(), 1);
+        }
+    }
+
+    #[test]
+    fn a_click_that_draws_nothing_keeps_the_redo_history() {
+        for tool in [Tool::Rectangle, Tool::Text] {
+            let mut board = Board::default();
+            draw_rectangle(&mut board, 10.0);
+            draw_rectangle(&mut board, 50.0);
+            board.undo();
+            board.undo();
+            board.set_tool(tool);
+            board.pointer_down((5.0, 5.0), 0);
+            board.pointer_up();
+            board.redo();
+            board.redo();
+            assert_eq!(board.shapes.len(), 2);
+        }
+        // A click that draws something still ends the redo history.
+        let mut board = Board::default();
+        draw_rectangle(&mut board, 10.0);
+        board.undo();
+        draw_rectangle(&mut board, 50.0);
+        let shapes = board.shapes.clone();
+        board.redo();
+        assert_eq!(board.shapes, shapes);
     }
 
     #[test]

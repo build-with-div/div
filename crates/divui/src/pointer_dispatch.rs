@@ -154,6 +154,18 @@ impl Document {
         self.dispatch_capture_changes(&step, &update.capture_changes)?;
         self.dispatch_boundaries(&step, &update, true, step.mouse_like())?;
         let Some(target) = update.target else {
+            // Outside the page a held button still selects and scrolls.
+            match input.kind {
+                PointerInputKind::Move => {
+                    self.drag_text(step.x, step.y)?;
+                    self.drag_page_text(step.x, step.y)?;
+                }
+                PointerInputKind::Up if step.changed == Some(MouseButton::Main) => {
+                    self.release_text()?;
+                    self.release_page_text()?;
+                }
+                _ => {}
+            }
             return self.finish_pointer(&step, input.kind, None, &update);
         };
         if step.pointer_type == PointerType::Touch && step.first_down {
@@ -168,6 +180,13 @@ impl Document {
             PointerInputKind::Cancel => "pointercancel",
             _ => "pointermove",
         };
+        // Light dismiss runs before a trusted press or release is dispatched.
+        if name == "pointerdown" || name == "pointerup" {
+            self.light_dismiss_popovers(target, name == "pointerdown")?;
+            if !self.target_is_live(target)? {
+                return self.finish_pointer(&step, input.kind, None, &update);
+            }
+        }
         // A listener can remove the target, so its path is read first.
         let path = self.target_path(target)?;
         let event = self.pointer_event(&step, name, target, step.changed, step.is_primary)?;
@@ -193,18 +212,42 @@ impl Document {
                 // suppressed `mousedown` leaves it (sample-canvas gap 16).
                 if input.kind == PointerInputKind::Down && !mouse.default_prevented() {
                     self.press_focus(self.surviving_target(&path)?, step.x, step.y)?;
+                    self.press_page_text(
+                        self.surviving_target(&path)?,
+                        (step.x, step.y),
+                        step.detail,
+                        step.modifiers,
+                        step.changed,
+                    )?;
+                    if step.changed == Some(MouseButton::Main) {
+                        let pressed = self.surviving_target(&path)?;
+                        let point = (step.x, step.y);
+                        self.press_text(pressed, point, step.detail, step.modifiers)?;
+                    }
                 }
             }
+        }
+        match input.kind {
+            PointerInputKind::Move => {
+                self.drag_text(step.x, step.y)?;
+                self.drag_page_text(step.x, step.y)?;
+            }
+            PointerInputKind::Up if step.changed == Some(MouseButton::Main) => {
+                self.release_text()?;
+                self.release_page_text()?;
+            }
+            PointerInputKind::Cancel => {
+                self.release_text()?;
+                self.release_page_text()?;
+            }
+            _ => {}
         }
         if CONTEXTMENU_ON_PRESS
             && step.mouse_like()
             && input.kind == PointerInputKind::Down
             && step.changed == Some(MouseButton::Secondary)
         {
-            let menu_target = self.surviving_target(&path)?;
-            let menu =
-                self.pointer_event(&step, "contextmenu", menu_target, step.changed, false)?;
-            self.dispatch_to(menu_target, &menu)?;
+            self.dispatch_contextmenu(&step)?;
         }
         if !prevented {
             if let Some((range, fraction)) = update.range_value {
@@ -451,6 +494,9 @@ impl Document {
                     self.dispatch_release_clicks(step, button, click_target)?;
                 }
             }
+            if step.changed == Some(MouseButton::Secondary) && !CONTEXTMENU_ON_PRESS {
+                self.dispatch_contextmenu(step)?;
+            }
         }
         if kind == PointerInputKind::Up && !touch && capture_ended {
             let update = self.with_engine_mut(|engine| {
@@ -516,9 +562,7 @@ impl Document {
         Ok(())
     }
 
-    /// `click` for the main button, `auxclick` for another, and
-    /// `contextmenu` after the secondary button's `auxclick`, as Windows
-    /// Chromium fires them on release.
+    /// `click` for the main button and `auxclick` for another, on release.
     fn dispatch_release_clicks(
         &self,
         step: &Step,
@@ -531,12 +575,23 @@ impl Document {
             return self.dispatch_double_click(step, target);
         }
         let auxclick = self.pointer_event(step, "auxclick", target, Some(button), false)?;
-        self.dispatch_to(target, &auxclick)?;
-        if button == MouseButton::Secondary && !CONTEXTMENU_ON_PRESS {
-            let menu = self.pointer_event(step, "contextmenu", target, Some(button), false)?;
-            self.dispatch_to(target, &menu)?;
-        }
-        Ok(())
+        self.dispatch_to(target, &auxclick)
+    }
+
+    /// `contextmenu` for the secondary button, sent to what is under the
+    /// pointer when it is sent: not the press target, nor the common
+    /// ancestor `auxclick` goes to. Pinned Windows Chromium 147 sends it on
+    /// release, after `auxclick`, to the element the release lands on
+    /// (`tests/fidelity/fixtures/contextmenu-v1/chromium-windows.json`);
+    /// elsewhere it follows the press, and Div hit-tests the same way then.
+    fn dispatch_contextmenu(&self, step: &Step) -> Result<(), Error> {
+        let target = self.with_engine_mut(|engine| {
+            Ok(engine
+                .hit_test(step.x, step.y)?
+                .unwrap_or_else(|| engine.root()))
+        })?;
+        let menu = self.pointer_event(step, "contextmenu", target, step.changed, false)?;
+        self.dispatch_to(target, &menu)
     }
 
     /// A tap's compatibility mouse events, sent through the mouse as
@@ -582,6 +637,8 @@ impl Document {
                 self.dispatch_to(target, &event)?;
                 if !event.default_prevented() {
                     self.press_focus(target, step.x, step.y)?;
+                    self.press_text(target, (step.x, step.y), step.detail, step.modifiers)?;
+                    self.release_text()?;
                 }
             }
             let update = self.with_engine_mut(|engine| {

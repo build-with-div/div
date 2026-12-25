@@ -1282,7 +1282,7 @@ mod tests {
 
     /// The same glyphs of the same font drawn the same way get the same
     /// typeface object in every frame, so a text blob of them keeps its
-    /// fingerprint (RFC 0006 A1, A4). Other glyphs get their own typeface
+    /// fingerprint (RFC 0006 A1, A4). New glyphs get a new typeface
     /// and leave the first one as it was.
     #[test]
     fn compatible_fonts_reuse_one_typeface_per_glyph_set() {

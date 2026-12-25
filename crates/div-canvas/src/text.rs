@@ -28,7 +28,8 @@ use div_style::{
 use std::sync::Arc;
 
 use div_text::{
-    BidiParagraph, FontDescription, FontPlatformData, ShapeResult, ShapeResultRun, TextDirection,
+    BidiParagraph, Font, FontDescription, FontPlatformData, ShapeResult, ShapeResultRun,
+    TextDirection,
 };
 use skia_safe::Rect;
 
@@ -224,34 +225,113 @@ impl CanvasTextRendering {
     }
 }
 
-/// A `letterSpacing` or `wordSpacing` unit: the CSS length units whose
-/// size does not depend on the viewport, a container or the font's glyphs.
+/// A `letterSpacing` or `wordSpacing` unit: any CSS `<length>` unit
+/// (CSS Values 4, section 6).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum SpacingUnit {
     Px,
     Em,
     Rem,
+    Ex,
+    Rex,
+    Ch,
+    Rch,
+    Ic,
+    Ric,
+    Cap,
+    Rcap,
     Cm,
     Mm,
     Q,
     In,
     Pt,
     Pc,
+    /// A line-height, viewport or container unit, by its lower-case name.
+    /// A canvas has no line height, viewport or container to resolve it
+    /// against, so it is zero.
+    Unresolved(&'static str),
+}
+
+/// The line-height, viewport and container units (CSS Values 4, sections
+/// 6.1.1, 6.1.2; CSS Containment 3, section 6.1).
+const UNRESOLVED_UNITS: &[&str] = &[
+    "lh", "rlh", "vw", "vh", "vi", "vb", "vmin", "vmax", "svw", "svh", "svi", "svb", "svmin",
+    "svmax", "lvw", "lvh", "lvi", "lvb", "lvmin", "lvmax", "dvw", "dvh", "dvi", "dvb", "dvmin",
+    "dvmax", "cqw", "cqh", "cqi", "cqb", "cqmin", "cqmax",
+];
+
+/// The glyph-based sizes of a font that font-relative units resolve
+/// against (CSS Values 4, section 6.1.1).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct GlyphUnits {
+    /// `ex`: the primary font's x-height, else half the font size.
+    pub ex: f32,
+    /// `ch`: the advance of `0` in the first font of the list that has it.
+    pub ch: f32,
+    /// `ic`: the advance of U+6C34 in the first font of the list that has
+    /// it, else the font size.
+    pub ic: f32,
+    /// `cap`: the primary font's cap height.
+    pub cap: f32,
+}
+
+impl GlyphUnits {
+    /// The units of `font`.
+    pub(crate) fn of(font: &Font) -> Self {
+        let size = font.size();
+        let primary = font.primary_font();
+        let metrics = primary.map(|data| *data.metrics());
+        let ex = metrics
+            .map(|m| m.x_height)
+            .filter(|x| *x > 0.0)
+            .unwrap_or(size / 2.0);
+        let cap = metrics.map_or(0.0, |m| m.cap_height);
+        let with_glyph = |c: char| {
+            font.fallback_list()
+                .iter()
+                .find(|data| data.sk_font().unichar_to_glyph(c as i32) != 0)
+        };
+        let ch = with_glyph('0').map_or(0.0, |data| {
+            let width = data.metrics().zero_width;
+            if data.sk_font().is_subpixel() {
+                width
+            } else {
+                width.round()
+            }
+        });
+        let ic = with_glyph('\u{6c34}').map_or(size, |data| {
+            let font = data.sk_font();
+            let glyph = font.unichar_to_glyph(0x6c34);
+            let mut widths = [0.0f32];
+            font.get_widths(&[glyph], &mut widths);
+            widths[0]
+        });
+        Self { ex, ch, ic, cap }
+    }
 }
 
 impl SpacingUnit {
     fn parse(unit: &str) -> Option<Self> {
-        Some(match unit.to_ascii_lowercase().as_str() {
+        let unit = unit.to_ascii_lowercase();
+        Some(match unit.as_str() {
             "px" => Self::Px,
             "em" => Self::Em,
             "rem" => Self::Rem,
+            "ex" => Self::Ex,
+            "rex" => Self::Rex,
+            "ch" => Self::Ch,
+            "rch" => Self::Rch,
+            "ic" => Self::Ic,
+            "ric" => Self::Ric,
+            "cap" => Self::Cap,
+            "rcap" => Self::Rcap,
             "cm" => Self::Cm,
             "mm" => Self::Mm,
             "q" => Self::Q,
             "in" => Self::In,
             "pt" => Self::Pt,
             "pc" => Self::Pc,
-            _ => return None,
+            other => Self::Unresolved(UNRESOLVED_UNITS.iter().find(|u| **u == other)?),
         })
     }
 
@@ -261,29 +341,60 @@ impl SpacingUnit {
             Self::Px => "px",
             Self::Em => "em",
             Self::Rem => "rem",
+            Self::Ex => "ex",
+            Self::Rex => "rex",
+            Self::Ch => "ch",
+            Self::Rch => "rch",
+            Self::Ic => "ic",
+            Self::Ric => "ric",
+            Self::Cap => "cap",
+            Self::Rcap => "rcap",
             Self::Cm => "cm",
             Self::Mm => "mm",
             Self::Q => "q",
             Self::In => "in",
             Self::Pt => "pt",
             Self::Pc => "pc",
+            Self::Unresolved(name) => name,
         }
+    }
+
+    /// Whether the unit needs the font's glyph sizes.
+    fn needs_glyphs(self) -> bool {
+        matches!(
+            self,
+            Self::Ex
+                | Self::Rex
+                | Self::Ch
+                | Self::Rch
+                | Self::Ic
+                | Self::Ric
+                | Self::Cap
+                | Self::Rcap
+        )
     }
 
     /// `CSSToLengthConversionData::ZoomedComputedPixels` with the font
     /// sizes `SetFont` gives it (em and rem are both the computed size) and
-    /// zoom 1.
-    fn to_px(self, value: f32, font_size: f32) -> f32 {
+    /// zoom 1. The canvas's font is also the root font here: `rex`, `rch`,
+    /// `ric` and `rcap` are `ex`, `ch`, `ic` and `cap`.
+    fn to_px(self, value: f32, font_size: f32, glyphs: Option<GlyphUnits>) -> f32 {
         let value = value as f64;
+        let glyph = |f: fn(&GlyphUnits) -> f32| glyphs.as_ref().map_or(0.0, f) as f64;
         (match self {
             Self::Px => value,
             Self::Em | Self::Rem => value * font_size as f64,
+            Self::Ex | Self::Rex => value * glyph(|g| g.ex),
+            Self::Ch | Self::Rch => value * glyph(|g| g.ch),
+            Self::Ic | Self::Ric => value * glyph(|g| g.ic),
+            Self::Cap | Self::Rcap => value * glyph(|g| g.cap),
             Self::Cm => value * (96.0 / 2.54),
             Self::Mm => value * (96.0 / 25.4),
             Self::Q => value * (96.0 / 101.6),
             Self::In => value * 96.0,
             Self::Pt => value * (96.0 / 72.0),
             Self::Pc => value * 16.0,
+            Self::Unresolved(_) => 0.0,
         }) as f32
     }
 }
@@ -328,10 +439,12 @@ impl Spacing {
         true
     }
 
-    /// The spacing in pixels for a font of `font_size`, as the shaper adds
-    /// it: `TextRunLayoutUnit(float)` truncates to 1/65536 px.
-    pub fn px(&self, font_size: f32) -> f32 {
-        text_run_layout_unit(self.unit.to_px(self.value, font_size))
+    /// The spacing in pixels for a font of `font_size` whose glyph sizes
+    /// `glyphs` gives (asked only for a unit that needs them), as the
+    /// shaper adds it: `TextRunLayoutUnit(float)` truncates to 1/65536 px.
+    pub fn px(&self, font_size: f32, glyphs: impl FnOnce() -> GlyphUnits) -> f32 {
+        let glyphs = self.unit.needs_glyphs().then(glyphs);
+        text_run_layout_unit(self.unit.to_px(self.value, font_size, glyphs))
     }
 }
 
@@ -475,13 +588,20 @@ impl Default for TextState {
 impl TextState {
     /// `CanvasRenderingContext2DState::SetFont`: the context's text
     /// properties applied to a newly parsed font.
-    pub fn set_font(&mut self, mut description: FontDescription) {
+    /// Font-relative spacing is resolved against the new font: `glyphs`
+    /// gives the glyph sizes of a font made from a description.
+    pub fn set_font(
+        &mut self,
+        mut description: FontDescription,
+        glyphs: impl Fn(&FontDescription) -> GlyphUnits,
+    ) {
         let size = description.size;
+        let font = description.clone();
         if self.word_spacing.is_set {
-            description.word_spacing = self.word_spacing.px(size);
+            description.word_spacing = self.word_spacing.px(size, || glyphs(&font));
         }
         if self.letter_spacing.is_set {
-            description.letter_spacing = self.letter_spacing.px(size);
+            description.letter_spacing = self.letter_spacing.px(size, || glyphs(&font));
         }
         description.kerning = self.kerning.to_style();
         description.text_rendering = self.text_rendering.to_style();

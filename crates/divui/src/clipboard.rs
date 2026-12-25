@@ -58,6 +58,11 @@ pub fn write_text(text: impl Into<String>) {
     });
 }
 
+/// Whether [`read_text`] and [`write_text`] use the system's clipboard.
+pub(crate) fn is_native() -> bool {
+    CLIPBOARD.with(|clipboard| !matches!(&*clipboard.borrow(), Backend::Memory(_)))
+}
+
 /// Use the native clipboard while a runtime runs on this thread, or go back
 /// to the private one.
 #[cfg(any(
