@@ -148,6 +148,7 @@ version = "0.2.0"
 dependencies = [
  "div-geometry",
  "div-style",
+ "div-svg",
  "div-text",
  "serde_json",
  "skia-safe",

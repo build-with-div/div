@@ -16,7 +16,7 @@ stylesheet!(sheet, "src/motion.css");
 fn view() -> ViewNode {
     view! {
         <main>
-            <h1>"Motion playground"</h1>
+            <h1 id="motion-title">"Motion playground"</h1>
             <p>"Interrupt any animation and try it again."</p>
             {sequence::panel()}
             {gesture::panel()}
@@ -42,8 +42,12 @@ fn main() -> Result<(), Error> {
     app.document().adopt_stylesheet(&sheet::SHEET)?;
     app.mount(view)?;
     app.advance_frame(16.0)?;
-    app.render_png_to(32.0, "motion.png")?;
-    println!("Rendered motion.png");
+    let output = std::env::args_os()
+        .nth(1)
+        .unwrap_or_else(|| "motion.png".into());
+    let path = std::path::Path::new(&output);
+    app.render_png_to(32.0, path)?;
+    println!("Rendered {}", path.display());
     Ok(())
 }
 

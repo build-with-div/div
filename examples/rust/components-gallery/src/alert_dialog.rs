@@ -1,12 +1,14 @@
-//! The alert dialog: a confirmation in each size.
+//! The alert dialog: a confirmation in each size, the small one with a
+//! media icon.
 
 use div::prelude::*;
 use div_components::{
     AlertDialog, AlertDialogAction, AlertDialogActionProps, AlertDialogCancel,
     AlertDialogCancelProps, AlertDialogContent, AlertDialogContentProps, AlertDialogDescription,
     AlertDialogDescriptionProps, AlertDialogFooter, AlertDialogFooterProps, AlertDialogHeader,
-    AlertDialogHeaderProps, AlertDialogProps, AlertDialogSize, AlertDialogTitle,
-    AlertDialogTitleProps, AlertDialogTrigger, AlertDialogTriggerProps, ButtonVariant,
+    AlertDialogHeaderProps, AlertDialogMedia, AlertDialogMediaProps, AlertDialogProps,
+    AlertDialogSize, AlertDialogTitle, AlertDialogTitleProps, AlertDialogTrigger,
+    AlertDialogTriggerProps, ButtonVariant, Icon, LucideIcon, LucideIconProps,
 };
 
 use crate::row;
@@ -41,6 +43,9 @@ fn delete() -> ViewNode {
             <AlertDialogTrigger variant={ButtonVariant::Destructive}>"Delete chat"</AlertDialogTrigger>
             <AlertDialogContent size={AlertDialogSize::Sm}>
                 <AlertDialogHeader>
+                    <AlertDialogMedia>
+                        <LucideIcon icon={Icon::TriangleAlert}/>
+                    </AlertDialogMedia>
                     <AlertDialogTitle>"Delete chat?"</AlertDialogTitle>
                     <AlertDialogDescription>"This permanently deletes the chat."</AlertDialogDescription>
                 </AlertDialogHeader>

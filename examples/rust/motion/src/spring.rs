@@ -6,7 +6,7 @@ use std::f64::consts::PI;
 
 pub(crate) const DURATION_MS: f64 = 1200.0;
 const SAMPLES: usize = 120;
-const DECAY: f64 = 10.0;
+const DECAY: f64 = 20.0;
 const FREQUENCY: f64 = 10.0 * PI;
 
 /// The displacement from `to` satisfies x'' + 2βx' + (β² + ω²)x = 0.

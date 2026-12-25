@@ -127,7 +127,7 @@ impl Shadow {
     /// The drop-shadow image filter that casts this shadow from a non-opaque
     /// image: the shadow alone, or with the image over it (`foreground`). The
     /// offset and blur are in the layer's device pixels, and the colour is
-    /// rounded to 8 bits a channel (`DropShadowPaintFilter`, `cc/paint/paint_filter.cc`).
+    /// rounded to 8 bits a channel, as a drop-shadow image filter does.
     pub fn image_filter(&self, foreground: bool) -> Option<ImageFilter> {
         let sigma = self.sigma();
         let color = Color4f::from(
