@@ -561,8 +561,9 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
     // are compatible. Two independently authored dimensions instead clamp
     // independently, because the preferred ratio is not controlling them. One
     // authored dimension is clamped first, and the other one follows from it.
-    // An intrinsic keyword, `stretch`, and the width with which a box without
-    // natural dimensions fills its line, are automatic in this sense.
+    // An intrinsic keyword, `stretch` beside an automatic height, and the width
+    // with which a box without natural dimensions fills its line, are automatic
+    // in this sense.
     let is_item = !node.parent.is_none() && {
         let parent = &doc.node(node.parent).style.display;
         parent.is_flex() || parent.is_grid()
@@ -571,8 +572,8 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
         && !(stretch_width || is_item || has_natural_width || has_natural_height);
     let given_width =
         specified_width.is_some() && !style.width.is_content_or_intrinsic() && !fills_line;
-    let given_width = given_width && !style.width.is_stretch();
     let given_height = specified_height.is_some() && !style.height.is_content_or_intrinsic();
+    let given_width = given_width && (given_height || !style.width.is_stretch());
     if let Some((ratio_width, ratio_height)) =
         intrinsic_ratio.filter(|_| given_width != given_height)
     {
@@ -15841,6 +15842,11 @@ fn crossing_text_block_end_overflow(
     boundary: LayoutUnit,
 ) -> LayoutUnit {
     let top = parent_top + fragment.offset.top;
+    // A line from the boundary on is a later one, even if the box of its text
+    // starts a fraction above it.
+    if top >= boundary {
+        return LayoutUnit::zero();
+    }
     if fragment.kind == FragmentKind::Text {
         let bottom = top + fragment.size.height;
         return if top < boundary && bottom > boundary {
@@ -37416,6 +37422,7 @@ mod tests {
 
         let mut later_text = Fragment::new_box(NodeId::NONE, size);
         later_text.kind = FragmentKind::Text;
+        later_text.offset.top = LayoutUnit::from_f32(-0.1875);
         let mut later_line = Fragment::new_box(NodeId::NONE, size);
         later_line.offset.top = LayoutUnit::from_i32(32);
         later_line.children.push(later_text);

@@ -9709,7 +9709,7 @@ fn is_fragment_stacking_context(fragment: &Fragment, doc: &Document) -> bool {
         || is_grid_item_with_z_index(fragment.node_id, doc)
         || style.opacity < 1.0
         || style.has_paint_containment()
-        || style.establishes_transform_containing_block
+        || style.has_transform_containing_block()
         || style.has_clip_path()
         || style.has_mask()
 }
@@ -10777,6 +10777,11 @@ fn collect_flex_descendant_stacking_contexts<'a>(
                     hoisted_ptrs.push(pointer);
                 }
                 *order += 1;
+                continue;
+            }
+            // Whoever took this box out paints what is inside it as well.
+            let pointer = child as *const Fragment as usize;
+            if HOIST_SKIP.with(|skip| skip.borrow().contains(&pointer)) {
                 continue;
             }
         }

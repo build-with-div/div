@@ -517,3 +517,44 @@ fn a_missing_image_in_a_narrow_grid_is_as_wide_as_a_word() {
     let (_, _, width, height) = size(&mut engine, image);
     assert_eq!((width, height), (128.0, 100.0));
 }
+
+/// `css-sizing/stretch/replaced-next-to-float-2.html`: a stretched width and a
+/// given height are both given, and the ratio decides neither.
+/// `css-sizing/intrinsic-percent-replaced-029.tentative.html`: the width of a
+/// canvas with vertical lines is its block size, which nothing compresses.
+#[test]
+fn a_canvas_keeps_a_stretched_width_and_a_vertical_one_its_own() {
+    let mut engine = engine();
+    let root = engine.root();
+    let mut canvas = |parent: &str, css: &str| {
+        let parent = element(&mut engine, root, ElementTag::Div, parent);
+        let canvas = element(&mut engine, parent, ElementTag::Canvas, css);
+        engine
+            .set_renderer_node_state(
+                canvas,
+                RendererNodeState::Replaced(Some(ReplacedContent {
+                    resource: ReplacedResourceKind::TransparentCanvas,
+                    intrinsic_width: Some(100.0),
+                    intrinsic_height: Some(100.0),
+                    intrinsic_ratio: Some((100.0, 100.0)),
+                })),
+            )
+            .unwrap();
+        let (_, _, width, height) = size(&mut engine, canvas);
+        (width, height)
+    };
+    assert_eq!(
+        canvas(
+            "display: block; width: 200px",
+            "display: flow-root; width: stretch; height: 25px"
+        ),
+        (200.0, 25.0)
+    );
+    assert_eq!(
+        canvas(
+            "display: block; width: min-content",
+            "display: inline-block; writing-mode: vertical-rl; width: 100%"
+        ),
+        (100.0, 100.0)
+    );
+}
