@@ -20,16 +20,29 @@
 //!   `data-align`. It is placed again when anything scrolls.
 //! - Tab moves focus on through the page, the popover staying open, as an
 //!   HTML popover does.
+//! - A modal popover ([`PopoverOptions::modal`], Radix's documented
+//!   `modal`: "interaction with outside elements will be disabled and only
+//!   popover content will be visible to screen readers") keeps Tab and
+//!   Shift+Tab inside the content, wrapping as the APG's modal dialog does.
+//!   While it is open, the body has `pointer-events: none` and the content
+//!   `auto`, so a press outside reaches nothing but still closes the
+//!   popover. Every element outside the content's ancestors gets
+//!   `aria-hidden="true"` until it closes (those that had it keep it).
 //!
 //! The styled layer mounts the content where the component is and adds its
-//! classes; a `data-slot` is left to it. Not built: a modal popover,
-//! closing when focus leaves it, collision padding, right-to-left.
+//! classes; a `data-slot` is left to it. Not built: closing when focus
+//! leaves a non-modal popover, locking the page's scroll while modal,
+//! collision padding, right-to-left.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use div::prelude::{create_effect, current_document, on_cleanup, Element, Signal, WeakElement};
+use div::typed_style::StyleProperty;
 use div::ListenerHandle;
+
+use super::keys::{Held, Key};
+use crate::css::set;
 
 use super::controllable::{Controllable, OnChange};
 use super::dismiss::Layer;
@@ -48,6 +61,30 @@ pub struct PopoverOptions {
     pub default_open: bool,
     /// Called with the new state when the user opens or closes it.
     pub on_open_change: Option<OnChange<bool>>,
+    /// Whether the popover is modal while open: focus stays inside, the
+    /// page outside takes no pointer input and is hidden from assistive
+    /// technology.
+    pub modal: bool,
+}
+
+/// What a modal popover changed while open, undone when it closes.
+struct ModalHold {
+    content: Element,
+    hidden: Vec<Element>,
+    trap: ListenerHandle,
+}
+
+impl Drop for ModalHold {
+    fn drop(&mut self) {
+        let _ = self.trap.remove();
+        let _ = current_document()
+            .body()
+            .remove_property(StyleProperty::PointerEvents);
+        let _ = self.content.remove_property(StyleProperty::PointerEvents);
+        for element in &self.hidden {
+            let _ = element.remove_attribute("aria-hidden");
+        }
+    }
 }
 
 struct Popover {
@@ -59,6 +96,8 @@ struct Popover {
     placement: Cell<Placement>,
     scrolled: RefCell<Option<ListenerHandle>>,
     layer: RefCell<Option<Layer>>,
+    modal: bool,
+    modal_hold: RefCell<Option<ModalHold>>,
 }
 
 /// The state of one popover, shared by its parts. Clones share it.
@@ -90,6 +129,8 @@ impl PopoverState {
                 }),
                 scrolled: RefCell::new(None),
                 layer: RefCell::new(None),
+                modal: options.modal,
+                modal_hold: RefCell::new(None),
             }),
         }
     }
@@ -195,6 +236,7 @@ impl PopoverState {
         on_cleanup(move || {
             state.stop_following_scroll();
             state.popover.layer.borrow_mut().take();
+            state.popover.modal_hold.borrow_mut().take();
         });
         content
     }
@@ -273,6 +315,9 @@ impl PopoverState {
             *self.popover.layer.borrow_mut() = Some(Layer::open(&content, trigger, move || {
                 state.set_open(false)
             }));
+            if self.popover.modal {
+                *self.popover.modal_hold.borrow_mut() = Some(hold_modal(&content));
+            }
             let document = current_document();
             let mut candidates = Vec::new();
             focusable_descendants(&content, &mut candidates);
@@ -288,6 +333,7 @@ impl PopoverState {
         } else if !open {
             self.stop_following_scroll();
             self.popover.layer.borrow_mut().take();
+            self.popover.modal_hold.borrow_mut().take();
             if showing {
                 // A styled content animates out first. Focus still inside
                 // then returns to the trigger (a press outside has moved it
@@ -313,6 +359,80 @@ impl PopoverState {
                 });
             }
         }
+    }
+}
+
+/// Make the page modal around the shown `content`.
+fn hold_modal(content: &Element) -> ModalHold {
+    let document = current_document();
+    let body = document.body();
+    set(&body, &[("pointer-events", "none")]);
+    set(content, &[("pointer-events", "auto")]);
+    // Hide every sibling of the content and of each of its ancestors.
+    let mut hidden = Vec::new();
+    let mut node = content.clone();
+    while let Some(parent) = node.parent().ok().flatten() {
+        let mut child = parent.first_child().ok().flatten();
+        while let Some(sibling) = child {
+            child = sibling.next_sibling().ok().flatten();
+            if sibling.is_same_node(&node).unwrap_or(false)
+                || sibling
+                    .get_attribute("aria-hidden")
+                    .ok()
+                    .flatten()
+                    .is_some()
+            {
+                continue;
+            }
+            set_attribute(&sibling, "aria-hidden", "true");
+            hidden.push(sibling);
+        }
+        if parent.is_same_node(&body).unwrap_or(false) {
+            break;
+        }
+        node = parent;
+    }
+    // Tab and Shift+Tab wrap inside the content.
+    let inside = content.downgrade();
+    let trap = content
+        .on("keydown", move |event| {
+            if Key::of(event) != Some(Key::Tab) {
+                return;
+            }
+            let Some(content) = inside.upgrade() else {
+                return;
+            };
+            let document = current_document();
+            let mut candidates = Vec::new();
+            focusable_descendants(&content, &mut candidates);
+            let focused = document.focused_element().ok().flatten();
+            let is = |element: Option<&Element>| {
+                element.is_some_and(|element| {
+                    focused
+                        .as_ref()
+                        .is_some_and(|focused| focused.is_same_node(element).unwrap_or(false))
+                })
+            };
+            let backwards = Held::of(event).shift;
+            let target = if candidates.is_empty() {
+                Some(content.clone())
+            } else if backwards && (is(candidates.first()) || is(Some(&content))) {
+                candidates.last().cloned()
+            } else if !backwards && is(candidates.last()) {
+                candidates.first().cloned()
+            } else {
+                None
+            };
+            if let Some(target) = target {
+                event.prevent_default();
+                let _ = target.focus();
+            }
+        })
+        .expect("trap Tab");
+    ModalHold {
+        content: content.clone(),
+        hidden,
+        trap,
     }
 }
 
@@ -583,6 +703,67 @@ pub(crate) mod tests {
         );
         assert!(!page.state.is_open(), "light dismiss");
         assert!(!page.content.is_popover_open().unwrap());
+    }
+
+    #[test]
+    fn a_modal_popover_holds_focus_and_the_page_while_open() {
+        let page = page(
+            "200px 300px",
+            PopoverOptions {
+                modal: true,
+                ..PopoverOptions::default()
+            },
+        );
+        let document = page.driver.document.clone();
+        let clicks = std::rc::Rc::new(std::cell::Cell::new(0));
+        let (outside, quiet) = with_document(&document, || {
+            let outside = create("button");
+            outside.set_text("Outside").unwrap();
+            outside
+                .set_attribute(
+                    "style",
+                    "position: absolute; left: 0; top: 0; width: 80px; height: 30px",
+                )
+                .unwrap();
+            let counted = clicks.clone();
+            outside
+                .on("click", move |_| counted.set(counted.get() + 1))
+                .unwrap();
+            let quiet = create("p");
+            quiet.set_attribute("aria-hidden", "true").unwrap();
+            document.body().append_child(&outside).unwrap();
+            document.body().append_child(&quiet).unwrap();
+            (outside, quiet)
+        });
+        let mut driver = page.driver;
+        driver.frames(32.0);
+        driver.click(&page.trigger);
+        driver.frames(32.0);
+        assert!(page.state.is_open());
+        assert!(same(driver.focused(), &page.field));
+        // Tab and Shift+Tab wrap inside the content.
+        driver.press(Key::Tab);
+        let done = page.field.next_sibling().unwrap().unwrap();
+        assert!(same(driver.focused(), &done));
+        driver.press(Key::Tab);
+        assert!(same(driver.focused(), &page.field), "wraps to the first");
+        driver.press_held(Key::Tab, Modifiers::SHIFT);
+        assert!(same(driver.focused(), &done), "wraps to the last");
+        // The rest of the page is hidden from assistive technology.
+        assert_eq!(attr(&page.trigger, "aria-hidden").as_deref(), Some("true"));
+        assert_eq!(attr(&outside, "aria-hidden").as_deref(), Some("true"));
+        assert_eq!(attr(&page.content, "aria-hidden"), None);
+        // A press outside reaches nothing there, but closes the popover.
+        driver.click(&outside);
+        driver.frames(400.0);
+        assert_eq!(clicks.get(), 0, "the page takes no pointer input");
+        assert!(!page.state.is_open());
+        // Closed: everything is as before.
+        assert_eq!(attr(&page.trigger, "aria-hidden"), None);
+        assert_eq!(attr(&outside, "aria-hidden"), None);
+        assert_eq!(attr(&quiet, "aria-hidden").as_deref(), Some("true"), "kept");
+        driver.click(&outside);
+        assert_eq!(clicks.get(), 1);
     }
 
     #[test]

@@ -1,35 +1,67 @@
 ---
 title: form
-description: A block that scopes radio groups and form ownership. It does not submit.
+description: Groups controls, submits and resets them, checks them and collects their values.
 ---
 
 import ElementTable from '../../../components/ElementTable.astro';
 import Example from '../../../components/Example.astro';
 
-In a browser, a form collects its controls' values and sends them
-somewhere. Div apps have no server to post to, so `<form>` does less:
-it is a block that **owns** the controls inside it, which scopes radio
-groups, and gives each control an `associated_form()`.
+`<form>` groups controls. A submit button, or Enter in one of its fields,
+fires `submit` on it, and a reset button gives its controls their first
+values back. Nothing is sent anywhere: your `submit` handler gets the
+values and decides what to do with them.
 
-<Example name="el_form" alt="Two forms side by side, Shipping with Standard selected and Returns with Express selected, both using radio buttons named speed" />
+<Example name="el_form" browser alt="A Name field containing Ada, the radio buttons Standard, which is chosen, and Express, a Send and a Reset button, and the text Nothing sent yet." />
 
 <ElementTable tags={['form']} links={false} />
 
-## Radio groups
-
-Radio buttons with the same `name` form one group only within the same
-form. In the example both groups are named `speed`, but each form keeps its
-own choice. Outside any form, radios with the same `name` in the document
-are one group.
-
-A control outside the form joins it with `form="<id of the form>"`.
+The [forms guide](/docs/guides/forms/) has a whole form with its test.
 
 ## Submitting
 
-There is no submission: a `submit` button fires only `click`, and Enter in
-a text input fires only `change`. Gather the values yourself, from signals
-you set in `input` handlers or with `control_value()` on each control, and
-act on them in the button's `on:click`.
+A click on a submit button and `Element::request_submit` first check the
+form's controls and then fire `submit`. Enter in a text field clicks the
+form's first submit button; a form without one is submitted if it has only
+one text field.
+
+In the handler:
+
+- `event.submitter()` is the button that was used.
+- `form.form_data(submitter)` returns the entries as a browser would send
+  them: named controls that are not disabled, the chosen radio button and
+  checked checkboxes only, and the submitter's `name` and `value`. Read them
+  with `get`, `get_all`, `has` and `iter`, and chosen files with `files`.
+
+There is no page to leave, so a submission that you don't handle does
+nothing. The one exception is `method="dialog"`, which closes the
+[dialog](/elements/dialog/) around the form with the button's `value`.
+
+## Resetting
+
+A click on `<button type="reset">` and `Element::reset` fire `reset`, and
+then every control gets its first `value`, `checked` and `selected` back,
+without `input` or `change` events. Signals of your own don't change: reset
+them in the `reset` handler, or with `Element::on_form_reset`, which runs
+after the controls have their values.
+
+## Validation
+
+`required`, `minlength`, `maxlength`, `min`, `max`, `step`, and the types
+`email` and `url`, are checked before a submission. When a control is
+invalid, it fires `invalid`, the first invalid control takes the focus, and
+`submit` doesn't fire. `novalidate` on the form or `formnovalidate` on the
+button skips the check.
+
+Div shows no message bubble. Read the text with
+`Element::validation_message()` and show it where you want it, or set your
+own with `set_custom_validity`. `check_validity`, `report_validity`,
+`validity` and `will_validate` do what they do in the DOM.
+
+## Radio groups
+
+Radio buttons with the same `name` are one group within one form. Outside
+any form, radios with the same `name` in the document are one group. A
+control outside the form joins it with `form="<id of the form>"`.
 
 ## Accessibility
 
@@ -40,6 +72,8 @@ The role is `Form` when the form has a name, from `aria-label`,
 
 | HTML | Div |
 | --- | --- |
-| `submit` and `reset` events, navigation | None |
-| `action`, `method`, `FormData` | None: read the controls yourself |
-| Validation before submit | None |
+| A submission navigates or sends a request; `action`, `target`, `enctype` | None: act on `submit` yourself |
+| A message bubble at the first invalid control | None: read `validation_message()` |
+| `pattern` | Not checked |
+| `:valid`, `:invalid`, `:user-invalid` | Not there: set a class or `aria-invalid` yourself |
+| The `formdata` event, `dirname`, click position of an image button | None |

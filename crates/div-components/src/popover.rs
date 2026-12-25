@@ -36,14 +36,21 @@ fn part_state(state: Option<PopoverState>, part: &str) -> PopoverState {
 }
 
 /// The popover root: holds the open state (`state`, or a new uncontrolled
-/// one) and provides it to the parts in `children`. It renders no element.
+/// one, modal when `modal` is set, as shadcn's `<Popover modal>`) and
+/// provides it to the parts in `children`. It renders no element.
 #[allow(non_snake_case)]
 #[component]
 pub fn Popover(
     #[prop(optional, into)] state: Option<PopoverState>,
+    #[prop(optional)] modal: bool,
     children: Children,
 ) -> ViewNode {
-    provide_context(state.unwrap_or_else(|| PopoverState::new(PopoverOptions::default())));
+    provide_context(state.unwrap_or_else(|| {
+        PopoverState::new(PopoverOptions {
+            modal,
+            ..PopoverOptions::default()
+        })
+    }));
     ViewNode::Fragment(children.build())
 }
 
