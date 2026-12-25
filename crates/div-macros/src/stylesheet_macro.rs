@@ -34,7 +34,8 @@ use std::path::PathBuf;
 use div_style::constructor_tokens::ConstructorTokens;
 use div_style::declaration_block::{BlockDeclaration, BlockTarget};
 use div_style::stylesheet_parser::{
-    class_names, parse_stylesheet, parse_stylesheet_as_browser, SheetItem, SheetKeyframes, SheetRule,
+    class_names, parse_stylesheet, parse_stylesheet_as_browser, SheetItem, SheetKeyframes,
+    SheetRule,
 };
 use proc_macro2::{Delimiter, Ident, Span, TokenStream, TokenTree};
 use quote::quote;
@@ -501,7 +502,7 @@ mod tests {
     #[test]
     fn colliding_class_names_are_an_error() {
         let names = vec!["a-b".to_owned(), "a_b".to_owned()];
-        let error = class_constants(&names, Span::call_site()).expect_err("collision");
+        let error = class_constants(&names, Span::call_site(), false).expect_err("collision");
         assert!(error.to_string().contains("`a-b` and `a_b`"));
     }
 

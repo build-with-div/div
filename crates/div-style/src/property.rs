@@ -40,8 +40,8 @@ use crate::{
 };
 use crate::{
     Appearance, BackfaceVisibility, BackgroundPosition, BackgroundRepeat, BackgroundSize,
-    BlendMode, ClipShape, ColorScheme, CssImage, FieldSizing, FilterOperation, ImageRendering,
-    Isolation, MaskComposite, OverscrollBehavior, PrintColorAdjust, Rotate, Scale, ScrollBehavior,
+    BlendMode, ColorScheme, CssImage, FieldSizing, FilterOperation, ImageRendering, Isolation,
+    MaskComposite, OverscrollBehavior, PrintColorAdjust, Rotate, Scale, ScrollBehavior,
     TouchAction, TransformBox, TransformStyle, Translate, UserSelect,
 };
 use div_geometry::{Length, LengthType, RasterConfiguration};

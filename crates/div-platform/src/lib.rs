@@ -5,15 +5,7 @@
     all(feature = "windows", target_os = "windows")
 ))]
 mod desktop;
-#[cfg(any(
-    all(feature = "linux", target_os = "linux"),
-    all(feature = "windows", target_os = "windows")
-))]
 mod window_icon;
-#[cfg(any(
-    all(feature = "linux", target_os = "linux"),
-    all(feature = "windows", target_os = "windows")
-))]
 pub use window_icon::WindowIcon;
 
 #[cfg(all(feature = "windows", target_os = "windows"))]
