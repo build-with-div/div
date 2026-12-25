@@ -6,8 +6,9 @@ description: Short recipes for common tasks. Each is one file that the tests com
 import Guide from '../../../components/Guide.astro';
 
 Each recipe is one file of `examples/guides/cookbook`, shown whole. Those that
-run headless carry their test. The native clipboard, file picker and second
-window recipes compile but do not open desktop UI in tests. In a checkout,
+run headless carry their test. The file picker and second window recipes
+compile but do not open desktop UI in tests; the clipboard uses private
+headless storage. In a checkout,
 run the guide and cookbook tests with:
 
 ```bash
