@@ -8,6 +8,8 @@
 mod animation;
 mod animation_value;
 mod authored_style;
+mod background_literal;
+mod border_literal;
 mod color;
 mod color_function;
 mod computed;
@@ -19,9 +21,12 @@ mod custom_property;
 #[doc(hidden)]
 pub mod declaration_block;
 mod enums;
+mod font_keywords;
 mod font_types;
 mod inline_style;
 mod layout_systems;
+mod literals_box;
+mod literals_misc;
 pub mod math;
 #[doc(hidden)]
 pub mod media_query;
@@ -31,6 +36,7 @@ pub mod selector;
 #[cfg(feature = "constructor-tokens")]
 #[doc(hidden)]
 pub mod selector_parser;
+mod shorthand;
 pub mod stylesheet;
 #[cfg(feature = "constructor-tokens")]
 #[doc(hidden)]
@@ -60,5 +66,6 @@ pub use inline_style::*;
 pub use layout_systems::*;
 pub use property::*;
 pub use radius_axes::*;
+pub use shorthand::Shorthand;
 pub use transform_composition::*;
 pub use typography::*;
