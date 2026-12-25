@@ -1,0 +1,1043 @@
+{
+ "results": {
+  "boxes": {
+   "link": [
+    20,
+    20,
+    37.359375,
+    20
+   ],
+   "pic": [
+    20,
+    60,
+    40,
+    40
+   ],
+   "para": [
+    20,
+    120,
+    174.328125,
+    20
+   ],
+   "plain": [
+    20,
+    160,
+    117.40625,
+    20
+   ],
+   "nodrag": [
+    20,
+    200,
+    54.265625,
+    20
+   ],
+   "field": [
+    20,
+    260,
+    208,
+    21
+   ],
+   "area": [
+    20,
+    300,
+    206,
+    46
+   ]
+  },
+  "starts": {
+   "link": {
+    "press": [
+     30,
+     30.0
+    ],
+    "started_after_moves": 4,
+    "data": {
+     "items": [
+      {
+       "mimeType": "text/uri-list",
+       "data": "https://example.com/page",
+       "title": "a link"
+      },
+      {
+       "mimeType": "text/plain",
+       "data": "https://example.com/page"
+      },
+      {
+       "mimeType": "text/html",
+       "data": "<a id=\"link\" href=\"https://example.com/page\">a link</a>",
+       "baseURL": "https://example.com/page"
+      }
+     ],
+     "dragOperationsMask": -1
+    },
+    "log": [
+     [
+      "pointerdown",
+      "link"
+     ],
+     [
+      "mousedown",
+      "link"
+     ],
+     [
+      "focus",
+      "link"
+     ],
+     [
+      "dragstart",
+      "link",
+      30,
+      30,
+      {
+       "types": [
+        "text/uri-list",
+        "text/plain",
+        "text/html"
+       ],
+       "effectAllowed": "uninitialized",
+       "dropEffect": "none",
+       "data": {
+        "text/uri-list": "https://example.com/page",
+        "text/plain": "https://example.com/page",
+        "text/html": "<a id=\"link\" href=\"https://example.com/page\">a link</a>"
+       }
+      }
+     ],
+     [
+      "pointercancel",
+      "link"
+     ]
+    ],
+    "state": {
+     "field": "abcd",
+     "area": "",
+     "selection": "",
+     "active": "link",
+     "fieldSelection": [
+      0,
+      0
+     ]
+    },
+    "after_cancel": [
+     [
+      "pointerdown",
+      "link"
+     ],
+     [
+      "mousedown",
+      "link"
+     ],
+     [
+      "focus",
+      "link"
+     ],
+     [
+      "dragstart",
+      "link",
+      30,
+      30,
+      {
+       "types": [
+        "text/uri-list",
+        "text/plain",
+        "text/html"
+       ],
+       "effectAllowed": "uninitialized",
+       "dropEffect": "none",
+       "data": {
+        "text/uri-list": "https://example.com/page",
+        "text/plain": "https://example.com/page",
+        "text/html": "<a id=\"link\" href=\"https://example.com/page\">a link</a>"
+       }
+      }
+     ],
+     [
+      "pointercancel",
+      "link"
+     ],
+     [
+      "dragend",
+      "link",
+      34,
+      30,
+      {
+       "types": [
+        "text/uri-list",
+        "text/plain",
+        "text/html"
+       ],
+       "effectAllowed": "uninitialized",
+       "dropEffect": "none",
+       "data": {
+        "text/uri-list": "",
+        "text/plain": "",
+        "text/html": ""
+       }
+      }
+     ]
+    ]
+   },
+   "image": {
+    "press": [
+     30,
+     80.0
+    ],
+    "started_after_moves": 4,
+    "data": {
+     "items": [
+      {
+       "mimeType": "text/uri-list",
+       "data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGP4z8DAwMDAxAAABCUBBGwCWl0AAAAASUVORK5CYII=",
+       "title": "red"
+      },
+      {
+       "mimeType": "text/html",
+       "data": "<img id=\"pic\" src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGP4z8DAwMDAxAAABCUBBGwCWl0AAAAASUVORK5CYII=\" alt=\"red\">"
+      }
+     ],
+     "dragOperationsMask": -1
+    },
+    "log": [
+     [
+      "pointerdown",
+      "pic"
+     ],
+     [
+      "mousedown",
+      "pic"
+     ],
+     [
+      "dragstart",
+      "pic",
+      30,
+      80,
+      {
+       "types": [
+        "text/uri-list",
+        "text/html",
+        "Files"
+       ],
+       "effectAllowed": "uninitialized",
+       "dropEffect": "none",
+       "data": {
+        "text/uri-list": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGP4z8DAwMDAxAAABCUBBGwCWl0AAAAASUVORK5CYII=",
+        "text/html": "<img id=\"pic\" src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGP4z8DAwMDAxAAABCUBBGwCWl0AAAAASUVORK5CYII=\" alt=\"red\">"
+       }
+      }
+     ],
+     [
+      "pointercancel",
+      "pic"
+     ]
+    ],
+    "state": {
+     "field": "abcd",
+     "area": "",
+     "selection": "",
+     "active": "BODY",
+     "fieldSelection": [
+      0,
+      0
+     ]
+    },
+    "after_cancel": [
+     [
+      "pointerdown",
+      "pic"
+     ],
+     [
+      "mousedown",
+      "pic"
+     ],
+     [
+      "dragstart",
+      "pic",
+      30,
+      80,
+      {
+       "types": [
+        "text/uri-list",
+        "text/html",
+        "Files"
+       ],
+       "effectAllowed": "uninitialized",
+       "dropEffect": "none",
+       "data": {
+        "text/uri-list": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGP4z8DAwMDAxAAABCUBBGwCWl0AAAAASUVORK5CYII=",
+        "text/html": "<img id=\"pic\" src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGP4z8DAwMDAxAAABCUBBGwCWl0AAAAASUVORK5CYII=\" alt=\"red\">"
+       }
+      }
+     ],
+     [
+      "pointercancel",
+      "pic"
+     ],
+     [
+      "dragend",
+      "pic",
+      34,
+      80,
+      {
+       "types": [
+        "text/uri-list",
+        "text/html",
+        "Files"
+       ],
+       "effectAllowed": "uninitialized",
+       "dropEffect": "none",
+       "data": {
+        "text/uri-list": "",
+        "text/html": ""
+       }
+      }
+     ]
+    ]
+   },
+   "selection": {
+    "press": [
+     90,
+     130.0
+    ],
+    "started_after_moves": 4,
+    "data": {
+     "items": [
+      {
+       "mimeType": "text/html",
+       "data": "<span style=\"color: rgb(0, 0, 0); font-family: sans-serif; font-size: 16px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial; display: inline !important; float: none;\">these words</span>",
+       "baseURL": "file:///C:/Users/Nero/AppData/Local/Temp/div-default-drag-oracle-7xba6722/drag.html"
+      },
+      {
+       "mimeType": "text/plain",
+       "data": "these words"
+      }
+     ],
+     "dragOperationsMask": -1
+    },
+    "log": [
+     [
+      "pointerdown",
+      "para"
+     ],
+     [
+      "mousedown",
+      "para"
+     ],
+     [
+      "dragstart",
+      "#text",
+      90,
+      130,
+      {
+       "types": [
+        "text/html",
+        "text/plain"
+       ],
+       "effectAllowed": "uninitialized",
+       "dropEffect": "none",
+       "data": {
+        "text/html": "<span style=\"color: rgb(0, 0, 0); font-family: sans-serif; font-size: 16px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial; display: inline !important; float: none;\">these words</span>",
+        "text/plain": "these words"
+       }
+      }
+     ],
+     [
+      "pointercancel",
+      "para"
+     ]
+    ],
+    "state": {
+     "field": "abcd",
+     "area": "",
+     "selection": "these words",
+     "active": "BODY",
+     "fieldSelection": [
+      0,
+      0
+     ]
+    },
+    "after_cancel": [
+     [
+      "pointerdown",
+      "para"
+     ],
+     [
+      "mousedown",
+      "para"
+     ],
+     [
+      "dragstart",
+      "#text",
+      90,
+      130,
+      {
+       "types": [
+        "text/html",
+        "text/plain"
+       ],
+       "effectAllowed": "uninitialized",
+       "dropEffect": "none",
+       "data": {
+        "text/html": "<span style=\"color: rgb(0, 0, 0); font-family: sans-serif; font-size: 16px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial; display: inline !important; float: none;\">these words</span>",
+        "text/plain": "these words"
+       }
+      }
+     ],
+     [
+      "pointercancel",
+      "para"
+     ],
+     [
+      "dragend",
+      "#text",
+      94,
+      130,
+      {
+       "types": [
+        "text/html",
+        "text/plain"
+       ],
+       "effectAllowed": "uninitialized",
+       "dropEffect": "none",
+       "data": {
+        "text/html": "",
+        "text/plain": ""
+       }
+      }
+     ]
+    ]
+   },
+   "unselected_text": {
+    "press": [
+     30,
+     170.0
+    ],
+    "started_after_moves": null,
+    "data": null,
+    "log": [
+     [
+      "pointerdown",
+      "plain"
+     ],
+     [
+      "mousedown",
+      "plain"
+     ],
+     [
+      "selectstart",
+      "#text"
+     ],
+     [
+      "pointerup",
+      "plain"
+     ],
+     [
+      "mouseup",
+      "plain"
+     ],
+     [
+      "click",
+      "plain"
+     ]
+    ],
+    "state": {
+     "field": "abcd",
+     "area": "",
+     "selection": "la",
+     "active": "BODY",
+     "fieldSelection": [
+      0,
+      0
+     ]
+    }
+   },
+   "draggable_false_link": {
+    "press": [
+     30,
+     210.0
+    ],
+    "started_after_moves": null,
+    "data": null,
+    "log": [
+     [
+      "pointerdown",
+      "nodrag"
+     ],
+     [
+      "mousedown",
+      "nodrag"
+     ],
+     [
+      "focus",
+      "nodrag"
+     ],
+     [
+      "pointerup",
+      "nodrag"
+     ],
+     [
+      "mouseup",
+      "nodrag"
+     ],
+     [
+      "click",
+      "nodrag"
+     ]
+    ],
+    "state": {
+     "field": "abcd",
+     "area": "",
+     "selection": "",
+     "active": "nodrag",
+     "fieldSelection": [
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "drops": {
+   "field_middle": {
+    "point": [
+     41,
+     270.5
+    ],
+    "log": [
+     [
+      "dragenter",
+      "HTML",
+      300,
+      400,
+      null
+     ],
+     [
+      "dragenter",
+      "field",
+      41,
+      270,
+      null
+     ],
+     [
+      "dragleave",
+      "HTML",
+      41,
+      270,
+      null
+     ],
+     [
+      "dragover",
+      "field",
+      41,
+      270,
+      null
+     ],
+     [
+      "drop",
+      "field",
+      41,
+      270,
+      {
+       "types": [
+        "text/plain",
+        "text/html"
+       ],
+       "effectAllowed": "all",
+       "dropEffect": "copy",
+       "data": {
+        "text/plain": "these words",
+        "text/html": "<span style=\"color: rgb(0, 0, 0); font-family: sans-serif; font-size: 16px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial; display: inline !important; float: none;\">these words</span>"
+       }
+      }
+     ],
+     [
+      "focus",
+      "field"
+     ],
+     [
+      "beforeinput",
+      "field",
+      "insertFromDrop",
+      "these words"
+     ],
+     [
+      "input",
+      "field",
+      "insertFromDrop",
+      "these words"
+     ],
+     [
+      "dragend",
+      "#text",
+      41,
+      270,
+      {
+       "types": [
+        "text/html",
+        "text/plain"
+       ],
+       "effectAllowed": "uninitialized",
+       "dropEffect": "copy",
+       "data": {
+        "text/html": "",
+        "text/plain": ""
+       }
+      }
+     ]
+    ],
+    "state": {
+     "field": "abthese wordscd",
+     "area": "",
+     "selection": "these words",
+     "active": "field",
+     "fieldSelection": [
+      2,
+      13
+     ]
+    }
+   },
+   "field_end": {
+    "point": [
+     170,
+     270.5
+    ],
+    "log": [
+     [
+      "dragenter",
+      "HTML",
+      300,
+      400,
+      null
+     ],
+     [
+      "dragenter",
+      "field",
+      170,
+      270,
+      null
+     ],
+     [
+      "dragleave",
+      "HTML",
+      170,
+      270,
+      null
+     ],
+     [
+      "dragover",
+      "field",
+      170,
+      270,
+      null
+     ],
+     [
+      "drop",
+      "field",
+      170,
+      270,
+      {
+       "types": [
+        "text/plain",
+        "text/html"
+       ],
+       "effectAllowed": "all",
+       "dropEffect": "copy",
+       "data": {
+        "text/plain": "these words",
+        "text/html": "<span style=\"color: rgb(0, 0, 0); font-family: sans-serif; font-size: 16px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial; display: inline !important; float: none;\">these words</span>"
+       }
+      }
+     ],
+     [
+      "focus",
+      "field"
+     ],
+     [
+      "beforeinput",
+      "field",
+      "insertFromDrop",
+      "these words"
+     ],
+     [
+      "input",
+      "field",
+      "insertFromDrop",
+      "these words"
+     ],
+     [
+      "dragend",
+      "#text",
+      170,
+      270,
+      {
+       "types": [
+        "text/html",
+        "text/plain"
+       ],
+       "effectAllowed": "uninitialized",
+       "dropEffect": "copy",
+       "data": {
+        "text/html": "",
+        "text/plain": ""
+       }
+      }
+     ]
+    ],
+    "state": {
+     "field": "abcdthese words",
+     "area": "",
+     "selection": "these words",
+     "active": "field",
+     "fieldSelection": [
+      4,
+      15
+     ]
+    }
+   },
+   "area": {
+    "point": [
+     40,
+     310
+    ],
+    "log": [
+     [
+      "dragenter",
+      "HTML",
+      300,
+      400,
+      null
+     ],
+     [
+      "dragenter",
+      "area",
+      40,
+      310,
+      null
+     ],
+     [
+      "dragleave",
+      "HTML",
+      40,
+      310,
+      null
+     ],
+     [
+      "dragover",
+      "area",
+      40,
+      310,
+      null
+     ],
+     [
+      "drop",
+      "area",
+      40,
+      310,
+      {
+       "types": [
+        "text/plain",
+        "text/html"
+       ],
+       "effectAllowed": "all",
+       "dropEffect": "copy",
+       "data": {
+        "text/plain": "these words",
+        "text/html": "<span style=\"color: rgb(0, 0, 0); font-family: sans-serif; font-size: 16px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial; display: inline !important; float: none;\">these words</span>"
+       }
+      }
+     ],
+     [
+      "focus",
+      "area"
+     ],
+     [
+      "beforeinput",
+      "area",
+      "insertFromDrop",
+      "these words"
+     ],
+     [
+      "input",
+      "area",
+      "insertFromDrop",
+      "these words"
+     ],
+     [
+      "dragend",
+      "#text",
+      40,
+      310,
+      {
+       "types": [
+        "text/html",
+        "text/plain"
+       ],
+       "effectAllowed": "uninitialized",
+       "dropEffect": "copy",
+       "data": {
+        "text/html": "",
+        "text/plain": ""
+       }
+      }
+     ]
+    ],
+    "state": {
+     "field": "abcd",
+     "area": "these words",
+     "selection": "these words",
+     "active": "area",
+     "fieldSelection": [
+      0,
+      0
+     ]
+    }
+   },
+   "link_into_field": {
+    "log": [
+     [
+      "dragenter",
+      "HTML",
+      300,
+      400,
+      null
+     ],
+     [
+      "dragenter",
+      "field",
+      170,
+      270,
+      null
+     ],
+     [
+      "dragleave",
+      "HTML",
+      170,
+      270,
+      null
+     ],
+     [
+      "dragover",
+      "field",
+      170,
+      270,
+      null
+     ],
+     [
+      "drop",
+      "field",
+      170,
+      270,
+      {
+       "types": [
+        "text/plain",
+        "text/uri-list",
+        "text/html"
+       ],
+       "effectAllowed": "all",
+       "dropEffect": "copy",
+       "data": {
+        "text/plain": "https://example.com/page",
+        "text/uri-list": "https://example.com/page",
+        "text/html": "<a id=\"link\" href=\"https://example.com/page\">a link</a>"
+       }
+      }
+     ],
+     [
+      "blur",
+      "link"
+     ],
+     [
+      "focus",
+      "field"
+     ],
+     [
+      "beforeinput",
+      "field",
+      "insertFromDrop",
+      "https://example.com/page"
+     ],
+     [
+      "input",
+      "field",
+      "insertFromDrop",
+      "https://example.com/page"
+     ],
+     [
+      "dragend",
+      "link",
+      170,
+      270,
+      {
+       "types": [
+        "text/uri-list",
+        "text/plain",
+        "text/html"
+       ],
+       "effectAllowed": "uninitialized",
+       "dropEffect": "copy",
+       "data": {
+        "text/uri-list": "",
+        "text/plain": "",
+        "text/html": ""
+       }
+      }
+     ]
+    ],
+    "state": {
+     "field": "abcdhttps://example.com/page",
+     "area": "",
+     "selection": "https://example.com/page",
+     "active": "field",
+     "fieldSelection": [
+      4,
+      28
+     ]
+    }
+   },
+   "drop_prevented": {
+    "log": [
+     [
+      "dragenter",
+      "HTML",
+      300,
+      400,
+      null
+     ],
+     [
+      "dragenter",
+      "field",
+      170,
+      270,
+      null
+     ],
+     [
+      "dragleave",
+      "HTML",
+      170,
+      270,
+      null
+     ],
+     [
+      "dragover",
+      "field",
+      170,
+      270,
+      null
+     ],
+     [
+      "drop",
+      "field",
+      170,
+      270,
+      {
+       "types": [
+        "text/plain",
+        "text/html"
+       ],
+       "effectAllowed": "all",
+       "dropEffect": "copy",
+       "data": {
+        "text/plain": "these words",
+        "text/html": "<span style=\"color: rgb(0, 0, 0); font-family: sans-serif; font-size: 16px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial; display: inline !important; float: none;\">these words</span>"
+       }
+      }
+     ],
+     [
+      "dragend",
+      "#text",
+      170,
+      270,
+      {
+       "types": [
+        "text/html",
+        "text/plain"
+       ],
+       "effectAllowed": "uninitialized",
+       "dropEffect": "copy",
+       "data": {
+        "text/html": "",
+        "text/plain": ""
+       }
+      }
+     ]
+    ],
+    "state": {
+     "field": "abcd",
+     "area": "",
+     "selection": "these words",
+     "active": "BODY",
+     "fieldSelection": [
+      0,
+      0
+     ]
+    }
+   },
+   "read_only": {
+    "log": [
+     [
+      "dragenter",
+      "HTML",
+      300,
+      400,
+      null
+     ],
+     [
+      "dragenter",
+      "field",
+      170,
+      270,
+      null
+     ],
+     [
+      "dragleave",
+      "HTML",
+      170,
+      270,
+      null
+     ],
+     [
+      "dragover",
+      "field",
+      170,
+      270,
+      null
+     ],
+     [
+      "dragleave",
+      "field",
+      170,
+      270,
+      null
+     ],
+     [
+      "dragend",
+      "#text",
+      170,
+      270,
+      {
+       "types": [
+        "text/html",
+        "text/plain"
+       ],
+       "effectAllowed": "uninitialized",
+       "dropEffect": "none",
+       "data": {
+        "text/html": "",
+        "text/plain": ""
+       }
+      }
+     ]
+    ],
+    "state": {
+     "field": "abcd",
+     "area": "",
+     "selection": "these words",
+     "active": "BODY",
+     "fieldSelection": [
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/147.0.0.0 Safari/537.36"
+ }
+}

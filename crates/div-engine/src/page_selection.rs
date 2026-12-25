@@ -488,6 +488,14 @@ impl Engine {
         self.page_selection.origin.is_some_and(|origin| origin.held)
     }
 
+    /// Whether the main button went down on the selection and is still down:
+    /// moving it drags the selected text.
+    pub fn pressing_page_selection(&self) -> bool {
+        self.page_selection
+            .origin
+            .is_some_and(|origin| origin.held && origin.on_selection)
+    }
+
     /// The pointer moved. If the button that selects is down, extend the
     /// selection. Returns whether it changed.
     pub fn drag_page_selection(&mut self, x: f32, y: f32) -> Result<bool, EngineError> {
