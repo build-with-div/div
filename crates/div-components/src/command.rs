@@ -25,18 +25,61 @@
 //! - the shortcut `ml-auto text-xs tracking-widest text-muted-foreground`.
 //!
 //! Inside a [`crate::Combobox`] the command is the combobox's, and its items
-//! choose the combobox's value. Not built: `CommandDialog` (the command in a
-//! dialog).
+//! choose the combobox's value.
+//!
+//! [`CommandDialog`] is the command in a [`crate::Dialog`]: its title and
+//! description in an `sr-only` header, the content `overflow-hidden p-0`,
+//! and the command's classes `**:data-[slot=command-input-wrapper]:h-12`,
+//! group headings `px-2 font-medium text-muted-foreground`, groups `px-2`
+//! and `pt-0` after a group that is not hidden, the input's and the items'
+//! icons `h-5 w-5`, the input `h-12` and the items `px-2 py-3`.
 
 use div::prelude::*;
 use div::typed_style::{Declaration, PseudoStyleTarget, Style, StyleProperty, StyleValue};
 
 use crate::css::{set, set_border, set_color, styled};
 use crate::current_theme;
+use crate::dialog::{
+    Dialog, DialogContent, DialogContentProps, DialogDescription, DialogDescriptionProps,
+    DialogHeader, DialogHeaderProps, DialogProps, DialogTitle, DialogTitleProps,
+};
 use crate::icons::{icon_element, Icon};
 use crate::primitives::command::OnCommandSelect;
+use crate::primitives::DialogState;
 use crate::primitives::{ComboboxState, CommandOptions, CommandState};
-use crate::states::{theme_name, StateRules, Target, When};
+use crate::states::{adopt_once, theme_name, StateRules, Target, When};
+
+/// Provided by [`CommandDialog`]: its parts take the dialog's sizes.
+#[derive(Clone, Copy)]
+struct InDialog;
+
+fn in_dialog() -> bool {
+    use_context::<InDialog>().is_some()
+}
+
+// `[&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0`: in a dialog, a group
+// after a group that is not hidden has no top padding. The dialog's groups
+// leave `padding-top` to this sheet; the others set it inline, which wins.
+div::stylesheet!(dialog_groups {
+    [data-slot="command-group"] { padding-top: 4px }
+    [data-slot="command-group"]:not([hidden]) ~ [data-slot="command-group"] { padding-top: 0 }
+});
+
+/// `[&_[cmdk-input-wrapper]_svg]:h-5 w-5` and `[&_[cmdk-item]_svg]:h-5 w-5`.
+fn dialog_icons(element: &Element) {
+    let mut stack = vec![element.clone()];
+    while let Some(next) = stack.pop() {
+        if next.local_name().ok().flatten().as_deref() == Some("svg") {
+            set(&next, &[("width", "20px"), ("height", "20px")]);
+            continue;
+        }
+        let mut child = next.first_child().ok().flatten();
+        while let Some(found) = child {
+            child = found.next_sibling().ok().flatten();
+            stack.push(found);
+        }
+    }
+}
 
 /// The nearest command's state.
 fn part_state(part: &str) -> CommandState {
@@ -84,6 +127,72 @@ pub fn Command(
     holding(root, children.build())
 }
 
+/// The command in a dialog: shadcn's `CommandDialog`. `state` is the
+/// dialog's, `command` the command's; `title` (default "Command Palette")
+/// and `description` (default "Search for a command to run...") name the
+/// dialog for assistive technology only; `show_close_button` (default true)
+/// keeps the dialog's X.
+#[allow(non_snake_case)]
+#[component]
+pub fn CommandDialog(
+    #[prop(optional, into)] state: Option<DialogState>,
+    #[prop(optional, into)] command: Option<CommandState>,
+    #[prop(optional, into)] title: Option<&'static str>,
+    #[prop(optional, into)] description: Option<&'static str>,
+    #[prop(optional, into)] show_close_button: Option<bool>,
+    children: Children,
+) -> ViewNode {
+    let title = title.unwrap_or("Command Palette");
+    let description = description.unwrap_or("Search for a command to run...");
+    let show_close_button = show_close_button.unwrap_or(true);
+    let state = state.unwrap_or_else(|| DialogState::new(Default::default()));
+    adopt_once("command-dialog-groups", &dialog_groups::SHEET);
+    // Seen by the parts built below, in this component's scope.
+    provide_context(InDialog);
+    provide_context(crate::dialog::BareContent);
+    view! {
+        <Dialog state={state}>
+            {sr_only_header(title, description)}
+            <DialogContent show_close_button={show_close_button}>
+                {dialog_command(command, children)}
+            </DialogContent>
+        </Dialog>
+    }
+}
+
+/// `<DialogHeader className="sr-only">` with the title and description.
+fn sr_only_header(title: &'static str, description: &'static str) -> ViewNode {
+    let header = view! {
+        <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+    };
+    if let ViewNode::Element(element) = &header {
+        // Tailwind's `sr-only`, without `clip-path: inset(50%)`, which Div
+        // does not have yet: the 1px box clips it.
+        set(
+            element,
+            &[
+                ("position", "absolute"),
+                ("width", "1px"),
+                ("height", "1px"),
+                ("padding", "0"),
+                ("margin", "-1px"),
+                ("overflow", "hidden"),
+                ("white-space", "nowrap"),
+            ],
+        );
+        set_border(element, "0");
+    }
+    header
+}
+
+/// The command inside the dialog's content.
+fn dialog_command(command: Option<CommandState>, children: Children) -> ViewNode {
+    view! { <Command state={command}>{children}</Command> }
+}
+
 /// The search field, with `placeholder` while empty.
 #[allow(non_snake_case)]
 #[component]
@@ -93,12 +202,13 @@ pub fn CommandInput(
 ) -> ViewNode {
     let state = part_state("CommandInput");
     let theme = current_theme();
+    let dialog = in_dialog();
     let wrapper = crate::css::element(
         "div",
         "command-input-wrapper",
         &[
             ("display", "flex"),
-            ("height", "36px"),
+            ("height", if dialog { "48px" } else { "36px" }),
             ("align-items", "center"),
             ("gap", "8px"),
             ("padding", "0px 12px"),
@@ -108,7 +218,7 @@ pub fn CommandInput(
     );
     set_color(&wrapper, "border-bottom-color", theme.border);
     // `<SearchIcon className="size-4 shrink-0 opacity-50" />`.
-    let icon = icon_element(Icon::Search, 16.0);
+    let icon = icon_element(Icon::Search, if dialog { 20.0 } else { 16.0 });
     set(&icon, &[("flex-shrink", "0"), ("opacity", "0.5")]);
     wrapper.append_child(&icon).expect("hold the icon");
     let input = state.input();
@@ -119,7 +229,7 @@ pub fn CommandInput(
         "command-input",
         &[
             ("display", "flex"),
-            ("height", "40px"),
+            ("height", if dialog { "48px" } else { "40px" }),
             ("width", "100%"),
             ("border-radius", &radius),
             ("padding", "12px 0px"),
@@ -205,11 +315,32 @@ pub fn CommandGroup(
 ) -> ViewNode {
     let theme = current_theme();
     let group = part_state("CommandGroup").group(heading);
-    styled(
-        &group.element,
-        "command-group",
-        &[("overflow", "hidden"), ("padding", "4px")],
-    );
+    if in_dialog() {
+        // As `styled`, but without `padding-top`, which comes from the
+        // dialog's sheet (an inline value would win over it).
+        group
+            .element
+            .set_attribute("data-slot", "command-group")
+            .expect("set data-slot");
+        set(
+            &group.element,
+            &[
+                ("box-sizing", "border-box"),
+                ("margin", "0"),
+                ("overflow", "hidden"),
+                ("padding-right", "8px"),
+                ("padding-bottom", "4px"),
+                ("padding-left", "8px"),
+            ],
+        );
+        set_border(&group.element, "0");
+    } else {
+        styled(
+            &group.element,
+            "command-group",
+            &[("overflow", "hidden"), ("padding", "4px")],
+        );
+    }
     set_color(&group.element, "color", theme.foreground);
     if heading.is_some() {
         let heading = group
@@ -267,7 +398,15 @@ pub fn CommandItem(
         None => part_state("CommandItem").item(&value, &keywords, disabled, on_select),
     };
     style_item(&item);
-    holding(item, children)
+    let dialog = in_dialog();
+    if dialog {
+        set(&item, &[("padding", "12px 8px")]);
+    }
+    let item = holding(item, children);
+    if let (true, ViewNode::Element(element)) = (dialog, &item) {
+        dialog_icons(element);
+    }
+    item
 }
 
 /// The item's classes.
@@ -374,6 +513,119 @@ mod tests {
         let mut driver = Driver::new(document);
         driver.frames(32.0);
         (driver, state)
+    }
+
+    fn dialog_page() -> (Driver, CommandState) {
+        let document = Document::new(800, 600).unwrap();
+        let state = with_document(&document, || {
+            let command = CommandState::new(CommandOptions::default());
+            let held = command.clone();
+            let view = with_theme(Theme::LIGHT, move || {
+                let dialog = DialogState::new(crate::primitives::DialogOptions {
+                    default_open: true,
+                    ..Default::default()
+                });
+                view! {
+                    <CommandDialog state={dialog} command={held}>
+                        <CommandInput placeholder={"Type a command or search..."} />
+                        <CommandList>
+                            <CommandEmpty>"No results found."</CommandEmpty>
+                            <CommandGroup heading={"Suggestions"}>
+                                <CommandItem value={"Calendar"}>
+                                    {ViewNode::Element(icon_element(Icon::Search, 16.0))}
+                                    "Calendar"
+                                </CommandItem>
+                            </CommandGroup>
+                            <CommandGroup heading={"Settings"}>
+                                <CommandItem value={"Profile"}>"Profile"</CommandItem>
+                            </CommandGroup>
+                        </CommandList>
+                    </CommandDialog>
+                }
+            });
+            mount_view(&document.body(), view);
+            command
+        });
+        document.update_all().unwrap();
+        let mut driver = Driver::new(document);
+        driver.frames(400.0);
+        (driver, state)
+    }
+
+    /// The gap above the first child: the padding-top (and border-top).
+    fn padding_top(element: &Element) -> f32 {
+        let outer = element.bounding_rect().unwrap().unwrap();
+        let first = element.first_child().unwrap().expect("a child");
+        (first.bounding_rect().unwrap().unwrap().y - outer.y) as f32
+    }
+
+    #[test]
+    fn the_command_dialog_has_the_pinned_sizes() {
+        let (driver, state) = dialog_page();
+        let body = driver.document.body();
+        let content = slot(&body, "dialog-content").expect("the content");
+        assert!(shown(&content), "open");
+        assert_eq!(padding_top(&content), 1.0, "p-0: only the border");
+        let root = slot(&content, "command").expect("the command in the content");
+        let content_box = content.bounding_rect().unwrap().unwrap();
+        let root_box = root.bounding_rect().unwrap().unwrap();
+        assert_eq!(
+            root_box.x,
+            content_box.x + 1.0,
+            "no padding, inside the border"
+        );
+        let wrapper = slot(&root, "command-input-wrapper").unwrap();
+        let input = slot(&root, "command-input").unwrap();
+        assert_eq!(
+            wrapper.bounding_rect().unwrap().unwrap().height,
+            48.0,
+            "h-12"
+        );
+        assert_eq!(input.bounding_rect().unwrap().unwrap().height, 48.0, "h-12");
+        let search = wrapper.first_child().unwrap().unwrap();
+        assert_eq!(search.bounding_rect().unwrap().unwrap().width, 20.0, "w-5");
+        let calendar = item(&root, "Calendar");
+        assert_eq!(padding_top(&calendar), 12.0, "py-3");
+        let icon = calendar.first_child().unwrap().unwrap();
+        assert_eq!(icon.bounding_rect().unwrap().unwrap().width, 20.0, "w-5");
+        let groups: Vec<Element> = {
+            let mut found = Vec::new();
+            let mut stack = vec![root.clone()];
+            while let Some(next) = stack.pop() {
+                if next.get_attribute("data-slot").unwrap().as_deref() == Some("command-group") {
+                    found.push(next.clone());
+                }
+                let mut children = Vec::new();
+                let mut child = next.first_child().unwrap();
+                while let Some(found_child) = child {
+                    child = found_child.next_sibling().unwrap();
+                    children.push(found_child);
+                }
+                stack.extend(children.into_iter().rev());
+            }
+            found
+        };
+        assert_eq!(groups.len(), 2);
+        assert_eq!(padding_top(&groups[0]), 4.0, "p-1");
+        assert_eq!(padding_top(&groups[1]), 0.0, "pt-0 after a shown group");
+        // Only the second group is left: no shown group before it.
+        with_document(&driver.document, || state.set_search("prof"));
+        let mut driver = driver;
+        driver.frames(32.0);
+        let settings = groups
+            .iter()
+            .find(|group| shown(group))
+            .expect("the Settings group");
+        assert_eq!(padding_top(settings), 4.0, "p-1 again");
+        // The title and description name the dialog but take no room.
+        let title = slot(&body, "dialog-title").expect("the title");
+        assert_eq!(title.text_content().unwrap(), "Command Palette");
+        let header = slot(&body, "dialog-header").unwrap();
+        assert_eq!(
+            header.bounding_rect().unwrap().unwrap().width,
+            1.0,
+            "sr-only"
+        );
     }
 
     fn shown(element: &Element) -> bool {
