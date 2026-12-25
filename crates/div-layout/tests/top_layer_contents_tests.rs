@@ -36,10 +36,7 @@ fn modal_offset(float: Float) -> Option<(i32, i32)> {
         style.height = Length::px(10.0);
     });
     let backdrop = doc.node(modal).style.clone();
-    doc.set_top_layer(vec![TopLayerBox {
-        node: modal,
-        backdrop,
-    }]);
+    doc.set_top_layer(vec![TopLayerBox::new(modal, backdrop, 1.0)]);
     let space = ConstraintSpace::for_root(LayoutUnit::from_i32(800), LayoutUnit::from_i32(600));
     let fragment = block_layout(&doc, root, &space);
     fragment
