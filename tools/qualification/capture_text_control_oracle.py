@@ -106,6 +106,26 @@ def scenarios() -> dict:
         click(130, 25, 2), click(190, 25, 2), click(57, 25, 3), ["drag", 57, 25, 17, 25, 2],
         ["drag", 17, 25, 57, 25, 2], ["drag", 17, 25, 107, 25, 2], ["drag", 57, 25, 17, 25, 3],
         click(57, 25, 2), click(150, 25, 1, True)]]
+    out["input_click_rows"] = [field("abcdef"), [
+        click(30, 6), click(30, 15), click(30, 19), click(30, 20), click(30, 29), click(30, 30),
+        click(30, 40), ["drag", 30, 25, 30, 12, 1], click(95, 25), ["drag", 30, 25, 40, 38, 1]]]
+    out["input_word_halves"] = [field(WORDS, "width:200px;"), [
+        click(34, 25, 2), click(44, 25, 2), click(74, 25, 2), click(6, 25, 1, True), click(77, 25, 4)]]
+    out["input_vertical_keys"] = [field("abcdef"), [
+        step for key in ("ArrowUp", "ArrowDown", "Shift+ArrowUp", "Shift+ArrowDown", "Ctrl+ArrowUp",
+                         "Ctrl+ArrowDown", "PageUp", "PageDown", "Ctrl+Home", "Ctrl+Shift+End")
+        for step in (["select", 3, 3, "none"], ["key", key])]]
+    out["area_paragraph_keys"] = [area("abcd efghi jklmn\nab\n\ncdefg", "height:100px;"), [
+        ["select", 12, 12, "none"], ["key", "Ctrl+ArrowUp"], ["key", "Ctrl+ArrowDown"],
+        ["key", "Ctrl+ArrowDown"], ["key", "Ctrl+Shift+ArrowUp"], ["key", "PageDown"], ["key", "PageUp"]]]
+    out["area_word_lines"] = [area("ab  \n cd\n\nef"), [["key", "Ctrl+Home"]]
+        + [["key", "Ctrl+ArrowRight"]] * 8 + [["key", "Ctrl+ArrowLeft"]] * 3
+        + [["select", 9, 9, "none"]] + [["key", "Ctrl+ArrowLeft"]] * 6]
+    tall = "\n".join("abcdefghijklmnopqrstuvwxyz")
+    for height in (24, 100):
+        out[f"area_pages_{height}"] = [area(tall, f"height:{height}px;"), [
+            ["key", "Ctrl+Home"], ["key", "PageDown"], ["key", "PageDown"], ["key", "PageUp"],
+            ["key", "ArrowDown"], ["key", "Shift+PageUp"]]]
     for align in ("center", "right"):
         out[f"input_{align}"] = [field("abc", f"text-align:{align};"), [
             SHOT, click(50, 25), ["type", "defghijkl"], SHOT, ["key", "Home"], SHOT]]

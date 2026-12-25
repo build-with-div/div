@@ -2241,6 +2241,2937 @@
     }
    ]
   },
+  "undo_both_deletes": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text"
+    },
+    "value": "abcdef"
+   },
+   "steps": [
+    [
+     "select",
+     3,
+     3
+    ],
+    [
+     "key",
+     "Backspace"
+    ],
+    [
+     "key",
+     "Delete"
+    ],
+    [
+     "key",
+     "Delete"
+    ],
+    [
+     "key",
+     "Backspace"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ]
+   ],
+   "records": [
+    {
+     "value": "abcdef",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "abdef",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "deleteContentBackward",
+       null,
+       "abcdef"
+      ],
+      [
+       "input",
+       "deleteContentBackward",
+       null,
+       "abdef"
+      ]
+     ]
+    },
+    {
+     "value": "abef",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "deleteContentForward",
+       null,
+       "abdef"
+      ],
+      [
+       "input",
+       "deleteContentForward",
+       null,
+       "abef"
+      ]
+     ]
+    },
+    {
+     "value": "abf",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "deleteContentForward",
+       null,
+       "abef"
+      ],
+      [
+       "input",
+       "deleteContentForward",
+       null,
+       "abf"
+      ]
+     ]
+    },
+    {
+     "value": "af",
+     "selection": [
+      1,
+      1
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "deleteContentBackward",
+       null,
+       "abf"
+      ],
+      [
+       "input",
+       "deleteContentBackward",
+       null,
+       "af"
+      ]
+     ]
+    },
+    {
+     "value": "abf",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "historyUndo",
+       null,
+       "af"
+      ],
+      [
+       "input",
+       "historyUndo",
+       null,
+       "abf"
+      ]
+     ]
+    },
+    {
+     "value": "abcdef",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "historyUndo",
+       null,
+       "abf"
+      ],
+      [
+       "input",
+       "historyUndo",
+       null,
+       "abcdef"
+      ]
+     ]
+    },
+    {
+     "value": "abcdef",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "abcdef",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    }
+   ]
+  },
+  "undo_insert_delete_forward": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text"
+    },
+    "value": "abcdef"
+   },
+   "steps": [
+    [
+     "select",
+     3,
+     3
+    ],
+    [
+     "type",
+     "xy"
+    ],
+    [
+     "key",
+     "Delete"
+    ],
+    [
+     "type",
+     "z"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ]
+   ],
+   "records": [
+    {
+     "value": "abcdef",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "abcxydef",
+     "selection": [
+      5,
+      5
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertText",
+       "x",
+       "abcdef"
+      ],
+      [
+       "input",
+       "insertText",
+       "x",
+       "abcxdef"
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "y",
+       "abcxdef"
+      ],
+      [
+       "input",
+       "insertText",
+       "y",
+       "abcxydef"
+      ]
+     ]
+    },
+    {
+     "value": "abcxyef",
+     "selection": [
+      5,
+      5
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "deleteContentForward",
+       null,
+       "abcxydef"
+      ],
+      [
+       "input",
+       "deleteContentForward",
+       null,
+       "abcxyef"
+      ]
+     ]
+    },
+    {
+     "value": "abcxyzef",
+     "selection": [
+      6,
+      6
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertText",
+       "z",
+       "abcxyef"
+      ],
+      [
+       "input",
+       "insertText",
+       "z",
+       "abcxyzef"
+      ]
+     ]
+    },
+    {
+     "value": "abcdef",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "historyUndo",
+       null,
+       "abcxyzef"
+      ],
+      [
+       "input",
+       "historyUndo",
+       null,
+       "abcdef"
+      ]
+     ]
+    },
+    {
+     "value": "abcdef",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "abcdef",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    }
+   ]
+  },
+  "undo_mixed": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text"
+    },
+    "value": "abcdef"
+   },
+   "steps": [
+    [
+     "key",
+     "Backspace"
+    ],
+    [
+     "type",
+     "xy"
+    ],
+    [
+     "key",
+     "Backspace"
+    ],
+    [
+     "key",
+     "Backspace"
+    ],
+    [
+     "type",
+     "z"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ]
+   ],
+   "records": [
+    {
+     "value": "abcde",
+     "selection": [
+      5,
+      5
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "deleteContentBackward",
+       null,
+       "abcdef"
+      ],
+      [
+       "input",
+       "deleteContentBackward",
+       null,
+       "abcde"
+      ]
+     ]
+    },
+    {
+     "value": "abcdexy",
+     "selection": [
+      7,
+      7
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertText",
+       "x",
+       "abcde"
+      ],
+      [
+       "input",
+       "insertText",
+       "x",
+       "abcdex"
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "y",
+       "abcdex"
+      ],
+      [
+       "input",
+       "insertText",
+       "y",
+       "abcdexy"
+      ]
+     ]
+    },
+    {
+     "value": "abcdex",
+     "selection": [
+      6,
+      6
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "deleteContentBackward",
+       null,
+       "abcdexy"
+      ],
+      [
+       "input",
+       "deleteContentBackward",
+       null,
+       "abcdex"
+      ]
+     ]
+    },
+    {
+     "value": "abcde",
+     "selection": [
+      5,
+      5
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "deleteContentBackward",
+       null,
+       "abcdex"
+      ],
+      [
+       "input",
+       "deleteContentBackward",
+       null,
+       "abcde"
+      ]
+     ]
+    },
+    {
+     "value": "abcdez",
+     "selection": [
+      6,
+      6
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertText",
+       "z",
+       "abcde"
+      ],
+      [
+       "input",
+       "insertText",
+       "z",
+       "abcdez"
+      ]
+     ]
+    },
+    {
+     "value": "abcdexy",
+     "selection": [
+      7,
+      7
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "historyUndo",
+       null,
+       "abcdez"
+      ],
+      [
+       "input",
+       "historyUndo",
+       null,
+       "abcdexy"
+      ]
+     ]
+    },
+    {
+     "value": "abcdef",
+     "selection": [
+      6,
+      6
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "historyUndo",
+       null,
+       "abcdexy"
+      ],
+      [
+       "input",
+       "historyUndo",
+       null,
+       "abcdef"
+      ]
+     ]
+    },
+    {
+     "value": "abcdef",
+     "selection": [
+      6,
+      6
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "abcdef",
+     "selection": [
+      6,
+      6
+     ],
+     "clipboard": "kept",
+     "events": []
+    }
+   ]
+  },
+  "undo_word_deletes": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text"
+    },
+    "value": "aa bb cc dd"
+   },
+   "steps": [
+    [
+     "key",
+     "Ctrl+Backspace"
+    ],
+    [
+     "key",
+     "Backspace"
+    ],
+    [
+     "key",
+     "Ctrl+Backspace"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ]
+   ],
+   "records": [
+    {
+     "value": "aa bb cc ",
+     "selection": [
+      9,
+      9
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "deleteWordBackward",
+       null,
+       "aa bb cc dd"
+      ],
+      [
+       "input",
+       "deleteWordBackward",
+       null,
+       "aa bb cc "
+      ]
+     ]
+    },
+    {
+     "value": "aa bb cc",
+     "selection": [
+      8,
+      8
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "deleteContentBackward",
+       null,
+       "aa bb cc "
+      ],
+      [
+       "input",
+       "deleteWordBackward",
+       null,
+       "aa bb cc"
+      ]
+     ]
+    },
+    {
+     "value": "aa bb ",
+     "selection": [
+      6,
+      6
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "deleteWordBackward",
+       null,
+       "aa bb cc"
+      ],
+      [
+       "input",
+       "deleteWordBackward",
+       null,
+       "aa bb "
+      ]
+     ]
+    },
+    {
+     "value": "aa bb cc",
+     "selection": [
+      8,
+      8
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "historyUndo",
+       null,
+       "aa bb "
+      ],
+      [
+       "input",
+       "historyUndo",
+       null,
+       "aa bb cc"
+      ]
+     ]
+    },
+    {
+     "value": "aa bb cc dd",
+     "selection": [
+      11,
+      11
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "historyUndo",
+       null,
+       "aa bb cc"
+      ],
+      [
+       "input",
+       "historyUndo",
+       null,
+       "aa bb cc dd"
+      ]
+     ]
+    },
+    {
+     "value": "aa bb cc dd",
+     "selection": [
+      11,
+      11
+     ],
+     "clipboard": "kept",
+     "events": []
+    }
+   ]
+  },
+  "undo_enter_middle": {
+   "control": {
+    "tag": "textarea",
+    "attributes": {},
+    "value": "abcd"
+   },
+   "steps": [
+    [
+     "select",
+     2,
+     2
+    ],
+    [
+     "type",
+     "x"
+    ],
+    [
+     "key",
+     "Enter"
+    ],
+    [
+     "type",
+     "yz"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ]
+   ],
+   "records": [
+    {
+     "value": "abcd",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "abxcd",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertText",
+       "x",
+       "abcd"
+      ],
+      [
+       "input",
+       "insertText",
+       "x",
+       "abxcd"
+      ]
+     ]
+    },
+    {
+     "value": "abx\ncd",
+     "selection": [
+      4,
+      4
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertLineBreak",
+       null,
+       "abxcd"
+      ],
+      [
+       "input",
+       "insertLineBreak",
+       null,
+       "abx\ncd"
+      ]
+     ]
+    },
+    {
+     "value": "abx\nyzcd",
+     "selection": [
+      6,
+      6
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertText",
+       "y",
+       "abx\ncd"
+      ],
+      [
+       "input",
+       "insertText",
+       "y",
+       "abx\nycd"
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "z",
+       "abx\nycd"
+      ],
+      [
+       "input",
+       "insertText",
+       "z",
+       "abx\nyzcd"
+      ]
+     ]
+    },
+    {
+     "value": "abcd",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "historyUndo",
+       null,
+       "abx\nyzcd"
+      ],
+      [
+       "input",
+       "historyUndo",
+       null,
+       "abcd"
+      ]
+     ]
+    },
+    {
+     "value": "abcd",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "abcd",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": []
+    }
+   ]
+  },
+  "undo_enter_twice": {
+   "control": {
+    "tag": "textarea",
+    "attributes": {},
+    "value": ""
+   },
+   "steps": [
+    [
+     "type",
+     "a"
+    ],
+    [
+     "key",
+     "Enter"
+    ],
+    [
+     "key",
+     "Enter"
+    ],
+    [
+     "type",
+     "bcd"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ]
+   ],
+   "records": [
+    {
+     "value": "a",
+     "selection": [
+      1,
+      1
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertText",
+       "a",
+       ""
+      ],
+      [
+       "input",
+       "insertText",
+       "a",
+       "a"
+      ]
+     ]
+    },
+    {
+     "value": "a\n",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertLineBreak",
+       null,
+       "a"
+      ],
+      [
+       "input",
+       "insertLineBreak",
+       null,
+       "a\n"
+      ]
+     ]
+    },
+    {
+     "value": "a\n\n",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertLineBreak",
+       null,
+       "a\n"
+      ],
+      [
+       "input",
+       "insertLineBreak",
+       null,
+       "a\n\n"
+      ]
+     ]
+    },
+    {
+     "value": "a\n\nbcd",
+     "selection": [
+      6,
+      6
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertText",
+       "b",
+       "a\n\n"
+      ],
+      [
+       "input",
+       "insertText",
+       "b",
+       "a\n\nb"
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "c",
+       "a\n\nb"
+      ],
+      [
+       "input",
+       "insertText",
+       "c",
+       "a\n\nbc"
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "d",
+       "a\n\nbc"
+      ],
+      [
+       "input",
+       "insertText",
+       "d",
+       "a\n\nbcd"
+      ]
+     ]
+    },
+    {
+     "value": "a\n\nb",
+     "selection": [
+      4,
+      4
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "historyUndo",
+       null,
+       "a\n\nbcd"
+      ],
+      [
+       "input",
+       "historyUndo",
+       null,
+       "a\n\nb"
+      ]
+     ]
+    },
+    {
+     "value": "",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "historyUndo",
+       null,
+       "a\n\nb"
+      ],
+      [
+       "input",
+       "historyUndo",
+       null,
+       ""
+      ]
+     ]
+    },
+    {
+     "value": "",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": []
+    }
+   ]
+  },
+  "undo_new_edit": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text"
+    },
+    "value": ""
+   },
+   "steps": [
+    [
+     "type",
+     "ab"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ],
+    [
+     "type",
+     "c"
+    ],
+    [
+     "key",
+     "Ctrl+Shift+z"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ],
+    [
+     "key",
+     "Ctrl+Shift+z"
+    ]
+   ],
+   "records": [
+    {
+     "value": "ab",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertText",
+       "a",
+       ""
+      ],
+      [
+       "input",
+       "insertText",
+       "a",
+       "a"
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "b",
+       "a"
+      ],
+      [
+       "input",
+       "insertText",
+       "b",
+       "ab"
+      ]
+     ]
+    },
+    {
+     "value": "",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "historyUndo",
+       null,
+       "ab"
+      ],
+      [
+       "input",
+       "historyUndo",
+       null,
+       ""
+      ]
+     ]
+    },
+    {
+     "value": "c",
+     "selection": [
+      1,
+      1
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertText",
+       "c",
+       ""
+      ],
+      [
+       "input",
+       "insertText",
+       "c",
+       "c"
+      ]
+     ]
+    },
+    {
+     "value": "c",
+     "selection": [
+      1,
+      1
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "historyUndo",
+       null,
+       "c"
+      ],
+      [
+       "input",
+       "historyUndo",
+       null,
+       ""
+      ]
+     ]
+    },
+    {
+     "value": "c",
+     "selection": [
+      1,
+      1
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "historyRedo",
+       null,
+       ""
+      ],
+      [
+       "input",
+       "historyRedo",
+       null,
+       "c"
+      ]
+     ]
+    }
+   ]
+  },
+  "undo_value_redo": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text"
+    },
+    "value": ""
+   },
+   "steps": [
+    [
+     "type",
+     "ab"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ],
+    [
+     "value",
+     "xyz"
+    ],
+    [
+     "key",
+     "Ctrl+Shift+z"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ]
+   ],
+   "records": [
+    {
+     "value": "ab",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertText",
+       "a",
+       ""
+      ],
+      [
+       "input",
+       "insertText",
+       "a",
+       "a"
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "b",
+       "a"
+      ],
+      [
+       "input",
+       "insertText",
+       "b",
+       "ab"
+      ]
+     ]
+    },
+    {
+     "value": "",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "historyUndo",
+       null,
+       "ab"
+      ],
+      [
+       "input",
+       "historyUndo",
+       null,
+       ""
+      ]
+     ]
+    },
+    {
+     "value": "xyz",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "xyzab",
+     "selection": [
+      5,
+      5
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "historyRedo",
+       null,
+       "xyz"
+      ],
+      [
+       "input",
+       "historyRedo",
+       null,
+       "xyzab"
+      ]
+     ]
+    },
+    {
+     "value": "xyz",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "historyUndo",
+       null,
+       "xyzab"
+      ],
+      [
+       "input",
+       "historyUndo",
+       null,
+       "xyz"
+      ]
+     ]
+    }
+   ]
+  },
+  "undo_value_same": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text"
+    },
+    "value": ""
+   },
+   "steps": [
+    [
+     "type",
+     "ab"
+    ],
+    [
+     "value",
+     "ab"
+    ],
+    [
+     "type",
+     "c"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ]
+   ],
+   "records": [
+    {
+     "value": "ab",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertText",
+       "a",
+       ""
+      ],
+      [
+       "input",
+       "insertText",
+       "a",
+       "a"
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "b",
+       "a"
+      ],
+      [
+       "input",
+       "insertText",
+       "b",
+       "ab"
+      ]
+     ]
+    },
+    {
+     "value": "ab",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "abc",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertText",
+       "c",
+       "ab"
+      ],
+      [
+       "input",
+       "insertText",
+       "c",
+       "abc"
+      ]
+     ]
+    },
+    {
+     "value": "",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "historyUndo",
+       null,
+       "abc"
+      ],
+      [
+       "input",
+       "historyUndo",
+       null,
+       ""
+      ]
+     ]
+    },
+    {
+     "value": "",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": []
+    }
+   ]
+  },
+  "undo_compose_cancel": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text"
+    },
+    "value": "abcd"
+   },
+   "steps": [
+    [
+     "select",
+     1,
+     3
+    ],
+    [
+     "compose",
+     "x"
+    ],
+    [
+     "compose",
+     ""
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ],
+    [
+     "key",
+     "Ctrl+Shift+z"
+    ]
+   ],
+   "records": [
+    {
+     "value": "abcd",
+     "selection": [
+      1,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "axd",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "compositionstart",
+       null,
+       "bc",
+       "abcd"
+      ],
+      [
+       "compositionupdate",
+       null,
+       "x",
+       "abcd"
+      ],
+      [
+       "beforeinput",
+       "insertCompositionText",
+       "x",
+       "abcd"
+      ],
+      [
+       "input",
+       "insertCompositionText",
+       "x",
+       "axd"
+      ]
+     ]
+    },
+    {
+     "value": "ad",
+     "selection": [
+      1,
+      1
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "compositionupdate",
+       null,
+       "",
+       "axd"
+      ],
+      [
+       "beforeinput",
+       "insertCompositionText",
+       "",
+       "axd"
+      ],
+      [
+       "input",
+       "insertCompositionText",
+       null,
+       "ad"
+      ],
+      [
+       "compositionend",
+       null,
+       "",
+       "ad"
+      ]
+     ]
+    },
+    {
+     "value": "abcd",
+     "selection": [
+      1,
+      2
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "historyUndo",
+       null,
+       "ad"
+      ],
+      [
+       "input",
+       "historyUndo",
+       null,
+       "abcd"
+      ]
+     ]
+    },
+    {
+     "value": "ad",
+     "selection": [
+      1,
+      1
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "historyRedo",
+       null,
+       "abcd"
+      ],
+      [
+       "input",
+       "historyRedo",
+       null,
+       "ad"
+      ]
+     ]
+    }
+   ]
+  },
+  "undo_max": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text",
+     "maxlength": "2"
+    },
+    "value": ""
+   },
+   "steps": [
+    [
+     "type",
+     "abc"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ]
+   ],
+   "records": [
+    {
+     "value": "ab",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertText",
+       "a",
+       ""
+      ],
+      [
+       "input",
+       "insertText",
+       "a",
+       "a"
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "b",
+       "a"
+      ],
+      [
+       "input",
+       "insertText",
+       "b",
+       "ab"
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "c",
+       "ab"
+      ]
+     ]
+    },
+    {
+     "value": "",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "historyUndo",
+       null,
+       "ab"
+      ],
+      [
+       "input",
+       "historyUndo",
+       null,
+       ""
+      ]
+     ]
+    },
+    {
+     "value": "",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": []
+    }
+   ]
+  },
+  "undo_number": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "number"
+    },
+    "value": ""
+   },
+   "steps": [
+    [
+     "type",
+     "1-2"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ],
+    [
+     "key",
+     "Ctrl+Shift+z"
+    ]
+   ],
+   "records": [
+    {
+     "value": "",
+     "selection": null,
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertText",
+       "1",
+       ""
+      ],
+      [
+       "input",
+       "insertText",
+       "1",
+       "1"
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "-",
+       "1"
+      ],
+      [
+       "input",
+       "insertText",
+       "-",
+       ""
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "2",
+       ""
+      ],
+      [
+       "input",
+       "insertText",
+       "2",
+       ""
+      ]
+     ]
+    },
+    {
+     "value": "",
+     "selection": null,
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "historyUndo",
+       null,
+       ""
+      ],
+      [
+       "input",
+       "historyUndo",
+       null,
+       ""
+      ]
+     ]
+    },
+    {
+     "value": "",
+     "selection": null,
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "historyRedo",
+       null,
+       ""
+      ],
+      [
+       "input",
+       "historyRedo",
+       null,
+       ""
+      ]
+     ]
+    }
+   ]
+  },
+  "focus_tab_input": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text",
+     "value": "hello"
+    },
+    "value": "",
+    "markup": ""
+   },
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "type",
+     "x"
+    ],
+    [
+     "key",
+     "Shift+Tab"
+    ],
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "key",
+     "ArrowLeft"
+    ],
+    [
+     "key",
+     "Shift+Tab"
+    ],
+    [
+     "key",
+     "Tab"
+    ]
+   ],
+   "records": [
+    {
+     "value": "hello",
+     "selection": [
+      0,
+      5
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "x",
+     "selection": [
+      1,
+      1
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertText",
+       "x",
+       "hello"
+      ],
+      [
+       "input",
+       "insertText",
+       "x",
+       "x"
+      ]
+     ]
+    },
+    {
+     "value": "x",
+     "selection": [
+      1,
+      1
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "change",
+       null,
+       null,
+       "x"
+      ]
+     ]
+    },
+    {
+     "value": "x",
+     "selection": [
+      0,
+      1
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "x",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "x",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "x",
+     "selection": [
+      0,
+      1
+     ],
+     "clipboard": "kept",
+     "events": []
+    }
+   ]
+  },
+  "focus_tab_textarea": {
+   "control": {
+    "tag": "textarea",
+    "attributes": {},
+    "value": "",
+    "markup": "hello"
+   },
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "type",
+     "x"
+    ],
+    [
+     "key",
+     "Shift+Tab"
+    ],
+    [
+     "key",
+     "Tab"
+    ]
+   ],
+   "records": [
+    {
+     "value": "hello",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "xhello",
+     "selection": [
+      1,
+      1
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertText",
+       "x",
+       "hello"
+      ],
+      [
+       "input",
+       "insertText",
+       "x",
+       "xhello"
+      ]
+     ]
+    },
+    {
+     "value": "xhello",
+     "selection": [
+      1,
+      1
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "change",
+       null,
+       null,
+       "xhello"
+      ]
+     ]
+    },
+    {
+     "value": "xhello",
+     "selection": [
+      1,
+      1
+     ],
+     "clipboard": "kept",
+     "events": []
+    }
+   ]
+  },
+  "focus_script_input": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text",
+     "value": "hello"
+    },
+    "value": "",
+    "markup": ""
+   },
+   "steps": [
+    [
+     "focus"
+    ],
+    [
+     "type",
+     "x"
+    ]
+   ],
+   "records": [
+    {
+     "value": "hello",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "xhello",
+     "selection": [
+      1,
+      1
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertText",
+       "x",
+       "hello"
+      ],
+      [
+       "input",
+       "insertText",
+       "x",
+       "xhello"
+      ]
+     ]
+    }
+   ]
+  },
+  "focus_script_textarea": {
+   "control": {
+    "tag": "textarea",
+    "attributes": {},
+    "value": "",
+    "markup": "hello\nyou"
+   },
+   "steps": [
+    [
+     "focus"
+    ],
+    [
+     "type",
+     "x"
+    ]
+   ],
+   "records": [
+    {
+     "value": "hello\nyou",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "xhello\nyou",
+     "selection": [
+      1,
+      1
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertText",
+       "x",
+       "hello\nyou"
+      ],
+      [
+       "input",
+       "insertText",
+       "x",
+       "xhello\nyou"
+      ]
+     ]
+    }
+   ]
+  },
+  "focus_type_after_value": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "value": "hello"
+    },
+    "value": "",
+    "markup": ""
+   },
+   "steps": [
+    [
+     "attr",
+     "type",
+     "search"
+    ],
+    [
+     "focus"
+    ],
+    [
+     "attr",
+     "type",
+     "password"
+    ],
+    [
+     "type",
+     "x"
+    ]
+   ],
+   "records": [
+    {
+     "value": "hello",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "hello",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "hello",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "xhello",
+     "selection": [
+      1,
+      1
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertText",
+       "x",
+       "hello"
+      ],
+      [
+       "input",
+       "insertText",
+       "x",
+       "xhello"
+      ]
+     ]
+    }
+   ]
+  },
+  "delete_nothing": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text"
+    },
+    "value": "ab"
+   },
+   "steps": [
+    [
+     "key",
+     "Home"
+    ],
+    [
+     "key",
+     "Backspace"
+    ],
+    [
+     "key",
+     "Ctrl+Backspace"
+    ],
+    [
+     "key",
+     "End"
+    ],
+    [
+     "key",
+     "Delete"
+    ],
+    [
+     "key",
+     "Ctrl+Delete"
+    ],
+    [
+     "key",
+     "Enter"
+    ]
+   ],
+   "records": [
+    {
+     "value": "ab",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "ab",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "deleteContentBackward",
+       null,
+       "ab"
+      ]
+     ]
+    },
+    {
+     "value": "ab",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "deleteWordBackward",
+       null,
+       "ab"
+      ]
+     ]
+    },
+    {
+     "value": "ab",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "ab",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "deleteContentForward",
+       null,
+       "ab"
+      ]
+     ]
+    },
+    {
+     "value": "ab",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "deleteWordForward",
+       null,
+       "ab"
+      ]
+     ]
+    },
+    {
+     "value": "ab",
+     "selection": [
+      2,
+      2
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertLineBreak",
+       null,
+       "ab"
+      ]
+     ]
+    }
+   ]
+  },
+  "delete_lines_textarea": {
+   "control": {
+    "tag": "textarea",
+    "attributes": {},
+    "value": "ab  \n cd\n\nef"
+   },
+   "steps": [
+    [
+     "key",
+     "Ctrl+Backspace"
+    ],
+    [
+     "key",
+     "Ctrl+Backspace"
+    ],
+    [
+     "key",
+     "Ctrl+Backspace"
+    ],
+    [
+     "key",
+     "Ctrl+Backspace"
+    ],
+    [
+     "key",
+     "Ctrl+Backspace"
+    ],
+    [
+     "key",
+     "Ctrl+z"
+    ],
+    [
+     "select",
+     0,
+     0
+    ],
+    [
+     "key",
+     "Ctrl+Delete"
+    ],
+    [
+     "key",
+     "Ctrl+Delete"
+    ],
+    [
+     "key",
+     "Ctrl+Delete"
+    ],
+    [
+     "key",
+     "Ctrl+Delete"
+    ]
+   ],
+   "records": [
+    {
+     "value": "ab  \n cd\n\n",
+     "selection": [
+      10,
+      10
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "deleteWordBackward",
+       null,
+       "ab  \n cd\n\nef"
+      ],
+      [
+       "input",
+       "deleteWordBackward",
+       null,
+       "ab  \n cd\n\n"
+      ]
+     ]
+    },
+    {
+     "value": "ab  \n cd\n",
+     "selection": [
+      9,
+      9
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "deleteWordBackward",
+       null,
+       "ab  \n cd\n\n"
+      ],
+      [
+       "input",
+       "deleteWordBackward",
+       null,
+       "ab  \n cd\n"
+      ]
+     ]
+    },
+    {
+     "value": "ab  \n cd",
+     "selection": [
+      8,
+      8
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "deleteWordBackward",
+       null,
+       "ab  \n cd\n"
+      ],
+      [
+       "input",
+       "deleteWordBackward",
+       null,
+       "ab  \n cd"
+      ]
+     ]
+    },
+    {
+     "value": "ab  \n ",
+     "selection": [
+      6,
+      6
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "deleteWordBackward",
+       null,
+       "ab  \n cd"
+      ],
+      [
+       "input",
+       "deleteWordBackward",
+       null,
+       "ab  \n "
+      ]
+     ]
+    },
+    {
+     "value": "ab  \n",
+     "selection": [
+      5,
+      5
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "deleteWordBackward",
+       null,
+       "ab  \n "
+      ],
+      [
+       "input",
+       "deleteWordBackward",
+       null,
+       "ab  \n"
+      ]
+     ]
+    },
+    {
+     "value": "ab  \n ",
+     "selection": [
+      6,
+      6
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "historyUndo",
+       null,
+       "ab  \n"
+      ],
+      [
+       "input",
+       "historyUndo",
+       null,
+       "ab  \n "
+      ]
+     ]
+    },
+    {
+     "value": "ab  \n ",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "  \n ",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "deleteWordForward",
+       null,
+       "ab  \n "
+      ],
+      [
+       "input",
+       "deleteWordForward",
+       null,
+       "  \n "
+      ]
+     ]
+    },
+    {
+     "value": "\n ",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "deleteWordForward",
+       null,
+       "  \n "
+      ],
+      [
+       "input",
+       "deleteWordForward",
+       null,
+       "\n "
+      ]
+     ]
+    },
+    {
+     "value": "",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "deleteWordForward",
+       null,
+       "\n "
+      ],
+      [
+       "input",
+       "deleteWordForward",
+       null,
+       ""
+      ]
+     ]
+    },
+    {
+     "value": "",
+     "selection": [
+      0,
+      0
+     ],
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "deleteWordForward",
+       null,
+       ""
+      ]
+     ]
+    }
+   ]
+  },
+  "value_lines_text": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "text"
+    },
+    "value": ""
+   },
+   "steps": [
+    [
+     "value",
+     "a\r\nb\nc"
+    ],
+    [
+     "value",
+     " a "
+    ]
+   ],
+   "records": [
+    {
+     "value": "abc",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": " a ",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    }
+   ]
+  },
+  "value_lines_email": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "email"
+    },
+    "value": ""
+   },
+   "steps": [
+    [
+     "value",
+     " a\r\nb\nc "
+    ]
+   ],
+   "records": [
+    {
+     "value": "abc",
+     "selection": null,
+     "clipboard": "kept",
+     "events": []
+    }
+   ]
+  },
+  "value_lines_url": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "url"
+    },
+    "value": ""
+   },
+   "steps": [
+    [
+     "value",
+     " a\r\nb\nc "
+    ]
+   ],
+   "records": [
+    {
+     "value": "abc",
+     "selection": [
+      3,
+      3
+     ],
+     "clipboard": "kept",
+     "events": []
+    }
+   ]
+  },
+  "value_lines_textarea": {
+   "control": {
+    "tag": "textarea",
+    "attributes": {},
+    "value": ""
+   },
+   "steps": [
+    [
+     "value",
+     "a\r\nb\rc"
+    ]
+   ],
+   "records": [
+    {
+     "value": "a\nb\nc",
+     "selection": [
+      5,
+      5
+     ],
+     "clipboard": "kept",
+     "events": []
+    }
+   ]
+  },
+  "value_number": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "number"
+    },
+    "value": ""
+   },
+   "steps": [
+    [
+     "value",
+     "1x"
+    ],
+    [
+     "value",
+     "+5"
+    ],
+    [
+     "value",
+     "5."
+    ],
+    [
+     "value",
+     "-0.5e3"
+    ],
+    [
+     "value",
+     ".5"
+    ],
+    [
+     "value",
+     " 5"
+    ]
+   ],
+   "records": [
+    {
+     "value": "",
+     "selection": null,
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "",
+     "selection": null,
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "",
+     "selection": null,
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "-0.5e3",
+     "selection": null,
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": ".5",
+     "selection": null,
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "",
+     "selection": null,
+     "clipboard": "kept",
+     "events": []
+    }
+   ]
+  },
   "copy_caret_text": {
    "control": {
     "tag": "input",
@@ -12134,6 +15065,426 @@
      "value": "1e5",
      "selection": null,
      "clipboard": "1e5",
+     "events": []
+    }
+   ]
+  },
+  "number_sequence_1e5-": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "number"
+    },
+    "value": ""
+   },
+   "steps": [
+    [
+     "type",
+     "1e5-"
+    ],
+    [
+     "key",
+     "Ctrl+a"
+    ],
+    [
+     "clipboard",
+     "kept"
+    ],
+    [
+     "key",
+     "Ctrl+c"
+    ]
+   ],
+   "records": [
+    {
+     "value": "1e5",
+     "selection": null,
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertText",
+       "1",
+       ""
+      ],
+      [
+       "input",
+       "insertText",
+       "1",
+       "1"
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "e",
+       "1"
+      ],
+      [
+       "input",
+       "insertText",
+       "e",
+       ""
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "5",
+       ""
+      ],
+      [
+       "input",
+       "insertText",
+       "5",
+       "1e5"
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "-",
+       "1e5"
+      ]
+     ]
+    },
+    {
+     "value": "1e5",
+     "selection": null,
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "1e5",
+     "selection": null,
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "1e5",
+     "selection": null,
+     "clipboard": "1e5",
+     "events": []
+    }
+   ]
+  },
+  "number_sequence_1e5+2": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "number"
+    },
+    "value": ""
+   },
+   "steps": [
+    [
+     "type",
+     "1e5+2"
+    ],
+    [
+     "key",
+     "Ctrl+a"
+    ],
+    [
+     "clipboard",
+     "kept"
+    ],
+    [
+     "key",
+     "Ctrl+c"
+    ]
+   ],
+   "records": [
+    {
+     "value": "1e52",
+     "selection": null,
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertText",
+       "1",
+       ""
+      ],
+      [
+       "input",
+       "insertText",
+       "1",
+       "1"
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "e",
+       "1"
+      ],
+      [
+       "input",
+       "insertText",
+       "e",
+       ""
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "5",
+       ""
+      ],
+      [
+       "input",
+       "insertText",
+       "5",
+       "1e5"
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "+",
+       "1e5"
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "2",
+       "1e5"
+      ],
+      [
+       "input",
+       "insertText",
+       "2",
+       "1e52"
+      ]
+     ]
+    },
+    {
+     "value": "1e52",
+     "selection": null,
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "1e52",
+     "selection": null,
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "1e52",
+     "selection": null,
+     "clipboard": "1e52",
+     "events": []
+    }
+   ]
+  },
+  "number_sequence_1e+2-": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "number"
+    },
+    "value": ""
+   },
+   "steps": [
+    [
+     "type",
+     "1e+2-"
+    ],
+    [
+     "key",
+     "Ctrl+a"
+    ],
+    [
+     "clipboard",
+     "kept"
+    ],
+    [
+     "key",
+     "Ctrl+c"
+    ]
+   ],
+   "records": [
+    {
+     "value": "1e+2",
+     "selection": null,
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertText",
+       "1",
+       ""
+      ],
+      [
+       "input",
+       "insertText",
+       "1",
+       "1"
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "e",
+       "1"
+      ],
+      [
+       "input",
+       "insertText",
+       "e",
+       ""
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "+",
+       ""
+      ],
+      [
+       "input",
+       "insertText",
+       "+",
+       ""
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "2",
+       ""
+      ],
+      [
+       "input",
+       "insertText",
+       "2",
+       "1e+2"
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "-",
+       "1e+2"
+      ]
+     ]
+    },
+    {
+     "value": "1e+2",
+     "selection": null,
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "1e+2",
+     "selection": null,
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "1e+2",
+     "selection": null,
+     "clipboard": "1e+2",
+     "events": []
+    }
+   ]
+  },
+  "number_sequence_1-e--": {
+   "control": {
+    "tag": "input",
+    "attributes": {
+     "type": "number"
+    },
+    "value": ""
+   },
+   "steps": [
+    [
+     "type",
+     "1-e--"
+    ],
+    [
+     "key",
+     "Ctrl+a"
+    ],
+    [
+     "clipboard",
+     "kept"
+    ],
+    [
+     "key",
+     "Ctrl+c"
+    ]
+   ],
+   "records": [
+    {
+     "value": "",
+     "selection": null,
+     "clipboard": "kept",
+     "events": [
+      [
+       "beforeinput",
+       "insertText",
+       "1",
+       ""
+      ],
+      [
+       "input",
+       "insertText",
+       "1",
+       "1"
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "-",
+       "1"
+      ],
+      [
+       "input",
+       "insertText",
+       "-",
+       ""
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "e",
+       ""
+      ],
+      [
+       "input",
+       "insertText",
+       "e",
+       ""
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "-",
+       ""
+      ],
+      [
+       "input",
+       "insertText",
+       "-",
+       ""
+      ],
+      [
+       "beforeinput",
+       "insertText",
+       "-",
+       ""
+      ]
+     ]
+    },
+    {
+     "value": "",
+     "selection": null,
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "",
+     "selection": null,
+     "clipboard": "kept",
+     "events": []
+    },
+    {
+     "value": "",
+     "selection": null,
+     "clipboard": "1-e-",
      "events": []
     }
    ]

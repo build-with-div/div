@@ -28,6 +28,9 @@ Steps:
 - `["blur"]`, `["focus"]`: `blur()`, `focus()`.
 - `["listen", name]`: add the listener named in `LISTENERS`.
 
+A control with `markup` keeps the value its markup gives it, and the button
+before it has the focus at first.
+
 After each step the capture records the control's `value`, its selection in
 UTF-16 units (null where the type has none), the clipboard's text and the
 `beforeinput`, `input`, `composition*` and `change` events as
@@ -151,7 +154,7 @@ def paste_scenarios() -> dict:
         ["key", "Home"], ["type", "-"], ["type", "-"], ["key", "End"], ["type", "e"],
         ["type", "+5"], ["type", ".5"], *shown]]
     for text in ["1e2e3", "e5", "E5", "+", "+5", "+-1", "1++", "1e--2", "1e-+2", ".e", ".5", "1e.5",
-                 "5.e2", "--1", "1.", "1.e", "-.5", "1e5.", "1-e-2", "1-e-2-"]:
+                 "5.e2", "--1", "1.", "1.e", "-.5", "1e5.", "1e5-", "1e5+2", "1e+2-", "1-e--", "1-e-2", "1-e-2-"]:
         out[f"number_sequence_{text}"] = [control("number"), [["type", text], *shown]]
     for text, start in [(".", "1e5"), ("e", "1.5"), ("-", "1e5"), (".", "1.5"), ("e", "1e5")]:
         out[f"number_first_{text}_{start}"] = [control("number", value=start), [
@@ -277,10 +280,60 @@ def undo_scenarios() -> dict:
         ["type", "a"], ["compose", "x"], ["compose", "xy"], ["commit", "XY"], ["type", "b"], undo, undo,
         redo]]
     out["undo_blur"] = [control("text"), [["type", "ab"], ["blur"], ["focus"], ["type", "cd"], undo, undo]]
+    back, forward = ["key", "Backspace"], ["key", "Delete"]
+    out["undo_both_deletes"] = [control("text", value="abcdef"), [
+        ["select", 3, 3], back, forward, forward, back, undo, undo, undo, undo]]
+    out["undo_insert_delete_forward"] = [control("text", value="abcdef"), [
+        ["select", 3, 3], ["type", "xy"], forward, ["type", "z"], undo, undo, undo]]
+    out["undo_mixed"] = [control("text", value="abcdef"), [
+        back, ["type", "xy"], back, back, ["type", "z"], undo, undo, undo, undo]]
+    out["undo_word_deletes"] = [control("text", value="aa bb cc dd"), [
+        ["key", "Ctrl+Backspace"], back, ["key", "Ctrl+Backspace"], undo, undo, undo]]
+    out["undo_enter_middle"] = [control("textarea", value="abcd"), [
+        ["select", 2, 2], ["type", "x"], ["key", "Enter"], ["type", "yz"], undo, undo, undo]]
+    out["undo_enter_twice"] = [control("textarea"), [
+        ["type", "a"], ["key", "Enter"], ["key", "Enter"], ["type", "bcd"], undo, undo, undo]]
+    out["undo_new_edit"] = [control("text"), [["type", "ab"], undo, ["type", "c"], redo, undo, redo]]
+    out["undo_value_redo"] = [control("text"), [["type", "ab"], undo, ["value", "xyz"], redo, undo]]
+    out["undo_value_same"] = [control("text"), [["type", "ab"], ["value", "ab"], ["type", "c"], undo, undo]]
+    out["undo_compose_cancel"] = [control("text", value="abcd"), [
+        ["select", 1, 3], ["compose", "x"], ["compose", ""], undo, redo]]
+    out["undo_max"] = [control("text", maxlength="2"), [["type", "abc"], undo, undo]]
+    out["undo_number"] = [control("number"), [["type", "1-2"], undo, redo]]
     return out
 
 
-SCENARIOS = {**undo_scenarios(), **shortcut_scenarios(), **paste_scenarios(), **limit_scenarios()}
+def focus_scenarios() -> dict:
+    """Controls that keep the value their markup gives them."""
+    def fresh(tag, text="", **attributes):
+        return {"tag": tag, "attributes": attributes, "value": "", "markup": text}
+    tab = ["key", "Tab"]
+    out = {}
+    out["focus_tab_input"] = [fresh("input", type="text", value="hello"), [
+        tab, ["type", "x"], ["key", "Shift+Tab"], tab, ["key", "ArrowLeft"], ["key", "Shift+Tab"], tab]]
+    out["focus_tab_textarea"] = [fresh("textarea", "hello"), [
+        tab, ["type", "x"], ["key", "Shift+Tab"], tab]]
+    out["focus_script_input"] = [fresh("input", type="text", value="hello"), [["focus"], ["type", "x"]]]
+    out["focus_script_textarea"] = [fresh("textarea", "hello\nyou"), [["focus"], ["type", "x"]]]
+    out["focus_type_after_value"] = [fresh("input", value="hello"), [
+        ["attr", "type", "search"], ["focus"], ["attr", "type", "password"], ["type", "x"]]]
+    out["delete_nothing"] = [control("text", value="ab"), [
+        ["key", "Home"], ["key", "Backspace"], ["key", "Ctrl+Backspace"], ["key", "End"],
+        ["key", "Delete"], ["key", "Ctrl+Delete"], ["key", "Enter"]]]
+    out["delete_lines_textarea"] = [control("textarea", value="ab  \n cd\n\nef"), [
+        ["key", "Ctrl+Backspace"], ["key", "Ctrl+Backspace"], ["key", "Ctrl+Backspace"],
+        ["key", "Ctrl+Backspace"], ["key", "Ctrl+Backspace"], ["key", "Ctrl+z"], ["select", 0, 0],
+        ["key", "Ctrl+Delete"], ["key", "Ctrl+Delete"], ["key", "Ctrl+Delete"], ["key", "Ctrl+Delete"]]]
+    out["value_lines_text"] = [control("text"), [["value", "a\r\nb\nc"], ["value", " a "]]]
+    out["value_lines_email"] = [control("email"), [["value", " a\r\nb\nc "]]]
+    out["value_lines_url"] = [control("url"), [["value", " a\r\nb\nc "]]]
+    out["value_lines_textarea"] = [control("textarea"), [["value", "a\r\nb\rc"]]]
+    out["value_number"] = [control("number"), [
+        ["value", "1x"], ["value", "+5"], ["value", "5."], ["value", "-0.5e3"], ["value", ".5"], ["value", " 5"]]]
+    return out
+
+
+SCENARIOS = {**undo_scenarios(), **focus_scenarios(), **shortcut_scenarios(), **paste_scenarios(), **limit_scenarios()}
 
 PAGE = """<!DOCTYPE html><html><head></head><body><script>
 "use strict";
@@ -292,11 +345,19 @@ function start(description) {
   field = document.createElement(description.tag);
   for (const [name, value] of Object.entries(description.attributes))
     field.setAttribute(name, value);
+  const before = document.createElement("button");
+  if (description.markup !== undefined) document.body.appendChild(before);
   document.body.appendChild(field);
-  field.value = description.value;
+  if (description.markup !== undefined) field.append(description.markup);
+  else field.value = description.value;
   for (const type of ["beforeinput", "input", "change", "compositionstart",
                       "compositionupdate", "compositionend"])
     field.addEventListener(type, record);
+  if (description.markup !== undefined) {
+    before.focus();
+    events = [];
+    return document.activeElement === before && document.hasFocus();
+  }
   field.focus();
   if (field.selectionEnd !== null) field.setSelectionRange(field.value.length, field.value.length);
   events = [];
@@ -318,7 +379,7 @@ KEYS = {
     "Home": ("Home", "Home", 36), "End": ("End", "End", 35),
     "ArrowRight": ("ArrowRight", "ArrowRight", 39), "ArrowLeft": ("ArrowLeft", "ArrowLeft", 37),
     "Backspace": ("Backspace", "Backspace", 8), "Delete": ("Delete", "Delete", 46),
-    "Insert": ("Insert", "Insert", 45), "Enter": ("Enter", "Enter", 13),
+    "Insert": ("Insert", "Insert", 45), "Tab": ("Tab", "Tab", 9), "Enter": ("Enter", "Enter", 13),
 }
 MODIFIERS = {"Ctrl": 2, "Shift": 8}
 # The window's shortcuts, which a page never sees as bindings of its own.
