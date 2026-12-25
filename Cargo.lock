@@ -654,6 +654,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "components-gallery"
+version = "0.2.0"
+dependencies = [
+ "div-components",
+ "divui",
+]
+
+[[package]]
 name = "concurrent-queue"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

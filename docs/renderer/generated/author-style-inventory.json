@@ -1071,6 +1071,7 @@
         "crates/div-engine/src/authored_source.rs",
         "crates/div-engine/src/control_geometry.rs",
         "crates/div-engine/src/element_dimensions.rs",
+        "crates/div-engine/src/foreign_elements.rs",
         "crates/div-engine/src/interaction.rs",
         "crates/div-engine/src/lib.rs",
         "crates/div-engine/src/offset_metrics.rs",

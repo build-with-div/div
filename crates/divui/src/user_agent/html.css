@@ -160,8 +160,8 @@ hr {
   color: gray;
   border-top-style: inset; border-right-style: inset;
   border-bottom-style: inset; border-left-style: inset;
-  border-top-width: 1; border-right-width: 1;
-  border-bottom-width: 1; border-left-width: 1;
+  border-top-width: 1px; border-right-width: 1px;
+  border-bottom-width: 1px; border-left-width: 1px;
   margin-top: 0.5em; margin-bottom: 0.5em;
   margin-left: auto; margin-right: auto;
   overflow: hidden;
@@ -205,6 +205,6 @@ button {
   padding-bottom: 1px; padding-left: 6px;
   border-top-style: outset; border-right-style: outset;
   border-bottom-style: outset; border-left-style: outset;
-  border-top-width: 2; border-right-width: 2;
-  border-bottom-width: 2; border-left-width: 2;
+  border-top-width: 2px; border-right-width: 2px;
+  border-bottom-width: 2px; border-left-width: 2px;
 }

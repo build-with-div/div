@@ -366,17 +366,15 @@ fn stickiness(stuck: f64, sticky: f64, viewport: f64, size: f64, target: f64) ->
 }
 
 impl Engine {
+    /// A timeline inset or range offset in CSS pixels.
     fn resolve_timeline_length(
         &self,
         reference: NodeId,
         value: LengthValue,
     ) -> div_geometry::Length {
-        let style = &self.document.node(reference).style;
-        let root_style = &self.document.node(self.document.root()).style;
-        let viewport = (
-            self.viewport.logical_width() as f32,
-            self.viewport.logical_height() as f32,
-        );
+        let style = self.document.node(reference).computed_style();
+        let root_style = self.document.node(self.document.root()).computed_style();
+        let viewport = self.css_viewport();
         if value.depends_on_font_metrics() {
             value.resolve_with_font_metrics(
                 viewport,
@@ -488,13 +486,17 @@ impl Engine {
                 AnimationTimelineSource::ViewWithInset { inset, .. } => inset,
                 _ => ViewTimelineInset::default(),
             };
+            let device_inset = |value| {
+                let inset = self.resolve_timeline_length(subject, value);
+                div_style::zoomed_length(inset, self.document.zoom())
+            };
             let start_inset = inset
                 .start
-                .map(|value| self.resolve_timeline_length(subject, value))
+                .map(device_inset)
                 .unwrap_or_else(|| start_inset.clone());
             let end_inset = inset
                 .end
-                .map(|value| self.resolve_timeline_length(subject, value))
+                .map(device_inset)
                 .unwrap_or_else(|| end_inset.clone());
             start = position - viewport + minimum_length(&end_inset, viewport);
             end = position + size - minimum_length(&start_inset, viewport);
@@ -603,6 +605,18 @@ impl Engine {
         if end <= start {
             return None;
         }
+        // Authored ranges, the timeline's clock and its snapshots are in CSS
+        // pixels; everything measured above is in the layout's.
+        let [start, end, maximum, scroll_offset, entry_crossing_distance, exit_crossing_distance] =
+            [
+                start,
+                end,
+                maximum,
+                scroll_offset,
+                entry_crossing_distance,
+                exit_crossing_distance,
+            ]
+            .map(|value| self.css_px(value));
         let cover = TimelineRangeBounds { start, end };
         // ToFractionalOffset bypasses named conversion when ViewOffsets==(0,0),
         // including an ordinary Scroll timeline and a zero-size View subject.

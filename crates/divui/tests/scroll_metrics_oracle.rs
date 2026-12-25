@@ -6,86 +6,12 @@
 //! (RFC 0010). This test runs the C example's `viewport`, `nested` and
 //! `integer_api` scenarios through `divui` and compares every value the web
 //! can observe: integer client and scroll sizes, scroll offsets and bounding
-//! rectangles. A value listed in `GAPS` must still differ from Chromium; every
-//! other value must equal it.
+//! rectangles. Every value must equal Chromium's.
 use div::prelude::*;
 use serde_json::{json, Value};
 
 const ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/scroll-metrics-v1/chromium-windows.json");
-
-/// Values Div does not yet match, by scale and path. All three come from
-/// Chromium laying out in device pixels at fractional scales, which Div does
-/// not do (RFC 0011, engine).
-const GAPS: &[(&str, &str, &[&str])] = &[
-    // Scroll offsets end on whole device pixels: a 22px range at 1.25x is
-    // 27.5 device px, which ends at 28, or 22.4px.
-    (
-        "device-scale-scroll-offset",
-        "1.25",
-        &[
-            "viewport/original_scrolled/0",
-            "viewport/original_scrolled/1",
-            "viewport/hidden_scrolled/0",
-            "viewport/hidden_scrolled/1",
-            "nested/scrolled/0",
-            "nested/rtl_scrolled/0",
-        ],
-    ),
-    (
-        "device-scale-scroll-offset",
-        "1.5",
-        &[
-            "viewport/original_scrolled/0",
-            "viewport/original_scrolled/1",
-            "viewport/hidden_scrolled/0",
-        ],
-    ),
-    // Zoomed border widths are floored to whole device pixels
-    // (`StyleBuilderConverter::ConvertBorderWidth`): 3px is 2.4px at 1.25x and
-    // 2.667px at 1.5x, 2px is 1.6px at 1.25x. The nested child's x at 1.25x
-    // also moves with the snapped scroll offset.
-    (
-        "device-scale-border-width",
-        "1.25",
-        &[
-            "nested/child_bounds/0",
-            "nested/child_bounds/1",
-            "integer_api/transformed_bounds/0",
-            "integer_api/transformed_bounds/1",
-            "integer_api/transformed_bounds/2",
-            "integer_api/transformed_bounds/3",
-        ],
-    ),
-    (
-        "device-scale-border-width",
-        "1.5",
-        &["nested/child_bounds/0", "nested/child_bounds/1"],
-    ),
-    // The classic scrollbar is round(15 x scale) device pixels: 19 at 1.25x
-    // (15.2px) and 23 at 1.5x (15.333px). The 100.5px scroller's client width
-    // is then 85.3px or 85.167px, which `clientWidth` reports as 85.
-    (
-        "device-scale-scrollbar-thickness",
-        "1.25",
-        &[
-            "integer_api/scroll/client/0",
-            "integer_api/scroll/client/1",
-            "integer_api/transformed/client/0",
-            "integer_api/transformed/client/1",
-        ],
-    ),
-    (
-        "device-scale-scrollbar-thickness",
-        "1.5",
-        &[
-            "integer_api/scroll/client/0",
-            "integer_api/scroll/client/1",
-            "integer_api/transformed/client/0",
-            "integer_api/transformed/client/1",
-        ],
-    ),
-];
 
 fn document(scale: f64) -> Document {
     Document::with_viewport_metrics(
@@ -247,14 +173,8 @@ fn leaves(value: &Value, path: String, out: &mut Vec<(String, f64)>) {
     }
 }
 
-fn gap(scale: &str, path: &str) -> Option<&'static str> {
-    GAPS.iter()
-        .find(|(_, gap_scale, paths)| *gap_scale == scale && paths.contains(&path))
-        .map(|(name, _, _)| *name)
-}
-
 #[test]
-fn scroll_metrics_match_chromium_at_real_zoom_except_named_gaps() {
+fn scroll_metrics_match_chromium_at_real_zoom() {
     let oracle: Value = serde_json::from_str(ORACLE).unwrap();
     assert_eq!(oracle["chromium"], "147.0.7727.50");
     assert_eq!(oracle["viewport"], json!([320, 240]));
@@ -264,7 +184,6 @@ fn scroll_metrics_match_chromium_at_real_zoom_except_named_gaps() {
         ["1.0", "1.25", "1.5", "2.0", "3.0"]
     );
     let mut failures = Vec::new();
-    let mut gaps_seen = 0;
     for (key, chromium) in scales {
         let scale: f64 = key.parse().unwrap();
         let div = json!({
@@ -286,24 +205,10 @@ fn scroll_metrics_match_chromium_at_real_zoom_except_named_gaps() {
             let div = actual.iter().find(|(p, _)| &p[1..] == path).unwrap().1;
             // Chromium's offsets and rectangles are floats; compare at that
             // precision.
-            let equal = *chromium as f32 == div as f32;
-            match gap(key, path) {
-                Some(name) => {
-                    gaps_seen += 1;
-                    if equal {
-                        failures.push(format!(
-                            "{key} {path}: gap {name} is fixed ({div}); remove it from GAPS"
-                        ));
-                    }
-                }
-                None if !equal => {
-                    failures.push(format!("{key} {path}: Chromium {chromium}, Div {div}"))
-                }
-                None => {}
+            if *chromium as f32 != div as f32 {
+                failures.push(format!("{key} {path}: Chromium {chromium}, Div {div}"));
             }
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
-    let listed: usize = GAPS.iter().map(|(_, _, paths)| paths.len()).sum();
-    assert_eq!(gaps_seen, listed, "every GAPS path names a captured value");
 }

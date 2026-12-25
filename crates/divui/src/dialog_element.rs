@@ -131,7 +131,13 @@ enum Mode {
 
 impl Document {
     fn require_dialog(&self, dialog: NodeHandle) -> Result<(), Error> {
-        if self.with_engine(|engine| engine.is_dialog(dialog))?? {
+        // The engine knows a dialog by its name alone.
+        if self.with_engine(|engine| {
+            Ok::<_, EngineError>(
+                engine.is_dialog(dialog)?
+                    && engine.namespace(dialog)? == Some(crate::Namespace::Html),
+            )
+        })?? {
             Ok(())
         } else {
             Err(Error::InvalidArgument(NOT_A_DIALOG))

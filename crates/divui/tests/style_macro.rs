@@ -2,18 +2,21 @@
 //! Each declaration must equal the runtime parse of the same text, in order.
 
 use div::style;
-use div::typed_style::{parse_literal, Declaration, Style, StyleProperty};
+use div::typed_style::{parse_style_attribute, Declaration, Style, StyleProperty};
 
-/// The `Style` the runtime parser builds from `(property, value)` pairs.
+/// The `Style` the runtime parser builds from `(property, value)` pairs,
+/// shorthands included.
 fn parsed(pairs: &[(&str, &str)]) -> Style {
     pairs
         .iter()
-        .map(|(name, value)| {
-            let property = StyleProperty::from_css_name(name).expect(name);
-            Declaration {
-                property,
-                value: parse_literal(property, value).unwrap_or_else(|e| panic!("{name}: {e}")),
-            }
+        .flat_map(|(name, value)| {
+            let parsed = parse_style_attribute(&format!("{name}: {value}"));
+            assert!(parsed.dropped.is_empty(), "{:?}", parsed.dropped);
+            parsed.declarations
+        })
+        .map(|declaration| Declaration {
+            property: declaration.property,
+            value: declaration.value,
         })
         .collect()
 }

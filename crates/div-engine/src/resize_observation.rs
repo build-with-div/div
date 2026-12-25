@@ -108,15 +108,11 @@ fn first_box_origin(
         .find_map(|child| first_box_origin(child, node, here))
 }
 
-fn logical(size: PhysicalSize, horizontal: bool) -> LogicalBoxSize {
-    let (inline, block) = if horizontal {
-        (size.width, size.height)
-    } else {
-        (size.height, size.width)
-    };
+fn logical(size: (f64, f64), horizontal: bool) -> LogicalBoxSize {
+    let (inline_size, block_size) = if horizontal { size } else { (size.1, size.0) };
     LogicalBoxSize {
-        inline_size: inline.to_f64(),
-        block_size: block.to_f64(),
+        inline_size,
+        block_size,
     }
 }
 
@@ -220,29 +216,23 @@ impl Engine {
             (border_box.height - border.block_sum() - gutters.block_sum() - padding.block_sum())
                 .clamp_negative_to_zero(),
         );
-        let scale = self.viewport.device_scale_factor();
-        let device = |value: LayoutUnit| LayoutUnit::from_f64(value.to_f64() * scale);
         let origin = first_box_origin(root, node, PhysicalOffset::zero())
             .unwrap_or_else(PhysicalOffset::zero);
-        let device_size = PhysicalSize::new(
-            LayoutUnit::from_f64(f64::from(snap_size_to_pixel(
-                device(content.width),
-                device(origin.left),
-            ))),
-            LayoutUnit::from_f64(f64::from(snap_size_to_pixel(
-                device(content.height),
-                device(origin.top),
-            ))),
+        let device_size = (
+            f64::from(snap_size_to_pixel(content.width, origin.left)),
+            f64::from(snap_size_to_pixel(content.height, origin.top)),
         );
+        let css = |value: LayoutUnit| self.css_layout_unit(value).to_f64();
+        let css_size = |size: PhysicalSize| (css(size.width), css(size.height));
         ResizeObservation {
-            border_box: logical(border_box, horizontal),
-            content_box: logical(content, horizontal),
+            border_box: logical(css_size(border_box), horizontal),
+            content_box: logical(css_size(content), horizontal),
             device_pixel_content_box: logical(device_size, horizontal),
             content_rect: SceneRect {
-                x: padding.left.to_f64() as f32,
-                y: padding.top.to_f64() as f32,
-                width: content.width.to_f64() as f32,
-                height: content.height.to_f64() as f32,
+                x: css(padding.left) as f32,
+                y: css(padding.top) as f32,
+                width: css(content.width) as f32,
+                height: css(content.height) as f32,
             },
             depth: 0,
         }

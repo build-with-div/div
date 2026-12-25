@@ -641,12 +641,7 @@ impl Document {
         self.with_engine_mut(|engine| {
             engine.set_attribute(target, name.to_owned(), value.to_owned())
         })?;
-        // Engine mutation has ended before the shared focus/change callbacks.
-        // Reentrant callbacks may reenable or focus another live control.
-        if changes_focusability(name) {
-            self.settle_focus_eligibility()?;
-        }
-        Ok(())
+        self.settle_focus_after_attribute(name)
     }
 
     pub(crate) fn remove_element_attribute(
@@ -655,13 +650,23 @@ impl Document {
         name: &str,
     ) -> Result<bool, Error> {
         let removed = self.with_engine_mut(|engine| engine.remove_attribute(target, name))?;
-        if removed && changes_focusability(name) {
-            self.settle_focus_eligibility()?;
+        if removed {
+            self.settle_focus_after_attribute(name)?;
         }
         Ok(removed)
     }
 
-    fn settle_focus_eligibility(&self) -> Result<(), Error> {
+    /// Settle focus after a change to the attribute `name`. Engine mutation
+    /// has ended before the shared focus/change callbacks. Reentrant
+    /// callbacks may reenable or focus another live control.
+    pub(crate) fn settle_focus_after_attribute(&self, name: &str) -> Result<(), Error> {
+        if changes_focusability(name) {
+            self.settle_focus_eligibility()?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn settle_focus_eligibility(&self) -> Result<(), Error> {
         let invalid = self.with_engine(|engine| {
             engine
                 .focused()
@@ -673,7 +678,7 @@ impl Document {
         Ok(())
     }
 
-    fn blur_subtree_before_move(&self, subtree: NodeHandle) -> Result<(), Error> {
+    pub(crate) fn blur_subtree_before_move(&self, subtree: NodeHandle) -> Result<(), Error> {
         let focused = self.with_engine(|engine| {
             let Some(focused) = engine.focused() else {
                 return Ok(None);
@@ -2957,19 +2962,17 @@ impl Document {
             if listener.once {
                 self.remove_listener(listener.id)?;
             }
-            event.set_in_passive_listener(listener.passive);
-            let result: Result<(), Error> = match listener.callback {
+            let passive_scope = event.passive_listener_scope(listener.passive);
+            match listener.callback {
                 RegisteredCallback::Rust(callback) => {
-                    callback(event);
-                    Ok(())
+                    crate::context::run_callback(self, move || callback(event));
                 }
                 #[cfg(feature = "ffi-integration")]
                 RegisteredCallback::Foreign(handler) => {
-                    handler(node, target, event, Some(listener.capture))
+                    handler(node, target, event, Some(listener.capture))?;
                 }
-            };
-            event.set_in_passive_listener(false);
-            result?;
+            }
+            drop(passive_scope);
             if event.immediate_propagation_stopped() {
                 break;
             }

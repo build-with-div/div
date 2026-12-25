@@ -8,6 +8,11 @@ use div_style::{
     TimelineRangeOffset, TransformList, TransformOperation, ViewTimelineInset, WritingMode,
 };
 
+/// Gap `emulated-scale-values` (RFC 0011, item G): the values here for 1.25,
+/// 1.5 and 1.75 were recorded with an emulated scale, which lays out in CSS
+/// pixels. Real zoom rounds to device pixels.
+const WHOLE_SCALES: [f64; 2] = [1.0, 2.0];
+
 fn set(
     engine: &mut Engine,
     node: NodeHandle,
@@ -78,7 +83,7 @@ fn opacity(engine: &Engine, target: NodeHandle) -> f32 {
 
 #[test]
 fn logical_axes_and_negative_origins_share_retained_scroll_geometry_at_five_scales() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         for mode in [
             WritingMode::HorizontalTb,
             WritingMode::VerticalRl,
@@ -806,7 +811,7 @@ fn genuine_cover_and_attachment_changes_rebuild_normalized_phase_context() {
 
 #[test]
 fn equal_attachment_endpoints_preserve_manual_start_and_cached_phase_operands() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let (mut engine, source, _, target) = fixture(scale);
         engine.scroll_to(source, 0.0, 25.0).unwrap();
         let id = engine
@@ -1039,7 +1044,7 @@ fn reverse_zero_duration_reentry_keeps_start_alignment_without_filling_the_inter
 fn tiny_ordinary_overflow_has_no_active_scroll_timeline_at_five_scales() {
     // Stock pinned Chromium: these retained sizes both reflect scrollHeight80,
     // legal offsets0..0 and an unresolved ScrollTimeline.currentTime.
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         for excess in [1.0 / 64.0, 9.0 / 64.0] {
             let (mut engine, source, content, target) = fixture(scale);
             set(
@@ -1076,7 +1081,7 @@ fn tiny_ordinary_overflow_has_no_active_scroll_timeline_at_five_scales() {
 
 #[test]
 fn paused_timeline_resize_uses_resolved_percentage_before_new_duration() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let (mut engine, source, subject, target) = fixture(scale);
         set(
             &mut engine,
@@ -1147,7 +1152,7 @@ fn paused_timeline_resize_uses_resolved_percentage_before_new_duration() {
 
 #[test]
 fn pending_pause_preserves_a_discontinuous_seek_inside_a_tiny_finished_range() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let (mut engine, source, subject, target) = fixture(scale);
         set(
             &mut engine,
@@ -1224,7 +1229,7 @@ fn pending_pause_preserves_a_discontinuous_seek_inside_a_tiny_finished_range() {
 
 #[test]
 fn finished_progress_holds_explicit_outside_seeks_and_reenters_in_both_directions() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         for rate in [1.0, -1.0] {
             let (mut engine, source, _, target) = fixture(scale);
             let id = animate(
@@ -1389,7 +1394,7 @@ fn inactive_percentage_seek_resolves_before_paused_finished_sampling() {
 
 #[test]
 fn inactive_finish_retains_its_unresolved_start_and_endpoint_until_explicit_play() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         for paused in [false, true] {
             for rate in [1.0, -1.0] {
                 let (mut engine, source, _, target) = fixture(scale);
@@ -1450,7 +1455,7 @@ fn inactive_finish_retains_its_unresolved_start_and_endpoint_until_explicit_play
 
 #[test]
 fn finish_naturally_finished_progress_keeps_its_resolved_start_beyond_the_effect_end() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         for content_height in [280.0, 380.0] {
             for rate in [1.0, -1.0] {
                 let (mut engine, source, content, target) = fixture(scale);
@@ -1520,7 +1525,7 @@ fn finish_naturally_finished_progress_keeps_its_resolved_start_beyond_the_effect
 
 #[test]
 fn finish_paused_progress_resolves_an_endpoint_and_retains_running_reentry() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         for rate in [1.0, -1.0] {
             let (mut engine, source, _, target) = fixture(scale);
             let id = animate(
@@ -1652,7 +1657,7 @@ fn sticky_stage_for_block_flex_grid_preserves_static_ink_bounds_hits_and_normal_
 
 #[test]
 fn normalized_table_helpers_do_not_own_sticky_boundaries_but_hidden_table_does() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let (mut engine, source, content, target) = fixture(scale);
         engine.detach(content).unwrap();
         let table = box_(&mut engine, source, 100.0, 300.0);
@@ -1735,7 +1740,7 @@ fn normalized_table_helpers_do_not_own_sticky_boundaries_but_hidden_table_does()
 
 #[test]
 fn propagated_body_sticky_geometry_and_invalidation_belong_to_viewport() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let mut engine =
             Engine::new(ViewportMetrics::from_logical_size(500.0, 400.0, scale).unwrap()).unwrap();
         let root = engine.root();

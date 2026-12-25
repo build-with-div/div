@@ -166,6 +166,17 @@ impl Drop for DispatchScope<'_> {
     }
 }
 
+/// Holds the "in passive listener flag" while one listener runs.
+pub(crate) struct PassiveListenerScope<'a> {
+    event: &'a Event,
+}
+
+impl Drop for PassiveListenerScope<'_> {
+    fn drop(&mut self) {
+        self.event.state.in_passive_listener.set(false);
+    }
+}
+
 pub(crate) struct ListenerScope<'a> {
     event: &'a Event,
 }
@@ -580,8 +591,11 @@ impl Event {
         }
     }
 
-    pub(crate) fn set_in_passive_listener(&self, passive: bool) {
+    /// Set the "in passive listener flag" for a listener. It is cleared when
+    /// the scope drops, also when the listener fails or panics.
+    pub(crate) fn passive_listener_scope(&self, passive: bool) -> PassiveListenerScope<'_> {
         self.state.in_passive_listener.set(passive);
+        PassiveListenerScope { event: self }
     }
 
     pub fn default_prevented(&self) -> bool {

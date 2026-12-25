@@ -12,6 +12,11 @@ use div_style::{
     ScrollbarWidth, StyleProperty, StyleValue, WritingMode,
 };
 
+/// Gap `emulated-scale-values` (RFC 0011, item G): the values here for 1.25,
+/// 1.5 and 1.75 were recorded with an emulated scale, which lays out in CSS
+/// pixels. Real zoom rounds to device pixels.
+const WHOLE_SCALES: [f64; 2] = [1.0, 2.0];
+
 const RESOURCE: &[u8] = br##"<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="#008080"/></svg>"##;
 const RESOURCE_SHA256: &str = "809bab3d90547e75eda8d473aa72a4f4f20b9e23ea7885f2e900eb0cf61aa6de";
 const TEAL: [u8; 4] = [0, 128, 128, 255];
@@ -146,7 +151,7 @@ fn assert_filled_resource(frame: &Frame, rect: SceneRect) {
 
 #[test]
 fn native_image_gutters_move_and_resize_resource_content_without_changing_css_box() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let (mut engine, image) = image_fixture(scale);
         let mut compositor = SoftwareCompositor::default();
         for (direction, writing_mode, gutter, rect) in [

@@ -297,7 +297,7 @@ impl SheetParser<'_> {
             match item {
                 Item::Declaration(range) => {
                     match parse_declaration(self.text, trimmed_range(self.text, range)) {
-                        Ok(declaration) => declarations.push(declaration),
+                        Ok(parsed) => declarations.extend(parsed),
                         Err(error) => self.error(error.message, error.source),
                     }
                 }

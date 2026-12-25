@@ -109,10 +109,10 @@ impl Engine {
         if !user_scrollable {
             return Ok(false);
         }
-        let before = self.scroll_offset(handle)?;
+        let before = self.device_scroll_offset(handle)?;
         let offset = [before.0, before.1];
         let step = match granularity {
-            ScrollGranularity::Line => 40.0,
+            ScrollGranularity::Line => self.device_px(40.0),
             ScrollGranularity::Page => {
                 let port = scroll_snapport(style, area);
                 f64::from(page_step(visible_snapport_length(
@@ -130,7 +130,7 @@ impl Engine {
         };
         let mut target = offset;
         target[axis] += f64::from(direction.sign()) * step;
-        self.scroll_to(handle, target[0], target[1])?;
-        Ok(self.scroll_offset(handle)? != before)
+        self.scroll_to_device(handle, target[0], target[1])?;
+        Ok(self.device_scroll_offset(handle)? != before)
     }
 }

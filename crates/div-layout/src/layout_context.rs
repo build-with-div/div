@@ -4,7 +4,6 @@
 //! creating, cloning or mutating semantic DOM nodes. Public algorithm entries
 //! retain their Document signatures; internal algorithms share this context.
 use div_dom::{Document, ElementTag, NodeData, NodeId};
-use div_geometry::RasterConfiguration;
 use div_style::ComputedStyle;
 use div_text::{Font, FontCollection, FontDescription};
 use std::sync::Arc;
@@ -95,11 +94,9 @@ pub(crate) trait LayoutDocument {
     fn resolve_font(&self, description: FontDescription) -> Font {
         self.source_document().resolve_font(description)
     }
-    fn raster_configuration(&self) -> RasterConfiguration {
-        self.source_document().raster_configuration()
-    }
-    fn device_scale_factor(&self) -> f64 {
-        self.source_document().device_scale_factor()
+    /// A size in CSS pixels that no style holds, in this layout's units.
+    fn zoomed(&self, css_pixels: f32) -> f32 {
+        self.source_document().zoomed(css_pixels)
     }
     fn find_anchor_named(&self, name: &str) -> Option<NodeId> {
         self.source_document().find_anchor_named(name)

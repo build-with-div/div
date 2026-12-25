@@ -1397,11 +1397,7 @@ fn layout_cell(
         // Format that one-node inline sequence through a detached anonymous
         // block, then remap its text fragment back to the source node so paint
         // and hit testing retain DOM identity.
-        let mut anonymous_doc = Document::new_with_raster_configuration(
-            doc.font_collection().clone(),
-            doc.raster_configuration(),
-            doc.device_scale_factor(),
-        );
+        let mut anonymous_doc = doc.source_document().detached();
         let wrapper = anonymous_doc.create_node(ElementTag::Div);
         let mut wrapper_style = div_style::ComputedStyleBuilder::from(style);
         wrapper_style.display = Display::Block;

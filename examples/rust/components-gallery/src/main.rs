@@ -1,0 +1,431 @@
+//! Components gallery: every shadcn/ui component of `div-components`, in the
+//! light and the dark theme side by side, to click through.
+//!
+//! Hover the buttons and the tab triggers, press Tab to move the focus ring
+//! through the controls, toggle the checkboxes and switches, type in the
+//! inputs and switch tabs. The disabled examples ignore the pointer, and the
+//! invalid ones keep their destructive border and ring while focused.
+//!
+//! With the `linux` or `windows` feature it opens a window; without one it
+//! renders `components-gallery.png` headlessly.
+
+use div::prelude::*;
+use div_components::primitives::{
+    CheckboxOptions, CheckboxState, CheckedState, SwitchOptions, SwitchState, TabsOptions,
+    TabsState,
+};
+use div_components::{
+    register_fonts, with_theme, Badge, BadgeProps, BadgeVariant, Button, ButtonProps, ButtonSize,
+    ButtonVariant, Card, CardAction, CardActionProps, CardContent, CardContentProps,
+    CardDescription, CardDescriptionProps, CardFooter, CardFooterProps, CardHeader,
+    CardHeaderProps, CardProps, CardTitle, CardTitleProps, Checkbox, CheckboxProps, Input,
+    InputProps, Label, LabelProps, Orientation, Separator, SeparatorProps, Switch, SwitchProps,
+    SwitchSize, Tabs, TabsContent, TabsContentProps, TabsList, TabsListProps, TabsProps,
+    TabsTrigger, TabsTriggerProps, Theme,
+};
+
+/// The gallery's width and height in CSS pixels.
+const SIZE: (f64, f64) = (1280.0, 900.0);
+
+/// `w-full max-w-sm` on the example card.
+const CARD: &[(&str, &str)] = &[("width", "100%"), ("max-width", "384px")];
+
+fn application_view() -> ViewNode {
+    register_fonts(&current_document()).expect("register the bundled fonts");
+    view! {
+        <div
+            style:display="flex"
+            style:min-height="100vh"
+            style:font-family="Geist"
+            style:line-height="1.5"
+        >
+            {panel(Theme::LIGHT, "Light")}
+            {panel(Theme::DARK, "Dark")}
+        </div>
+    }
+}
+
+/// One theme's half of the gallery: shadcn's `bg-background
+/// text-foreground` page holding every component.
+fn panel(theme: Theme, name: &'static str) -> ViewNode {
+    with_theme(theme, || {
+        view! {
+            <div
+                style:flex-grow="1"
+                style:flex-basis="0px"
+                style:display="flex"
+                style:flex-direction="column"
+                style:gap="24px"
+                style:padding="24px"
+                style:background-color={theme.background.color()}
+                style:color={theme.foreground.color()}
+            >
+                <h1 style:font-size="20px" style:font-weight="600">{name}</h1>
+                {section("Button", buttons())}
+                {section("Badge", badges())}
+                {section("Input and Label", inputs())}
+                {section("Checkbox", checkboxes())}
+                {section("Switch", switches())}
+                {section("Tabs", tabs())}
+                {section("Card and Separator", card())}
+            </div>
+        }
+    })
+}
+
+/// A titled group of examples.
+fn section(title: &'static str, content: ViewNode) -> ViewNode {
+    view! {
+        <div style:display="flex" style:flex-direction="column" style:gap="8px">
+            <h2 style:font-size="14px" style:font-weight="600">{title}</h2>
+            {content}
+        </div>
+    }
+}
+
+/// A row of examples that wraps.
+fn row(children: Vec<ViewNode>) -> ViewNode {
+    view! {
+        <div
+            style:display="flex"
+            style:flex-wrap="wrap"
+            style:align-items="center"
+            style:gap="8px"
+        >
+            {children}
+        </div>
+    }
+}
+
+fn buttons() -> ViewNode {
+    let clicks = create_signal(0_u32);
+    let variants = [
+        (ButtonVariant::Default, "Default"),
+        (ButtonVariant::Destructive, "Destructive"),
+        (ButtonVariant::Outline, "Outline"),
+        (ButtonVariant::Secondary, "Secondary"),
+        (ButtonVariant::Ghost, "Ghost"),
+        (ButtonVariant::Link, "Link"),
+    ];
+    let sizes = [
+        (ButtonSize::Xs, "Extra small"),
+        (ButtonSize::Sm, "Small"),
+        (ButtonSize::Default, "Default"),
+        (ButtonSize::Lg, "Large"),
+    ];
+    let variant_row = variants
+        .into_iter()
+        .map(|(variant, text)| {
+            view! {
+                <span on:click={move |_| clicks.set(clicks.get() + 1)}>
+                    <Button variant={variant} size={ButtonSize::Default} disabled={false}>
+                        {text}
+                    </Button>
+                </span>
+            }
+        })
+        .collect();
+    let size_row = sizes
+        .into_iter()
+        .map(|(size, text)| {
+            view! {
+                <Button variant={ButtonVariant::Outline} size={size} disabled={false}>{text}</Button>
+            }
+        })
+        .chain(std::iter::once(view! {
+            <Button variant={ButtonVariant::Default} size={ButtonSize::Default} disabled={true}>
+                "Disabled"
+            </Button>
+        }))
+        .collect();
+    view! {
+        <div style:display="flex" style:flex-direction="column" style:gap="8px">
+            {row(variant_row)}
+            {row(size_row)}
+            <p style:font-size="12px">"Clicks: " {clicks.get()}</p>
+        </div>
+    }
+}
+
+fn badges() -> ViewNode {
+    let badges = [
+        (BadgeVariant::Default, "Badge"),
+        (BadgeVariant::Secondary, "Secondary"),
+        (BadgeVariant::Destructive, "Destructive"),
+        (BadgeVariant::Outline, "Outline"),
+        (BadgeVariant::Ghost, "Ghost"),
+        (BadgeVariant::Link, "Link"),
+    ]
+    .into_iter()
+    .map(|(variant, text)| view! { <Badge variant={variant}>{text}</Badge> })
+    .collect();
+    row(badges)
+}
+
+/// A label above a field, as shadcn's examples lay them out.
+fn field(label: &'static str, input: ViewNode) -> ViewNode {
+    view! {
+        <div style:display="flex" style:flex-direction="column" style:gap="6px" style:width="256px">
+            <Label>{label}</Label>
+            {input}
+        </div>
+    }
+}
+
+fn inputs() -> ViewNode {
+    row(vec![
+        field(
+            "Email",
+            view! {
+                <Input input_type={"email"} placeholder={Some("Email")} default_value={None}
+                    disabled={false} invalid={false} />
+            },
+        ),
+        field(
+            "Name",
+            view! {
+                <Input input_type={"text"} placeholder={None} default_value={Some("Ada Lovelace")}
+                    disabled={false} invalid={false} />
+            },
+        ),
+        field(
+            "Disabled",
+            view! {
+                <Input input_type={"text"} placeholder={Some("Disabled")} default_value={None}
+                    disabled={true} invalid={false} />
+            },
+        ),
+        field(
+            "Invalid",
+            view! {
+                <Input input_type={"email"} placeholder={None} default_value={Some("not an email")}
+                    disabled={false} invalid={true} />
+            },
+        ),
+    ])
+}
+
+/// A control followed by its label text.
+fn labelled(control: ViewNode, text: &'static str) -> ViewNode {
+    view! {
+        <div style:display="flex" style:align-items="center" style:gap="8px">
+            {control}
+            <Label>{text}</Label>
+        </div>
+    }
+}
+
+fn checkboxes() -> ViewNode {
+    let examples = [
+        (false, false, false, "Unchecked"),
+        (true, false, false, "Checked"),
+        (false, true, false, "Disabled"),
+        (true, true, false, "Disabled checked"),
+        (false, false, true, "Invalid"),
+    ]
+    .into_iter()
+    .map(|(checked, disabled, invalid, text)| {
+        let state = CheckboxState::new(CheckboxOptions {
+            default_checked: CheckedState::from(checked),
+            disabled,
+            ..CheckboxOptions::default()
+        });
+        labelled(view! { <Checkbox state={state} invalid={invalid} /> }, text)
+    })
+    .collect();
+    row(examples)
+}
+
+fn switches() -> ViewNode {
+    let examples = [
+        (SwitchSize::Default, false, false, "Off"),
+        (SwitchSize::Default, true, false, "On"),
+        (SwitchSize::Default, false, true, "Disabled"),
+        (SwitchSize::Default, true, true, "Disabled on"),
+        (SwitchSize::Sm, false, false, "Small"),
+        (SwitchSize::Sm, true, false, "Small on"),
+    ]
+    .into_iter()
+    .map(|(size, checked, disabled, text)| {
+        let state = SwitchState::new(SwitchOptions {
+            default_checked: checked,
+            disabled,
+            ..SwitchOptions::default()
+        });
+        labelled(view! { <Switch state={state} size={size} /> }, text)
+    })
+    .collect();
+    row(examples)
+}
+
+fn tabs() -> ViewNode {
+    let state = TabsState::new(TabsOptions {
+        default_value: Some("account".into()),
+        ..TabsOptions::default()
+    });
+    view! {
+        <Tabs state={state}>
+            <TabsList>
+                <TabsTrigger value={"account"} disabled={false}>"Account"</TabsTrigger>
+                <TabsTrigger value={"password"} disabled={false}>"Password"</TabsTrigger>
+                <TabsTrigger value={"billing"} disabled={true}>"Billing"</TabsTrigger>
+            </TabsList>
+            <TabsContent value={"account"}>
+                <p style:font-size="14px">"Make changes to your account here."</p>
+            </TabsContent>
+            <TabsContent value={"password"}>
+                <p style:font-size="14px">"Change your password here."</p>
+            </TabsContent>
+            <TabsContent value={"billing"}>
+                <p style:font-size="14px">"Billing is disabled."</p>
+            </TabsContent>
+        </Tabs>
+    }
+}
+
+fn card() -> ViewNode {
+    view! {
+        <div style:display="flex" style:align-items="stretch" style:gap="16px">
+            <Card css={CARD}>
+                <CardHeader>
+                    <CardTitle>"Card Title"</CardTitle>
+                    <CardDescription>"Card Description"</CardDescription>
+                    <CardAction>
+                        <Button variant={ButtonVariant::Link} size={ButtonSize::Sm} disabled={false}>
+                            "Action"
+                        </Button>
+                    </CardAction>
+                </CardHeader>
+                <CardContent>
+                    <p style:font-size="14px">"Card Content"</p>
+                    <Separator orientation={Orientation::Horizontal} />
+                    <p style:font-size="14px">"Below a horizontal separator"</p>
+                </CardContent>
+                <CardFooter>
+                    <Button variant={ButtonVariant::Default} size={ButtonSize::Default} disabled={false}>
+                        "Save"
+                    </Button>
+                </CardFooter>
+            </Card>
+            <Separator orientation={Orientation::Vertical} />
+            <p style:font-size="14px">"Beside a vertical separator"</p>
+        </div>
+    }
+}
+
+#[cfg(any(feature = "linux", feature = "windows"))]
+fn main() -> Result<(), Error> {
+    App::builder()
+        .title("Div components gallery")
+        .size(LogicalSize::new(SIZE.0, SIZE.1))
+        .build()?
+        .run(application_view)
+}
+
+#[cfg(not(any(feature = "linux", feature = "windows")))]
+fn main() -> Result<(), Error> {
+    let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0)?)?;
+    app.mount(application_view)?;
+    app.render_png_to(0.0, "components-gallery.png")?;
+    println!("Rendered components-gallery.png");
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use div::{Modifiers, MouseButton, MouseEventType};
+
+    use super::*;
+
+    /// The gallery builds both panels with every section.
+    #[test]
+    fn the_gallery_builds_both_themes() {
+        let mut app =
+            HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
+                .unwrap();
+        app.mount(application_view).unwrap();
+        app.document().update_all().unwrap();
+        let text = app.document().body().text_content().unwrap();
+        for expected in [
+            "Light",
+            "Dark",
+            "Clicks: 0",
+            "Make changes to your account here.",
+        ] {
+            assert!(text.contains(expected), "{expected:?} in {text:?}");
+        }
+        for slot in [
+            "button",
+            "badge",
+            "input",
+            "checkbox",
+            "switch",
+            "tabs",
+            "card",
+            "separator",
+            "label",
+        ] {
+            assert!(
+                text_slots(&app.document().body()).contains(&slot.to_owned()),
+                "no {slot}"
+            );
+        }
+    }
+
+    /// Clicking a button updates the count below the buttons. With
+    /// `DIV_GALLERY_PNG` set, the test also writes the gallery there.
+    #[test]
+    fn clicking_a_button_counts() {
+        let mut app =
+            HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
+                .unwrap();
+        app.mount(application_view).unwrap();
+        let document = app.document().clone();
+        document.update_all().unwrap();
+        let button = first_slot(&document.body(), "button").expect("a button");
+        let rect = button.bounding_rect().unwrap().expect("a box");
+        let (x, y) = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+        for kind in [
+            MouseEventType::Move,
+            MouseEventType::Down,
+            MouseEventType::Up,
+        ] {
+            document
+                .dispatch_mouse_event(kind, x, y, MouseButton::Main, Modifiers::NONE)
+                .unwrap();
+        }
+        document.update_all().unwrap();
+        let text = document.body().text_content().unwrap();
+        assert!(text.contains("Clicks: 1"), "{text:?}");
+        if let Ok(path) = std::env::var("DIV_GALLERY_PNG") {
+            app.render_png_to(0.0, &path).unwrap();
+        }
+    }
+
+    fn first_slot(element: &Element, slot: &str) -> Option<Element> {
+        if element.get_attribute("data-slot").unwrap().as_deref() == Some(slot) {
+            return Some(element.clone());
+        }
+        let mut child = element.first_child().unwrap();
+        while let Some(node) = child {
+            if let Some(found) = first_slot(&node, slot) {
+                return Some(found);
+            }
+            child = node.next_sibling().unwrap();
+        }
+        None
+    }
+
+    fn text_slots(element: &Element) -> Vec<String> {
+        let mut slots = Vec::new();
+        if let Some(slot) = element.get_attribute("data-slot").unwrap() {
+            slots.push(slot);
+        }
+        let mut child = element.first_child().unwrap();
+        while let Some(node) = child {
+            slots.extend(text_slots(&node));
+            child = node.next_sibling().unwrap();
+        }
+        slots
+    }
+}
