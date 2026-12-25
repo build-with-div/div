@@ -1040,7 +1040,8 @@ impl<'a> InlineItemsBuilder<'a> {
                 self.oof_children.push(OofPlaceholder {
                     node_id: child_id,
                     item_index: self.items.len(),
-                    inline_containing_block: self.inline_containing_block_for(&node.style),
+                    inline_containing_block: self
+                        .inline_containing_block_for(child_id, &node.style),
                 });
             } else if node.style.float != Float::None {
                 let (inline_ancestor, inline_ancestor_text_offset) = self
@@ -1387,7 +1388,15 @@ impl<'a> InlineItemsBuilder<'a> {
     /// Find the nearest open inline box that establishes the relevant
     /// containing block. Relative positioning captures absolute descendants;
     /// fixed descendants pass through it until a transform/filter boundary.
-    fn inline_containing_block_for(&self, style: &ComputedStyle) -> Option<NodeId> {
+    /// No inline box holds a top-layer box.
+    fn inline_containing_block_for(
+        &self,
+        node_id: NodeId,
+        style: &ComputedStyle,
+    ) -> Option<NodeId> {
+        if crate::out_of_flow::is_in_top_layer(self.doc, node_id) {
+            return None;
+        }
         self.positioned_inline_stack
             .iter()
             .rev()

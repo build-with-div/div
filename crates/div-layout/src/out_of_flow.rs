@@ -289,23 +289,77 @@ pub(crate) fn layout_out_of_flow_children_with_layout(
     fragments
 }
 
-/// Layout a single out-of-flow child.
+/// Whether `node` is in the document's top layer.
+pub(crate) fn is_in_top_layer(doc: &dyn LayoutDocument, node: NodeId) -> bool {
+    doc.source_document().is_in_top_layer(node)
+}
+
 /// Whether `container` holds the out-of-flow box `candidate` it would
 /// capture. A top-layer box's containing block is the viewport's (CSS
 /// Position 4, "Top Layer"), whatever its ancestors establish, so only the
 /// root holds it.
 pub(crate) fn held_by(doc: &dyn LayoutDocument, container: NodeId, candidate: NodeId) -> bool {
-    container == doc.root() || !doc.source_document().is_in_top_layer(candidate)
+    container == doc.root() || !is_in_top_layer(doc, candidate)
 }
 
+/// Lay out the out-of-flow boxes a container holds, and the boxes inside them
+/// that it holds too.
+///
+/// A box inside a laid-out one that needs a containing block further out (a
+/// fixed or a top-layer box) comes back on that box's fragment. `hold`
+/// decides whether the container takes it, and then gives it the container's
+/// containing block; the others go to `bubbled`, in the container's
+/// coordinates.
+pub(crate) fn layout_held_children(
+    doc: &dyn LayoutDocument,
+    mut pending: Vec<OutOfFlowCandidate>,
+    bubbled: &mut Vec<OutOfFlowCandidate>,
+    hold: impl Fn(&mut OutOfFlowCandidate) -> bool,
+) -> Vec<Fragment> {
+    let mut fragments = Vec::new();
+    while !pending.is_empty() {
+        let laid_out = layout_out_of_flow_children_with_layout(doc, &pending);
+        pending = Vec::new();
+        for mut fragment in laid_out {
+            for mut nested in std::mem::take(&mut fragment.oof_candidates) {
+                nested.static_position.left += fragment.offset.left;
+                nested.static_position.top += fragment.offset.top;
+                if hold(&mut nested) {
+                    pending.push(nested);
+                } else {
+                    bubbled.push(nested);
+                }
+            }
+            fragments.push(fragment);
+        }
+    }
+    fragments
+}
+
+/// The used width an out-of-flow box had in its first layout.
+#[derive(Clone, Copy)]
+struct FirstWidth {
+    /// The solution of the inset equation, before `min-width` and `max-width`.
+    tentative: LayoutUnit,
+    /// Whether `max-width` made it smaller and nothing else depends on it.
+    at_maximum: bool,
+}
+
+/// Lay out a single out-of-flow child: twice when an auto scrollbar takes
+/// space inside a box whose width comes from its content.
 fn layout_out_of_flow_child(doc: &dyn LayoutDocument, candidate: &OutOfFlowCandidate) -> Fragment {
-    let fragment = layout_out_of_flow_child_with_gutter(doc, candidate, LayoutUnit::zero());
+    let (fragment, width) =
+        layout_out_of_flow_child_with_gutter(doc, candidate, LayoutUnit::zero(), None)
+            .expect("a first layout always has a result");
     let gutter = auto_scrollbar_width(doc, candidate, &fragment);
     if gutter > LayoutUnit::zero() {
-        layout_out_of_flow_child_with_gutter(doc, candidate, gutter)
-    } else {
-        fragment
+        if let Some((widened, _)) =
+            layout_out_of_flow_child_with_gutter(doc, candidate, gutter, Some(width))
+        {
+            return widened;
+        }
     }
+    fragment
 }
 
 /// The width an auto scrollbar took inside a shrink-to-fit box, or zero.
@@ -334,12 +388,14 @@ fn auto_scrollbar_width(
 }
 
 /// [`layout_out_of_flow_child`] with `gutter` added to the box's
-/// intrinsic widths.
+/// intrinsic widths. Returns `None`, without laying the content out, when the
+/// box would be no wider than in its `first` layout.
 fn layout_out_of_flow_child_with_gutter(
     doc: &dyn LayoutDocument,
     candidate: &OutOfFlowCandidate,
     gutter: LayoutUnit,
-) -> Fragment {
+    first: Option<FirstWidth>,
+) -> Option<(Fragment, FirstWidth)> {
     let style = &candidate.style;
     let axes = OutOfFlowAxisMapping::for_candidate(doc, candidate);
     let cb_width = candidate.containing_block_size.width;
@@ -665,6 +721,24 @@ fn layout_out_of_flow_child_with_gutter(
                 sp_horizontal_start_is_left,
             )
         };
+    let used_width = apply_min_max_inline(
+        doc,
+        candidate.node_id,
+        style,
+        cb_width,
+        cb_height,
+        resolved_width_raw,
+        &border,
+        &padding,
+        style.width.is_auto() || style.width.is_stretch(),
+    );
+    let solved_width = FirstWidth {
+        tentative: resolved_width_raw,
+        at_maximum: effective_aspect_ratio.is_none() && used_width < resolved_width_raw,
+    };
+    if first.is_some_and(|first| first.tentative == solved_width.tentative || first.at_maximum) {
+        return None;
+    }
     // Resolve vertical axis (CSS 2.1 §10.6.4)
     let (resolved_top, resolved_height_raw, resolved_margin_top, resolved_margin_bottom) =
         resolve_vertical(
@@ -693,17 +767,6 @@ fn layout_out_of_flow_child_with_gutter(
         if !axes.child.is_horizontal() || doc.node(candidate.node_id).replaced.is_some() {
             return intrinsic_size;
         }
-        let used_width = apply_min_max_inline(
-            doc,
-            candidate.node_id,
-            style,
-            cb_width,
-            cb_height,
-            resolved_width_raw,
-            &border,
-            &padding,
-            style.width.is_auto() || style.width.is_stretch(),
-        );
         let space = axes.child_constraint_space(
             PhysicalSize::new(used_width, div_geometry::INDEFINITE_SIZE),
             PhysicalSize::new(
@@ -989,7 +1052,12 @@ fn layout_out_of_flow_child_with_gutter(
     // CSS 2.1 §10.5: When the containing block's height is determined by the
     // constraint equation (top + bottom specified), it IS definite for percentage
     // resolution in descendants — even though style.height is auto.
-    let child_percentage_block_size = if height_is_definite {
+    //
+    // A height that comes from the content is the used size, but percentages
+    // inside still resolve against an indefinite one and behave as `auto`
+    // (CSS Sizing 3 §5.2.1).
+    let content_sized_height = axes.child.is_horizontal() && style.height.is_content_or_intrinsic();
+    let child_percentage_block_size = if height_is_definite && !content_sized_height {
         content_height
     } else {
         div_geometry::INDEFINITE_SIZE
@@ -1021,12 +1089,13 @@ fn layout_out_of_flow_child_with_gutter(
     } else {
         content_height
     };
-    let child_space = axes.child_constraint_space(
+    let mut child_space = axes.child_constraint_space(
         PhysicalSize::new(resolved_width, available_block),
         PhysicalSize::new(content_width, child_percentage_block_size),
         true, // Physical width is pre-determined by the constraint equation.
         fixed_block,
     );
+    child_space.is_initial_block_size_indefinite = content_sized_height;
 
     let mut child_fragment = block_layout_with_layout(doc, candidate.node_id, &child_space);
 
@@ -1105,9 +1174,9 @@ fn layout_out_of_flow_child_with_gutter(
         resolved_height
     };
 
-    // CSS 2.1 §10.7: When auto-height was clamped by min/max, the clamped
-    // height becomes the definite height for percentage-height descendants.
-    // Re-layout with the definite block size so children can resolve against it.
+    // CSS 2.1 §10.7: When auto-height was clamped by min/max, lay the box out
+    // again at the clamped height. Percentage heights inside still resolve
+    // against an indefinite size, unless an aspect ratio gave the height.
     // Save the original unclamped height BEFORE relayout, because relayout
     // will produce a fragment with height == final_height, making the
     // comparison meaningless afterward.
@@ -1117,12 +1186,19 @@ fn layout_out_of_flow_child_with_gutter(
     {
         if final_height != original_unclamped {
             let clamped_content = (final_height - border_padding_v).clamp_negative_to_zero();
-            let relayout_space = axes.child_constraint_space(
+            let indefinite = axes.child.is_horizontal() && !height_from_ar;
+            let percentage_basis = if indefinite {
+                div_geometry::INDEFINITE_SIZE
+            } else {
+                clamped_content
+            };
+            let mut relayout_space = axes.child_constraint_space(
                 PhysicalSize::new(resolved_width, final_height),
-                PhysicalSize::new(content_width, clamped_content),
+                PhysicalSize::new(content_width, percentage_basis),
                 true,
                 true,
             );
+            relayout_space.is_initial_block_size_indefinite = indefinite;
             child_fragment = block_layout_with_layout(doc, candidate.node_id, &relayout_space);
         }
     }
@@ -1260,7 +1336,7 @@ fn layout_out_of_flow_child_with_gutter(
         resolved_margin_left,
     );
 
-    child_fragment
+    Some((child_fragment, solved_width))
 }
 
 /// Resolve horizontal position and width per CSS 2.1 §10.3.7.
@@ -2547,6 +2623,61 @@ mod tests {
             false,
         );
         assert_eq!(left.to_i32(), 360);
+    }
+
+    /// Whether a 15px scrollbar gutter makes a box with 90px wide content lay
+    /// it out again.
+    fn gutter_relays_out(adjust: impl Fn(&mut div_style::ComputedStyleFields)) -> bool {
+        let mut doc = Document::new();
+        let node = doc.create_node(div_dom::ElementTag::Div);
+        doc.append_child(doc.root(), node);
+        doc.update_resolved_style(node, |style| {
+            style.display = Display::Block;
+            style.position = Position::Absolute;
+            style.top = Length::px(0.0);
+            style.left = Length::px(0.0);
+        });
+        doc.update_resolved_style(node, adjust);
+        let content = doc.create_node(div_dom::ElementTag::Div);
+        doc.append_child(node, content);
+        doc.update_resolved_style(content, |style| {
+            style.display = Display::Block;
+            style.width = Length::px(90.0);
+            style.height = Length::px(1000.0);
+        });
+        let candidate = OutOfFlowCandidate {
+            node_id: node,
+            style: doc.node(node).style.clone(),
+            static_position: static_pos(0, 0),
+            static_position_horizontal_edge: StaticPositionEdge::Start,
+            static_position_vertical_edge: StaticPositionEdge::Start,
+            containing_block_offset: PhysicalOffset::zero(),
+            containing_block_node: doc.root(),
+            containing_block_size: cb_size(400, 300),
+            containing_block_border: BoxStrut::zero(),
+            containing_block_direction: div_style::Direction::Ltr,
+            static_position_direction: div_style::Direction::Ltr,
+            has_inline_containing_block: false,
+            inline_containing_block_node: None,
+        };
+        let zero = LayoutUnit::zero();
+        let (_, width) =
+            layout_out_of_flow_child_with_gutter(&doc, &candidate, zero, None).unwrap();
+        let gutter = LayoutUnit::from_i32(15);
+        layout_out_of_flow_child_with_gutter(&doc, &candidate, gutter, Some(width)).is_some()
+    }
+
+    #[test]
+    fn a_scrollbar_repeats_the_layout_only_when_the_box_gets_wider() {
+        assert!(gutter_relays_out(|_| {}));
+        assert!(gutter_relays_out(|style| {
+            style.right = Length::px(0.0);
+            style.width = Length::fit_content();
+        }));
+        assert!(!gutter_relays_out(|style| style.right = Length::px(0.0)));
+        assert!(!gutter_relays_out(
+            |style| style.max_width = Length::px(70.0)
+        ));
     }
 
     #[test]

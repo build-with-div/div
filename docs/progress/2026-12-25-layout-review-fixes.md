@@ -1,0 +1,13 @@
+# Layout review fixes: out-of-flow boxes (25 December 2026)
+
+Branch `fix/layout`. All seven findings of the review held.
+
+- **Top layer:** only the root holds a modal dialog now, also inside multicol containers, tables, row groups, rows, positioned inlines and children of `display: contents`.
+- **Boxes that were lost:** a fixed box or dialog inside an absolutely positioned child of a positioned flex, grid or inline multicol container got no box at all. `out_of_flow.rs::layout_held_children` passes it on.
+- **Grid:** a fixed or modal direct child of a grid was off by the grid's border and padding.
+- **Percentage heights** inside an absolutely positioned box with a `min-content`, `max-content` or `fit-content` height behave as `auto`, also when `min-height` or `max-height` changes the box. Multicol, grid and fieldset boxes with such a height no longer collapse to 0.
+- **Grid rows:** an item with a percentage height in an indefinite grid contributes its content's height to its row.
+- **Auto scrollbars:** the second layout is skipped when it can't make the box wider.
+- **Evidence:** `tests/fidelity/fixtures/oof-layout-v1`, 124 cases from pinned Linux Chromium 147, two runs byte-identical. `divui --test oof_layout_oracle` replays them; before the fix 76 cases differed.
+- **Named gaps** (`div-gaps.json`, 4 cases): `opacity` below 1 wrongly makes a containing block in block, table and inline multicol layout; an absolutely positioned child of a `table` is laid out in flow.
+- **Clean-up:** nested content-sized scrollers are still laid out twice per level; `block.rs` keeps its own copy of the held-children loop.

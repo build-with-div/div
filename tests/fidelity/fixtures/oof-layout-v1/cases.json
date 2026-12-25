@@ -1,0 +1,3117 @@
+{
+ "viewport": [
+  640,
+  360
+ ],
+ "cases": [
+  {
+   "name": "modal-in-inline-multicol",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; columns: 2",
+     "children": [
+      "some text ",
+      {
+       "tag": "dialog",
+       "style": "padding: 0; border: none; width: 100px; height: 50px",
+       "measure": "dialog"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-in-transformed-inline-multicol",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; transform: translate(5px, 5px); columns: 2",
+     "children": [
+      "some text ",
+      {
+       "tag": "dialog",
+       "style": "padding: 0; border: none; width: 100px; height: 50px",
+       "measure": "dialog"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "absolute-modal-in-inline-multicol",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; columns: 2",
+     "children": [
+      "some text ",
+      {
+       "tag": "dialog",
+       "style": "padding: 0; border: none; width: 100px; height: 50px; position: absolute",
+       "measure": "dialog"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-in-transformed-block-multicol",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; transform: translate(5px, 5px); columns: 2",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      },
+      {
+       "tag": "dialog",
+       "style": "padding: 0; border: none; width: 100px; height: 50px",
+       "measure": "dialog"
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "absolute-modal-in-block-multicol",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; columns: 2",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      },
+      {
+       "tag": "dialog",
+       "style": "padding: 0; border: none; width: 100px; height: 50px; position: absolute",
+       "measure": "dialog"
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-below-a-column-child",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; transform: translate(5px, 5px); columns: 2",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      },
+      {
+       "tag": "div",
+       "style": "",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 10px"
+        },
+        {
+         "tag": "dialog",
+         "style": "padding: 0; border: none; width: 100px; height: 50px",
+         "measure": "dialog"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-only-child-of-multicol",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; transform: translate(5px, 5px); columns: 2",
+     "children": [
+      {
+       "tag": "dialog",
+       "style": "padding: 0; border: none; width: 100px; height: 50px",
+       "measure": "dialog"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-in-absolute-box-in-multicol",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; transform: translate(5px, 5px); columns: 2",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      },
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 0; left: 0; width: 60px; height: 60px",
+       "children": [
+        {
+         "tag": "dialog",
+         "style": "padding: 0; border: none; width: 100px; height: 50px; position: absolute",
+         "measure": "dialog"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-in-column-spanner",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; transform: translate(5px, 5px); columns: 2",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      },
+      {
+       "tag": "div",
+       "style": "column-span: all; position: relative",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 10px"
+        },
+        {
+         "tag": "dialog",
+         "style": "padding: 0; border: none; width: 100px; height: 50px; position: absolute",
+         "measure": "dialog"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fixed-box-in-inline-multicol",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; columns: 2",
+     "children": [
+      "some text ",
+      {
+       "tag": "div",
+       "style": "position: fixed; inset: 0; margin: auto; width: 100px; height: 50px",
+       "measure": "box"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "absolute-modal-in-positioned-inline",
+   "tree": [
+    {
+     "tag": "p",
+     "style": "margin: 200px 0 0",
+     "children": [
+      "text ",
+      {
+       "tag": "span",
+       "style": "position: relative",
+       "children": [
+        "word ",
+        {
+         "tag": "dialog",
+         "style": "padding: 0; border: none; width: 100px; height: 50px; position: absolute",
+         "measure": "dialog"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "absolute-modal-in-transformed-inline-block",
+   "tree": [
+    {
+     "tag": "p",
+     "style": "margin: 200px 0 0",
+     "children": [
+      "text ",
+      {
+       "tag": "span",
+       "style": "display: inline-block; transform: translate(5px, 5px)",
+       "children": [
+        "word ",
+        {
+         "tag": "dialog",
+         "style": "padding: 0; border: none; width: 100px; height: 50px; position: absolute",
+         "measure": "dialog"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fixed-modal-in-positioned-inline",
+   "tree": [
+    {
+     "tag": "p",
+     "style": "margin: 200px 0 0",
+     "children": [
+      "text ",
+      {
+       "tag": "span",
+       "style": "position: relative",
+       "children": [
+        "word ",
+        {
+         "tag": "dialog",
+         "style": "padding: 0; border: none; width: 100px; height: 50px; position: fixed",
+         "measure": "dialog"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fixed-modal-in-transformed-inline-block",
+   "tree": [
+    {
+     "tag": "p",
+     "style": "margin: 200px 0 0",
+     "children": [
+      "text ",
+      {
+       "tag": "span",
+       "style": "display: inline-block; transform: translate(5px, 5px)",
+       "children": [
+        "word ",
+        {
+         "tag": "dialog",
+         "style": "padding: 0; border: none; width: 100px; height: 50px; position: fixed",
+         "measure": "dialog"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "absolute-modal-in-block-in-positioned-inline",
+   "tree": [
+    {
+     "tag": "p",
+     "style": "margin: 200px 0 0",
+     "children": [
+      "text ",
+      {
+       "tag": "span",
+       "style": "position: relative",
+       "children": [
+        "word ",
+        {
+         "tag": "span",
+         "style": "display: block; height: 20px",
+         "children": [
+          {
+           "tag": "dialog",
+           "style": "padding: 0; border: none; width: 100px; height: 50px; position: absolute",
+           "measure": "dialog"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "absolute-modal-in-positioned-inline-in-positioned-block",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: relative; margin: 200px 0 0; transform: translate(5px, 5px); width: 200px",
+     "children": [
+      "text ",
+      {
+       "tag": "span",
+       "style": "position: relative",
+       "children": [
+        "word ",
+        {
+         "tag": "dialog",
+         "style": "padding: 0; border: none; width: 100px; height: 50px; position: absolute",
+         "measure": "dialog"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "absolute-modal-in-positioned-inline-in-multicol",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; columns: 2",
+     "children": [
+      "text ",
+      {
+       "tag": "span",
+       "style": "position: relative",
+       "children": [
+        "word ",
+        {
+         "tag": "dialog",
+         "style": "padding: 0; border: none; width: 100px; height: 50px; position: absolute",
+         "measure": "dialog"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "absolute-modal-in-positioned-inline-in-block-multicol",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; columns: 2",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 20px"
+      },
+      {
+       "tag": "div",
+       "style": "",
+       "children": [
+        "text ",
+        {
+         "tag": "span",
+         "style": "position: relative",
+         "children": [
+          "word ",
+          {
+           "tag": "dialog",
+           "style": "padding: 0; border: none; width: 100px; height: 50px; position: absolute",
+           "measure": "dialog"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "absolute-modal-in-positioned-table",
+   "tree": [
+    {
+     "tag": "table",
+     "style": "margin: 30px 0 0 40px; width: 200px; border-collapse: collapse; position: relative",
+     "children": [
+      {
+       "tag": "tbody",
+       "style": "",
+       "children": [
+        {
+         "tag": "tr",
+         "style": "",
+         "children": [
+          {
+           "tag": "td",
+           "style": "padding: 0; ",
+           "children": [
+            {
+             "tag": "div",
+             "style": "height: 20px"
+            },
+            {
+             "tag": "dialog",
+             "style": "padding: 0; border: none; width: 100px; height: 50px; position: absolute",
+             "measure": "dialog"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "absolute-modal-in-positioned-row-group",
+   "tree": [
+    {
+     "tag": "table",
+     "style": "margin: 30px 0 0 40px; width: 200px; border-collapse: collapse; ",
+     "children": [
+      {
+       "tag": "tbody",
+       "style": "position: relative",
+       "children": [
+        {
+         "tag": "tr",
+         "style": "",
+         "children": [
+          {
+           "tag": "td",
+           "style": "padding: 0; ",
+           "children": [
+            {
+             "tag": "div",
+             "style": "height: 20px"
+            },
+            {
+             "tag": "dialog",
+             "style": "padding: 0; border: none; width: 100px; height: 50px; position: absolute",
+             "measure": "dialog"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "absolute-modal-in-positioned-row",
+   "tree": [
+    {
+     "tag": "table",
+     "style": "margin: 30px 0 0 40px; width: 200px; border-collapse: collapse; ",
+     "children": [
+      {
+       "tag": "tbody",
+       "style": "",
+       "children": [
+        {
+         "tag": "tr",
+         "style": "position: relative",
+         "children": [
+          {
+           "tag": "td",
+           "style": "padding: 0; ",
+           "children": [
+            {
+             "tag": "div",
+             "style": "height: 20px"
+            },
+            {
+             "tag": "dialog",
+             "style": "padding: 0; border: none; width: 100px; height: 50px; position: absolute",
+             "measure": "dialog"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "absolute-modal-in-positioned-cell",
+   "tree": [
+    {
+     "tag": "table",
+     "style": "margin: 30px 0 0 40px; width: 200px; border-collapse: collapse; ",
+     "children": [
+      {
+       "tag": "tbody",
+       "style": "",
+       "children": [
+        {
+         "tag": "tr",
+         "style": "",
+         "children": [
+          {
+           "tag": "td",
+           "style": "padding: 0; position: relative",
+           "children": [
+            {
+             "tag": "div",
+             "style": "height: 20px"
+            },
+            {
+             "tag": "dialog",
+             "style": "padding: 0; border: none; width: 100px; height: 50px; position: absolute",
+             "measure": "dialog"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-in-transformed-table",
+   "tree": [
+    {
+     "tag": "table",
+     "style": "margin: 30px 0 0 40px; width: 200px; border-collapse: collapse; transform: translate(5px, 5px)",
+     "children": [
+      {
+       "tag": "tbody",
+       "style": "",
+       "children": [
+        {
+         "tag": "tr",
+         "style": "",
+         "children": [
+          {
+           "tag": "td",
+           "style": "padding: 0; ",
+           "children": [
+            {
+             "tag": "div",
+             "style": "height: 20px"
+            },
+            {
+             "tag": "dialog",
+             "style": "padding: 0; border: none; width: 100px; height: 50px",
+             "measure": "dialog"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-in-transformed-row",
+   "tree": [
+    {
+     "tag": "table",
+     "style": "margin: 30px 0 0 40px; width: 200px; border-collapse: collapse; ",
+     "children": [
+      {
+       "tag": "tbody",
+       "style": "",
+       "children": [
+        {
+         "tag": "tr",
+         "style": "transform: translate(5px, 5px)",
+         "children": [
+          {
+           "tag": "td",
+           "style": "padding: 0; ",
+           "children": [
+            {
+             "tag": "div",
+             "style": "height: 20px"
+            },
+            {
+             "tag": "dialog",
+             "style": "padding: 0; border: none; width: 100px; height: 50px",
+             "measure": "dialog"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "absolute-modal-in-positioned-inline-in-table",
+   "tree": [
+    {
+     "tag": "table",
+     "style": "margin: 30px 0 0 40px; width: 200px; border-collapse: collapse; position: relative",
+     "children": [
+      {
+       "tag": "tbody",
+       "style": "",
+       "children": [
+        {
+         "tag": "tr",
+         "style": "",
+         "children": [
+          {
+           "tag": "td",
+           "style": "padding: 0; ",
+           "children": [
+            "text ",
+            {
+             "tag": "span",
+             "style": "position: relative",
+             "children": [
+              "word ",
+              {
+               "tag": "dialog",
+               "style": "padding: 0; border: none; width: 100px; height: 50px; position: absolute",
+               "measure": "dialog"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-in-absolute-box-in-positioned-table",
+   "tree": [
+    {
+     "tag": "table",
+     "style": "margin: 30px 0 0 40px; width: 200px; border-collapse: collapse; position: relative",
+     "children": [
+      {
+       "tag": "tbody",
+       "style": "",
+       "children": [
+        {
+         "tag": "tr",
+         "style": "",
+         "children": [
+          {
+           "tag": "td",
+           "style": "padding: 0; ",
+           "children": [
+            {
+             "tag": "div",
+             "style": "height: 20px"
+            },
+            {
+             "tag": "div",
+             "style": "position: absolute; top: 0; left: 0; width: 60px; height: 60px",
+             "children": [
+              {
+               "tag": "dialog",
+               "style": "padding: 0; border: none; width: 100px; height: 50px; position: absolute",
+               "measure": "dialog"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "absolute-modal-in-positioned-flex-inline",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "display: flex; position: relative; margin: 200px 0 0",
+     "children": [
+      {
+       "tag": "div",
+       "style": "",
+       "children": [
+        "text ",
+        {
+         "tag": "span",
+         "style": "position: relative",
+         "children": [
+          "word ",
+          {
+           "tag": "dialog",
+           "style": "padding: 0; border: none; width: 100px; height: 50px; position: absolute",
+           "measure": "dialog"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "absolute-modal-in-positioned-grid-inline",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "display: grid; position: relative; margin: 200px 0 0",
+     "children": [
+      {
+       "tag": "div",
+       "style": "",
+       "children": [
+        "text ",
+        {
+         "tag": "span",
+         "style": "position: relative",
+         "children": [
+          "word ",
+          {
+           "tag": "dialog",
+           "style": "padding: 0; border: none; width: 100px; height: 50px; position: absolute",
+           "measure": "dialog"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "absolute-box-in-translucent-block",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; opacity: 0.5",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 20px"
+      },
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 0; left: 0; width: 10px; height: 10px",
+       "measure": "box"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "absolute-box-in-translucent-table",
+   "tree": [
+    {
+     "tag": "table",
+     "style": "margin: 30px 0 0 40px; width: 200px; border-collapse: collapse; opacity: 0.5",
+     "children": [
+      {
+       "tag": "tbody",
+       "style": "",
+       "children": [
+        {
+         "tag": "tr",
+         "style": "",
+         "children": [
+          {
+           "tag": "td",
+           "style": "padding: 0; ",
+           "children": [
+            {
+             "tag": "div",
+             "style": "height: 20px"
+            },
+            {
+             "tag": "div",
+             "style": "position: absolute; top: 0; left: 0; width: 10px; height: 10px",
+             "measure": "box"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "absolute-box-in-translucent-inline-multicol",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; opacity: 0.5; columns: 2",
+     "children": [
+      "text ",
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 0; left: 0; width: 10px; height: 10px",
+       "measure": "box"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "absolute-box-in-translucent-flex",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; opacity: 0.5; display: flex",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 20px"
+      },
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 0; left: 0; width: 10px; height: 10px",
+       "measure": "box"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "absolute-box-in-translucent-grid",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; opacity: 0.5; display: grid",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 20px"
+      },
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 0; left: 0; width: 10px; height: 10px",
+       "measure": "box"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "half-child-fit-content",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: fit-content; ",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "half-child-fit-content-max-height",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: fit-content; max-height: 60px",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "half-child-fit-content-min-height",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: fit-content; min-height: 300px",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "half-child-fit-content-block-insets",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: fit-content; bottom: 0",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "header-body-fit-content",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; height: fit-content; overflow: auto",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      },
+      {
+       "tag": "div",
+       "style": "height: 100%",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "width: 80px; height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "flex-column-half-child-fit-content",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: fit-content; display: flex; flex-direction: column",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "inline-flex-column-half-child-fit-content",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: fit-content; display: inline-flex; flex-direction: column",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "grid-column-half-child-fit-content",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: fit-content; display: grid; flex-direction: column",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "flex-row-stretch-fit-content",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: fit-content; display: flex",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "width: 50px",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 50%",
+         "measure": "child",
+         "children": [
+          {
+           "tag": "div",
+           "style": "height: 100px"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fieldset-half-child-fit-content",
+   "tree": [
+    {
+     "tag": "fieldset",
+     "style": "position: absolute; top: 0; left: 0; margin: 0; padding: 0; border: none; width: 100px; height: fit-content",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "multicol-half-child-fit-content",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: fit-content; columns: 1",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "half-child-min-content",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: min-content; ",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "half-child-min-content-max-height",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: min-content; max-height: 60px",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "half-child-min-content-min-height",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: min-content; min-height: 300px",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "half-child-min-content-block-insets",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: min-content; bottom: 0",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "header-body-min-content",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; height: min-content; overflow: auto",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      },
+      {
+       "tag": "div",
+       "style": "height: 100%",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "width: 80px; height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "flex-column-half-child-min-content",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: min-content; display: flex; flex-direction: column",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "inline-flex-column-half-child-min-content",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: min-content; display: inline-flex; flex-direction: column",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "grid-column-half-child-min-content",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: min-content; display: grid; flex-direction: column",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "flex-row-stretch-min-content",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: min-content; display: flex",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "width: 50px",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 50%",
+         "measure": "child",
+         "children": [
+          {
+           "tag": "div",
+           "style": "height: 100px"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fieldset-half-child-min-content",
+   "tree": [
+    {
+     "tag": "fieldset",
+     "style": "position: absolute; top: 0; left: 0; margin: 0; padding: 0; border: none; width: 100px; height: min-content",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "multicol-half-child-min-content",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: min-content; columns: 1",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "half-child-max-content",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: max-content; ",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "half-child-max-content-max-height",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: max-content; max-height: 60px",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "half-child-max-content-min-height",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: max-content; min-height: 300px",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "half-child-max-content-block-insets",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: max-content; bottom: 0",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "header-body-max-content",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; height: max-content; overflow: auto",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      },
+      {
+       "tag": "div",
+       "style": "height: 100%",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "width: 80px; height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "flex-column-half-child-max-content",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: max-content; display: flex; flex-direction: column",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "inline-flex-column-half-child-max-content",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: max-content; display: inline-flex; flex-direction: column",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "grid-column-half-child-max-content",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: max-content; display: grid; flex-direction: column",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "flex-row-stretch-max-content",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: max-content; display: flex",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "width: 50px",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 50%",
+         "measure": "child",
+         "children": [
+          {
+           "tag": "div",
+           "style": "height: 100px"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fieldset-half-child-max-content",
+   "tree": [
+    {
+     "tag": "fieldset",
+     "style": "position: absolute; top: 0; left: 0; margin: 0; padding: 0; border: none; width: 100px; height: max-content",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "multicol-half-child-max-content",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: max-content; columns: 1",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "half-child-auto",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: auto; ",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "half-child-auto-max-height",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: auto; max-height: 60px",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "half-child-auto-min-height",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: auto; min-height: 300px",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "half-child-auto-block-insets",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: auto; bottom: 0",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "header-body-auto",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; height: auto; overflow: auto",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      },
+      {
+       "tag": "div",
+       "style": "height: 100%",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "width: 80px; height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "flex-column-half-child-auto",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: auto; display: flex; flex-direction: column",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "inline-flex-column-half-child-auto",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: auto; display: inline-flex; flex-direction: column",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "grid-column-half-child-auto",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: auto; display: grid; flex-direction: column",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "flex-row-stretch-auto",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: auto; display: flex",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "width: 50px",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 50%",
+         "measure": "child",
+         "children": [
+          {
+           "tag": "div",
+           "style": "height: 100px"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fieldset-half-child-auto",
+   "tree": [
+    {
+     "tag": "fieldset",
+     "style": "position: absolute; top: 0; left: 0; margin: 0; padding: 0; border: none; width: 100px; height: auto",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "multicol-half-child-auto",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: auto; columns: 1",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 50%; ",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-header-body",
+   "tree": [
+    {
+     "tag": "dialog",
+     "style": "",
+     "measure": "dialog",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      },
+      {
+       "tag": "div",
+       "style": "height: 100%",
+       "measure": "child",
+       "children": [
+        {
+         "tag": "div",
+         "style": "width: 80px; height: 100px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fit-content-replaced-percentage",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; top: 0; left: 0; width: 100px; height: fit-content",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      },
+      {
+       "tag": "img",
+       "style": "display: block; width: 20px; height: 50%",
+       "measure": "child"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "scroller-inset-0",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; overflow: auto; inset: 0",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 1000px",
+       "measure": "child"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "scroller-left-only",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; overflow: auto; left: 0; top: 0; bottom: 0",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "width: 90px; height: 1000px",
+       "measure": "child"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "scroller-fit-content-inset-0",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; overflow: auto; inset: 0; width: fit-content",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "width: 90px; height: 1000px",
+       "measure": "child"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "scroller-max-width",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "position: absolute; overflow: auto; left: 0; top: 0; bottom: 0; max-width: 70px",
+     "measure": "box",
+     "children": [
+      {
+       "tag": "div",
+       "style": "width: 90px; height: 1000px",
+       "measure": "child"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fixed-in-absolute-box-in-block",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; display: block",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 5px; left: 6px; width: 60px; height: 60px; padding: 3px",
+       "children": [
+        {
+         "tag": "div",
+         "style": "position: fixed; top: 7px; left: 9px; width: 20px; height: 10px",
+         "measure": "box"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fixed-directly-in-block",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; border: 4px solid; padding: 2px; display: block",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      },
+      {
+       "tag": "div",
+       "style": "position: fixed; top: 7px; left: 9px; width: 20px; height: 10px",
+       "measure": "box"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "static-fixed-in-absolute-box-in-block",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; display: block",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 5px; left: 6px; width: 60px; height: 60px; padding: 3px",
+       "children": [
+        {
+         "tag": "div",
+         "style": "position: fixed; width: 20px; height: 10px",
+         "measure": "box"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "static-fixed-directly-in-block",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; border: 4px solid; padding: 2px; display: block",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      },
+      {
+       "tag": "div",
+       "style": "position: fixed; width: 20px; height: 10px",
+       "measure": "box"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-in-absolute-box-in-block",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; display: block",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 5px; left: 6px; width: 60px; height: 60px; padding: 3px",
+       "children": [
+        {
+         "tag": "dialog",
+         "style": "padding: 0; border: none; width: 100px; height: 50px",
+         "measure": "box"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-directly-in-block",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; border: 4px solid; padding: 2px; display: block",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      },
+      {
+       "tag": "dialog",
+       "style": "padding: 0; border: none; width: 100px; height: 50px",
+       "measure": "box"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fixed-in-absolute-box-in-flex",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; display: flex",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 5px; left: 6px; width: 60px; height: 60px; padding: 3px",
+       "children": [
+        {
+         "tag": "div",
+         "style": "position: fixed; top: 7px; left: 9px; width: 20px; height: 10px",
+         "measure": "box"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fixed-directly-in-flex",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; border: 4px solid; padding: 2px; display: flex",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      },
+      {
+       "tag": "div",
+       "style": "position: fixed; top: 7px; left: 9px; width: 20px; height: 10px",
+       "measure": "box"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "static-fixed-in-absolute-box-in-flex",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; display: flex",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 5px; left: 6px; width: 60px; height: 60px; padding: 3px",
+       "children": [
+        {
+         "tag": "div",
+         "style": "position: fixed; width: 20px; height: 10px",
+         "measure": "box"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "static-fixed-directly-in-flex",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; border: 4px solid; padding: 2px; display: flex",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: fixed; width: 20px; height: 10px",
+       "measure": "box"
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-in-absolute-box-in-flex",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; display: flex",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 5px; left: 6px; width: 60px; height: 60px; padding: 3px",
+       "children": [
+        {
+         "tag": "dialog",
+         "style": "padding: 0; border: none; width: 100px; height: 50px",
+         "measure": "box"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-directly-in-flex",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; border: 4px solid; padding: 2px; display: flex",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      },
+      {
+       "tag": "dialog",
+       "style": "padding: 0; border: none; width: 100px; height: 50px",
+       "measure": "box"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fixed-in-absolute-box-in-grid",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; display: grid",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 5px; left: 6px; width: 60px; height: 60px; padding: 3px",
+       "children": [
+        {
+         "tag": "div",
+         "style": "position: fixed; top: 7px; left: 9px; width: 20px; height: 10px",
+         "measure": "box"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fixed-directly-in-grid",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; border: 4px solid; padding: 2px; display: grid",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      },
+      {
+       "tag": "div",
+       "style": "position: fixed; top: 7px; left: 9px; width: 20px; height: 10px",
+       "measure": "box"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "static-fixed-in-absolute-box-in-grid",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; display: grid",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 5px; left: 6px; width: 60px; height: 60px; padding: 3px",
+       "children": [
+        {
+         "tag": "div",
+         "style": "position: fixed; width: 20px; height: 10px",
+         "measure": "box"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "static-fixed-directly-in-grid",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; border: 4px solid; padding: 2px; display: grid",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: fixed; width: 20px; height: 10px",
+       "measure": "box"
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-in-absolute-box-in-grid",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; display: grid",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 5px; left: 6px; width: 60px; height: 60px; padding: 3px",
+       "children": [
+        {
+         "tag": "dialog",
+         "style": "padding: 0; border: none; width: 100px; height: 50px",
+         "measure": "box"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-directly-in-grid",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; border: 4px solid; padding: 2px; display: grid",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      },
+      {
+       "tag": "dialog",
+       "style": "padding: 0; border: none; width: 100px; height: 50px",
+       "measure": "box"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fixed-in-absolute-box-in-inline-block",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; display: inline-block",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 5px; left: 6px; width: 60px; height: 60px; padding: 3px",
+       "children": [
+        {
+         "tag": "div",
+         "style": "position: fixed; top: 7px; left: 9px; width: 20px; height: 10px",
+         "measure": "box"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fixed-directly-in-inline-block",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; border: 4px solid; padding: 2px; display: inline-block",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      },
+      {
+       "tag": "div",
+       "style": "position: fixed; top: 7px; left: 9px; width: 20px; height: 10px",
+       "measure": "box"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "static-fixed-in-absolute-box-in-inline-block",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; display: inline-block",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 5px; left: 6px; width: 60px; height: 60px; padding: 3px",
+       "children": [
+        {
+         "tag": "div",
+         "style": "position: fixed; width: 20px; height: 10px",
+         "measure": "box"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "static-fixed-directly-in-inline-block",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; border: 4px solid; padding: 2px; display: inline-block",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: fixed; width: 20px; height: 10px",
+       "measure": "box"
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-in-absolute-box-in-inline-block",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; display: inline-block",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 5px; left: 6px; width: 60px; height: 60px; padding: 3px",
+       "children": [
+        {
+         "tag": "dialog",
+         "style": "padding: 0; border: none; width: 100px; height: 50px",
+         "measure": "box"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-directly-in-inline-block",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; border: 4px solid; padding: 2px; display: inline-block",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      },
+      {
+       "tag": "dialog",
+       "style": "padding: 0; border: none; width: 100px; height: 50px",
+       "measure": "box"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fixed-in-absolute-box-in-inline-flex",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; display: inline-flex",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 5px; left: 6px; width: 60px; height: 60px; padding: 3px",
+       "children": [
+        {
+         "tag": "div",
+         "style": "position: fixed; top: 7px; left: 9px; width: 20px; height: 10px",
+         "measure": "box"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fixed-directly-in-inline-flex",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; border: 4px solid; padding: 2px; display: inline-flex",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      },
+      {
+       "tag": "div",
+       "style": "position: fixed; top: 7px; left: 9px; width: 20px; height: 10px",
+       "measure": "box"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "static-fixed-in-absolute-box-in-inline-flex",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; display: inline-flex",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 5px; left: 6px; width: 60px; height: 60px; padding: 3px",
+       "children": [
+        {
+         "tag": "div",
+         "style": "position: fixed; width: 20px; height: 10px",
+         "measure": "box"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "static-fixed-directly-in-inline-flex",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; border: 4px solid; padding: 2px; display: inline-flex",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: fixed; width: 20px; height: 10px",
+       "measure": "box"
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-in-absolute-box-in-inline-flex",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; display: inline-flex",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 5px; left: 6px; width: 60px; height: 60px; padding: 3px",
+       "children": [
+        {
+         "tag": "dialog",
+         "style": "padding: 0; border: none; width: 100px; height: 50px",
+         "measure": "box"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-directly-in-inline-flex",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; border: 4px solid; padding: 2px; display: inline-flex",
+     "children": [
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      },
+      {
+       "tag": "dialog",
+       "style": "padding: 0; border: none; width: 100px; height: 50px",
+       "measure": "box"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fixed-in-absolute-box-in-table",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; display: table",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 5px; left: 6px; width: 60px; height: 60px; padding: 3px",
+       "children": [
+        {
+         "tag": "div",
+         "style": "position: fixed; top: 7px; left: 9px; width: 20px; height: 10px",
+         "measure": "box"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "static-fixed-in-absolute-box-in-table",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; display: table",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 5px; left: 6px; width: 60px; height: 60px; padding: 3px",
+       "children": [
+        {
+         "tag": "div",
+         "style": "position: fixed; width: 20px; height: 10px",
+         "measure": "box"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-in-absolute-box-in-table",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; display: table",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 5px; left: 6px; width: 60px; height: 60px; padding: 3px",
+       "children": [
+        {
+         "tag": "dialog",
+         "style": "padding: 0; border: none; width: 100px; height: 50px",
+         "measure": "box"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fixed-in-absolute-box-in-inline-multicol",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; columns: 2",
+     "children": [
+      "text ",
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 5px; left: 6px; width: 60px; height: 60px",
+       "children": [
+        {
+         "tag": "div",
+         "style": "position: fixed; top: 7px; left: 9px; width: 20px; height: 10px",
+         "measure": "box"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fixed-in-absolute-box-beside-a-spanner",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; columns: 2",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: relative",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 40px"
+        },
+        {
+         "tag": "div",
+         "style": "position: absolute; top: 5px; left: 6px; width: 60px; height: 60px",
+         "children": [
+          {
+           "tag": "div",
+           "style": "position: fixed; top: 7px; left: 9px; width: 20px; height: 10px",
+           "measure": "box"
+          }
+         ]
+        },
+        {
+         "tag": "div",
+         "style": "column-span: all; height: 10px"
+        },
+        {
+         "tag": "div",
+         "style": "height: 40px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fixed-beside-a-spanner",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; columns: 2",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: relative",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 40px"
+        },
+        {
+         "tag": "div",
+         "style": "position: fixed; top: 7px; left: 9px; width: 20px; height: 10px",
+         "measure": "box"
+        },
+        {
+         "tag": "div",
+         "style": "column-span: all; height: 10px"
+        },
+        {
+         "tag": "div",
+         "style": "height: 40px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fixed-in-absolute-box-in-fieldset",
+   "tree": [
+    {
+     "tag": "fieldset",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 5px; left: 6px; width: 60px; height: 60px",
+       "children": [
+        {
+         "tag": "div",
+         "style": "position: fixed; top: 7px; left: 9px; width: 20px; height: 10px",
+         "measure": "box"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-in-absolute-box-in-inline-multicol",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative; columns: 2",
+     "children": [
+      "text ",
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 5px; left: 6px; width: 60px; height: 60px",
+       "children": [
+        {
+         "tag": "dialog",
+         "style": "padding: 0; border: none; width: 100px; height: 50px",
+         "measure": "box"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-in-absolute-box-beside-a-spanner",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; columns: 2",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: relative",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 40px"
+        },
+        {
+         "tag": "div",
+         "style": "position: absolute; top: 5px; left: 6px; width: 60px; height: 60px",
+         "children": [
+          {
+           "tag": "dialog",
+           "style": "padding: 0; border: none; width: 100px; height: 50px",
+           "measure": "box"
+          }
+         ]
+        },
+        {
+         "tag": "div",
+         "style": "column-span: all; height: 10px"
+        },
+        {
+         "tag": "div",
+         "style": "height: 40px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-beside-a-spanner",
+   "tree": [
+    {
+     "tag": "div",
+     "style": "margin: 30px 0 0 40px; width: 200px; columns: 2",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: relative",
+       "children": [
+        {
+         "tag": "div",
+         "style": "height: 40px"
+        },
+        {
+         "tag": "dialog",
+         "style": "padding: 0; border: none; width: 100px; height: 50px",
+         "measure": "box"
+        },
+        {
+         "tag": "div",
+         "style": "column-span: all; height: 10px"
+        },
+        {
+         "tag": "div",
+         "style": "height: 40px"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "modal-in-absolute-box-in-fieldset",
+   "tree": [
+    {
+     "tag": "fieldset",
+     "style": "margin: 30px 0 0 40px; width: 200px; position: relative",
+     "children": [
+      {
+       "tag": "div",
+       "style": "position: absolute; top: 5px; left: 6px; width: 60px; height: 60px",
+       "children": [
+        {
+         "tag": "dialog",
+         "style": "padding: 0; border: none; width: 100px; height: 50px",
+         "measure": "box"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "style": "height: 40px"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

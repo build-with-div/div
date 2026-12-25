@@ -26,9 +26,7 @@ use crate::constraint_space::ConstraintSpace;
 use crate::fragment::Fragment;
 use crate::intrinsic_sizing::{compute_child_intrinsic_contribution_with_layout, IntrinsicSizes};
 use crate::length_resolver::resolve_length;
-use crate::out_of_flow::{
-    layout_out_of_flow_children_with_layout, OutOfFlowCandidate, StaticPositionEdge,
-};
+use crate::out_of_flow::{layout_held_children, OutOfFlowCandidate, StaticPositionEdge};
 
 #[derive(Clone, Copy)]
 struct Track {
@@ -1398,6 +1396,12 @@ fn size_row_tracks_from_layout(
     let column_offsets = track_offsets(columns, column_gap, LayoutUnit::zero(), LayoutUnit::zero());
     let mut ordered: Vec<&GridItem> = items.iter().collect();
     ordered.sort_by_key(|item| item.row_span);
+    // A block size from the content isn't a percentage basis for the items.
+    let item_percentage_block = if space.is_initial_block_size_indefinite {
+        INDEFINITE_SIZE
+    } else {
+        percentage_block_size
+    };
     for item in ordered {
         if item.row_start >= rows.len() {
             continue;
@@ -1424,7 +1428,7 @@ fn size_row_tracks_from_layout(
             available_inline,
             INDEFINITE_SIZE,
             area_inline,
-            percentage_block_size,
+            item_percentage_block,
             false,
             false,
         );
@@ -1468,7 +1472,15 @@ fn size_row_tracks_from_layout(
                     false,
                     Some(area_inline),
                 )
-                .unwrap_or(margins.block_start + margins.block_end)
+                .unwrap_or(
+                    // Against an indefinite size the percentage behaved as
+                    // `auto` above, so the item contributes its content.
+                    if item_percentage_block.is_indefinite() {
+                        fragmented_block + margins.block_start + margins.block_end
+                    } else {
+                        margins.block_start + margins.block_end
+                    },
+                )
             }
         } else {
             fragmented_block + margins.block_start + margins.block_end
@@ -2430,7 +2442,9 @@ pub(crate) fn grid_layout_contents(
     let column_gap = resolve_gap(&style.column_gap, content_inline);
     let preliminary_block = if space.is_fixed_block_size || space.stretch_block_size {
         (space.available_block_size - border_scrollbar_padding_block).clamp_negative_to_zero()
-    } else if logical_box.sizes.block_size.is_auto() {
+    } else if logical_box.sizes.block_size.is_auto()
+        || logical_box.sizes.block_size.is_content_or_intrinsic()
+    {
         // Size containment substitutes the contain-intrinsic block size for
         // the contents before track sizing. Treat that substituted content
         // box as definite so fr and auto-repeat rows resolve against it.
@@ -2892,24 +2906,29 @@ pub(crate) fn grid_layout_contents(
     // resolve against this containing Grid just like those of a direct
     // abspos child; the intervening unpositioned item does not establish a
     // containing block or erase that placement information.
-    for mut candidate in descendant_oof_candidates {
+    let hold = |candidate: &mut OutOfFlowCandidate| {
         let captures = if candidate.style.position == div_style::Position::Fixed {
             captures_fixed
         } else {
             establishes_cb
         };
-        let captures = captures && crate::out_of_flow::held_by(doc, node_id, candidate.node_id);
-        if captures {
-            let (static_position, horizontal_edge, vertical_edge, area_offset, area_size) =
-                grid_positioning_geometry(candidate.node_id);
-            candidate.static_position = static_position;
-            candidate.static_position_horizontal_edge = horizontal_edge;
-            candidate.static_position_vertical_edge = vertical_edge;
-            candidate.containing_block_offset = area_offset;
-            candidate.containing_block_node = node_id;
-            candidate.containing_block_size = area_size;
-            candidate.containing_block_border = BoxStrut::zero();
-            candidate.containing_block_direction = style.direction;
+        if !captures || !crate::out_of_flow::held_by(doc, node_id, candidate.node_id) {
+            return false;
+        }
+        let (static_position, horizontal_edge, vertical_edge, area_offset, area_size) =
+            grid_positioning_geometry(candidate.node_id);
+        candidate.static_position = static_position;
+        candidate.static_position_horizontal_edge = horizontal_edge;
+        candidate.static_position_vertical_edge = vertical_edge;
+        candidate.containing_block_offset = area_offset;
+        candidate.containing_block_node = node_id;
+        candidate.containing_block_size = area_size;
+        candidate.containing_block_border = BoxStrut::zero();
+        candidate.containing_block_direction = style.direction;
+        true
+    };
+    for mut candidate in descendant_oof_candidates {
+        if hold(&mut candidate) {
             candidates.push(candidate);
         } else {
             fragment.oof_candidates.push(candidate);
@@ -2922,42 +2941,31 @@ pub(crate) fn grid_layout_contents(
         .filter(|child| doc.node(*child).style.position.is_absolutely_positioned())
     {
         let child_style = &doc.node(child_id).style;
-        let (static_position, horizontal_edge, vertical_edge, area_offset, area_size) =
+        let (static_position, horizontal_edge, vertical_edge, _, area_size) =
             grid_positioning_geometry(child_id);
-        let captures = if child_style.position == div_style::Position::Fixed {
-            captures_fixed
-        } else {
-            establishes_cb
-        };
-        let captures = captures && crate::out_of_flow::held_by(doc, node_id, child_id);
-        candidates.push(OutOfFlowCandidate {
+        let mut candidate = OutOfFlowCandidate {
             node_id: child_id,
             style: child_style.clone(),
             static_position,
             static_position_horizontal_edge: horizontal_edge,
             static_position_vertical_edge: vertical_edge,
-            containing_block_offset: area_offset,
-            containing_block_node: if captures { node_id } else { NodeId::NONE },
+            containing_block_offset: PhysicalOffset::zero(),
+            containing_block_node: NodeId::NONE,
             containing_block_size: area_size,
             containing_block_border: BoxStrut::zero(),
             containing_block_direction: style.direction,
             static_position_direction: style.direction,
             has_inline_containing_block: false,
             inline_containing_block_node: None,
-        });
+        };
+        if hold(&mut candidate) {
+            candidates.push(candidate);
+        } else {
+            fragment.oof_candidates.push(candidate);
+        }
     }
-    let (local_candidates, bubbled_candidates): (Vec<_>, Vec<_>) = candidates
-        .into_iter()
-        .partition(|candidate| !candidate.containing_block_node.is_none());
-    if !local_candidates.is_empty() {
-        fragment
-            .children
-            .extend(layout_out_of_flow_children_with_layout(
-                doc,
-                &local_candidates,
-            ));
-    }
-    fragment.oof_candidates.extend(bubbled_candidates);
+    let positioned = layout_held_children(doc, candidates, &mut fragment.oof_candidates, hold);
+    fragment.children.extend(positioned);
 
     fragment.first_baseline = fragment
         .children
