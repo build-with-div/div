@@ -92,3 +92,63 @@ fn drag_capture_follows_the_pointer_outside_the_knob_then_snaps() {
     let end = element(&app, "spring-track").width().unwrap() - knob.width().unwrap();
     assert_eq!(knob.computed_style().unwrap().transform.e, end);
 }
+
+#[test]
+fn rotating_and_resizing_keep_row_identity_and_visual_position() {
+    let app = app();
+    let row = element(&app, "row-a");
+    let bounding = || row.bounding_rect().unwrap().unwrap();
+    let first = bounding();
+    let other = element(&app, "row-c").bounding_rect().unwrap().unwrap();
+    click(&app, "rotate-list");
+    assert!(row.is_same_node(&element(&app, "row-a")).unwrap());
+    assert_eq!(bounding(), first);
+    app.advance_frame(layout::DURATION_MS / 2.0).unwrap();
+    // CSS Transforms § Interpolation of transforms: matching translates
+    // interpolate componentwise. CSSOM View § getBoundingClientRect applies it.
+    assert_eq!(bounding().y, (first.y + other.y) / 2.0);
+    let mid = bounding();
+    click(&app, "resize-list");
+    assert_eq!(bounding(), mid);
+    app.advance_frame(layout::DURATION_MS).unwrap();
+    assert_eq!(bounding().y, other.y);
+    assert_eq!(bounding().width, 240.0);
+}
+
+#[test]
+fn keyframe_sequence_plays_both_tracks_and_can_replay() {
+    let app = app();
+    let mark = element(&app, "sequence-mark");
+    click(&app, "play-sequence");
+    app.advance_frame(180.0).unwrap();
+    let style = mark.computed_style().unwrap();
+    // Web Animations § The effect value of a keyframe effect: at .375,
+    // both tracks are halfway between the keyframes at .25 and .5.
+    assert_eq!(style.transform.e, 28.0);
+    assert_eq!(style.opacity, 0.75);
+    click(&app, "play-sequence");
+    assert_eq!(mark.computed_style().unwrap().transform.e, 28.0);
+    app.advance_frame(480.0).unwrap();
+    assert_eq!(mark.computed_style().unwrap().transform.e, 0.0);
+    assert_eq!(mark.computed_style().unwrap().opacity, 1.0);
+}
+
+#[test]
+fn reduced_motion_keeps_the_controls_working_without_an_effect() {
+    let app = app();
+    let doc = app.document();
+    doc.set_prefers_reduced_motion(true).unwrap();
+    click(&app, "presence-toggle");
+    assert!(doc.element_by_id("presence-card").unwrap().is_none());
+    click(&app, "spring-toggle");
+    let knob = element(&app, "spring-knob");
+    assert_eq!(knob.computed_style().unwrap().transform.e, 184.0);
+    click(&app, "rotate-list");
+    assert_eq!(
+        element(&app, "row-a").computed_style().unwrap().transform,
+        Transform2D::IDENTITY
+    );
+    click(&app, "play-sequence");
+    assert!(!doc.is_animating().unwrap());
+    assert!(!doc.has_animation_frame_callbacks());
+}
