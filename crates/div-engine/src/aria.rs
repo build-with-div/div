@@ -149,10 +149,34 @@ pub(crate) struct Semantics<'a> {
     focus_path: HashSet<DomNodeId>,
     pub focused: Option<DomNodeId>,
     roles: RefCell<HashMap<DomNodeId, Role>>,
+    /// The elements with a box that scrolls.
+    scrollers: HashSet<DomNodeId>,
+    /// Whether each `table` holds data; every cell asks.
+    data_tables: RefCell<HashMap<DomNodeId, bool>>,
     /// The number of each table row and cell counted so far, from zero.
     pub places: RefCell<HashMap<DomNodeId, usize>>,
     /// Whether an item of a list box, tab list or tree says if it is selected.
     pub explicit_selection: RefCell<HashMap<DomNodeId, bool>>,
+}
+
+/// One walk through the boxes, where asking for each element would take one
+/// walk each.
+fn scrollers(engine: &Engine) -> HashSet<DomNodeId> {
+    let mut found = HashSet::new();
+    let mut stack: Vec<&div_layout::Fragment> =
+        engine.latest_fragment.as_deref().into_iter().collect();
+    while let Some(fragment) = stack.pop() {
+        if fragment
+            .scroll_area
+            .is_some_and(|area| area.is_scroll_container())
+        {
+            found.insert(fragment.node_id);
+        }
+        for child in &fragment.children {
+            stack.push(child);
+        }
+    }
+    found
 }
 
 impl<'a> Semantics<'a> {
@@ -204,6 +228,8 @@ impl<'a> Semantics<'a> {
             focus_path,
             focused,
             roles: RefCell::new(HashMap::new()),
+            scrollers: scrollers(engine),
+            data_tables: RefCell::new(HashMap::new()),
             places: RefCell::new(HashMap::new()),
             explicit_selection: RefCell::new(HashMap::new()),
         };
@@ -327,6 +353,11 @@ impl<'a> Semantics<'a> {
                 && self.engine.has_focus_semantics(handle)
                 && self.engine.is_focusable(handle)
         })
+    }
+
+    /// Whether the element may have a scroll position to tell.
+    pub fn may_scroll(&self, node: DomNodeId) -> bool {
+        self.scrollers.contains(&node)
     }
 
     /// Whether a modal dialog or an `inert` attribute shuts the node off.
@@ -631,6 +662,15 @@ impl<'a> Semantics<'a> {
 
     /// Whether a `table` holds data, rather than only placing its content.
     fn is_data_table(&self, table: DomNodeId) -> bool {
+        if let Some(known) = self.data_tables.borrow().get(&table) {
+            return *known;
+        }
+        let holds_data = self.looks_like_data(table);
+        self.data_tables.borrow_mut().insert(table, holds_data);
+        holds_data
+    }
+
+    fn looks_like_data(&self, table: DomNodeId) -> bool {
         if matches!(self.authored_role(table), Some(Token::Role(_)))
             || self
                 .engine_semantics(table)

@@ -79,13 +79,6 @@ const KNOWN_DIFFERENCES: &[(&str, &[(&str, &str)])] = &[
             ("dialog_submit/1/hover", r#"["d","f","b"]"#),
         ],
     ),
-    (
-        "a toggled details fires input and change",
-        &[(
-            "inside_details/1/events",
-            r#"[["mousedown","s",{"detail":1,"shift":false,"x":23.0,"y":23.0}],["focus","s"],["focusin","s"],["mouseup","s",{"detail":1,"shift":false,"x":23.0,"y":23.0}],["click","s",{"bubbles":true,"cancelable":true,"detail":1,"shift":false,"x":23.0,"y":23.0}],["input","x"],["change","x"]]"#,
-        )],
-    ),
 ];
 
 const EVENTS: &[&str] = &[

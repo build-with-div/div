@@ -131,11 +131,22 @@ fn a_file_field_asks_the_chooser_and_tells_the_page() {
     app.click(&field);
     assert_eq!(*heard.borrow(), ["input", "change"]);
     assert_eq!(field.files().unwrap(), files);
+    // HTML's form entries: a file each, by its name where only text goes.
+    let form = element(&app, "form", &[]);
+    field.set_attribute("name", "f").unwrap();
+    form.append_child(&field).unwrap();
+    let data = form.form_data(None).unwrap();
+    assert_eq!(
+        data.get_all("f").collect::<Vec<_>>(),
+        ["one.png", "two.png"]
+    );
+    assert_eq!(data.files("f").collect::<Vec<_>>(), files);
     // HTML: a file input's value names its first file under `C:\fakepath\`.
     assert_eq!(
         field.control_value().unwrap().as_deref(),
         Some("C:\\fakepath\\one.png")
     );
+    field.focus().unwrap();
     heard.borrow_mut().clear();
     app.press(Key::Space);
     assert_eq!(*heard.borrow(), ["cancel"]);
@@ -303,4 +314,29 @@ fn a_context_menu_opens_at_the_pointer_and_runs_what_is_chosen() {
     app.press(Key::Escape);
     assert!(!app.document().has_open_popup());
     assert_eq!(ran.borrow().len(), 2);
+}
+
+div::stylesheet!(glass {
+    #pop::backdrop { background: none; backdrop-filter: invert(1) }
+});
+
+/// Filter Effects 2, `backdrop-filter`: what is behind the box is filtered,
+/// also behind the box under a popover.
+#[test]
+fn backdrop_filters_draw_on_boxes_and_backdrops() {
+    let mut app = app(200.0, 100.0);
+    app.document().adopt_stylesheet(&glass::SHEET).unwrap();
+    let green =
+        "position: absolute; left: 0; top: 0; width: 200px; height: 100px; background: #00ff00";
+    element(&app, "div", &[("style", green)]);
+    let pane = "position: absolute; left: 10px; top: 10px; width: 40px; height: 40px; backdrop-filter: invert(1)";
+    element(&app, "div", &[("style", pane)]);
+    let popover = element(&app, "div", &[("popover", ""), ("id", "pop")]);
+    frame(&mut app);
+    assert_eq!(color_at(&app, 30, 30), [255, 0, 255]);
+    assert_eq!(color_at(&app, 80, 30), [0, 255, 0]);
+    popover.show_popover(None).unwrap();
+    frame(&mut app);
+    assert_eq!(color_at(&app, 5, 95), [255, 0, 255]);
+    assert_eq!(color_at(&app, 30, 30), [0, 255, 0]);
 }

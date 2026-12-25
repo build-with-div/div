@@ -22,11 +22,6 @@ const ORACLE: &str =
 /// `scenario/part`, the value Div has there, and the cause.
 const KNOWN_DIFFERENCES: &[(&str, &str, &str)] = &[
     (
-        "required_file/entries",
-        r#"[["s","go"]]"#,
-        "Div has no files, so a file input sends nothing, where Chromium sends an empty file",
-    ),
-    (
         "entries_disabled/entries",
         r#"[["c","3"]]"#,
         "Div has no datalist element, so the test leaves out the one here and its field",
@@ -144,7 +139,24 @@ fn replay(scenario: &Value) -> BTreeMap<&'static str, Value> {
     let submitter = scenario["submitter"].as_str().map(find);
     let mut parts = BTreeMap::new();
     let data = form.form_data(submitter.as_ref()).unwrap();
-    parts.insert("entries", json!(data.iter().collect::<Vec<_>>()));
+    let is_file = |name: &str| {
+        elements.iter().any(|(_, element)| {
+            element.get_attribute("type").unwrap().as_deref() == Some("file")
+                && element.get_attribute("name").unwrap().as_deref() == Some(name)
+        })
+    };
+    // The capture records a file by its name.
+    let entries: Vec<Value> = data
+        .iter()
+        .map(|(name, value)| {
+            if is_file(name) {
+                json!([name, { "file": value }])
+            } else {
+                json!([name, value])
+            }
+        })
+        .collect();
+    parts.insert("entries", json!(entries));
     let mut controls = serde_json::Map::new();
     for (id, element) in &elements {
         let tag = element.local_name().unwrap().unwrap();

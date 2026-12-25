@@ -45,6 +45,7 @@ mod keyboard_scroll;
 mod native_pickers;
 pub use native_pickers::{day_date, day_number, week_of_year, RangeMove, SelectRow};
 mod links;
+mod cursor_auto;
 mod match_media;
 mod node_tree;
 mod offset_metrics;

@@ -1263,7 +1263,12 @@ impl Element {
 
     /// Dispatch a native click and run the element's default activation unless canceled.
     pub fn click(&self) -> Result<(), Error> {
-        self.perform_accessibility_action(AccessibilityAction::Click)
+        // Only a click: the DOM's `click()` presses nothing
+        // (`forms-activation-v1`, the `click()` steps).
+        self.document.dispatch_click(
+            self.handle,
+            &Event::keyboard("click", 0, None, crate::Modifiers::NONE),
+        )
     }
 
     /// Dispatch an owned, bubbling, cancelable left click event.

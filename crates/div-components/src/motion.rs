@@ -67,6 +67,13 @@ div::stylesheet!(sheet {
     .div-motion-popup[data-state="open"][data-side="right"] { animation-name: div-in-zoom-right }
     .div-motion-popup[data-state="closed"] { animation: div-out-zoom 150ms ease }
 
+    .div-motion-tooltip { animation: div-in-zoom 150ms ease }
+    .div-motion-tooltip[data-side="top"] { animation-name: div-in-zoom-top }
+    .div-motion-tooltip[data-side="bottom"] { animation-name: div-in-zoom-bottom }
+    .div-motion-tooltip[data-side="left"] { animation-name: div-in-zoom-left }
+    .div-motion-tooltip[data-side="right"] { animation-name: div-in-zoom-right }
+    .div-motion-tooltip[data-state="closed"] { animation: div-out-zoom 150ms ease }
+
     .div-motion-dialog[data-state="open"] { animation: div-in-zoom 200ms ease }
     .div-motion-dialog[data-state="closed"] { animation: div-out-zoom 200ms ease }
 
@@ -90,6 +97,10 @@ pub(crate) enum Motion {
     /// zoom-in-95`, `data-[side=bottom]:slide-in-from-top-2` (and the other
     /// sides), `data-[state=closed]:animate-out fade-out-0 zoom-out-95`.
     Popup,
+    /// The tooltip's content: the popup's, but `animate-in fade-in-0
+    /// zoom-in-95` in any open state (Radix's `delayed-open` and
+    /// `instant-open`).
+    Tooltip,
     /// The dialog's content: the popup's fade and zoom without a slide,
     /// `duration-200`.
     Dialog,
@@ -105,6 +116,7 @@ impl Motion {
     fn class(self) -> &'static str {
         match self {
             Self::Popup => sheet::classes::div_motion_popup.as_ref(),
+            Self::Tooltip => sheet::classes::div_motion_tooltip.as_ref(),
             Self::Dialog => sheet::classes::div_motion_dialog.as_ref(),
             Self::Overlay => sheet::classes::div_motion_overlay.as_ref(),
             Self::Sheet => sheet::classes::div_motion_sheet.as_ref(),
