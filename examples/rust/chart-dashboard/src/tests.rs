@@ -227,3 +227,37 @@ fn the_system_theme_changes_the_colors_of_the_marks() {
     settle(&mut app);
     assert_eq!(at(&app), LIGHT[0]);
 }
+
+/// A bounded headless profile using the dashboard's installed fonts.
+#[test]
+#[ignore = "manual system-font frame timing"]
+fn system_font_frame_times() {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    use std::time::Instant;
+
+    let started = Instant::now();
+    let viewport = ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap();
+    let mut app = HeadlessApp::new(viewport).unwrap();
+    app.document().set_phase_timing(true).unwrap();
+    app.mount(|| dashboard(Theme::Light)).unwrap();
+    eprintln!("mount: {:?}", started.elapsed());
+    let doc = app.document();
+    for frame in 0..=3 {
+        let started = Instant::now();
+        if frame > 0 {
+            app.advance_frame(16.0).unwrap();
+        }
+        let advance = started.elapsed();
+        let draw_started = Instant::now();
+        let bitmap = doc.render_to_bitmap().unwrap();
+        let draw = draw_started.elapsed();
+        let mut pixels = DefaultHasher::new();
+        bitmap.pixels().hash(&mut pixels);
+        eprintln!(
+            "frame {frame}: advance {advance:?}, draw {draw:?}, {:?}, font totals {:?}, pixels {:016x}",
+            doc.take_phase_times().unwrap(),
+            doc.font_collection_stats().unwrap(),
+            pixels.finish(),
+        );
+    }
+}
