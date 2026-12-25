@@ -12,7 +12,6 @@ P crates/div-engine/src/interaction.rs
 P crates/div-engine/src/lib.rs
 P crates/div-engine/src/rule_cascade.rs
 P crates/div-engine/src/selector_match.rs
-R crates/div-engine/src/table_spans.rs
 P crates/div-engine/tests/native_scrollbar_arrow_chromium_oracles/README.md
 P crates/div-ffi/src/generated.rs
 R crates/div-geometry/src/length.rs

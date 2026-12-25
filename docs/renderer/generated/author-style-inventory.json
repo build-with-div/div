@@ -1747,7 +1747,8 @@
         "crates/div-engine/src/offset_metrics.rs",
         "crates/div-engine/src/resize_observation.rs",
         "crates/div-engine/src/scroll_button.rs",
-        "crates/div-engine/src/scroll_into_view.rs"
+        "crates/div-engine/src/scroll_into_view.rs",
+        "crates/div-engine/src/table_spans.rs"
       ],
       "css_name": "height",
       "field": "height",
@@ -3762,7 +3763,8 @@
         "crates/div-engine/src/scroll_button.rs",
         "crates/div-engine/src/scroll_into_view.rs",
         "crates/div-engine/src/semantic_insertion_tests.rs",
-        "crates/div-engine/src/snapshot_scroll_snap_tests.rs"
+        "crates/div-engine/src/snapshot_scroll_snap_tests.rs",
+        "crates/div-engine/src/table_spans.rs"
       ],
       "css_name": "width",
       "field": "width",
