@@ -80,8 +80,11 @@ Windows, MSVC:
 - `cargo doc -p divui --no-deps --features async,http,testing`: the links in
   the changed comments resolve.
 
-Linux was not run here; CI runs these tests there. No census run is needed:
-style, layout, text and paint are untouched.
+After a rebase on `main` at eede50c, `callback_context` (18) and 17 other
+`divui` targets passed again on Windows, 110 tests in all, and
+`callback_context` also passed on Linux. Nothing else was run on Linux; CI runs
+these tests there. No census run is needed: style, layout, text and paint are
+untouched.
 
 ## Named gaps
 
