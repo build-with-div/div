@@ -247,7 +247,7 @@ impl Engine {
 
     /// `user-select` in effect on a node, and the outermost element that is
     /// selected only as a whole with it.
-    fn effective_user_select(&self, node: NodeId) -> (UserSelect, Option<NodeId>) {
+    pub(crate) fn effective_user_select(&self, node: NodeId) -> (UserSelect, Option<NodeId>) {
         let mut effective = None;
         let mut whole = None;
         let mut current = node;
@@ -267,7 +267,7 @@ impl Engine {
     }
 
     /// Whether a press on the node belongs to a control and not to the text.
-    fn is_in_control(&self, mut node: NodeId) -> bool {
+    pub(crate) fn is_in_control(&self, mut node: NodeId) -> bool {
         while !node.is_none() {
             let data = self.document.node(node);
             if data.form_control.is_some() || data.tag == ElementTag::Button {

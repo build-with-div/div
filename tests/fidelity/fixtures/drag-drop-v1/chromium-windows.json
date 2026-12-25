@@ -1,0 +1,1420 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "windows",
+ "viewport": [
+  800,
+  600
+ ],
+ "page": "<!DOCTYPE html>\n<html><head><style>\nbody { margin: 0; font: 16px/20px sans-serif; }\n.box { position: absolute; width: 160px; height: 60px; margin: 0; }\n</style></head>\n<body>\n<div id=\"src\" class=\"box\" style=\"left: 20px; top: 20px\" draggable=\"true\">source</div>\n<div id=\"dst\" class=\"box\" style=\"left: 300px; top: 20px\">target</div>\n<div id=\"other\" class=\"box\" style=\"left: 300px; top: 200px\">other</div>\n<script>\nwindow.log = [];\nwindow.mode = {};\nconst name = el => el ? (el.id || el.nodeName) : null;\nconst dt = e => e.dataTransfer ? {\n  types: [...e.dataTransfer.types],\n  dropEffect: e.dataTransfer.dropEffect,\n  effectAllowed: e.dataTransfer.effectAllowed,\n  text: e.dataTransfer.getData('text/plain'),\n  files: [...e.dataTransfer.files].map(f => [f.name, f.size, f.type]),\n} : null;\nfor (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'pointercancel',\n                    'pointerover', 'pointerout', 'pointerleave', 'mouseover', 'mouseout']) {\n  window.addEventListener(type, e => log.push([type, name(e.target), e.clientX, e.clientY, e.buttons]), true);\n}\nfor (const type of ['pointermove', 'mousemove']) {\n  window.addEventListener(type, e => log.push([type, name(e.target), e.clientX, e.clientY, e.buttons]), true);\n}\nfor (const type of ['dragstart', 'drag', 'dragenter', 'dragover', 'dragleave', 'drop', 'dragend']) {\n  window.addEventListener(type, e => {\n    if (type === 'dragstart') {\n      if (mode.cancelStart) { e.preventDefault(); }\n      else {\n        e.dataTransfer.setData('text/plain', 'hello');\n        if (mode.effectAllowed) e.dataTransfer.effectAllowed = mode.effectAllowed;\n      }\n    }\n    if ((type === 'dragover' || type === 'dragenter') && mode.accept && name(e.target) === mode.accept) {\n      e.preventDefault();\n      if (mode.dropEffect) e.dataTransfer.dropEffect = mode.dropEffect;\n    }\n    if (type === 'drop') e.preventDefault();\n    log.push([type, name(e.target), e.clientX, e.clientY, e.buttons, dt(e)]);\n  }, true);\n}\nwindow.settle = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));\n</script>\n</body></html>\n",
+ "scenarios": {
+  "drop_accepted": {
+   "mode": {
+    "accept": "dst"
+   },
+   "moves": [
+    [
+     101,
+     50
+    ],
+    [
+     102,
+     50
+    ],
+    [
+     103,
+     50
+    ],
+    [
+     104,
+     50
+    ],
+    [
+     105,
+     50
+    ],
+    [
+     106,
+     50
+    ],
+    [
+     107,
+     50
+    ],
+    [
+     108,
+     50
+    ]
+   ],
+   "drags": [
+    [
+     200,
+     50
+    ],
+    [
+     380,
+     50
+    ],
+    [
+     381,
+     51
+    ]
+   ],
+   "end": "drop",
+   "drag_started_after_moves": 4,
+   "log": [
+    [
+     "pointerdown",
+     "src",
+     100,
+     50,
+     1
+    ],
+    [
+     "mousedown",
+     "src",
+     100,
+     50,
+     1
+    ],
+    [
+     "pointermove",
+     "src",
+     101,
+     50,
+     1
+    ],
+    [
+     "mousemove",
+     "src",
+     101,
+     50,
+     1
+    ],
+    [
+     "pointermove",
+     "src",
+     102,
+     50,
+     1
+    ],
+    [
+     "mousemove",
+     "src",
+     102,
+     50,
+     1
+    ],
+    [
+     "pointermove",
+     "src",
+     103,
+     50,
+     1
+    ],
+    [
+     "mousemove",
+     "src",
+     103,
+     50,
+     1
+    ],
+    [
+     "pointermove",
+     "src",
+     104,
+     50,
+     1
+    ],
+    [
+     "mousemove",
+     "src",
+     104,
+     50,
+     1
+    ],
+    [
+     "dragstart",
+     "src",
+     100,
+     50,
+     1,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "uninitialized",
+      "text": "hello",
+      "files": []
+     }
+    ],
+    [
+     "pointercancel",
+     "src",
+     0,
+     0,
+     0
+    ],
+    [
+     "drag",
+     "src",
+     200,
+     50,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "uninitialized",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragenter",
+     "HTML",
+     200,
+     50,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "all",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "drag",
+     "src",
+     380,
+     50,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "uninitialized",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragenter",
+     "dst",
+     380,
+     50,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "all",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragleave",
+     "HTML",
+     380,
+     50,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "all",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragover",
+     "dst",
+     381,
+     51,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "all",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "drag",
+     "src",
+     381,
+     51,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "uninitialized",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragover",
+     "dst",
+     381,
+     51,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "all",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "drop",
+     "dst",
+     381,
+     51,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "copy",
+      "effectAllowed": "all",
+      "text": "hello",
+      "files": []
+     }
+    ],
+    [
+     "dragend",
+     "src",
+     381,
+     51,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "copy",
+      "effectAllowed": "uninitialized",
+      "text": "",
+      "files": []
+     }
+    ]
+   ]
+  },
+  "drop_accepted_move": {
+   "mode": {
+    "accept": "dst",
+    "effectAllowed": "move",
+    "dropEffect": "move"
+   },
+   "moves": [
+    [
+     110,
+     50
+    ]
+   ],
+   "drags": [
+    [
+     380,
+     50
+    ]
+   ],
+   "end": "drop",
+   "drag_started_after_moves": 1,
+   "log": [
+    [
+     "pointerdown",
+     "src",
+     100,
+     50,
+     1
+    ],
+    [
+     "mousedown",
+     "src",
+     100,
+     50,
+     1
+    ],
+    [
+     "pointermove",
+     "src",
+     110,
+     50,
+     1
+    ],
+    [
+     "mousemove",
+     "src",
+     110,
+     50,
+     1
+    ],
+    [
+     "dragstart",
+     "src",
+     100,
+     50,
+     1,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "move",
+      "text": "hello",
+      "files": []
+     }
+    ],
+    [
+     "pointercancel",
+     "src",
+     0,
+     0,
+     0
+    ],
+    [
+     "drag",
+     "src",
+     380,
+     50,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "move",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragenter",
+     "dst",
+     380,
+     50,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "move",
+      "effectAllowed": "move",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragover",
+     "dst",
+     380,
+     50,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "move",
+      "effectAllowed": "move",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "drop",
+     "dst",
+     380,
+     50,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "move",
+      "effectAllowed": "move",
+      "text": "hello",
+      "files": []
+     }
+    ],
+    [
+     "dragend",
+     "src",
+     380,
+     50,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "move",
+      "effectAllowed": "move",
+      "text": "",
+      "files": []
+     }
+    ]
+   ]
+  },
+  "drop_refused": {
+   "mode": {},
+   "moves": [
+    [
+     110,
+     50
+    ]
+   ],
+   "drags": [
+    [
+     380,
+     50
+    ],
+    [
+     380,
+     230
+    ]
+   ],
+   "end": "drop",
+   "drag_started_after_moves": 1,
+   "log": [
+    [
+     "pointerdown",
+     "src",
+     100,
+     50,
+     1
+    ],
+    [
+     "mousedown",
+     "src",
+     100,
+     50,
+     1
+    ],
+    [
+     "pointermove",
+     "src",
+     110,
+     50,
+     1
+    ],
+    [
+     "mousemove",
+     "src",
+     110,
+     50,
+     1
+    ],
+    [
+     "dragstart",
+     "src",
+     100,
+     50,
+     1,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "uninitialized",
+      "text": "hello",
+      "files": []
+     }
+    ],
+    [
+     "pointercancel",
+     "src",
+     0,
+     0,
+     0
+    ],
+    [
+     "drag",
+     "src",
+     380,
+     50,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "uninitialized",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragenter",
+     "dst",
+     380,
+     50,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "all",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "drag",
+     "src",
+     380,
+     230,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "uninitialized",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragenter",
+     "other",
+     380,
+     230,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "all",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragleave",
+     "dst",
+     380,
+     230,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "all",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragover",
+     "other",
+     380,
+     230,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "all",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "drag",
+     "src",
+     380,
+     230,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "uninitialized",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragleave",
+     "other",
+     380,
+     230,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "all",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragend",
+     "src",
+     380,
+     230,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "uninitialized",
+      "text": "",
+      "files": []
+     }
+    ]
+   ]
+  },
+  "drop_cancelled": {
+   "mode": {
+    "accept": "dst"
+   },
+   "moves": [
+    [
+     110,
+     50
+    ]
+   ],
+   "drags": [
+    [
+     380,
+     50
+    ]
+   ],
+   "end": "cancel",
+   "drag_started_after_moves": 1,
+   "log": [
+    [
+     "pointerdown",
+     "src",
+     100,
+     50,
+     1
+    ],
+    [
+     "mousedown",
+     "src",
+     100,
+     50,
+     1
+    ],
+    [
+     "pointermove",
+     "src",
+     110,
+     50,
+     1
+    ],
+    [
+     "mousemove",
+     "src",
+     110,
+     50,
+     1
+    ],
+    [
+     "dragstart",
+     "src",
+     100,
+     50,
+     1,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "uninitialized",
+      "text": "hello",
+      "files": []
+     }
+    ],
+    [
+     "pointercancel",
+     "src",
+     0,
+     0,
+     0
+    ],
+    [
+     "drag",
+     "src",
+     380,
+     50,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "uninitialized",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragenter",
+     "dst",
+     380,
+     50,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "all",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragend",
+     "src",
+     380,
+     50,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "uninitialized",
+      "text": "",
+      "files": []
+     }
+    ]
+   ]
+  },
+  "leave_target": {
+   "mode": {
+    "accept": "dst"
+   },
+   "moves": [
+    [
+     110,
+     50
+    ]
+   ],
+   "drags": [
+    [
+     380,
+     50
+    ],
+    [
+     380,
+     230
+    ]
+   ],
+   "end": "drop",
+   "drag_started_after_moves": 1,
+   "log": [
+    [
+     "pointerdown",
+     "src",
+     100,
+     50,
+     1
+    ],
+    [
+     "mousedown",
+     "src",
+     100,
+     50,
+     1
+    ],
+    [
+     "pointermove",
+     "src",
+     110,
+     50,
+     1
+    ],
+    [
+     "mousemove",
+     "src",
+     110,
+     50,
+     1
+    ],
+    [
+     "dragstart",
+     "src",
+     100,
+     50,
+     1,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "uninitialized",
+      "text": "hello",
+      "files": []
+     }
+    ],
+    [
+     "pointercancel",
+     "src",
+     0,
+     0,
+     0
+    ],
+    [
+     "drag",
+     "src",
+     380,
+     50,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "uninitialized",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragenter",
+     "dst",
+     380,
+     50,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "all",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "drag",
+     "src",
+     380,
+     230,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "uninitialized",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragenter",
+     "other",
+     380,
+     230,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "all",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragleave",
+     "dst",
+     380,
+     230,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "all",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragover",
+     "other",
+     380,
+     230,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "all",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "drag",
+     "src",
+     380,
+     230,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "uninitialized",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragleave",
+     "other",
+     380,
+     230,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "all",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragend",
+     "src",
+     380,
+     230,
+     0,
+     {
+      "types": [
+       "text/plain"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "uninitialized",
+      "text": "",
+      "files": []
+     }
+    ]
+   ]
+  },
+  "dragstart_cancelled": {
+   "mode": {
+    "cancelStart": true
+   },
+   "moves": [
+    [
+     110,
+     50
+    ],
+    [
+     380,
+     50
+    ]
+   ],
+   "drags": [],
+   "end": "release",
+   "drag_started_after_moves": null,
+   "log": [
+    [
+     "pointerdown",
+     "src",
+     100,
+     50,
+     1
+    ],
+    [
+     "mousedown",
+     "src",
+     100,
+     50,
+     1
+    ],
+    [
+     "pointermove",
+     "src",
+     110,
+     50,
+     1
+    ],
+    [
+     "mousemove",
+     "src",
+     110,
+     50,
+     1
+    ],
+    [
+     "dragstart",
+     "src",
+     100,
+     50,
+     1,
+     {
+      "types": [],
+      "dropEffect": "none",
+      "effectAllowed": "uninitialized",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "pointerout",
+     "src",
+     380,
+     50,
+     1
+    ],
+    [
+     "pointerover",
+     "dst",
+     380,
+     50,
+     1
+    ],
+    [
+     "mouseout",
+     "src",
+     380,
+     50,
+     1
+    ],
+    [
+     "mouseover",
+     "dst",
+     380,
+     50,
+     1
+    ],
+    [
+     "pointermove",
+     "dst",
+     380,
+     50,
+     1
+    ],
+    [
+     "mousemove",
+     "dst",
+     380,
+     50,
+     1
+    ],
+    [
+     "pointerup",
+     "dst",
+     380,
+     50,
+     0
+    ],
+    [
+     "mouseup",
+     "dst",
+     380,
+     50,
+     0
+    ],
+    [
+     "click",
+     "BODY",
+     380,
+     50,
+     0
+    ]
+   ]
+  },
+  "file_drop": {
+   "end": "drop",
+   "log": [
+    [
+     "dragenter",
+     "HTML",
+     200,
+     50,
+     0,
+     {
+      "types": [
+       "Files"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "copy",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragenter",
+     "dst",
+     380,
+     50,
+     0,
+     {
+      "types": [
+       "Files"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "copy",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragleave",
+     "HTML",
+     380,
+     50,
+     0,
+     {
+      "types": [
+       "Files"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "copy",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragover",
+     "dst",
+     380,
+     50,
+     0,
+     {
+      "types": [
+       "Files"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "copy",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "drop",
+     "dst",
+     380,
+     50,
+     0,
+     {
+      "types": [
+       "Files"
+      ],
+      "dropEffect": "copy",
+      "effectAllowed": "copy",
+      "text": "",
+      "files": [
+       [
+        "notes.txt",
+        12,
+        "text/plain"
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "file_cancel": {
+   "end": "dragCancel",
+   "log": [
+    [
+     "dragenter",
+     "HTML",
+     200,
+     50,
+     0,
+     {
+      "types": [
+       "Files"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "copy",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragenter",
+     "dst",
+     380,
+     50,
+     0,
+     {
+      "types": [
+       "Files"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "copy",
+      "text": "",
+      "files": []
+     }
+    ],
+    [
+     "dragleave",
+     "HTML",
+     380,
+     50,
+     0,
+     {
+      "types": [
+       "Files"
+      ],
+      "dropEffect": "none",
+      "effectAllowed": "copy",
+      "text": "",
+      "files": []
+     }
+    ]
+   ]
+  }
+ },
+ "controls_page": "<!DOCTYPE html>\n<html><head><style>\nbody { margin: 0; font: 16px/20px sans-serif; }\n.box { position: absolute; width: 160px; height: 60px; margin: 0; }\n</style></head>\n<body>\n<div id=\"src\" draggable=\"true\"\n  style=\"position: absolute; left: 20px; top: 20px; width: 260px; height: 200px\">\n<select id=\"list\" size=\"4\" style=\"position: absolute; left: 0; top: 0; width: 100px; height: 80px\">\n<option>a</option><option>b</option><option>c</option><option>d</option></select>\n<input id=\"num\" type=\"number\" value=\"5\"\n  style=\"position: absolute; left: 0; top: 100px; width: 100px; height: 30px; box-sizing: border-box\">\n<select id=\"drop\" style=\"position: absolute; left: 120px; top: 0; width: 100px; height: 30px\">\n<option>a</option><option>b</option></select>\n</div>\n<script>\nwindow.log = [];\nwindow.mode = {};\nconst name = el => el ? (el.id || el.nodeName) : null;\nconst dt = e => e.dataTransfer ? {\n  types: [...e.dataTransfer.types],\n  dropEffect: e.dataTransfer.dropEffect,\n  effectAllowed: e.dataTransfer.effectAllowed,\n  text: e.dataTransfer.getData('text/plain'),\n  files: [...e.dataTransfer.files].map(f => [f.name, f.size, f.type]),\n} : null;\nfor (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'pointercancel',\n                    'pointerover', 'pointerout', 'pointerleave', 'mouseover', 'mouseout']) {\n  window.addEventListener(type, e => log.push([type, name(e.target), e.clientX, e.clientY, e.buttons]), true);\n}\nfor (const type of ['pointermove', 'mousemove']) {\n  window.addEventListener(type, e => log.push([type, name(e.target), e.clientX, e.clientY, e.buttons]), true);\n}\nfor (const type of ['dragstart', 'drag', 'dragenter', 'dragover', 'dragleave', 'drop', 'dragend']) {\n  window.addEventListener(type, e => {\n    if (type === 'dragstart') {\n      if (mode.cancelStart) { e.preventDefault(); }\n      else {\n        e.dataTransfer.setData('text/plain', 'hello');\n        if (mode.effectAllowed) e.dataTransfer.effectAllowed = mode.effectAllowed;\n      }\n    }\n    if ((type === 'dragover' || type === 'dragenter') && mode.accept && name(e.target) === mode.accept) {\n      e.preventDefault();\n      if (mode.dropEffect) e.dataTransfer.dropEffect = mode.dropEffect;\n    }\n    if (type === 'drop') e.preventDefault();\n    log.push([type, name(e.target), e.clientX, e.clientY, e.buttons, dt(e)]);\n  }, true);\n}\nwindow.settle = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));\n</script>\n</body></html>\n",
+ "controls": {
+  "beside_controls": {
+   "press": [
+    270,
+    210
+   ],
+   "step": [
+    -5,
+    0
+   ],
+   "pressed": {
+    "list": -1,
+    "num": "5",
+    "open": false,
+    "focus": ""
+   },
+   "moved": {
+    "list": -1,
+    "num": "5",
+    "open": false,
+    "focus": ""
+   },
+   "dragstart": true
+  },
+  "list_box": {
+   "press": [
+    50,
+    30
+   ],
+   "step": [
+    5,
+    12
+   ],
+   "pressed": {
+    "list": 0,
+    "num": "5",
+    "open": false,
+    "focus": "list"
+   },
+   "moved": {
+    "list": 3,
+    "num": "5",
+    "open": false,
+    "focus": "list"
+   },
+   "dragstart": false
+  },
+  "spin_button": {
+   "press": [
+    112,
+    128
+   ],
+   "step": [
+    -5,
+    0
+   ],
+   "pressed": {
+    "list": -1,
+    "num": "6",
+    "open": false,
+    "focus": "num"
+   },
+   "moved": {
+    "list": -1,
+    "num": "6",
+    "open": false,
+    "focus": "num"
+   },
+   "dragstart": false
+  },
+  "number_text": {
+   "press": [
+    40,
+    135
+   ],
+   "step": [
+    5,
+    0
+   ],
+   "pressed": {
+    "list": -1,
+    "num": "5",
+    "open": false,
+    "focus": "num"
+   },
+   "moved": {
+    "list": -1,
+    "num": "5",
+    "open": false,
+    "focus": "num"
+   },
+   "dragstart": true
+  },
+  "drop_down": {
+   "press": [
+    180,
+    35
+   ],
+   "step": [
+    5,
+    0
+   ],
+   "pressed": {
+    "list": -1,
+    "num": "5",
+    "open": true,
+    "focus": "drop"
+   },
+   "moved": {
+    "list": -1,
+    "num": "5",
+    "open": true,
+    "focus": "drop"
+   },
+   "dragstart": false
+  }
+ }
+}

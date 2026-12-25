@@ -549,6 +549,9 @@ fn platform_event(event: &div_platform::PlatformEvent) -> Option<DivUiPlatformEv
         // The App applies it to the document. The v0.2 raw event has no
         // type for it, so C callbacks do not see it.
         PlatformEvent::SystemPreferencesChanged(_) => return None,
+        // The App moves the document's file drag with it; the v0.2 raw event
+        // has no type for it either.
+        PlatformEvent::FileDragMoved { .. } => return None,
     }
     Some(raw)
 }
