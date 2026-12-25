@@ -35,3 +35,7 @@ harness = false
 [[bench]]
 name = "text_views"
 harness = false
+
+[[bench]]
+name = "retained"
+harness = false

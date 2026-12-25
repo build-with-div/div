@@ -4,6 +4,7 @@
 //! adds child overflow, then includes padding around in-flow bounds. The
 //! border box used for painting is not the native scroll content size.
 
+use crate::fragment_children::Stage;
 use crate::layout_context::LayoutDocument;
 use crate::{Fragment, FragmentKind, FragmentTablePart};
 use div_dom::{Document, ElementTag, NodeId};
@@ -503,9 +504,15 @@ pub(crate) fn client_rect(fragment: &Fragment, gutters: BoxStrut) -> PhysicalRec
 }
 
 pub(crate) fn populate(doc: &dyn LayoutDocument, fragment: &mut Fragment) {
-    for child in &mut fragment.children {
-        populate(doc, child);
-    }
+    populate_with(doc, fragment, crate::retained::keeps_stages(doc));
+}
+
+fn populate_with(doc: &dyn LayoutDocument, fragment: &mut Fragment, keeps: bool) {
+    fragment
+        .children
+        .settle(Stage::ScrollAreas, keeps, |child| {
+            populate_with(doc, child, keeps);
+        });
     if let Some(mut viewport) = fragment.viewport_scrollport {
         viewport.content_rect = viewport_content_rect(
             doc,

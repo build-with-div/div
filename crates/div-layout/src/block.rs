@@ -32,6 +32,7 @@ use crate::constraint_space::ConstraintSpace;
 use crate::exclusions::float_utils::{position_float, UnpositionedFloat};
 use crate::exclusions::{ClearType, ExclusionArea, ExclusionSpace, ExclusionType};
 use crate::fragment::{Fragment, FragmentKind, PromotedTransformAncestor, TextRunOrientation};
+use crate::fragment_changes::FragmentChanges;
 use crate::length_resolver::{resolve_length, resolve_margin_or_padding};
 use crate::out_of_flow::OutOfFlowCandidate;
 
@@ -5631,10 +5632,12 @@ pub(crate) fn block_layout_contents(
 /// fragmentainers are siblings, so they remain independently paintable.
 fn suppress_nested_principal_decoration_duplicates(fragment: &mut Fragment) {
     fn visit(
-        fragment: &mut Fragment,
+        fragment: &Fragment,
         ancestors: &mut Vec<NodeId>,
         delegated_principal: Option<NodeId>,
+        suppressed: &mut FragmentChanges<()>,
     ) {
+        let mut skip_box_decoration = fragment.skip_box_decoration;
         let has_node = !fragment.node_id.is_none();
         let consumes_delegation = delegated_principal == Some(fragment.node_id);
         // A table wrapper can contain a separately sized same-node grid box.
@@ -5663,10 +5666,13 @@ fn suppress_nested_principal_decoration_duplicates(fragment: &mut Fragment) {
                     )
             })
         {
-            fragment.skip_box_decoration = true;
+            skip_box_decoration = true;
         }
         if has_node && fragment.kind == FragmentKind::Box && ancestors.contains(&fragment.node_id) {
-            fragment.skip_box_decoration = true;
+            skip_box_decoration = true;
+        }
+        if skip_box_decoration != fragment.skip_box_decoration {
+            suppressed.add(());
         }
 
         // A structural wrapper that delegates its decoration does not own the
@@ -5674,27 +5680,29 @@ fn suppress_nested_principal_decoration_duplicates(fragment: &mut Fragment) {
         // the wrapper and table grid share a node, but only the grid paints
         // the table background and border. Keep searching until the first
         // non-delegating fragment claims that slot.
-        let owns_decoration = has_node && !fragment.skip_box_decoration;
+        let owns_decoration = has_node && !skip_box_decoration;
         if owns_decoration {
             ancestors.push(fragment.node_id);
         }
-        for child in &mut fragment.children {
-            let delegated_principal = if has_node
-                && fragment.skip_box_decoration
-                && fragment.anonymous_layout_box.is_none()
-            {
-                Some(fragment.node_id)
-            } else {
-                delegated_principal
-            };
-            visit(child, ancestors, delegated_principal);
-        }
+        let delegated_principal = if has_node
+            && skip_box_decoration
+            && fragment.anonymous_layout_box.is_none()
+        {
+            Some(fragment.node_id)
+        } else {
+            delegated_principal
+        };
+        suppressed.each_child(fragment, |suppressed, child| {
+            visit(child, ancestors, delegated_principal, suppressed);
+        });
         if owns_decoration {
             ancestors.pop();
         }
     }
 
-    visit(fragment, &mut Vec::new(), None);
+    let mut suppressed = FragmentChanges::new();
+    visit(fragment, &mut Vec::new(), None, &mut suppressed);
+    suppressed.apply(fragment, |fragment, ()| fragment.skip_box_decoration = true);
 }
 
 /// Resolve sticky offsets after all authored boxes have final physical and
@@ -5702,8 +5710,13 @@ fn suppress_nested_principal_decoration_duplicates(fragment: &mut Fragment) {
 /// before an ancestor resolves its own sticky child. Helper boxes are traversed
 /// but never acquire a separate authored scrolling/effect boundary.
 fn populate_sticky_geometry(doc: &dyn LayoutDocument, fragment: &mut Fragment) {
-    for child in &mut fragment.children {
-        populate_sticky_geometry(doc, child);
+    if !crate::sticky_layout::has_sticky_box(doc, fragment) {
+        return;
+    }
+    for index in 0..fragment.children.len() {
+        if crate::sticky_layout::has_sticky_box(doc, &fragment.children[index]) {
+            populate_sticky_geometry(doc, &mut fragment.children[index]);
+        }
     }
     if fragment.owns_scroll_box()
         && (fragment.viewport_scrollport.is_some()

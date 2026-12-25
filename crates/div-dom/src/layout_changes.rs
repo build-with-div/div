@@ -16,6 +16,9 @@ use div_style::ComputedStyle;
 /// of its ancestors.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum LayoutChange {
+    /// Only its scroll offsets. The positions of sticky boxes follow them,
+    /// and those are resolved in the finished tree of every layout.
+    Scroll,
     /// The size, the edges or the paint of the node's own box, or its list
     /// of children. Descendants see such a change only through the space
     /// they are given; the node's children may also read it directly.
@@ -165,18 +168,18 @@ fn layout_copy(node: &NodeData) -> NodeData {
     }
 }
 
-/// Attributes that select, name or describe an element and that layout never
-/// reads. Every other attribute counts as an input of layout.
-fn attribute_is_layout_input(name: &str) -> bool {
-    !(matches!(name, "class" | "id" | "style" | "role" | "title" | "tabindex")
-        || name.starts_with("data-")
-        || name.starts_with("aria-"))
+/// Whether layout may read the attribute. A change of any other one, such as
+/// a text field's `value`, reaches layout only through styles and nodes, if
+/// it does. Layout checks in debug builds that it reads no other.
+#[doc(hidden)]
+pub fn is_layout_attribute(name: &str) -> bool {
+    matches!(name, "alt" | "contenteditable" | "lang" | "src" | "xml:lang")
 }
 
 fn same_attributes(before: &NodeData, now: &NodeData) -> bool {
     fn inputs(node: &NodeData) -> impl Iterator<Item = &Attribute> {
         let entries = node.attributes.entries().iter();
-        entries.filter(|attribute| attribute_is_layout_input(attribute.name()))
+        entries.filter(|attribute| is_layout_attribute(attribute.name()))
     }
     before.attributes == now.attributes || inputs(before).eq(inputs(now))
 }
@@ -248,10 +251,8 @@ fn compare(before: &NodeData, now: &NodeData) -> Option<LayoutChange> {
         pseudo_kind,
         pseudo_origin,
         attributes: _,
-        // Sticky positions follow the scroll offsets, and they are resolved
-        // in the finished tree of every layout.
-        scroll_left: _,
-        scroll_top: _,
+        scroll_left,
+        scroll_top,
         table_col_span,
         table_row_span,
         replaced,
@@ -306,8 +307,11 @@ fn compare(before: &NodeData, now: &NodeData) -> Option<LayoutChange> {
             LayoutChange::Subtree
         });
     }
-    (before.first_child != *first_child || before.last_child != *last_child)
-        .then_some(LayoutChange::Box)
+    if before.first_child != *first_child || before.last_child != *last_child {
+        return Some(LayoutChange::Box);
+    }
+    (before.scroll_left != *scroll_left || before.scroll_top != *scroll_top)
+        .then_some(LayoutChange::Scroll)
 }
 
 impl Document {
@@ -441,6 +445,7 @@ mod tests {
         doc.take_layout_changes();
         doc.set_attribute(node, "class", "a");
         doc.set_attribute(node, "data-state", "open");
+        doc.set_attribute(node, "value", "typed");
         assert_eq!(doc.take_layout_changes(), Some(vec![]));
         doc.set_attribute(node, "lang", "ja");
         assert_eq!(doc.take_layout_changes(), Some(vec![(node, Subtree)]));

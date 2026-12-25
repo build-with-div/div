@@ -1,5 +1,6 @@
 //! Actual-box transform resolution shared by painting and native geometry.
 
+use crate::fragment_children::Stage;
 use crate::layout_context::LayoutDocument;
 use crate::Fragment;
 use div_dom::Document;
@@ -151,6 +152,16 @@ pub(crate) fn finalize_fragment_transforms_with_layout(
     document: &dyn LayoutDocument,
     fragment: &mut Fragment,
 ) {
+    finalize_transforms(document, fragment, false);
+}
+
+/// The same for the tree of a layout. With `keeps`, as in
+/// [`crate::FragmentChildren::settle`], it leaves out what it has been over.
+pub(crate) fn finalize_transforms(
+    document: &dyn LayoutDocument,
+    fragment: &mut Fragment,
+    keeps: bool,
+) {
     fragment.resolved_transform = if fragment.owns_element_box() {
         Some(resolved_fragment_transform(
             fragment,
@@ -159,9 +170,9 @@ pub(crate) fn finalize_fragment_transforms_with_layout(
     } else {
         None
     };
-    for child in &mut fragment.children {
-        finalize_fragment_transforms_with_layout(document, child);
-    }
+    fragment.children.settle(Stage::Transforms, keeps, |child| {
+        finalize_transforms(document, child, keeps);
+    });
 }
 
 /// Project one overflow quad with the pinned cc::MathUtil positive-w clipping.

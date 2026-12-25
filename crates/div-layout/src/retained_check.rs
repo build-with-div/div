@@ -20,10 +20,11 @@ pub(crate) fn assert_same_as_full_layout(
     space: &ConstraintSpace,
     retained: &Fragment,
 ) {
-    let full = {
+    let mut full = {
         let _collected_items = crate::inline::collected_items::enter();
         crate::block::block_layout_with_layout(doc, doc.root(), space)
     };
+    crate::finalize_fragment_transforms(doc, &mut full);
     let mut differences = Vec::new();
     compare(retained, &full, &mut Vec::new(), &mut differences);
     if !differences.is_empty() {

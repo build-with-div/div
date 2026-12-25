@@ -5,6 +5,7 @@
 //! authored layout boxes. Provenance is recorded before rebasing; publication
 //! is admitted only after the selected producer path has finished.
 
+use crate::fragment_changes::FragmentChanges;
 use crate::layout_context::LayoutDocument;
 use crate::{Fragment, FragmentKind};
 use div_dom::{Document, NodeId};
@@ -643,8 +644,8 @@ pub(crate) fn finalize(doc: &dyn LayoutDocument, root: &mut Fragment) {
         group.valid &= point_owners == 1
             && (group.source.extent == LayoutUnit::zero() || positive_pieces == 1);
     }
-    fn apply(doc: &dyn LayoutDocument, fragment: &mut Fragment, groups: &[Group]) {
-        if let Some(p) = &fragment.authored_projection {
+    let published = FragmentChanges::find(root, |fragment| {
+        fragment.authored_projection.as_ref().map(|p| {
             let record = match p.record.as_ref() {
                 Record::Copy {
                     source,
@@ -691,13 +692,12 @@ pub(crate) fn finalize(doc: &dyn LayoutDocument, root: &mut Fragment) {
                         && eligible_subtree(fragment, doc, true, *direction),
                 }),
             };
-            fragment.authored_projection = record.map(|record| AuthoredProjection {
+            record.map(|record| AuthoredProjection {
                 record: Arc::new(record),
-            });
-        }
-        for child in &mut fragment.children {
-            apply(doc, child, groups);
-        }
-    }
-    apply(doc, root, &groups);
+            })
+        })
+    });
+    published.apply(root, |fragment, projection| {
+        fragment.authored_projection = projection;
+    });
 }

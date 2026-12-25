@@ -11,6 +11,7 @@ pub mod css_sizing;
 pub mod exclusions;
 pub mod flex;
 mod fragment;
+mod fragment_changes;
 mod fragment_children;
 mod fragment_geometry;
 pub use authored_projection::AuthoredProjection;

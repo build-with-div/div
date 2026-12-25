@@ -116,6 +116,9 @@ impl Results {
         let mut above = vec![false; doc.node_count()];
         let mut below = vec![false; doc.node_count()];
         for &(node, change) in changes {
+            if change == LayoutChange::Scroll {
+                continue;
+            }
             let mut in_columns = false;
             let mut ancestor = node;
             while !ancestor.is_none() {
@@ -188,12 +191,16 @@ impl Drop for Scope {
 
 /// Whether results are kept for `node` as `doc` shows it.
 pub(crate) fn keeps(doc: &dyn LayoutDocument, node: NodeId) -> bool {
+    is_active_for(doc) && doc.lays_out_like_document(node)
+}
+
+fn is_active_for(doc: &dyn LayoutDocument) -> bool {
     let document = doc.source_document().identity();
     ACTIVE.with_borrow(|active| {
         active
             .as_ref()
             .is_some_and(|active| active.document == document)
-    }) && doc.lays_out_like_document(node)
+    })
 }
 
 fn with_results<T>(read: impl FnOnce(&mut Results) -> T) -> Option<T> {
@@ -234,7 +241,12 @@ pub(crate) fn layout(
     if let Some(fragment) = found.flatten() {
         return fragment;
     }
-    let fragment = compute(space);
+    let mut fragment = compute(space);
+    // Done here once, these leave the kept children as they are whenever
+    // the finished tree goes through them.
+    let document = doc.source_document();
+    crate::scroll_area::populate(document, &mut fragment);
+    crate::transform::finalize_transforms(document, &mut fragment, true);
     with_results(|results| {
         results.stats.laid_out += 1;
         let pass = results.pass;
@@ -253,6 +265,12 @@ pub(crate) fn layout(
         });
     });
     fragment
+}
+
+/// Whether a [`crate::fragment_children::Stage`] can note the lists it has
+/// been over: while results are kept, and for the document's own styles.
+pub(crate) fn keeps_stages(doc: &dyn LayoutDocument) -> bool {
+    doc.context_id() == 0 && is_active_for(doc)
 }
 
 fn intrinsic(
@@ -312,10 +330,13 @@ pub(crate) fn min_max_sizes(
 
 /// The layout results of one retained document. Laying it out through the
 /// same cache each time repeats only the work its changes ask for, and gives
-/// the tree [`crate::block_layout`] gives.
+/// the tree [`crate::block_layout`] gives, with its transforms resolved.
 #[derive(Default)]
 pub struct LayoutCache {
     results: Results,
+    /// The space and the finished tree of the last layout.
+    last: Option<(SpaceKey, Fragment)>,
+    unchanged: bool,
 }
 
 impl LayoutCache {
@@ -326,12 +347,20 @@ impl LayoutCache {
         let doc = &*doc;
         let font_generation = doc.font_collection().generation();
         let results = &mut self.results;
-        match changes {
-            Some(changes)
-                if (results.document, results.font_generation)
-                    == (doc.identity(), font_generation)
-                    && (changes.is_empty() || !doc.layout_reads_across_tree()) =>
-            {
+        let known = (results.document, results.font_generation) == (doc.identity(), font_generation);
+        results.stats = LayoutCacheStats::default();
+        self.unchanged = false;
+        let key = SpaceKey::new(space);
+        match changes.filter(|_| known) {
+            Some(changes) if changes.is_empty() => {
+                if let Some((_, fragment)) =
+                    (self.last.as_ref()).filter(|(last, _)| Some(last) == key.as_ref())
+                {
+                    self.unchanged = true;
+                    return checked(doc, space, fragment.clone());
+                }
+            }
+            Some(changes) if !doc.layout_reads_across_tree() => {
                 results.drop_changed(doc, &changes);
             }
             _ => results.boxes.clear(),
@@ -339,9 +368,8 @@ impl LayoutCache {
         results.document = doc.identity();
         results.font_generation = font_generation;
         results.pass += 1;
-        results.stats = LayoutCacheStats::default();
 
-        let fragment = {
+        let mut fragment = {
             let _collected_items = crate::inline::collected_items::enter();
             let scope = enter_with(doc, || std::mem::take(results));
             assert!(scope.owner, "a layout does not start another");
@@ -351,13 +379,26 @@ impl LayoutCache {
             }
             fragment
         };
-        #[cfg(any(test, feature = "check-retained-layout"))]
-        crate::retained_check::assert_same_as_full_layout(doc, space, &fragment);
-        fragment
+        crate::transform::finalize_transforms(doc, &mut fragment, true);
+        self.last = key.map(|key| (key, fragment.clone()));
+        checked(doc, space, fragment)
+    }
+
+    /// Whether the last layout returned the tree of the one before it: no
+    /// value it depends on was different.
+    pub fn is_unchanged(&self) -> bool {
+        self.unchanged
     }
 
     /// What the last layout did.
     pub fn stats(&self) -> LayoutCacheStats {
         self.results.stats
     }
+}
+
+/// `fragment`, after tests compared it with a full layout.
+fn checked(_doc: &Document, _space: &ConstraintSpace, fragment: Fragment) -> Fragment {
+    #[cfg(any(test, feature = "check-retained-layout"))]
+    crate::retained_check::assert_same_as_full_layout(_doc, _space, &fragment);
+    fragment
 }

@@ -370,7 +370,8 @@ struct HitEntry {
     world_to_local: WorldTransform,
     width: f32,
     height: f32,
-    clips: Vec<HitClip>,
+    /// Shared by the entries that no further clip separates.
+    clips: Arc<Vec<HitClip>>,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -3251,6 +3252,9 @@ impl Engine {
                 direction,
             );
             let mut fragment = self.layout_cache.layout(&mut self.document, &space);
+            // The same tree again: its offsets are legal and its hit map is
+            // the current one.
+            let mut unchanged = self.layout_cache.is_unchanged();
             fn collect_clamped_offsets(
                 fragment: &Fragment,
                 document: &NativeDocument,
@@ -3272,12 +3276,14 @@ impl Engine {
                 }
             }
             let mut changes = Vec::new();
-            collect_clamped_offsets(
-                &fragment,
-                &self.document,
-                &mut std::collections::HashSet::new(),
-                &mut changes,
-            );
+            if !unchanged {
+                collect_clamped_offsets(
+                    &fragment,
+                    &self.document,
+                    &mut std::collections::HashSet::new(),
+                    &mut changes,
+                );
+            }
             if !changes.is_empty() {
                 for (node, x, y) in changes {
                     let data = self.document.node_mut(node);
@@ -3288,16 +3294,17 @@ impl Engine {
                 // Sticky descendants also consume the retained offsets.
                 fragment = self.layout_cache.layout(&mut self.document, &space);
             }
-            div_layout::finalize_fragment_transforms(&self.document, &mut fragment);
             if self.settle_native_snap_after_layout(&fragment) {
                 // Retained snap offsets and sticky descendants are recorded
                 // from the same final-state layout, without shifting fixtures.
                 fragment = self.layout_cache.layout(&mut self.document, &space);
+                unchanged = false;
             }
-            div_layout::finalize_fragment_transforms(&self.document, &mut fragment);
             let fragment = Arc::new(fragment);
             self.stats.layouts += 1;
-            self.rebuild_hit_test(&fragment);
+            if !unchanged || self.dirty.hit_test {
+                self.rebuild_hit_test(&fragment);
+            }
             self.latest_fragment = Some(fragment);
             self.release_nodes_of_replaced_layout();
             self.scroll_buttons.dirty = true;
@@ -3628,7 +3635,7 @@ impl Engine {
             parent_world: WorldTransform,
             parent_paint_offset: div_geometry::PhysicalOffset,
             inherited_hittable: bool,
-            inherited_clips: &[HitClip],
+            inherited_clips: &Arc<Vec<HitClip>>,
             out: &mut Vec<HitEntry>,
             rects: &mut HashMap<NodeId, Vec<SceneRect>>,
             box_worlds: &mut HashMap<NodeId, WorldTransform>,
@@ -3694,23 +3701,22 @@ impl Engine {
             // Geometry queries still retain all of the layout rectangles.
             let subtree_hittable = ancestry_hittable && world.is_invertible();
             let world_to_local = subtree_hittable.then(|| box_world.inverse()).flatten();
-            let mut own_clips: Vec<_> = inherited_clips
-                .iter()
-                .filter(|clip| {
-                    let may_cross = owns_box
-                        && node_style.is_some_and(|style| style.has_transform())
-                        && fragment
-                            .authored_projection
-                            .as_ref()
-                            .is_some_and(|projection| {
-                                clip.structural_projection.as_ref().is_some_and(|boundary| {
-                                    projection.crosses_structural_boundary(boundary)
-                                })
-                            });
-                    !may_cross
-                })
-                .cloned()
-                .collect();
+            let may_cross = |clip: &HitClip| {
+                owns_box
+                    && node_style.is_some_and(|style| style.has_transform())
+                    && fragment
+                        .authored_projection
+                        .as_ref()
+                        .is_some_and(|projection| {
+                            clip.structural_projection.as_ref().is_some_and(|boundary| {
+                                projection.crosses_structural_boundary(boundary)
+                            })
+                        })
+            };
+            let mut own_clips = inherited_clips.clone();
+            if own_clips.iter().any(&may_cross) {
+                Arc::make_mut(&mut own_clips).retain(|clip| !may_cross(clip));
+            }
             if let Some(style) = node_style {
                 if let Some(inset) = style.clip_path_inset.filter(|_| owns_box) {
                     let resolve = |length: &div_geometry::Length, size: f32| {
@@ -3730,7 +3736,7 @@ impl Engine {
                     let clipped_world =
                         box_world.then(WorldTransform::translate(left as f64, top as f64));
                     if let Some(inverse) = clipped_world.inverse() {
-                        own_clips.push(HitClip {
+                        Arc::make_mut(&mut own_clips).push(HitClip {
                             world_to_local: inverse,
                             width: (box_width - left - right).max(0.0),
                             height: (box_height - top - bottom).max(0.0),
@@ -3781,14 +3787,14 @@ impl Engine {
                 let push_contour = |rect: (f32, f32, f32, f32),
                                     axes: (bool, bool),
                                     radii: [(f32, f32); 4],
-                                    clips: &mut Vec<HitClip>| {
+                                    clips: &mut Arc<Vec<HitClip>>| {
                     let clip_world = world.then(WorldTransform::translate(
                         rect.0 as f64 - paint_offset.left.to_f64(),
                         rect.1 as f64 - paint_offset.top.to_f64(),
                     ));
                     if let Some(world_to_local) = clip_world.inverse().filter(|_| axes.0 || axes.1)
                     {
-                        clips.push(HitClip {
+                        Arc::make_mut(clips).push(HitClip {
                             world_to_local,
                             width: rect.2,
                             height: rect.3,
@@ -3888,7 +3894,7 @@ impl Engine {
             WorldTransform::IDENTITY,
             div_geometry::PhysicalOffset::zero(),
             true,
-            &[],
+            &Arc::default(),
             &mut entries,
             &mut rects,
             &mut box_worlds,
