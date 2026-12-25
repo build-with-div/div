@@ -11,7 +11,7 @@ use div_svg::transform::Matrix;
 use div_svg::viewport::view_box_transform;
 use div_svg::Rect;
 use skia_safe::{
-    Canvas, ClipOp, Color, FilterMode, Paint, PictureRecorder, Rect as SkRect, TileMode,
+    ClipOp, Color, FilterMode, Paint, PictureRecorder, Rect as SkRect, TileMode,
 };
 
 use super::sheet::{style_tree, Sheet};
@@ -124,7 +124,7 @@ impl SvgImage {
     }
 
     /// Paint the whole image, `width` by `height`, at the canvas's origin.
-    pub fn paint(&self, canvas: &Canvas, width: f32, height: f32) {
+    pub fn paint(&self, canvas: &super::Canvas, width: f32, height: f32) {
         let source = Source {
             doc: &self.document,
         };
@@ -136,6 +136,7 @@ impl SvgImage {
         canvas.save();
         if style.opacity < 1.0 {
             canvas.save_layer_alpha_f(None, style.opacity);
+            canvas.legacy_helper_boundary();
         }
         let background = color4f(style.background_color);
         if background.a > 0.0 && style.visibility == Visibility::Visible {
@@ -164,7 +165,7 @@ impl SvgImage {
     /// `phase`. The images are one pattern, so they meet without seams.
     pub fn paint_tiles(
         &self,
-        canvas: &Canvas,
+        canvas: &super::Canvas,
         tile: (f32, f32),
         period: (f32, f32),
         phase: (f32, f32),
@@ -174,6 +175,7 @@ impl SvgImage {
         if bounds.is_empty() || period.0 <= 0.0 || period.1 <= 0.0 {
             return;
         }
+        canvas.legacy_helper_boundary();
         let mut recorder = PictureRecorder::new();
         let recording = recorder.begin_recording(SkRect::from_wh(period.0, period.1), false);
         recording.clip_rect(SkRect::from_wh(tile.0, tile.1), ClipOp::Intersect, true);

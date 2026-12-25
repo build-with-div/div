@@ -30,20 +30,11 @@ use crate::primitives::TabsState;
 use crate::states::{ring, theme_name, translucent, StateRules, When};
 use crate::{current_theme, Orientation};
 
-/// `flex-1`: `flex: 1`, that is `1 1 0%`, written as longhands (Div has
-/// no `flex` shorthand) with an `auto` basis.
-///
-/// Interim: Div sizes a `0%` basis as zero when the flex container's main
-/// size is indefinite, where CSS treats it as `content`, and so lays out a
-/// `w-fit` list of zero-basis triggers 6px wide. Here an `auto` basis gives
-/// Chromium's sizes: the triggers' text does not wrap, so each ends at its
-/// content size either way, and the panel's and the vertical list's main
-/// sizes are indefinite, where `0%` is `content`. It goes back to `0%`
-/// once the engine resolves it as CSS does.
+/// `flex-1`: `flex: 1`, that is `1 1 0%`.
 const FLEX_1: [(&str, &str); 3] = [
     ("flex-grow", "1"),
     ("flex-shrink", "1"),
-    ("flex-basis", "auto"),
+    ("flex-basis", "0%"),
 ];
 
 /// The given state, else the nearest [`Tabs`]'s.
@@ -105,12 +96,11 @@ pub fn TabsList(
     );
     list.set_attribute("data-variant", "default")
         .expect("set data-variant");
-    // w-fit and, when vertical, h-fit. Interim: Div's it-content
-    // length is it-content(0px), which sizes the list to its padding.
-    // The list is a flex item of the root, so the size it fits to is its
-    // cross size there, and lign-self: flex-start gives the same box:
-    // it-content on the cross axis, unstretched, at the start.
-    set(&list, &[("align-self", "flex-start")]);
+    // `w-fit`, and `h-fit` when vertical.
+    set(&list, &[("width", "fit-content")]);
+    if state.orientation() == Orientation::Vertical {
+        set(&list, &[("height", "fit-content")]);
+    }
     set_color(&list, "color", theme.muted_foreground);
     set_color(&list, "background-color", theme.muted);
     match state.orientation() {
@@ -164,22 +154,19 @@ pub fn TabsTrigger(
         .set_native_appearance(false)
         .expect("authored button appearance");
     set_border(&trigger, "1");
-    match state.orientation() {
-        // h-[calc(100%-1px)], as a typed value: Div's height literal
-        // accepts no calc().
-        Orientation::Horizontal => set_typed(
-            &trigger,
-            StyleProperty::Height,
-            RendererStyleValue::Height(Length::calc_percent_px(100.0, -1.0)),
-        ),
-        // The vertical list's height is its content's, so the percentage
-        // has nothing to resolve against and CSS treats the height as
-        // uto. Interim: Div resolves it against zero, so it is left
-        // uto here.
-        Orientation::Vertical => set(
+    // `h-[calc(100%-1px)]`, as a typed value: Div's height literal accepts no
+    // calc(). A vertical list's height is its content's, so there the
+    // percentage counts as `auto`.
+    set_typed(
+        &trigger,
+        StyleProperty::Height,
+        RendererStyleValue::Height(Length::calc_percent_px(100.0, -1.0)),
+    );
+    if state.orientation() == Orientation::Vertical {
+        set(
             &trigger,
             &[("width", "100%"), ("justify-content", "flex-start")],
-        ),
+        );
     }
     if disabled {
         set(&trigger, &[("pointer-events", "none"), ("opacity", "0.5")]);

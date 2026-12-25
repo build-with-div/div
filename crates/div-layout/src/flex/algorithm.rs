@@ -18,6 +18,7 @@ use div_style::{
 };
 
 use crate::block::{resolve_border, resolve_margins, resolve_padding};
+use crate::block_axis::distance_from_block_start;
 use crate::constraint_space::ConstraintSpace;
 use crate::fragment::Fragment;
 use crate::intrinsic_sizing::compute_intrinsic_block_sizes_with_layout;
@@ -256,11 +257,10 @@ pub(crate) fn flex_layout_contents(
     // CSS Box Alignment §8: row-gap % resolves against block size,
     // column-gap % resolves against inline size.
     let column_gap_pct_base = content_inline_size;
-    let block_size = logical_box.sizes.block_size;
-    let block_size_is_auto = preferred_block_size_is_auto(block_size, space);
+    let block_size = used_block_size(logical_box.sizes.block_size, space);
     let row_gap_pct_base = if space.is_fixed_block_size || space.stretch_block_size {
         (space.available_block_size - border_scrollbar_padding_block).clamp_negative_to_zero()
-    } else if !block_size_is_auto && !block_size.is_content_or_intrinsic() {
+    } else if !block_size.is_auto() && !block_size.is_content_or_intrinsic() {
         let raw = resolve_length(
             block_size,
             space.percentage_resolution_block_size,
@@ -352,7 +352,7 @@ pub(crate) fn flex_layout_contents(
         // container's authored percentage again against the child space
         // would apply the containing-block reduction twice.
         (space.available_block_size - border_scrollbar_padding_block).clamp_negative_to_zero()
-    } else if !block_size_is_auto {
+    } else if !block_size.is_auto() {
         if block_size.is_content_or_intrinsic() {
             // Intrinsic keyword on container height → treat as indefinite for child percentages
             LayoutUnit::from_raw(-64) // indefinite
@@ -411,7 +411,7 @@ pub(crate) fn flex_layout_contents(
     );
     let mut effective_main_axis_inner_size = main_axis_inner_size;
     if is_column
-        && block_size_is_auto
+        && block_size.is_auto()
         && !main_axis_inner_size.is_indefinite()
         && !logical_box.sizes.max_block_size.is_auto()
         && !logical_box.sizes.max_block_size.is_none()
@@ -565,7 +565,7 @@ pub(crate) fn flex_layout_contents(
             if space.is_fixed_block_size || space.stretch_block_size {
                 (space.available_block_size - border_scrollbar_padding_block)
                     .clamp_negative_to_zero()
-            } else if !block_size_is_auto && !block_size.is_content_or_intrinsic() {
+            } else if !block_size.is_auto() && !block_size.is_content_or_intrinsic() {
                 // Explicit height — use resolved content-box value
                 let raw = resolve_length(
                     block_size,
@@ -969,10 +969,12 @@ pub(crate) fn flex_layout_contents(
     // may produce a baseline that extends beyond the container's block size).
     // This matches Blink's BaselineAccumulator::AccumulateLine behavior where
     // first_major_baseline_ = line.cross_axis_offset + line.major_baseline.
-    if computed_first_baseline.is_some() {
+    // The group is measured from the top edge.
+    let measured_from_block_start = style.writing_mode.is_horizontal();
+    if measured_from_block_start && computed_first_baseline.is_some() {
         fragment.first_baseline = computed_first_baseline;
     }
-    if computed_last_baseline.is_some() {
+    if measured_from_block_start && computed_last_baseline.is_some() {
         fragment.last_baseline = computed_last_baseline;
     }
 
@@ -1125,14 +1127,6 @@ fn clamp_inline_size(
 
 /// Resolve the container's block size for flex layout.
 /// For column flex, this is the main-axis size. For row flex, just the cross size.
-// CSS Sizing 3 §5.1: an unresolved percentage preferred block size
-// behaves as auto, not zero, throughout flex sizing.
-fn preferred_block_size_is_auto(block_size: &Length, space: &ConstraintSpace) -> bool {
-    block_size.is_auto()
-        || (space.percentage_resolution_block_size.is_indefinite()
-            && (block_size.is_percent() || block_size.is_calculated()))
-}
-
 fn resolve_container_block_size_for_flex(
     style: &div_style::ComputedStyle,
     space: &ConstraintSpace,
@@ -1140,7 +1134,7 @@ fn resolve_container_block_size_for_flex(
     container_inline_size: LayoutUnit,
 ) -> LayoutUnit {
     let logical_sizes = crate::ResolvedLogicalBox::from_style(style).sizes;
-    let block_size = logical_sizes.block_size;
+    let block_size = used_block_size(logical_sizes.block_size, space);
     let min_block_size = logical_sizes.min_block_size;
     let max_block_size = logical_sizes.max_block_size;
     // When the parent flex has set a definite block size for this container,
@@ -1152,7 +1146,7 @@ fn resolve_container_block_size_for_flex(
         return (space.available_block_size - border_padding_block).clamp_negative_to_zero();
     }
 
-    if preferred_block_size_is_auto(block_size, space) {
+    if block_size.is_auto() {
         // CSS Sizing L4 §5.1: When a box has a preferred aspect ratio and
         // auto height but a definite width, the height is computed from the
         // width divided by the ratio.  For column flex this provides a
@@ -1248,6 +1242,19 @@ fn resolve_container_block_size_for_flex(
     }
 }
 
+/// The preferred block size of a container in `space`. A percentage of a size
+/// that isn't definite behaves as `auto` (CSS 2.2, section 10.5).
+fn used_block_size<'a>(block_size: &'a Length, space: &ConstraintSpace) -> &'a Length {
+    const AUTO: &Length = &Length::auto();
+    if space.percentage_resolution_block_size.is_indefinite()
+        && (block_size.is_percent() || block_size.is_calculated())
+    {
+        AUTO
+    } else {
+        block_size
+    }
+}
+
 /// Resolve the total block size of the container.
 fn resolve_total_block_size(
     doc: &dyn LayoutDocument,
@@ -1259,7 +1266,7 @@ fn resolve_total_block_size(
     container_inline_size: LayoutUnit,
 ) -> LayoutUnit {
     let logical_sizes = crate::ResolvedLogicalBox::from_style(style).sizes;
-    let block_size = logical_sizes.block_size;
+    let block_size = used_block_size(logical_sizes.block_size, space);
     let min_block_size = logical_sizes.min_block_size;
     let max_block_size = logical_sizes.max_block_size;
     let resolved = if space.is_fixed_block_size {
@@ -1268,7 +1275,7 @@ fn resolve_total_block_size(
     } else if space.stretch_block_size {
         // Parent flex is stretching this container on the cross axis
         space.available_block_size
-    } else if preferred_block_size_is_auto(block_size, space) {
+    } else if block_size.is_auto() {
         // When aspect-ratio is set and width is definite, the block size is
         // determined from the ratio — even if content is smaller.
         if let Some(ar) = &style.aspect_ratio {
@@ -1426,12 +1433,7 @@ fn construct_flex_items(
         let origin = doc.node(container_id).pseudo_origin;
         if !origin.is_none() {
             let origin_fragment = crate::block::block_layout_with_layout(doc, origin, space);
-            let column_count = origin_fragment
-                .children
-                .iter()
-                .filter(|fragment| fragment.kind == crate::fragment::FragmentKind::ColumnBox)
-                .count()
-                .max(1);
+            let column_count = crate::fieldset::column_boxes(&origin_fragment).max(1);
             if column_count > 1 {
                 flex_children = flex_children
                     .into_iter()
@@ -2190,7 +2192,9 @@ fn resolve_content_based_size(
                         (margin_box - cross_edges).clamp_negative_to_zero()
                     },
                 )
-            } else if !cross_prop.is_auto() && (!cross_pct.is_indefinite() || cross_prop.is_fixed())
+            } else if !cross_prop.is_auto()
+                && !cross_prop.is_content_or_intrinsic()
+                && (!cross_pct.is_indefinite() || cross_prop.is_fixed())
             {
                 Some(resolve_length(
                     cross_prop,
@@ -2562,16 +2566,7 @@ fn resolve_content_based_size(
             // AR items with auto cross-size: use indefinite so AR derives
             // main from content, not from container width.
             LayoutUnit::from_raw(-64)
-        } else if !child_style.max_width.is_none() && !child_style.max_width.is_auto() {
-            // Item has explicit max-width: use it as constraint
-            let max_w = resolve_length(
-                &child_style.max_width,
-                child_percentage_inline,
-                LayoutUnit::zero(),
-                LayoutUnit::zero(),
-            );
-            max_w
-        } else if child_style.width.is_auto() {
+        } else if child_style.width.is_auto() || child_style.width.is_content_or_intrinsic() {
             let has_float_descendant = doc.children(child_id).any(|grandchild_id| {
                 let grandchild_style = &doc.node(grandchild_id).style;
                 grandchild_style.display != div_style::Display::None
@@ -2588,8 +2583,23 @@ fn resolve_content_based_size(
                 let min_max = crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(
                     doc, child_id,
                 );
-                if min_max.max > LayoutUnit::zero() {
+                // The width that the item will have: it fits its content into
+                // the container (CSS Flexbox 1, section 9.4, step 7).
+                let fits = if child_style.width.is_min_content() {
+                    min_max.min
+                } else if child_style.width.is_max_content()
+                    || child_percentage_inline.is_indefinite()
+                {
                     min_max.max
+                } else {
+                    crate::intrinsic_sizing::shrink_to_fit_inline_size(
+                        min_max.min,
+                        min_max.max,
+                        (child_percentage_inline - cross_margin).clamp_negative_to_zero(),
+                    )
+                };
+                if fits > LayoutUnit::zero() {
+                    fits
                 } else {
                     LayoutUnit::from_raw(-64)
                 }
@@ -2637,10 +2647,10 @@ fn resolve_content_based_size(
             };
             cross_inline = cross_inline.clamp(min_border_box, max_border_box);
         }
-        let pct_inline_for_child = if cross_inline.is_indefinite() {
-            child_percentage_inline
-        } else {
+        let pct_inline_for_child = if child_percentage_inline.is_indefinite() {
             cross_inline
+        } else {
+            child_percentage_inline
         };
         axis_mapping.child_space(
             LayoutUnit::from_raw(-64), // indefinite main axis
@@ -2905,7 +2915,10 @@ fn compute_transferred_size_suggestion(
             margin.left + margin.right
         };
         (cross_container - cross_margin).clamp_negative_to_zero()
-    } else if !cross_prop.is_auto() && (!cross_pct.is_indefinite() || cross_prop.is_fixed()) {
+    } else if !cross_prop.is_auto()
+        && !cross_prop.is_content_or_intrinsic()
+        && (!cross_pct.is_indefinite() || cross_prop.is_fixed())
+    {
         // Explicit cross-axis property → use it.
         let resolved = resolve_length(
             cross_prop,
@@ -4026,17 +4039,28 @@ fn resolve_cross_size(
     if cross_prop.is_stretch() && !pct_base.is_indefinite() {
         let margin_box = (pct_base - item.cross_axis_margin_extent()).clamp_negative_to_zero();
         (margin_box - cross_border_padding).clamp_negative_to_zero()
-    } else if !cross_prop.is_auto() && (!pct_base.is_indefinite() || cross_prop.is_fixed()) {
+    } else if !cross_prop.is_auto()
+        && !cross_prop.is_content_or_intrinsic()
+        && (!pct_base.is_indefinite() || cross_prop.is_fixed())
+    {
         let resolved = resolve_length(cross_prop, pct_base, LayoutUnit::zero(), LayoutUnit::zero());
         if child_style.box_sizing == div_style::BoxSizing::BorderBox {
             (resolved - cross_border_padding).clamp_negative_to_zero()
         } else {
             resolved
         }
-    } else if cross_prop.is_auto() {
+    } else if cross_prop.is_auto() || cross_prop.is_content_or_intrinsic() {
         // Check if aspect-ratio can derive cross-axis from the flexed main-axis size
-        let effective_aspect_ratio =
-            effective_flex_item_aspect_ratio(doc, item.node_id, child_style);
+        // (CSS Sizing 3, section 5.1: along the item's block axis the keywords
+        // are the same as `auto`; along its inline axis they are contents).
+        let sizes_inline_axis =
+            FlexItemAxisMapping::new(child_style, is_column, is_main_axis_horizontal)
+                .main_maps_to_child_block();
+        let effective_aspect_ratio = if cross_prop.is_content_or_intrinsic() && sizes_inline_axis {
+            None
+        } else {
+            effective_flex_item_aspect_ratio(doc, item.node_id, child_style)
+        };
         if let Some(ref ar) = effective_aspect_ratio {
             let ratio = ar.ratio;
             if ratio.0 > 0.0 && ratio.1 > 0.0 {
@@ -4141,6 +4165,8 @@ fn resolve_cross_size(
                     item.flexed_border_box_size(),
                     child_percentage_inline,
                 )
+            } else if child_style.display.is_table_wrapper() {
+                crate::table::fit_content_inline_sizes(doc, item.node_id)
             } else {
                 crate::intrinsic_sizing::compute_logical_intrinsic_inline_sizes(doc, item.node_id)
             };
@@ -4176,7 +4202,24 @@ fn resolve_cross_size(
             } else {
                 (available_cross - item.cross_axis_margin_extent()).clamp_negative_to_zero()
             };
-            let border_box = if available_cross.is_indefinite() || has_float_descendant {
+            let border_box = if cross_prop.length_type() == LengthType::MinContent {
+                intrinsic.min
+            } else if cross_prop.length_type() == LengthType::MaxContent {
+                intrinsic.max
+            } else if cross_prop.is_fit_content_function() {
+                let percentage = if pct_base.is_indefinite() {
+                    0.0
+                } else {
+                    cross_prop.value() / 100.0 * pct_base.to_f32()
+                };
+                let limit = LayoutUnit::from_f32(percentage + cross_prop.calc_offset())
+                    + cross_border_padding;
+                crate::intrinsic_sizing::shrink_to_fit_inline_size(
+                    intrinsic.min,
+                    intrinsic.max,
+                    limit,
+                )
+            } else if available_cross.is_indefinite() || has_float_descendant {
                 // A non-stretched column flex item with floated contents keeps
                 // its max-content cross contribution. Its main-size probe may
                 // have stacked those floats in the container's narrower cross
@@ -5280,33 +5323,30 @@ fn flex_baseline_from_child(
     } else {
         child.last_baseline.or(child.first_baseline)
     };
+    let start = distance_from_block_start(style.writing_mode, fragment.size, child);
     if is_column {
-        child_baseline
-            .map(|baseline| child.offset.top + baseline)
-            .or_else(|| {
-                if child.height() == LayoutUnit::zero() {
-                    Some(child.offset.top)
-                } else {
-                    None
-                }
-            })
+        child_baseline.map(|baseline| start + baseline).or_else(|| {
+            if child.height() == LayoutUnit::zero() {
+                Some(child.offset.top)
+            } else {
+                None
+            }
+        })
     } else {
-        child_baseline
-            .map(|baseline| child.offset.top + baseline)
-            .or_else(|| {
-                // A horizontal flex item without a natural baseline
-                // synthesizes one from its cross-end margin edge. In an
-                // orthogonal vertical inline context this scalar represents
-                // the wrong physical axis, so the owning IFC must synthesize
-                // the atomic baseline from its border edge instead.
-                ((style.writing_mode == div_style::WritingMode::HorizontalTb
-                    && (matches!(
-                        style.align_items.position,
-                        ItemPosition::Baseline | ItemPosition::LastBaseline
-                    ) || child.children.is_empty()))
-                    || style.flex_wrap.is_wrap())
-                .then_some(child.offset.top + child.height())
-            })
+        child_baseline.map(|baseline| start + baseline).or_else(|| {
+            // A horizontal flex item without a natural baseline
+            // synthesizes one from its cross-end margin edge. In an
+            // orthogonal vertical inline context this scalar represents
+            // the wrong physical axis, so the owning IFC must synthesize
+            // the atomic baseline from its border edge instead.
+            ((style.writing_mode == div_style::WritingMode::HorizontalTb
+                && (matches!(
+                    style.align_items.position,
+                    ItemPosition::Baseline | ItemPosition::LastBaseline
+                ) || child.children.is_empty()))
+                || style.flex_wrap.is_wrap())
+            .then_some(child.offset.top + child.height())
+        })
     }
 }
 

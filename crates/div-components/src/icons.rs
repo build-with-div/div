@@ -157,12 +157,13 @@ pub(crate) fn item_indicator(
     fill: bool,
     attribute: &'static str,
 ) {
+    // The select's indicator is `data-slot="select-item-indicator"`; the
+    // menus' has no slot and adds `pointer-events-none`.
     let indicator = Element::create(&current_document(), "span").expect("create a span");
     styled(
         &indicator,
-        "item-indicator",
+        "select-item-indicator",
         &[
-            ("pointer-events", "none"),
             ("position", "absolute"),
             (if right { "right" } else { "left" }, "8px"),
             ("display", "flex"),
@@ -172,6 +173,10 @@ pub(crate) fn item_indicator(
             ("justify-content", "center"),
         ],
     );
+    if !right {
+        let _ = indicator.remove_attribute("data-slot");
+        set(&indicator, &[("pointer-events", "none")]);
+    }
     let svg = icon_element(icon, size);
     if fill {
         set(&svg, &[("fill", "currentColor")]);

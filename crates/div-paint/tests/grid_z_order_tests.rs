@@ -153,3 +153,28 @@ fn a_static_box_inside_an_item_ignores_its_z_index() {
     item(&mut doc, grid, SECOND, None);
     assert_eq!(top_color(&doc), SECOND);
 }
+
+/// Positioned boxes without a `z-index` are painted in the order of the
+/// document, also where the later one is inside a relatively positioned item
+/// (the WPT test grid-items-relative-positioned-containing-block-003).
+#[test]
+fn a_positioned_box_in_a_later_item_covers_a_positioned_item() {
+    let mut doc = document();
+    let grid = grid(&mut doc, |_| {});
+    add(&mut doc, grid, SECOND, |style| {
+        in_first_cell(style);
+        style.position = Position::Absolute;
+    });
+    let item = add(&mut doc, grid, Color::TRANSPARENT, |style| {
+        in_first_cell(style);
+        style.position = Position::Relative;
+        style.width = Length::auto();
+        style.height = Length::auto();
+    });
+    add(&mut doc, item, FIRST, |style| {
+        style.position = Position::Absolute;
+        style.width = Length::percent(100.0);
+        style.height = Length::percent(100.0);
+    });
+    assert_eq!(top_color(&doc), FIRST);
+}

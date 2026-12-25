@@ -19,30 +19,8 @@ const ORACLE: &str =
 /// Records Div does not yet match, as (reason, scenario/step/id). Each comes
 /// from style or layout, not from the offset metrics themselves.
 const GAPS: &[(&str, &[&str])] = &[
-    // An inline box with `font-size: 0` and `line-height: 0` is 1px tall in
-    // Div and 0px in Chromium.
-    (
-        "layout-zero-font-inline-height",
-        &[
-            "inline/initial/wrap",
-            "walk/initial/relSpan",
-            "walk/scrolled/relSpan",
-            "walk/initial/inSpan",
-            "walk/scrolled/inSpan",
-        ],
-    ),
-    // Div starts the padded inline box at the end of the second line and
-    // its content on the third; Chromium moves the whole box to the third.
-    (
-        "layout-break-before-inline-start",
-        &[
-            "inline/initial/padded",
-            "inline/initial/p1",
-            "inline/initial/ib",
-            "inline/initial/empty",
-        ],
-    ),
-    // The `th`'s content is 1px higher than Chromium's middle alignment.
+    // The default style sheet centres a cell's content (`tables.css`). This
+    // document has none, so the cell stands on the row's baseline, 1px higher.
     (
         "layout-table-cell-middle",
         &["walk/initial/inTh", "walk/scrolled/inTh"],

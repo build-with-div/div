@@ -63,7 +63,7 @@ mod date_fields;
 #[path = "spin_button.rs"]
 mod spin_button;
 
-use crate::paint_order::is_grid_item_with_z_index;
+use crate::paint_order::{is_grid_item_with_z_index, source_children};
 
 type Canvas = dyn crate::paint_record::PaintCanvas;
 
@@ -4354,7 +4354,9 @@ fn paint_checkable_control(
     // border. Radios always draw a border, using the accent when checked.
     if radio || !(checked || indeterminate) {
         paint.set_style(PaintStyle::Stroke);
-        let line = line_width(doc);
+        // The theme magnifies this outline as a drawing: 1.5 device pixels at
+        // a scale of 1.5 (WPT `stretch-flex-item-checkbox-input`).
+        let line = px(1.0);
         paint.set_stroke_width(line);
         set_paint_css_color_with_alpha(&mut paint, &border, opacity_multiplier);
         let border_rect = Rect::from_ltrb(
@@ -4849,10 +4851,14 @@ fn uses_native_button_theme(fragment: &Fragment, doc: &Document) -> bool {
         && style.border_right_style == BorderStyle::Solid
         && style.border_bottom_style == BorderStyle::Solid
         && style.border_left_style == BorderStyle::Solid
-        && style.effective_border_top() == 2
-        && style.effective_border_right() == 2
-        && style.effective_border_bottom() == 2
-        && style.effective_border_left() == 2
+        && [
+            style.effective_border_top(),
+            style.effective_border_right(),
+            style.effective_border_bottom(),
+            style.effective_border_left(),
+        ]
+        .iter()
+        .all(|width| *width as f32 == doc.zoomed(2.0).floor())
         && style.background_color == Color::from_rgba8(239, 239, 239, 255)
         && style.border_top_color.resolve(&style.color) == Color::from_rgba8(118, 118, 118, 255)
         && style.border_right_color.resolve(&style.color) == Color::from_rgba8(118, 118, 118, 255)
@@ -4869,10 +4875,14 @@ fn uses_native_scroll_button_theme(fragment: &Fragment, doc: &Document) -> bool 
     matches!(node.pseudo_kind, Some(PseudoElementKind::ScrollButton(_)))
         && node.form_control == Some(FormControlRole::Button)
         && node.form_control_native_appearance
-        && style.border_top_left_radius == (2.0, 2.0)
-        && style.border_top_right_radius == (2.0, 2.0)
-        && style.border_bottom_right_radius == (2.0, 2.0)
-        && style.border_bottom_left_radius == (2.0, 2.0)
+        && [
+            style.border_top_left_radius,
+            style.border_top_right_radius,
+            style.border_bottom_right_radius,
+            style.border_bottom_left_radius,
+        ]
+        .iter()
+        .all(|radius| *radius == (doc.zoomed(2.0), doc.zoomed(2.0)))
 }
 
 fn paint_direct_native_button_theme(
@@ -6686,7 +6696,7 @@ fn paint_replaced_content(
         // into a fractional CSS box exposes transparent edge texels between
         // adjacent replaced boxes. Chromium records the SVG display item in
         // the concrete object viewport instead.
-        let _ = crate::image_resource::paint_svg_resource_patch(
+        let _ = crate::image_resource::paint_svg_resource_patch_tracked(
             canvas,
             doc,
             image_id,
@@ -6824,6 +6834,11 @@ fn paint_replaced_content(
             return;
         }
     }
+    let (draw_source, destination) = if clip_x && clip_y {
+        visible_image_part(draw_source, destination, content_rect)
+    } else {
+        (draw_source, destination)
+    };
     let patch = crate::image_resource::quantized_image_patch(
         &draw_image,
         draw_source,
@@ -6842,6 +6857,30 @@ fn paint_replaced_content(
         &paint,
     );
     canvas.restore();
+}
+
+/// The part of an image that shows in the content box, and where it goes. The
+/// edge of that part is an edge of the image: no colour from behind it blends
+/// in (WPT `overflow-img-scroll-replaced` at a scale of 1.5).
+fn visible_image_part(source: Rect, destination: Rect, content: Rect) -> (Rect, Rect) {
+    let visible = Rect::from_ltrb(
+        content.left.round().max(destination.left),
+        content.top.round().max(destination.top),
+        content.right.round().min(destination.right),
+        content.bottom.round().min(destination.bottom),
+    );
+    if visible.is_empty() {
+        return (source, destination);
+    }
+    let x = source.width() / destination.width();
+    let y = source.height() / destination.height();
+    let part = Rect::from_ltrb(
+        source.left + (visible.left - destination.left) * x,
+        source.top + (visible.top - destination.top) * y,
+        source.right - (destination.right - visible.right) * x,
+        source.bottom - (destination.bottom - visible.bottom) * y,
+    );
+    (part, visible)
 }
 
 /// Chromium's GPU display-item path quantizes the shared horizontal edge of
@@ -7491,36 +7530,20 @@ fn fragmented_flex_has_internal_four_way_junction(fragment: &Fragment) -> bool {
     false
 }
 
-/// Source paint order is separate from arena allocation. Grid/Flex item
-/// producers publish order-modified in-flow items and a separate OOF list.
-/// Generated pseudo nodes use the same real sibling links as ordinary nodes.
-fn stacking_source_children(doc: &Document, node: NodeId) -> Vec<NodeId> {
-    let style = &doc.node(node).style;
-    if !style.display.is_flex() && !style.display.is_grid() {
-        return doc.children(node).collect();
+/// Whether `owner` paints the positioned descendants of its in-flow children
+/// although it isn't a stacking context: no ancestor reaches into a positioned
+/// box or through an overflow clip to paint them in the order of the document.
+fn paints_positioned_descendants(owner: &Fragment, doc: &Document) -> bool {
+    if owner.node_id.is_none() || !owner.owns_element_box() {
+        return false;
     }
-    fn flatten(doc: &Document, node: NodeId, output: &mut Vec<NodeId>) {
-        for child in doc.children(node) {
-            match doc.node(child).style.display {
-                Display::None => {}
-                Display::Contents => flatten(doc, child, output),
-                _ => output.push(child),
-            }
-        }
-    }
-    let mut flat = Vec::new();
-    flatten(doc, node, &mut flat);
-    let (mut items, positioned): (Vec<_>, Vec<_>) = flat
-        .into_iter()
-        .partition(|child| !doc.node(*child).style.position.is_absolutely_positioned());
-    items.sort_by_key(|child| doc.node(*child).style.order);
-    items.extend(positioned);
-    items
+    let style = &doc.node(owner.node_id).style;
+    style.position != div_style::Position::Static || needs_overflow_clip(owner, style, doc)
 }
 
 /// Give every projection of a source node the same actual source rank.
 /// Equal ranks retain the original continuation order through the stable
-/// sort. Correct retained Flex item order takes precedence over raw DOM order.
+/// sort. The items of a flex container or a grid follow their `order`.
 /// If a source is detached, use the actual retained tree. Unrepresented
 /// metadata leaves the caller's stream stable within z; it cannot manufacture
 /// a source order from numeric node identities.
@@ -7529,7 +7552,6 @@ fn assign_stacking_source_order<'a>(
     children: &'a [Fragment],
     negative: &mut [(i32, usize, StackingEntry<'a>)],
     non_negative: &mut [(i32, usize, StackingEntry<'a>)],
-    retained_item_order: bool,
 ) -> bool {
     if negative.len() <= 1 && non_negative.len() <= 1 {
         return true;
@@ -7543,18 +7565,16 @@ fn assign_stacking_source_order<'a>(
         return false;
     }
     let mut ranks = HashMap::new();
-    if !retained_item_order {
-        let mut pending = vec![doc.root()];
-        while let Some(node) = pending.pop() {
-            if wanted.contains(&node) {
-                let next = ranks.len();
-                ranks.entry(node).or_insert(next);
-                if ranks.len() == wanted.len() {
-                    break;
-                }
+    let mut pending = vec![doc.root()];
+    while let Some(node) = pending.pop() {
+        if wanted.contains(&node) {
+            let next = ranks.len();
+            ranks.entry(node).or_insert(next);
+            if ranks.len() == wanted.len() {
+                break;
             }
-            pending.extend(stacking_source_children(doc, node).into_iter().rev());
         }
+        pending.extend(source_children(doc, node).into_iter().rev());
     }
     if ranks.len() != wanted.len() {
         ranks.clear();
@@ -7685,7 +7705,9 @@ fn paint_children_with_stacking_order(
     // Inside a clip that is no stacking context, no ancestor collects these:
     // a flex container then stacks them itself. A stacking context's own
     // collection below already takes in all of them.
-    if parent_is_flex && !is_stacking_context {
+    let collects = !is_stacking_context
+        && table_owner.is_some_and(|owner| paints_positioned_descendants(owner, doc));
+    if parent_is_flex && !is_stacking_context && !collects {
         for &idx in &in_flow {
             collect_flex_descendant_stacking_contexts(
                 &children[idx],
@@ -7697,17 +7719,20 @@ fn paint_children_with_stacking_order(
             );
         }
     }
-    if is_stacking_context {
+    let direct = non_negative_z.len();
+    if is_stacking_context || collects {
         for &idx in &in_flow {
             let child = &children[idx];
-            collect_negative_z_descendants(
-                child,
-                doc,
-                offset,
-                None,
-                &mut negative_z,
-                &mut negative_hoisted_ptrs,
-            );
+            if is_stacking_context {
+                collect_negative_z_descendants(
+                    child,
+                    doc,
+                    offset,
+                    None,
+                    &mut negative_z,
+                    &mut negative_hoisted_ptrs,
+                );
+            }
             // Don't hoist across overflow-clip boundaries: elements inside a
             // clipping container must remain inside it.
             let child_clips = if child.node_id.is_none() {
@@ -7728,6 +7753,17 @@ fn paint_children_with_stacking_order(
         }
     }
 
+    if collects {
+        // An ancestor that is a stacking context has already taken some.
+        let taken = |pointer: usize| HOIST_SKIP.with(|skip| skip.borrow().contains(&pointer));
+        let mut index = 0;
+        non_negative_z.retain(|(_, _, entry)| {
+            index += 1;
+            index <= direct || !taken(stacking_entry_fragment(entry, children) as *const _ as usize)
+        });
+        hoisted_ptrs.retain(|pointer| !taken(*pointer));
+    }
+
     if let Some(owner) = table_owner.filter(|owner| owner.owns_element_box()) {
         for &index in &in_flow {
             collect_authored_source_projection_transforms(
@@ -7743,13 +7779,7 @@ fn paint_children_with_stacking_order(
 
     // One current source key joins direct and hoisted entries. Stable ties
     // retain each node's real continuation order; arena IDs are identities.
-    if assign_stacking_source_order(
-        doc,
-        children,
-        &mut negative_z,
-        &mut non_negative_z,
-        parent_is_flex,
-    ) {
+    if assign_stacking_source_order(doc, children, &mut negative_z, &mut non_negative_z) {
         negative_z.sort_by_key(|&(z, order, _)| (z, order));
         non_negative_z.sort_by_key(|&(z, order, _)| (z, order));
     } else {
@@ -16155,12 +16185,14 @@ fn skia_gradient_interpolation(
 }
 
 /// Colours are multiplied by their alpha before they are mixed (CSS Images 4,
-/// section 3.4.2), which only shows when one is not opaque.
+/// section 3.4.2), which only shows when their alphas differ. With one alpha
+/// the result is the same but for its rounding, where Chromium has them
+/// unmultiplied (WPT `background-attachment-margin-root-001`).
 fn stop_gradient_interpolation(
     color_space: GradientColorSpace,
     colors: &[Color4f],
 ) -> skia_safe::gradient::Interpolation {
-    if colors.iter().any(|color| color.a < 1.0) {
+    if colors.windows(2).any(|pair| pair[0].a != pair[1].a) {
         skia_hinted_gradient_interpolation(color_space)
     } else {
         skia_gradient_interpolation(color_space)
@@ -17196,7 +17228,7 @@ fn paint_css_image_tile(
                     Some(&tile_matrix),
                 ));
             } else if gradient.color_space == GradientColorSpace::Srgb
-                && !crate::effects::has_translucent_stop(&gradient.stops, &style.color)
+                && !crate::effects::has_mixed_alpha(&gradient.stops, &style.color)
             {
                 let colors = hinted_stops.as_ref().map_or_else(
                     || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
@@ -17314,7 +17346,7 @@ fn paint_css_image_tile(
                         Some(&tile_matrix),
                     ));
                 } else if gradient.color_space == GradientColorSpace::Srgb
-                    && !crate::effects::has_translucent_stop(&gradient.stops, &style.color)
+                    && !crate::effects::has_mixed_alpha(&gradient.stops, &style.color)
                 {
                     let colors = hinted_stops.as_ref().map_or_else(
                         || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
@@ -17368,7 +17400,7 @@ fn paint_css_image_tile(
                     Some(&local_matrix),
                 ));
             } else if gradient.color_space == GradientColorSpace::Srgb
-                && !crate::effects::has_translucent_stop(&gradient.stops, &style.color)
+                && !crate::effects::has_mixed_alpha(&gradient.stops, &style.color)
             {
                 let colors = hinted_stops.as_ref().map_or_else(
                     || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
@@ -17460,7 +17492,7 @@ fn paint_css_image_tile(
                     Some(&matrix),
                 ));
             } else if gradient.color_space == GradientColorSpace::Srgb
-                && !crate::effects::has_translucent_stop(&gradient.stops, &style.color)
+                && !crate::effects::has_mixed_alpha(&gradient.stops, &style.color)
             {
                 let colors = hinted_stops.as_ref().map_or_else(
                     || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
@@ -17935,7 +17967,7 @@ pub(crate) fn paint_background_layers(
         if let CssImage::Raster(id) = &layer.image {
             if crate::image_resource::svg_default_size(doc, *id).is_some() {
                 if let ([left], [top]) = (&xs[..], &ys[..]) {
-                    let _ = crate::image_resource::paint_svg_resource_patch(
+                    let _ = crate::image_resource::paint_svg_resource_patch_tracked(
                         canvas,
                         doc,
                         *id,
@@ -19051,7 +19083,7 @@ fn draw_border_svg_patch(
     );
     for (top, height) in ys {
         for (left, width) in &xs {
-            let _ = crate::image_resource::paint_svg_resource_patch(
+            let _ = crate::image_resource::paint_svg_resource_patch_tracked(
                 canvas,
                 doc,
                 id,
@@ -19197,11 +19229,14 @@ fn paint_border_image(
         _ => None,
     };
     let zoom = doc.zoom() as f32;
-    // A generated image is drawn at its used size, so a slice number, which
-    // counts CSS pixels of it, is zoomed. A resource's slices count its own
-    // pixels, and each of them covers `zoom` device pixels.
-    let slice_unit = if generated_source { zoom } else { 1.0 };
-    let source_pixel = if generated_source { 1.0 } else { zoom };
+    // An image without a size of its own is drawn at its used size, so a
+    // slice number, which counts CSS pixels of it, is zoomed. The slices of
+    // other images count their own pixels, and each of them covers `zoom`
+    // device pixels.
+    let at_used_size = generated_source
+        || svg_resource.is_some_and(|id| crate::image_resource::svg_fills_its_area(doc, id));
+    let slice_unit = if at_used_size { zoom } else { 1.0 };
+    let source_pixel = if at_used_size { 1.0 } else { zoom };
     let slice = |value: &BorderImageLength, extent: f32| match value {
         BorderImageLength::Number(number) => (number * slice_unit).max(0.0),
         _ => resolve_border_image_slice(value, extent),
@@ -19274,7 +19309,7 @@ fn paint_border_image(
     let middle_scale = border_image_middle_scale(
         source_slices.map(|slice| slice / source_scale),
         widths,
-        if svg_resource.is_some() {
+        if svg_resource.is_some() && !at_used_size {
             zoom * zoom
         } else {
             zoom
@@ -30867,8 +30902,7 @@ mod tests {
             &doc,
             &children,
             &mut [],
-            &mut entries,
-            false
+            &mut entries
         ));
         entries.sort_by_key(|&(z, order, _)| (z, order));
         assert_eq!(
@@ -30900,8 +30934,7 @@ mod tests {
             &doc,
             &retained,
             &mut [],
-            &mut entries,
-            false
+            &mut entries
         ));
         entries.sort_by_key(|&(z, order, _)| (z, order));
         assert_eq!(
@@ -30912,8 +30945,10 @@ mod tests {
             [detached_b, detached_a]
         );
 
-        // Flex's producer already supplied its order-modified item ordinal.
-        // The retained array wins over a different current raw sibling list.
+        // The items of a flex container follow their `order`, not the list of
+        // siblings, in which `b` is the first one.
+        doc.update_resolved_style(doc.root(), |style| style.display = Display::Flex);
+        doc.update_resolved_style(b, |style| style.order = 1);
         let retained = [Fragment::new_box(a, size), Fragment::new_box(b, size)];
         let mut entries = vec![
             (0, 1, StackingEntry::Direct(1)),
@@ -30923,8 +30958,7 @@ mod tests {
             &doc,
             &retained,
             &mut [],
-            &mut entries,
-            true
+            &mut entries
         ));
         entries.sort_by_key(|&(z, order, _)| (z, order));
         assert_eq!(
