@@ -2548,16 +2548,7 @@ fn resolve_content_based_size(
             // AR items with auto cross-size: use indefinite so AR derives
             // main from content, not from container width.
             LayoutUnit::from_raw(-64)
-        } else if !child_style.max_width.is_none() && !child_style.max_width.is_auto() {
-            // Item has explicit max-width: use it as constraint
-            let max_w = resolve_length(
-                &child_style.max_width,
-                child_percentage_inline,
-                LayoutUnit::zero(),
-                LayoutUnit::zero(),
-            );
-            max_w
-        } else if child_style.width.is_auto() {
+        } else if child_style.width.is_auto() || child_style.width.is_content_or_intrinsic() {
             let has_float_descendant = doc.children(child_id).any(|grandchild_id| {
                 let grandchild_style = &doc.node(grandchild_id).style;
                 grandchild_style.display != div_style::Display::None
@@ -2574,8 +2565,23 @@ fn resolve_content_based_size(
                 let min_max = crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(
                     doc, child_id,
                 );
-                if min_max.max > LayoutUnit::zero() {
+                // The width that the item will have: it fits its content into
+                // the container (CSS Flexbox 1, section 9.4, step 7).
+                let fits = if child_style.width.is_min_content() {
+                    min_max.min
+                } else if child_style.width.is_max_content()
+                    || child_percentage_inline.is_indefinite()
+                {
                     min_max.max
+                } else {
+                    crate::intrinsic_sizing::shrink_to_fit_inline_size(
+                        min_max.min,
+                        min_max.max,
+                        (child_percentage_inline - cross_margin).clamp_negative_to_zero(),
+                    )
+                };
+                if fits > LayoutUnit::zero() {
+                    fits
                 } else {
                     LayoutUnit::from_raw(-64)
                 }
@@ -2623,10 +2629,10 @@ fn resolve_content_based_size(
             };
             cross_inline = cross_inline.clamp(min_border_box, max_border_box);
         }
-        let pct_inline_for_child = if cross_inline.is_indefinite() {
-            child_percentage_inline
-        } else {
+        let pct_inline_for_child = if child_percentage_inline.is_indefinite() {
             cross_inline
+        } else {
+            child_percentage_inline
         };
         axis_mapping.child_space(
             LayoutUnit::from_raw(-64), // indefinite main axis

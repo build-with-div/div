@@ -13,6 +13,10 @@ const GRIDS: &str =
     include_str!("../../../tests/fidelity/fixtures/grid-layout-v1/chromium-linux.json");
 const POSITIONED: &str =
     include_str!("../../../tests/fidelity/fixtures/positioned-alignment-v1/chromium-linux.json");
+const CONTENT: &str =
+    include_str!("../../../tests/fidelity/fixtures/content-sized-items-v1/chromium-linux.json");
+const CONTENT_GAPS: &str =
+    include_str!("../../../tests/fidelity/fixtures/content-sized-items-v1/div-gaps.json");
 const INTRINSIC: &str =
     include_str!("../../../tests/fidelity/fixtures/grid-intrinsic-v1/chromium-linux.json");
 const RATIOS: &str =
@@ -157,4 +161,15 @@ fn items_with_a_ratio_match_chromium() {
 #[test]
 fn intrinsic_columns_match_chromium() {
     assert!(different(INTRINSIC).is_empty());
+}
+
+/// Items and canvases whose sizes come from content (the
+/// `content-sized-items-v1` fixture). `div-gaps.json` names what differs.
+#[test]
+fn content_sized_items_match_chromium() {
+    let gaps: std::collections::BTreeMap<String, String> = serde_json::from_str(CONTENT_GAPS).unwrap();
+    let different: std::collections::BTreeSet<String> = different(CONTENT).into_iter().collect();
+    if std::env::var_os("GRID_CASE").is_none() {
+        assert_eq!(different, gaps.into_keys().collect(), "the cases that differ");
+    }
 }

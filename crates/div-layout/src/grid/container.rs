@@ -109,7 +109,8 @@ pub(super) fn layout_parallel_child(
         && doc.node(child_id).tag != ElementTag::Text
     {
         available_inline = constrained_item_size(
-            child_style,
+            doc,
+            child_id,
             parent_space.writing_direction,
             true,
             available_inline,
@@ -229,13 +230,15 @@ pub(super) fn definite_sizes(
 /// the grid area in that axis, `area`, and percentages in the padding against
 /// its inline size.
 pub(super) fn constrained_item_size(
-    style: &div_style::ComputedStyle,
+    doc: &dyn LayoutDocument,
+    node: NodeId,
     writing_direction: div_geometry::WritingDirectionMode,
     columns: bool,
     size: LayoutUnit,
     area: LayoutUnit,
     area_inline: LayoutUnit,
 ) -> LayoutUnit {
+    let style = &doc.node(node).style;
     let border = resolve_border(style).to_logical(writing_direction);
     let padding = resolve_padding(style, area_inline).to_logical(writing_direction);
     let border_padding = if columns {
@@ -255,12 +258,30 @@ pub(super) fn constrained_item_size(
         LayoutUnit::zero(),
         style.box_sizing,
     );
+    let sizes_content = |limit: &Length| limit.is_content_or_intrinsic();
+    let is_inline_axis =
+        (columns == writing_direction.is_horizontal()) == style.writing_mode.is_horizontal();
+    let content = (is_inline_axis && (sizes_content(minimum) || sizes_content(maximum)))
+        .then(|| super::vertical_sizes::content_sizes(doc, node));
+    // A limit as a border-box size, if it is a size from the content.
+    let from_content = |limit: &Length| {
+        let (min, max) = content.filter(|_| sizes_content(limit))?;
+        Some(match limit.length_type() {
+            LengthType::MinContent => min,
+            LengthType::MaxContent => max,
+            _ => max.min_of(min.max_of(size)),
+        })
+    };
     let size = limits
         .maximum
-        .map_or(size, |maximum| size.min_of(maximum + border_padding));
+        .map(|maximum| maximum + border_padding)
+        .or_else(|| from_content(maximum))
+        .map_or(size, |maximum| size.min_of(maximum));
     limits
         .minimum
-        .map_or(size, |minimum| size.max_of(minimum + border_padding))
+        .map(|minimum| minimum + border_padding)
+        .or_else(|| from_content(minimum))
+        .map_or(size, |minimum| size.max_of(minimum))
 }
 
 /// The content-box block size that a preferred aspect ratio gives a grid of

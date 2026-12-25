@@ -397,7 +397,8 @@ pub(super) fn inline_contribution(
         let (min, max) = holder_sizes(doc, node, area)?;
         let limited = |size: LayoutUnit| {
             super::container::constrained_item_size(
-                style,
+                doc,
+                node,
                 direction,
                 true,
                 size,

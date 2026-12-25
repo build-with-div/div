@@ -142,7 +142,7 @@ pub(super) fn layout_grid_child(
         if if columns == parallel { own.0 } else { own.1 } {
             return size;
         }
-        constrained_item_size(style, direction, columns, size, area_size, area.0)
+        constrained_item_size(doc, node, direction, columns, size, area_size, area.0)
     };
     let available_block = if stretch_block {
         limited(false, item.available_block)
