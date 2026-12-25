@@ -1,0 +1,12 @@
+# CI gates on `next`, 25 December 2026
+
+What changed, so that the branch `next` passes the cheap CI gates before one pull request to `main`:
+
+- **Class R files take added lines only.** `property-schema.csv` keeps main's rows for `caption-side` and `border-spacing`; the new `crates/div-style/property-inherited-overrides.csv` corrects their `inherited` column (CSS 2.2, sections 17.4.1 and 17.6.1). `generate_properties.py` rejects an override for an unknown property, a duplicate, a value other than true or false, a missing source and a row that changes nothing; `tools.style.test_generate_properties` has a negative case for each. The file goes away when the schema file is replaced as a whole. `canonical-style-fields.csv` keeps main's `OutlineStyle` row; `outline_auto` is a companion field in the generator. In `div-style/src/lib.rs` the gated parser declarations stay and ungated twins compile them; `focus_navigation.rs` keeps `hits_scrollbar` private and adds `hits_scrollbar_at`. Generated output is unchanged (`generate_properties.py --check`: drift 0).
+- **Compile fixes** (Windows, Linux, the divui features and Rust 1.85): `WindowIcon` exists without a platform feature, the FFI and tests name new fields, `is_multiple_of` (Rust 1.87) became `%`, broken doc links, unused imports and `mut`, `#[component]` functions allow their tag-style names.
+- **Formatting**: rustfmt 1.94.1 on 35 files that `next` left unformatted; the unused `components-gallery/build.rs` copy is gone.
+- **Contracts**: `dependency-policy.json` regenerated for the new lockfile. `.gitattributes` marks the recorded WPT expectation TSVs (an empty last field ends in a tab) and the vendored tw-animate-css stylesheet as `-whitespace`.
+
+**Verify**: `python tools/style/generate_properties.py --check`, `python tools/licensing/check_provenance.py --base origin/main`, `python tools/release/generate_v02_contract.py --check`, `git diff --check origin/main...HEAD`.
+
+**Still open**: `generate_renderer_contract.py --check` (the new `inline-size` row moves six WPT script cases to pending; the frozen expanded-v35 manifest needs a successor) and provenance citations of WPT canvas files in `tests/wpt-script/tests/canvas/` (need a ledger row). Pre-existing warnings in files unchanged since main are left. Not run here: the full test suites, pixel-compare, and the WPT script and dialog coverage checks, whose WPT data is not on this machine.
