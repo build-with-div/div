@@ -1933,12 +1933,12 @@ pub(crate) fn inline_layout_from_items_with_layout(
         None
     } else {
         balanced_wrap_width(
-        working_items_data,
-        available_inline_size,
-        style,
-        space,
-        first_float_text_offset,
-        locale,
+            working_items_data,
+            available_inline_size,
+            style,
+            space,
+            first_float_text_offset,
+            locale,
         )
     };
     // Get block's font metrics for the strut.
@@ -4382,7 +4382,12 @@ fn create_line_box(
                                         .or_else(|| control_edge_baseline(doc, result))
                                 }
                                 .map(|baseline| {
-                                    super::line_sides::from_over(baseline, result, style, space.writing_direction)
+                                    super::line_sides::from_over(
+                                        baseline,
+                                        result,
+                                        style,
+                                        space.writing_direction,
+                                    )
                                 })
                             })
                             .map(|baseline| baseline.to_f32())
@@ -5293,7 +5298,12 @@ fn create_line_box(
                                     .or_else(|| control_edge_baseline(doc, result))
                             }
                             .map(|baseline| {
-                                super::line_sides::from_over(baseline, result, style, space.writing_direction)
+                                super::line_sides::from_over(
+                                    baseline,
+                                    result,
+                                    style,
+                                    space.writing_direction,
+                                )
                             })
                         });
 
@@ -5650,7 +5660,9 @@ fn create_line_box(
     line_fragment.baseline_offset = baseline.to_f32();
     line_fragment.children = children;
     line_fragment.oof_candidates = line_oof_candidates;
-    if !space.writing_direction.is_horizontal() && super::line_sides::is_mirrored(block_style.writing_mode) {
+    if !space.writing_direction.is_horizontal()
+        && super::line_sides::is_mirrored(block_style.writing_mode)
+    {
         super::line_sides::mirror(&mut line_fragment);
     }
     if normalize_vertical_rtl {

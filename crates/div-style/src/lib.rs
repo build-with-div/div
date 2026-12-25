@@ -17,13 +17,13 @@ mod color;
 mod color_function;
 mod color_spaces;
 mod computed;
-pub mod counter_names;
 #[cfg(feature = "constructor-tokens")]
 #[doc(hidden)]
 pub mod constructor_tokens;
 #[doc(hidden)]
 pub mod container_query;
 mod contextual;
+pub mod counter_names;
 mod css_animations;
 mod css_math;
 mod css_tokens;

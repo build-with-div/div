@@ -2,7 +2,7 @@
 
 use div::prelude::*;
 use div::testing::TestApp;
-use div::{ColorScheme, stylesheet};
+use div::{stylesheet, ColorScheme};
 
 stylesheet!(sheet {
     .app { background: white; color: black; height: 100px }

@@ -105,9 +105,8 @@ impl Engine {
                 Some(kind @ ("date" | "month" | "week" | "time" | "datetime-local")) => Some(kind),
                 _ => None,
             };
-            let invalid = dated.is_some_and(|kind| {
-                crate::form_validation::to_number(kind, &value).is_none()
-            });
+            let invalid =
+                dated.is_some_and(|kind| crate::form_validation::to_number(kind, &value).is_none());
             return Ok(if invalid { String::new() } else { value });
         }
         Ok(self.text_kind(handle)?.sanitize(&value))

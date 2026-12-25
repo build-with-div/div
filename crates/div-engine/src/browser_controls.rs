@@ -205,9 +205,13 @@ impl Engine {
         for (node, wanted) in changes {
             let data = self.document.node_mut(node);
             let texts = |control: &Option<Box<BrowserControl>>| {
-                control
-                    .as_ref()
-                    .map(|control| (control.label.clone(), control.choices.clone(), control.parts.len()))
+                control.as_ref().map(|control| {
+                    (
+                        control.label.clone(),
+                        control.choices.clone(),
+                        control.parts.len(),
+                    )
+                })
             };
             let resized = texts(&data.browser_control) != texts(&wanted);
             data.browser_control = wanted;
