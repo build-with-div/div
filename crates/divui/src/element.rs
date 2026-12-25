@@ -63,9 +63,10 @@ impl Element {
     /// have yet: `script`, `style`, `template`, `head`, `title`, `meta`,
     /// `link`, `base`, `area`, `datalist` and `noscript`.
     ///
-    /// `foreignObject` creates an SVG viewport for native UI children; like
-    /// `div`, it has container kind [`ElementTag::Div`]. No document scripts
-    /// execute.
+    /// The element is in the HTML namespace, `svg` included:
+    /// [`Element::create_ns`] makes SVG elements. `foreignObject` creates an
+    /// SVG viewport for native UI children; like `div`, it has container kind
+    /// [`ElementTag::Div`]. No document scripts execute.
     pub fn create(document: &Document, tag: &str) -> Result<Self, Error> {
         if tag.eq_ignore_ascii_case("foreignobject") {
             return Self::create_svg_foreign_object(document);
@@ -683,8 +684,9 @@ impl Element {
     /// `getAttributeNames()`. The order is the DOM Standard's attribute list:
     /// setting an attribute that exists keeps its place, a new attribute
     /// comes last, and an attribute removed and set again comes last. Names
-    /// are lowercase, since [`Self::set_attribute`] lowercases ASCII letters
-    /// as HTML elements do. The query runs no layout.
+    /// are lowercase on elements in the HTML namespace, since
+    /// [`Self::set_attribute`] lowercases ASCII letters there, and as written
+    /// on SVG and MathML elements. The query runs no layout.
     ///
     /// Div's own marker attributes are not listed. A form control's `value`,
     /// and the `open` and `selected` Div mirrors, are listed as attributes.
@@ -1360,7 +1362,7 @@ pub(crate) fn validate_class_token(class: &str) -> Result<(), Error> {
 /// them; the style preset adds the rest of their default style. A valid
 /// name not listed is an inline `Span`, as Blink's `HTMLUnknownElement`,
 /// except the elements a browser hides by default, which stay rejected.
-fn tag_definition(name: &str) -> Result<(ElementTag, Option<Display>), Error> {
+pub(crate) fn tag_definition(name: &str) -> Result<(ElementTag, Option<Display>), Error> {
     use ElementTag as T;
     let definition = match name {
         "div" | "main" | "nav" | "header" | "footer" | "section" | "article" | "aside" | "p"
@@ -1424,31 +1426,10 @@ fn tag_definition(name: &str) -> Result<(ElementTag, Option<Display>), Error> {
         // paint treat every `Html` and `Body` node as the document's, so
         // content cannot create another one.
         "html" | "body" => return Err(Error::UnknownTag(name.to_owned())),
-        _ if is_valid_element_name(name) => (T::Span, None),
+        _ if div_dom::is_valid_element_name(name) => (T::Span, None),
         _ => return Err(Error::UnknownTag(name.to_owned())),
     };
     Ok(definition)
-}
-
-/// DOM's "valid element local name", which Chromium 147's `createElement`
-/// follows:
-/// - an ASCII letter, then anything but ASCII whitespace, NULL, `/` and `>`;
-/// - or `:`, `_` or a non-ASCII character, then only ASCII alphanumerics,
-///   `-`, `.`, `:`, `_` and non-ASCII characters.
-fn is_valid_element_name(name: &str) -> bool {
-    let mut chars = name.chars();
-    let Some(first) = chars.next() else {
-        return false;
-    };
-    if first.is_ascii_alphabetic() {
-        chars.all(|ch| !matches!(ch, '\t' | '\n' | '\x0c' | '\r' | ' ' | '\0' | '/' | '>'))
-    } else if matches!(first, ':' | '_') || !first.is_ascii() {
-        chars.all(|ch| {
-            ch.is_ascii_alphanumeric() || matches!(ch, '-' | '.' | ':' | '_') || !ch.is_ascii()
-        })
-    } else {
-        false
-    }
 }
 
 #[cfg(test)]
