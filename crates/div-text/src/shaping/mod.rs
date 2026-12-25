@@ -8,6 +8,7 @@
 //! - `TextShaper` shapes each run with HarfBuzz (`harfbuzz.rs`).
 //! - `ShapeResult` holds the output: glyph IDs, positions, and metadata.
 
+mod compatible_typefaces;
 mod harfbuzz;
 #[cfg(test)]
 mod lifetime_tests;
@@ -16,6 +17,7 @@ mod shape_result;
 mod shaper;
 mod web_font_outlines;
 
+pub(crate) use compatible_typefaces::release_compatible_typefaces;
 pub(crate) use harfbuzz::release_parent_fonts;
 pub use segmenter::{RunSegment, RunSegmenter, Script};
 pub use shape_result::{

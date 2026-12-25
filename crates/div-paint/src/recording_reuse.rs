@@ -1185,13 +1185,52 @@ fn compare(a: Side<'_>, ar: Range<usize>, b: Side<'_>, br: Range<usize>) -> Resu
     {
         if !operation_equal(a, x, b, y) {
             return Err(format!(
-                "operation {offset}: kept {}, fresh {}",
+                "operation {offset}: kept {}, fresh {}{}",
                 operation_name(a, x),
-                operation_name(b, y)
+                operation_name(b, y),
+                text_blob_difference(a, x, b, y)
             ));
         }
     }
     Ok(())
+}
+
+/// For two text blobs that compare unequal: what each one draws, so a
+/// report tells a changed font object from changed glyphs.
+fn text_blob_difference(
+    a: Side<'_>,
+    x: &ProgramOperation,
+    b: Side<'_>,
+    y: &ProgramOperation,
+) -> String {
+    let blob = |side: Side<'_>, operation: &ProgramOperation| match operation {
+        ProgramOperation::Draw(index) => match &side.program.chunks[*index].draw {
+            OwnedDraw::TextBlob(blob, origin, _) => Some(format!(
+                "fingerprint {:?}, origin ({}, {}), runs [{}]",
+                side.blobs.get(&blob.unique_id()),
+                origin.x,
+                origin.y,
+                skia_safe::TextBlobIter::new(blob)
+                    .map(|run| {
+                        let typeface = run.typeface().as_ref();
+                        format!(
+                            "{} #{} {:?}",
+                            typeface.map_or_else(String::new, |t| t.family_name()),
+                            typeface.map_or(0, |t| t.unique_id()),
+                            run.glyph_indices
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join("; ")
+            )),
+            _ => None,
+        },
+        _ => None,
+    };
+    match (blob(a, x), blob(b, y)) {
+        (Some(kept), Some(fresh)) => format!(" (kept {kept}; fresh {fresh})"),
+        _ => String::new(),
+    }
 }
 
 fn operation_name(side: Side<'_>, operation: &ProgramOperation) -> String {
