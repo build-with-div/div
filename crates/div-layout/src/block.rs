@@ -7888,6 +7888,13 @@ fn resolve_intrinsic_inline(
     match length.length_type() {
         LengthType::MinContent => min_content,
         LengthType::MaxContent => max_content,
+        // Without a definite space nothing limits the content.
+        LengthType::FitContent
+            if available.is_indefinite()
+                || available == div_geometry::INDEFINITE_SIZE - border_padding =>
+        {
+            max_content
+        }
         LengthType::FitContent => {
             let avail = to_box_sizing(
                 available

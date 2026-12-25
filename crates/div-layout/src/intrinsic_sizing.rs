@@ -2106,6 +2106,7 @@ fn compute_flex_intrinsic_sizes(
         let flex_basis = &child_style.flex_basis;
         let main_contribution_min;
         let main_contribution_max;
+        let mut item_content = (!is_column).then(|| MinMaxSizes::new(main_min, main_max));
 
         if writing_direction.is_horizontal() {
             let logical_child_border = child_border.to_logical(writing_direction);
@@ -2173,8 +2174,13 @@ fn compute_flex_intrinsic_sizes(
                     )
                 }
             };
+            item_content = (!is_column).then(|| MinMaxSizes::new(raw_min, raw_max));
             let preferred = axes.main_size(child_style, is_column);
-            let preferred_outer = preferred.is_fixed().then(|| to_outer(preferred));
+            let preferred_outer = match preferred.length_type() {
+                LengthType::MinContent if !is_column => Some(raw_min),
+                LengthType::MaxContent if !is_column => Some(raw_max),
+                _ => preferred.is_fixed().then(|| to_outer(preferred)),
+            };
             let flex_grow = child_style.flex_grow.max(0.0);
             let flex_shrink = child_style.flex_shrink.max(0.0);
             let target_min = if is_column && flex_basis.is_fixed() {
@@ -2229,59 +2235,57 @@ fn compute_flex_intrinsic_sizes(
         let min_main_prop = axes.min_main_size(child_style, is_column);
         let max_main_prop = axes.max_main_size(child_style, is_column);
         let logical_margin = child_margin.to_logical(writing_direction);
-        let main_margin = if is_column {
-            logical_margin.block_sum()
+        let logical_border = child_border.to_logical(writing_direction);
+        let logical_padding = child_padding.to_logical(writing_direction);
+        let (main_margin, main_edges) = if is_column {
+            (
+                logical_margin.block_sum(),
+                logical_border.block_sum() + logical_padding.block_sum(),
+            )
         } else {
-            logical_margin.inline_sum()
+            (
+                logical_margin.inline_sum(),
+                logical_border.inline_sum() + logical_padding.inline_sum(),
+            )
         };
         // Contributions are outer margin-box sizes. The border box cannot
         // become negative, but its margin-box contribution can when an item
         // has a negative main-axis margin.
         let clamp_border_box =
             |outer: LayoutUnit| (outer - main_margin).clamp_negative_to_zero() + main_margin;
-        let clamped_min_val = if !min_main_prop.is_auto() && min_main_prop.is_fixed() {
-            resolve_length(
-                min_main_prop,
-                LayoutUnit::zero(),
-                LayoutUnit::zero(),
-                LayoutUnit::zero(),
-            )
-        } else if min_main_prop.is_auto() && !child_style.is_scroll_container() {
-            if flex_basis.is_fixed() {
-                // The automatic minimum is the content-based minimum, capped
-                // by a specified size suggestion. A definite preferred width
-                // on an empty item must not override `flex-basis: 0` during a
-                // shrink-to-fit flex container's intrinsic sizing.
-                let content_sizes = compute_intrinsic_block_sizes_with_layout(doc, child_id);
-                let logical_margin = child_margin.to_logical(writing_direction);
-                let content_main = if is_column {
-                    content_sizes.min_content_block_size + logical_margin.block_sum()
+        let automatic_minimum = (min_main_prop.is_auto() && !child_style.is_scroll_container())
+            .then(|| {
+                if flex_basis.is_fixed() {
+                    // The automatic minimum is the content-based minimum, capped
+                    // by a specified size suggestion. A definite preferred width
+                    // on an empty item must not override `flex-basis: 0` during a
+                    // shrink-to-fit flex container's intrinsic sizing.
+                    let content_sizes = compute_intrinsic_block_sizes_with_layout(doc, child_id);
+                    let content_main = if is_column {
+                        content_sizes.min_content_block_size + main_margin
+                    } else {
+                        content_sizes.min_content_inline_size + main_margin
+                    };
+                    clamp_border_box(main_min.min_of(content_main))
                 } else {
-                    content_sizes.min_content_inline_size + logical_margin.inline_sum()
-                };
-                clamp_border_box(main_min.min_of(content_main))
-            } else {
-                clamp_border_box(main_min)
-            }
-        } else {
-            main_margin
+                    clamp_border_box(main_min)
+                }
+            })
+            // A maximum also limits the automatic minimum.
+            .filter(|_| max_main_prop.is_none() || max_main_prop.is_auto());
+        let axis = crate::flex::contribution::ItemAxis {
+            box_sizing: child_style.box_sizing,
+            edges: main_edges,
+            margin: main_margin,
+            content: item_content,
         };
-        let clamped_max_val = if !max_main_prop.is_none() && max_main_prop.is_fixed() {
-            resolve_length(
-                max_main_prop,
-                LayoutUnit::zero(),
-                LayoutUnit::zero(),
-                LayoutUnit::zero(),
-            )
-        } else {
-            LayoutUnit::from_i32(33554431) // Max
-        };
-        let main_contribution_min = main_contribution_min
-            .max_of(clamped_min_val)
-            .min_of(clamped_max_val);
-        let main_contribution_max = main_contribution_max
-            .max_of(clamped_min_val)
-            .min_of(clamped_max_val);
+        let contribution = axis.clamp(
+            MinMaxSizes::new(main_contribution_min, main_contribution_max),
+            automatic_minimum,
+            min_main_prop,
+            max_main_prop,
+        );
+        let (main_contribution_min, main_contribution_max) = (contribution.min, contribution.max);
 
         sum_main_min = sum_main_min + main_contribution_min;
         sum_main_max = sum_main_max + main_contribution_max;
@@ -4162,7 +4166,10 @@ fn apply_min_max_inline(
 
     // Convert to border-box units to match the size being clamped.
     // For content-box: add bp. For border-box: floor at bp.
-    let min_bb = if min_raw > zero {
+    // The sizes of content keywords have them already.
+    let min_bb = if style.min_width.is_content_or_intrinsic() {
+        min_raw
+    } else if min_raw > zero {
         if style.box_sizing == BoxSizing::ContentBox {
             min_raw + bp_val
         } else {
@@ -4171,7 +4178,7 @@ fn apply_min_max_inline(
     } else {
         zero
     };
-    let max_bb = if max_raw == LayoutUnit::max() {
+    let max_bb = if max_raw == LayoutUnit::max() || style.max_width.is_content_or_intrinsic() {
         max_raw
     } else if style.box_sizing == BoxSizing::ContentBox {
         max_raw + bp_val
