@@ -526,7 +526,7 @@ mod tests {
         reset();
         let handle = open(WindowSpec::new("main"), || "a");
         take_requests();
-        let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>"#;
+        let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>"#;
         let svg = crate::Image::from_bytes(svg.as_bytes()).unwrap();
         let error = handle.set_icon(Some(svg)).unwrap_err().to_string();
         assert!(error.contains("not image/svg+xml"), "{error}");

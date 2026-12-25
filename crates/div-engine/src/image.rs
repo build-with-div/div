@@ -31,9 +31,9 @@ impl Engine {
         bytes: &[u8],
     ) -> Result<(), EngineError> {
         self.resolve(handle)?;
-        let resource =
-            self.document
-                .register_shown_image(source, file.mime_type, sha256, bytes);
+        let resource = self
+            .document
+            .register_shown_image(source, file.mime_type, sha256, bytes);
         self.show_image(handle, Some((resource, file)))
     }
 

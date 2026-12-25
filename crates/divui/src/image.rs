@@ -479,16 +479,18 @@ mod tests {
         let document = app.document().clone();
         let image = Element::create(&document, "img").unwrap();
         document.body().append_child(&image).unwrap();
-        let corner = |app: &mut crate::HeadlessApp| {
+        let painted = image.clone();
+        let middle = |app: &mut crate::HeadlessApp| {
             let frame = app.render(crate::RenderOptions::default()).unwrap();
-            // Inside the picture, past the margin of `body`.
-            let at = (12 * frame.width() as usize + 12) * 4;
+            let place = painted.bounding_rect().unwrap().unwrap();
+            let (x, y) = (place.x as usize + 4, place.y as usize + 4);
+            let at = (y * frame.width() as usize + x) * 4;
             frame.pixels()[at..at + 3].to_vec()
         };
         for shade in 0..20 {
             image.set_image(&picture(shade * 10)).unwrap();
             assert_eq!(images(&document), 1);
-            assert_eq!(corner(&mut app), [shade * 10, 0, 0]);
+            assert_eq!(middle(&mut app), [shade * 10, 0, 0]);
         }
         // A clone shows it too, after the first has another.
         let copy = image.clone_subtree().unwrap();
@@ -504,11 +506,11 @@ mod tests {
         assert_eq!(images(&document), 1);
         // An element that goes away takes its picture along.
         image.set_image(&picture(3)).unwrap();
-        corner(&mut app);
+        assert_eq!(middle(&mut app), [3, 0, 0]);
         assert_eq!(images(&document), 2);
         image.remove().unwrap();
-        drop(image);
-        corner(&mut app);
+        drop((image, painted));
+        app.render(crate::RenderOptions::default()).unwrap();
         assert_eq!(images(&document), 1);
     }
 }

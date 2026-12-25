@@ -610,7 +610,7 @@ mod desktop {
         /// The commands for one window whose icon is an SVG image, which
         /// cannot be one.
         fn open_with_svg_icon(controller: &mut Controller) -> Result<Vec<WindowCommand>, String> {
-            let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>"#;
+            let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>"#;
             let icon = crate::Image::from_bytes(svg.as_bytes()).unwrap();
             let spec = WindowSpec::new(WindowKey::unique()).icon(icon);
             window::open(spec, || {
