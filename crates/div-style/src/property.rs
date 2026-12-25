@@ -4,6 +4,10 @@
 mod grid_literal;
 
 use crate::{
+    AnimationList, AnimationName, AnimationTime, CompositeOperation, Easing, FillMode, IterationCount,
+    PlayState, PlaybackDirection, TransitionBehavior, TransitionTarget,
+};
+use crate::{
     AnimationSnapshot, AspectRatio, BackgroundAttachment, BackgroundClip, BackgroundLayer,
     BlockEllipsis, BorderCollapse, BorderImage, BorderStyle, BoxDecorationBreak, BoxShadow,
     BoxSizing, BreakInside, BreakValue, CaptionSide, Clear, Color, ColumnFill, ColumnSpan,
@@ -2018,6 +2022,7 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
     if let Some(value) = crate::literals_box::literal(property, input)
         .or_else(|| crate::border_literal::literal(property, input))
         .or_else(|| crate::literals_misc::literal(property, input))
+        .or_else(|| crate::css_animations::literal(property, input))
         .or_else(|| crate::svg_style::parse(property, input, false))
     {
         return value.ok_or_else(|| invalid(property, input));
@@ -3587,7 +3592,7 @@ mod tests {
         assert_eq!(StyleProperty::ScrollPaddingTop as u16, 238);
         assert_eq!(StyleProperty::ScrollSnapAlignInline as u16, 249);
         assert_eq!(StyleProperty::WebkitTextFillColor as u16, 250);
-        assert_eq!(PROPERTY_METADATA.len(), 290);
+        assert_eq!(PROPERTY_METADATA.len(), 304);
         assert_eq!(
             PROPERTY_METADATA.last().unwrap().property,
             StyleProperty::MarkerEnd

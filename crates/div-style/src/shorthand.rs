@@ -22,7 +22,7 @@ use crate::css_tokens::{tokenize, tokenize_spans, Token};
 use crate::custom_property::matching_close;
 use crate::declaration_block::collapse_whitespace;
 use crate::{
-    background_literal, border_literal, font_keywords, literals_box, literals_misc, parse_value,
+    background_literal, border_literal, css_animations, font_keywords, literals_box, literals_misc, parse_value,
     ComputedStyle, CssWideKeyword, StyleProperty, StyleValue, UnparsedValue,
 };
 
@@ -120,6 +120,14 @@ shorthands! {
         FontVariantLigatures, FontVariantNumeric, FontVariantEastAsian, FontVariantAlternates,
         FontVariantPosition, FontVariantEmoji, FontOpticalSizing, FontSizeAdjust, FontKerning,
         FontFeatureSettings, FontVariationSettings, FontLanguageOverride,
+    ];
+    Transition "transition" css_animations::transition => [
+        TransitionProperty, TransitionDuration, TransitionTimingFunction, TransitionDelay,
+        TransitionBehavior,
+    ];
+    Animation "animation" css_animations::animation => [
+        AnimationName, AnimationDuration, AnimationTimingFunction, AnimationDelay,
+        AnimationIterationCount, AnimationDirection, AnimationFillMode, AnimationPlayState,
     ];
     ListStyle "list-style" literals_misc::list_style => [ListStylePosition, ListStyleType];
     GridArea "grid-area" literals_misc::grid_area => [GridRow, GridColumn];

@@ -61,6 +61,8 @@ fn style_constructs_the_longhands_of_every_shorthand() {
         "grid-area: 1 / foo / span 2 / 3 bar",
         "columns: 2 100px / 30px",
         "text-decoration: underline overline wavy red 10%",
+        "marker: none",
+        "mask: none",
     ];
     for shorthand in Shorthand::ALL {
         let name = format!("{}:", shorthand.css_name());

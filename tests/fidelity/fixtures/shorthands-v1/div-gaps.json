@@ -136,17 +136,6 @@
    }
   },
   {
-   "reason": "Div has no `hsl()` colours.",
-   "cases": {
-    "border": [
-     "1px solid hsl(0 100% 50%)"
-    ],
-    "border-top": [
-     "1px solid hsl(0 100% 50%)"
-    ]
-   }
-  },
-  {
    "reason": "Div has no `dvw`, `dvh`, `svw`, `svh`, `lvw`, `lvh`, `vi`, `vb` (and their `d`, `s` and `l` forms), `cap`, `ic`, `rcap`, `rch`, `rex`, `ric`, `rlh` or container units.",
    "cases": {
     "margin": [

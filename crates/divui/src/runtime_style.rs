@@ -40,7 +40,7 @@ impl Element {
     ///
     /// ```
     /// # use div::prelude::*;
-    /// # let document = Document::new().unwrap();
+    /// # let document = Document::new(200, 200).unwrap();
     /// # let element = Element::create(&document, "div").unwrap();
     /// element.set_style("padding", "8px 16px")?;
     /// element.set_style("color", "var(--accent, #2563eb)")?;

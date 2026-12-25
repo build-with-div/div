@@ -4,10 +4,12 @@ mod accessibility;
 mod animation;
 mod animation_timeline;
 mod authored_source;
+mod blockify;
 mod canvas_element;
 mod client_geometry;
 mod compositor_scene;
 mod control_geometry;
+mod css_animations;
 mod custom_properties;
 mod dialog;
 mod element_dimensions;
@@ -64,6 +66,7 @@ pub use animation_timeline::{
     AnimationAttachmentSnapshot, AnimationResolvedTimelineRanges, AnimationTimelineSnapshot,
 };
 
+pub use css_animations::{CssAnimationEvent, CssAnimationEventKind};
 pub use animation::{
     AnimationEvent, AnimationEventKind, AnimationId, AnimationState, AnimationTimeline,
     AnimationTimelineSource, ScrollAnimationId,
@@ -496,6 +499,7 @@ pub struct Engine {
     top_layer: dialog::TopLayer,
     backdrops: top_layer::Backdrops,
     animation_time_ms: f64,
+    css_animations: css_animations::CssAnimations,
     animations: BTreeMap<AnimationId, animation::AnimationInstance>,
     animation_events: Vec<AnimationEvent>,
     scroll_notifications: scroll_notifications::ScrollNotifications,
@@ -616,6 +620,7 @@ impl Engine {
             top_layer: dialog::TopLayer::default(),
             backdrops: top_layer::Backdrops::default(),
             animation_time_ms: 0.0,
+            css_animations: Default::default(),
             animations: BTreeMap::new(),
             animation_events: Vec::new(),
             scroll_notifications: Default::default(),
@@ -1044,7 +1049,9 @@ impl Engine {
             index
         };
         self.node_slots.insert(node, index);
-        self.handle_for_slot(index)
+        let handle = self.handle_for_slot(index);
+        self.css_animations.note_created(handle);
+        handle
     }
 
     pub fn create_text(&mut self, text: impl Into<String>) -> Result<NodeHandle, EngineError> {
@@ -1067,6 +1074,7 @@ impl Engine {
         }
         self.validate_child_placement(parent, child)?;
         self.document.append_child(parent_node, child_node);
+        self.note_css_subtree(child_node);
         self.relocate_owned_scroll_buttons()?;
         self.refresh_inherited_styles(child_node)?;
         self.reconcile_radio_subtree(child_node)?;
@@ -1226,6 +1234,16 @@ impl Engine {
         before: NodeId,
     ) -> Result<(), EngineError> {
         let former_parent = self.document.node(child_node).parent;
+        if !former_parent.is_none() {
+            let mut moved = Vec::new();
+            self.collect_subtree(child_node, &mut moved);
+            let moved: Vec<_> = moved
+                .iter()
+                .filter_map(|node| self.node_slots.get(node))
+                .map(|index| self.handle_for_slot(*index))
+                .collect();
+            self.forget_css_effects(&moved);
+        }
         self.document.detach(child_node);
         self.remove_radio_subtree(child_node)?;
         if before.is_none() {
@@ -1233,6 +1251,7 @@ impl Engine {
         } else {
             self.document.insert_before(before, child_node);
         }
+        self.note_css_subtree(child_node);
         self.relocate_owned_scroll_buttons()?;
         self.refresh_inherited_styles(child_node)?;
         self.reconcile_radio_subtree(child_node)?;
@@ -1550,6 +1569,7 @@ impl Engine {
                 self.radio_associations.remove(&index);
                 self.semantics.remove(&index);
                 self.forget_dialog_state(index);
+                self.release_css_state(self.handle_for_slot(index));
                 let slot = &mut self.slots[index as usize];
                 slot.node = None;
                 slot.native_source = NativeStyleSource::Defaults(ComputedStyle::initial());
@@ -3177,6 +3197,7 @@ impl Engine {
             ));
         }
         self.animation_time_ms = time_ms;
+        self.start_awaiting_css_effects();
         self.sample_animations()?;
         self.sample_scroll_animations()?;
         if self
@@ -3212,6 +3233,7 @@ impl Engine {
     fn update_once(&mut self) -> Result<&SceneSnapshot, EngineError> {
         self.synchronize_font_collection()?;
         self.apply_pending_selector_restyle()?;
+        self.update_css_animations()?;
         if !self.dirty.layout && self.dirty.visual() {
             fn source_policy_changed(document: &NativeDocument, fragment: &Fragment) -> bool {
                 fragment
