@@ -731,13 +731,21 @@ SPINS = {
 }
 
 
+# The edge of other fields under the pointer, which the same picture shows.
+for _kind in ("text", "date", "search", "password"):
+    SPINS[f"ring_{_kind}_pressed"] = (SPIN_SMALL + "; outline: revert", f"type='{_kind}' data-", (30, 22), True)
+    SPINS[f"ring_{_kind}_left"] = (SPIN_SMALL + "; outline: revert", f"type='{_kind}' data-", (30, 22), "leave")
+    SPINS[f"edge_{_kind}"] = (SPIN_SMALL, f"type='{_kind}' data-", (30, 22), False)
+    SPINS[f"edge_{_kind}_pressed"] = (SPIN_SMALL, f"type='{_kind}' data-", (30, 22), True)
+
+
 def spins(chrome: Path, directory: Path) -> dict:
     records = {}
     page = directory / "spin.html"
     for name, (style, attributes, at, pressed) in SPINS.items():
         with offsets.LinuxChrome(chrome) as browser:
             page.write_text("<!DOCTYPE html><style>body { margin: 0 } input { position: absolute; margin: 0; outline: 0 }"
-                            f"</style><input type='number' value='3' style='{style}' {attributes}>", encoding="utf-8")
+                            f"</style><input {attributes} type='number' value='3' style='{style}'>", encoding="utf-8")
             browser.load(page)
             driver = Page(browser)
             if at:
@@ -758,12 +766,14 @@ def spins(chrome: Path, directory: Path) -> dict:
               const canvas = new OffscreenCanvas(image.width, image.height), context = canvas.getContext('2d');
               context.drawImage(image, 0, 0);
               const data = context.getImageData(0, 0, image.width, image.height).data, rows = [];
+              // Two digits a pixel in a gray picture, six in a coloured one.
+              const gray = data.every((level, at) => at % 4 === 3 || level === data[at - at % 4]);
               for (let y = 0; y < image.height; y++) {
                 let row = '';
                 for (let x = 0; x < image.width; x++) {
                   const at = 4 * (y * image.width + x);
-                  if (data[at] !== data[at + 1] || data[at] !== data[at + 2]) return `colour at ${x},${y}`;
-                  row += data[at].toString(16).padStart(2, '0');
+                  for (let channel = 0; channel < (gray ? 1 : 3); channel++)
+                    row += data[at + channel].toString(16).padStart(2, '0');
                 }
                 rows.push(row);
               }

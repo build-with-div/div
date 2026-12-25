@@ -32,8 +32,8 @@ fn frame(app: &mut TestApp) {
 /// The colour at a point of a rendered page.
 fn color_at(app: &TestApp, x: usize, y: usize) -> [u8; 3] {
     let bitmap = app.document().render_to_bitmap().unwrap();
-    let at = y * bitmap.stride + x * 4;
-    [bitmap.pixels[at], bitmap.pixels[at + 1], bitmap.pixels[at + 2]]
+    let at = y * bitmap.stride() + x * 4;
+    [bitmap.pixels()[at], bitmap.pixels()[at + 1], bitmap.pixels()[at + 2]]
 }
 
 #[test]
@@ -132,9 +132,10 @@ fn number_fields_draw_the_arrows_chromium_draws() {
             "position: absolute; margin: 0; outline: 0; {}",
             case["style"].as_str().unwrap()
         );
-        let mut attributes = vec![("type", "number"), ("value", "3"), ("style", &style)];
         let extra = case["attributes"].as_str().unwrap();
-        if !extra.is_empty() && extra != "autofocus" {
+        let kind = extra.split('\'').nth(1).unwrap_or("number");
+        let mut attributes = vec![("type", kind), ("value", "3"), ("style", &style)];
+        if !extra.is_empty() && extra != "autofocus" && kind == "number" {
             attributes.push((extra, ""));
         }
         element(&app, "input", &attributes);
@@ -160,9 +161,12 @@ fn number_fields_draw_the_arrows_chromium_draws() {
         let bitmap = app.document().render_to_bitmap().unwrap();
         let mut different = Vec::new();
         for (row, expected) in case["rows"].as_array().unwrap().iter().enumerate() {
-            let start = (clip[1] + row) * bitmap.stride + clip[0] * 4;
-            let actual: String = (0..clip[2])
-                .map(|x| format!("{:02x}", bitmap.pixels[start + x * 4]))
+            let start = (clip[1] + row) * bitmap.stride() + clip[0] * 4;
+            // Two digits a pixel in a gray picture, six in a coloured one.
+            let channels = expected.as_str().unwrap().len() / 2 / clip[2];
+            let actual: String = (0..clip[2] * channels)
+                .map(|at| start + at / channels * 4 + at % channels)
+                .map(|at| format!("{:02x}", bitmap.pixels()[at]))
                 .collect();
             if actual != expected.as_str().unwrap() {
                 different.push(format!("{} {}\n    {}", clip[1] + row, expected.as_str().unwrap(), actual));
@@ -175,4 +179,58 @@ fn number_fields_draw_the_arrows_chromium_draws() {
         }
     }
     assert!(problems.is_empty(), "{} cases differ:\n{}", problems.len(), problems.join("\n"));
+}
+
+#[cfg(feature = "menu")]
+#[test]
+fn a_context_menu_opens_at_the_pointer_and_runs_what_is_chosen() {
+    use div::menu::{Menu, MenuItem};
+    let mut app = app(400.0, 300.0);
+    let row = element(&app, "div", &[("style", "width: 400px; height: 300px")]);
+    let ran = Rc::new(RefCell::new(Vec::new()));
+    let runs = ran.clone();
+    row.set_context_menu(move || {
+        let item = |label: &str, name: &'static str| {
+            let runs = runs.clone();
+            MenuItem::new(label).on_select(move || runs.borrow_mut().push(name))
+        };
+        Menu::new()
+            .item(item("&Open", "open"))
+            .separator()
+            .item(item("&Gone", "gone").enabled(false))
+            .submenu("&More", |menu| menu.item(item("&First", "first")).item(item("&Second", "second")))
+    })
+    .unwrap();
+    frame(&mut app);
+    let press = |app: &mut TestApp| {
+        let at = Point::new(100.0, 100.0);
+        app.pointer_down(at, MouseButton::Secondary, Modifiers::NONE);
+        app.pointer_up(at, MouseButton::Secondary, Modifiers::NONE);
+        frame(app);
+    };
+    press(&mut app);
+    assert!(app.document().has_open_popup());
+    // The first entry is under the menu's edge and padding.
+    let open = Point::new(130.0, 115.0);
+    app.pointer_move(open, Modifiers::NONE);
+    frame(&mut app);
+    assert_eq!(color_at(&app, 105, 108), [0, 0x75, 0xff]);
+    app.pointer_down(open, MouseButton::Main, Modifiers::NONE);
+    app.pointer_up(open, MouseButton::Main, Modifiers::NONE);
+    assert_eq!(*ran.borrow(), ["open"]);
+    assert!(!app.document().has_open_popup());
+    // Down, down skips what is disabled; right opens the submenu.
+    press(&mut app);
+    for key in [Key::ArrowDown, Key::ArrowDown, Key::ArrowRight, Key::ArrowDown, Key::Enter] {
+        app.press(key);
+    }
+    assert_eq!(*ran.borrow(), ["open", "second"]);
+    // Letters are mnemonics, and Escape goes back one level at a time.
+    press(&mut app);
+    app.press(Key::Char('m'));
+    app.press(Key::Escape);
+    assert!(app.document().has_open_popup());
+    app.press(Key::Escape);
+    assert!(!app.document().has_open_popup());
+    assert_eq!(ran.borrow().len(), 2);
 }

@@ -15,6 +15,12 @@ const LOOK: &str = "
 .dark { border-color: #5c5c5c; background: #2b2b2b; color: #f0f0f0; }
 .row { padding: 2px 12px 2px 4px; white-space: pre; }
 .row[data-on] { background: #0075ff; color: #ffffff; }
+.menu { padding: 4px 0; min-width: 160px; border-radius: 6px; }
+.entry { display: flex; height: 24px; line-height: 24px; padding: 0 12px; white-space: pre; }
+.entry[data-on] { background: #0075ff; color: #ffffff; }
+.check { width: 18px; }
+.label { flex-grow: 1; padding-right: 32px; }
+.mnemonic { text-decoration: underline; }
 .group { font-weight: bold; }
 .off { color: #8c8c8c; }
 .separator { height: 1px; margin: 4px 0; background: #c8c8c8; }

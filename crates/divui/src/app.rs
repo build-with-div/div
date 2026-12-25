@@ -651,7 +651,7 @@ impl div_platform::PlatformApplication for App {
             .render(&scene)
             .map_err(|error| error.to_string())?;
         // What changed since the frame the last call returned (RFC 0006 A3).
-        let mut damage = compositor.last_render_damage().map(|rects| {
+        let mut damage: Option<Vec<div_platform::DamageRect>> = compositor.last_render_damage().map(|rects| {
             rects
                 .iter()
                 .map(|rect| div_platform::DamageRect {

@@ -227,10 +227,10 @@ pub(crate) enum Anchor {
     /// Below a box, or above it where there is no room, and as wide.
     Below(crate::Rect),
     /// Beside a box: a submenu.
-    #[allow(dead_code)]
+    #[cfg_attr(not(feature = "menu"), allow(dead_code))]
     Beside(crate::Rect),
     /// At a point of the page.
-    #[allow(dead_code)]
+    #[cfg_attr(not(feature = "menu"), allow(dead_code))]
     Point(f32, f32),
 }
 
@@ -238,6 +238,12 @@ impl Document {
     /// Whether a native popup is open: a select's list, a picker or a menu.
     pub fn has_open_popup(&self) -> bool {
         !self.inner.native_popups.open.borrow().is_empty()
+    }
+
+    /// How many popups are open.
+    #[cfg_attr(not(feature = "menu"), allow(dead_code))]
+    pub(crate) fn open_popups(&self) -> usize {
+        self.inner.native_popups.open.borrow().len()
     }
 
     pub(crate) fn top_popup(&self) -> Option<Rc<Popup>> {

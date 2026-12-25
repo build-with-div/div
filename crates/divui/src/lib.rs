@@ -223,6 +223,8 @@ pub mod http;
 pub mod menu;
 #[cfg(feature = "menu")]
 mod menu_bar;
+#[cfg(feature = "menu")]
+mod context_menu;
 pub mod paths;
 #[cfg(feature = "async")]
 mod resource;
