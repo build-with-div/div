@@ -398,6 +398,29 @@ fn listener_options_come_after_the_event_name() {
     );
 }
 
+/// DOM, "inner invoke": `preventDefault` does nothing in a passive listener.
+#[test]
+fn a_passive_listener_cannot_prevent_the_event() {
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let (passive, plain) = (log.clone(), log.clone());
+    let (_app, button) = mounted(|| {
+        view! {
+            <button
+                on:click:passive={move |event: &Event| {
+                    event.prevent_default();
+                    passive.borrow_mut().push(event.default_prevented());
+                }}
+                on:click={move |event: &Event| {
+                    event.prevent_default();
+                    plain.borrow_mut().push(event.default_prevented());
+                }}
+            />
+        }
+    });
+    button.click().unwrap();
+    assert_eq!(*log.borrow(), [false, true]);
+}
+
 #[test]
 fn styles_take_typed_values_text_and_options() {
     let width = create_signal(10);

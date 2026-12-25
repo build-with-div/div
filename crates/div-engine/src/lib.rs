@@ -1787,6 +1787,9 @@ impl Engine {
         let attributes = &mut self.document.node_mut(node).attributes;
         if attributes.get_ns(namespace, name) == Some(&value) {
             if namespace == AttributeNamespace::None {
+                if name == "style" && self.style_attribute_is_rewritten(handle) {
+                    self.sync_style_attribute(handle, node, Some(&value))?;
+                }
                 // Assigning a canvas's current size still resets its bitmap.
                 self.canvas_size_attribute_assigned(node, name);
             }
@@ -1955,13 +1958,16 @@ impl Engine {
         let old_transform = (property == StyleProperty::Transform).then(|| {
             div_style::value_from_computed(self.document.node(node).computed_style(), property)
         });
-        let Some(candidate) = self.staged_authored_property(handle, property, value)? else {
+        let staged = self.staged_authored_property(handle, property, value)?;
+        let attribute = self.style_attribute_without(handle, &[property], &[]);
+        if staged.is_none() && attribute.is_none() {
             return Ok(());
-        };
-        let previous =
-            std::mem::replace(&mut self.slots[handle.index as usize].authored, candidate);
+        }
+        let candidate =
+            staged.unwrap_or_else(|| self.slots[handle.index as usize].authored.clone());
+        let previous = self.replace_inline_block(handle, candidate, attribute);
         if let Err(error) = self.refresh_inherited_styles(node) {
-            self.slots[handle.index as usize].authored = previous;
+            self.restore_inline_block(handle, previous);
             return Err(error);
         }
         if old_transform.as_ref().is_some_and(|old| {
@@ -1975,7 +1981,8 @@ impl Engine {
         Ok(())
     }
 
-    /// Remove the authored canonical longhands represented by `property`.
+    /// Remove the authored canonical longhands represented by `property`, the
+    /// `style` attribute's included.
     /// Constructor defaults and explicit snapshot source inputs remain. A
     /// removed part of an older shorthand does not revive on recomposition.
     /// Returns false without work if no live declaration owns these fields.
@@ -1986,16 +1993,16 @@ impl Engine {
     ) -> Result<bool, EngineError> {
         let node = self.resolve(handle)?;
         let mut candidate = self.slots[handle.index as usize].authored.clone();
-        if !candidate.remove(property) {
+        let attribute = self.style_attribute_without(handle, &[property], &[]);
+        if !candidate.remove(property) && attribute.is_none() {
             return Ok(false);
         }
         let old_transform = (property == StyleProperty::Transform).then(|| {
             div_style::value_from_computed(self.document.node(node).computed_style(), property)
         });
-        let previous =
-            std::mem::replace(&mut self.slots[handle.index as usize].authored, candidate);
+        let previous = self.replace_inline_block(handle, candidate, attribute);
         if let Err(error) = self.refresh_inherited_styles(node) {
-            self.slots[handle.index as usize].authored = previous;
+            self.restore_inline_block(handle, previous);
             return Err(error);
         }
         if !old_transform.as_ref().is_some_and(|old| {

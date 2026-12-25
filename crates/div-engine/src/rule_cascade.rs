@@ -14,7 +14,9 @@
 //! 3. author normal rules;
 //! 4. the `style` attribute's normal declarations, then the element's own
 //!    declarations (`view!`'s `style:` and the typed setters), which rank
-//!    with the `style` attribute and override it;
+//!    with the `style` attribute and override it. A write or removal of one
+//!    also takes the property out of the attribute's declarations, important
+//!    ones included, because a page has one block for both;
 //! 5. author `!important` rules;
 //! 6. the `style` attribute's `!important` declarations;
 //! 7. user-agent `!important` rules.
@@ -811,6 +813,34 @@ pub(crate) struct StyleAttribute {
     normal: AuthoredStyleDeclarations,
     important: AuthoredStyleDeclarations,
     dropped: Vec<DroppedDeclaration>,
+    /// A setter took declarations out, so the attribute's text says more than
+    /// what applies. Assigning the same text again is then a change.
+    rewritten: bool,
+}
+
+impl StyleAttribute {
+    /// Take the declarations of `properties` and `custom` out, of either
+    /// importance. Returns whether there were any.
+    fn remove(&mut self, properties: &[StyleProperty], custom: &[&str]) -> bool {
+        let mut removed = false;
+        for block in [&mut self.normal, &mut self.important] {
+            for &property in properties {
+                removed |= block.remove(property);
+            }
+            for name in custom {
+                removed |= block.remove_custom(name);
+            }
+        }
+        self.rewritten |= removed;
+        removed
+    }
+}
+
+/// The element's own declarations and its `style` attribute's, as they were
+/// before [`Engine::replace_inline_block`].
+pub(crate) struct PreviousInlineBlock {
+    authored: AuthoredStyleDeclarations,
+    attribute: Option<Option<Box<StyleAttribute>>>,
 }
 
 /// An element's cascaded declarations, and the fields `!important`
@@ -1020,6 +1050,57 @@ impl Engine {
         self.dirty.hit_test = true;
         self.mark_dirty(InvalidationClass::Subtree);
         Ok(())
+    }
+
+    /// The `style` attribute without the declarations of `properties` and
+    /// `custom`, or `None` if it has none of them. `setProperty` and
+    /// `removeProperty` edit the block the attribute was parsed into: a new
+    /// value replaces an `!important` one too.
+    pub(crate) fn style_attribute_without(
+        &self,
+        handle: NodeHandle,
+        properties: &[StyleProperty],
+        custom: &[&str],
+    ) -> Option<Box<StyleAttribute>> {
+        let attribute = self.slots[handle.index as usize].style_attribute.as_ref()?;
+        let mut candidate = attribute.clone();
+        candidate.remove(properties, custom).then_some(candidate)
+    }
+
+    /// Store the element's own declarations and, if a write edited it, its
+    /// `style` attribute's.
+    pub(crate) fn replace_inline_block(
+        &mut self,
+        handle: NodeHandle,
+        authored: AuthoredStyleDeclarations,
+        attribute: Option<Box<StyleAttribute>>,
+    ) -> PreviousInlineBlock {
+        let slot = &mut self.slots[handle.index as usize];
+        PreviousInlineBlock {
+            authored: std::mem::replace(&mut slot.authored, authored),
+            attribute: attribute.map(|edited| slot.style_attribute.replace(edited)),
+        }
+    }
+
+    pub(crate) fn restore_inline_block(
+        &mut self,
+        handle: NodeHandle,
+        previous: PreviousInlineBlock,
+    ) {
+        let slot = &mut self.slots[handle.index as usize];
+        slot.authored = previous.authored;
+        if let Some(attribute) = previous.attribute {
+            slot.style_attribute = attribute;
+        }
+    }
+
+    /// Whether setters took declarations out of the `style` attribute since
+    /// its text was assigned.
+    pub(crate) fn style_attribute_is_rewritten(&self, handle: NodeHandle) -> bool {
+        self.slots[handle.index as usize]
+            .style_attribute
+            .as_ref()
+            .is_some_and(|attribute| attribute.rewritten)
     }
 
     /// The declarations the element's `style` attribute dropped, in source
