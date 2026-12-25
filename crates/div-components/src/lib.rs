@@ -236,3 +236,13 @@ pub use navigation_menu::{
     NavigationMenuListProps, NavigationMenuProps, NavigationMenuTrigger,
     NavigationMenuTriggerProps,
 };
+
+mod sidebar;
+pub use sidebar::{
+    Sidebar, SidebarCollapse, SidebarContent, SidebarContentProps, SidebarFooter,
+    SidebarFooterProps, SidebarGroup, SidebarGroupLabel, SidebarGroupLabelProps, SidebarGroupProps,
+    SidebarHeader, SidebarHeaderProps, SidebarInset, SidebarInsetProps, SidebarMenu,
+    SidebarMenuButton, SidebarMenuButtonProps, SidebarMenuItem, SidebarMenuItemProps,
+    SidebarMenuProps, SidebarOptions, SidebarProps, SidebarProvider, SidebarProviderProps,
+    SidebarSide, SidebarState, SidebarTrigger, SidebarTriggerProps,
+};

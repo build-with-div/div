@@ -66,3 +66,73 @@ fn disclosure_navigation_enters_panel_and_escape_restores_focus() {
         attr(&trigger, "id")
     );
 }
+
+#[path = "../../../examples/rust/components-gallery/src/sidebar.rs"]
+mod sidebar_gallery;
+
+#[test]
+fn sidebar_desktop_trigger_collapses_and_restores_the_panel() {
+    // WAI-ARIA APG Disclosure Pattern: Enter toggles expanded and controls the panel.
+    let doc = page(900, sidebar_gallery::section);
+    let root = child(&doc.body(), 0);
+    let panel = child(&child(&root, 0), 1);
+    let trigger = child(&child(&root, 1), 0);
+    assert_eq!(attr(&trigger, "aria-controls"), attr(&panel, "id"));
+    assert!(panel.bounding_rect().unwrap().is_some());
+    trigger.focus().unwrap();
+    press(&doc, Key::Enter);
+    assert_eq!(attr(&trigger, "aria-expanded").as_deref(), Some("false"));
+    assert!(panel.bounding_rect().unwrap().is_none());
+    press(&doc, Key::Space);
+    assert_eq!(attr(&trigger, "aria-expanded").as_deref(), Some("true"));
+    assert!(panel.bounding_rect().unwrap().is_some());
+}
+
+#[test]
+fn sidebar_narrow_drawer_is_modal_and_escape_returns_focus() {
+    // HTML modal dialog; WAI-ARIA APG Dialog (Modal) Escape and focus restoration.
+    let doc = page(420, sidebar_gallery::section);
+    let root = child(&doc.body(), 0);
+    let drawer = child(&child(&root, 0), 0);
+    let trigger = child(&child(&root, 1), 0);
+    assert_eq!(attr(&trigger, "aria-haspopup").as_deref(), Some("dialog"));
+    assert_eq!(attr(&trigger, "aria-controls"), attr(&drawer, "id"));
+    assert!(drawer.backdrop_style().unwrap().is_none());
+    trigger.focus().unwrap();
+    press(&doc, Key::Enter);
+    assert_eq!(attr(&trigger, "aria-expanded").as_deref(), Some("true"));
+    assert!(drawer.backdrop_style().unwrap().is_some());
+    assert!(drawer
+        .contains(&doc.focused_element().unwrap().unwrap())
+        .unwrap());
+    press(&doc, Key::Escape);
+    assert_eq!(attr(&trigger, "aria-expanded").as_deref(), Some("false"));
+    assert!(drawer.backdrop_style().unwrap().is_none());
+    assert_eq!(
+        attr(&doc.focused_element().unwrap().unwrap(), "data-slot").as_deref(),
+        Some("sidebar-trigger")
+    );
+}
+
+#[test]
+fn sidebar_breakpoint_keeps_the_same_panel_and_closes_the_modal_on_desktop() {
+    // CSS Media Queries §5.1 (viewport width); HTML dialog closing after a layout change.
+    let doc = page(420, sidebar_gallery::section);
+    let root = child(&doc.body(), 0);
+    let host = child(&root, 0);
+    let drawer = child(&host, 0);
+    let panel = child(&drawer, 1);
+    let trigger = child(&child(&root, 1), 0);
+    trigger.focus().unwrap();
+    press(&doc, Key::Enter);
+    assert!(drawer.backdrop_style().unwrap().is_some());
+    doc.set_viewport(div::ViewportMetrics::from_logical_size(900.0, 300.0, 1.0).unwrap())
+        .unwrap();
+    doc.begin_frame(16.0).unwrap();
+    doc.update_all().unwrap();
+    assert!(host.contains(&panel).unwrap());
+    assert!(!drawer.contains(&panel).unwrap());
+    assert!(drawer.backdrop_style().unwrap().is_none());
+    assert_eq!(attr(&trigger, "aria-controls"), attr(&panel, "id"));
+    assert_eq!(attr(&trigger, "aria-expanded").as_deref(), Some("true"));
+}
