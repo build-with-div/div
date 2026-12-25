@@ -231,13 +231,20 @@ fn attribute(name: &str, value: &str) -> SimpleSelector {
     })
 }
 
-/// The class-name part for a theme: `light` or `dark`.
-pub(crate) fn theme_name(dark: bool) -> &'static str {
-    if dark {
-        "dark"
-    } else {
-        "light"
+/// The class-name part for a theme: `light` or `dark` for the built-in
+/// themes, and for any other theme that word and a hash of all its tokens,
+/// because a class's rules are adopted once and hold the theme's colors.
+pub(crate) fn theme_name(theme: crate::Theme) -> String {
+    use std::hash::{Hash, Hasher};
+    let base = if theme.dark { "dark" } else { "light" };
+    if theme == crate::Theme::LIGHT || theme == crate::Theme::DARK {
+        return base.to_owned();
     }
+    // `DefaultHasher::new` has fixed keys, so a theme names the same class
+    // every time.
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    format!("{theme:?}").hash(&mut hasher);
+    format!("{base}-{:016x}", hasher.finish())
 }
 
 /// Tailwind's opacity modifier as a color: `color-mix(in oklab, <token>
@@ -579,5 +586,47 @@ mod tests {
         assert!(!adopted.insert(&root, "div-a"));
         assert!(adopted.insert(&root, "div-b"));
         assert!(adopted.insert(&second_document.document_element(), "div-a"));
+    }
+
+    /// Two themes with the same `dark` flag keep their own colors: a blue
+    /// primary paints a default Button blue in a document that already has
+    /// a Theme::LIGHT button.
+    #[test]
+    fn a_custom_theme_gets_its_own_rules() {
+        let blue = Theme {
+            primary: crate::Token("rgb(37, 99, 235)"),
+            ..Theme::LIGHT
+        };
+        let document = Document::new(800, 600).unwrap();
+        let button = |theme: Theme| {
+            with_document(&document, || {
+                let view = with_theme(theme, || {
+                    view! {
+                        <Button variant={ButtonVariant::Default} size={ButtonSize::Default} disabled={false}>
+                            "Save"
+                        </Button>
+                    }
+                });
+                let ViewNode::Element(element) = view else {
+                    panic!("a button");
+                };
+                document.body().append_child(&element).unwrap();
+                element
+            })
+        };
+        let plain = button(Theme::LIGHT);
+        let custom = button(blue);
+        document.update_all().unwrap();
+        assert_eq!(
+            plain.computed_style().unwrap().background_color,
+            Theme::LIGHT.primary.color()
+        );
+        assert_eq!(
+            custom.computed_style().unwrap().background_color,
+            Color::from_rgba8(37, 99, 235, 255)
+        );
+        assert_eq!(theme_name(Theme::LIGHT), "light");
+        assert_eq!(theme_name(Theme::DARK), "dark");
+        assert!(theme_name(blue).starts_with("light-"));
     }
 }
