@@ -676,6 +676,9 @@ pub(crate) fn replay(canvas: &Canvas) {
             } => {
                 tracked.save_layer_owned(*bounds, paint.as_ref(), *flags);
             }
+            ProgramOperation::SaveLayerBackdrop(paint, backdrop) => {
+                tracked.save_layer_backdrop(paint, backdrop);
+            }
             ProgramOperation::Restore => {
                 tracked.restore();
             }
@@ -1134,6 +1137,7 @@ fn operation_comparable(
         ProgramOperation::SaveLayer {
             paint: Some(paint), ..
         } => paint_comparable(paint),
+        ProgramOperation::SaveLayerBackdrop(..) => Err(NotComparable::PaintEffect),
         ProgramOperation::Draw(index) => draw_comparable(blobs, &program.chunks[*index].draw),
         _ => Ok(()),
     }

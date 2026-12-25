@@ -273,6 +273,7 @@ fn eligible_parent(
         && style.box_decoration_break != BoxDecorationBreak::Clone
         && !style.has_transform()
         && style.opacity >= 1.0
+        && !style.has_compositing_effect()
         && style.filter_blur <= 0.0
         && style.filter_grayscale <= 0.0
         && style.clip_path_inset.is_none()
@@ -334,6 +335,7 @@ fn eligible_subtree(
             || style.direction.writing_direction(style.writing_mode) != direction
             || style.box_decoration_break == BoxDecorationBreak::Clone
             || style.opacity < 1.0
+            || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
             || style.clip_path_inset.is_some()

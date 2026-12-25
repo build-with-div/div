@@ -8,6 +8,7 @@ mod blockify;
 mod canvas_element;
 mod client_geometry;
 mod compositor_scene;
+mod contextual_values;
 mod control_geometry;
 mod css_animations;
 mod custom_properties;
@@ -2177,6 +2178,11 @@ impl Engine {
         let (custom, substituted) =
             custom_properties::substitute(declarations, &parent.custom_properties);
         style.update_derived(|fields| fields.custom_properties = custom);
+        // Flow-relative properties become physical ones, in their order.
+        let substituted = match div_style::settle_virtual_properties(&substituted, &style, parent) {
+            Some(settled) => std::borrow::Cow::Owned(settled),
+            None => substituted,
+        };
         let substituted = if substituted
             .iter()
             .any(|contribution| matches!(contribution.value(), StyleValue::Wide(_)))
@@ -2194,7 +2200,8 @@ impl Engine {
         } else {
             substituted
         };
-        let declarations: &[AuthoredStyleContribution] = &substituted;
+        let bound = self.bind_contextual_values(&substituted, &style, parent, is_root);
+        let declarations: &[AuthoredStyleContribution] = bound.as_deref().unwrap_or(&substituted);
         let parent_font = parent.font_size;
         let parent_metrics = declarations
             .iter()
@@ -2372,6 +2379,7 @@ impl Engine {
                 }
             });
         }
+        style.compose_authored_boxes();
         style.resolve_current_color_dependencies();
         Ok(style)
     }
@@ -2446,6 +2454,9 @@ impl Engine {
             )
         };
         match value {
+            StyleValue::Contextual(value) => {
+                contextual_values::resolve(property, value, font, root_font, viewport, metrics)
+            }
             StyleValue::Length(value)
                 if property == StyleProperty::LineHeight && !value.is_valid_for_line_height() =>
             {
