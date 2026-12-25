@@ -150,7 +150,7 @@ fn percent_decoded(text: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::file_path;
+    use super::*;
 
     #[test]
     fn urls_name_files_beside_the_sheet() {
@@ -167,5 +167,13 @@ mod tests {
             .contains("`data:`"));
         assert!(file_path("/a.woff2").unwrap_err().contains("server's root"));
         assert!(file_path("%zz").is_err());
+    }
+
+    #[test]
+    fn a_missing_font_does_not_compile() {
+        let source = FontFaceSource::Url("no-such-font.woff2".into());
+        let error = source_tokens(&source, Path::new("no-such-folder"), &quote!(m)).unwrap_err();
+        assert!(error.contains("there is no file"), "{error}");
+        assert!(error.contains("no-such-font.woff2"), "{error}");
     }
 }

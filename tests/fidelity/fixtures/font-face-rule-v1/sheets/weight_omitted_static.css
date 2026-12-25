@@ -1,0 +1,9 @@
+@font-face {
+  font-family: T;
+  src: url("../../../../../crates/div-text/fonts/DejaVuSans-Bold.ttf");
+}
+@font-face {
+  font-family: T;
+  src: url("../../../../../crates/div-text/fonts/Ahem.ttf");
+  font-weight: 500;
+}

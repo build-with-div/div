@@ -329,9 +329,24 @@ stylesheet!(
     "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/weight_range_reversed.css"
 );
 
+stylesheet!(
+    weight_omitted_static,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/weight_omitted_static.css"
+);
+stylesheet!(
+    weight_auto_static,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/sheets/weight_auto_static.css"
+);
+stylesheet!(
+    reference_fonts,
+    "../../tests/fidelity/fixtures/font-face-rule-v1/reference-fonts.css"
+);
+
 type Sheet = LazyLock<div::typed_style::stylesheet::StyleSheet>;
 
 static SHEETS: &[(&str, &Sheet)] = &[
+    ("weight_omitted_static", &weight_omitted_static::SHEET),
+    ("weight_auto_static", &weight_auto_static::SHEET),
     ("basic", &basic::SHEET),
     ("broken_duplicate", &broken_duplicate::SHEET),
     ("broken_first", &broken_first::SHEET),
@@ -518,4 +533,60 @@ fn a_font_that_does_not_load_is_reported_once() {
     let reported = reported.borrow();
     assert_eq!(reported.len(), 1, "{reported:?}");
     assert!(reported[0].contains("\"T\""), "{reported:?}");
+}
+
+/// Geist, Geist Mono and Inter, the fonts of the component library's
+/// reference sheet, draw the same from a sheet as registered by hand.
+#[test]
+fn a_sheet_draws_as_registered_fonts_do() {
+    const FONTS: [(&str, &[u8]); 3] = [
+        (
+            "Geist",
+            include_bytes!(
+                "../../../tests/fidelity/components/assets/fonts/geist/Geist-Variable.woff2"
+            ),
+        ),
+        (
+            "Geist Mono",
+            include_bytes!(
+                "../../../tests/fidelity/components/assets/fonts/geist/GeistMono-Variable.woff2"
+            ),
+        ),
+        (
+            "Inter",
+            include_bytes!(
+                "../../../tests/fidelity/components/assets/fonts/inter/InterVariable.woff2"
+            ),
+        ),
+    ];
+    let page = |document: &Document| {
+        for (family, _) in FONTS {
+            for weight in ["100", "400", "550", "700", "900"] {
+                let line = Element::create(document, "div").unwrap();
+                line.set_style("font-family", &format!("\"{family}\""))
+                    .unwrap();
+                line.set_style("font-weight", weight).unwrap();
+                line.set_style("font-size", "15px").unwrap();
+                line.append_text_node("Hamburgefonstiv 0123 -> != fi")
+                    .unwrap();
+                document.body().append_child(&line).unwrap();
+            }
+        }
+        document.render_to_bitmap().unwrap().pixels().to_vec()
+    };
+    let adopted = Document::new(400, 400).unwrap();
+    let without = page(&adopted);
+    let adopted = Document::new(400, 400).unwrap();
+    adopted.adopt_stylesheet(&reference_fonts::SHEET).unwrap();
+    let registered = Document::new(400, 400).unwrap();
+    for (family, bytes) in FONTS {
+        let mut descriptor = div::FontFaceDescriptor::new(family);
+        descriptor.weight = div::FontAxisRange::new(100.0, 900.0);
+        registered
+            .register_font_face(std::sync::Arc::<[u8]>::from(bytes), descriptor)
+            .unwrap();
+    }
+    let from_sheet = page(&adopted);
+    assert!(from_sheet == page(&registered));
+    assert!(from_sheet != without);
 }
