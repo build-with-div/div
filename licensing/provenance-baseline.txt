@@ -69,7 +69,6 @@ P crates/div-style/src/transform_literal.rs
 P crates/div-style/src/typography.rs
 P crates/div-svg/src/arc.rs
 P crates/div-svg/src/lib.rs
-R crates/div-svg/src/text.rs
 P crates/div-text/src/emphasis.rs
 R crates/div-text/src/font/description.rs
 R crates/div-text/src/font/fallback.rs

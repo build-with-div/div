@@ -1,0 +1,13 @@
+schema = 1
+
+[[approval]]
+path = "crates/div-svg/src/text.rs"
+change = "keep"
+approved_by = "the project owner"
+date = "2026-12-25"
+record = "https://github.com/build-with-div/div/pull/219"
+reason = "Written new from SVG 2, the CSS specifications it cites and Chromium 147 recordings; the listed lines are declarations whose names the rest of div-svg and its tests use."
+forced = "0.9"
+names = "1.9"
+rest = "9.4"
+interfaces = "licensing/interfaces/crates/div-svg/src/text.rs.txt"
