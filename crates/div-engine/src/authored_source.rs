@@ -183,6 +183,10 @@ impl Engine {
                 }
                 style.resolve_current_color_dependencies();
                 self.adjust_native_control_style(index, node, &mut style);
+                self.blockify(node, &mut style, |ancestor| match staged.get(&ancestor) {
+                    Some(position) => updates[*position].style.display,
+                    None => self.document.node(ancestor).computed_style().display,
+                });
                 // CSS Overflow 3: `visible` or `clip` beside a scrolling value
                 // computes to `auto` or `hidden`, so `getComputedStyle` reports
                 // the pair layout uses.

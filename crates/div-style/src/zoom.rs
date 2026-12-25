@@ -397,6 +397,7 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         // Not lengths.
         display: _,
         list_item_is_flow_root: _,
+        original_display: _,
         list_style_position: _,
         list_style_type: _,
         position: _,
