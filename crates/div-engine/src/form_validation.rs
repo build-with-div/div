@@ -75,6 +75,28 @@ impl Scale {
 }
 
 impl Engine {
+    /// The names of `form`'s enabled file inputs, each with a chosen file.
+    pub fn form_files(
+        &self,
+        form: NodeHandle,
+    ) -> Result<Vec<(String, std::path::PathBuf)>, EngineError> {
+        let mut files = Vec::new();
+        for control in self.form_controls(form)? {
+            let chosen = self.chosen_files(control)?;
+            if chosen.is_empty() || self.is_effectively_disabled(control)? {
+                continue;
+            }
+            let Some(name) = self
+                .attribute(control, "name")?
+                .filter(|name| !name.is_empty())
+            else {
+                continue;
+            };
+            files.extend(chosen.iter().map(|file| (name.to_owned(), file.clone())));
+        }
+        Ok(files)
+    }
+
     /// What submitting `form` with `submitter` sends: the names and values of
     /// its controls in tree order. Disabled controls, controls without a
     /// name, buttons other than `submitter`, and unchecked boxes send
@@ -118,9 +140,19 @@ impl Engine {
                         authored("on")?
                     }
                     "submit" if submitter == Some(control) => authored("Submit")?,
-                    "checkbox" | "radio" | "submit" | "button" | "reset" | "image" | "file" => {
-                        continue
+                    "file" => {
+                        // A file stands for its name where only text goes.
+                        let files = self.chosen_files(control)?;
+                        if files.is_empty() {
+                            entries.push((name.clone(), String::new()));
+                        }
+                        for file in files {
+                            let file = file.file_name().unwrap_or_default();
+                            entries.push((name.clone(), file.to_string_lossy().into_owned()));
+                        }
+                        continue;
                     }
+                    "checkbox" | "radio" | "submit" | "button" | "reset" | "image" => continue,
                     "hidden" if name.eq_ignore_ascii_case("_charset_") => "UTF-8".to_owned(),
                     kind => self.sent_value(control, kind)?,
                 },
@@ -751,7 +783,29 @@ fn parse_date(text: &str) -> Option<i64> {
     let day = digits(day, 2)?;
     let days = days_since_1970(year, month, day);
     // A day the month doesn't have lands in another month.
-    (civil(days) == (year, month, day)).then_some(days)
+    (civil(days) == (year, month, day) && days <= LAST_DAY).then_some(days)
+}
+
+/// The last day a `Date` can hold: 8.64e15 milliseconds (ECMAScript, "Time
+/// Values and Time Range").
+const LAST_DAY: i64 = 100_000_000;
+
+/// A valid local date and time as the "normalized" string of HTML: with `T`
+/// and without seconds that are zero.
+pub(crate) fn normalized_local_time(text: &str) -> String {
+    let text = text.replacen(' ', "T", 1);
+    let (minutes, seconds) = text.split_at(text.len().min(text.find(':').unwrap_or(0) + 3));
+    let zero = seconds
+        .bytes()
+        .all(|byte| matches!(byte, b':' | b'.' | b'0'));
+    if zero {
+        return minutes.to_owned();
+    }
+    let seconds = match seconds.split_once('.') {
+        Some(_) => seconds.trim_end_matches('0').trim_end_matches('.'),
+        None => seconds,
+    };
+    format!("{minutes}{seconds}")
 }
 
 fn parse_time(text: &str) -> Option<f64> {
@@ -761,7 +815,11 @@ fn parse_time(text: &str) -> Option<f64> {
         None => 0.0,
         Some(seconds) => {
             let (whole, fraction) = seconds.split_once('.').unwrap_or((seconds, "0"));
-            if fraction.is_empty() || !fraction.bytes().all(|byte| byte.is_ascii_digit()) {
+            // At most milliseconds (HTML, "parse a time component").
+            if fraction.is_empty()
+                || fraction.len() > 3
+                || !fraction.bytes().all(|byte| byte.is_ascii_digit())
+            {
                 return None;
             }
             digits(whole, 2)?;

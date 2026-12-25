@@ -107,7 +107,11 @@ impl Engine {
             };
             let invalid =
                 dated.is_some_and(|kind| crate::form_validation::to_number(kind, &value).is_none());
-            return Ok(if invalid { String::new() } else { value });
+            return Ok(match dated {
+                _ if invalid => String::new(),
+                Some("datetime-local") => crate::form_validation::normalized_local_time(&value),
+                _ => value,
+            });
         }
         Ok(self.text_kind(handle)?.sanitize(&value))
     }

@@ -15,6 +15,7 @@ use div_dom::ElementTag;
 use div_engine::{NodeHandle, Validity};
 use std::cell::RefCell;
 use std::fmt;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 /// A form's names and values, in the order of its controls, as the DOM's
@@ -22,9 +23,20 @@ use std::rc::Rc;
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct FormData {
     entries: Vec<(String, String)>,
+    files: Vec<(String, PathBuf)>,
 }
 
 impl FormData {
+    /// The files chosen in the file inputs called `name`. Their entries in
+    /// the form data have the files' names as values; a file input without a
+    /// file has one empty entry.
+    pub fn files<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a Path> {
+        self.files
+            .iter()
+            .filter(move |(entry, _)| entry == name)
+            .map(|(_, file)| file.as_path())
+    }
+
     /// The first value of `name`.
     pub fn get(&self, name: &str) -> Option<&str> {
         self.iter()
@@ -157,6 +169,9 @@ impl Element {
             entries: self
                 .document
                 .with_engine(|engine| engine.form_entries(self.handle, submitter))??,
+            files: self
+                .document
+                .with_engine(|engine| engine.form_files(self.handle))??,
         })
     }
 

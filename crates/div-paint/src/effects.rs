@@ -291,19 +291,7 @@ pub(crate) fn begin(
             paint.set_alpha_f(style.opacity);
             effects.owns_opacity = true;
             canvas.save_layer_backdrop(&paint, backdrop);
-            // The filtered backdrop shows inside the border's edge only.
-            let mut clear = Paint::default();
-            clear.set_blend_mode(BlendMode::Clear);
-            canvas.save();
-            canvas.clip_rrect(
-                RRect::new_rect_radii(border_box, radii),
-                ClipOp::Difference,
-                true,
-            );
-            if let Some(bounds) = canvas.local_clip_bounds() {
-                canvas.draw_rect(bounds, &clear);
-            }
-            canvas.restore();
+            clear_outside(canvas, RRect::new_rect_radii(border_box, radii));
         } else {
             canvas.save_layer_owned(None, Some(&paint), SaveLayerFlags::empty());
         }
@@ -329,6 +317,31 @@ pub(crate) fn begin(
         effects.layers += 1;
     }
     effects
+}
+
+/// The filtered backdrop shows inside the border's edge only.
+fn clear_outside(canvas: &Canvas, edge: RRect) {
+    let mut clear = Paint::default();
+    clear.set_blend_mode(BlendMode::Clear);
+    canvas.save();
+    canvas.clip_rrect(edge, ClipOp::Difference, true);
+    if let Some(bounds) = canvas.local_clip_bounds() {
+        canvas.draw_rect(bounds, &clear);
+    }
+    canvas.restore();
+}
+
+/// Open the layer of a `::backdrop` that filters what is behind its box
+/// `area`. The layer has the box's opacity. Returns whether there is one.
+pub(crate) fn begin_backdrop_box(canvas: &Canvas, style: &ComputedStyle, area: Rect) -> bool {
+    let Some(filter) = image_filter(&style.backdrop_filter, Some(area)) else {
+        return false;
+    };
+    let mut paint = Paint::default();
+    paint.set_alpha_f(style.opacity);
+    canvas.save_layer_backdrop(&paint, &filter);
+    clear_outside(canvas, RRect::new_rect(area));
+    true
 }
 
 /// Close the layers.
