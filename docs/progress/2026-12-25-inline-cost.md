@@ -14,7 +14,7 @@ Laying out views made of many short texts costs 7 to 19 times less. No fragment 
    direction, every field of the font description (features, language, sizes, spacing, orientation, device scale) and
    the resolved fonts. Registering or removing a face empties it. It has two bounds, each split over two generations:
    about 16 MiB of results, and 256 distinct fonts. The fonts are not in the 16 MiB; the collection's instance cache
-   holds up to 256 of its own. A text shaped at 2,000 sizes makes 3,918 fonts, and 256 of them are alive at the end.
+   holds up to 256 of its own. On Windows, a text shaped at 2,000 sizes makes 3,918 fonts, and 256 are alive at the end.
 4. Inline items share computed styles behind `Arc`, and line layout borrows its items.
 5. A block's inline items are collected and shaped once while `block_layout` runs
    (`div-layout/src/inline/collected_items.rs`), and the primary font metrics of an item's style are looked up once.
