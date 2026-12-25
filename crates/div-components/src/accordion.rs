@@ -55,12 +55,19 @@ pub fn AccordionItem(
 /// The section's heading and disclosure button. Choose a heading `level` for the page outline.
 #[allow(non_snake_case)]
 #[component]
-pub fn AccordionTrigger(#[prop(default = 3)] level: u8, children: Vec<ViewNode>) -> ViewNode {
+pub fn AccordionTrigger(
+    #[prop(default = 3)] level: u8,
+    #[prop(optional, into)] label: String,
+    children: Vec<ViewNode>,
+) -> ViewNode {
     let state = use_context::<AccordionItemState>().expect("AccordionTrigger needs AccordionItem");
     let theme = current_theme();
     let header = state.header(level);
     set(&header, &[("display", "flex"), ("margin", "0px")]);
     let trigger = state.trigger();
+    if !label.is_empty() {
+        crate::landmark_parts::name(&trigger, &label);
+    }
     styled(
         &trigger,
         "accordion-trigger",

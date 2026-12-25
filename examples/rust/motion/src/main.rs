@@ -1,0 +1,54 @@
+//! A native motion playground. Without a desktop feature, render it headlessly.
+
+mod entrance;
+mod gesture;
+mod layout;
+mod sequence;
+mod spring;
+#[cfg(test)]
+mod tests;
+
+use div::prelude::*;
+
+const SIZE: (f64, f64) = (640.0, 560.0);
+stylesheet!(sheet, "src/motion.css");
+
+fn view() -> ViewNode {
+    view! {
+        <main>
+            <h1>"Motion playground"</h1>
+            <p>"Interrupt any animation and try it again."</p>
+            {sequence::panel()}
+            {gesture::panel()}
+            {layout::panel()}
+            {entrance::panel()}
+        </main>
+    }
+}
+
+#[cfg(any(feature = "windows", feature = "linux"))]
+fn main() -> Result<(), Error> {
+    let app = App::builder()
+        .title("Motion playground")
+        .size(LogicalSize::new(SIZE.0, SIZE.1))
+        .build()?;
+    app.document().adopt_stylesheet(&sheet::SHEET)?;
+    app.run(view)
+}
+
+#[cfg(not(any(feature = "windows", feature = "linux")))]
+fn main() -> Result<(), Error> {
+    let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0)?)?;
+    app.document().adopt_stylesheet(&sheet::SHEET)?;
+    app.mount(view)?;
+    app.advance_frame(16.0)?;
+    app.render_png_to(32.0, "motion.png")?;
+    println!("Rendered motion.png");
+    Ok(())
+}
+
+fn reduced(document: &Document) -> bool {
+    document
+        .prefers_reduced_motion()
+        .expect("match reduced motion preference")
+}

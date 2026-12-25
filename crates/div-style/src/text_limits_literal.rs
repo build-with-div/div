@@ -4,10 +4,18 @@ use crate::shorthand::{Longhands, Part, Shorthand};
 use crate::{LineClamp, RendererStyleValue, StyleProperty, StyleValue};
 
 pub(crate) fn display(shorthand: Shorthand, parts: &[Part<'_>]) -> Result<Longhands, String> {
-    let [part] = parts else {
-        return Err(format!("expected one `{}` value", shorthand.css_name()));
-    };
-    let text = part.decoded().to_ascii_lowercase();
+    let mut text = String::new();
+    for part in parts {
+        let name = part.decoded();
+        if !part.is_ident() || !name.bytes().all(|b| b.is_ascii_alphabetic() || b == b'-') {
+            return Err(format!("expected `{}` keywords", shorthand.css_name()));
+        }
+        if !text.is_empty() {
+            text.push(' ');
+        }
+        text.push_str(&name);
+    }
+    text.make_ascii_lowercase();
     let (value, legacy) = match text.as_str() {
         "-webkit-box" => (StyleValue::Display(crate::Display::FlowRoot), true),
         "-webkit-inline-box" => (StyleValue::Display(crate::Display::InlineBlock), true),

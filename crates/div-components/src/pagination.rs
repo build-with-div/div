@@ -1,6 +1,7 @@
 //! Pagination landmarks and page links.
 
 use div::prelude::*;
+use div::AccessibilityRole;
 
 use crate::css::{black_shadow, element, set, set_border, set_transition};
 use crate::current_theme;
@@ -32,6 +33,7 @@ pub fn Pagination(
         ],
     );
     name(&node, &label);
+    crate::landmark_parts::role(&node, AccessibilityRole::Navigation);
     mount(node, children)
 }
 
@@ -113,6 +115,7 @@ fn link(href: &str, active: bool) -> Element {
             &format!("div-pagination-link-{active}-{}", theme_name(theme)),
         );
     set_attribute(&node, "href", href);
+    crate::landmark_parts::role(&node, AccessibilityRole::Link);
     set_attribute(&node, "data-active", if active { "true" } else { "false" });
     if active {
         set_attribute(&node, "aria-current", "page");

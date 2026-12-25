@@ -192,6 +192,7 @@ impl ToggleGroupState {
     pub fn root(&self) -> Element {
         let root = create("div");
         set_attribute(&root, "role", "group");
+        crate::landmark_parts::role(&root, div::AccessibilityRole::Group);
         if self.group.disabled {
             set_attribute(&root, "data-disabled", "");
         }
@@ -252,10 +253,15 @@ fn create(tag: &str) -> Element {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use div::prelude::{with_document, Document};
 
     #[test]
     fn a_single_group_has_at_most_one_button_on() {
-        let state = ToggleGroupState::new(ToggleGroupOptions::default());
+        let doc = Document::new(320, 240).unwrap();
+        let state = with_document(
+            &doc,
+            || ToggleGroupState::new(ToggleGroupOptions::default()),
+        );
         state.toggle("left");
         state.toggle("right");
         assert_eq!(state.value(), ["right"]);
@@ -265,9 +271,12 @@ mod tests {
 
     #[test]
     fn a_multiple_group_turns_each_button_over_alone() {
-        let state = ToggleGroupState::new(ToggleGroupOptions {
-            multiple: true,
-            ..ToggleGroupOptions::default()
+        let doc = Document::new(320, 240).unwrap();
+        let state = with_document(&doc, || {
+            ToggleGroupState::new(ToggleGroupOptions {
+                multiple: true,
+                ..ToggleGroupOptions::default()
+            })
         });
         state.toggle("bold");
         state.toggle("italic");

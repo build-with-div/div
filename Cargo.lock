@@ -1807,6 +1807,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "motion"
+version = "0.2.0"
+dependencies = [
+ "divui",
+]
+
+[[package]]
 name = "muda"
 version = "0.19.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
