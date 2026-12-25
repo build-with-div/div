@@ -105,9 +105,8 @@ impl Engine {
                 Some(kind @ ("date" | "month" | "week" | "time" | "datetime-local")) => Some(kind),
                 _ => None,
             };
-            let invalid = dated.is_some_and(|kind| {
-                crate::form_validation::to_number(kind, &value).is_none()
-            });
+            let invalid =
+                dated.is_some_and(|kind| crate::form_validation::to_number(kind, &value).is_none());
             return Ok(if invalid { String::new() } else { value });
         }
         Ok(self.text_kind(handle)?.sanitize(&value))
@@ -566,6 +565,24 @@ impl Engine {
         &mut self,
         handle: NodeHandle,
     ) -> Result<Option<(f32, f32, f32, f32)>, EngineError> {
+        self.text_offset_client_rect(handle, false)
+    }
+
+    /// The caret's box at the start of the selection, as
+    /// [`Self::caret_client_rect`] gives it at the selection's focus. A
+    /// keyboard context menu opens there.
+    pub fn selection_start_client_rect(
+        &mut self,
+        handle: NodeHandle,
+    ) -> Result<Option<(f32, f32, f32, f32)>, EngineError> {
+        self.text_offset_client_rect(handle, true)
+    }
+
+    fn text_offset_client_rect(
+        &mut self,
+        handle: NodeHandle,
+        start: bool,
+    ) -> Result<Option<(f32, f32, f32, f32)>, EngineError> {
         let Some(editor) = self.text_editor(handle)? else {
             return Ok(None);
         };
@@ -575,11 +592,15 @@ impl Engine {
         };
         let control = &self.controls[&handle.index];
         let data = self.document.node(node);
-        let rect = editor.layout.caret_rect(
-            control.selection_focus,
-            control.caret_upstream,
-            caret_width(self.document.zoom()),
-        );
+        let first = control.selection_anchor.min(control.selection_focus);
+        let (offset, upstream) = if !start || first == control.selection_focus {
+            (control.selection_focus, control.caret_upstream)
+        } else {
+            (first, false)
+        };
+        let rect = editor
+            .layout
+            .caret_rect(offset, upstream, caret_width(self.document.zoom()));
         let left = editor.origin.0 + rect.x - data.scroll_left;
         let top = editor.origin.1 + rect.y - data.scroll_top;
         let (x, y) = world.project_point(left, top);

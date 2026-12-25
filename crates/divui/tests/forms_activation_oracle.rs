@@ -29,10 +29,6 @@ const ORACLE: &str =
 /// other change to a listed part still fails.
 const KNOWN_DIFFERENCES: &[(&str, &[(&str, &str)])] = &[
     (
-        "a select focused by a click doesn't match :focus-visible",
-        &[("label_select/0/focus_visible", r#"[]"#)],
-    ),
-    (
         "Enter in a select or color input opens no popup, which takes the keyup in Chromium",
         &[
             (
