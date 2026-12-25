@@ -1042,6 +1042,8 @@ fn resolve_container_inline_size(
 
     // Clamp to min/max
     clamp_inline_size(doc, node_id, style, space, resolved, border_padding_inline)
+        // No box is smaller than its own padding and border.
+        .max_of(border_padding_inline)
 }
 
 /// Clamp the logical inline size to its min/max constraints.
@@ -2024,6 +2026,7 @@ fn resolve_flex_basis(
             let descendant_style = &doc.node(descendant_id).style;
             if in_flow.next().is_none()
                 && descendant_style.display.is_table_wrapper()
+                && !descendant_style.display.is_inline_level()
                 && descendant_style.width.is_percent()
             {
                 let descendant_border = resolve_border(descendant_style);
