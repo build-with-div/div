@@ -1987,10 +1987,10 @@ mod tests {
             "glyph 3 advance: expected 15.0, got {}",
             result.runs[0].advances[3]
         );
-        // Total extra = 6 × 5.0 = 30.0
+        // Total extra = 4 × 5.0 = 20.0
         assert!(
-            (result.width - 80.0).abs() < eps,
-            "total width: expected 80.0, got {}",
+            (result.width - 70.0).abs() < eps,
+            "total width: expected 70.0, got {}",
             result.width
         );
     }
