@@ -706,11 +706,10 @@ were byte-identical. `check` needs no browser and fails unless the fixture's
 cases, pages and PNG hashes are what the script and the icon files give.
 `pages` writes the exact sheets Chromium was shown.
 
-**Comparison (not built yet).** Once shapes paint from the document, Div's
-renderer loads each sheet and compares every slot with Chromium's, exactly.
-The report gives exact captures out of 640, with every non-exact capture
-listed by its differing pixel count and maximum channel difference. No
-Windows capture yet.
+**Comparison.** `lucide_icons_match_chromium` in
+`crates/divui/tests/inline_svg_corpus.rs` draws the inline half of the matrix
+and compares it with the Linux capture; its list names what still differs.
+The `<img>` half is not compared yet, and there is no Windows capture.
 
 **Extended set (after the gate).** sample-git's icon list, and then
 every icon in `lucide-static` 1.70.0 at 24 px and scale 1, 2. That needs

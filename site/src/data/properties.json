@@ -31,7 +31,7 @@
       "property": "width",
       "group": "Layout and box model",
       "setter": "set_width(LengthValue)",
-      "literal": "**L**",
+      "literal": "**L** except `none`; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": "auto"
@@ -40,7 +40,7 @@
       "property": "height",
       "group": "Layout and box model",
       "setter": "set_height(LengthValue)",
-      "literal": "**L**",
+      "literal": "**L** except `none`; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": "auto"
@@ -49,7 +49,7 @@
       "property": "min-width",
       "group": "Layout and box model",
       "setter": "set_min_width(LengthValue)",
-      "literal": "**L**",
+      "literal": "**L** except `none`; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": "auto"
@@ -58,7 +58,7 @@
       "property": "min-height",
       "group": "Layout and box model",
       "setter": "set_min_height(LengthValue)",
-      "literal": "**L**",
+      "literal": "**L** except `none`; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": "auto"
@@ -67,7 +67,7 @@
       "property": "max-width",
       "group": "Layout and box model",
       "setter": "set_max_width(LengthValue)",
-      "literal": "**L**",
+      "literal": "**L** except `auto`; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": "none"
@@ -76,7 +76,7 @@
       "property": "max-height",
       "group": "Layout and box model",
       "setter": "set_max_height(LengthValue)",
-      "literal": "**L**",
+      "literal": "**L** except `auto`; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": "none"
@@ -94,7 +94,7 @@
       "property": "margin-top",
       "group": "Layout and box model",
       "setter": "set_margin_top(LengthValue)",
-      "literal": "**L**",
+      "literal": "**L** except `none`; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": "0px"
@@ -103,7 +103,7 @@
       "property": "margin-right",
       "group": "Layout and box model",
       "setter": "set_margin_right(LengthValue)",
-      "literal": "**L**",
+      "literal": "**L** except `none`; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": "0px"
@@ -112,7 +112,7 @@
       "property": "margin-bottom",
       "group": "Layout and box model",
       "setter": "set_margin_bottom(LengthValue)",
-      "literal": "**L**",
+      "literal": "**L** except `none`; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": "0px"
@@ -121,7 +121,7 @@
       "property": "margin-left",
       "group": "Layout and box model",
       "setter": "set_margin_left(LengthValue)",
-      "literal": "**L**",
+      "literal": "**L** except `none`; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": "0px"
@@ -139,7 +139,7 @@
       "property": "padding-top",
       "group": "Layout and box model",
       "setter": "set_padding_top(LengthValue)",
-      "literal": "**L**",
+      "literal": "**L** except `auto`, `none`; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": "0px"
@@ -148,7 +148,7 @@
       "property": "padding-right",
       "group": "Layout and box model",
       "setter": "set_padding_right(LengthValue)",
-      "literal": "**L**",
+      "literal": "**L** except `auto`, `none`; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": "0px"
@@ -157,7 +157,7 @@
       "property": "padding-bottom",
       "group": "Layout and box model",
       "setter": "set_padding_bottom(LengthValue)",
-      "literal": "**L**",
+      "literal": "**L** except `auto`, `none`; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": "0px"
@@ -166,7 +166,7 @@
       "property": "padding-left",
       "group": "Layout and box model",
       "setter": "set_padding_left(LengthValue)",
-      "literal": "**L**",
+      "literal": "**L** except `auto`, `none`; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": "0px"
@@ -175,7 +175,7 @@
       "property": "vertical-align",
       "group": "Layout and box model",
       "setter": "set_vertical_align(VerticalAlign)",
-      "literal": "**L** except `1.5em`, `2rem`, `10vw`, `10vh`, `10vmin`, `2ch`, `1ex`, `1lh`; `baseline`, `sub`, `super`, `text-top`, `text-bottom`, `middle`, `top`, `bottom`",
+      "literal": "**L** except `1.5em`, `2rem`, `10vw`, `10vh`, `10vmin`, `2ch`, `1ex`, `1lh`; `calc(10px + 5%)`, `baseline`, `sub`, `super`, `text-top`, `text-bottom`, `middle`, `top`, `bottom`",
       "expr": "yes, `VerticalAlign`",
       "inherited": false,
       "initial": "baseline"
@@ -184,7 +184,7 @@
       "property": "aspect-ratio",
       "group": "Layout and box model",
       "setter": "set_aspect_ratio(Option<AspectRatio>)",
-      "literal": null,
+      "literal": "`0`, `1`, `2`, `1.5`, `auto`, `1 / 3`, `600`, `16/9`, `4 / 3`",
       "expr": "no: `view!` cannot name `Option<AspectRatio>`",
       "inherited": false,
       "initial": null
@@ -211,7 +211,7 @@
       "property": "clear",
       "group": "Layout and box model",
       "setter": "set_clear(Clear)",
-      "literal": null,
+      "literal": "`none`, `left`, `right`, `both`",
       "expr": "no: `Clear` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
@@ -220,7 +220,7 @@
       "property": "contain",
       "group": "Layout and box model",
       "setter": "set_contain(Containment)",
-      "literal": null,
+      "literal": "`none`, `content`, `size`, `inline-size`",
       "expr": "no: `Containment` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
@@ -229,7 +229,7 @@
       "property": "contain-intrinsic-height",
       "group": "Layout and box model",
       "setter": "set_contain_intrinsic_height(ContainIntrinsicLength)",
-      "literal": null,
+      "literal": "`0`, `10px`, `none`",
       "expr": "no: `ContainIntrinsicLength` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
@@ -238,7 +238,7 @@
       "property": "contain-intrinsic-width",
       "group": "Layout and box model",
       "setter": "set_contain_intrinsic_width(ContainIntrinsicLength)",
-      "literal": null,
+      "literal": "`0`, `10px`, `none`",
       "expr": "no: `ContainIntrinsicLength` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
@@ -247,7 +247,7 @@
       "property": "container-type",
       "group": "Layout and box model",
       "setter": "set_container_type(ContainerType)",
-      "literal": null,
+      "literal": "`normal`, `size`, `inline-size`",
       "expr": "no: `ContainerType` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
@@ -256,7 +256,7 @@
       "property": "float",
       "group": "Layout and box model",
       "setter": "set_float(Float)",
-      "literal": null,
+      "literal": "`none`, `left`, `right`",
       "expr": "no: `Float` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
@@ -274,7 +274,7 @@
       "property": "object-fit",
       "group": "Layout and box model",
       "setter": "set_object_fit(ObjectFit)",
-      "literal": null,
+      "literal": "`none`",
       "expr": "no: `ObjectFit` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
@@ -283,7 +283,7 @@
       "property": "object-position",
       "group": "Layout and box model",
       "setter": "set_object_position(ObjectPosition)",
-      "literal": null,
+      "literal": "`0`, `10px`, `50%`, `calc(10px + 5%)`, `10px 20px`, `center`, `10px 10px`, `0 0`, `50% 50%`",
       "expr": "no: `ObjectPosition` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
@@ -301,7 +301,7 @@
       "property": "container-name",
       "group": "Layout and box model",
       "setter": "set_container_name(Vec<String>)",
-      "literal": null,
+      "literal": "`auto`, `none`, `normal`, `red`, `rebeccapurple`, `RED`, `currentcolor`, `transparent`, `sans-serif`, `italic`, `bold`, `center`, `start`, `space-between`, `underline`, `hidden`, \u2026 (+13)",
       "expr": "no: `view!` cannot name `Vec<String>`",
       "inherited": false,
       "initial": null
@@ -310,8 +310,116 @@
       "property": "content-visibility",
       "group": "Layout and box model",
       "setter": "set_content_visibility(ContentVisibility)",
-      "literal": null,
+      "literal": "`auto`, `hidden`",
       "expr": "no: `ContentVisibility` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "margin-block-start",
+      "group": "Layout and box model",
+      "setter": "set_margin_block_start(LengthValue)",
+      "literal": "**L** except `none`; `calc(10px + 5%)`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "margin-block-end",
+      "group": "Layout and box model",
+      "setter": "set_margin_block_end(LengthValue)",
+      "literal": "**L** except `none`; `calc(10px + 5%)`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "margin-inline-start",
+      "group": "Layout and box model",
+      "setter": "set_margin_inline_start(LengthValue)",
+      "literal": "**L** except `none`; `calc(10px + 5%)`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "margin-inline-end",
+      "group": "Layout and box model",
+      "setter": "set_margin_inline_end(LengthValue)",
+      "literal": "**L** except `none`; `calc(10px + 5%)`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "padding-block-start",
+      "group": "Layout and box model",
+      "setter": "set_padding_block_start(LengthValue)",
+      "literal": "**L** except `auto`, `none`; `calc(10px + 5%)`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "padding-block-end",
+      "group": "Layout and box model",
+      "setter": "set_padding_block_end(LengthValue)",
+      "literal": "**L** except `auto`, `none`; `calc(10px + 5%)`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "padding-inline-start",
+      "group": "Layout and box model",
+      "setter": "set_padding_inline_start(LengthValue)",
+      "literal": "**L** except `auto`, `none`; `calc(10px + 5%)`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "padding-inline-end",
+      "group": "Layout and box model",
+      "setter": "set_padding_inline_end(LengthValue)",
+      "literal": "**L** except `auto`, `none`; `calc(10px + 5%)`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "min-inline-size",
+      "group": "Layout and box model",
+      "setter": "set_min_inline_size(LengthValue)",
+      "literal": "**L** except `none`; `calc(10px + 5%)`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "max-inline-size",
+      "group": "Layout and box model",
+      "setter": "set_max_inline_size(LengthValue)",
+      "literal": "**L** except `auto`; `calc(10px + 5%)`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "min-block-size",
+      "group": "Layout and box model",
+      "setter": "set_min_block_size(LengthValue)",
+      "literal": "**L** except `none`; `calc(10px + 5%)`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "max-block-size",
+      "group": "Layout and box model",
+      "setter": "set_max_block_size(LengthValue)",
+      "literal": "**L** except `auto`; `calc(10px + 5%)`",
+      "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": null
     },
@@ -337,7 +445,7 @@
       "property": "flex-grow",
       "group": "Flexbox",
       "setter": "set_flex_grow(f32)",
-      "literal": "a bare number",
+      "literal": "`0`, `1`, `2`, `1.5`, `600`",
       "expr": "yes, `f32`",
       "inherited": false,
       "initial": "0"
@@ -346,7 +454,7 @@
       "property": "flex-shrink",
       "group": "Flexbox",
       "setter": "set_flex_shrink(f32)",
-      "literal": "a bare number",
+      "literal": "`0`, `1`, `2`, `1.5`, `600`",
       "expr": "yes, `f32`",
       "inherited": false,
       "initial": "1"
@@ -355,7 +463,7 @@
       "property": "flex-basis",
       "group": "Flexbox",
       "setter": "set_flex_basis(LengthValue)",
-      "literal": "**L**",
+      "literal": "**L** except `none`; `calc(10px + 5%)`, `content`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": "auto"
@@ -364,7 +472,7 @@
       "property": "order",
       "group": "Flexbox",
       "setter": "set_order(i32)",
-      "literal": "an integer",
+      "literal": "`0`, `1`, `2`, `-1`, `600`",
       "expr": "yes, `i32`",
       "inherited": false,
       "initial": null
@@ -373,7 +481,7 @@
       "property": "align-items",
       "group": "Box alignment (flex and grid)",
       "setter": "set_align_items(ItemAlignment)",
-      "literal": "`auto`, `normal`, `center`, `start`, `safe center`, `unsafe end`, `first baseline`, `last baseline`, `stretch`, `baseline`, `end`, `self-start`, `self-end`, `flex-start`, `flex-end`, `left`, \u2026 (+2)",
+      "literal": "`auto`, `normal`, `center`, `start`, `safe center`, `unsafe end`, `first baseline`, `last baseline`",
       "expr": "yes, `ItemAlignment`",
       "inherited": false,
       "initial": "normal"
@@ -382,7 +490,7 @@
       "property": "justify-content",
       "group": "Box alignment (flex and grid)",
       "setter": "set_justify_content(ContentAlignment)",
-      "literal": "`normal`, `center`, `start`, `space-between`, `safe center`, `unsafe end`, `first baseline`, `last baseline`, `end`, `flex-start`, `flex-end`, `left`, `right`, `baseline`, `space-around`, `space-evenly`, \u2026 (+1)",
+      "literal": "`normal`, `center`, `start`, `space-between`, `safe center`, `unsafe end`, `first baseline`, `last baseline`",
       "expr": "yes, `ContentAlignment`",
       "inherited": false,
       "initial": "normal"
@@ -400,7 +508,7 @@
       "property": "row-gap",
       "group": "Box alignment (flex and grid)",
       "setter": "set_row_gap(LengthValue)",
-      "literal": "**L**",
+      "literal": "**L** except `auto`, `none`; `calc(10px + 5%)`, `normal`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": "normal"
@@ -409,7 +517,7 @@
       "property": "column-gap",
       "group": "Box alignment (flex and grid)",
       "setter": "set_column_gap(LengthValue)",
-      "literal": "**L**",
+      "literal": "**L** except `auto`, `none`; `calc(10px + 5%)`, `normal`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": "normal"
@@ -418,7 +526,7 @@
       "property": "align-content",
       "group": "Box alignment (flex and grid)",
       "setter": "set_align_content(ContentAlignment)",
-      "literal": "`normal`, `center`, `start`, `space-between`, `safe center`, `unsafe end`, `first baseline`, `last baseline`, `end`, `flex-start`, `flex-end`, `left`, `right`, `baseline`, `space-around`, `space-evenly`, \u2026 (+1)",
+      "literal": "`normal`, `center`, `start`, `space-between`, `safe center`, `unsafe end`, `first baseline`, `end`, `flex-start`, `flex-end`, `baseline`, `space-around`, `space-evenly`, `stretch`",
       "expr": "yes, `ContentAlignment`",
       "inherited": false,
       "initial": null
@@ -427,7 +535,7 @@
       "property": "align-self",
       "group": "Box alignment (flex and grid)",
       "setter": "set_align_self(ItemAlignment)",
-      "literal": "`auto`, `normal`, `center`, `start`, `safe center`, `unsafe end`, `first baseline`, `last baseline`, `stretch`, `baseline`, `end`, `self-start`, `self-end`, `flex-start`, `flex-end`, `left`, \u2026 (+2)",
+      "literal": "`auto`, `normal`, `center`, `start`, `safe center`, `unsafe end`, `first baseline`, `last baseline`, `stretch`, `baseline`, `end`, `self-start`, `self-end`, `flex-start`, `flex-end`",
       "expr": "yes, `ItemAlignment`",
       "inherited": false,
       "initial": null
@@ -436,7 +544,7 @@
       "property": "justify-items",
       "group": "Box alignment (flex and grid)",
       "setter": "set_justify_items(ItemAlignment)",
-      "literal": "`auto`, `normal`, `center`, `start`, `safe center`, `unsafe end`, `first baseline`, `last baseline`, `stretch`, `baseline`, `end`, `self-start`, `self-end`, `flex-start`, `flex-end`, `left`, \u2026 (+2)",
+      "literal": "`normal`, `center`, `start`, `safe center`, `unsafe end`, `first baseline`, `last baseline`, `stretch`, `baseline`, `end`, `self-start`, `self-end`, `flex-start`, `flex-end`, `left`, `right`, \u2026 (+1)",
       "expr": "yes, `ItemAlignment`",
       "inherited": false,
       "initial": null
@@ -445,7 +553,7 @@
       "property": "justify-self",
       "group": "Box alignment (flex and grid)",
       "setter": "set_justify_self(ItemAlignment)",
-      "literal": "`auto`, `normal`, `center`, `start`, `safe center`, `unsafe end`, `first baseline`, `last baseline`, `stretch`, `baseline`, `end`, `self-start`, `self-end`, `flex-start`, `flex-end`, `left`, \u2026 (+2)",
+      "literal": "`auto`, `normal`, `center`, `start`, `safe center`, `unsafe end`, `first baseline`, `last baseline`, `stretch`, `baseline`, `end`, `self-start`, `self-end`, `flex-start`, `flex-end`, `left`, \u2026 (+1)",
       "expr": "yes, `ItemAlignment`",
       "inherited": false,
       "initial": null
@@ -454,7 +562,7 @@
       "property": "grid-auto-columns",
       "group": "Grid",
       "setter": "set_grid_auto_columns(Vec<GridTrackSize>)",
-      "literal": "space-separated tracks: px, %, `<n>fr`, `auto`, `min-content`, `max-content`, `minmax(a, b)`, `fit-content(...)`; no `repeat()`, named lines or `subgrid`",
+      "literal": "`0`, `10px`, `50%`, `1fr`, `calc(10px + 5%)`, `auto`, `1fr 2fr`, `200px 1fr`, `auto 1fr`, `minmax(100px, 1fr)`, `10px 20px`, `1px 2px 3px 4px`, `10px 10px`, `0 0`, `50% 50%`",
       "expr": "no: `view!` cannot name `Vec<GridTrackSize>`",
       "inherited": false,
       "initial": null
@@ -472,7 +580,7 @@
       "property": "grid-auto-rows",
       "group": "Grid",
       "setter": "set_grid_auto_rows(Vec<GridTrackSize>)",
-      "literal": "space-separated tracks: px, %, `<n>fr`, `auto`, `min-content`, `max-content`, `minmax(a, b)`, `fit-content(...)`; no `repeat()`, named lines or `subgrid`",
+      "literal": "`0`, `10px`, `50%`, `1fr`, `calc(10px + 5%)`, `auto`, `1fr 2fr`, `200px 1fr`, `auto 1fr`, `minmax(100px, 1fr)`, `10px 20px`, `1px 2px 3px 4px`, `10px 10px`, `0 0`, `50% 50%`",
       "expr": "no: `view!` cannot name `Vec<GridTrackSize>`",
       "inherited": false,
       "initial": null
@@ -481,7 +589,7 @@
       "property": "grid-column",
       "group": "Grid",
       "setter": "set_grid_column(GridPlacement)",
-      "literal": null,
+      "literal": "`1`, `2`, `-1`, `auto`, `none`, `normal`, `red`, `rebeccapurple`, `RED`, `currentcolor`, `transparent`, `span 2`, `1 / 3`, `2 / span 2`, `sans-serif`, `italic`, \u2026 (+14)",
       "expr": "no: `GridPlacement` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
@@ -490,7 +598,7 @@
       "property": "grid-row",
       "group": "Grid",
       "setter": "set_grid_row(GridPlacement)",
-      "literal": null,
+      "literal": "`1`, `2`, `-1`, `auto`, `none`, `normal`, `red`, `rebeccapurple`, `RED`, `currentcolor`, `transparent`, `span 2`, `1 / 3`, `2 / span 2`, `sans-serif`, `italic`, \u2026 (+14)",
       "expr": "no: `GridPlacement` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
@@ -499,7 +607,7 @@
       "property": "grid-template-areas",
       "group": "Grid",
       "setter": "set_grid_template_areas(GridTemplateAreas)",
-      "literal": null,
+      "literal": "`none`, `\"tnum\"`",
       "expr": "no: `GridTemplateAreas` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
@@ -508,7 +616,7 @@
       "property": "grid-template-columns",
       "group": "Grid",
       "setter": "set_grid_template_columns(GridTrackList)",
-      "literal": "space-separated tracks: px, %, `<n>fr`, `auto`, `min-content`, `max-content`, `minmax(a, b)`, `fit-content(...)`, or `none`; no `repeat()`, named lines or `subgrid`",
+      "literal": "**L** except `1.5em`, `2rem`, `10vw`, `10vh`, `10vmin`, `2ch`, `1ex`, `1lh`; `1fr`, `calc(10px + 5%)`, `repeat(3, 1fr)`, `1fr 2fr`, `200px 1fr`, `auto 1fr`, `minmax(100px, 1fr)`, `[start] 1fr [end]`, `10px 20px`, `1px 2px 3px 4px`, `10px 10px`, `0 0`, `50% 50%`",
       "expr": "no: `GridTrackList` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
@@ -517,8 +625,44 @@
       "property": "grid-template-rows",
       "group": "Grid",
       "setter": "set_grid_template_rows(GridTrackList)",
-      "literal": "space-separated tracks: px, %, `<n>fr`, `auto`, `min-content`, `max-content`, `minmax(a, b)`, `fit-content(...)`, or `none`; no `repeat()`, named lines or `subgrid`",
+      "literal": "**L** except `1.5em`, `2rem`, `10vw`, `10vh`, `10vmin`, `2ch`, `1ex`, `1lh`; `1fr`, `calc(10px + 5%)`, `repeat(3, 1fr)`, `1fr 2fr`, `200px 1fr`, `auto 1fr`, `minmax(100px, 1fr)`, `[start] 1fr [end]`, `10px 20px`, `1px 2px 3px 4px`, `10px 10px`, `0 0`, `50% 50%`",
       "expr": "no: `GridTrackList` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "grid-row-start",
+      "group": "Grid",
+      "setter": "set_grid_row_start(GridPlacement)",
+      "literal": "`1`, `2`, `-1`, `auto`, `none`, `normal`, `red`, `rebeccapurple`, `RED`, `currentcolor`, `transparent`, `span 2`, `sans-serif`, `italic`, `bold`, `600`, \u2026 (+10)",
+      "expr": "no: `GridPlacement` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "grid-row-end",
+      "group": "Grid",
+      "setter": "set_grid_row_end(GridPlacement)",
+      "literal": "`1`, `2`, `-1`, `auto`, `none`, `normal`, `red`, `rebeccapurple`, `RED`, `currentcolor`, `transparent`, `span 2`, `sans-serif`, `italic`, `bold`, `600`, \u2026 (+10)",
+      "expr": "no: `GridPlacement` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "grid-column-start",
+      "group": "Grid",
+      "setter": "set_grid_column_start(GridPlacement)",
+      "literal": "`1`, `2`, `-1`, `auto`, `none`, `normal`, `red`, `rebeccapurple`, `RED`, `currentcolor`, `transparent`, `span 2`, `sans-serif`, `italic`, `bold`, `600`, \u2026 (+10)",
+      "expr": "no: `GridPlacement` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "grid-column-end",
+      "group": "Grid",
+      "setter": "set_grid_column_end(GridPlacement)",
+      "literal": "`1`, `2`, `-1`, `auto`, `none`, `normal`, `red`, `rebeccapurple`, `RED`, `currentcolor`, `transparent`, `span 2`, `sans-serif`, `italic`, `bold`, `600`, \u2026 (+10)",
+      "expr": "no: `GridPlacement` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
     },
@@ -535,7 +679,7 @@
       "property": "z-index",
       "group": "Positioning",
       "setter": "set_z_index(i32)",
-      "literal": "an integer (`auto` not accepted)",
+      "literal": "`0`, `1`, `2`, `-1`, `600`; parsed but rejected on apply: `auto`",
       "expr": "yes, `i32`",
       "inherited": false,
       "initial": "auto"
@@ -544,7 +688,7 @@
       "property": "bottom",
       "group": "Positioning",
       "setter": "set_bottom(Length)",
-      "literal": "**L**",
+      "literal": "**L** except `none`; `calc(10px + 5%)`",
       "expr": "no: `Length` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
@@ -553,7 +697,7 @@
       "property": "left",
       "group": "Positioning",
       "setter": "set_left(Length)",
-      "literal": "**L**",
+      "literal": "**L** except `none`; `calc(10px + 5%)`",
       "expr": "no: `Length` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
@@ -562,7 +706,7 @@
       "property": "position-anchor",
       "group": "Positioning",
       "setter": "set_position_anchor(Option<String>)",
-      "literal": null,
+      "literal": "`auto`",
       "expr": "no: `view!` cannot name `Option<String>`",
       "inherited": false,
       "initial": null
@@ -580,7 +724,7 @@
       "property": "right",
       "group": "Positioning",
       "setter": "set_right(Length)",
-      "literal": "**L**",
+      "literal": "**L** except `none`; `calc(10px + 5%)`",
       "expr": "no: `Length` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
@@ -589,7 +733,7 @@
       "property": "top",
       "group": "Positioning",
       "setter": "set_top(Length)",
-      "literal": "**L**",
+      "literal": "**L** except `none`; `calc(10px + 5%)`",
       "expr": "no: `Length` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
@@ -598,7 +742,7 @@
       "property": "anchor-name",
       "group": "Positioning",
       "setter": "set_anchor_name(Option<String>)",
-      "literal": null,
+      "literal": "`none`",
       "expr": "no: `view!` cannot name `Option<String>`",
       "inherited": false,
       "initial": null
@@ -616,25 +760,25 @@
       "property": "border-spacing",
       "group": "Tables",
       "setter": "set_border_spacing((Length, Length))",
-      "literal": "one or two non-negative px lengths",
+      "literal": "`0`, `10px`, `10px 20px`, `10px 10px`, `0 0`",
       "expr": "no: `view!` cannot name `(Length, Length)`",
-      "inherited": false,
+      "inherited": true,
       "initial": null
     },
     {
       "property": "caption-side",
       "group": "Tables",
       "setter": "set_caption_side(CaptionSide)",
-      "literal": null,
+      "literal": "`top`, `bottom`",
       "expr": "no: `CaptionSide` has no `Into<StyleValue>`",
-      "inherited": false,
+      "inherited": true,
       "initial": null
     },
     {
       "property": "table-layout",
       "group": "Tables",
       "setter": "set_table_layout(TableLayout)",
-      "literal": null,
+      "literal": "`auto`",
       "expr": "no: `TableLayout` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
@@ -679,7 +823,7 @@
       "property": "column-count",
       "group": "Multi-column and fragmentation",
       "setter": "set_column_count(Option<u32>)",
-      "literal": "`auto` or a positive integer",
+      "literal": "`1`, `2`, `auto`, `600`",
       "expr": "no: `view!` cannot name `Option<u32>`",
       "inherited": false,
       "initial": null
@@ -697,7 +841,7 @@
       "property": "column-height",
       "group": "Multi-column and fragmentation",
       "setter": "set_column_height(Option<Length>)",
-      "literal": "**L**",
+      "literal": "**L** except `50%`, `none`",
       "expr": "no: `view!` cannot name `Option<Length>`",
       "inherited": false,
       "initial": null
@@ -706,7 +850,7 @@
       "property": "column-rule-color",
       "group": "Multi-column and fragmentation",
       "setter": "set_column_rule_color(StyleColor)",
-      "literal": "**C**",
+      "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
       "expr": "yes, `StyleColor`",
       "inherited": false,
       "initial": null
@@ -724,7 +868,7 @@
       "property": "column-rule-width",
       "group": "Multi-column and fragmentation",
       "setter": "set_column_rule_width(i32)",
-      "literal": "a bare integer in px (`2`, not `2px`)",
+      "literal": "**L** except `50%`, `auto`, `none`; `1`, `2`, `600`",
       "expr": "yes, `i32`",
       "inherited": false,
       "initial": null
@@ -742,7 +886,7 @@
       "property": "column-width",
       "group": "Multi-column and fragmentation",
       "setter": "set_column_width(Option<Length>)",
-      "literal": "**L**",
+      "literal": "**L** except `50%`, `none`",
       "expr": "no: `view!` cannot name `Option<Length>`",
       "inherited": false,
       "initial": null
@@ -760,7 +904,7 @@
       "property": "orphans",
       "group": "Multi-column and fragmentation",
       "setter": "set_orphans(u32)",
-      "literal": "a non-negative integer",
+      "literal": "`0`, `1`, `2`, `600`",
       "expr": "no: `u32` has no `Into<StyleValue>`",
       "inherited": true,
       "initial": null
@@ -769,7 +913,7 @@
       "property": "widows",
       "group": "Multi-column and fragmentation",
       "setter": "set_widows(u32)",
-      "literal": "a non-negative integer",
+      "literal": "`0`, `1`, `2`, `600`",
       "expr": "no: `u32` has no `Into<StyleValue>`",
       "inherited": true,
       "initial": null
@@ -778,7 +922,7 @@
       "property": "color",
       "group": "Typography",
       "setter": "set_color(Color)",
-      "literal": "**C**",
+      "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
       "expr": "yes, `Color`",
       "inherited": true,
       "initial": "black"
@@ -787,7 +931,7 @@
       "property": "font-family",
       "group": "Typography",
       "setter": "set_font_family(FontFamilyList)",
-      "literal": "comma list; generic keywords (`serif`, `sans-serif`, `monospace`, `cursive`, `fantasy`, `system-ui`, `math`, `emoji`, `fangsong`, `ui-serif`, `ui-sans-serif`, `ui-monospace`, `ui-rounded`); any other item is a family name (quotes stripped, not otherwise validated)",
+      "literal": "`auto`, `none`, `normal`, `red`, `rebeccapurple`, `RED`, `currentcolor`, `transparent`, `sans-serif`, `\"Inter\", sans-serif`, `\"tnum\"`, `italic`, `bold`, `center`, `start`, `space-between`, \u2026 (+15)",
       "expr": "yes, `FontFamilyList`",
       "inherited": true,
       "initial": "sans-serif"
@@ -796,7 +940,7 @@
       "property": "font-size",
       "group": "Typography",
       "setter": "set_font_size(LengthValue)",
-      "literal": "**L**",
+      "literal": "**L**; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": true,
       "initial": "16px"
@@ -805,7 +949,7 @@
       "property": "font-weight",
       "group": "Typography",
       "setter": "set_font_weight(FontWeight)",
-      "literal": "`normal`, `bold` or a number 1\u20131000 (no `bolder`/`lighter`)",
+      "literal": "`1`, `2`, `1.5`, `normal`, `bold`, `600`",
       "expr": "yes, `FontWeight`",
       "inherited": true,
       "initial": "400"
@@ -841,7 +985,7 @@
       "property": "font-palette",
       "group": "Typography",
       "setter": "set_font_palette(FontPalette)",
-      "literal": "`normal`, `light`, `dark` or a `--name` registered with `Document::register_font_palette_values`",
+      "literal": "`normal`, `light`, `dark`, `--`",
       "expr": "yes, `FontPalette`",
       "inherited": true,
       "initial": "normal"
@@ -850,7 +994,7 @@
       "property": "font-size-adjust",
       "group": "Typography",
       "setter": "set_font_size_adjust(FontSizeAdjust)",
-      "literal": "`none`, `from-font`, `<number>` or `<ex-height\\|cap-height\\|ch-width\\|ic-width\\|ic-height> <number>`",
+      "literal": "`0`, `1`, `2`, `1.5`, `none`, `600`, `from-font`",
       "expr": "yes, `FontSizeAdjust`",
       "inherited": true,
       "initial": "none"
@@ -859,7 +1003,7 @@
       "property": "font-stretch",
       "group": "Typography",
       "setter": "set_font_stretch(FontStretch)",
-      "literal": "keyword (`ultra-condensed` \u2026 `ultra-expanded`) or `<percent>`",
+      "literal": "`50%`, `normal`, `ultra-condensed`, `extra-condensed`, `condensed`, `semi-condensed`, `semi-expanded`, `expanded`, `extra-expanded`, `ultra-expanded`",
       "expr": "yes, `FontStretch`",
       "inherited": true,
       "initial": "100%"
@@ -868,7 +1012,7 @@
       "property": "font-style",
       "group": "Typography",
       "setter": "set_font_style(FontStyleEnum)",
-      "literal": "`normal`, `italic`, `oblique`, `oblique <n>deg`",
+      "literal": "`normal`, `italic`, `oblique 10deg`, `oblique`, `oblique `",
       "expr": "yes, `FontStyleEnum`",
       "inherited": true,
       "initial": "normal"
@@ -967,7 +1111,7 @@
       "property": "font-feature-settings",
       "group": "Typography",
       "setter": "set_font_feature_settings(OpenTypeFeatureList)",
-      "literal": "`normal` or comma list of `<4-char tag> [on\\|off\\|<integer>]`, e.g. `\"tnum\"`, `\"liga\" 0`; any 4 printable ASCII characters count as a tag",
+      "literal": "**L** except `0`, `50%`, `1.5em`, `10vmin`, `2ch`, `1ex`, `1lh`; `normal`, `#FFF`, `span 2`, `\"wght\" 600`, `\"liga\" 0`, `\"tnum\"`, `bold`, `16/9`, `size`",
       "expr": "yes, `OpenTypeFeatureList`",
       "inherited": true,
       "initial": "normal"
@@ -976,7 +1120,7 @@
       "property": "font-variation-settings",
       "group": "Typography",
       "setter": "set_font_variation_settings(FontVariationList)",
-      "literal": "`normal` or comma list of `<4-char tag> <number>`, e.g. `\"wght\" 600`",
+      "literal": "`normal`, `span 2`, `\"wght\" 600`, `\"liga\" 0`",
       "expr": "yes, `FontVariationList`",
       "inherited": true,
       "initial": "normal"
@@ -985,7 +1129,7 @@
       "property": "font-language-override",
       "group": "Typography",
       "setter": "set_font_language_override(FontLanguageOverride)",
-      "literal": "`normal` or a 4-character tag",
+      "literal": "**L** except `0`, `50%`, `1.5em`, `10vmin`, `2ch`, `1ex`, `1lh`; `normal`, `#FFF`, `\"tnum\"`, `bold`, `16/9`, `size`",
       "expr": "yes, `FontLanguageOverride`",
       "inherited": true,
       "initial": "normal"
@@ -994,7 +1138,7 @@
       "property": "line-height",
       "group": "Typography",
       "setter": "set_line_height(LineHeight)",
-      "literal": "`normal`, a number, px, %, or em/rem/vw/vh/ch/ex/lh",
+      "literal": "**L** except `auto`, `none`; `1`, `2`, `1.5`, `-1`, `calc(10px + 5%)`, `normal`, `600`",
       "expr": "yes, `LineHeight`",
       "inherited": true,
       "initial": "normal"
@@ -1003,7 +1147,7 @@
       "property": "letter-spacing",
       "group": "Typography",
       "setter": "set_letter_spacing(f32)",
-      "literal": "`normal` or a px length",
+      "literal": "`0`, `10px`, `normal`",
       "expr": "yes, `f32`",
       "inherited": true,
       "initial": "normal"
@@ -1012,7 +1156,7 @@
       "property": "word-spacing",
       "group": "Typography",
       "setter": "set_word_spacing(f32)",
-      "literal": "`normal` or a px length",
+      "literal": "`0`, `10px`, `normal`",
       "expr": "yes, `f32`",
       "inherited": true,
       "initial": "normal"
@@ -1021,7 +1165,7 @@
       "property": "text-indent",
       "group": "Typography",
       "setter": "set_text_indent(LengthValue)",
-      "literal": "**L**",
+      "literal": "**L**; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": true,
       "initial": "0px"
@@ -1102,7 +1246,7 @@
       "property": "hyphenate-limit-chars",
       "group": "Typography",
       "setter": "set_hyphenate_limit_chars(HyphenationLimits)",
-      "literal": "`auto` or 1\u20133 integers/`auto`",
+      "literal": "`0`, `1`, `2`, `auto`, `0 0`",
       "expr": "yes, `HyphenationLimits`",
       "inherited": true,
       "initial": "auto"
@@ -1111,7 +1255,7 @@
       "property": "hyphenate-character",
       "group": "Typography",
       "setter": "set_hyphenate_character(HyphenateCharacter)",
-      "literal": "`auto` or a string (quotes stripped)",
+      "literal": "**L**; **C**; `1`, `2`, `1.5`, `-1`, `1fr`, `calc(10px + 5%)`, `min(10px, 5%)`, `clamp(1px, 2vw, 3px)`, `normal`, `inherit`, `initial`, `unset`, `var(--x)`, `rgb(255 0 0 / 50%)`, `#12345`, `hsl(210 50% 40%)`, \u2026 (+63)",
       "expr": "yes, `HyphenateCharacter`",
       "inherited": true,
       "initial": "auto"
@@ -1165,7 +1309,7 @@
       "property": "tab-size",
       "group": "Typography",
       "setter": "set_tab_size(TabSize)",
-      "literal": "integer (spaces) or px length",
+      "literal": "`0`, `1`, `2`, `10px`, `600`",
       "expr": "yes, `TabSize`",
       "inherited": true,
       "initial": "8"
@@ -1201,7 +1345,7 @@
       "property": "text-decoration-color",
       "group": "Typography",
       "setter": "set_text_decoration_color(StyleColor)",
-      "literal": "**C**",
+      "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
       "expr": "yes, `StyleColor`",
       "inherited": false,
       "initial": "currentColor"
@@ -1210,7 +1354,7 @@
       "property": "text-decoration-thickness",
       "group": "Typography",
       "setter": "set_text_decoration_thickness(TextDecorationThickness)",
-      "literal": "**L** except `1.5em`, `2rem`, `10vw`, `10vh`, `10vmin`, `2ch`, `1ex`, `1lh`; `from-font`",
+      "literal": "**L** except `none`; `calc(10px + 5%)`, `from-font`",
       "expr": "yes, `TextDecorationThickness`",
       "inherited": false,
       "initial": "auto"
@@ -1228,7 +1372,7 @@
       "property": "text-underline-offset",
       "group": "Typography",
       "setter": "set_text_underline_offset(LengthValue)",
-      "literal": "**L**",
+      "literal": "**L**; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": "auto"
@@ -1246,7 +1390,7 @@
       "property": "text-emphasis-style",
       "group": "Typography",
       "setter": "set_text_emphasis_style(TextEmphasisStyle)",
-      "literal": "`none` or `[filled\\|open] [dot\\|circle\\|double-circle\\|triangle\\|sesame\\|<one character>]`",
+      "literal": "`0`, `1`, `2`, `none`, `1 / 3`, `4 / 3`, `0 0`, `filled`, `open`, `dot`, `circle`, `double-circle`, `triangle`, `sesame`",
       "expr": "yes, `TextEmphasisStyle`",
       "inherited": true,
       "initial": "none"
@@ -1264,7 +1408,7 @@
       "property": "text-emphasis-color",
       "group": "Typography",
       "setter": "set_text_emphasis_color(StyleColor)",
-      "literal": "**C**",
+      "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
       "expr": "yes, `StyleColor`",
       "inherited": true,
       "initial": "currentColor"
@@ -1273,7 +1417,7 @@
       "property": "text-shadow",
       "group": "Typography",
       "setter": "set_text_shadow(TextShadowList)",
-      "literal": "`none` or comma list of `<x> <y> [<blur>]` (px) plus an optional one-token color",
+      "literal": "`none`, `0 1px 2px red`",
       "expr": "yes, `TextShadowList`",
       "inherited": true,
       "initial": "none"
@@ -1354,7 +1498,7 @@
       "property": "initial-letter",
       "group": "Typography",
       "setter": "set_initial_letter(InitialLetterValue)",
-      "literal": "`normal` or `<size> [<sink>]`",
+      "literal": "`0`, `1`, `2`, `1.5`, `-1`, `normal`, `600`, `0 0`",
       "expr": "yes, `InitialLetterValue`",
       "inherited": false,
       "initial": "normal"
@@ -1381,7 +1525,7 @@
       "property": "line-clamp",
       "group": "Typography",
       "setter": "set_line_clamp(LineClamp)",
-      "literal": "`none`, `auto` or an integer",
+      "literal": "`0`, `1`, `2`, `auto`, `none`, `600`",
       "expr": "yes, `LineClamp`",
       "inherited": false,
       "initial": "none"
@@ -1408,7 +1552,7 @@
       "property": "font",
       "group": "Typography",
       "setter": "set_font(FontShorthand)",
-      "literal": "`[normal\\|italic\\|oblique\\|small-caps\\|<weight>\\|<stretch>]* <px size>[/<line-height>] <family list>`, e.g. `bold 16px Inter`, `16px/1.5 sans-serif`",
+      "literal": "`1px solid red`, `2px dashed currentcolor`, `16px/1.5 sans-serif`, `bold 16px Inter`, `italic 600 14px/20px system-ui`, `2px wavy red underline`",
       "expr": "yes, `FontShorthand`",
       "inherited": true,
       "initial": "medium sans-serif"
@@ -1453,7 +1597,7 @@
       "property": "text-decoration",
       "group": "Typography",
       "setter": "set_text_decoration(TextDecorationShorthand)",
-      "literal": "space-separated line keywords, style keyword, thickness and a one-token color",
+      "literal": "**L** except `1.5em`, `2rem`, `10vw`, `10vh`, `10vmin`, `2ch`, `1ex`, `1lh`; **C** except `rgb(255 0 0)`, `rgb(255, 0, 0)`, `rgba(0, 0, 0, 0.5)`, `rgb(255 0 0 / 0.5)`, `oklab(0.7 0.1 -0.1)`, `oklch(0.7 0.1 200)`, `color-mix(in srgb, red 50%, blue)`; `1px solid red`, `1px solid #000`, `1px solid rgb(0,0,0)`, `2px dashed currentcolor`, `0 1px 2px red`, `10px 20px`, `1px 2px 3px 4px`, `underline`, `solid`, `10px 10px`, `0 0`, `50% 50%`, `underline overline`, `2px wavy red underline`, `double`, `dotted`, \u2026 (+8)",
       "expr": "yes, `TextDecorationShorthand`",
       "inherited": false,
       "initial": "none"
@@ -1507,7 +1651,7 @@
       "property": "quotes",
       "group": "Typography",
       "setter": "set_quotes(Vec<QuotePair>)",
-      "literal": null,
+      "literal": "`auto`, `none`",
       "expr": "no: `view!` cannot name `Vec<QuotePair>`",
       "inherited": true,
       "initial": null
@@ -1516,16 +1660,43 @@
       "property": "-webkit-text-fill-color",
       "group": "Typography",
       "setter": "set_webkit_text_fill_color(StyleColor)",
-      "literal": "**C**",
+      "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
       "expr": "yes, `StyleColor`",
       "inherited": true,
       "initial": "currentColor"
     },
     {
+      "property": "text-anchor",
+      "group": "Typography",
+      "setter": "set_text_anchor(SvgTextAnchor)",
+      "literal": "`start`",
+      "expr": "no: `SvgTextAnchor` has no `Into<StyleValue>`",
+      "inherited": true,
+      "initial": "start"
+    },
+    {
+      "property": "-webkit-text-stroke-width",
+      "group": "Typography",
+      "setter": "set_webkit_text_stroke_width(LengthValue)",
+      "literal": "**L** except `50%`",
+      "expr": "yes, `LengthValue`",
+      "inherited": true,
+      "initial": null
+    },
+    {
+      "property": "-webkit-text-stroke-color",
+      "group": "Typography",
+      "setter": "set_webkit_text_stroke_color(StyleColor)",
+      "literal": "**C** except `currentcolor`; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
+      "expr": "compiles, rejected at runtime (`StyleColor`)",
+      "inherited": true,
+      "initial": null
+    },
+    {
       "property": "background-color",
       "group": "Color and background",
       "setter": "set_background_color(Color)",
-      "literal": "**C**",
+      "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
       "expr": "yes, `Color`",
       "inherited": false,
       "initial": "transparent"
@@ -1543,7 +1714,7 @@
       "property": "background-clip",
       "group": "Color and background",
       "setter": "set_background_clip(BackgroundClip)",
-      "literal": null,
+      "literal": "`border-box`",
       "expr": "no: `BackgroundClip` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
@@ -1576,10 +1747,145 @@
       "initial": null
     },
     {
+      "property": "mask-image",
+      "group": "Color and background",
+      "setter": "set_mask_image(SvgReference)",
+      "literal": "`none`, `url(a.png)`",
+      "expr": "no: `SvgReference` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": "none"
+    },
+    {
+      "property": "mask-type",
+      "group": "Color and background",
+      "setter": "set_mask_type(SvgMaskType)",
+      "literal": null,
+      "expr": "no: `SvgMaskType` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": "luminance"
+    },
+    {
+      "property": "background-image",
+      "group": "Color and background",
+      "setter": "set_background_image(Vec<Option<CssImage>>)",
+      "literal": "`none`, `linear-gradient(red, blue)`",
+      "expr": "no: `view!` cannot name `Vec<Option<CssImage>>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "background-position-x",
+      "group": "Color and background",
+      "setter": "set_background_position_x(Vec<BackgroundPosition>)",
+      "literal": "`0`, `10px`, `50%`, `calc(10px + 5%)`, `center`",
+      "expr": "no: `view!` cannot name `Vec<BackgroundPosition>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "background-position-y",
+      "group": "Color and background",
+      "setter": "set_background_position_y(Vec<BackgroundPosition>)",
+      "literal": "`0`, `10px`, `50%`, `calc(10px + 5%)`, `center`",
+      "expr": "no: `view!` cannot name `Vec<BackgroundPosition>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "background-size",
+      "group": "Color and background",
+      "setter": "set_background_size(Vec<BackgroundSize>)",
+      "literal": "`0`, `10px`, `50%`, `calc(10px + 5%)`, `auto`, `10px 20px`, `10px 10px`, `0 0`, `50% 50%`",
+      "expr": "no: `view!` cannot name `Vec<BackgroundSize>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "background-repeat",
+      "group": "Color and background",
+      "setter": "set_background_repeat(Vec<(BackgroundRepeat, BackgroundRepeat)>)",
+      "literal": null,
+      "expr": "no: `view!` cannot name `Vec<(BackgroundRepeat, BackgroundRepeat)>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "background-origin",
+      "group": "Color and background",
+      "setter": "set_background_origin(Vec<BackgroundClip>)",
+      "literal": "`border-box`",
+      "expr": "no: `view!` cannot name `Vec<BackgroundClip>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "mask-position",
+      "group": "Color and background",
+      "setter": "set_mask_position(Vec<(BackgroundPosition, BackgroundPosition)>)",
+      "literal": "`0`, `10px`, `50%`, `calc(10px + 5%)`, `10px 20px`, `center`, `10px 10px`, `0 0`, `50% 50%`",
+      "expr": "no: `view!` cannot name `Vec<(BackgroundPosition, BackgroundPosition)>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "mask-size",
+      "group": "Color and background",
+      "setter": "set_mask_size(Vec<BackgroundSize>)",
+      "literal": "`0`, `10px`, `50%`, `calc(10px + 5%)`, `auto`, `10px 20px`, `10px 10px`, `0 0`, `50% 50%`",
+      "expr": "no: `view!` cannot name `Vec<BackgroundSize>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "mask-repeat",
+      "group": "Color and background",
+      "setter": "set_mask_repeat(Vec<(BackgroundRepeat, BackgroundRepeat)>)",
+      "literal": null,
+      "expr": "no: `view!` cannot name `Vec<(BackgroundRepeat, BackgroundRepeat)>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "mask-origin",
+      "group": "Color and background",
+      "setter": "set_mask_origin(Vec<BackgroundClip>)",
+      "literal": "`border-box`",
+      "expr": "no: `view!` cannot name `Vec<BackgroundClip>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "mask-clip",
+      "group": "Color and background",
+      "setter": "set_mask_clip(Vec<BackgroundClip>)",
+      "literal": "`border-box`",
+      "expr": "no: `view!` cannot name `Vec<BackgroundClip>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "mask-composite",
+      "group": "Color and background",
+      "setter": "set_mask_composite(Vec<MaskComposite>)",
+      "literal": null,
+      "expr": "no: `view!` cannot name `Vec<MaskComposite>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "background-blend-mode",
+      "group": "Color and background",
+      "setter": "set_background_blend_mode(Vec<BlendMode>)",
+      "literal": "`normal`",
+      "expr": "no: `view!` cannot name `Vec<BlendMode>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
       "property": "border",
       "group": "Borders, outline and radius",
       "setter": "set_border(Border)",
-      "literal": "`none` or exactly `<px width> <style> <color>`; the color must be one token (no spaces inside `rgb()`)",
+      "literal": "`none`, `1px solid red`, `1px solid #000`, `1px solid rgb(0,0,0)`",
       "expr": "yes, `Border`",
       "inherited": false,
       "initial": "medium none currentColor"
@@ -1588,7 +1894,7 @@
       "property": "border-top",
       "group": "Borders, outline and radius",
       "setter": "set_border_top(Border)",
-      "literal": "`none` or exactly `<px width> <style> <color>`; the color must be one token (no spaces inside `rgb()`)",
+      "literal": "`none`, `1px solid red`, `1px solid #000`, `1px solid rgb(0,0,0)`",
       "expr": "yes, `Border`",
       "inherited": false,
       "initial": "medium none currentColor"
@@ -1597,7 +1903,7 @@
       "property": "border-right",
       "group": "Borders, outline and radius",
       "setter": "set_border_right(Border)",
-      "literal": "`none` or exactly `<px width> <style> <color>`; the color must be one token (no spaces inside `rgb()`)",
+      "literal": "`none`, `1px solid red`, `1px solid #000`, `1px solid rgb(0,0,0)`",
       "expr": "yes, `Border`",
       "inherited": false,
       "initial": "medium none currentColor"
@@ -1606,7 +1912,7 @@
       "property": "border-bottom",
       "group": "Borders, outline and radius",
       "setter": "set_border_bottom(Border)",
-      "literal": "`none` or exactly `<px width> <style> <color>`; the color must be one token (no spaces inside `rgb()`)",
+      "literal": "`none`, `1px solid red`, `1px solid #000`, `1px solid rgb(0,0,0)`",
       "expr": "yes, `Border`",
       "inherited": false,
       "initial": "medium none currentColor"
@@ -1615,7 +1921,7 @@
       "property": "border-left",
       "group": "Borders, outline and radius",
       "setter": "set_border_left(Border)",
-      "literal": "`none` or exactly `<px width> <style> <color>`; the color must be one token (no spaces inside `rgb()`)",
+      "literal": "`none`, `1px solid red`, `1px solid #000`, `1px solid rgb(0,0,0)`",
       "expr": "yes, `Border`",
       "inherited": false,
       "initial": "medium none currentColor"
@@ -1633,7 +1939,7 @@
       "property": "border-bottom-color",
       "group": "Borders, outline and radius",
       "setter": "set_border_bottom_color(StyleColor)",
-      "literal": "**C**",
+      "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
       "expr": "yes, `StyleColor`",
       "inherited": false,
       "initial": null
@@ -1669,7 +1975,7 @@
       "property": "border-bottom-width",
       "group": "Borders, outline and radius",
       "setter": "set_border_bottom_width(i32)",
-      "literal": "a bare integer in px (`2`, not `2px`)",
+      "literal": "**L** except `50%`, `auto`, `none`; `1`, `2`, `600`",
       "expr": "yes, `i32`",
       "inherited": false,
       "initial": null
@@ -1687,7 +1993,7 @@
       "property": "border-left-color",
       "group": "Borders, outline and radius",
       "setter": "set_border_left_color(StyleColor)",
-      "literal": "**C**",
+      "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
       "expr": "yes, `StyleColor`",
       "inherited": false,
       "initial": null
@@ -1705,7 +2011,7 @@
       "property": "border-left-width",
       "group": "Borders, outline and radius",
       "setter": "set_border_left_width(i32)",
-      "literal": "a bare integer in px (`2`, not `2px`)",
+      "literal": "**L** except `50%`, `auto`, `none`; `1`, `2`, `600`",
       "expr": "yes, `i32`",
       "inherited": false,
       "initial": null
@@ -1723,7 +2029,7 @@
       "property": "border-right-color",
       "group": "Borders, outline and radius",
       "setter": "set_border_right_color(StyleColor)",
-      "literal": "**C**",
+      "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
       "expr": "yes, `StyleColor`",
       "inherited": false,
       "initial": null
@@ -1741,7 +2047,7 @@
       "property": "border-right-width",
       "group": "Borders, outline and radius",
       "setter": "set_border_right_width(i32)",
-      "literal": "a bare integer in px (`2`, not `2px`)",
+      "literal": "**L** except `50%`, `auto`, `none`; `1`, `2`, `600`",
       "expr": "yes, `i32`",
       "inherited": false,
       "initial": null
@@ -1750,7 +2056,7 @@
       "property": "border-top-color",
       "group": "Borders, outline and radius",
       "setter": "set_border_top_color(StyleColor)",
-      "literal": "**C**",
+      "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
       "expr": "yes, `StyleColor`",
       "inherited": false,
       "initial": null
@@ -1786,7 +2092,7 @@
       "property": "border-top-width",
       "group": "Borders, outline and radius",
       "setter": "set_border_top_width(i32)",
-      "literal": "a bare integer in px (`2`, not `2px`)",
+      "literal": "**L** except `50%`, `auto`, `none`; `1`, `2`, `600`",
       "expr": "yes, `i32`",
       "inherited": false,
       "initial": null
@@ -1795,7 +2101,7 @@
       "property": "outline-color",
       "group": "Borders, outline and radius",
       "setter": "set_outline_color(StyleColor)",
-      "literal": "**C**",
+      "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
       "expr": "yes, `StyleColor`",
       "inherited": false,
       "initial": null
@@ -1804,7 +2110,7 @@
       "property": "outline-offset",
       "group": "Borders, outline and radius",
       "setter": "set_outline_offset(i32)",
-      "literal": "a bare integer in px (`2`, not `2px`)",
+      "literal": "`0`, `1`, `2`, `-1`, `10px`, `600`",
       "expr": "yes, `i32`",
       "inherited": false,
       "initial": null
@@ -1813,7 +2119,7 @@
       "property": "outline-style",
       "group": "Borders, outline and radius",
       "setter": "set_outline_style(BorderStyle)",
-      "literal": "`none`, `hidden`, `solid`, `dotted`, `dashed`, `double`, `groove`, `ridge`, `inset`, `outset`",
+      "literal": "`auto`, `none`, `solid`, `dotted`, `dashed`, `double`, `groove`, `ridge`, `inset`, `outset`",
       "expr": "no: `BorderStyle` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
@@ -1822,8 +2128,116 @@
       "property": "outline-width",
       "group": "Borders, outline and radius",
       "setter": "set_outline_width(i32)",
-      "literal": "a bare integer in px (`2`, not `2px`)",
+      "literal": "**L** except `50%`, `auto`, `none`; `1`, `2`, `600`",
       "expr": "yes, `i32`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "border-block-start-width",
+      "group": "Borders, outline and radius",
+      "setter": "set_border_block_start_width(i32)",
+      "literal": "**L** except `50%`, `auto`, `none`; `1`, `2`, `600`",
+      "expr": "yes, `i32`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "border-block-end-width",
+      "group": "Borders, outline and radius",
+      "setter": "set_border_block_end_width(i32)",
+      "literal": "**L** except `50%`, `auto`, `none`; `1`, `2`, `600`",
+      "expr": "yes, `i32`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "border-inline-start-width",
+      "group": "Borders, outline and radius",
+      "setter": "set_border_inline_start_width(i32)",
+      "literal": "**L** except `50%`, `auto`, `none`; `1`, `2`, `600`",
+      "expr": "yes, `i32`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "border-inline-end-width",
+      "group": "Borders, outline and radius",
+      "setter": "set_border_inline_end_width(i32)",
+      "literal": "**L** except `50%`, `auto`, `none`; `1`, `2`, `600`",
+      "expr": "yes, `i32`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "border-block-start-style",
+      "group": "Borders, outline and radius",
+      "setter": "set_border_block_start_style(BorderStyle)",
+      "literal": "`none`, `hidden`, `solid`",
+      "expr": "no: `BorderStyle` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "border-block-end-style",
+      "group": "Borders, outline and radius",
+      "setter": "set_border_block_end_style(BorderStyle)",
+      "literal": "`none`, `hidden`, `solid`",
+      "expr": "no: `BorderStyle` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "border-inline-start-style",
+      "group": "Borders, outline and radius",
+      "setter": "set_border_inline_start_style(BorderStyle)",
+      "literal": "`none`, `hidden`, `solid`",
+      "expr": "no: `BorderStyle` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "border-inline-end-style",
+      "group": "Borders, outline and radius",
+      "setter": "set_border_inline_end_style(BorderStyle)",
+      "literal": "`none`, `hidden`, `solid`",
+      "expr": "no: `BorderStyle` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "border-block-start-color",
+      "group": "Borders, outline and radius",
+      "setter": "set_border_block_start_color(StyleColor)",
+      "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
+      "expr": "yes, `StyleColor`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "border-block-end-color",
+      "group": "Borders, outline and radius",
+      "setter": "set_border_block_end_color(StyleColor)",
+      "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
+      "expr": "yes, `StyleColor`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "border-inline-start-color",
+      "group": "Borders, outline and radius",
+      "setter": "set_border_inline_start_color(StyleColor)",
+      "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
+      "expr": "yes, `StyleColor`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "border-inline-end-color",
+      "group": "Borders, outline and radius",
+      "setter": "set_border_inline_end_color(StyleColor)",
+      "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
+      "expr": "yes, `StyleColor`",
       "inherited": false,
       "initial": null
     },
@@ -1831,7 +2245,7 @@
       "property": "opacity",
       "group": "Effects (opacity, shadow, filter, transform, clip)",
       "setter": "set_opacity(f32)",
-      "literal": "a bare number (`%` not accepted)",
+      "literal": "`0`, `1`, `2`, `1.5`, `-1`, `50%`, `600`",
       "expr": "yes, `f32`",
       "inherited": false,
       "initial": "1"
@@ -1840,7 +2254,7 @@
       "property": "transform",
       "group": "Effects (opacity, shadow, filter, transform, clip)",
       "setter": "set_transform(TransformList)",
-      "literal": "`none` or space-separated `translate()`, `translateX()`, `translateY()`, `scale()`, `scaleX()`, `scaleY()`, `rotate()`, `matrix()` with comma-separated arguments; no skew, 3D or math functions",
+      "literal": "`none`, `rotate(45deg)`, `translate(10px, 20px)`, `scale(1.5)`",
       "expr": "yes, `TransformList`",
       "inherited": false,
       "initial": "none"
@@ -1849,7 +2263,7 @@
       "property": "box-shadow",
       "group": "Effects (opacity, shadow, filter, transform, clip)",
       "setter": "set_box_shadow(Vec<BoxShadow>)",
-      "literal": null,
+      "literal": "`none`, `0 1px 2px red`",
       "expr": "no: `view!` cannot name `Vec<BoxShadow>`",
       "inherited": false,
       "initial": null
@@ -1867,8 +2281,44 @@
       "property": "transform-origin",
       "group": "Effects (opacity, shadow, filter, transform, clip)",
       "setter": "set_transform_origin((Length, Length))",
-      "literal": null,
+      "literal": "`0`, `10px`, `50%`, `calc(10px + 5%)`, `10px 20px`, `center`, `10px 10px`, `0 0`, `50% 50%`",
       "expr": "no: `view!` cannot name `(Length, Length)`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "clip-path",
+      "group": "Effects (opacity, shadow, filter, transform, clip)",
+      "setter": "set_clip_path(SvgReference)",
+      "literal": "`none`, `url(a.png)`, `border-box`",
+      "expr": "no: `SvgReference` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": "none"
+    },
+    {
+      "property": "filter",
+      "group": "Effects (opacity, shadow, filter, transform, clip)",
+      "setter": "set_filter(Vec<FilterOperation>)",
+      "literal": "`none`",
+      "expr": "no: `view!` cannot name `Vec<FilterOperation>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "transform-style",
+      "group": "Effects (opacity, shadow, filter, transform, clip)",
+      "setter": "set_transform_style(TransformStyle)",
+      "literal": null,
+      "expr": "no: `TransformStyle` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "transform-box",
+      "group": "Effects (opacity, shadow, filter, transform, clip)",
+      "setter": "set_transform_box(TransformBox)",
+      "literal": "`border-box`",
+      "expr": "no: `TransformBox` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
     },
@@ -1894,7 +2344,7 @@
       "property": "overflow-clip-margin",
       "group": "Overflow and scrolling",
       "setter": "set_overflow_clip_margin(f32)",
-      "literal": "a bare number (px)",
+      "literal": "`0`, `1`, `2`, `1.5`, `-1`, `10px`, `600`",
       "expr": "yes, `f32`",
       "inherited": false,
       "initial": null
@@ -1966,7 +2416,7 @@
       "property": "scroll-padding-top",
       "group": "Overflow and scrolling",
       "setter": "set_scroll_padding_top(LengthValue)",
-      "literal": "**L** except `none`; parsed but rejected on apply: `none`",
+      "literal": "**L** except `none`; `calc(10px + 5%)`; parsed but rejected on apply: `none`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": null
@@ -1975,7 +2425,7 @@
       "property": "scroll-padding-right",
       "group": "Overflow and scrolling",
       "setter": "set_scroll_padding_right(LengthValue)",
-      "literal": "**L** except `none`; parsed but rejected on apply: `none`",
+      "literal": "**L** except `none`; `calc(10px + 5%)`; parsed but rejected on apply: `none`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": null
@@ -1984,7 +2434,7 @@
       "property": "scroll-padding-bottom",
       "group": "Overflow and scrolling",
       "setter": "set_scroll_padding_bottom(LengthValue)",
-      "literal": "**L** except `none`; parsed but rejected on apply: `none`",
+      "literal": "**L** except `none`; `calc(10px + 5%)`; parsed but rejected on apply: `none`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": null
@@ -1993,7 +2443,7 @@
       "property": "scroll-padding-left",
       "group": "Overflow and scrolling",
       "setter": "set_scroll_padding_left(LengthValue)",
-      "literal": "**L** except `none`; parsed but rejected on apply: `none`",
+      "literal": "**L** except `none`; `calc(10px + 5%)`; parsed but rejected on apply: `none`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": null
@@ -2002,7 +2452,7 @@
       "property": "scroll-margin-top",
       "group": "Overflow and scrolling",
       "setter": "set_scroll_margin_top(LengthValue)",
-      "literal": "**L** except `50%`, `auto`, `none`; parsed but rejected on apply: `50%`, `auto`, `none`",
+      "literal": "**L** except `50%`, `auto`, `none`; parsed but rejected on apply: `50%`, `calc(10px + 5%)`, `auto`, `none`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": null
@@ -2011,7 +2461,7 @@
       "property": "scroll-margin-right",
       "group": "Overflow and scrolling",
       "setter": "set_scroll_margin_right(LengthValue)",
-      "literal": "**L** except `50%`, `auto`, `none`; parsed but rejected on apply: `50%`, `auto`, `none`",
+      "literal": "**L** except `50%`, `auto`, `none`; parsed but rejected on apply: `50%`, `calc(10px + 5%)`, `auto`, `none`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": null
@@ -2020,7 +2470,7 @@
       "property": "scroll-margin-bottom",
       "group": "Overflow and scrolling",
       "setter": "set_scroll_margin_bottom(LengthValue)",
-      "literal": "**L** except `50%`, `auto`, `none`; parsed but rejected on apply: `50%`, `auto`, `none`",
+      "literal": "**L** except `50%`, `auto`, `none`; parsed but rejected on apply: `50%`, `calc(10px + 5%)`, `auto`, `none`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": null
@@ -2029,7 +2479,7 @@
       "property": "scroll-margin-left",
       "group": "Overflow and scrolling",
       "setter": "set_scroll_margin_left(LengthValue)",
-      "literal": "**L** except `50%`, `auto`, `none`; parsed but rejected on apply: `50%`, `auto`, `none`",
+      "literal": "**L** except `50%`, `auto`, `none`; parsed but rejected on apply: `50%`, `calc(10px + 5%)`, `auto`, `none`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": null
@@ -2044,10 +2494,91 @@
       "initial": null
     },
     {
+      "property": "scroll-behavior",
+      "group": "Overflow and scrolling",
+      "setter": "set_scroll_behavior(ScrollBehavior)",
+      "literal": "`auto`",
+      "expr": "no: `ScrollBehavior` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "scroll-margin-block-start",
+      "group": "Overflow and scrolling",
+      "setter": "set_scroll_margin_block_start(LengthValue)",
+      "literal": "**L** except `50%`, `auto`, `none`; parsed but rejected on apply: `50%`, `calc(10px + 5%)`, `auto`, `none`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "scroll-margin-block-end",
+      "group": "Overflow and scrolling",
+      "setter": "set_scroll_margin_block_end(LengthValue)",
+      "literal": "**L** except `50%`, `auto`, `none`; parsed but rejected on apply: `50%`, `calc(10px + 5%)`, `auto`, `none`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "scroll-margin-inline-start",
+      "group": "Overflow and scrolling",
+      "setter": "set_scroll_margin_inline_start(LengthValue)",
+      "literal": "**L** except `50%`, `auto`, `none`; parsed but rejected on apply: `50%`, `calc(10px + 5%)`, `auto`, `none`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "scroll-margin-inline-end",
+      "group": "Overflow and scrolling",
+      "setter": "set_scroll_margin_inline_end(LengthValue)",
+      "literal": "**L** except `50%`, `auto`, `none`; parsed but rejected on apply: `50%`, `calc(10px + 5%)`, `auto`, `none`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "scroll-padding-block-start",
+      "group": "Overflow and scrolling",
+      "setter": "set_scroll_padding_block_start(LengthValue)",
+      "literal": "**L** except `none`; `calc(10px + 5%)`; parsed but rejected on apply: `none`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "scroll-padding-block-end",
+      "group": "Overflow and scrolling",
+      "setter": "set_scroll_padding_block_end(LengthValue)",
+      "literal": "**L** except `none`; `calc(10px + 5%)`; parsed but rejected on apply: `none`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "scroll-padding-inline-start",
+      "group": "Overflow and scrolling",
+      "setter": "set_scroll_padding_inline_start(LengthValue)",
+      "literal": "**L** except `none`; `calc(10px + 5%)`; parsed but rejected on apply: `none`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "scroll-padding-inline-end",
+      "group": "Overflow and scrolling",
+      "setter": "set_scroll_padding_inline_end(LengthValue)",
+      "literal": "**L** except `none`; `calc(10px + 5%)`; parsed but rejected on apply: `none`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
       "property": "list-style",
       "group": "Lists and generated content",
       "setter": "set_list_style(ListStyleType)",
-      "literal": "`none`, `disc`",
+      "literal": "`none`, `disc`, `circle`, `square`, `disclosure-open`, `disclosure-closed`, `decimal`, `decimal-leading-zero`, `lower-alpha`, `lower-latin`, `upper-alpha`, `upper-latin`, `lower-roman`, `upper-roman`",
       "expr": "yes, `ListStyleType`",
       "inherited": true,
       "initial": "disc"
@@ -2056,7 +2587,7 @@
       "property": "content",
       "group": "Lists and generated content",
       "setter": "set_content(Option<Vec<GeneratedContentItem>>)",
-      "literal": null,
+      "literal": "`none`, `normal`, `\"tnum\"`",
       "expr": "no: `view!` cannot name `Option<Vec<GeneratedContentItem>>`",
       "inherited": false,
       "initial": null
@@ -2074,7 +2605,7 @@
       "property": "counter-increment",
       "group": "Lists and generated content",
       "setter": "set_counter_increment(Vec<CounterOperation>)",
-      "literal": null,
+      "literal": "`auto`, `none`, `normal`, `red`, `rebeccapurple`, `RED`, `currentcolor`, `transparent`, `span 2`, `sans-serif`, `italic`, `bold`, `center`, `start`, `space-between`, `underline`, \u2026 (+14)",
       "expr": "no: `view!` cannot name `Vec<CounterOperation>`",
       "inherited": false,
       "initial": null
@@ -2083,7 +2614,7 @@
       "property": "counter-reset",
       "group": "Lists and generated content",
       "setter": "set_counter_reset(Vec<CounterOperation>)",
-      "literal": null,
+      "literal": "`auto`, `none`, `normal`, `red`, `rebeccapurple`, `RED`, `currentcolor`, `transparent`, `span 2`, `sans-serif`, `italic`, `bold`, `center`, `start`, `space-between`, `underline`, \u2026 (+14)",
       "expr": "no: `view!` cannot name `Vec<CounterOperation>`",
       "inherited": false,
       "initial": null
@@ -2092,7 +2623,7 @@
       "property": "counter-set",
       "group": "Lists and generated content",
       "setter": "set_counter_set(Vec<CounterOperation>)",
-      "literal": null,
+      "literal": "`auto`, `none`, `normal`, `red`, `rebeccapurple`, `RED`, `currentcolor`, `transparent`, `span 2`, `sans-serif`, `italic`, `bold`, `center`, `start`, `space-between`, `underline`, \u2026 (+14)",
       "expr": "no: `view!` cannot name `Vec<CounterOperation>`",
       "inherited": false,
       "initial": null
@@ -2101,7 +2632,7 @@
       "property": "cursor",
       "group": "Interaction",
       "setter": "set_cursor(Cursor)",
-      "literal": "`auto`, `default`, `pointer`, `text`, `move`, `not-allowed`",
+      "literal": "`auto`, `none`, `default`, `pointer`, `text`, `move`, `not-allowed`, `context-menu`, `help`, `progress`, `wait`, `cell`, `crosshair`, `vertical-text`, `alias`, `copy`, \u2026 (+24)",
       "expr": "yes, `Cursor`",
       "inherited": true,
       "initial": "auto"
@@ -2119,7 +2650,7 @@
       "property": "resize",
       "group": "Interaction",
       "setter": "set_resize(Resize)",
-      "literal": null,
+      "literal": "`none`, `both`, `horizontal`, `vertical`",
       "expr": "no: `Resize` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
@@ -2128,7 +2659,7 @@
       "property": "shape-image-threshold",
       "group": "Shapes",
       "setter": "set_shape_image_threshold(f32)",
-      "literal": "a bare number",
+      "literal": "`0`, `1`, `2`, `1.5`, `-1`, `600`",
       "expr": "yes, `f32`",
       "inherited": false,
       "initial": null
@@ -2137,7 +2668,7 @@
       "property": "shape-margin",
       "group": "Shapes",
       "setter": "set_shape_margin(Length)",
-      "literal": "**L**",
+      "literal": "**L**; `calc(10px + 5%)`",
       "expr": "no: `Length` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
@@ -2146,10 +2677,19 @@
       "property": "shape-outside",
       "group": "Shapes",
       "setter": "set_shape_outside(ShapeOutside)",
-      "literal": null,
+      "literal": "`none`, `border-box`",
       "expr": "no: `ShapeOutside` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
+    },
+    {
+      "property": "shape-rendering",
+      "group": "Shapes",
+      "setter": "set_shape_rendering(SvgShapeRendering)",
+      "literal": "`auto`",
+      "expr": "no: `SvgShapeRendering` has no `Into<StyleValue>`",
+      "inherited": true,
+      "initial": "auto"
     },
     {
       "property": "webkit-box-orient",
@@ -2157,6 +2697,654 @@
       "setter": "set_webkit_box_orient(WebkitBoxOrient)",
       "literal": null,
       "expr": "no: `WebkitBoxOrient` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "fill",
+      "group": "Other",
+      "setter": "set_fill(SvgPaintValue)",
+      "literal": "**C**; `none`, `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`, `url(a.png)`",
+      "expr": "no: `SvgPaintValue` has no `Into<StyleValue>`",
+      "inherited": true,
+      "initial": "black"
+    },
+    {
+      "property": "stroke",
+      "group": "Other",
+      "setter": "set_stroke(SvgPaintValue)",
+      "literal": "**C**; `none`, `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`, `url(a.png)`",
+      "expr": "no: `SvgPaintValue` has no `Into<StyleValue>`",
+      "inherited": true,
+      "initial": "none"
+    },
+    {
+      "property": "fill-opacity",
+      "group": "Other",
+      "setter": "set_fill_opacity(f32)",
+      "literal": "`0`, `1`, `2`, `1.5`, `-1`, `50%`, `600`",
+      "expr": "yes, `f32`",
+      "inherited": true,
+      "initial": "1"
+    },
+    {
+      "property": "stroke-opacity",
+      "group": "Other",
+      "setter": "set_stroke_opacity(f32)",
+      "literal": "`0`, `1`, `2`, `1.5`, `-1`, `50%`, `600`",
+      "expr": "yes, `f32`",
+      "inherited": true,
+      "initial": "1"
+    },
+    {
+      "property": "fill-rule",
+      "group": "Other",
+      "setter": "set_fill_rule(SvgFillRule)",
+      "literal": null,
+      "expr": "no: `SvgFillRule` has no `Into<StyleValue>`",
+      "inherited": true,
+      "initial": "nonzero"
+    },
+    {
+      "property": "clip-rule",
+      "group": "Other",
+      "setter": "set_clip_rule(SvgFillRule)",
+      "literal": null,
+      "expr": "no: `SvgFillRule` has no `Into<StyleValue>`",
+      "inherited": true,
+      "initial": "nonzero"
+    },
+    {
+      "property": "stroke-width",
+      "group": "Other",
+      "setter": "set_stroke_width(LengthValue)",
+      "literal": "**L** except `auto`, `none`; `1`, `2`, `1.5`, `calc(10px + 5%)`, `600`",
+      "expr": "yes, `LengthValue`",
+      "inherited": true,
+      "initial": "1px"
+    },
+    {
+      "property": "stroke-linecap",
+      "group": "Other",
+      "setter": "set_stroke_linecap(SvgLineCap)",
+      "literal": null,
+      "expr": "no: `SvgLineCap` has no `Into<StyleValue>`",
+      "inherited": true,
+      "initial": "butt"
+    },
+    {
+      "property": "stroke-linejoin",
+      "group": "Other",
+      "setter": "set_stroke_linejoin(SvgLineJoin)",
+      "literal": null,
+      "expr": "no: `SvgLineJoin` has no `Into<StyleValue>`",
+      "inherited": true,
+      "initial": "miter"
+    },
+    {
+      "property": "stroke-miterlimit",
+      "group": "Other",
+      "setter": "set_stroke_miterlimit(f32)",
+      "literal": "`0`, `1`, `2`, `1.5`, `600`",
+      "expr": "yes, `f32`",
+      "inherited": true,
+      "initial": "4"
+    },
+    {
+      "property": "stroke-dasharray",
+      "group": "Other",
+      "setter": "set_stroke_dasharray(SvgDashArray)",
+      "literal": "**L** except `auto`; `1`, `2`, `1.5`, `600`, `10px 20px`, `1px 2px 3px 4px`, `10px 10px`, `0 0`, `50% 50%`",
+      "expr": "no: `SvgDashArray` has no `Into<StyleValue>`",
+      "inherited": true,
+      "initial": "none"
+    },
+    {
+      "property": "stroke-dashoffset",
+      "group": "Other",
+      "setter": "set_stroke_dashoffset(LengthValue)",
+      "literal": "**L** except `auto`, `none`; `1`, `2`, `1.5`, `-1`, `calc(10px + 5%)`, `600`",
+      "expr": "yes, `LengthValue`",
+      "inherited": true,
+      "initial": "0px"
+    },
+    {
+      "property": "paint-order",
+      "group": "Other",
+      "setter": "set_paint_order(SvgPaintOrder)",
+      "literal": "`normal`",
+      "expr": "no: `SvgPaintOrder` has no `Into<StyleValue>`",
+      "inherited": true,
+      "initial": "normal"
+    },
+    {
+      "property": "vector-effect",
+      "group": "Other",
+      "setter": "set_vector_effect(SvgVectorEffect)",
+      "literal": "`none`",
+      "expr": "no: `SvgVectorEffect` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": "none"
+    },
+    {
+      "property": "x",
+      "group": "Other",
+      "setter": "set_x(LengthValue)",
+      "literal": "**L** except `auto`, `none`; `1`, `2`, `1.5`, `-1`, `calc(10px + 5%)`, `600`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": "0px"
+    },
+    {
+      "property": "y",
+      "group": "Other",
+      "setter": "set_y(LengthValue)",
+      "literal": "**L** except `auto`, `none`; `1`, `2`, `1.5`, `-1`, `calc(10px + 5%)`, `600`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": "0px"
+    },
+    {
+      "property": "cx",
+      "group": "Other",
+      "setter": "set_cx(LengthValue)",
+      "literal": "**L** except `auto`, `none`; `1`, `2`, `1.5`, `-1`, `calc(10px + 5%)`, `600`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": "0px"
+    },
+    {
+      "property": "cy",
+      "group": "Other",
+      "setter": "set_cy(LengthValue)",
+      "literal": "**L** except `auto`, `none`; `1`, `2`, `1.5`, `-1`, `calc(10px + 5%)`, `600`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": "0px"
+    },
+    {
+      "property": "r",
+      "group": "Other",
+      "setter": "set_r(LengthValue)",
+      "literal": "**L** except `auto`, `none`; `1`, `2`, `1.5`, `calc(10px + 5%)`, `600`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": "0px"
+    },
+    {
+      "property": "rx",
+      "group": "Other",
+      "setter": "set_rx(LengthValue)",
+      "literal": "**L** except `none`; `1`, `2`, `1.5`, `calc(10px + 5%)`, `600`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": "auto"
+    },
+    {
+      "property": "ry",
+      "group": "Other",
+      "setter": "set_ry(LengthValue)",
+      "literal": "**L** except `none`; `1`, `2`, `1.5`, `calc(10px + 5%)`, `600`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": "auto"
+    },
+    {
+      "property": "stop-color",
+      "group": "Other",
+      "setter": "set_stop_color(StyleColor)",
+      "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
+      "expr": "yes, `StyleColor`",
+      "inherited": false,
+      "initial": "black"
+    },
+    {
+      "property": "stop-opacity",
+      "group": "Other",
+      "setter": "set_stop_opacity(f32)",
+      "literal": "`0`, `1`, `2`, `1.5`, `-1`, `50%`, `600`",
+      "expr": "yes, `f32`",
+      "inherited": false,
+      "initial": "1"
+    },
+    {
+      "property": "dominant-baseline",
+      "group": "Other",
+      "setter": "set_dominant_baseline(SvgDominantBaseline)",
+      "literal": "`auto`",
+      "expr": "no: `SvgDominantBaseline` has no `Into<StyleValue>`",
+      "inherited": true,
+      "initial": "auto"
+    },
+    {
+      "property": "marker-start",
+      "group": "Other",
+      "setter": "set_marker_start(SvgReference)",
+      "literal": "`none`, `url(a.png)`",
+      "expr": "no: `SvgReference` has no `Into<StyleValue>`",
+      "inherited": true,
+      "initial": "none"
+    },
+    {
+      "property": "marker-mid",
+      "group": "Other",
+      "setter": "set_marker_mid(SvgReference)",
+      "literal": "`none`, `url(a.png)`",
+      "expr": "no: `SvgReference` has no `Into<StyleValue>`",
+      "inherited": true,
+      "initial": "none"
+    },
+    {
+      "property": "marker-end",
+      "group": "Other",
+      "setter": "set_marker_end(SvgReference)",
+      "literal": "`none`, `url(a.png)`",
+      "expr": "no: `SvgReference` has no `Into<StyleValue>`",
+      "inherited": true,
+      "initial": "none"
+    },
+    {
+      "property": "transition-property",
+      "group": "Other",
+      "setter": "set_transition_property(AnimationList<TransitionTarget>)",
+      "literal": "`auto`, `none`, `normal`, `red`, `rebeccapurple`, `RED`, `currentcolor`, `transparent`, `sans-serif`, `italic`, `bold`, `center`, `start`, `space-between`, `underline`, `hidden`, \u2026 (+5)",
+      "expr": "no: `view!` cannot name `AnimationList<TransitionTarget>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "transition-duration",
+      "group": "Other",
+      "setter": "set_transition_duration(AnimationList<AnimationTime>)",
+      "literal": null,
+      "expr": "no: `view!` cannot name `AnimationList<AnimationTime>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "transition-timing-function",
+      "group": "Other",
+      "setter": "set_transition_timing_function(AnimationList<Easing>)",
+      "literal": null,
+      "expr": "no: `view!` cannot name `AnimationList<Easing>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "transition-delay",
+      "group": "Other",
+      "setter": "set_transition_delay(AnimationList<AnimationTime>)",
+      "literal": null,
+      "expr": "no: `view!` cannot name `AnimationList<AnimationTime>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "transition-behavior",
+      "group": "Other",
+      "setter": "set_transition_behavior(AnimationList<TransitionBehavior>)",
+      "literal": "`normal`",
+      "expr": "no: `view!` cannot name `AnimationList<TransitionBehavior>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "animation-name",
+      "group": "Other",
+      "setter": "set_animation_name(AnimationList<AnimationName>)",
+      "literal": "`auto`, `none`, `normal`, `red`, `rebeccapurple`, `RED`, `currentcolor`, `transparent`, `sans-serif`, `\"Inter\", sans-serif`, `\"tnum\"`, `italic`, `bold`, `center`, `start`, `space-between`, \u2026 (+7)",
+      "expr": "no: `view!` cannot name `AnimationList<AnimationName>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "animation-duration",
+      "group": "Other",
+      "setter": "set_animation_duration(AnimationList<AnimationTime>)",
+      "literal": "`auto`",
+      "expr": "no: `view!` cannot name `AnimationList<AnimationTime>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "animation-timing-function",
+      "group": "Other",
+      "setter": "set_animation_timing_function(AnimationList<Easing>)",
+      "literal": null,
+      "expr": "no: `view!` cannot name `AnimationList<Easing>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "animation-delay",
+      "group": "Other",
+      "setter": "set_animation_delay(AnimationList<AnimationTime>)",
+      "literal": null,
+      "expr": "no: `view!` cannot name `AnimationList<AnimationTime>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "animation-iteration-count",
+      "group": "Other",
+      "setter": "set_animation_iteration_count(AnimationList<IterationCount>)",
+      "literal": "`0`, `1`, `2`, `1.5`, `600`",
+      "expr": "no: `view!` cannot name `AnimationList<IterationCount>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "animation-direction",
+      "group": "Other",
+      "setter": "set_animation_direction(AnimationList<PlaybackDirection>)",
+      "literal": "`normal`",
+      "expr": "no: `view!` cannot name `AnimationList<PlaybackDirection>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "animation-fill-mode",
+      "group": "Other",
+      "setter": "set_animation_fill_mode(AnimationList<FillMode>)",
+      "literal": "`none`",
+      "expr": "no: `view!` cannot name `AnimationList<FillMode>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "animation-play-state",
+      "group": "Other",
+      "setter": "set_animation_play_state(AnimationList<PlayState>)",
+      "literal": null,
+      "expr": "no: `view!` cannot name `AnimationList<PlayState>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "animation-composition",
+      "group": "Other",
+      "setter": "set_animation_composition(AnimationList<CompositeOperation>)",
+      "literal": null,
+      "expr": "no: `view!` cannot name `AnimationList<CompositeOperation>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "backdrop-filter",
+      "group": "Other",
+      "setter": "set_backdrop_filter(Vec<FilterOperation>)",
+      "literal": "`none`",
+      "expr": "no: `view!` cannot name `Vec<FilterOperation>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "translate",
+      "group": "Other",
+      "setter": "set_translate(Option<Translate>)",
+      "literal": "`0`, `10px`, `50%`, `calc(10px + 5%)`, `none`, `10px 20px`, `10px 10px`, `0 0`, `50% 50%`",
+      "expr": "no: `view!` cannot name `Option<Translate>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "rotate",
+      "group": "Other",
+      "setter": "set_rotate(Option<Rotate>)",
+      "literal": "`none`",
+      "expr": "no: `view!` cannot name `Option<Rotate>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "scale",
+      "group": "Other",
+      "setter": "set_scale(Option<Scale>)",
+      "literal": "`0`, `1`, `2`, `1.5`, `-1`, `50%`, `none`, `600`, `0 0`, `50% 50%`",
+      "expr": "no: `view!` cannot name `Option<Scale>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "mix-blend-mode",
+      "group": "Other",
+      "setter": "set_mix_blend_mode(BlendMode)",
+      "literal": "`normal`",
+      "expr": "no: `BlendMode` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "isolation",
+      "group": "Other",
+      "setter": "set_isolation(Isolation)",
+      "literal": "`auto`",
+      "expr": "no: `Isolation` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "will-change",
+      "group": "Other",
+      "setter": "set_will_change(Vec<String>)",
+      "literal": "`auto`, `normal`, `red`, `rebeccapurple`, `RED`, `currentcolor`, `transparent`, `sans-serif`, `italic`, `bold`, `center`, `start`, `space-between`, `underline`, `hidden`, `solid`, \u2026 (+4)",
+      "expr": "no: `view!` cannot name `Vec<String>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "user-select",
+      "group": "Other",
+      "setter": "set_user_select(UserSelect)",
+      "literal": "`auto`, `none`",
+      "expr": "no: `UserSelect` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "touch-action",
+      "group": "Other",
+      "setter": "set_touch_action(TouchAction)",
+      "literal": "`auto`, `none`",
+      "expr": "no: `TouchAction` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "appearance",
+      "group": "Other",
+      "setter": "set_appearance(Appearance)",
+      "literal": "`auto`, `none`",
+      "expr": "no: `Appearance` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "color-scheme",
+      "group": "Other",
+      "setter": "set_color_scheme(ColorScheme)",
+      "literal": "**L** except `50%`, `1.5em`; `1`, `2`, `-1`, `1fr`, `normal`, `inherit`, `initial`, `unset`, `red`, `rebeccapurple`, `RED`, `currentcolor`, `transparent`, `1px solid red`, `2px dashed currentcolor`, `0 1px 2px red`, \u2026 (+33)",
+      "expr": "no: `ColorScheme` has no `Into<StyleValue>`",
+      "inherited": true,
+      "initial": null
+    },
+    {
+      "property": "image-rendering",
+      "group": "Other",
+      "setter": "set_image_rendering(ImageRendering)",
+      "literal": "`auto`",
+      "expr": "no: `ImageRendering` has no `Into<StyleValue>`",
+      "inherited": true,
+      "initial": null
+    },
+    {
+      "property": "caret-color",
+      "group": "Other",
+      "setter": "set_caret_color(Option<StyleColor>)",
+      "literal": "**C**; `auto`, `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
+      "expr": "no: `view!` cannot name `Option<StyleColor>`",
+      "inherited": true,
+      "initial": null
+    },
+    {
+      "property": "accent-color",
+      "group": "Other",
+      "setter": "set_accent_color(Option<StyleColor>)",
+      "literal": "**C**; `auto`, `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
+      "expr": "no: `view!` cannot name `Option<StyleColor>`",
+      "inherited": true,
+      "initial": null
+    },
+    {
+      "property": "overscroll-behavior-x",
+      "group": "Other",
+      "setter": "set_overscroll_behavior_x(OverscrollBehavior)",
+      "literal": "`auto`, `none`",
+      "expr": "no: `OverscrollBehavior` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "overscroll-behavior-y",
+      "group": "Other",
+      "setter": "set_overscroll_behavior_y(OverscrollBehavior)",
+      "literal": "`auto`, `none`",
+      "expr": "no: `OverscrollBehavior` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "-webkit-tap-highlight-color",
+      "group": "Other",
+      "setter": "set_webkit_tap_highlight_color(Option<StyleColor>)",
+      "literal": "**C** except `currentcolor`; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
+      "expr": "no: `view!` cannot name `Option<StyleColor>`",
+      "inherited": true,
+      "initial": null
+    },
+    {
+      "property": "inset-block-start",
+      "group": "Other",
+      "setter": "set_inset_block_start(LengthValue)",
+      "literal": "**L** except `none`; `calc(10px + 5%)`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "inset-block-end",
+      "group": "Other",
+      "setter": "set_inset_block_end(LengthValue)",
+      "literal": "**L** except `none`; `calc(10px + 5%)`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "inset-inline-start",
+      "group": "Other",
+      "setter": "set_inset_inline_start(LengthValue)",
+      "literal": "**L** except `none`; `calc(10px + 5%)`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "inset-inline-end",
+      "group": "Other",
+      "setter": "set_inset_inline_end(LengthValue)",
+      "literal": "**L** except `none`; `calc(10px + 5%)`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "inline-size",
+      "group": "Other",
+      "setter": "set_inline_size(LengthValue)",
+      "literal": "**L** except `none`; `calc(10px + 5%)`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "block-size",
+      "group": "Other",
+      "setter": "set_block_size(LengthValue)",
+      "literal": "**L** except `none`; `calc(10px + 5%)`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "perspective",
+      "group": "Other",
+      "setter": "set_perspective(LengthValue)",
+      "literal": "**L** except `50%`",
+      "expr": "yes, `LengthValue`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "perspective-origin",
+      "group": "Other",
+      "setter": "set_perspective_origin((Length, Length))",
+      "literal": "`0`, `10px`, `50%`, `calc(10px + 5%)`, `10px 20px`, `center`, `10px 10px`, `0 0`, `50% 50%`",
+      "expr": "no: `view!` cannot name `(Length, Length)`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "backface-visibility",
+      "group": "Other",
+      "setter": "set_backface_visibility(BackfaceVisibility)",
+      "literal": "`hidden`",
+      "expr": "no: `BackfaceVisibility` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "zoom",
+      "group": "Other",
+      "setter": "set_zoom(f32)",
+      "literal": "`0`, `1`, `2`, `1.5`, `50%`, `normal`, `600`",
+      "expr": "yes, `f32`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "field-sizing",
+      "group": "Other",
+      "setter": "set_field_sizing(FieldSizing)",
+      "literal": "`content`",
+      "expr": "no: `FieldSizing` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "print-color-adjust",
+      "group": "Other",
+      "setter": "set_print_color_adjust(PrintColorAdjust)",
+      "literal": null,
+      "expr": "no: `PrintColorAdjust` has no `Into<StyleValue>`",
+      "inherited": true,
+      "initial": null
+    },
+    {
+      "property": "overscroll-behavior-inline",
+      "group": "Other",
+      "setter": "set_overscroll_behavior_inline(OverscrollBehavior)",
+      "literal": "`auto`, `none`",
+      "expr": "no: `OverscrollBehavior` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "overscroll-behavior-block",
+      "group": "Other",
+      "setter": "set_overscroll_behavior_block(OverscrollBehavior)",
+      "literal": "`auto`, `none`",
+      "expr": "no: `OverscrollBehavior` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
     }

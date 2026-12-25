@@ -157,9 +157,14 @@ impl Engine {
     }
 
     fn retained_resize_observation(&self, node: NodeId) -> ResizeObservation {
-        let Some(root) = self.latest_fragment.as_ref() else {
-            return ResizeObservation::default();
-        };
+        match self.latest_fragment.as_ref() {
+            Some(root) => self.resize_observation_in(root, node),
+            None => ResizeObservation::default(),
+        }
+    }
+
+    /// `node`'s boxes in the layout `root`.
+    pub(crate) fn resize_observation_in(&self, root: &Fragment, node: NodeId) -> ResizeObservation {
         let mut boxes = Vec::new();
         collect_boxes(root, node, &mut boxes);
         let Some(&first) = boxes.first() else {
@@ -222,7 +227,7 @@ impl Engine {
             f64::from(snap_size_to_pixel(content.width, origin.left)),
             f64::from(snap_size_to_pixel(content.height, origin.top)),
         );
-        let css = |value: LayoutUnit| self.css_layout_unit(value).to_f64();
+        let css = |value: LayoutUnit| self.css_layout_unit(node, value).to_f64();
         let css_size = |size: PhysicalSize| (css(size.width), css(size.height));
         ResizeObservation {
             border_box: logical(css_size(border_box), horizontal),

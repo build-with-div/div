@@ -83,6 +83,18 @@ impl Track {
         )
     }
 
+    /// Whether the minimum track sizing function is `max-content`.
+    pub(super) fn has_max_content_minimum(self) -> bool {
+        matches!(
+            self.sizing,
+            GridTrackSize::Breadth(GridTrackBreadth::MaxContent)
+                | GridTrackSize::MinMax {
+                    min: GridTrackBreadth::MaxContent,
+                    ..
+                }
+        )
+    }
+
     /// Start sizing over against a grid of size `percentage_base`.
     pub(super) fn reset(&mut self, percentage_base: LayoutUnit) {
         if !self.collapsed {
@@ -103,7 +115,16 @@ impl Track {
     }
 
     pub(super) fn is_definite(self) -> bool {
-        self.flexible == 0.0 && !self.stretchable && !self.intrinsic_minimum
+        let intrinsic_maximum = matches!(
+            self.sizing,
+            GridTrackSize::MinMax {
+                max: GridTrackBreadth::MinContent
+                    | GridTrackBreadth::MaxContent
+                    | GridTrackBreadth::FitContent(_),
+                ..
+            }
+        );
+        self.flexible == 0.0 && !self.stretchable && !self.intrinsic_minimum && !intrinsic_maximum
     }
 }
 

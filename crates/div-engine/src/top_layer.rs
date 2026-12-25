@@ -7,11 +7,15 @@
 //! default backdrop dims the page with `rgba(0, 0, 0, 0.1)`.
 
 use crate::hit_geometry::WorldTransform;
+use crate::rule_cascade::fold;
 use crate::{Engine, EngineError, HitEntry, NodeHandle};
 use div_dom::{NodeId, TopLayerBox};
-use div_style::selector::{Compound, PseudoClass, Selector, SimpleSelector};
+use div_style::selector::{Compound, PseudoClass, PseudoElement, Selector, SimpleSelector};
 use div_style::stylesheet::{CascadeOrigin, StyleRule, StyleSheet};
-use div_style::{parse_style_attribute, ComputedStyle, Declaration, InvalidationClass, Style};
+use div_style::{
+    parse_style_attribute, AuthoredStyleDeclarations, ComputedStyle, Declaration,
+    InvalidationClass, Style,
+};
 use std::collections::HashMap;
 
 /// Every `::backdrop` in the user agent rules: a fixed box over the
@@ -33,7 +37,7 @@ const MODAL_DIALOG_DECLARATIONS: &str =
     "max-width: calc(100% - 6px - 2em); max-height: calc(100% - 6px - 2em)";
 
 /// Declarations for a user agent rule; every one must parse.
-fn user_agent_declarations(text: &str) -> Result<Style, EngineError> {
+pub(crate) fn user_agent_declarations(text: &str) -> Result<Style, EngineError> {
     let parsed = parse_style_attribute(text);
     if !parsed.dropped.is_empty() || !parsed.custom.is_empty() {
         return Err(EngineError::InvalidInput(
@@ -79,6 +83,14 @@ impl Engine {
             .unwrap_or(self.document.root())
     }
 
+    /// The size of a `rem` in CSS pixels.
+    pub(crate) fn root_font_size(&self) -> f32 {
+        self.document
+            .node(self.rem_root())
+            .computed_style()
+            .font_size
+    }
+
     /// Adopt the top layer's user agent rules beside the dialog rules.
     pub(crate) fn adopt_top_layer_user_agent_sheet(&mut self) -> Result<(), EngineError> {
         let sheet = top_layer_user_agent_sheet()?;
@@ -98,7 +110,30 @@ impl Engine {
         self.resolve(handle)?;
         Self::canonical_declarations(style)?;
         self.backdrops.authored.insert(handle, style.clone());
+        self.mark_backdrops_dirty();
+        Ok(())
+    }
+
+    /// A backdrop's box also takes presses.
+    fn mark_backdrops_dirty(&mut self) {
+        self.dirty.hit_test = true;
         self.mark_dirty(InvalidationClass::Paint);
+    }
+
+    /// Ask for a frame if a restyle changed a `::backdrop`. A rule for one
+    /// changes no element's own style.
+    pub(crate) fn note_backdrop_changes(&mut self) -> Result<(), EngineError> {
+        for entry in self.document.top_layer() {
+            // A removed element's entry goes at the next update.
+            let Some(&index) = self.node_slots.get(&entry.node) else {
+                continue;
+            };
+            let backdrop = self.compute_backdrop(self.handle_for_slot(index), entry.node)?;
+            if backdrop != entry.backdrop {
+                self.mark_backdrops_dirty();
+                return Ok(());
+            }
+        }
         Ok(())
     }
 
@@ -130,12 +165,12 @@ impl Engine {
         for handle in stale {
             self.backdrops.authored.remove(&handle);
         }
-        let elements = self.top_layer().to_vec();
+        let elements = self.rendering_top_layer();
         let mut boxes = Vec::with_capacity(elements.len());
         for handle in elements {
             let node = self.resolve(handle)?;
             let backdrop = self.compute_backdrop(handle, node)?;
-            boxes.push(TopLayerBox { node, backdrop });
+            boxes.push(TopLayerBox::new(node, backdrop, self.document.zoom()));
         }
         self.document.set_top_layer(boxes);
         Ok(())
@@ -143,47 +178,65 @@ impl Engine {
 
     /// `::backdrop` inherits from its element (CSS Position 4): the user
     /// agent's declarations, then the style sheets' `::backdrop` rules, then
-    /// what [`Engine::set_backdrop_style`] set, like a `style` attribute.
+    /// what [`Engine::set_backdrop_style`] set, like a `style` attribute:
+    /// over normal rules and under important ones.
     fn compute_backdrop(
         &self,
         handle: NodeHandle,
         node: NodeId,
     ) -> Result<ComputedStyle, EngineError> {
-        let origin = self.document.node(node).style.clone();
-        let root_font = self.document.node(self.rem_root()).style.font_size;
+        let origin = self.document.node(node).computed_style().clone();
+        let root_font = self.root_font_size();
         let viewport = (
             self.viewport.logical_width() as f32,
             self.viewport.logical_height() as f32,
         );
+        // One cascade: a custom property's winner is known before any
+        // `var()` is replaced (CSS Variables 1).
+        let none = AuthoredStyleDeclarations::default();
+        let user_agent = |text| Self::canonical_declarations(&user_agent_declarations(text)?);
+        let mut base = user_agent(BACKDROP_DECLARATIONS)?;
+        // A dialog shown as a popover keeps the popover's transparent
+        // backdrop (`:popover-open::backdrop`).
+        let is_modal = self.is_modal_dialog(handle)?;
+        if is_modal {
+            let dialog = user_agent(DIALOG_BACKDROP_DECLARATIONS)?;
+            fold(&dialog, &mut base, &none, &none)?;
+        }
+        let authored = self.backdrops.authored.get(&handle);
+        let declared = authored.map(Self::canonical_declarations).transpose()?;
+        let ruled = self.pseudo_element_declarations(
+            handle,
+            PseudoElement::Backdrop,
+            base.clone(),
+            declared.as_ref(),
+        )?;
+        let mut declarations = match ruled {
+            Some(ruled) => ruled,
+            None => {
+                let mut out = base.clone();
+                if let Some(declared) = &declared {
+                    fold(declared, &mut out, &base, &none)?;
+                }
+                out
+            }
+        };
+        // A popover's backdrop is never hit: the user agent's
+        // `pointer-events: none !important` wins over author rules.
+        if self.is_popover_showing(handle)? && !is_modal {
+            let important = user_agent(crate::popover::POPOVER_BACKDROP_DECLARATIONS)?;
+            fold(&important, &mut declarations, &none, &none)?;
+        }
         let mut backdrop = ComputedStyle::for_pseudo(&origin);
         backdrop.inherit_properties_from(&origin);
-        let mut user_agent = vec![BACKDROP_DECLARATIONS];
-        if self.is_dialog(handle)? {
-            user_agent.push(DIALOG_BACKDROP_DECLARATIONS);
-        }
-        for text in user_agent {
-            let declarations = Self::canonical_declarations(&user_agent_declarations(text)?)?;
-            backdrop = self.resolve_native_declarations(
-                backdrop,
-                &declarations,
-                &origin,
-                root_font,
-                viewport,
-                false,
-            )?;
-        }
-        for author in self.backdrop_rule_declarations(handle)? {
-            backdrop = self.resolve_native_declarations(
-                backdrop, &author, &origin, root_font, viewport, false,
-            )?;
-        }
-        if let Some(author) = self.backdrops.authored.get(&handle) {
-            let author = Self::canonical_declarations(author)?;
-            backdrop = self.resolve_native_declarations(
-                backdrop, &author, &origin, root_font, viewport, false,
-            )?;
-        }
-        Ok(backdrop)
+        self.resolve_native_declarations(
+            backdrop,
+            &declarations,
+            &origin,
+            root_font,
+            viewport,
+            false,
+        )
     }
 
     /// The hit-test list with the top layer last, in its order. Each
@@ -199,18 +252,17 @@ impl Engine {
         // Hit testing works in the device pixels of the layout.
         let (width, height) = self.device_viewport().logical_size();
         let (width, height) = (width as f32, height as f32);
-        let zoom = self.document.zoom() as f32;
         // Each hittable backdrop's box, as `(x, y, width, height)`.
         let backdrops: Vec<Option<(f32, f32, f32, f32)>> = self
             .document
             .top_layer()
             .iter()
             .map(|entry| {
-                let backdrop = &entry.backdrop;
+                let backdrop = &entry.used_backdrop;
                 (backdrop.display != div_style::Display::None
                     && backdrop.visibility == div_style::Visibility::Visible
                     && backdrop.pointer_events != div_style::PointerEvents::None)
-                    .then(|| div_dom::backdrop_rect(backdrop, width, height, zoom))
+                    .then(|| div_dom::backdrop_rect(backdrop, width, height))
             })
             .collect();
         if top.is_empty() {
@@ -236,6 +288,8 @@ impl Engine {
                     width,
                     height,
                     clips: Vec::new(),
+                    takes_hits: true,
+                    outer_svg: false,
                 });
             }
             page.extend(layer);

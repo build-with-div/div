@@ -12,13 +12,16 @@
 
 pub type Value = (f64, usize, &'static str, f64);
 
-/// A value Div does not match yet: (scale, case, phase). It must differ.
-pub type Gap = (f64, usize, &'static str);
+/// A value Div does not match yet: (scale, case, phase, Div's value). Div's
+/// value is no evidence of what Chromium does. It is here so that a change of
+/// the difference shows.
+pub type Gap = (f64, usize, &'static str, f64);
 
 pub struct RealZoom {
     values: &'static [Value],
     used: Vec<bool>,
     gaps: &'static [Gap],
+    gaps_used: Vec<bool>,
     differences: Vec<String>,
 }
 
@@ -29,6 +32,7 @@ impl RealZoom {
             values,
             used: vec![false; values.len()],
             gaps,
+            gaps_used: vec![false; gaps.len()],
             differences: Vec::new(),
         }
     }
@@ -42,13 +46,17 @@ impl RealZoom {
                 *used = true;
             }
         }
-        let gap = self
-            .gaps
-            .iter()
-            .any(|gap| gap.0 == scale && gap.1 == case && gap.2 == phase);
-        if gap == (f64::from(div) == expected) {
+        let div = f64::from(div);
+        let mut gap = None;
+        for (row, used) in self.gaps.iter().zip(&mut self.gaps_used) {
+            if row.0 == scale && row.1 == case && row.2 == phase {
+                gap = Some(row.3);
+                *used = true;
+            }
+        }
+        if div != gap.unwrap_or(expected) || gap == Some(expected) {
             self.differences.push(format!(
-                "case {case} {phase} at {scale}: Div {div}, Chromium {expected}, gap {gap}"
+                "case {case} {phase} at {scale}: Div {div}, Chromium {expected}, gap {gap:?}"
             ));
         }
     }
@@ -60,7 +68,7 @@ impl RealZoom {
             self.differences.join("\n")
         );
         assert!(
-            self.used.iter().all(|used| *used),
+            self.used.iter().chain(&self.gaps_used).all(|used| *used),
             "a listed value was not checked"
         );
     }

@@ -3,8 +3,11 @@
 use std::collections::HashSet;
 
 use div_dom::{ElementTag, NodeId, PseudoElementKind};
+use div_geometry::LayoutUnit;
 use div_style::{Display, GridLine, GridPlacement};
 
+use super::alignment::TrackPositions;
+use super::template::AxisTracks;
 use crate::layout_context::LayoutDocument;
 
 #[derive(Clone)]
@@ -210,6 +213,66 @@ pub(super) fn placement_area(
     };
     placement_name(placement)
         .and_then(|name| area_axis_range(&style.grid_template_areas, name, columns))
+}
+
+/// The lines an absolutely positioned box is placed on, as `(start, end)`.
+/// `None` is an `auto` line, which stands for the container's padding edge.
+/// A line outside the grid, implicit tracks included, counts as `auto`, and so
+/// does a span that has no line to count from (CSS Grid 2, "With a Grid
+/// Container as Containing Block").
+pub(super) fn positioned_lines(
+    placement: &GridPlacement,
+    axis: &AxisTracks,
+    explicit_tracks: usize,
+    areas: &div_style::GridTemplateAreas,
+    columns: bool,
+) -> (Option<usize>, Option<usize>) {
+    let track_count = axis.tracks.len();
+    let resolve = |line: &GridLine, end: bool| -> Option<usize> {
+        let GridLine::Line { index, name } = line else {
+            return None;
+        };
+        if let Some(name) = name {
+            if let Some(area) = area_axis_range(areas, name, columns) {
+                return Some(area.start + if end { area.span } else { 0 });
+            }
+            return named_line_index(&axis.line_names, name, *index);
+        }
+        line_index(line, &axis.line_names, explicit_tracks)
+    };
+    let inside = |line: usize| (line <= track_count).then_some(line);
+    let start = resolve(&placement.start, false);
+    let end = resolve(&placement.end, true);
+    match (start, end) {
+        (Some(start), Some(end)) if start > end => (inside(end), inside(start)),
+        // Equal lines drop the end line, and one track remains.
+        (Some(start), Some(end)) if start == end => (inside(start), inside(start + 1)),
+        (Some(start), None) => (
+            inside(start),
+            span_count(&placement.end).and_then(|span| inside(start + span)),
+        ),
+        (None, Some(end)) => (
+            span_count(&placement.start).and_then(|span| end.checked_sub(span)),
+            inside(end),
+        ),
+        (start, end) => (start.and_then(inside), end.and_then(inside)),
+    }
+}
+
+/// The start and the size of the area between two lines, in the coordinates
+/// of `positions`. `padding_box` is the padding box's start and end edge there.
+pub(super) fn positioned_area(
+    lines: (Option<usize>, Option<usize>),
+    positions: &TrackPositions,
+    padding_box: (LayoutUnit, LayoutUnit),
+) -> (LayoutUnit, LayoutUnit) {
+    let start = lines
+        .0
+        .map_or(padding_box.0, |line| positions.area_start(line));
+    let end = lines
+        .1
+        .map_or(padding_box.1, |line| positions.area_end(line));
+    (start, (end - start).clamp_negative_to_zero())
 }
 
 pub(super) fn cells_free(

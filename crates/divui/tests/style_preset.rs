@@ -1,12 +1,23 @@
 //! Style presets (RFC 0004): the browser preset's user-agent sheet ranks
 //! below every author style, and `NONE` leaves a document as it was.
 
+use std::sync::LazyLock;
+
 use div::prelude::*;
-use div::{stylesheet, StylePreset, UserAgentStyle};
+use div::{stylesheet, StylePreset, StyleSheet, UserAgentStyle};
 
 stylesheet!(author {
     [hidden] { display: flex }
 });
+
+stylesheet!(theme, "tests/support/preset_theme.css");
+stylesheet!(components {
+    @layer components { p { color: rgb(0, 0, 4); padding-left: 4px } }
+    @layer base { p { color: rgb(0, 0, 5); margin-top: 5px } }
+});
+
+static BASE: [&LazyLock<StyleSheet>; 1] = [&theme::SHEET];
+const THEMED: StylePreset = StylePreset::BROWSER.with_base(&BASE);
 
 fn document() -> Document {
     Document::with_font_collection(
@@ -174,4 +185,112 @@ fn none_keeps_the_computed_style_of_a_document_without_presets() {
     assert_ne!(styles(&elements), before);
     returned.set_style_preset(StylePreset::NONE).unwrap();
     assert_eq!(styles(&elements), before);
+}
+
+fn color(element: &Element) -> [u8; 3] {
+    let color = element.computed_style().unwrap().color;
+    [color.r, color.g, color.b].map(|channel| (channel * 255.0).round() as u8)
+}
+
+fn margin_top(element: &Element) -> f32 {
+    element.computed_style().unwrap().margin_top.value()
+}
+
+/// RFC 0004: a preset's base sheets are author sheets before every adopted
+/// one, so their `@layer` statement fixes the layer order, whenever the other
+/// sheets were adopted, and the browser's rules rank below them.
+#[test]
+fn base_sheets_come_before_adopted_sheets() {
+    let document = document();
+    let paragraph = child(&document, "p");
+    document.adopt_stylesheet(&components::SHEET).unwrap();
+    // Alone, `components` declares its own order: `base` is the last layer.
+    assert_eq!(color(&paragraph), [0, 0, 5]);
+    document.set_style_preset(THEMED).unwrap();
+    assert_eq!(document.style_preset(), THEMED);
+    // The theme says `@layer theme, base, components`.
+    assert_eq!(color(&paragraph), [0, 0, 4]);
+    assert_eq!(margin_top(&paragraph), 5.0);
+    let style = paragraph.computed_style().unwrap();
+    assert_eq!(style.padding_left.value(), 4.0);
+    // From the browser's sheet, which no author rule overrides here.
+    assert_eq!(style.margin_bottom.value(), 16.0);
+    // A custom property of the base sheet reaches a later sheet's rules.
+    let heading = child(&document, "h1");
+    assert_eq!(color(&heading), [1, 2, 3]);
+    document.set_style_preset(StylePreset::NONE).unwrap();
+    assert_eq!(color(&paragraph), [0, 0, 5]);
+    assert_eq!(
+        paragraph.computed_style().unwrap().margin_bottom.value(),
+        0.0
+    );
+}
+
+/// The attributes HTML maps to CSS follow a change at run time, and rank
+/// below author rules.
+#[test]
+fn presentational_attributes_follow_their_changes() {
+    let document = document();
+    document.set_style_preset(StylePreset::BROWSER).unwrap();
+    let table = child(&document, "table");
+    let row = Element::create(&document, "tr").unwrap();
+    let cell = Element::create(&document, "td").unwrap();
+    row.append_child(&cell).unwrap();
+    table.append_child(&row).unwrap();
+    let padding = || cell.computed_style().unwrap().padding_left.value();
+    assert_eq!(padding(), 1.0);
+    table.set_attribute("cellpadding", "7").unwrap();
+    assert_eq!(padding(), 7.0);
+    table.set_attribute("cellpadding", "9").unwrap();
+    assert_eq!(padding(), 9.0);
+    cell.set_attribute("style", "padding-left: 2px").unwrap();
+    assert_eq!(padding(), 2.0);
+    cell.remove_attribute("style").unwrap();
+    table.remove_attribute("cellpadding").unwrap();
+    assert_eq!(padding(), 1.0);
+    // Without the preset the attribute means nothing.
+    table.set_attribute("cellpadding", "7").unwrap();
+    document.set_style_preset(StylePreset::NONE).unwrap();
+    assert_eq!(padding(), 0.0);
+}
+
+/// An app names its preset once; a mounted view starts with it.
+#[cfg(feature = "testing")]
+#[test]
+fn an_app_starts_with_its_preset() {
+    let app = div::testing::TestApp::new(LogicalSize::new(200.0, 100.0))
+        .style_preset(THEMED)
+        .mount(|| view! { <h1 id="title">"Title"</h1> });
+    assert_eq!(app.document().style_preset(), THEMED);
+    let heading = app.document().element_by_id("title").unwrap().unwrap();
+    let style = heading.computed_style().unwrap();
+    assert_eq!((style.font_size, style.font_weight.0), (32.0, 700.0));
+    assert_eq!(color(&heading), [1, 2, 3]);
+}
+
+/// A decoration reaches the inline text below the element that sets it, and
+/// goes from there when the element drops it.
+#[test]
+fn changing_a_decoration_redraws_the_text_inside() {
+    let build = |style: &str| {
+        let document = document();
+        document.set_style_preset(StylePreset::BROWSER).unwrap();
+        let outer = child(&document, "span");
+        outer.set_attribute("style", style).unwrap();
+        let inner = Element::create(&document, "b").unwrap();
+        inner.create_text_child("\u{a0}\u{a0}\u{a0}\u{a0}").unwrap();
+        outer.append_child(&inner).unwrap();
+        (document, outer)
+    };
+    let pixels = |document: &Document| document.render_to_bitmap().unwrap().pixels().to_vec();
+    let (document, outer) = build("text-decoration: underline");
+    let underlined = pixels(&document);
+    let plain = pixels(&build("").0);
+    assert_ne!(underlined, plain);
+    outer.set_attribute("style", "").unwrap();
+    assert_eq!(pixels(&document), plain);
+    outer
+        .set_attribute("style", "text-decoration: underline")
+        .unwrap();
+    assert_eq!(pixels(&document), underlined);
 }

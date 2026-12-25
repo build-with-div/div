@@ -121,8 +121,6 @@ const KNOWN_GAPS: &[(&str, &str, &str)] = &[
          (the 2x1.5 scaled text's first ink row moves); div-text web-font \
          outlines under a transform, engine track",
     ),
-    ("linux", "text-measure-spaces#78", NBSP_WORD_SPACING),
-    ("windows", "text-measure-spaces#78", NBSP_WORD_SPACING),
     ("linux", "draw-image-shadow.s", DROP_SHADOW_LAYER),
     ("linux", "pattern-sources.psh", DROP_SHADOW_LAYER),
 ];
@@ -133,9 +131,6 @@ const KNOWN_GAPS: &[(&str, &str, &str)] = &[
 /// (43 of 4500 in `draw-image-shadow.s`, only under the rotated draw; 248 of
 /// 2400 in `pattern-sources.psh`). Cause not found; div-canvas, canvas lane.
 const DROP_SHADOW_LAYER: &str = "drop-shadow filter layer: some pixels 1 off in a channel";
-
-const NBSP_WORD_SPACING: &str = "word-spacing on U+00A0: div-text's `apply_spacing` adds \
-     it to U+0020 only, and Chromium also adds it to a no-break space; engine track";
 
 /// `cpu-classes.json`: each class's fingerprint, and the canvases that have
 /// one oracle per class.

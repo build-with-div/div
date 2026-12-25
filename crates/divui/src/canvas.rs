@@ -4,8 +4,9 @@
 //! [`HtmlCanvasElement`] is a typed view of an [`Element`] whose tag is
 //! `canvas`. [`CanvasRenderingContext2d`] is a handle to that canvas's one 2D
 //! context. Each call goes straight to the context in the engine's canvas
-//! table and does not run the document's lifecycle. Whatever was drawn
-//! before a frame is painted shows in that frame, so drawing in a
+//! table and does not run the document's lifecycle, except that a font size
+//! in `em`, `rem` or `%` and the colour `currentcolor` update it to read the
+//! canvas element's computed style. Whatever was drawn before a frame is painted shows in that frame, so drawing in a
 //! [`Document::request_animation_frame`] callback appears in the same frame.
 //!
 //! As on the web, only the calls whose IDL throws return a [`DomException`].
@@ -30,6 +31,8 @@ pub use div_canvas::{
 
 mod export;
 mod image;
+#[cfg(feature = "async")]
+pub use export::Blob;
 pub use image::CanvasImageSource;
 
 use crate::document::DocumentInner;
@@ -193,6 +196,21 @@ fn font_size_base(
         (Some(em), None) => (em, em),
         _ => NO_STYLE,
     }
+}
+
+/// The canvas element's computed `color`, or black when it is not connected
+/// or style cannot be updated.
+fn current_color(
+    engine: &mut div_engine::Engine,
+    canvas: div_engine::NodeHandle,
+) -> div_style::Color {
+    if !engine.is_connected(canvas).unwrap_or(false) || engine.update().is_err() {
+        return div_style::Color::BLACK;
+    }
+    engine
+        .computed_style(canvas)
+        .map(|style| style.color)
+        .unwrap_or(div_style::Color::BLACK)
 }
 
 impl IntoView for HtmlCanvasElement {
@@ -402,10 +420,60 @@ impl CanvasRenderingContext2d {
             .engine
             .try_borrow_mut()
             .expect("a canvas context call ran while divui held the document's engine");
-        let base = font_size_base(&mut engine, element.handle, root);
+        // Only a relative size needs the computed style, which a change to
+        // the document makes expensive to read.
+        let base = div_canvas::font_size_is_relative(font)
+            .then(|| font_size_base(&mut engine, element.handle, root));
         if let Ok(Some(context)) = engine.canvas_context_2d(element.handle, true) {
-            context.set_font_size_base(base.0, base.1);
+            if let Some((em, rem)) = base {
+                context.set_font_size_base(em, rem);
+            }
             context.set_font(font);
+        }
+    }
+
+    /// Sets `fillStyle` to a colour; a string that does not parse is
+    /// ignored. `currentcolor` is the canvas element's computed `color`
+    /// (black for a canvas that is not connected).
+    pub fn set_fill_style(&self, color: &str) {
+        self.with_current_color(color, |context| context.set_fill_style(color));
+    }
+
+    /// Sets `strokeStyle` to a colour; a string that does not parse is
+    /// ignored. `currentcolor` resolves as in [`Self::set_fill_style`].
+    pub fn set_stroke_style(&self, color: &str) {
+        self.with_current_color(color, |context| context.set_stroke_style(color));
+    }
+
+    /// Sets `shadowColor`; a string that does not parse is ignored.
+    /// `currentcolor` resolves as in [`Self::set_fill_style`].
+    pub fn set_shadow_color(&self, color: &str) {
+        self.with_current_color(color, |context| context.set_shadow_color(color));
+    }
+
+    /// Runs `f` after giving the context the canvas element's computed
+    /// `color`, which only a value naming `currentcolor` needs (reading it
+    /// flushes style).
+    fn with_current_color(
+        &self,
+        value: &str,
+        f: impl FnOnce(&mut div_canvas::CanvasRenderingContext2D),
+    ) {
+        let element = &self.canvas.element;
+        let mut engine = element
+            .document
+            .inner
+            .engine
+            .try_borrow_mut()
+            .expect("a canvas context call ran while divui held the document's engine");
+        let current = if value.to_ascii_lowercase().contains("currentcolor") {
+            current_color(&mut engine, element.handle)
+        } else {
+            div_style::Color::BLACK
+        };
+        if let Ok(Some(context)) = engine.canvas_context_2d(element.handle, true) {
+            context.set_current_color(current);
+            f(context);
         }
     }
 
@@ -440,6 +508,9 @@ impl CanvasRenderingContext2d {
         fn save(&self);
         /// `restore()`.
         fn restore(&self);
+        /// `reset()`: clears the bitmap and returns the context to its
+        /// default state.
+        fn reset(&self);
 
         /// `scale(x, y)`.
         fn scale(&self, x: f64, y: f64);
@@ -467,16 +538,10 @@ impl CanvasRenderingContext2d {
 
         /// `fillStyle`.
         fn fill_style(&self) -> CanvasStyleValue = CanvasStyleValue::Color("#000000".to_owned());
-        /// Sets `fillStyle` to a colour; a string that does not parse is
-        /// ignored.
-        fn set_fill_style(&self, color: &str);
         /// Sets `fillStyle` to a gradient.
         fn set_fill_gradient(&self, gradient: &CanvasGradient);
         /// `strokeStyle`.
         fn stroke_style(&self) -> CanvasStyleValue = CanvasStyleValue::Color("#000000".to_owned());
-        /// Sets `strokeStyle` to a colour; a string that does not parse is
-        /// ignored.
-        fn set_stroke_style(&self, color: &str);
         /// Sets `strokeStyle` to a gradient.
         fn set_stroke_gradient(&self, gradient: &CanvasGradient);
         /// `createLinearGradient(x0, y0, x1, y1)`; `None` for a non-finite
@@ -613,8 +678,6 @@ impl CanvasRenderingContext2d {
         fn stroke_text(&self, text: &str, x: f64, y: f64, max_width: Option<f64>);
         /// `shadowColor`, serialized.
         fn shadow_color(&self) -> String = "rgba(0, 0, 0, 0)".to_owned();
-        /// Sets `shadowColor`; a string that does not parse is ignored.
-        fn set_shadow_color(&self, color: &str);
         /// `shadowBlur`.
         fn shadow_blur(&self) -> f64 = 0.0;
         /// Sets `shadowBlur`; negative and non-finite values are ignored.
@@ -681,5 +744,33 @@ impl CanvasRenderingContext2d {
         self.with(None, |context| Some(context.get_image_data(sx, sy, sw, sh)))
             .unwrap_or_else(|| ImageData::new(sw.unsigned_abs(), sh.unsigned_abs()))
             .map_err(DomException::from)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_relative_font_size_updates_the_document() {
+        let document = Document::new(100, 100).unwrap();
+        let canvas = HtmlCanvasElement::create(&document).unwrap();
+        document.body().append_child(canvas.element()).unwrap();
+        let context = canvas
+            .get_context_2d(CanvasRenderingContext2dSettings::default())
+            .unwrap()
+            .unwrap();
+        let layouts = || {
+            document
+                .with_engine(|engine| engine.stats().layouts)
+                .unwrap()
+        };
+        let before = layouts();
+        context.set_font("700 12px sans-serif");
+        assert_eq!(context.font(), "bold 12px sans-serif");
+        assert_eq!(layouts(), before);
+        context.set_font("2em sans-serif");
+        assert_eq!(context.font(), "32px sans-serif");
+        assert!(layouts() > before);
     }
 }

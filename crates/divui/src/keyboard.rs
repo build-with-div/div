@@ -13,20 +13,33 @@ pub enum Key {
     /// was typed (`'a'` or `'A'`); an accelerator matches letters in either
     /// case.
     Char(char),
+    /// The Enter key.
     Enter,
+    /// The Escape key.
     Escape,
+    /// The Tab key.
     Tab,
     /// The space bar. An event never reports it as `Char(' ')`.
     Space,
+    /// The Backspace key.
     Backspace,
+    /// The forward Delete key.
     Delete,
+    /// The Home key.
     Home,
+    /// The End key.
     End,
+    /// The Page Up key.
     PageUp,
+    /// The Page Down key.
     PageDown,
+    /// The Up Arrow key.
     ArrowUp,
+    /// The Down Arrow key.
     ArrowDown,
+    /// The Left Arrow key.
     ArrowLeft,
+    /// The Right Arrow key.
     ArrowRight,
     /// A function key, `Function(1)` to `Function(24)`.
     Function(u8),

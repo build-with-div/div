@@ -109,7 +109,7 @@ fn opacity(engine: &Engine, target: NodeHandle) -> f32 {
 }
 
 #[test]
-fn logical_axes_and_negative_origins_share_retained_scroll_geometry_at_five_scales() {
+fn logical_axes_and_negative_origins_share_retained_scroll_geometry_at_two_scales() {
     for scale in WHOLE_SCALES {
         for mode in [
             WritingMode::HorizontalTb,
@@ -1070,7 +1070,7 @@ fn reverse_zero_duration_reentry_keeps_start_alignment_without_filling_the_inter
 }
 
 #[test]
-fn tiny_ordinary_overflow_has_no_active_scroll_timeline_at_five_scales() {
+fn tiny_ordinary_overflow_has_no_active_scroll_timeline_at_two_scales() {
     // Stock pinned Chromium: these retained sizes both reflect scrollHeight80,
     // legal offsets0..0 and an unresolved ScrollTimeline.currentTime.
     for scale in WHOLE_SCALES {

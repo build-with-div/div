@@ -14,6 +14,11 @@ mod window_icon;
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows")
 ))]
+mod window_recovery;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
 pub use window_icon::WindowIcon;
 
 #[cfg(all(feature = "windows", target_os = "windows"))]
@@ -54,7 +59,9 @@ mod time_zone;
 pub use time_zone::system_time_zone;
 
 mod click;
+mod text_input;
 pub use click::DoubleClickLimits;
+pub use text_input::{caret_blink_interval, TextInputArea};
 mod wheel;
 pub use wheel::{WheelDeltaMode, WheelDeltas, WheelSettings, WHEEL_PAGESCROLL};
 mod text_raster;
@@ -379,6 +386,37 @@ pub enum CursorIcon {
     Text,
     Move,
     NotAllowed,
+    /// No cursor is drawn.
+    None,
+    ContextMenu,
+    Help,
+    Progress,
+    Wait,
+    Cell,
+    Crosshair,
+    VerticalText,
+    Alias,
+    Copy,
+    NoDrop,
+    Grab,
+    Grabbing,
+    EResize,
+    NResize,
+    NeResize,
+    NwResize,
+    SResize,
+    SeResize,
+    SwResize,
+    WResize,
+    EwResize,
+    NsResize,
+    NeswResize,
+    NwseResize,
+    ColResize,
+    RowResize,
+    AllScroll,
+    ZoomIn,
+    ZoomOut,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -484,6 +522,13 @@ pub struct SoftwareFrame {
 pub trait PlatformApplication: 'static {
     fn event(&mut self, event: PlatformEvent) -> Result<(), String>;
 
+    /// Report a recoverable error from this window's application. The
+    /// event loop continues. The default writes a diagnostic to stderr.
+    fn report_application_error(&mut self, operation: &str, message: &str) {
+        use std::io::Write;
+        let _ = writeln!(std::io::stderr(), "div: {operation} failed: {message}");
+    }
+
     /// The user chose the item `id` of this window's native menu bar.
     fn menu_selected(&mut self, _id: u32) -> Result<(), String> {
         Ok(())
@@ -510,12 +555,16 @@ pub trait PlatformApplication: 'static {
         Ok(false)
     }
 
-    fn clipboard_text(&self) -> Result<String, String> {
-        Ok(String::new())
+    /// When the application needs [`Self::dispatch_pending_events`] again
+    /// even if nothing happens, for example to blink a caret.
+    fn next_wakeup(&mut self) -> Option<std::time::Instant> {
+        None
     }
 
-    fn set_clipboard_text(&mut self, _text: String) -> Result<(), String> {
-        Ok(())
+    /// The caret of the focused text field. Input methods are on while there
+    /// is one. Asked for after every frame.
+    fn text_input_area(&mut self) -> Result<Option<TextInputArea>, String> {
+        Ok(None)
     }
 
     fn is_animating(&self) -> bool {

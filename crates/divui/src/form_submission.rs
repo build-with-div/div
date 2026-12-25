@@ -21,10 +21,10 @@
 //! - `reset` bubbles and can be cancelled. The controls change after it, and
 //!   fire neither `input` nor `change`.
 //!
-//! Not modelled: constraint validation, which in Chromium fires `invalid`
-//! and keeps an invalid form from submitting; the `formdata` event and
-//! `FormData`; and the click position that an `<input type="image">` gives
-//! as a dialog's return value.
+//! An invalid form doesn't submit (`form_data.rs`).
+//!
+//! Not modelled: the `formdata` event, and the click position that an
+//! `<input type="image">` gives as a dialog's return value.
 
 use super::Document;
 use crate::element::Element;
@@ -45,6 +45,7 @@ const NOT_THE_FORMS_SUBMITTER: &str = "the submitter belongs to another form or 
 pub(super) struct FormEvents {
     submitting: RefCell<HashSet<NodeHandle>>,
     resetting: RefCell<HashSet<NodeHandle>>,
+    pub(super) reset_callbacks: super::form_data::ResetCallbacks,
 }
 
 /// Keeps a form in one of [`FormEvents`]' sets, also through a panic.
@@ -83,6 +84,9 @@ impl Document {
             else {
                 return Ok(());
             };
+            if !self.submission_is_valid(form, submitter)? {
+                return Ok(());
+            }
             let event = Event::submit(
                 submitter
                     .map(|submitter| Element::from_handle(self.clone(), submitter).downgrade()),
@@ -118,7 +122,8 @@ impl Document {
         if event.default_prevented() || !self.target_is_live(form)? {
             return Ok(());
         }
-        self.with_engine_mut(|engine| engine.reset_form_controls(form))
+        self.with_engine_mut(|engine| engine.reset_form_controls(form))?;
+        self.run_reset_callbacks(form)
     }
 
     /// The default action of Enter's `keypress` in the focused `target`.
@@ -137,9 +142,7 @@ impl Document {
         match self.with_engine(|engine| engine.enter_key_action(target))?? {
             EnterKeyAction::None => Ok(()),
             EnterKeyAction::Click => self.dispatch_keyboard_click(target, modifiers),
-            EnterKeyAction::LineBreak if edits => {
-                self.dispatch_text_input_with_type("\n", InputType::InsertLineBreak, None)
-            }
+            EnterKeyAction::LineBreak if edits => self.enter_line_break(),
             EnterKeyAction::LineBreak => Ok(()),
             EnterKeyAction::Submit { text_field } => {
                 if text_field && edits && self.is_editable_target(target)? {
@@ -208,7 +211,7 @@ fn dialog_submission(
 /// The `<form>` methods, as the DOM's `HTMLFormElement`. Each returns
 /// `Err(Error::InvalidArgument("not a form"))` on any other element.
 impl Element {
-    fn require_form(&self) -> Result<(), Error> {
+    pub(super) fn require_form(&self) -> Result<(), Error> {
         if self.kind()? == ElementTag::Form {
             Ok(())
         } else {
@@ -216,20 +219,11 @@ impl Element {
         }
     }
 
-    /// Submit the form as its submit button does, as the DOM's
-    /// `requestSubmit()`: `submit` fires, with `submitter` as its
-    /// [`Event::submitter`]. A form outside the document, or whose `submit`
-    /// is being dispatched, is left as it is.
-    ///
-    /// Div has no navigation, so nothing follows a `submit` that no listener
-    /// cancels, except that a form with `method="dialog"` closes the dialog
-    /// around it.
-    ///
-    /// A `submitter` that isn't a submit button returns
-    /// [`Error::InvalidArgument`], and one that this form doesn't own returns
-    /// [`Error::InvalidState`]. A disabled one is accepted.
-    pub fn request_submit(&self, submitter: Option<&Element>) -> Result<(), Error> {
-        self.require_form()?;
+    /// The handle of `submitter`, which must be a submit button this form owns.
+    pub(super) fn require_submitter(
+        &self,
+        submitter: Option<&Element>,
+    ) -> Result<Option<NodeHandle>, Error> {
         if let Some(submitter) = submitter {
             if !Rc::ptr_eq(&self.document.inner, &submitter.document.inner) {
                 return Err(EngineError::WrongDocument.into());
@@ -247,14 +241,31 @@ impl Element {
                 return Err(Error::InvalidState(NOT_THE_FORMS_SUBMITTER));
             }
         }
-        self.document
-            .submit_form(self.handle, submitter.map(|submitter| submitter.handle))
+        Ok(submitter.map(|submitter| submitter.handle))
+    }
+
+    /// Submit the form as its submit button does, as the DOM's
+    /// `requestSubmit()`: `submit` fires, with `submitter` as its
+    /// [`Event::submitter`]. A form outside the document, or whose `submit`
+    /// is being dispatched, is left as it is.
+    ///
+    /// Div has no navigation, so nothing follows a `submit` that no listener
+    /// cancels, except that a form with `method="dialog"` closes the dialog
+    /// around it.
+    ///
+    /// A `submitter` that isn't a submit button returns
+    /// [`Error::InvalidArgument`], and one that this form doesn't own returns
+    /// [`Error::InvalidState`]. A disabled one is accepted.
+    pub fn request_submit(&self, submitter: Option<&Element>) -> Result<(), Error> {
+        self.require_form()?;
+        let submitter = self.require_submitter(submitter)?;
+        self.document.submit_form(self.handle, submitter)
     }
 
     /// Reset the form, as the DOM's `reset()`: `reset` fires, and unless a
     /// listener cancels it every control the form owns gets its default
-    /// state back. That is the `value` last set as an attribute rather than
-    /// through [`Self::set_control_value`], and the `checked` and `selected`
+    /// state back. This includes the textarea's child text, the input's `value`
+    /// last set as an attribute, and the `checked` and `selected`
     /// attributes. The controls fire neither `input` nor `change`.
     pub fn reset(&self) -> Result<(), Error> {
         self.require_form()?;

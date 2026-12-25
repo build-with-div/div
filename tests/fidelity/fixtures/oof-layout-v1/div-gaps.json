@@ -1,0 +1,6 @@
+{
+ "absolute-box-in-translucent-block": "An opacity below 1 makes a box the containing block of absolutely positioned descendants in Div; in Chromium it does not.",
+ "absolute-box-in-translucent-table": "An opacity below 1 makes a box the containing block of absolutely positioned descendants in Div; in Chromium it does not.",
+ "absolute-box-in-translucent-inline-multicol": "An opacity below 1 makes a box the containing block of absolutely positioned descendants in Div; in Chromium it does not.",
+ "static-fixed-in-absolute-box-in-table": "Div lays out an absolutely positioned child of a table in flow, in an anonymous cell, without its insets."
+}

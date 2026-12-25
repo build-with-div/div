@@ -119,6 +119,12 @@ writes `var(--token)`: Tailwind's opacity modifier (`bg-input/30`) is
 `dark:` variants. These are marked STAND-IN in the source and are to be
 replaced by typed theme tokens.
 
+`PRESET` styles the page around the components: the browser's defaults, the
+tokens as custom properties (`var(--primary)`), which a `dark` class on any
+element switches inside it, and Tailwind's reset in `@layer base`, so an
+app's own rules win. `App::new(..).style_preset(div_components::PRESET)` turns
+it on. The components themselves still take their colours from `with_theme`.
+
 ## Styles
 
 Components set the computed values of Tailwind's compiled classes

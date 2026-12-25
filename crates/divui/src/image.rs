@@ -16,23 +16,38 @@
 //! # }
 //! ```
 //!
-//! An `img` also shows a `data:` URL, and any other `src` that the document's
-//! [resource provider](crate::Document::set_resource_provider) has bytes for.
+//! The `src` of an `img` can also be a path or a `file:` URL, a `data:` URL,
+//! an `http:` or `https:` URL with the feature `http`, and any name that the
+//! document's [resource provider](crate::Document::set_resource_provider) has
+//! bytes for. `image_element.rs` loads those. `url()` in CSS takes the names
+//! that need no file and no server: `background-image: url("logo.png")`.
 
 use crate::style::Error;
 use crate::AttributeValue;
 use crate::{Document, Element};
-use div_engine::{ImageFile, NodeHandle};
+use div_engine::ImageFile;
 use div_style::Length;
-use div_style::{StyleProperty, StyleValue};
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::Path;
 use std::rc::{Rc, Weak};
 
+/// What the platform takes as a window's icon.
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+pub(crate) type NativeIcon = div_platform::WindowIcon;
+/// Without a platform there is no window: an icon is only checked.
+#[cfg(not(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+)))]
+pub(crate) type NativeIcon = ();
+
 /// Before the digest in the `src` that names an [`Image`].
-const SCHEME: &str = "blob:div/";
+pub(crate) const SCHEME: &str = "blob:div/";
 
 /// A PNG, JPEG or GIF image, or a simple SVG one, ready to show. A copy is
 /// cheap and shares the bytes.
@@ -63,36 +78,68 @@ impl Drop for ImageData {
     }
 }
 
-impl Image {
-    /// An image from the bytes of an image file: `include_bytes!`, a
-    /// `Vec<u8>` or a static slice. The type is read from the bytes. Fails
-    /// when they are not an image Div can show.
-    pub fn from_bytes(bytes: impl Into<Cow<'static, [u8]>>) -> Result<Self, Error> {
-        let bytes = bytes.into();
-        let url = format!("{SCHEME}{}", crate::sha256::sha256(&bytes));
-        if let Some(image) = Self::from_url(&url) {
-            return Ok(image);
-        }
+/// The bytes of an image file, checked and named. It can come from any
+/// thread.
+pub(crate) struct ReadImage {
+    url: String,
+    file: ImageFile,
+    bytes: Cow<'static, [u8]>,
+}
+
+impl ReadImage {
+    pub(crate) fn new(bytes: Cow<'static, [u8]>) -> Result<Self, Error> {
         let file = div_engine::probe_image(&bytes).map_err(Error::InvalidImage)?;
-        let image = Rc::new(ImageData { url, file, bytes });
-        IMAGES.with_borrow_mut(|images| {
-            images.insert(image.url.clone(), Rc::downgrade(&image));
-        });
-        Ok(Self(image))
+        let url = format!("{SCHEME}{}", crate::sha256::sha256(&bytes));
+        Ok(Self { url, file, bytes })
     }
 
-    /// An image from a file, read now.
-    pub fn from_file(path: impl AsRef<Path>) -> Result<Self, Error> {
-        let path = path.as_ref();
+    pub(crate) fn from_file(path: &Path) -> Result<Self, Error> {
         let bytes = std::fs::read(path).map_err(|error| {
             std::io::Error::new(error.kind(), format!("{}: {error}", path.display()))
         })?;
-        Self::from_bytes(bytes).map_err(|error| match error {
+        Self::new(bytes.into()).map_err(|error| match error {
             Error::InvalidImage(reason) => {
                 Error::InvalidImage(format!("{}: {reason}", path.display()))
             }
             error => error,
         })
+    }
+}
+
+/// An [`Image`] that others keep alive.
+pub(crate) struct WeakImage(Weak<ImageData>);
+
+impl WeakImage {
+    pub(crate) fn upgrade(&self) -> Option<Image> {
+        self.0.upgrade().map(Image)
+    }
+}
+
+impl Image {
+    /// An image from the bytes of an image file: `include_bytes!`, a
+    /// `Vec<u8>` or a static slice. The type is read from the bytes. Fails
+    /// when they are not an image Div can show.
+    pub fn from_bytes(bytes: impl Into<Cow<'static, [u8]>>) -> Result<Self, Error> {
+        ReadImage::new(bytes.into()).map(Self::from_read)
+    }
+
+    /// The image that was read, or the one alive with the same bytes.
+    pub(crate) fn from_read(read: ReadImage) -> Self {
+        let ReadImage { url, file, bytes } = read;
+        if let Some(image) = Self::from_url(&url) {
+            return image;
+        }
+        let image = Rc::new(ImageData { url, file, bytes });
+        IMAGES.with_borrow_mut(|images| {
+            images.insert(image.url.clone(), Rc::downgrade(&image));
+        });
+        Self(image)
+    }
+
+    /// An image from a file, read now. `Image::open` (feature `async`) reads
+    /// it in the background, as `<img src={path}>` does with a `PathBuf`.
+    pub fn from_file(path: impl AsRef<Path>) -> Result<Self, Error> {
+        ReadImage::from_file(path.as_ref()).map(Self::from_read)
     }
 
     /// The natural width and height in CSS pixels. `None` for an SVG image
@@ -113,48 +160,52 @@ impl Image {
         &self.0.url
     }
 
+    /// The SHA-256 of the bytes, in hexadecimal.
+    pub(crate) fn digest(&self) -> &str {
+        &self.0.url[SCHEME.len()..]
+    }
+
     pub(crate) fn bytes(&self) -> &[u8] {
         &self.0.bytes
     }
 
     /// The image as a window icon.
-    #[cfg(any(
-        all(feature = "linux", target_os = "linux"),
-        all(feature = "windows", target_os = "windows")
-    ))]
-    pub(crate) fn window_icon(&self) -> Result<div_platform::WindowIcon, Error> {
-        div_platform::WindowIcon::SIZES
+    pub(crate) fn window_icon(&self) -> Result<NativeIcon, Error> {
+        let square = |size: u32| div_engine::image_as_icon(self.bytes(), size as i32);
+        #[cfg(any(
+            all(feature = "linux", target_os = "linux"),
+            all(feature = "windows", target_os = "windows")
+        ))]
+        let icon = NativeIcon::SIZES
             .iter()
-            .map(|&size| Some((size, div_engine::image_as_icon(self.bytes(), size as i32)?)))
+            .map(|&size| Some((size, square(size)?)))
             .collect::<Option<Vec<_>>>()
-            .and_then(div_platform::WindowIcon::new)
-            .ok_or_else(|| {
-                Error::InvalidImage(format!(
-                    "a window icon is a PNG, JPEG or GIF image, not {}",
-                    self.mime_type()
-                ))
-            })
+            .and_then(NativeIcon::new);
+        #[cfg(not(any(
+            all(feature = "linux", target_os = "linux"),
+            all(feature = "windows", target_os = "windows")
+        )))]
+        let icon = square(16).map(drop);
+        icon.ok_or_else(|| {
+            Error::InvalidImage(format!(
+                "a window icon is a PNG, JPEG or GIF image, not {}",
+                self.mime_type()
+            ))
+        })
     }
 
-    fn from_url(url: &str) -> Option<Self> {
+    pub(crate) fn from_url(url: &str) -> Option<Self> {
         IMAGES
             .with_borrow(|images| images.get(url).and_then(Weak::upgrade))
             .map(Self)
     }
 
-    /// The image `src` names in `document`.
-    fn load(document: &Document, src: &str) -> Option<Self> {
-        if src.starts_with(SCHEME) {
-            return Self::from_url(src);
-        }
-        let bytes = match strip_scheme(src, "data:") {
-            Some(data) => data_url_bytes(data)?,
-            None => {
-                let provider = document.inner.resource_provider.try_borrow().ok()?;
-                provider.as_ref()?(src)?
-            }
-        };
-        Self::from_bytes(bytes).ok()
+    pub(crate) fn downgrade(&self) -> WeakImage {
+        WeakImage(Rc::downgrade(&self.0))
+    }
+
+    pub(crate) fn file(&self) -> ImageFile {
+        self.0.file
     }
 }
 
@@ -185,86 +236,51 @@ impl AttributeValue for Image {
 impl Element {
     /// Show `image` in this `img` element. It sets `src`.
     pub fn set_image(&self, image: &Image) -> Result<(), Error> {
-        let is_image = self
-            .document
-            .with_engine(|engine| engine.element_tag(self.handle))??
-            == div_dom::ElementTag::Image;
-        if !is_image {
-            return Err(Error::InvalidArgument("only an `img` element has an image"));
-        }
+        self.require_image()?;
         self.set_attribute("src", image.url())
     }
 }
 
 impl Document {
+    /// Let `url()` in CSS name what `src` can: an [`Image`], a `data:` URL or
+    /// a name the resource provider knows.
+    pub(crate) fn install_css_image_loader(&self) -> Result<(), Error> {
+        let inner = Rc::downgrade(&self.inner);
+        self.with_engine_mut(|engine| {
+            engine.set_css_image_loader(move |url| {
+                let document = Self {
+                    inner: inner.upgrade()?,
+                };
+                let image = document.image_in_memory(url)?;
+                Some(div_engine::LoadedImage {
+                    source: image.url().to_owned(),
+                    mime_type: image.mime_type().to_owned(),
+                    sha256: image.digest().to_owned(),
+                    bytes: image.bytes().to_vec(),
+                })
+            });
+            Ok(())
+        })
+    }
+
     /// Add an image to the document's resources, for a component or a style
-    /// that takes an [`ImageResourceId`](div_style::ImageResourceId).
+    /// that takes an [`ImageResourceId`](div_style::ImageResourceId). It stays
+    /// for the life of the document; an `img` that names an image in `src`
+    /// keeps it only while it shows it.
     pub fn add_image(&self, image: &Image) -> Result<div_style::ImageResourceId, Error> {
-        let digest = &image.0.url[SCHEME.len()..];
         self.with_engine_mut(|engine| {
             Ok(engine.register_image_resource(
                 image.url(),
                 image.mime_type(),
-                digest,
+                image.digest(),
                 image.bytes(),
             ))
         })
     }
-
-    /// Do what a change to an attribute means when `target` is an `img`:
-    /// `src` names its picture, and `width` and `height` its size.
-    pub(crate) fn follow_image_attribute(
-        &self,
-        target: NodeHandle,
-        name: &str,
-        value: Option<&str>,
-    ) -> Result<(), Error> {
-        let property = match name.to_ascii_lowercase().as_str() {
-            "src" => None,
-            "width" => Some(StyleProperty::Width),
-            "height" => Some(StyleProperty::Height),
-            _ => return Ok(()),
-        };
-        if self.with_engine(|engine| engine.element_tag(target))?? != div_dom::ElementTag::Image {
-            return Ok(());
-        }
-        let Some(property) = property else {
-            return self.follow_src(target, value);
-        };
-        let size = value.and_then(dimension);
-        self.with_engine_mut(|engine| match size {
-            Some(size) => {
-                engine.set_presentational_hint(target, property, StyleValue::Length(size.into()))
-            }
-            None => engine
-                .remove_presentational_hint(target, property)
-                .map(drop),
-        })
-    }
-
-    /// Show what the `src` attribute of an `img` now names. A picture set by
-    /// other means stays when `src` names nothing.
-    fn follow_src(&self, target: NodeHandle, src: Option<&str>) -> Result<(), Error> {
-        let shown = match src.and_then(|src| Image::load(self, src)) {
-            Some(image) => Some((self.add_image(&image)?, image.0.file)),
-            None => {
-                let from_src = self.with_engine(|engine| {
-                    engine
-                        .image_source(target)
-                        .is_some_and(|source| source.starts_with(SCHEME))
-                })?;
-                if !from_src {
-                    return Ok(());
-                }
-                None
-            }
-        };
-        self.with_engine_mut(|engine| engine.show_image(target, shown))
-    }
 }
 
 /// HTML Standard, "rules for parsing dimension values".
-fn dimension(text: &str) -> Option<Length> {
+pub(crate) fn dimension(text: &str) -> Option<Length> {
     let text = text.trim_start_matches([' ', '\t', '\n', '\x0c', '\r']);
     let digits = |text: &str| {
         let end = text.find(|c: char| !c.is_ascii_digit());
@@ -286,7 +302,7 @@ fn dimension(text: &str) -> Option<Length> {
 }
 
 /// `text` after `scheme`, whose case does not count.
-fn strip_scheme<'a>(text: &'a str, scheme: &str) -> Option<&'a str> {
+pub(crate) fn strip_scheme<'a>(text: &'a str, scheme: &str) -> Option<&'a str> {
     let start = text.get(..scheme.len())?;
     start
         .eq_ignore_ascii_case(scheme)
@@ -295,7 +311,7 @@ fn strip_scheme<'a>(text: &'a str, scheme: &str) -> Option<&'a str> {
 
 /// The body of a `data:` URL, after its scheme (Fetch Standard, "data: URL
 /// processor").
-fn data_url_bytes(data: &str) -> Option<Vec<u8>> {
+pub(crate) fn data_url_bytes(data: &str) -> Option<Vec<u8>> {
     let (mime_type, body) = data.split_once(',')?;
     let body = percent_decode(body.split('#').next()?);
     let mime_type = mime_type.trim_matches([' ', '\t', '\n', '\x0c', '\r']);
@@ -310,7 +326,7 @@ fn data_url_bytes(data: &str) -> Option<Vec<u8>> {
 }
 
 /// URL Standard, "percent-decode".
-fn percent_decode(text: &str) -> Vec<u8> {
+pub(crate) fn percent_decode(text: &str) -> Vec<u8> {
     let bytes = text.as_bytes();
     let mut decoded = Vec::with_capacity(bytes.len());
     let mut index = 0;
@@ -426,5 +442,61 @@ mod tests {
         ] {
             assert_eq!(data_url_bytes(input), output, "{input:?}");
         }
+    }
+
+    /// A picture of one colour, different for each `shade`.
+    fn picture(shade: u8) -> Image {
+        let text = format!(
+            r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="rgb({shade},0,0)"/></svg>"#
+        );
+        Image::from_bytes(text.into_bytes()).unwrap()
+    }
+
+    fn images(document: &Document) -> usize {
+        document
+            .with_engine(|engine| engine.object_counts().image_resources)
+            .unwrap()
+    }
+
+    #[test]
+    fn a_document_keeps_only_the_pictures_it_shows() {
+        let viewport = crate::ViewportMetrics::from_logical_size(40.0, 40.0, 1.0).unwrap();
+        let mut app = crate::HeadlessApp::new(viewport).unwrap();
+        let document = app.document().clone();
+        let image = Element::create(&document, "img").unwrap();
+        document.body().append_child(&image).unwrap();
+        let painted = image.clone();
+        let middle = |app: &mut crate::HeadlessApp| {
+            let frame = app.render(crate::RenderOptions::default()).unwrap();
+            let place = painted.bounding_rect().unwrap().unwrap();
+            let (x, y) = (place.x as usize + 4, place.y as usize + 4);
+            let at = (y * frame.width() as usize + x) * 4;
+            frame.pixels()[at..at + 3].to_vec()
+        };
+        for shade in 0..20 {
+            image.set_image(&picture(shade * 10)).unwrap();
+            assert_eq!(images(&document), 1);
+            assert_eq!(middle(&mut app), [shade * 10, 0, 0]);
+        }
+        // A clone shows it too, after the first has another.
+        let copy = image.clone_subtree().unwrap();
+        image.set_image(&picture(1)).unwrap();
+        assert_eq!(images(&document), 2);
+        copy.set_attribute("src", "").unwrap();
+        assert_eq!(images(&document), 1);
+        // One a style may name stays.
+        let kept = picture(2);
+        document.add_image(&kept).unwrap();
+        image.set_image(&kept).unwrap();
+        image.remove_attribute("src").unwrap();
+        assert_eq!(images(&document), 1);
+        // An element that goes away takes its picture along.
+        image.set_image(&picture(3)).unwrap();
+        assert_eq!(middle(&mut app), [3, 0, 0]);
+        assert_eq!(images(&document), 2);
+        image.remove().unwrap();
+        drop((image, painted));
+        app.render(crate::RenderOptions::default()).unwrap();
+        assert_eq!(images(&document), 1);
     }
 }

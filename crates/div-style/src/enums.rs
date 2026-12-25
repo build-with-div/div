@@ -75,6 +75,39 @@ pub enum ListStyleType {
     /// The closed-state disclosure marker used by a generated `<details>`
     /// summary in the deterministic HTML surface.
     DisclosureClosed,
+    Circle,
+    Square,
+    Decimal,
+    DecimalLeadingZero,
+    LowerAlpha,
+    UpperAlpha,
+    LowerRoman,
+    UpperRoman,
+    LowerGreek,
+    /// A string, which is the whole marker (CSS Lists 3, section 3.1).
+    String(crate::counter_names::Name),
+    /// A counter style nobody has defined. It counts as `decimal` does
+    /// (CSS Counter Styles 3, section 2).
+    Unknown(crate::counter_names::Name),
+}
+
+impl ListStyleType {
+    /// The values that have a number in the C interface, in its order.
+    pub const NUMBERED: [Self; 13] = [
+        Self::None,
+        Self::Disc,
+        Self::DisclosureOpen,
+        Self::DisclosureClosed,
+        Self::Circle,
+        Self::Square,
+        Self::Decimal,
+        Self::DecimalLeadingZero,
+        Self::LowerAlpha,
+        Self::UpperAlpha,
+        Self::LowerRoman,
+        Self::UpperRoman,
+        Self::LowerGreek,
+    ];
 }
 
 impl Display {

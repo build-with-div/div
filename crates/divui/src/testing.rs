@@ -53,6 +53,8 @@
 //! CI never accepts a new image silently. A mismatch writes the rendering
 //! next to the snapshot as `<name>.<os>.actual.png`.
 
+pub use crate::lifecycle_counts::LifecycleCounts;
+
 use crate::app::{HeadlessApp, LogicalSize};
 use crate::element::Element;
 use crate::events::{KeyEventType, Modifiers, MouseButton};
@@ -103,6 +105,15 @@ impl TestApp {
         }
     }
 
+    /// Set the document's starting style, as
+    /// [`AppSpec::style_preset`](crate::AppSpec::style_preset) does.
+    pub fn style_preset(self, preset: crate::StylePreset) -> Self {
+        self.document()
+            .set_style_preset(preset)
+            .expect("the style preset applies");
+        self
+    }
+
     /// Mount `view` as the app's root and run the tasks it starts, to the
     /// end ([`run_until_idle`](Self::run_until_idle)).
     pub fn mount<V: IntoView>(mut self, view: impl FnOnce() -> V) -> Self {
@@ -111,10 +122,12 @@ impl TestApp {
         self
     }
 
+    /// Borrow the document under test.
     pub fn document(&self) -> &Document {
         self.app.document()
     }
 
+    /// Mutably borrow the headless app to use its lower-level controls.
     pub fn headless(&mut self) -> &mut HeadlessApp {
         &mut self.app
     }
@@ -599,7 +612,7 @@ macro_rules! assert_snapshot {
     };
 }
 
-/// A key for [`TestApp::press`]: the crate's [`Key`](crate::Key).
+/// A key for [`TestApp::press`]: the crate's [`Key`].
 pub use crate::Key;
 
 /// The key code a character's key reports: its upper-case letter or digit,
@@ -682,6 +695,12 @@ fn difference(expected: &Image, actual: &Image) -> Option<String> {
     Some(format!(
         "{count} pixels differ; the first, at ({x}, {y}), is {got:?} instead of {want:?}"
     ))
+}
+
+/// The SHA-256 digest of `bytes` in lowercase hexadecimal, as Div names an
+/// image by its bytes. Test harnesses use it to check resource files.
+pub fn sha256_hex(bytes: &[u8]) -> String {
+    crate::sha256::sha256(bytes)
 }
 
 #[cfg(test)]

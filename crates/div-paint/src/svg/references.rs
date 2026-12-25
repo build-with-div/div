@@ -6,7 +6,7 @@ use std::sync::Arc;
 use div_dom::NodeId;
 use div_style::{SvgMaskType, SvgReference, Visibility};
 use div_svg::clip::{ClipChild, ClipContent, ClipPath, ClipPathUnits, ClipReference};
-use div_svg::length::LengthContext;
+use div_svg::length::{Axis, LengthContext};
 use div_svg::marker::{
     marker_positions, MarkerAttributes, MarkerKind, MarkerPosition, MarkerUnits, Orient,
 };
@@ -22,20 +22,24 @@ use div_svg::transform::{parse_transform_list, Matrix};
 use div_svg::use_element::UseAttributes;
 use div_svg::viewport::{is_empty_view_box, parse_view_box};
 use div_svg::{PathData, Point};
-use skia_safe::{Canvas, Color4f, Picture, PictureRecorder, Rect as SkRect};
+use skia_safe::{Color4f, Picture, PictureRecorder, Rect as SkRect};
+
+use crate::damage::{register_picture, ChunkScope};
 
 use super::bounds::has_markers;
-use super::style::{color4f, fill_rule, shape_rendering, Props, Viewport};
-use super::{Element, Painter, Space};
+use super::style::{color4f, fill_rule, shape_rendering, svg_length, Props, Viewport};
+use super::{Canvas, Element, Painter, Space};
 
 impl<'a> Painter<'a> {
-    pub(super) fn use_attributes(&self, node: NodeId) -> UseAttributes {
-        let length = |name| self.source.length(node, name);
+    /// Where a `use` puts what it shows, from its geometry properties.
+    pub(super) fn use_attributes(&self, node: NodeId, viewport: Viewport) -> UseAttributes {
+        let style = self.source.style(node);
+        let context = self.source.context(node, viewport);
         UseAttributes {
-            x: length("x"),
-            y: length("y"),
-            width: length("width"),
-            height: length("height"),
+            x: svg_length(&style.svg_x, Axis::Horizontal, &context),
+            y: svg_length(&style.svg_y, Axis::Vertical, &context),
+            width: svg_length(&style.width, Axis::Horizontal, &context),
+            height: svg_length(&style.height, Axis::Vertical, &context),
         }
     }
 
@@ -64,11 +68,11 @@ impl<'a> Painter<'a> {
             "linearGradient" | "radialGradient" => {
                 PaintServer::Gradient(self.gradient(node, &mut vec![node]).resolve(&context))
             }
-            "pattern" => {
+            "pattern" if self.source.conditions_hold(node) => {
                 let attributes = self.pattern(node, &mut vec![node]);
                 self.active.borrow_mut().push(node);
                 let pattern = attributes.resolve(&context, |content: &NodeId| {
-                    self.record(*content, space.viewport)
+                    self.record(None, *content, space.viewport)
                 });
                 self.active.borrow_mut().pop();
                 PaintServer::Pattern(pattern)
@@ -193,9 +197,14 @@ impl<'a> Painter<'a> {
     }
 
     /// The children of a pattern or a mask, painted in their own user space.
-    fn record(&self, node: NodeId, viewport: Viewport) -> Picture {
+    /// `outer` is the canvas the picture will be drawn on, if one is: its
+    /// recording then knows the picture's draws.
+    fn record(&self, outer: Option<&Canvas>, node: NodeId, viewport: Viewport) -> Picture {
         let mut recorder = PictureRecorder::new();
-        let canvas = recorder.begin_recording(SkRect::new(-1e5, -1e5, 1e5, 1e5), false);
+        let canvas: &Canvas = recorder.begin_recording(SkRect::new(-1e5, -1e5, 1e5, 1e5), false);
+        let chunks = outer.and_then(|outer| {
+            ChunkScope::nested(outer.raw_tracking_target(), canvas.raw_tracking_target())
+        });
         let space = Space {
             base: skia_safe::Matrix::new_identity(),
             to_host: Matrix::IDENTITY,
@@ -204,16 +213,27 @@ impl<'a> Painter<'a> {
         let markers = self.marker_transforms.take();
         self.children(canvas, &self.resource(node), &Matrix::IDENTITY, space);
         self.marker_transforms.replace(markers);
-        recorder
+        let chunks = chunks.map(ChunkScope::finish);
+        let picture = recorder
             .finish_recording_as_picture(None)
-            .expect("a recording that was begun")
+            .expect("a recording that was begun");
+        if let Some(chunks) = chunks {
+            register_picture(&picture, chunks);
+        }
+        picture
     }
 
     /// The mask a reference is to; `None` paints the element unmasked, which
-    /// is also what a reference to nothing or back to itself does.
-    pub(super) fn mask(&self, reference: &SvgReference, space: Space) -> Option<Mask<Picture>> {
+    /// is also what a reference to nothing, back to itself or to a `mask`
+    /// whose conditions do not hold does.
+    pub(super) fn mask(
+        &self,
+        canvas: &Canvas,
+        reference: &SvgReference,
+        space: Space,
+    ) -> Option<Mask<Picture>> {
         let node = self.source.reference(reference, "mask")?;
-        if self.active.borrow().contains(&node) {
+        if self.active.borrow().contains(&node) || !self.source.conditions_hold(node) {
             return None;
         }
         let length = |name| self.source.length(node, name);
@@ -231,7 +251,7 @@ impl<'a> Painter<'a> {
             }),
         };
         self.active.borrow_mut().push(node);
-        let content = self.record(node, space.viewport);
+        let content = self.record(Some(canvas), node, space.viewport);
         self.active.borrow_mut().pop();
         Some(attributes.resolve(&self.source.context(node, space.viewport), content))
     }
@@ -256,7 +276,7 @@ impl<'a> Painter<'a> {
         let children = self
             .source
             .children(node)
-            .filter(|child| self.source.displayed(*child))
+            .filter(|child| self.source.rendered(*child))
             .filter_map(|child| self.clip_child(&self.child(&clip, child, false), viewport, chain))
             .collect();
         let clip_path = self.clip_reference(node, viewport, chain);
@@ -405,7 +425,6 @@ impl<'a> Painter<'a> {
     }
 
     fn line_point(&self, node: NodeId, x: &str, y: &str, context: &LengthContext) -> Point {
-        use div_svg::length::Axis;
         let length = |name, axis| {
             self.source
                 .length(node, name)

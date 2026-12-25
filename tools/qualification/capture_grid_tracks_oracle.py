@@ -253,6 +253,140 @@ CASES |= {
         "minmax(auto, 5px) 30px", None, [content(), content()], lines(3), width="100px"),
 }
 
+
+def axis_case(rows: bool, template, items: list[dict], size: dict[str, str], probes: int = 3, **style: str) -> dict:
+    """A grid with one item in each track of `template` along one axis. The
+    names of the declarations leave out `width` or `height`; `track` places an
+    item, and `content` is the size of its content in the axis."""
+    axis, side, other = ("height", "top", "width") if rows else ("width", "left", "height")
+    placed = []
+    for index, item in enumerate(items):
+        declarations = {f"grid-{'row' if rows else 'column'}": item.get("track", str(index + 1))}
+        for name, value in item.items():
+            if name == "overflow":
+                declarations |= {"overflow-x": value, "overflow-y": value}
+            elif name in ("padding", "margin"):
+                declarations[f"{name}-{side}"] = value
+            elif name not in ("track", "content"):
+                declarations[f"{name}{axis}"] = value
+        room = item.get("content", 13)
+        placed.append({"style": declarations, "content": [17, room] if rows else [room, 13]})
+    style = {f"{name}{axis}": value for name, value in size.items()} | _css(style)
+    if rows:
+        return case("30px", template, placed, (), lines(probes), **{other: "60px"}, **style)
+    return case(template, None, placed, lines(probes), (), **style)
+
+
+# Items in tracks with a fixed minimum (CSS Grid 2, 12.4 and 12.5): they never
+# raise the base size of such a track, only its growth limit.
+FIXED_MINIMUM_TRACKS = {
+    "0-flexible": "minmax(0px, 1fr) minmax(0px, 1fr)",
+    "100-flexible": "minmax(100px, 1fr) minmax(100px, 1fr)",
+    "0-auto": "minmax(0px, auto) 40px",
+    "50-auto": "minmax(50px, auto) 40px",
+    "50-max-content": "minmax(50px, max-content) 40px",
+    "50-fixed": "minmax(50px, 120px) 40px",
+    "fill": [[FILL, "minmax(100px, 1fr)"]],
+    "fit": [[FIT, "minmax(100px, 1fr)"]],
+    "fixed-and-flexible": "200px minmax(0px, 1fr)",
+}
+WIDE_ITEMS = {
+    "auto": {}, "percent-100": {"": "100%"}, "percent-50": {"": "50%"}, "scroll": {"overflow": "hidden"},
+    "scroll-percent": {"overflow": "hidden", "": "100%"}, "minimum": {"min-": "120px"},
+    "spanning": {"track": "1 / 3"},
+}
+for axis, rows in (("height", True), ("width", False)):
+    for track_name, template in FIXED_MINIMUM_TRACKS.items():
+        for item_name, item in WIDE_ITEMS.items():
+            CASES[f"fixed-minimum-{axis}-{track_name}-{item_name}"] = axis_case(
+                rows, template, [item | {"content": 500}, {"track": "2"}], {"": "300px"})
+        CASES[f"fixed-minimum-{axis}-{track_name}-second"] = axis_case(
+            rows, template, [{}, {"content": 500}], {"": "300px"})
+
+# Flexible tracks (CSS Grid 2, 12.5 and 12.7): an item that spans one has no
+# automatic minimum size, and a grid of automatic height gives each of its
+# rows the same `1fr`, within its own minimum and maximum height.
+FLEXIBLE_TRACKS = {
+    "equal": "1fr 1fr", "unequal": "1fr 2fr", "auto": "auto 1fr", "fixed": "40px 1fr",
+    "min-content": "min-content 1fr", "small-factors": "0.25fr 0.25fr",
+}
+SPANNING_ITEMS = {
+    "auto": {}, "percent": {"": "50%"}, "scroll": {"overflow": "hidden"}, "minimum": {"min-": "250px"},
+    "fixed": {"": "400px"}, "padding": {"padding": "9px"},
+}
+for axis, rows in (("height", True), ("width", False)):
+    for track_name, template in FLEXIBLE_TRACKS.items():
+        for item_name, item in SPANNING_ITEMS.items():
+            CASES[f"flexible-{axis}-{track_name}-spanning-{item_name}"] = axis_case(
+                rows, template, [item | {"track": "1 / 3", "content": 500}, {"track": "1"}], {"": "300px"})
+        CASES[f"flexible-{axis}-{track_name}-single"] = axis_case(
+            rows, template, [{"content": 60}, {"content": 90}], {"": "300px"})
+for track_name, template in FLEXIBLE_TRACKS.items():
+    for size_name, size in {"none": {}, "minimum": {"min-": "300px"}, "maximum": {"max-": "100px"},
+                            "large-maximum": {"max-": "900px"}}.items():
+        for item_name, items in {
+            "single": [{"content": 60}, {"content": 90}],
+            "scroll": [{"content": 60, "overflow": "hidden"}, {"content": 90, "overflow": "hidden"}],
+            "spanning": [{"track": "1 / 3", "content": 120}, {"track": "1"}],
+        }.items():
+            CASES[f"flexible-automatic-height-{track_name}-{item_name}-{size_name}"] = axis_case(
+                True, template, items, size, row_gap="10px")
+# What truncation to layout units takes from a track goes to the next.
+for template, count in (("1fr 1fr 1fr", 3), ("1fr 2fr", 2), ("2fr 1fr", 2), ("1fr 2fr 3fr", 3), ("1fr 40px 2fr", 3),
+                        ("0.3fr 0.2fr 0.4fr", 3), ("1fr 1fr 1fr 1fr 1fr 1fr 1fr", 7)):
+    for size in ("100px", "200px", "301px", "77.7px"):
+        for axis, rows in (("height", True), ("width", False)):
+            CASES[f"flexible-{axis}-rounding-{template.replace(' ', '-').replace('.', '')}-{size[:-2].replace('.', '-')}"] = (
+                axis_case(rows, template, [{"content": 3}] * count, {"": size}, count + 1))
+CASES["flexible-width-rounding-inflexible"] = axis_case(
+    False, "1fr 1fr 1fr 1fr", [{"content": 3}, {"content": 60}, {"content": 3}, {"content": 3}], {"": "100px"}, 5)
+SHELL = [{"content": 30}, {"content": 1000, "overflow": "hidden"}, {"content": 40}]
+for size_name, size in {"none": {}, "size": {"": "300px"}, "minimum": {"min-": "300px"},
+                        "maximum": {"max-": "300px"}}.items():
+    CASES[f"flexible-middle-{size_name}"] = axis_case(True, "auto 1fr auto", SHELL, size, 4)
+    CASES[f"flexible-middle-fixed-minimum-{size_name}"] = axis_case(
+        True, "auto minmax(0px, 1fr) auto", [SHELL[0], {"content": 1000}, SHELL[2]], size, 4)
+
+# The minimum and maximum sizes of items in the inline axis.
+for name, item in {
+    "maximum": content(max_width="50px"),
+    "maximum-border-box": content(max_width="50px", padding_left="6px", box_sizing="border-box"),
+    "maximum-content-box": content(max_width="50px", padding_left="6px"),
+    "maximum-percent": content(max_width="25%"),
+    "maximum-small": content(max_width="5px"),
+    "minimum": content(min_width="260px"),
+    "minimum-percent": content(min_width="120%"),
+    "minimum-above-maximum": content(min_width="80px", max_width="50px"),
+    "maximum-margins": content(max_width="50px", margin_left="3px", margin_right="4px"),
+    "maximum-centred": content(max_width="10px", margin_left="auto", margin_right="auto"),
+    "minimum-centred": content(min_width="70px", margin_left="auto", margin_right="auto"),
+    "maximum-justified": content(max_width="10px", justify_self="end"),
+    "minimum-justified": content(min_width="70px", justify_self="end"),
+}.items():
+    for track_name, template in (("fixed", "200px"), ("flexible", "1fr"), ("two", "1fr 1fr"), ("narrow", "20px")):
+        CASES[f"stretch-inline-{name}-{track_name}"] = case(template, None, [item, box()], width="200px")
+
+# Items that are larger than their area overflow it on the side they are
+# aligned away from.
+for align in ("start", "center", "end"):
+    CASES[f"overflow-inline-{align}"] = case("20px", None, [box("50px", "10px", justify_self=align)], width="200px")
+    CASES[f"overflow-block-{align}"] = case("50px", "20px", [box("50px", "60px", align_self=align)], width="200px")
+
+# Percentages in the padding of a stretched item resolve against the inline
+# size of its area in both axes.
+CASES |= {
+    "stretch-percent-padding-maximum": case(
+        "200px", "400px", [content(padding_top="10%", padding_bottom="10%", max_height="100px")], width="200px"),
+    "stretch-percent-padding-minimum": case(
+        "300px", "40px", [content(padding_top="10%", min_height="50px")], width="300px"),
+    "stretch-percent-padding-border-box": case(
+        "300px", "40px", [content(padding_top="10%", min_height="50px", box_sizing="border-box")], width="300px"),
+    "stretch-percent-padding-percent-maximum": case(
+        "200px", "400px", [content(padding_top="10%", max_height="50%")], width="200px"),
+    "stretch-percent-padding-inline-maximum": case(
+        "200px", "400px", [content(padding_left="10%", max_width="50%")], width="200px"),
+}
+
 # Auto-repeat counts (CSS Grid 2, 7.2.3.2).
 LAST = {"grid_column": "-2 / -1"}
 LAST_ROW = {"grid_row": "-2 / -1"}

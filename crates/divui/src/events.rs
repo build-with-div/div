@@ -8,16 +8,32 @@ use std::rc::Rc;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum InputType {
+    /// Insert text, as DOM `insertText`.
     InsertText,
+    /// Insert a line break, as DOM `insertLineBreak`.
     InsertLineBreak,
+    /// Delete backward, as DOM `deleteContentBackward`.
     DeleteContentBackward,
+    /// Delete forward, as DOM `deleteContentForward`.
     DeleteContentForward,
+    /// Undo an edit, as DOM `historyUndo`.
     HistoryUndo,
+    /// Redo an edit, as DOM `historyRedo`.
     HistoryRedo,
+    /// Delete the preceding word, as DOM `deleteWordBackward`.
     DeleteWordBackward,
+    /// Delete the following word, as DOM `deleteWordForward`.
     DeleteWordForward,
+    /// Remove the cut selection, as DOM `deleteByCut`.
     DeleteByCut,
+    /// Insert clipboard text, as DOM `insertFromPaste`.
     InsertFromPaste,
+    /// An input method's preview or its final text.
+    InsertCompositionText,
+    /// Selected text that the mouse drags away.
+    DeleteByDrag,
+    /// Dragged text where the mouse drops it.
+    InsertFromDrop,
 }
 
 impl InputType {
@@ -34,6 +50,9 @@ impl InputType {
             Self::DeleteWordForward => "deleteWordForward",
             Self::DeleteByCut => "deleteByCut",
             Self::InsertFromPaste => "insertFromPaste",
+            Self::InsertCompositionText => "insertCompositionText",
+            Self::DeleteByDrag => "deleteByDrag",
+            Self::InsertFromDrop => "insertFromDrop",
         }
     }
 }
@@ -48,6 +67,7 @@ pub struct InputEventInfo {
 }
 
 impl InputEventInfo {
+    /// Read the editing operation that produced this input event.
     pub fn input_type(&self) -> InputType {
         self.input_type
     }
@@ -57,15 +77,32 @@ impl InputEventInfo {
         self.data.as_deref()
     }
 
+    /// Return whether the edit is part of an active input-method composition.
     pub fn is_composing(&self) -> bool {
         self.is_composing
     }
 }
 
+/// What a CSS transition or animation event is about, as the DOM's
+/// `TransitionEvent` and `AnimationEvent` report it.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct AnimationEventInfo {
+    /// The `@keyframes` name; empty for a transition.
+    pub animation_name: String,
+    /// The transition's CSS property; empty for an animation.
+    pub property_name: String,
+    /// The time the effect has run, in seconds, without its delay.
+    pub elapsed_time: f64,
+}
+
+/// A listener's position in the event dispatch path.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EventPhase {
+    /// The event travels through ancestors toward the target.
     Capture,
+    /// The event is at its target.
     Target,
+    /// The event travels from the target through its ancestors.
     Bubble,
 }
 
@@ -74,6 +111,7 @@ struct EventState {
     bubbles: bool,
     cancelable: bool,
     input_info: Option<InputEventInfo>,
+    animation_info: Option<AnimationEventInfo>,
     mouse_info: Option<crate::pointer::MouseInfo>,
     pointer_info: Option<crate::pointer::PointerInfo>,
     timestamp_ns: u64,
@@ -92,6 +130,7 @@ struct EventState {
     current_target: RefCell<Option<WeakElement>>,
     related_target: RefCell<Option<WeakElement>>,
     submitter: Option<WeakElement>,
+    toggle_source: Option<WeakElement>,
 }
 
 impl EventState {
@@ -192,25 +231,35 @@ impl Drop for ListenerScope<'_> {
 /// Event value shared by capture, target, and bubble listeners.
 #[derive(Debug, Clone)]
 pub struct Event {
+    /// Event name, such as `click` or `keydown`.
     pub event_type: String,
+    /// Pointer x coordinate in viewport-relative CSS pixels.
     pub mouse_x: f32,
+    /// Pointer y coordinate in viewport-relative CSS pixels.
     pub mouse_y: f32,
     /// A `wheel` event's deltas, as the DOM's `WheelEvent.deltaX` and
     /// `deltaY`: positive scrolls right or down, in [`Self::delta_mode`]'s
     /// unit. Zero for other events.
     pub delta_x: f32,
+    /// Vertical wheel delta in the event's delta mode.
     pub delta_y: f32,
     /// The unit of [`Self::delta_x`] and [`Self::delta_y`], as the DOM's
     /// `WheelEvent.deltaMode`. Native wheels and touchpads report pixels.
     pub delta_mode: WheelDeltaMode,
+    /// Numeric mouse button for compatibility with the native event interface.
     pub mouse_button: i32,
+    /// Numeric key code for compatibility with the native event interface.
     pub key_code: i32,
+    /// Text provided with the key event, or an empty string when there is none.
     pub key_text: String,
     /// True for a `keydown` the platform repeats while the key is held, as
     /// the DOM's `KeyboardEvent.repeat`. False for every other event.
     pub repeat: bool,
+    /// Snapshot of the modifier keys as a native event bit mask.
     pub modifiers: i32,
+    /// Identifier of the pointer involved in the event.
     pub pointer_id: u64,
+    /// Whether an input-method composition is active for this event.
     pub is_composing: bool,
     /// A `beforetoggle` or `toggle` event's state before the change, as the
     /// DOM's `ToggleEvent.oldState`: `"open"` or `"closed"`. Empty for
@@ -374,9 +423,11 @@ impl Event {
     ) -> Self {
         let mut event = Self::keyboard(event_type, key_code, key_text, modifiers);
         event.is_composing = is_composing;
-        Rc::get_mut(&mut event.state)
-            .expect("new event state is uniquely owned")
-            .input_info = Some(InputEventInfo {
+        let state = Rc::get_mut(&mut event.state).expect("new event state is uniquely owned");
+        // Input Events Level 2, section 4.1.2: an app can't cancel the text of
+        // a composition.
+        state.cancelable &= input_type != InputType::InsertCompositionText;
+        state.input_info = Some(InputEventInfo {
             input_type,
             data: data.map(str::to_owned),
             is_composing,
@@ -384,9 +435,6 @@ impl Event {
         event
     }
 
-    /// Immutable native editing intent and nullable data.
-    /// Returns None for events without a typed editing operation. The owned
-    /// metadata remains unchanged in saved clones after dispatch or teardown.
     /// The web's `MouseEvent` data of a mouse, pointer, `click`,
     /// `auxclick` or `contextmenu` event from a pointing device.
     pub fn mouse_info(&self) -> Option<&crate::pointer::MouseInfo> {
@@ -447,6 +495,34 @@ impl Event {
         event
     }
 
+    /// A CSS transition's or animation's data, for its events only.
+    pub fn animation_info(&self) -> Option<&AnimationEventInfo> {
+        self.state.animation_info.as_ref()
+    }
+
+    /// A CSS transition or animation event. Chromium 147 lets every one
+    /// bubble and be canceled (`css-animations-v1`).
+    pub(crate) fn css_animation(event: &div_engine::CssAnimationEvent) -> Self {
+        let event_type = event.kind.event_type();
+        let mut out = Self::new(event_type, true, true);
+        let (animation_name, property_name) = if event.kind.is_transition() {
+            (String::new(), event.name.clone())
+        } else {
+            (event.name.clone(), String::new())
+        };
+        Rc::get_mut(&mut out.state)
+            .expect("a new event has one owner")
+            .animation_info = Some(AnimationEventInfo {
+            animation_name,
+            property_name,
+            elapsed_time: event.elapsed_time,
+        });
+        out
+    }
+
+    /// Immutable native editing intent and nullable data.
+    /// Returns None for events without a typed editing operation. The owned
+    /// metadata remains unchanged in saved clones after dispatch or teardown.
     pub fn input_info(&self) -> Option<&InputEventInfo> {
         self.state.input_info.as_ref()
     }
@@ -471,6 +547,22 @@ impl Event {
     pub(crate) fn focus(event_type: &str, related_target: Option<WeakElement>) -> Self {
         let event = Self::keyboard(event_type, 0, None, Modifiers::NONE);
         *event.state.related_target.borrow_mut() = related_target;
+        event
+    }
+
+    /// A popover's `beforetoggle` or `toggle` event, with the element that
+    /// showed or hid it.
+    pub(crate) fn popover_toggle(
+        event_type: &str,
+        cancelable: bool,
+        old_state: &str,
+        new_state: &str,
+        source: Option<WeakElement>,
+    ) -> Self {
+        let mut event = Self::toggle(event_type, cancelable, old_state, new_state);
+        Rc::get_mut(&mut event.state)
+            .expect("new event state")
+            .toggle_source = source;
         event
     }
 
@@ -584,6 +676,15 @@ impl Event {
         self.state.submitter.as_ref()?.upgrade()
     }
 
+    /// The element a popover's `beforetoggle` or `toggle` event comes
+    /// from, as the DOM's `ToggleEvent.source`: the `popovertarget` button,
+    /// or the source given to [`Element::show_popover`] or
+    /// [`Element::toggle_popover`]. `None` otherwise. Like
+    /// [`Self::target`], it doesn't keep the element alive.
+    pub fn source(&self) -> Option<Element> {
+        self.state.toggle_source.as_ref()?.upgrade()
+    }
+
     #[cfg(feature = "ffi-integration")]
     #[doc(hidden)]
     pub fn related_node_for_native_facade(&self) -> Option<div_engine::NodeHandle> {
@@ -616,23 +717,28 @@ impl Event {
         PassiveListenerScope { event: self }
     }
 
+    /// Return whether a listener has prevented the default action.
     pub fn default_prevented(&self) -> bool {
         self.state.default_prevented.get()
     }
 
+    /// Stop propagation beyond the current target without preventing other listeners on it.
     pub fn stop_propagation(&self) {
         self.state.propagation_stopped.set(true);
     }
 
+    /// Stop subsequent listeners on the current target and stop further propagation.
     pub fn stop_immediate_propagation(&self) {
         self.state.propagation_stopped.set(true);
         self.state.immediate_propagation_stopped.set(true);
     }
 
+    /// Read whether further propagation has been stopped.
     pub fn propagation_stopped(&self) -> bool {
         self.state.propagation_stopped.get()
     }
 
+    /// Read whether subsequent listeners on the current target have been stopped.
     pub fn immediate_propagation_stopped(&self) -> bool {
         self.state.immediate_propagation_stopped.get()
     }
@@ -640,14 +746,21 @@ impl Event {
     pub(crate) fn composition(event_type: &str, text: &str) -> Self {
         let mut event = Self::keyboard(event_type, 0, Some(text), Modifiers::NONE);
         event.is_composing = event_type != "compositionend";
+        let state = Rc::get_mut(&mut event.state).expect("new event state");
+        // UI Events 5.7.2: only the start can be cancelled.
+        state.cancelable = event_type == "compositionstart";
         event
     }
 }
 
+/// Mouse input dispatched by the legacy mouse-only interface.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MouseEventType {
+    /// A mouse button went down.
     Down,
+    /// A mouse button went up.
     Up,
+    /// The mouse moved.
     Move,
 }
 
@@ -673,7 +786,9 @@ pub enum MouseButton {
     Auxiliary = 1,
     /// Usually the right button.
     Secondary = 2,
+    /// The back button, usually the fourth mouse button.
     Back = 3,
+    /// The forward button, usually the fifth mouse button.
     Forward = 4,
     /// A pen's eraser.
     Eraser = 5,
@@ -681,18 +796,25 @@ pub enum MouseButton {
 
 #[allow(non_upper_case_globals)]
 impl MouseButton {
+    /// Alias for the main button.
     #[deprecated(note = "use `MouseButton::Main`, the web's name")]
     pub const Left: Self = Self::Main;
+    /// Alias for the auxiliary button.
     #[deprecated(note = "use `MouseButton::Auxiliary`, the web's name")]
     pub const Middle: Self = Self::Auxiliary;
+    /// Alias for the secondary button.
     #[deprecated(note = "use `MouseButton::Secondary`, the web's name")]
     pub const Right: Self = Self::Secondary;
 }
 
+/// The kind of keyboard input dispatched by a platform adapter.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeyEventType {
+    /// A key went down.
     Down,
+    /// A key went up.
     Up,
+    /// A text-producing keyboard input.
     Char,
 }
 
@@ -706,20 +828,28 @@ impl KeyEventType {
     }
 }
 
+/// Bit mask of keyboard modifiers active for an input event.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Modifiers(pub u32);
 
 impl Modifiers {
+    /// No modifiers are held.
     pub const NONE: Self = Self(0);
+    /// The Shift modifier.
     pub const SHIFT: Self = Self(1);
+    /// The Control modifier.
     pub const CTRL: Self = Self(2);
+    /// The Alt modifier.
     pub const ALT: Self = Self(4);
+    /// The Meta modifier.
     pub const META: Self = Self(8);
 
+    /// Return the raw modifier bit mask.
     pub fn bits(self) -> u32 {
         self.0
     }
 
+    /// Return whether all bits in `other` are set.
     pub fn contains(self, other: Self) -> bool {
         self.0 & other.0 == other.0
     }

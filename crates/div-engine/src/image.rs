@@ -11,12 +11,30 @@ impl Engine {
     pub fn image_source(&self, handle: NodeHandle) -> Option<&str> {
         let node = self.resolve(handle).ok()?;
         match self.document.node(node).replaced?.resource {
-            ReplacedResourceKind::Image(id) => self
+            ReplacedResourceKind::Image(id) | ReplacedResourceKind::StaticSvg(id) => self
                 .document
                 .image_resource(id)
                 .map(|image| image.source.as_str()),
             _ => None,
         }
+    }
+
+    /// Show the image `source` names, or one with the same name and content
+    /// that the document has. The document keeps a copy of its bytes for as
+    /// long as an element shows it.
+    pub fn show_image_file(
+        &mut self,
+        handle: NodeHandle,
+        source: &str,
+        sha256: &str,
+        file: ImageFile,
+        bytes: &[u8],
+    ) -> Result<(), EngineError> {
+        self.resolve(handle)?;
+        let resource = self
+            .document
+            .register_shown_image(source, file.mime_type, sha256, bytes);
+        self.show_image(handle, Some((resource, file)))
     }
 
     /// Show a registered image with the natural size its file states, or
@@ -32,11 +50,16 @@ impl Engine {
                 return Err(EngineError::UnknownResource);
             }
         }
+        self.end_image_fallback(handle)?;
         self.release_canvas_slot(node);
         self.document.set_replaced_content(
             node,
             image.map(|(resource, file)| ReplacedContent {
-                resource: ReplacedResourceKind::Image(resource),
+                resource: if file.mime_type == "image/svg+xml" {
+                    ReplacedResourceKind::StaticSvg(resource)
+                } else {
+                    ReplacedResourceKind::Image(resource)
+                },
                 intrinsic_width: file.width,
                 intrinsic_height: file.height,
                 intrinsic_ratio: file.ratio,

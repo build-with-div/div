@@ -9,12 +9,21 @@
 //! that the layout algorithm traverses.
 
 mod attributes;
+mod browser_control;
+mod date_field;
+mod list_ordinals;
+mod generated_text;
 mod identity;
+mod image_registry;
 mod namespace;
+mod selected_text;
 mod top_layer;
 mod tree;
 
+pub use browser_control::{BrowserControl, ControlPart, ControlPicker, moving_bar_start, PROGRESS_ROUND, PROGRESS_STEP};
+pub use date_field::{DateField, DateKey, DateKind, DatePart, DateSteps, DateUnit};
 pub use attributes::{Attribute, Attributes};
+pub use selected_text::SelectedText;
 pub use namespace::{
     attribute_name_parts, element_name_parts, is_valid_element_name, AttributeNamespace, NameError,
     Namespace,
@@ -23,6 +32,6 @@ pub use top_layer::{backdrop_rect, TopLayerBox};
 
 pub use tree::{
     CanvasFrame, CanvasSlotId, ContainerQueryProperty, ContainerQueryRule, Document, ElementTag,
-    EncodedImageResource, FormControlRole, LocalName, NodeData, NodeId, PseudoElementKind,
+    EncodedImageResource, FormControlRole, LocalName, NodeData, NodeId, PseudoElementKind, TextCaret,
     ReplacedContent, ReplacedResourceKind, ScrollButtonDirection,
 };

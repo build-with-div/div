@@ -13069,7 +13069,6 @@ def generate_rust_fn(
                 ),
                 f"{ws}    doc.node_mut({default_summary}).style.list_style_position = "
                 "ListStylePosition::Inside;",
-                f"{ws}    doc.node_mut({default_summary}).style.padding_left = Length::px(17.0);",
                 f"{ws}    doc.node_mut({default_summary}).style.line_height = "
                 f"LineHeight::Length(doc.node({default_summary}).style.font_size);",
                 f"{ws}    doc.append_child({var}, {default_summary});",

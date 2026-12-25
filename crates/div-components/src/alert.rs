@@ -14,12 +14,9 @@
 //! sets the values on them after mounting them instead of matching
 //! selectors; children added later are not restyled.
 //!
-//! Not built: the icon column (`has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr]
-//! has-[>svg]:gap-x-3` and the `[&>svg]` classes), because lucide icons
-//! wait for inline SVG drawing, so every alert has the no-icon grid
-//! `0 1fr`; the title's `line-clamp-1` clamp (Div's typed styles have no
-//! `-webkit-line-clamp`), so a long title wraps instead of ending in an
-//! ellipsis, though it keeps `overflow: hidden`; `tracking-tight` is set as
+//! An `svg` child (a [`crate::LucideIcon`]) gets shadcn's icon column:
+//! `16px 1fr` with a 12px gap, the icon 16px square, 2px down, in the
+//! alert's color. `tracking-tight` is set as
 //! the pixels it computes to at the alert's 14px, so a title given another
 //! font size keeps -0.35px.
 
@@ -110,6 +107,33 @@ pub fn Alert(
         AlertVariant::Destructive => set_color(&alert, "color", theme.destructive),
     }
     mount(&alert, children);
+    // `has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] has-[>svg]:gap-x-3
+    // [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current`, set on
+    // the parts as the `*:` class below is.
+    let icons = element_children(&alert)
+        .into_iter()
+        .filter(|child| child.local_name().expect("local name").as_deref() == Some("svg"))
+        .collect::<Vec<_>>();
+    if !icons.is_empty() {
+        set(
+            &alert,
+            &[
+                ("grid-template-columns", "16px 1fr"),
+                ("column-gap", "12px"),
+            ],
+        );
+        for icon in icons {
+            set(
+                &icon,
+                &[
+                    ("width", "16px"),
+                    ("height", "16px"),
+                    ("transform", "translateY(2px)"),
+                    ("color", "currentcolor"),
+                ],
+            );
+        }
+    }
     if variant == AlertVariant::Destructive {
         // `*:data-[slot=alert-description]:text-destructive/90` outranks the
         // description's own `text-muted-foreground`.
@@ -136,11 +160,11 @@ pub fn AlertTitle(children: Vec<ViewNode>) -> ViewNode {
         "alert-title",
         &[
             ("grid-column", "2"),
-            ("overflow", "hidden"),
             ("min-height", "16px"),
             ("font-weight", "500"),
         ],
     );
+    crate::text_limits::clamp(&title, 1);
     // `tracking-tight`: --tracking-tight, -0.025em, which computes to
     // -0.35px at the alert's 14px. Div's `letter-spacing` takes pixels as
     // a typed value and has no literal for it.

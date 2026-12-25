@@ -1,0 +1,15 @@
+---
+title: "Guide: canvas"
+description: Draw a bar chart with the 2D context and redraw it when state changes.
+---
+
+import Guide from '../../../../components/Guide.astro';
+
+<Guide name="canvas" />
+
+The context has the names of the web's `CanvasRenderingContext2D` in snake
+case. A canvas is 300 by 150 pixels until `width` and `height` say otherwise,
+and setting either one clears it. For a sharp canvas on a scaled screen, make
+the bitmap larger than its CSS size and call `scale`, as on the web. For an
+animation, draw from `Document::request_animation_frame`
+([recipe](/docs/cookbook/#animation-frames)).

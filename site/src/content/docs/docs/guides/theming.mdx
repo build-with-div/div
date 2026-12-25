@@ -1,0 +1,14 @@
+---
+title: "Guide: theming"
+description: Theme tokens as custom properties, the system's color scheme and an in-app switch.
+---
+
+import Guide from '../../../../components/Guide.astro';
+
+<Guide name="theming" />
+
+A desktop app starts with the system's color scheme, so
+`prefers-color-scheme` rules apply by themselves.
+`Document::set_color_scheme` overrides it. The `div-components` library
+takes its colors from `Theme::LIGHT` and `Theme::DARK` instead: build a part
+of the view inside `with_theme(Theme::DARK, || …)`.

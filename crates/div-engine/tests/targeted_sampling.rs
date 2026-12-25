@@ -265,3 +265,100 @@ fn a_start_keeps_a_pending_hover_restyle_of_a_sibling() {
     e.update().unwrap();
     assert_eq!(e.computed_style(b).unwrap().color, Color::RED);
 }
+
+/// A tick with a hover restyle pending runs that restyle incrementally:
+/// `.b` turns red, and an element outside the hovered element's parent,
+/// whose state didn't change and which isn't animated, isn't restyled (it used to restyle every
+/// root, 50 ms a frame on the components gallery after a click).
+#[test]
+fn a_tick_with_a_pending_hover_restyles_only_what_changed() {
+    let mut e = engine();
+    let root = e.root();
+    let wrap = child(&mut e, root);
+    let a = child(&mut e, wrap);
+    let b = child(&mut e, wrap);
+    let still = child(&mut e, root);
+    e.set_attribute(a, "class", "a").unwrap();
+    e.set_attribute(b, "class", "b").unwrap();
+    for node in [a, b, still] {
+        for property in [StyleProperty::Width, StyleProperty::Height] {
+            let value = parse_literal(property, "40px").unwrap();
+            e.set_property(node, property, value).unwrap();
+        }
+    }
+    let rule = StyleRule::new(
+        parse_selector_list(".a:hover ~ .b", None).unwrap(),
+        Style::default().color(Color::RED),
+    );
+    e.adopt_style_sheet(&StyleSheet::new(CascadeOrigin::Author).with_rule(rule))
+        .unwrap();
+    animate_opacity(&mut e, a);
+    // The pointer is over the wrapper beside `.a` first, so moving onto `.a`
+    // changes the hover state of `.a` alone, as a click on a page under the
+    // pointer changes only the control's state.
+    e.pointer_event(MOUSE_POINTER_ID, PointerEventKind::Move, 120.0, 10.0)
+        .unwrap();
+    e.update().unwrap();
+    e.pointer_event(MOUSE_POINTER_ID, PointerEventKind::Move, 10.0, 10.0)
+        .unwrap();
+    e.record_selector_restyles();
+    e.set_animation_time(250.0).unwrap();
+    let log = restyled(&mut e);
+    assert!(log.contains(&a), "the animated target is restyled: {log:?}");
+    assert!(
+        !log.contains(&still),
+        "an unrelated element is restyled: {log:?}"
+    );
+    e.update().unwrap();
+    assert_eq!(e.computed_style(b).unwrap().color, Color::RED);
+    assert_eq!(e.computed_style(a).unwrap().opacity, 0.25);
+}
+
+#[test]
+fn indexed_effects_keep_composite_order_and_drop_removed_targets() {
+    // Web Animations §5.4: replace effects compose in order; a canceled
+    // effect no longer contributes its value to the effect stack.
+    let mut e = engine();
+    let root = e.root();
+    let a = child(&mut e, root);
+    let b = child(&mut e, root);
+    animate_opacity(&mut e, a);
+    let b_animation = animate_opacity(&mut e, b);
+    let upper = e
+        .animate(
+            a,
+            PropertyKeyframes::typed(
+                StyleProperty::Opacity,
+                Keyframes::from_values(0.75_f32, 0.75_f32),
+            )
+            .unwrap(),
+            options(FillMode::Both),
+            AnimationTimeline::Document,
+        )
+        .unwrap();
+    e.set_animation_time(250.0).unwrap();
+    assert_eq!(e.computed_style(a).unwrap().opacity, 0.75);
+    assert_eq!(e.computed_style(b).unwrap().opacity, 0.25);
+    e.cancel_animation(upper).unwrap();
+    assert_eq!(e.computed_style(a).unwrap().opacity, 0.25);
+    e.remove(b).unwrap();
+    let replacement = child(&mut e, root);
+    assert!(e.animation_state(b_animation).is_err());
+    assert_eq!(e.active_animation_count(), 1);
+    assert_eq!(e.computed_style(replacement).unwrap().opacity, 1.0);
+}
+
+#[test]
+fn indexed_effects_start_with_one_pending_document_restyle() {
+    let (mut e, a, b) = hovered_sibling_page(false);
+    e.record_selector_restyles();
+    animate_opacity(&mut e, a);
+    assert_eq!(
+        restyled(&mut e)
+            .iter()
+            .filter(|handle| **handle == a)
+            .count(),
+        1
+    );
+    assert_eq!(e.computed_style(b).unwrap().color, Color::RED);
+}
