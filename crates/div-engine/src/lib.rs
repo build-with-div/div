@@ -6,6 +6,7 @@ mod animation_timeline;
 mod authored_source;
 mod base_sheets;
 mod blockify;
+mod browser_controls;
 mod canvas_element;
 mod client_geometry;
 mod compositor_scene;
@@ -3321,6 +3322,7 @@ impl Engine {
             }
             self.dirty.hit_test = false;
         }
+        self.sync_browser_controls()?;
         if !self.dirty.visual() {
             return self
                 .latest_scene

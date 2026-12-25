@@ -1994,6 +1994,7 @@ pub enum RendererInternalStyleValue {
     FontSizeBasis(crate::FontSizeBasis),
     Decorations(crate::TextDecorations),
     OutlineAuto(bool),
+    NativeFrame(bool),
 }
 
 impl RendererInternalStyleValue {
@@ -2025,6 +2026,7 @@ impl RendererInternalStyleValue {
             Self::FontSizeBasis(value) => style.font_size_basis = value,
             Self::Decorations(value) => style.decorations = value,
             Self::OutlineAuto(value) => style.outline_auto = value,
+            Self::NativeFrame(value) => style.native_frame = value,
         });
     }
 }

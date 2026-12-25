@@ -186,6 +186,7 @@ impl Engine {
                 }
                 style.resolve_current_color_dependencies();
                 self.adjust_native_control_style(index, node, &mut style);
+                self.set_native_frame(node, cascaded.author_frame, &mut style);
                 self.blockify(node, &mut style, |ancestor| match staged.get(&ancestor) {
                     Some(position) => updates[*position].style.display,
                     None => self.document.node(ancestor).computed_style().display,
@@ -405,6 +406,7 @@ impl Engine {
             self.resolve_native_source_under(node, index, &cascaded.declarations, parent)?;
         style.resolve_current_color_dependencies();
         self.adjust_native_control_style(index, node, &mut style);
+        self.set_native_frame(node, cascaded.author_frame, &mut style);
         Ok(style)
     }
 

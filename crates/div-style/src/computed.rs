@@ -1288,6 +1288,9 @@ pub struct ComputedStyleFields {
     pub font_size_basis: crate::FontSizeBasis,
     /// `outline-style: auto`, the browser's focus ring; `outline_style` is then solid.
     pub outline_auto: bool,
+    /// Whether the browser draws this form control's frame: no author sets
+    /// its background or border.
+    pub native_frame: bool,
     /// The decorations ancestors and this element draw on its text.
     pub decorations: crate::TextDecorations,
     pub transition_property: crate::AnimationList<crate::TransitionTarget>,
@@ -1771,6 +1774,7 @@ impl ComputedStyle {
                 custom_properties: crate::CustomProperties::NONE,
                 font_size_basis: crate::FontSizeBasis::INITIAL,
                 outline_auto: false,
+                native_frame: false,
                 decorations: None,
                 transition_property: Default::default(),
                 transition_duration: Default::default(),

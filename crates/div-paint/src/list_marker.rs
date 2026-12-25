@@ -130,8 +130,7 @@ pub(crate) fn paint(
         }
         MarkerShape::Disclosure { side, open } => {
             const OUTSIDE_GAP: f32 = 8.0;
-            // Fitted: Chromium's varies by a third of a pixel with the size.
-            const DISCLOSURE_HEIGHT: f32 = 0.855;
+            const DISCLOSURE_HEIGHT: f32 = 0.86;
             let x = left
                 + match (inside, rtl) {
                     (true, false) => start,

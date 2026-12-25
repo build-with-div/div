@@ -12,5 +12,5 @@ button:disabled, input:is([type=submit i], [type=reset i], [type=button i], [typ
 input[type=range i] { color: rgb(16, 16, 16); }
 input[type=range i]:disabled { color: rgb(197, 197, 197); }
 select { background-color: white; }
-select:disabled { color: rgb(109, 109, 109); }
+select:disabled, option:disabled:not(:checked), optgroup:disabled { color: rgb(109, 109, 109); }
 fieldset { border-color: rgb(240, 240, 240); }

@@ -16,7 +16,7 @@ use div::prelude::*;
 use div::typed_style::{
     Color, FontFamily, FontStyleEnum, Length, LineHeight, StyleColor, TextDecorationLine,
 };
-use div::{ComputedStyle, StylePreset};
+use div::{ComputedStyle, PointerInput, PointerInputKind, StylePreset};
 use serde_json::Value;
 
 #[path = "support/ua_gaps.rs"]
@@ -305,6 +305,41 @@ fn drawn(picture: &Bitmap, item: &[f64; 4]) -> ([f64; 4], f64) {
     ([left - item[0], first, right - item[0], last], darkness)
 }
 
+/// The pixels of an element that differ from the capture's, which has three
+/// more pixels on each side: whether by more than one level, how many, and
+/// the first few.
+fn different_pixels(
+    picture: &Bitmap,
+    item: &[f64; 4],
+    expected: &str,
+) -> Option<(&'static str, String)> {
+    let chromium = expected.split(' ').flat_map(|run| {
+        let (color, count) = run.split_once('*').unwrap();
+        let color = u32::from_str_radix(color, 16).unwrap().to_be_bytes();
+        std::iter::repeat_n([color[1], color[2], color[3]], count.parse().unwrap())
+    });
+    let (left, top) = (item[0].round() as i64 - 3, item[1].round() as i64 - 3);
+    let columns = (item[0] + item[2]).round() as i64 + 3 - left;
+    let mut different = Vec::new();
+    let mut property = "pixels-by-one-level";
+    for (index, chromium) in chromium.enumerate() {
+        let (x, y) = (index as i64 % columns, index as i64 / columns);
+        let at = ((top + y) * i64::from(picture.width()) + left + x) as usize * 4;
+        let div = &picture.pixels()[at..at + 3];
+        if div != chromium {
+            if (0..3).any(|channel| div[channel].abs_diff(chromium[channel]) > 1) {
+                property = "pixels";
+            }
+            different.push(format!("({},{}) {chromium:02x?} {div:02x?}", x - 3, y - 3));
+        }
+    }
+    (!different.is_empty()).then(|| {
+        let shown = different.len().min(6);
+        let different = format!("{}: {}", different.len(), different[..shown].join(" "));
+        (property, different)
+    })
+}
+
 fn matches(pattern: &str, name: &str) -> bool {
     pattern.split('|').any(|pattern| {
         let mut parts = pattern.split('*');
@@ -348,6 +383,17 @@ fn case_document(case: &Value) -> (Document, Vec<(String, Element)>) {
         // A page script's focus shows as keyboard focus does.
         document.update_all().unwrap();
         element.focus().unwrap();
+    }
+    if let Some(state) = case["state"].as_array() {
+        document.update_all().unwrap();
+        let (_, element) = elements.iter().find(|(name, _)| *name == state[1]).unwrap();
+        let bounds = element.bounding_rect().unwrap().unwrap();
+        let (x, y) = (bounds.x + bounds.width / 2.0, bounds.y + bounds.height / 2.0);
+        let mut input = |kind| document.dispatch_pointer_input(PointerInput::mouse(kind, x, y));
+        input(PointerInputKind::Move).unwrap();
+        if state[0] == "press" {
+            input(PointerInputKind::Down).unwrap();
+        }
     }
     document.update_all().unwrap();
     (document, elements)
@@ -460,6 +506,13 @@ fn plain_html_looks_as_in_chromium() {
                         format!("{chromium:?} {expected_darkness}"),
                         format!("{bounds:?} {darkness}"),
                     );
+                }
+            }
+            if let Some(expected) = expected["pixels"].as_str() {
+                let picture = picture.get_or_insert_with(|| document.render_to_bitmap().unwrap());
+                compared += 1;
+                if let Some((property, different)) = different_pixels(picture, &div, expected) {
+                    differ(property, String::new(), different);
                 }
             }
             compared += 1;

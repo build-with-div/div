@@ -64,7 +64,7 @@ pub fn list_marker(doc: &Document, node: NodeId, style: &ComputedStyle) -> Optio
             (shape, advance)
         }
         ListStyleType::DisclosureOpen | ListStyleType::DisclosureClosed => {
-            let side = DISCLOSURE_SIDE * marker.font_size;
+            let side = LayoutUnit::from_f32(DISCLOSURE_SIDE * marker.font_size).to_f32();
             // Chromium does not scale the gap with the zoom.
             let gap = 0.4 * marker.font_size / zoom;
             (

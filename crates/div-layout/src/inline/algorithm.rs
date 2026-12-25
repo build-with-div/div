@@ -760,23 +760,26 @@ fn form_control_atomic_baseline(
         }),
         Some(_) => fragment
             .first_baseline
-            .or_else(|| native_checkable_baseline(doc, fragment)),
+            .or_else(|| control_edge_baseline(doc, fragment)),
         None => None,
     }
 }
 
-/// A native checkbox or radio button sits on the baseline with its border
-/// box, not with its margin (ua-defaults-v1, case `checkbox-line`).
-fn native_checkable_baseline(doc: &dyn LayoutDocument, fragment: &Fragment) -> Option<LayoutUnit> {
+/// The baseline of a control without text: a native checkbox or radio button
+/// sits on the line with its border box, not with its margin, and an empty
+/// button with its bottom padding edge (ua-defaults-v1, cases `checkbox-line`
+/// and `look-*`).
+fn control_edge_baseline(doc: &dyn LayoutDocument, fragment: &Fragment) -> Option<LayoutUnit> {
+    use div_dom::FormControlRole::{Button, Checkbox, Radio};
     if fragment.node_id.is_none() {
         return None;
     }
     let node = doc.node(fragment.node_id);
-    (matches!(
-        node.form_control,
-        Some(div_dom::FormControlRole::Checkbox | div_dom::FormControlRole::Radio)
-    ) && node.form_control_native_appearance)
-        .then_some(fragment.size.height)
+    match node.form_control? {
+        Checkbox | Radio if node.form_control_native_appearance => Some(fragment.size.height),
+        Button => Some(fragment.size.height - fragment.border.bottom),
+        _ => None,
+    }
 }
 
 fn align_ruby_internal_content(
@@ -4292,7 +4295,7 @@ fn create_line_box(
                                 } else {
                                     result
                                     .first_baseline
-                                    .or_else(|| native_checkable_baseline(doc, result))
+                                    .or_else(|| control_edge_baseline(doc, result))
                                 }
                             })
                             .map(|baseline| baseline.to_f32())
@@ -4616,6 +4619,13 @@ fn create_line_box(
             &block_style.line_height,
             space.writing_direction.is_horizontal(),
         )
+    };
+    // In `vertical-lr` the side above the text is the line's far side, so the
+    // near side has the larger half of the leading.
+    let baseline = if space.writing_direction.is_flipped_lines() && line_has_content {
+        baseline + LayoutUnit::from_f32(strut.descent - strut.ascent)
+    } else {
+        baseline
     };
 
     // Pre-shape hyphen to include its width in alignment calculations.
@@ -5196,7 +5206,7 @@ fn create_line_box(
                             } else {
                                 result
                                     .first_baseline
-                                    .or_else(|| native_checkable_baseline(doc, result))
+                                    .or_else(|| control_edge_baseline(doc, result))
                             }
                         });
 

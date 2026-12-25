@@ -9,6 +9,7 @@
 //! that the layout algorithm traverses.
 
 mod attributes;
+mod browser_control;
 mod list_ordinals;
 mod identity;
 mod image_registry;
@@ -16,6 +17,7 @@ mod namespace;
 mod top_layer;
 mod tree;
 
+pub use browser_control::BrowserControl;
 pub use attributes::{Attribute, Attributes};
 pub use namespace::{
     attribute_name_parts, element_name_parts, is_valid_element_name, AttributeNamespace, NameError,

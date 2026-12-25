@@ -409,6 +409,8 @@ pub(crate) struct RuleSet {
     pub(crate) base_count: usize,
     /// Whether the browser's defaults outside its sheet apply.
     pub(crate) browser_defaults: bool,
+    /// Whether controls have a `BrowserControl` from an earlier update.
+    pub(crate) browser_controls: bool,
     next_id: u64,
     /// Per sheet, the origin-wide rank of each of its layers.
     layer_ranks: Vec<Vec<u32>>,
@@ -792,6 +794,8 @@ pub(crate) struct StyleAttribute {
 pub(crate) struct Cascaded<'a> {
     pub(crate) declarations: Cow<'a, AuthoredStyleDeclarations>,
     pub(crate) important: CanonicalStyleFields,
+    /// Whether an author sets this control's background or border.
+    pub(crate) author_frame: bool,
 }
 
 impl Engine {
@@ -1512,6 +1516,7 @@ impl Engine {
             return Ok(Cascaded {
                 declarations: Cow::Borrowed(&slot.authored),
                 important: CanonicalStyleFields::EMPTY,
+                author_frame: false,
             });
         }
         let matched = if self.rule_set.is_empty() {
@@ -1535,6 +1540,19 @@ impl Engine {
                 )
             });
             list
+        };
+        let author_frame = self.controls.contains_key(&index) && {
+            let sets_frame = crate::browser_controls::sets_frame;
+            sets_frame(&slot.authored)
+                || slot.style_attribute.as_ref().is_some_and(|attribute| {
+                    sets_frame(&attribute.normal) || sets_frame(&attribute.important)
+                })
+                || matched.iter().any(|m| {
+                    let sheet = &rules.sheets[m.sheet as usize];
+                    let rule = &sheet.rules[m.rule as usize];
+                    sheet.origin == CascadeOrigin::Author
+                        && (sets_frame(&rule.normal) || sets_frame(&rule.important))
+                })
         };
         let mut out = AuthoredStyleDeclarations::default();
         let mut important = CanonicalStyleFields::EMPTY;
@@ -1623,6 +1641,7 @@ impl Engine {
         Ok(Cascaded {
             declarations: Cow::Owned(out),
             important,
+            author_frame,
         })
     }
 }

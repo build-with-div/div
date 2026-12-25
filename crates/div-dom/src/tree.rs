@@ -374,6 +374,7 @@ pub struct NodeData {
     /// Whether the platform-native form-control appearance remains enabled
     /// after the authored `appearance` cascade.
     pub form_control_native_appearance: bool,
+    pub browser_control: Option<Box<crate::BrowserControl>>,
     /// Whether the HTML control is disabled. Native appearance and text
     /// colors consume this state without a script/event runtime.
     pub form_control_disabled: bool,
@@ -456,6 +457,7 @@ impl NodeData {
             embedded_canvas_color: None,
             form_control: None,
             form_control_native_appearance: true,
+            browser_control: None,
             form_control_disabled: false,
             form_control_checked: None,
             form_control_indeterminate: None,

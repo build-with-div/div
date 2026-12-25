@@ -132,9 +132,27 @@ select:is([multiple], [size]:not([size="0"], [size="1"])) {
   white-space: nowrap;
   vertical-align: text-bottom;
 }
-option { display: block; padding: 0 2px 1px; white-space: nowrap; }
+option {
+  display: block;
+  min-height: 1.2em;
+  padding: 0 2px 1px;
+  white-space: nowrap;
+}
 optgroup { display: block; font-weight: bold; white-space: nowrap; }
 optgroup option { padding-left: 20px; font-weight: normal; }
+select:is([multiple], [size]:not([size="0"], [size="1"])) option:checked {
+  background-color: rgb(206, 206, 206);
+  color: rgb(16, 16, 16);
+}
+select:is([multiple], [size]:not([size="0"], [size="1"])):focus option:checked {
+  background-color: rgb(25, 103, 210);
+  color: white;
+}
+option:disabled, optgroup:disabled { color: gray; }
+select:is([multiple], [size]:not([size="0"], [size="1"])) option:checked:disabled,
+select:is([multiple], [size]:not([size="0"], [size="1"])):disabled option:checked {
+  color: gray;
+}
 
 /* Disabled controls. */
 

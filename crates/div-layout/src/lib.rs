@@ -5,6 +5,7 @@
 mod authored_projection;
 pub mod bfc_resolution;
 pub mod block;
+pub mod browser_control;
 mod constraint_space;
 mod containment;
 pub mod css_sizing;

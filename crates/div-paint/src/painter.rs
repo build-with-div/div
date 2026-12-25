@@ -53,6 +53,9 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use unicode_segmentation::UnicodeSegmentation;
 
+#[path = "browser_controls.rs"]
+mod browser_controls;
+
 type Canvas = dyn crate::paint_record::PaintCanvas;
 
 fn set_paint_css_color(paint: &mut Paint, color: &Color) {
@@ -2795,6 +2798,9 @@ fn paint_form_control(
     abs_offset: PhysicalOffset,
     opacity_multiplier: f32,
 ) {
+    if browser_controls::paint_contents(canvas, fragment, doc, abs_offset, opacity_multiplier) {
+        return;
+    }
     match doc.node(fragment.node_id).form_control {
         Some(FormControlRole::Meter) => {
             paint_meter_control(canvas, fragment, doc, abs_offset, opacity_multiplier)
@@ -3361,6 +3367,14 @@ fn paint_textarea_resize_grip(
     let right = (abs_offset.left + fragment.size.width).round().to_f32();
     let bottom = (abs_offset.top + fragment.size.height).round().to_f32();
     let _scale = ThemeScale::around(canvas, doc, (right, bottom));
+    if browser_controls::draws(doc, fragment.node_id) {
+        let line = |width: LayoutUnit| width.to_f32() / doc.zoomed(1.0);
+        let corner = (
+            right - line(fragment.border.right),
+            bottom - line(fragment.border.bottom),
+        );
+        return browser_controls::paint_grip(canvas, corner, opacity_multiplier);
+    }
 
     if style.background_color.a > 0.0 && style.background_color != Color::WHITE {
         // On an authored fill Chromium composites the larger native motif
@@ -4180,14 +4194,14 @@ fn paint_checkable_control(
     let accent = if disabled {
         Color::from_rgba8(118, 118, 118, 77)
     } else {
-        doc.form_control_accent()
+        browser_controls::accent_color(doc, fragment.node_id)
     };
     let border = if checked {
         accent
     } else if disabled {
         Color::from_rgba8(118, 118, 118, 77)
     } else {
-        Color::from_rgba8(118, 118, 118, 255)
+        browser_controls::edge_color(doc, fragment.node_id)
     };
     let background = Color::from_rgba8(255, 255, 255, if disabled { 153 } else { 255 });
     let mut paint = Paint::default();
@@ -4885,7 +4899,7 @@ fn paint_file_input_control(
 }
 
 fn uses_native_button_theme(fragment: &Fragment, doc: &Document) -> bool {
-    if fragment.node_id.is_none() {
+    if fragment.node_id.is_none() || browser_controls::draws(doc, fragment.node_id) {
         return false;
     }
     let node = doc.node(fragment.node_id);
@@ -5469,6 +5483,7 @@ fn paint_meter_control(
     abs_offset: PhysicalOffset,
     opacity_multiplier: f32,
 ) {
+    let abs_offset = browser_controls::snapped_origin(doc, fragment.node_id, abs_offset);
     let width = fragment.size.width.to_f32();
     let control_height = fragment.size.height.to_f32();
     let px = |size: f32| doc.zoomed(size);
@@ -5630,7 +5645,9 @@ fn paint_meter_control(
     // identically rounded background is painted. At fringe pixels the two
     // analytic masks multiply; drawing the value rrect alone overstates its
     // coverage, especially along fractional bottom edges.
-    canvas.clip_rrect(value_shape, ClipOp::Intersect, true);
+    if !browser_controls::draws(doc, fragment.node_id) {
+        canvas.clip_rrect(value_shape, ClipOp::Intersect, true);
+    }
     canvas.draw_rrect(value_shape, &paint);
     canvas.restore();
 }
@@ -5642,6 +5659,7 @@ fn paint_progress_control(
     abs_offset: PhysicalOffset,
     opacity_multiplier: f32,
 ) {
+    let abs_offset = browser_controls::snapped_origin(doc, fragment.node_id, abs_offset);
     let width = fragment.size.width.to_f32();
     let track_height = (fragment.size.height.to_f32() / 2.0).max(0.0);
     if width <= 0.0 || track_height <= 0.0 {
@@ -5655,19 +5673,15 @@ fn paint_progress_control(
     paint.set_anti_alias(true);
     set_paint_css_color_with_alpha(
         &mut paint,
-        &Color::from_rgba8(239, 239, 239, 255),
+        &browser_controls::face_color(doc, fragment.node_id),
         opacity_multiplier,
     );
     let track_shape = RRect::new_rect_xy(track, doc.zoomed(40.0), doc.zoomed(40.0));
     canvas.draw_rrect(track_shape, &paint);
-    let fraction = doc
-        .attribute(fragment.node_id, "value")
-        .and_then(|value| value.parse::<f32>().ok())
-        .unwrap_or(0.0)
-        .clamp(0.0, 1.0);
+    let fraction = browser_controls::progress_fraction(doc, fragment.node_id).unwrap_or(0.0);
     canvas.save();
     canvas.clip_rrect(track_shape, ClipOp::Intersect, true);
-    set_paint_css_color_with_alpha(&mut paint, &doc.form_control_accent(), opacity_multiplier);
+    set_paint_css_color_with_alpha(&mut paint, &browser_controls::accent_color(doc, fragment.node_id), opacity_multiplier);
     canvas.draw_rect(
         Rect::from_ltrb(x, y, (x + width * fraction).floor(), y + track_height),
         &paint,
@@ -5679,14 +5693,10 @@ fn paint_progress_control(
     // its one-pixel contour separately. The outer half uses quarter alpha;
     // the inner half closes to half alpha after the two source-over passes.
     let line = line_width(doc);
+    let edge = browser_controls::track_edge_color(doc, fragment.node_id);
     paint.set_stroke_width(line);
     paint.set_color4f(
-        Color4f::new(
-            117.0 / 255.0,
-            117.0 / 255.0,
-            117.0 / 255.0,
-            0.25 * opacity_multiplier,
-        ),
+        Color4f::new(edge.r, edge.g, edge.b, 0.25 * opacity_multiplier),
         None::<&ColorSpace>,
     );
     let border_inset = line / 2.0;
@@ -5706,9 +5716,9 @@ fn paint_progress_control(
     canvas.clip_rrect(border_shape, ClipOp::Intersect, false);
     paint.set_color4f(
         Color4f::new(
-            117.0 / 255.0,
-            117.0 / 255.0,
-            117.0 / 255.0,
+            edge.r,
+            edge.g,
+            edge.b,
             (70.0 / 255.0) * opacity_multiplier,
         ),
         None::<&ColorSpace>,
@@ -5780,7 +5790,7 @@ fn paint_range_control(
         let track_rrect = RRect::new_rect_xy(track, px(40.0), px(40.0));
         set_paint_css_color_with_alpha(
             &mut paint,
-            &Color::from_rgba8(239, 239, 239, 255),
+            &browser_controls::face_color(doc, fragment.node_id),
             opacity_multiplier,
         );
         canvas.draw_rrect(track_rrect, &paint);
@@ -5797,7 +5807,7 @@ fn paint_range_control(
             ClipOp::Intersect,
             true,
         );
-        set_paint_css_color_with_alpha(&mut paint, &doc.form_control_accent(), opacity_multiplier);
+        set_paint_css_color_with_alpha(&mut paint, &browser_controls::accent_color(doc, fragment.node_id), opacity_multiplier);
         canvas.draw_rrect(track_rrect, &paint);
         canvas.restore();
 
@@ -5805,7 +5815,7 @@ fn paint_range_control(
         paint.set_stroke_width(line);
         set_paint_css_color_with_alpha(
             &mut paint,
-            &Color::from_rgba8(117, 117, 117, 128),
+            &browser_controls::track_edge_color(doc, fragment.node_id),
             opacity_multiplier,
         );
         let border_rect = Rect::from_ltrb(
@@ -5828,7 +5838,7 @@ fn paint_range_control(
         px(15.0),
     );
     paint.set_style(PaintStyle::Fill);
-    set_paint_css_color_with_alpha(&mut paint, &doc.form_control_accent(), opacity_multiplier);
+    set_paint_css_color_with_alpha(&mut paint, &browser_controls::accent_color(doc, fragment.node_id), opacity_multiplier);
 
     // Use one analytic rounded-rectangle primitive at every size, phase, and
     // scale. Backend policy belongs to raster configuration, never to
@@ -20326,17 +20336,32 @@ fn paint_fragment_box_decoration(
         }
     }
     let fragment = fieldset_decoration_fragment.as_ref().unwrap_or(fragment);
+    if browser_controls::replaces_decoration(doc, fragment) {
+        let plain = browser_controls::undecorated(style);
+        paint_box_decoration_background(
+            canvas,
+            fragment,
+            doc,
+            &plain,
+            abs_offset,
+            opacity_multiplier,
+        );
+        browser_controls::paint_frame(canvas, fragment, doc, abs_offset, opacity_multiplier);
+        return;
+    }
     let native_control_style;
     let node = doc.node(fragment.node_id);
     let native_button_theme = uses_native_button_theme(fragment, doc);
     let native_scroll_button_theme = uses_native_scroll_button_theme(fragment, doc);
     let native_color_theme = node.form_control_native_appearance
+        && node.browser_control.is_none()
         && node.form_control == Some(FormControlRole::ColorInput)
         && style.border_top_style == BorderStyle::Solid
         && style.border_right_style == BorderStyle::Solid
         && style.border_bottom_style == BorderStyle::Solid
         && style.border_left_style == BorderStyle::Solid;
     let native_text_control_theme = node.form_control_native_appearance
+        && node.browser_control.is_none()
         && matches!(
             node.form_control,
             Some(

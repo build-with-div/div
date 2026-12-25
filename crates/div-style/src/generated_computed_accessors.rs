@@ -682,6 +682,10 @@ impl ComputedStyle {
         &self.fields.native_control_text
     }
     #[inline]
+    pub fn native_frame(&self) -> &bool {
+        &self.fields.native_frame
+    }
+    #[inline]
     pub fn native_transform(&self) -> &Option<crate::TransformList> {
         &self.fields.native_transform
     }

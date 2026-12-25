@@ -604,7 +604,8 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
                     / LayoutUnit::from_i32(2))
                 + LayoutUnit::from_f32(line.ascent)
         }
-        _ => fragment.size.height - fragment.margin.bottom,
+        _ => crate::browser_control::label_baseline(doc, &fragment)
+            .unwrap_or(fragment.size.height - fragment.margin.bottom),
     };
     fragment.first_baseline = Some(baseline);
     fragment.last_baseline = Some(baseline);
@@ -5159,6 +5160,7 @@ pub(crate) fn block_layout_contents(
         border_padding_block
     } else {
         crate::containment::logical_block_fallback(physical_style)
+            .or_else(|| crate::browser_control::list_box_height(doc, node_id, &child_fragments))
             .map_or(intrinsic_block_size, |fallback| {
                 fallback + border_padding_block
             })

@@ -615,6 +615,7 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         custom_properties: _,
         font_size_basis: _,
         outline_auto: _,
+        native_frame: _,
         decorations,
     } = fields;
 

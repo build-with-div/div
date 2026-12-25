@@ -41,6 +41,7 @@ impl Engine {
             self.rule_set.rebuild(&media);
             return Err(error.into());
         }
+        self.dirty.paint = true;
         Ok(())
     }
 

@@ -270,8 +270,60 @@ def form_cases() -> dict[str, dict]:
     return cases
 
 
+# Labels are no-break spaces, so a look is the same pixels on every system.
+LABEL = "\u00a0" * 5
+LOOKS = {
+    "button": f"<button%s>{LABEL}</button>", "submit": f'<input type=submit value="{LABEL}"%s>',
+    "lines": f'<input type=button value="{LABEL}&#10;{LABEL}"%s>', "tiny": "<button%s></button>",
+    "select": f"<select%s><option>{LABEL}<option>{LABEL}{LABEL}</select>", "noselect": "<select%s></select>",
+    "input": "<input%s>", "textarea": "<textarea%s></textarea>",
+    "listbox": f"<select size=3%s><option>{LABEL}<option selected>{LABEL}<option>{LABEL}</select>",
+    "checkbox": "<input type=checkbox%s>", "radio": "<input type=radio%s>", "color": "<input type=color%s>",
+    "swatch": '<input type=color value="#ff8000"%s>', "file": "<input type=file%s>",
+    "meter": "<meter value=.6%s></meter>", "track": "<progress value=0%s></progress>",
+}
+ACCENTED = {
+    "checked": "<input type=checkbox checked%s>", "chosen": "<input type=radio checked%s>",
+    "range": "<input type=range%s>", "progress": "<progress value=.4%s></progress>",
+    "max": "<progress value=3 max=4%s></progress>",
+}
+LOOK_STYLES = {
+    "disabled": " disabled", "sized": "width:90px;height:40px", "padded": "padding:7px", "background": "background:yellow",
+    "border": "border:3px solid red", "radius": "border-radius:8px", "large": "font-size:20px", "shadow": "box-shadow:3px 3px red",
+}
+
+
+def look_cases() -> dict[str, dict]:
+    """Controls as they are drawn, in each state and under an author's style."""
+    def page(looks: dict[str, str], extra: str) -> str:
+        style, attribute = ("", extra) if extra.startswith(" ") else (";" + extra, "")
+        return "".join(
+            f'<div style="position:absolute;left:{20 + index % 3 * 250}px;top:{20 + index // 3 * 90}px">'
+            + html % f' id={name} style="font-family:Probe{style}"{attribute}' + "</div>"
+            for index, (name, html) in enumerate(looks.items()))
+    cases: dict[str, dict] = {}
+    for name, extra in {"rest": "", **LOOK_STYLES}.items():
+        # A file field's own text is no system's but its own.
+        looks = {k: v for k, v in LOOKS.items() if k != "file"}
+        cases[f"look-{name}"] = {"probe": True, "pixels": True, "html": page(looks, extra)}
+        cases[f"look-accent-{name}"] = {"probe": True, "pixels": True, "accent": True, "html": page(ACCENTED, extra)}
+    cases["look-file"] = {"probe": True, "html": page({"file": LOOKS["file"]}, "")}
+    cases["look-black"] = {"probe": True, "pixels": True,
+                           "html": f'<div style="position:absolute;inset:0;background:black"></div>{page({k: v for k, v in LOOKS.items() if k != "file"}, " disabled")}'}
+    for state in ("hover", "press"):
+        for name, html in {**LOOKS, **ACCENTED}.items():
+            if name in ("lines", "tiny", "noselect", "listbox", "swatch", "file", "max") or (
+                    state == "press" and name in ("select", "input", "textarea")):
+                continue
+            cases[f"look-{state}-{name}"] = {"probe": True, "pixels": True, "state": [state, name],
+                                             **({"accent": True} if name in ACCENTED else {}), "html": page({name: html}, "")}
+    cases["look-focus-listbox"] = {"probe": True, "pixels": True, "focus": "listbox",
+                                   "html": page({"listbox": LOOKS["listbox"]}, "")}
+    return cases
+
+
 def all_cases() -> dict[str, dict]:
-    return {**text_cases(), **line_cases(), **list_cases(), **table_cases(), **form_cases()}
+    return {**text_cases(), **line_cases(), **list_cases(), **table_cases(), **form_cases(), **look_cases()}
 
 
 SCRIPT = """
@@ -343,6 +395,28 @@ def ink(image, box: list[float]) -> dict | None:
     return {"box": [left - x, first, right - x, last], "darkness": darkness}
 
 
+def pixels(image, box: list[float]) -> str:
+    """An element's box and three pixels around it: runs of `rrggbb*count`."""
+    x, y, width, height = box
+    crop = image.convert("RGB").crop((round(x) - 3, round(y) - 3, round(x + width) + 3, round(y + height) + 3))
+    runs: list[list] = []
+    for pixel in crop.getdata():
+        if runs and runs[-1][0] == pixel:
+            runs[-1][1] += 1
+        else:
+            runs.append([pixel, 1])
+    return " ".join("%02x%02x%02x*%d" % (*pixel, count) for pixel, count in runs)
+
+
+def set_state(browser, state: str, box: list[float]) -> None:
+    x, y = box[0] + box[2] / 2, box[1] + box[3] / 2
+    move = {"x": x, "y": y}
+    browser.client.command("Input.dispatchMouseEvent", {"type": "mouseMoved", **move})
+    if state == "press":
+        browser.client.command("Input.dispatchMouseEvent",
+                               {"type": "mousePressed", "button": "left", "clickCount": 1, **move})
+
+
 def capture(browser_class, chrome: Path) -> dict:
     from PIL import Image
 
@@ -373,12 +447,26 @@ def capture(browser_class, chrome: Path) -> dict:
                     elements = result["elements"]
                     for element in elements.values():
                         element["computed"] = {k: v for k, v in element["computed"].items() if not DERIVED.match(k)}
+                    if case.get("state"):
+                        state, name = case["state"]
+                        set_state(browser, state, elements[name]["box"])
+                    if case.get("pixels") and not (case.get("accent") and os.name == "nt"):
+                        # Windows gives Chrome the user's accent colour, so
+                        # only Linux records the accented controls.
+                        image = Image.open(io.BytesIO(screenshot(browser)))
+                        for element in elements.values():
+                            element["pixels"] = pixels(image, element["box"])
+                    if case.get("state") and case["state"][0] == "press":
+                        browser.client.command("Input.dispatchMouseEvent", {
+                            "type": "mouseReleased", "button": "left", "clickCount": 1, "x": 1, "y": 1})
+                    if case.get("state"):
+                        browser.client.command("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": 1, "y": 1})
                     if case.get("ink"):
                         image = Image.open(io.BytesIO(screenshot(browser)))
                         for element in elements.values():
                             element["ink"] = ink(image, element["box"])
                     record[case_id] = {"tree": result["tree"], "elements": elements,
-                                       **{key: case[key] for key in ("probe", "height", "focus") if key in case}}
+                                       **{key: case[key] for key in ("probe", "height", "focus", "state") if key in case}}
     return {"reference": reference, "cases": {name: record[name] for name in all_cases()}}
 
 
@@ -400,7 +488,16 @@ def main() -> int:
 
         def browser_class(chrome: Path, width: int, height: int):
             module.WIDTH, module.HEIGHT = width, height
-            return module.LinuxChrome(chrome)
+            browser = module.LinuxChrome(chrome)
+            launch = browser.harness.device_scale_launch
+
+            def with_mouse(*size):
+                # Headless Linux has no mouse, and draws no hover without one.
+                flags, override = launch(*size)
+                return [*flags, "--blink-settings=primaryHoverType=2,availableHoverTypes=2,"
+                                "primaryPointerType=4,availablePointerTypes=4"], override
+            browser.harness.device_scale_launch = with_mouse
+            return browser
         platform, version = "linux", module.CHROMIUM_VERSION
     result = capture(browser_class, args.chrome)
     record = {"chromium": version, "platform": platform, "width": WIDTH, **result}
