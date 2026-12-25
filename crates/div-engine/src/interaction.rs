@@ -230,6 +230,8 @@ pub struct ControlState {
     pub(crate) date_outdated: bool,
     /// When the moving bar of a progress element started.
     pub(crate) moving_since: Option<f64>,
+    /// The start of an option's text typed in a select, and when.
+    pub(crate) typed: Option<(String, std::time::Instant)>,
     pending_user_edit: bool,
     /// The authored `value`, which `value` returns to when its form is
     /// reset. The live value shares the `value` attribute with it.
@@ -288,6 +290,7 @@ impl ControlState {
             date_edit: None,
             date_outdated: false,
             moving_since: None,
+            typed: None,
             pending_user_edit: false,
             user_edited: false,
             custom_validity: String::new(),
@@ -1653,11 +1656,7 @@ impl Engine {
                         .get(&node.index)
                         .is_some_and(|state| state.role == FormControlRole::Select)
                     {
-                        let value = self
-                            .attribute(handle, "value")?
-                            .map(str::to_owned)
-                            .unwrap_or_default();
-                        self.set_control_value(node, value)?;
+                        self.choose_option(node, handle)?;
                         if let Some(select) = self.controls.get_mut(&node.index) {
                             select.open = false;
                         }
@@ -1791,45 +1790,10 @@ impl Engine {
                 self.activate(target)
             }
             FormControlRole::Select => {
-                let mut options = Vec::new();
-                self.collect_options(handle, &mut options)?;
-                options.retain(|option| !self.is_disabled(*option));
-                if options.is_empty() {
-                    return Ok(ActivationResult { changed: vec![] });
-                }
-                let current = options
-                    .iter()
-                    .position(|option| self.controls[&option.index].selected)
-                    .unwrap_or(0);
-                let target = match adjustment {
-                    ControlAdjustment::Previous | ControlAdjustment::PageBackward => {
-                        current.saturating_sub(1)
-                    }
-                    ControlAdjustment::Next | ControlAdjustment::PageForward => {
-                        (current + 1).min(options.len() - 1)
-                    }
-                    ControlAdjustment::Minimum => 0,
-                    ControlAdjustment::Maximum => options.len() - 1,
-                };
-                let selected = options[target];
-                let mut changed = Vec::new();
-                for option in options {
-                    let is_selected = option == selected;
-                    if self.controls[&option.index].selected != is_selected {
-                        if let Some(control) = self.controls.get_mut(&option.index) {
-                            control.selected = is_selected;
-                        }
-                        self.sync_bool_attribute(option, "selected", is_selected);
-                        changed.push(option);
-                    }
-                }
-                let value = self
-                    .attribute(selected, "value")?
-                    .unwrap_or_default()
-                    .to_owned();
-                self.set_control_value(handle, value)?;
-                changed.push(handle);
-                Ok(ActivationResult { changed })
+                let chosen = self.step_select(handle, adjustment)?;
+                Ok(ActivationResult {
+                    changed: if chosen { vec![handle] } else { Vec::new() },
+                })
             }
             _ => Ok(ActivationResult { changed: vec![] }),
         }

@@ -99,25 +99,6 @@ const KNOWN_DIFFERENCES: &[(&str, &[(&str, &str)])] = &[
             r#"[["mousedown","s",{"detail":1,"shift":false,"x":23.0,"y":23.0}],["focus","s"],["focusin","s"],["mouseup","s",{"detail":1,"shift":false,"x":23.0,"y":23.0}],["click","s",{"bubbles":true,"cancelable":true,"detail":1,"shift":false,"x":23.0,"y":23.0}],["input","x"],["change","x"]]"#,
         )],
     ),
-    (
-        "a meter and a progress can be focused",
-        &[
-            (
-                "inside_meter/0/events",
-                r#"[["mousedown","x",{"detail":1,"shift":false,"x":23.0,"y":23.0}],["focus","x"],["focusin","x"],["mouseup","x",{"detail":1,"shift":false,"x":23.0,"y":23.0}],["click","x",{"bubbles":true,"cancelable":true,"detail":1,"shift":false,"x":23.0,"y":23.0}],["blur","x"],["focusout","x"],["focus","c"],["focusin","c"],["click","c",{"bubbles":true,"cancelable":true,"detail":0,"shift":false,"x":23.0,"y":23.0}],["input","c"],["change","c"]]"#,
-            ),
-            (
-                "label_meter/0/events",
-                r#"[["mousedown","l",{"detail":1,"shift":false,"x":13.0,"y":13.0}],["mouseup","l",{"detail":1,"shift":false,"x":13.0,"y":13.0}],["click","l",{"bubbles":true,"cancelable":true,"detail":1,"shift":false,"x":13.0,"y":13.0}],["focus","c"],["focusin","c"],["click","c",{"bubbles":true,"cancelable":true,"detail":0,"shift":false,"x":13.0,"y":13.0}]]"#,
-            ),
-            ("label_meter/0/focus", r#""c""#),
-            (
-                "label_progress/0/events",
-                r#"[["mousedown","l",{"detail":1,"shift":false,"x":13.0,"y":13.0}],["mouseup","l",{"detail":1,"shift":false,"x":13.0,"y":13.0}],["click","l",{"bubbles":true,"cancelable":true,"detail":1,"shift":false,"x":13.0,"y":13.0}],["focus","c"],["focusin","c"],["click","c",{"bubbles":true,"cancelable":true,"detail":0,"shift":false,"x":13.0,"y":13.0}]]"#,
-            ),
-            ("label_progress/0/focus", r#""c""#),
-        ],
-    ),
 ];
 
 const EVENTS: &[&str] = &[
