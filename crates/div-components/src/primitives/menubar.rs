@@ -57,6 +57,7 @@ impl Default for MenubarState {
 }
 
 impl MenubarState {
+    /// Create state for a menu bar with no open menu.
     pub fn new() -> Self {
         Self {
             bar: Rc::new(Bar {

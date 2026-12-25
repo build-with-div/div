@@ -42,7 +42,7 @@ such as `rgb(37, 99, 235)` for a hex color.
 | `style:prop="value"` | A CSS literal checked when `view!` compiles. |
 | `style:prop={expr}` | A typed value, such as `Color` or `LengthValue`, backed by a signal. |
 | `style!` | A checked declaration block that you can pass to `Element::apply_style`. |
-| `css!` | Declarations and local rules, such as `&:hover`, for an element's `style` in `view!`. |
+| `css!` | Declarations and local rules, such as `&:hover`, attached as an element's `class` in `view!`. |
 | `Element::set_property` or `set_width`, `set_color`, etc. | Typed writes to an element you already have. |
 | `Element::set_style` | CSS text known only at runtime; invalid values return an error. |
 | `Element::set_custom_properties` | Change a set of tokens together. |
