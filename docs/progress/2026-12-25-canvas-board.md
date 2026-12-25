@@ -9,12 +9,15 @@ Owner: the Canvas 2D lane. Fast mode: only the tests below ran.
 - Text tool (T): click, type, Enter or Escape ends it; drawn with `fillText`, measured with `measureText` for selection and moving. Checked in the window: "Hello Div" typed key by key.
 - The board fills the window: a ResizeObserver on the canvas (device-pixel-content-box) sizes the bitmap in device pixels and the drawing is scaled by the ratio, as a web app keeps a canvas sharp. Checked in the window at 1584x961. This display runs at 100%, so sharpness at other scales is not checked in a window.
 - Undo, Redo, Clear and Reset view get the tool buttons' explicit border and background until Div has a default button look.
+- PNG export: `CanvasImage::encode_png` (Skia's PNG encoder), `HtmlCanvasElement::to_png` and `to_data_url` (`data:,` for a canvas with no pixels). The board's Save PNG writes `canvas-board-<seconds>.png` to the working directory.
+  - Named gaps: every type encodes PNG (Chromium also encodes `image/jpeg` and `image/webp`); the PNG's bytes are not compared with Chromium's, only its decoded pixels in the test.
 - Clean-up: no hit test for an ellipse's outline only; text is one line.
 - Dynamic `style:` values in `view!` are typed (`Color`, `Border`), so the example parses its own `#rrggbb` strings (`hex`).
 
 | Command | Result |
 | --- | --- |
 | `div.py linux canvas-board test -p canvas-board` (WSL) | 5 passed |
+| `div.py linux canvas-board test -p divui --test canvas_api` and `--lib base64` (WSL) | 17 and 1 passed |
 | `div.py cargo --windows canvas-board build -p canvas-board --features windows` | built |
 
 Sources: original work. No ledger source.
