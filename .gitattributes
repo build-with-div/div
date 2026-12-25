@@ -9,6 +9,10 @@
 # inventory pins hash their on-disk bytes.
 vendor/** -text -whitespace
 
+# Recorded WPT script expectations are tab-separated; a result without a
+# message ends in an empty last field, so a trailing tab is data.
+tests/wpt-script/expected/*.tsv -whitespace
+
 # Historical accountability tables committed with CRLF or mixed endings keep
 # their stored bytes.
 tools/accountability/data/**/*.csv -text

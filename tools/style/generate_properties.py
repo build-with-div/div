@@ -132,11 +132,13 @@ def companion_fields() -> dict[str, list[str]]:
     """Fields a property resets besides those its canonical row names.
 
     `clip-path` and `mask-image` have a field for references and one for the
-    typed values, and a line width has its fraction.
+    typed values, a line width has its fraction, and `outline-style` has the
+    flag that marks `auto`.
     """
     fields = {
         "ClipPath": ["clip_path_inset"], "ClipPathInset": ["clip_path"],
         "MaskImage": ["mask_layers"], "MaskLayers": ["mask_image"],
+        "OutlineStyle": ["outline_auto"],
     }
     fields.update((name, [f"line_width_fractions[{index}]"]) for index, name in enumerate(LINE_WIDTHS))
     return fields
@@ -166,7 +168,6 @@ def field_names(row: dict[str, str]) -> list[str]:
 def canonical_group_fields(schema: list[dict[str, str]]) -> dict[str, list[str]]:
     groups = {row["rust_name"]: field_names(row) for row in schema}
     groups["BackgroundColor"] += ["background_current_color"]
-    groups["OutlineStyle"] += ["outline_auto"]
     groups["Transform"] += ["native_transform", "transform_matrix"]
     for name, fields in companion_fields().items():
         groups[name] += fields

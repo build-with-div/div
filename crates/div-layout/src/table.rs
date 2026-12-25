@@ -1767,9 +1767,8 @@ pub(crate) fn table_layout_contents(
             writing_direction,
         );
         let spacing = inline_spacing * LayoutUnit::from_i32((column_count + 1) as i32);
-        grid_width.max_of(
-            caption_min_outer_width - border.inline_sum() - padding.inline_sum() - spacing,
-        )
+        grid_width
+            .max_of(caption_min_outer_width - border.inline_sum() - padding.inline_sum() - spacing)
     };
     let track_grid_width =
         (grid_width - collapsed_structural_inline_track_reduction).clamp_negative_to_zero();

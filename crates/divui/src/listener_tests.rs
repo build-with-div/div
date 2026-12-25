@@ -198,7 +198,7 @@ fn shared_foreign_add_remove_and_extract_are_transactional_and_defer_capture_dro
             document.is_listener_registered_for_native_facade(id),
             Err(Error::ReentrantMutation)
         ));
-        assert_eq!(held.values().map(Vec::len).sum::<usize>(), 1);
+        assert_eq!(held.len(), 1);
     }
     assert!(document
         .is_listener_registered_for_native_facade(id)

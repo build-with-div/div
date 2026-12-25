@@ -145,7 +145,7 @@ id,rust_name,css_name,rust_type,value_kind,initial,inherited,invalidation,interp
 144,BorderRightColor,border-right-color,StyleColor,color,renderer-initial,false,paint,color,border_right_color
 145,BorderRightStyle,border-right-style,BorderStyle,compound,renderer-initial,false,layout,discrete,border_right_style
 146,BorderRightWidth,border-right-width,i32,integer,renderer-initial,false,layout,integer,border_right_width
-147,BorderSpacing,border-spacing,"(Length, Length)",compound,renderer-initial,true,layout,discrete,border_spacing
+147,BorderSpacing,border-spacing,"(Length, Length)",compound,renderer-initial,false,layout,discrete,border_spacing
 148,BorderTopColor,border-top-color,StyleColor,color,renderer-initial,false,paint,color,border_top_color
 149,BorderTopLeftRadius,border-top-left-radius,"(f32, f32)",compound,renderer-initial,false,paint,discrete,border_top_left_radius
 150,BorderTopRightRadius,border-top-right-radius,"(f32, f32)",compound,renderer-initial,false,paint,discrete,border_top_right_radius

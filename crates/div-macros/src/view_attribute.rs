@@ -324,12 +324,7 @@ fn reads_no_signal(expr: &Expr) -> bool {
         Expr::MethodCall(call) => {
             matches!(
                 call.method.to_string().as_str(),
-                "clone"
-                    | "to_string"
-                    | "to_owned"
-                    | "as_str"
-                    | "as_ref"
-                    | "as_deref"
+                "clone" | "to_string" | "to_owned" | "as_str" | "as_ref" | "as_deref"
             ) && call.args.is_empty()
                 && reads_no_signal(&call.receiver)
         }

@@ -4,4 +4,5 @@
 # an unknown property and a row that changes nothing.
 # This file goes away when property-schema.csv is replaced as a whole.
 css_name,inherited,source
+border-spacing,true,"CSS 2.2, section 17.6.1"
 caption-side,true,"CSS 2.2, section 17.4.1"

@@ -302,7 +302,7 @@ impl Engine {
         let node = self.resolve(target)?;
         if self.is_in_control(node)
             || self.effective_user_select(node).0 == UserSelect::None
-            || self.hits_scrollbar(target, x, y)?
+            || self.hits_scrollbar_at(target, x, y)?
         {
             return Ok(None);
         }
