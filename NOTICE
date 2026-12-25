@@ -1246,6 +1246,61 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+------------------------------------------------------------------------------
+  L0259  third_party/blink/renderer/modules/canvas/canvas2d/canvas_pattern.cc @ 147.0.7727.50
+         ported to crates/div-canvas/src/image.rs
+
+Copyright (C) 2006, 2008 Apple Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY APPLE COMPUTER, INC. ``AS IS'' AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE COMPUTER, INC. OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
+OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0260  third_party/blink/renderer/core/html/canvas/canvas_image_source.h @ 147.0.7727.50
+         ported to crates/div-canvas/src/image.rs
+
+Copyright (C) 2006, 2007, 2008 Apple Computer, Inc.  All rights reserved.
+Copyright (C) 2007 Alp Toker <alp@atoker.com>
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY APPLE COMPUTER, INC. ``AS IS'' AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE COMPUTER, INC. OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
+OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
 ==============================================================================
 HTML Standard (WHATWG Living Standard)
 ==============================================================================
@@ -1321,6 +1376,24 @@ web-platform-tests, as vendored in Chromium
          ported to crates/divui/tests/dialog_wpt.rs
   L0202  html/interaction/focus/the-autofocus-attribute/resources/utils.js @ 09d377d9438dc95267369f74a073acd81bdde38f
          ported to crates/divui/tests/dialog_wpt.rs
+  L0251  css/css-color/parsing/color-computed-hsl.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0252  css/css-color/parsing/color-valid-hsl.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-style/src/hsl_color.rs
+  L0253  css/css-color/parsing/color-invalid-hsl.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
+  L0254  css/css-sizing/abspos-auto-sizing-fit-content-percentage-005.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-layout/tests/abspos_keyword_height_percent_tests.rs
+  L0255  css/css-sizing/abspos-auto-sizing-fit-content-percentage-007.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-layout/tests/abspos_keyword_height_percent_tests.rs
+  L0256  css/css-sizing/abspos-auto-sizing-fit-content-percentage-008.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-layout/tests/abspos_keyword_height_percent_tests.rs
+  L0257  html/canvas/element/text/2d.text.drawing.style.font-relative.spacing.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/text_spacing_caps_tests.rs
+  L0258  html/canvas/element/text/2d.text.fontVariantCaps2.html @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/text_spacing_caps_tests.rs
+  L0261  html/canvas/tools/yaml/fill-and-stroke-styles.yaml @ 09d377d9438dc95267369f74a073acd81bdde38f
+         ported to crates/div-canvas/src/context/color_parse_tests.rs, crates/div-style/src/hsl_color.rs
   L0262  html/canvas/resources/canvas-tests.js @ 09d377d9438dc95267369f74a073acd81bdde38f
          ported to tests/wpt-script/tests/canvas/helper.rs
   L0263  html/canvas/element/canvas-host/2d.canvas.host.size.attributes.idl.html @ 09d377d9438dc95267369f74a073acd81bdde38f
@@ -1358,7 +1431,7 @@ texts are in the files named here.
   M0009  Geist and Geist Mono (geist) 1.9.2: OFL-1.1; licence text in tests/fidelity/components/assets/fonts/geist/OFL.txt
   M0010  Inter (inter-ui) 4.1.1: OFL-1.1; licence text in tests/fidelity/components/assets/fonts/inter/OFL.txt
   M0011  Lucide icons for React (lucide-react) 1.70.0: ISC
-  M0012  Lucide icons (lucide-static) 1.70.0: ISC; licence text in tests/fidelity/components/assets/icons/lucide/LICENSE
+  M0012  Lucide icons (lucide-static) 1.70.0: ISC AND MIT; licence text in tests/fidelity/components/assets/icons/lucide/LICENSE
   M0013  Ahem (Ahem.ttf) WPT: NOASSERTION
   M0014  Droid Sans Fallback (reduced) and Noto Sans Devanagari Chromium 147.0.7727.50 test fixtures: Apache-2.0; licence text in crates/div-text/fonts/LICENSE-Apache-2.0.txt
   M0015  Noto Color Emoji 2.051: OFL-1.1; licence text in crates/div-text/fonts/LICENSE-OFL-1.1.txt
