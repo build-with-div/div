@@ -62,7 +62,12 @@ impl Hsv {
             let value = self.brightness * (1.0 - self.saturation * part);
             (value * 255.0).round() as u8
         };
-        format!("#{:02x}{:02x}{:02x}", channel(5.0), channel(3.0), channel(1.0))
+        format!(
+            "#{:02x}{:02x}{:02x}",
+            channel(5.0),
+            channel(3.0),
+            channel(1.0)
+        )
     }
 }
 
@@ -89,7 +94,9 @@ impl ColorPicker {
         let Some(owner) = popup.owner else {
             return Ok(String::new());
         };
-        let value = popup.page.with_engine(|engine| engine.control_value(owner))??;
+        let value = popup
+            .page
+            .with_engine(|engine| engine.control_value(owner))??;
         Ok(value.unwrap_or_default())
     }
 
@@ -128,7 +135,13 @@ impl ColorPicker {
 
     fn draw(&self, popup: &Popup) -> Result<(), Error> {
         let color = self.color.get();
-        let focused = |region| if self.region.get() == region { " focus" } else { "" };
+        let focused = |region| {
+            if self.region.get() == region {
+                " focus"
+            } else {
+                ""
+            }
+        };
         let colors = popup.element("colors", "")?;
         let hue = Hsv {
             saturation: 1.0,
@@ -164,7 +177,11 @@ impl ColorPicker {
             Some(typed) => format!("#{typed}"),
             None => color.text(),
         };
-        chosen.append_child(&popup.part(&format!("hex{}", focused(Region::Text)), &text, "text")?)?;
+        chosen.append_child(&popup.part(
+            &format!("hex{}", focused(Region::Text)),
+            &text,
+            "text",
+        )?)?;
         for part in [area, strip, chosen] {
             colors.append_child(&part)?;
         }
@@ -172,11 +189,15 @@ impl ColorPicker {
     }
 
     fn type_digit(&self, popup: &Popup, character: Option<char>) -> Result<(), Error> {
-        let mut digits = self.typed.borrow().clone().unwrap_or_else(|| match character {
-            // The first digit replaces the colour, Backspace shortens it.
-            Some(_) => String::new(),
-            None => self.color.get().text()[1..].to_owned(),
-        });
+        let mut digits = self
+            .typed
+            .borrow()
+            .clone()
+            .unwrap_or_else(|| match character {
+                // The first digit replaces the colour, Backspace shortens it.
+                Some(_) => String::new(),
+                None => self.color.get().text()[1..].to_owned(),
+            });
         match character {
             Some(digit) if digit.is_ascii_hexdigit() && digits.len() < 6 => {
                 digits.push(digit.to_ascii_lowercase());
@@ -223,7 +244,11 @@ impl Content for ColorPicker {
             self.draw(popup)?;
             return Ok(After::Stay);
         }
-        let step = if key.modifiers.contains(crate::Modifiers::SHIFT) { 0.1 } else { 0.01 };
+        let step = if key.modifiers.contains(crate::Modifiers::SHIFT) {
+            0.1
+        } else {
+            0.01
+        };
         let across = match key {
             key if key.is(37, "ArrowLeft") => -step,
             key if key.is(39, "ArrowRight") => step,
@@ -325,8 +350,13 @@ impl Document {
             typed: RefCell::default(),
         });
         let content: Rc<dyn Content> = picker.clone();
-        let anchor = Anchor::Below(crate::Rect { width: 0.0, ..anchor });
-        self.open_popup(Some(field), anchor, dark, content, |popup| picker.draw(popup))?;
+        let anchor = Anchor::Below(crate::Rect {
+            width: 0.0,
+            ..anchor
+        });
+        self.open_popup(Some(field), anchor, dark, content, |popup| {
+            picker.draw(popup)
+        })?;
         Ok(())
     }
 }
@@ -337,7 +367,9 @@ mod tests {
 
     #[test]
     fn colours_survive_the_way_through_hue_and_back() {
-        for text in ["#000000", "#ffffff", "#ff0000", "#336699", "#12fe9a", "#7f007e"] {
+        for text in [
+            "#000000", "#ffffff", "#ff0000", "#336699", "#12fe9a", "#7f007e",
+        ] {
             assert_eq!(Hsv::of_text(text).unwrap().text(), text);
         }
         assert_eq!(Hsv::of_text("#33669"), None);

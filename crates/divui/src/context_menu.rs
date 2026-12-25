@@ -318,7 +318,11 @@ fn open_level(
         }
         popup.panel.set_attribute(
             "class",
-            if dark { "panel menu dark" } else { "panel menu" },
+            if dark {
+                "panel menu dark"
+            } else {
+                "panel menu"
+            },
         )?;
         popup.show(&elements)?;
         *level.elements.borrow_mut() = elements;

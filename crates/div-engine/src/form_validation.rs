@@ -169,7 +169,10 @@ impl Engine {
 
     /// The options of `select` that are chosen. One the application or the
     /// user chose by value wins over the authored `selected`.
-    pub(crate) fn chosen_options(&self, select: NodeHandle) -> Result<Vec<NodeHandle>, EngineError> {
+    pub(crate) fn chosen_options(
+        &self,
+        select: NodeHandle,
+    ) -> Result<Vec<NodeHandle>, EngineError> {
         let options = self.list_of_options(select)?;
         if self.attribute(select, "multiple")?.is_none() {
             let control = &self.controls[&select.index];
@@ -178,7 +181,11 @@ impl Engine {
                 let mut first = None;
                 for &option in &options {
                     if self.option_value(option)? == control.value {
-                        if self.controls.get(&option.index).is_some_and(|it| it.selected) {
+                        if self
+                            .controls
+                            .get(&option.index)
+                            .is_some_and(|it| it.selected)
+                        {
                             return Ok(vec![option]);
                         }
                         first = first.or(Some(option));

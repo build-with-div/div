@@ -235,7 +235,10 @@ impl Document {
         if let Some(up) = half {
             if self.with_engine(|engine| engine.is_changeable(target))?? {
                 let changed = self.step_number(target, up)?;
-                self.inner.native_popups.spinning.set(Some((target, changed)));
+                self.inner
+                    .native_popups
+                    .spinning
+                    .set(Some((target, changed)));
                 self.with_engine_mut(|engine| engine.press_spin_button(target, Some(up)))?;
                 if changed {
                     self.dispatch_to(target, &Event::keyboard("input", 0, None, Modifiers::NONE))?;

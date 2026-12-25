@@ -758,7 +758,15 @@ fn paint_file_field(
     let node = doc.node(id);
     let style = label_style(&node.style, opacity);
     let several = doc.attribute(id, "multiple").is_some();
-    let button = shaped(doc, &style, if several { "Choose Files" } else { "Choose File" });
+    let button = shaped(
+        doc,
+        &style,
+        if several {
+            "Choose Files"
+        } else {
+            "Choose File"
+        },
+    );
     let (ascent, line) = label_line(doc, &style);
     let content = content_box(fragment, offset);
     let (across, down) = (doc.zoomed(8.0), doc.zoomed(3.0));

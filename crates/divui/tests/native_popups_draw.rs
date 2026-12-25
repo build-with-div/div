@@ -12,7 +12,10 @@ use std::rc::Rc;
 
 fn app(width: f64, height: f64) -> TestApp {
     let app = TestApp::new(LogicalSize::new(width, height)).style_preset(StylePreset::BROWSER);
-    app.document().body().set_attribute("style", "margin: 0").unwrap();
+    app.document()
+        .body()
+        .set_attribute("style", "margin: 0")
+        .unwrap();
     app
 }
 
@@ -34,7 +37,11 @@ fn frame(app: &mut TestApp) {
 fn color_at(app: &TestApp, x: usize, y: usize) -> [u8; 3] {
     let bitmap = app.document().render_to_bitmap().unwrap();
     let at = y * bitmap.stride() + x * 4;
-    [bitmap.pixels()[at], bitmap.pixels()[at + 1], bitmap.pixels()[at + 2]]
+    [
+        bitmap.pixels()[at],
+        bitmap.pixels()[at + 1],
+        bitmap.pixels()[at + 2],
+    ]
 }
 
 #[test]
@@ -43,7 +50,10 @@ fn a_select_draws_its_list_over_the_page_and_takes_the_pointer() {
     let select = element(
         &app,
         "select",
-        &[("style", "position: absolute; left: 10px; top: 10px; width: 100px; height: 20px; margin: 0")],
+        &[(
+            "style",
+            "position: absolute; left: 10px; top: 10px; width: 100px; height: 20px; margin: 0",
+        )],
     );
     for name in ["Apple", "Banana", "Cherry"] {
         let option = Element::create(app.document(), "option").unwrap();
@@ -59,7 +69,9 @@ fn a_select_draws_its_list_over_the_page_and_takes_the_pointer() {
     for name in ["mousedown", "click", "change"] {
         for (who, target) in [("page", &below), ("select", &select)] {
             let heard = heard.clone();
-            target.on(name, move |_| heard.borrow_mut().push((who, name))).unwrap();
+            target
+                .on(name, move |_| heard.borrow_mut().push((who, name)))
+                .unwrap();
         }
     }
     frame(&mut app);
@@ -69,7 +81,11 @@ fn a_select_draws_its_list_over_the_page_and_takes_the_pointer() {
     assert!(app.document().has_open_popup() && select.is_picker_open().unwrap());
     // The chosen option is marked right under the select.
     assert_eq!(color_at(&app, 100, 40), [0, 0x75, 0xff]);
-    assert_eq!(color_at(&app, 200, 40), [0, 255, 0], "the page beside the list");
+    assert_eq!(
+        color_at(&app, 200, 40),
+        [0, 255, 0],
+        "the page beside the list"
+    );
     heard.borrow_mut().clear();
     // The second option: a press and release over the page's green box.
     let banana = Point::new(60.0, 60.0);
@@ -87,12 +103,18 @@ fn a_file_field_asks_the_chooser_and_tells_the_page() {
     let field = element(
         &app,
         "input",
-        &[("type", "file"), ("accept", ".PNG, image/jpeg"), ("multiple", "")],
+        &[
+            ("type", "file"),
+            ("accept", ".PNG, image/jpeg"),
+            ("multiple", ""),
+        ],
     );
     let heard = Rc::new(RefCell::new(Vec::new()));
     for name in ["input", "change", "cancel"] {
         let heard = heard.clone();
-        field.on(name, move |_| heard.borrow_mut().push(name)).unwrap();
+        field
+            .on(name, move |_| heard.borrow_mut().push(name))
+            .unwrap();
     }
     let files = vec![PathBuf::from("/a/one.png"), PathBuf::from("/a/two.png")];
     let answer = Rc::new(RefCell::new(Some(files.clone())));
@@ -110,7 +132,10 @@ fn a_file_field_asks_the_chooser_and_tells_the_page() {
     assert_eq!(*heard.borrow(), ["input", "change"]);
     assert_eq!(field.files().unwrap(), files);
     // HTML: a file input's value names its first file under `C:\fakepath\`.
-    assert_eq!(field.control_value().unwrap().as_deref(), Some("C:\\fakepath\\one.png"));
+    assert_eq!(
+        field.control_value().unwrap().as_deref(),
+        Some("C:\\fakepath\\one.png")
+    );
     heard.borrow_mut().clear();
     app.press(Key::Space);
     assert_eq!(*heard.borrow(), ["cancel"]);
@@ -123,11 +148,17 @@ fn a_file_field_asks_the_chooser_and_tells_the_page() {
 /// Cases of `spins-linux.json` where Div differs, and why.
 const GAPS: &[(&str, &str)] = &[
     ("_search", "Div draws no button that clears a search field"),
-    ("_date", "Chromium cuts the text of a narrow date field before its button"),
+    (
+        "_date",
+        "Chromium cuts the text of a narrow date field before its button",
+    ),
     ("font_4", "arrows that don't fit into their button"),
     ("font_5", "arrows that don't fit into their button"),
     ("font_6", "arrows that don't fit into their button"),
-    ("large_press", "Chromium leaves out one row of a large pressed arrow"),
+    (
+        "large_press",
+        "Chromium leaves out one row of a large pressed arrow",
+    ),
 ];
 
 /// `spins-linux.json`: the arrows of a number field, pixel for pixel. The
@@ -183,17 +214,32 @@ fn number_fields_draw_the_arrows_chromium_draws() {
                 .map(|at| format!("{:02x}", bitmap.pixels()[at]))
                 .collect();
             if actual != expected.as_str().unwrap() {
-                different.push(format!("{} {}\n    {}", clip[1] + row, expected.as_str().unwrap(), actual));
+                different.push(format!(
+                    "{} {}\n    {}",
+                    clip[1] + row,
+                    expected.as_str().unwrap(),
+                    actual
+                ));
             }
         }
-        let known = GAPS.iter().any(|(gap, _)| name == gap || gap.starts_with('_') && name.contains(gap));
+        let known = GAPS
+            .iter()
+            .any(|(gap, _)| name == gap || gap.starts_with('_') && name.contains(gap));
         if different.is_empty() == known {
             let count = different.len();
             different.truncate(3);
-            problems.push(format!("{name}: {count} rows\n  {}", different.join("\n  ")));
+            problems.push(format!(
+                "{name}: {count} rows\n  {}",
+                different.join("\n  ")
+            ));
         }
     }
-    assert!(problems.is_empty(), "{} cases differ:\n{}", problems.len(), problems.join("\n"));
+    assert!(
+        problems.is_empty(),
+        "{} cases differ:\n{}",
+        problems.len(),
+        problems.join("\n")
+    );
 }
 
 #[cfg(feature = "menu")]
@@ -213,7 +259,10 @@ fn a_context_menu_opens_at_the_pointer_and_runs_what_is_chosen() {
             .item(item("&Open", "open"))
             .separator()
             .item(item("&Gone", "gone").enabled(false))
-            .submenu("&More", |menu| menu.item(item("&First", "first")).item(item("&Second", "second")))
+            .submenu("&More", |menu| {
+                menu.item(item("&First", "first"))
+                    .item(item("&Second", "second"))
+            })
     })
     .unwrap();
     frame(&mut app);
@@ -236,7 +285,13 @@ fn a_context_menu_opens_at_the_pointer_and_runs_what_is_chosen() {
     assert!(!app.document().has_open_popup());
     // Down, down skips what is disabled; right opens the submenu.
     press(&mut app);
-    for key in [Key::ArrowDown, Key::ArrowDown, Key::ArrowRight, Key::ArrowDown, Key::Enter] {
+    for key in [
+        Key::ArrowDown,
+        Key::ArrowDown,
+        Key::ArrowRight,
+        Key::ArrowDown,
+        Key::Enter,
+    ] {
         app.press(key);
     }
     assert_eq!(*ran.borrow(), ["open", "second"]);

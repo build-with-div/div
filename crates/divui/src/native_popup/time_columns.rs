@@ -136,7 +136,11 @@ impl Column {
         if !self.goes_round() {
             return (0..count as usize).collect();
         }
-        let start = self.values.iter().position(|value| *value >= chosen).unwrap_or(0) as i64;
+        let start = self
+            .values
+            .iter()
+            .position(|value| *value >= chosen)
+            .unwrap_or(0) as i64;
         (0..SHOWN)
             .map(|row| (start + self.turned + row).rem_euclid(count) as usize)
             .collect()

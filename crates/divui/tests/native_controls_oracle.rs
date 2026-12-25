@@ -100,7 +100,9 @@ fn build(document: &Document, node: &Value) -> Element {
     let parts = node.as_array().unwrap();
     let element = Element::create(document, parts[0].as_str().unwrap()).unwrap();
     for (name, value) in parts[1].as_object().unwrap() {
-        element.set_attribute(name, value.as_str().unwrap()).unwrap();
+        element
+            .set_attribute(name, value.as_str().unwrap())
+            .unwrap();
     }
     for child in &parts[2..] {
         match child.as_str() {
@@ -186,7 +188,10 @@ impl Page {
                 .unwrap();
         }
         for node in case["tree"].as_array().unwrap() {
-            document.body().append_child(&build(&document, node)).unwrap();
+            document
+                .body()
+                .append_child(&build(&document, node))
+                .unwrap();
         }
         let mut page = Self { app, log };
         page.settle();
@@ -212,15 +217,23 @@ impl Page {
     fn step(&mut self, step: &Value) -> Option<Value> {
         let step = step.as_array().unwrap();
         let name = step[0].as_str().unwrap();
-        let id = step.get(1).and_then(Value::as_str).unwrap_or_default().to_owned();
+        let id = step
+            .get(1)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
         let number = |index: usize| step[index].as_f64().unwrap();
         let main = MouseButton::Main;
         match name {
             "key" => {
                 let held = modifiers(step.get(2));
                 let document = self.app.document().clone();
-                document.dispatch_key(KeyEventType::Down, key(&id), held, false).unwrap();
-                document.dispatch_key(KeyEventType::Up, key(&id), held, false).unwrap();
+                document
+                    .dispatch_key(KeyEventType::Down, key(&id), held, false)
+                    .unwrap();
+                document
+                    .dispatch_key(KeyEventType::Up, key(&id), held, false)
+                    .unwrap();
             }
             "wait" => std::thread::sleep(std::time::Duration::from_millis(number(1) as u64)),
             "wheel_at" => {
@@ -238,9 +251,17 @@ impl Page {
                 // reaches the root element, as an empty place inside does.
                 if at.x >= 400.0 || at.y >= 300.0 {
                     let drags = name.contains("move") || name.contains("release");
-                    at = if drags { Point::new(399.0, at.y.min(299.0)) } else { Point::new(390.0, 290.0) };
+                    at = if drags {
+                        Point::new(399.0, at.y.min(299.0))
+                    } else {
+                        Point::new(390.0, 290.0)
+                    };
                 }
-                let button = if name.starts_with("right") { MouseButton::Secondary } else { main };
+                let button = if name.starts_with("right") {
+                    MouseButton::Secondary
+                } else {
+                    main
+                };
                 self.pointer(PointerInputKind::Move, at, main, held);
                 if name.contains("press") || name.contains("click") {
                     self.pointer(PointerInputKind::Down, at, button, held);
@@ -266,7 +287,9 @@ impl Page {
             "set" => {
                 let element = self.app.by_id(&id);
                 match step[2].as_str().unwrap() {
-                    "value" => element.set_control_value(step[3].as_str().unwrap()).unwrap(),
+                    "value" => element
+                        .set_control_value(step[3].as_str().unwrap())
+                        .unwrap(),
                     "selectedIndex" => {
                         let at = usize::try_from(step[3].as_i64().unwrap()).ok();
                         element.set_selected_indices(at.as_slice()).unwrap();
@@ -281,7 +304,14 @@ impl Page {
                 }
             }
             "read" => {}
-            "read_number" => return self.app.by_id(&id).value_as_number().unwrap().map(|n| json!(n as i64)),
+            "read_number" => {
+                return self
+                    .app
+                    .by_id(&id)
+                    .value_as_number()
+                    .unwrap()
+                    .map(|n| json!(n as i64))
+            }
             "call" => {
                 let element = self.app.by_id(&id);
                 let count = step.get(3).and_then(Value::as_i64).unwrap_or(1) as i32;
@@ -310,7 +340,10 @@ impl Page {
                 "index" => json!(control.selected_index().unwrap().map_or(-1, |at| at as i64)),
                 "bad" => json!(control.validity().unwrap().bad_input),
                 _ if control.get_attribute("multiple").unwrap().is_some() => {
-                    let options = self.app.document().elements_of_kind(div::ElementTag::Option);
+                    let options = self
+                        .app
+                        .document()
+                        .elements_of_kind(div::ElementTag::Option);
                     let options = options.unwrap();
                     let chosen = control.selected_indices().unwrap();
                     let value = |at: &usize| options[*at].get_attribute("value").unwrap();
@@ -318,7 +351,10 @@ impl Page {
                 }
                 // A checkbox without a value has `on` for one (HTML).
                 _ if control.get_attribute("type").unwrap().as_deref() == Some("checkbox") => {
-                    json!(control.get_attribute("value").unwrap().unwrap_or("on".into()))
+                    json!(control
+                        .get_attribute("value")
+                        .unwrap()
+                        .unwrap_or("on".into()))
                 }
                 _ => json!(control.control_value().unwrap().unwrap_or_default()),
             };
@@ -359,7 +395,8 @@ fn compare(fixture: &str) {
         }
         let mut page = Page::new(case);
         let steps = case["steps"].as_array().unwrap().iter();
-        for (index, (step, expected)) in steps.zip(case["records"].as_array().unwrap()).enumerate() {
+        for (index, (step, expected)) in steps.zip(case["records"].as_array().unwrap()).enumerate()
+        {
             let result = page.step(step);
             page.settle();
             let mut actual = page.record(expected);
@@ -374,14 +411,21 @@ fn compare(fixture: &str) {
             let place = format!("{name}/{index}");
             let known = GAPS.iter().any(|(gap, _)| *gap == place);
             if (actual != expected) != known {
-                problems.push(format!("{place} {step}\n  chromium {expected}\n  div      {actual}"));
+                problems.push(format!(
+                    "{place} {step}\n  chromium {expected}\n  div      {actual}"
+                ));
                 if actual != expected {
                     break;
                 }
             }
         }
     }
-    assert!(problems.is_empty(), "{} steps differ:\n{}", problems.len(), problems.join("\n"));
+    assert!(
+        problems.is_empty(),
+        "{} steps differ:\n{}",
+        problems.len(),
+        problems.join("\n")
+    );
 }
 
 #[test]

@@ -651,17 +651,18 @@ impl div_platform::PlatformApplication for App {
             .render(&scene)
             .map_err(|error| error.to_string())?;
         // What changed since the frame the last call returned (RFC 0006 A3).
-        let mut damage: Option<Vec<div_platform::DamageRect>> = compositor.last_render_damage().map(|rects| {
-            rects
-                .iter()
-                .map(|rect| div_platform::DamageRect {
-                    x: rect.x,
-                    y: rect.y,
-                    width: rect.width,
-                    height: rect.height,
-                })
-                .collect()
-        });
+        let mut damage: Option<Vec<div_platform::DamageRect>> =
+            compositor.last_render_damage().map(|rects| {
+                rects
+                    .iter()
+                    .map(|rect| div_platform::DamageRect {
+                        x: rect.x,
+                        y: rect.y,
+                        width: rect.width,
+                        height: rect.height,
+                    })
+                    .collect()
+            });
         drop(compositor);
         let popups = self
             .document

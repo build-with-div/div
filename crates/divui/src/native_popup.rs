@@ -252,7 +252,10 @@ impl Document {
 
     fn popup_at(&self, x: f32, y: f32) -> Option<Rc<Popup>> {
         let open = self.inner.native_popups.open.borrow();
-        let found = open.iter().rev().find(|popup| popup.place.get().contains(x, y));
+        let found = open
+            .iter()
+            .rev()
+            .find(|popup| popup.place.get().contains(x, y));
         found.cloned()
     }
 
@@ -471,16 +474,30 @@ impl Document {
 
     /// The focus moves to `next`. A popup of another control closes first.
     pub(crate) fn popup_focus_moves(&self, next: Option<NodeHandle>) -> Result<(), Error> {
-        let owner = self.inner.native_popups.open.borrow().first().map(|popup| popup.owner);
+        let owner = self
+            .inner
+            .native_popups
+            .open
+            .borrow()
+            .first()
+            .map(|popup| popup.owner);
         match owner {
-            Some(owner) if owner.is_none() || owner != next => self.close_popups(Closing::Dismissed),
+            Some(owner) if owner.is_none() || owner != next => {
+                self.close_popups(Closing::Dismissed)
+            }
             _ => Ok(()),
         }
     }
 
     /// `root` and what is in it leaves the document.
     pub(crate) fn popup_owner_leaves(&self, root: NodeHandle) -> Result<(), Error> {
-        let owner = self.inner.native_popups.open.borrow().first().and_then(|popup| popup.owner);
+        let owner = self
+            .inner
+            .native_popups
+            .open
+            .borrow()
+            .first()
+            .and_then(|popup| popup.owner);
         let Some(owner) = owner else {
             return Ok(());
         };
@@ -503,7 +520,13 @@ impl Document {
     /// Before each frame: a popup whose control is gone, hidden or disabled
     /// closes.
     pub(crate) fn settle_popups(&self) -> Result<(), Error> {
-        let owner = self.inner.native_popups.open.borrow().first().and_then(|popup| popup.owner);
+        let owner = self
+            .inner
+            .native_popups
+            .open
+            .borrow()
+            .first()
+            .and_then(|popup| popup.owner);
         let Some(owner) = owner else {
             return Ok(());
         };
@@ -513,7 +536,10 @@ impl Document {
         if self.with_engine(|engine| engine.is_effectively_disabled(owner))?? {
             return self.close_popups(Closing::Dismissed);
         }
-        if self.with_engine_mut(|engine| engine.client_rects(owner))?.is_empty() {
+        if self
+            .with_engine_mut(|engine| engine.client_rects(owner))?
+            .is_empty()
+        {
             return self.close_popups(Closing::Forgotten);
         }
         Ok(())
@@ -534,7 +560,10 @@ impl Popup {
             return Ok(());
         };
         let scale = viewport.device_scale_factor();
-        let (across, down) = (viewport.logical_width() as f32, viewport.logical_height() as f32);
+        let (across, down) = (
+            viewport.logical_width() as f32,
+            viewport.logical_height() as f32,
+        );
         let whole = |value: f32| ((f64::from(value) * scale).ceil() / scale) as f32;
         let natural = whole(size.height.min(self.most_height.get()));
         let room = match anchor {
@@ -542,7 +571,11 @@ impl Popup {
             _ => down,
         };
         // A scroll bar needs its own width.
-        let bar = if size.height > natural || natural > room { 15.0 } else { 0.0 };
+        let bar = if size.height > natural || natural > room {
+            15.0
+        } else {
+            0.0
+        };
         let width = whole(size.width + bar).min(across);
         let (x, y, height) = match anchor {
             Anchor::Below(anchor) => {
@@ -568,7 +601,11 @@ impl Popup {
             Anchor::Point(x, y) => {
                 let height = natural.min(down);
                 // Over the point where there is no room under it.
-                let y = if y + height > down && *y >= height { y - height } else { *y };
+                let y = if y + height > down && *y >= height {
+                    y - height
+                } else {
+                    *y
+                };
                 (*x, y, height)
             }
         };
@@ -581,11 +618,12 @@ impl Popup {
         };
         self.panel.set_width(div_style::LengthValue::px(width))?;
         self.panel.set_height(div_style::LengthValue::px(height))?;
-        self.document.set_viewport(ViewportMetrics::from_logical_size(
-            f64::from(width),
-            f64::from(height),
-            scale,
-        )?)?;
+        self.document
+            .set_viewport(ViewportMetrics::from_logical_size(
+                f64::from(width),
+                f64::from(height),
+                scale,
+            )?)?;
         self.place.set(place);
         Ok(())
     }

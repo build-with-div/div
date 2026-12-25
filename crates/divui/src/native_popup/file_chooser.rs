@@ -75,7 +75,10 @@ impl Document {
     pub(super) fn open_file_chooser(&self, input: NodeHandle) -> Result<(), Error> {
         let (accept, multiple) = self.with_engine(|engine| {
             Ok::<_, div_engine::EngineError>((
-                engine.attribute(input, "accept")?.unwrap_or_default().to_owned(),
+                engine
+                    .attribute(input, "accept")?
+                    .unwrap_or_default()
+                    .to_owned(),
                 engine.attribute(input, "multiple")?.is_some(),
             ))
         })??;
@@ -102,7 +105,9 @@ impl Document {
 #[cfg(any(all(feature = "dialog", feature = "async"), test))]
 fn extensions(part: &str) -> &[&str] {
     match part {
-        "image/*" => &["png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "avif", "svg"],
+        "image/*" => &[
+            "png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "avif", "svg",
+        ],
         "image/png" => &["png"],
         "image/jpeg" => &["jpg", "jpeg"],
         "image/gif" => &["gif"],

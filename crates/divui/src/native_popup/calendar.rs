@@ -13,8 +13,18 @@ use crate::pointer::PointerInputKind;
 use crate::{Element, Error};
 
 const MONTHS: [&str; 12] = [
-    "January", "February", "March", "April", "May", "June", "July", "August", "September",
-    "October", "November", "December",
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
 ];
 const DAY: f64 = 86400.0;
 
@@ -168,7 +178,9 @@ impl DatePicker {
         let Some(owner) = popup.owner else {
             return Ok(String::new());
         };
-        let value = popup.page.with_engine(|engine| engine.control_value(owner))??;
+        let value = popup
+            .page
+            .with_engine(|engine| engine.control_value(owner))??;
         Ok(value.unwrap_or_default())
     }
 
@@ -375,7 +387,11 @@ impl DatePicker {
                 let line = popup.element("week", "")?;
                 for column in 0..4 {
                     let index = row * 4 + column;
-                    line.append_child(&cell("cell wide", &MONTHS[index][..3], month + index as i64)?)?;
+                    line.append_child(&cell(
+                        "cell wide",
+                        &MONTHS[index][..3],
+                        month + index as i64,
+                    )?)?;
                 }
                 grid.append_child(&line)?;
             }
@@ -408,7 +424,11 @@ impl DatePicker {
                     line.append_child(&popup.part("cell number", &number, &format!("u{week}"))?)?;
                 }
                 for day in monday..monday + 7 {
-                    let class = if month_of(day) == month { "cell" } else { "cell other" };
+                    let class = if month_of(day) == month {
+                        "cell"
+                    } else {
+                        "cell other"
+                    };
                     let unit = if weeks { week_of(day) } else { day };
                     line.append_child(&cell(class, &day_date(day).2.to_string(), unit)?)?;
                 }
@@ -455,7 +475,10 @@ impl Content for DatePicker {
         }
         if key.is(9, "Tab") {
             let regions = self.regions();
-            let at = regions.iter().position(|region| *region == self.region.get()).unwrap_or(0);
+            let at = regions
+                .iter()
+                .position(|region| *region == self.region.get())
+                .unwrap_or(0);
             let back = key.modifiers.contains(crate::Modifiers::SHIFT);
             let step = if back { regions.len() - 1 } else { 1 };
             self.region.set(regions[(at + step) % regions.len()]);
@@ -556,7 +579,9 @@ impl DatePicker {
         let Some(owner) = popup.owner else {
             return Ok(());
         };
-        let number = popup.page.with_engine(|engine| engine.field_number(owner))??;
+        let number = popup
+            .page
+            .with_engine(|engine| engine.field_number(owner))??;
         let day = match (self.kind, number) {
             (Kind::Time, Some(number)) => {
                 self.time.set(Time::of_seconds(number));
@@ -571,10 +596,16 @@ impl DatePicker {
             (_, None) => self.unit_of((self.now / DAY).floor() as i64),
         };
         if self.has_grid() {
-            let limits = popup.page.with_engine(|engine| engine.field_limits(owner))??;
+            let limits = popup
+                .page
+                .with_engine(|engine| engine.field_limits(owner))??;
             let edge = |up: bool| {
                 let limit = if up { limits.0 } else { limits.1 };
-                let day = if self.kind == Kind::DateTime { DAY } else { 1.0 };
+                let day = if self.kind == Kind::DateTime {
+                    DAY
+                } else {
+                    1.0
+                };
                 limit.map(|limit| (limit / day).floor() as i64)
             };
             let at = match self.allowed(popup, day, true)? {
@@ -656,7 +687,10 @@ impl Document {
             now,
         });
         let content: Rc<dyn Content> = picker.clone();
-        let anchor = Anchor::Below(crate::Rect { width: 0.0, ..anchor });
+        let anchor = Anchor::Below(crate::Rect {
+            width: 0.0,
+            ..anchor
+        });
         self.open_popup(Some(field), anchor, dark, content, |popup| {
             picker.read(popup)?;
             picker.draw(popup)

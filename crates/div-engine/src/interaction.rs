@@ -1983,7 +1983,12 @@ impl Engine {
         match name {
             // The value is not dirty here. A select's value is its chosen
             // option's, whatever attribute it carries.
-            "value" if !matches!(control.role, FormControlRole::Select | FormControlRole::TextArea) => {
+            "value"
+                if !matches!(
+                    control.role,
+                    FormControlRole::Select | FormControlRole::TextArea
+                ) =>
+            {
                 control.clear_composition();
                 let text = match default_text {
                     None if control.role == FormControlRole::Range => control.middle_value(),

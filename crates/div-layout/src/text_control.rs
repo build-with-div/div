@@ -16,7 +16,9 @@ use std::sync::{Arc, Weak};
 
 use div_dom::{Document, FormControlRole, NodeId};
 use div_geometry::LayoutUnit;
-use div_style::{ComputedStyle, Direction, LineHeight, OverflowWrap, TabSize, TextAlign, UnicodeBidi};
+use div_style::{
+    ComputedStyle, Direction, LineHeight, OverflowWrap, TabSize, TextAlign, UnicodeBidi,
+};
 use div_text::shaping::ShapeResult;
 use div_text::{BidiParagraph, Font, FontCollection, TextDirection, TextShaper};
 use unicode_segmentation::UnicodeSegmentation;
@@ -333,7 +335,11 @@ impl EditorLayout {
             wrap: options.multiline && options.wrap,
             width: options.width,
             space,
-            tab_interval: if tab_interval > 0.0 { tab_interval } else { space.max(1.0) },
+            tab_interval: if tab_interval > 0.0 {
+                tab_interval
+            } else {
+                space.max(1.0)
+            },
         };
         let line_height = line.ascent + line.descent;
         let style_rtl = style.direction == Direction::Rtl;
@@ -357,7 +363,11 @@ impl EditorLayout {
         )
         .to_f32();
         let mut base = 0;
-        for paragraph in if options.multiline { text.split('\n').collect() } else { vec![text] } {
+        for paragraph in if options.multiline {
+            text.split('\n').collect()
+        } else {
+            vec![text]
+        } {
             let shown = shown_text(paragraph, base, style, options.masked);
             let rtl = if style.unicode_bidi == UnicodeBidi::Plaintext {
                 BidiParagraph::new(&shown.text, None)
@@ -384,9 +394,7 @@ impl EditorLayout {
                     let kept = line_text.trim_end_matches([' ', '\t']).chars().count();
                     let edge = shown.offsets[from + kept];
                     runs.iter()
-                        .map(|run| {
-                            run.width - run.advance_to(run.index_of(edge.max(run.start())))
-                        })
+                        .map(|run| run.width - run.advance_to(run.index_of(edge.max(run.start()))))
                         .sum()
                 } else {
                     0.0
@@ -520,7 +528,12 @@ impl EditorLayout {
                 Some(last) if last.y == y && (last.x + last.width - x).abs() < 0.01 => {
                     last.width += width
                 }
-                _ => rects.push(EditorRect { x, y, width, height: self.line_height }),
+                _ => rects.push(EditorRect {
+                    x,
+                    y,
+                    width,
+                    height: self.line_height,
+                }),
             }
         };
         for line in &self.lines {
@@ -555,9 +568,17 @@ impl EditorLayout {
         let offset = if entry.runs.is_empty() {
             entry.start
         } else if x <= entry.x {
-            if self.rtl { entry.end } else { entry.start }
+            if self.rtl {
+                entry.end
+            } else {
+                entry.start
+            }
         } else if x >= entry.x + entry.width {
-            if self.rtl { entry.start } else { entry.end }
+            if self.rtl {
+                entry.start
+            } else {
+                entry.end
+            }
         } else {
             let run = entry
                 .runs
@@ -568,8 +589,7 @@ impl EditorLayout {
             for index in 0..run.offsets.len() {
                 let distance = (run.edge(index) - x).abs();
                 // Halfway between two boundaries is the one on the right.
-                let closer = distance < nearest.0
-                    || distance == nearest.0 && !run.rtl;
+                let closer = distance < nearest.0 || distance == nearest.0 && !run.rtl;
                 if closer {
                     nearest = (distance, run.offsets[index]);
                 }
@@ -653,10 +673,7 @@ fn cached_layout(
     let known = RECENT.with(|recent| {
         let mut recent = recent.borrow_mut();
         let at = recent.iter().position(|(key, _)| {
-            key.options == options
-                && key.fonts == fonts
-                && key.text == text
-                && key.style == *style
+            key.options == options && key.fonts == fonts && key.text == text && key.style == *style
         })?;
         let entry = recent.remove(at);
         recent.push(entry);

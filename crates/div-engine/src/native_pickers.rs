@@ -146,7 +146,11 @@ pub(crate) fn number_text(kind: &str, value: f64) -> Option<String> {
         "time" => (0.0..86400.0).contains(&value).then(|| time(value)),
         "datetime-local" => {
             let days = (value / 86400.0).floor();
-            Some(format!("{}T{}", date(days as i64)?, time(value - days * 86400.0)))
+            Some(format!(
+                "{}T{}",
+                date(days as i64)?,
+                time(value - days * 86400.0)
+            ))
         }
         _ => {
             // Without the digits that only binary fractions have.
@@ -200,7 +204,10 @@ impl Engine {
                     if self.is_shown_row(child)? {
                         rows.push(SelectRow {
                             node: child,
-                            label: self.attribute(child, "label")?.unwrap_or_default().to_owned(),
+                            label: self
+                                .attribute(child, "label")?
+                                .unwrap_or_default()
+                                .to_owned(),
                             index: None,
                             disabled: true,
                             grouped: false,
@@ -347,7 +354,10 @@ impl Engine {
     pub(crate) fn is_picker_open(&self, handle: NodeHandle) -> bool {
         self.controls.get(&handle.index).is_some_and(|control| {
             control.open
-                && !matches!(control.role, FormControlRole::Option | FormControlRole::OptGroup)
+                && !matches!(
+                    control.role,
+                    FormControlRole::Option | FormControlRole::OptGroup
+                )
         })
     }
 
@@ -382,7 +392,13 @@ impl Engine {
             }
             Some(kind @ ("number" | "date" | "month" | "week" | "time" | "datetime-local")) => {
                 let (min, max, base, step) = self.scale_limits(handle, kind)?;
-                Some(Steps { kind, min, max, base, step })
+                Some(Steps {
+                    kind,
+                    min,
+                    max,
+                    base,
+                    step,
+                })
             }
             _ => None,
         })
@@ -531,7 +547,9 @@ impl Engine {
         &self,
         handle: NodeHandle,
     ) -> Result<(Option<f64>, Option<f64>), EngineError> {
-        Ok(self.steps(handle)?.map_or((None, None), |steps| steps.ends()))
+        Ok(self
+            .steps(handle)?
+            .map_or((None, None), |steps| steps.ends()))
     }
 
     /// The allowed value nearest to `value` that isn't below it (`up`) or
@@ -619,7 +637,9 @@ impl Engine {
             RangeMove::End { up: true } => most,
             RangeMove::End { up: false } => least,
         };
-        let value = steps.aligned(value, f64::round).clamp(least, most.max(least));
+        let value = steps
+            .aligned(value, f64::round)
+            .clamp(least, most.max(least));
         self.set_field_number(handle, Some(value))
     }
 

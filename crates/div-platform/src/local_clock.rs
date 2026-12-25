@@ -24,9 +24,9 @@ pub fn utc_offset_seconds() -> i32 {
 #[cfg(target_os = "windows")]
 fn windows_offset() -> i32 {
     use windows_sys::Win32::System::Time::{
-        GetTimeZoneInformation, TIME_ZONE_INFORMATION, TIME_ZONE_ID_INVALID,
+        GetTimeZoneInformation, TIME_ZONE_ID_INVALID, TIME_ZONE_INFORMATION,
     };
-    /// `TIME_ZONE_ID_STANDARD` and `TIME_ZONE_ID_DAYLIGHT` of `winnt.h`.
+    /// `TIME_ZONE_ID_STANDARD` and `TIME_ZONE_ID_DAYLIGHT`.
     const STANDARD: u32 = 1;
     const DAYLIGHT: u32 = 2;
     let mut zone = TIME_ZONE_INFORMATION::default();

@@ -50,7 +50,9 @@ impl Typeahead {
             self.text.clone()
         };
         let options: Vec<_> = rows.iter().filter(|row| !row.disabled).collect();
-        let at = options.iter().position(|row| row.index.is_some() && row.index == current);
+        let at = options
+            .iter()
+            .position(|row| row.index.is_some() && row.index == current);
         let start = match at {
             Some(at) if repeated => at + 1,
             Some(at) => at,
@@ -76,9 +78,14 @@ pub(super) fn moved(rows: &[SelectRow], current: Option<usize>, count: isize) ->
     };
     let enabled = |index: &usize| !options[*index].disabled;
     let found = if count > 0 {
-        (target..=last).find(enabled).or_else(|| (0..target).rev().find(enabled))
+        (target..=last)
+            .find(enabled)
+            .or_else(|| (0..target).rev().find(enabled))
     } else {
-        (0..=target).rev().find(enabled).or_else(|| (target..=last).find(enabled))
+        (0..=target)
+            .rev()
+            .find(enabled)
+            .or_else(|| (target..=last).find(enabled))
     }?;
     // A step never turns round.
     let turned = at.is_some_and(|at| if count > 0 { found < at } else { found > at });
@@ -145,7 +152,10 @@ impl Popup {
         };
         let top = self.panel.scroll_top()?;
         // Inside the panel's border of one pixel.
-        let (above, below) = (panel.y + 1.0 - row.y, row.y + row.height - (panel.y + panel.height - 1.0));
+        let (above, below) = (
+            panel.y + 1.0 - row.y,
+            row.y + row.height - (panel.y + panel.height - 1.0),
+        );
         if above > 0.0 {
             self.panel.scroll_to(0.0, top - f64::from(above))?;
         } else if below > 0.0 {
@@ -223,7 +233,9 @@ impl Content for OptionList {
             popup.page.choose_as_user(select, &[at])?;
         }
         if why == Closing::Chosen && popup.page.target_is_live(select)? {
-            popup.page.dispatch_keyboard_click(select, Modifiers::NONE)?;
+            popup
+                .page
+                .dispatch_keyboard_click(select, Modifiers::NONE)?;
         }
         Ok(())
     }
@@ -269,45 +281,59 @@ impl Document {
             typeahead: RefCell::default(),
         });
         let content: Rc<dyn Content> = list.clone();
-        let popup = self.open_popup(Some(select), Anchor::Below(anchor), dark, content, |popup| {
-            let mut elements = Vec::with_capacity(list.rows.len());
-            for (index, (row, look)) in list.rows.iter().zip(&looks).enumerate() {
-                let class = match row {
-                    SelectRow { separator: true, .. } => "separator",
-                    SelectRow { index: None, .. } => "row group",
-                    SelectRow { disabled: true, .. } => "row off",
-                    _ => "row",
-                };
-                let indent = if row.grouped { "\u{a0}\u{a0}\u{a0}\u{a0}" } else { "" };
-                let text = if row.separator {
-                    String::new()
-                } else {
-                    // An empty label still has a line.
-                    format!("{indent}{}\u{200b}", row.label)
-                };
-                let element = popup.part(class, &text, &index.to_string())?;
-                if !row.separator {
-                    element.set_font_family(look.font_family.clone())?;
-                    element.set_font_size(div_style::LengthValue::px(look.font_size))?;
-                    element.set_font_weight(look.font_weight)?;
-                    element.set_font_style(look.font_style)?;
-                    if look.direction == div_style::Direction::Rtl {
-                        element.set_attribute("dir", "rtl")?;
+        let popup = self.open_popup(
+            Some(select),
+            Anchor::Below(anchor),
+            dark,
+            content,
+            |popup| {
+                let mut elements = Vec::with_capacity(list.rows.len());
+                for (index, (row, look)) in list.rows.iter().zip(&looks).enumerate() {
+                    let class = match row {
+                        SelectRow {
+                            separator: true, ..
+                        } => "separator",
+                        SelectRow { index: None, .. } => "row group",
+                        SelectRow { disabled: true, .. } => "row off",
+                        _ => "row",
+                    };
+                    let indent = if row.grouped {
+                        "\u{a0}\u{a0}\u{a0}\u{a0}"
+                    } else {
+                        ""
+                    };
+                    let text = if row.separator {
+                        String::new()
+                    } else {
+                        // An empty label still has a line.
+                        format!("{indent}{}\u{200b}", row.label)
+                    };
+                    let element = popup.part(class, &text, &index.to_string())?;
+                    if !row.separator {
+                        element.set_font_family(look.font_family.clone())?;
+                        element.set_font_size(div_style::LengthValue::px(look.font_size))?;
+                        element.set_font_weight(look.font_weight)?;
+                        element.set_font_style(look.font_style)?;
+                        if look.direction == div_style::Direction::Rtl {
+                            element.set_attribute("dir", "rtl")?;
+                        }
+                    }
+                    elements.push(element);
+                }
+                popup.show(&elements)?;
+                if elements.len() > ROWS {
+                    popup.document.update_all()?;
+                    let rows = [&elements[0], &elements[ROWS]];
+                    if let [Some(first), Some(after)] =
+                        [rows[0].bounding_rect()?, rows[1].bounding_rect()?]
+                    {
+                        popup.most_height.set(after.y - first.y + 2.0);
                     }
                 }
-                elements.push(element);
-            }
-            popup.show(&elements)?;
-            if elements.len() > ROWS {
-                popup.document.update_all()?;
-                let rows = [&elements[0], &elements[ROWS]];
-                if let [Some(first), Some(after)] = [rows[0].bounding_rect()?, rows[1].bounding_rect()?] {
-                    popup.most_height.set(after.y - first.y + 2.0);
-                }
-            }
-            *list.elements.borrow_mut() = elements;
-            Ok(())
-        })?;
+                *list.elements.borrow_mut() = elements;
+                Ok(())
+            },
+        )?;
         list.show_highlight(&popup, true)
     }
 }

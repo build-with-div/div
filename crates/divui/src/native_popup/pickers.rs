@@ -98,8 +98,9 @@ impl Document {
             Some("color" | "file") => true,
             Some("date" | "month" | "week" | "datetime-local" | "time") => {
                 click.mouse_info().is_some_and(|info| info.detail > 0)
-                    && self
-                        .with_engine_mut(|engine| engine.is_on_picker_button(target, click.mouse_x))?
+                    && self.with_engine_mut(|engine| {
+                        engine.is_on_picker_button(target, click.mouse_x)
+                    })?
             }
             _ => false,
         };

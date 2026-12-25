@@ -39,16 +39,20 @@ impl Document {
     }
 
     fn is_multiple(&self, select: NodeHandle) -> Result<bool, Error> {
-        Ok(self
-            .with_engine(|engine| {
-                engine
-                    .attribute(select, "multiple")
-                    .map(|value| value.is_some())
-            })??)
+        Ok(self.with_engine(|engine| {
+            engine
+                .attribute(select, "multiple")
+                .map(|value| value.is_some())
+        })??)
     }
 
     /// The options that can be chosen between `from` and `to`.
-    fn option_range(&self, select: NodeHandle, from: usize, to: usize) -> Result<Vec<usize>, Error> {
+    fn option_range(
+        &self,
+        select: NodeHandle,
+        from: usize,
+        to: usize,
+    ) -> Result<Vec<usize>, Error> {
         let rows = self.with_engine(|engine| engine.select_rows(select))??;
         let range = from.min(to)..=from.max(to);
         Ok(rows
@@ -122,7 +126,8 @@ impl Document {
                 chosen.retain(|index| !range.contains(index));
                 chosen
             };
-            state.changed |= self.with_engine_mut(|engine| engine.choose_options(select, &chosen))?;
+            state.changed |=
+                self.with_engine_mut(|engine| engine.choose_options(select, &chosen))?;
         } else {
             state.changed |= self.with_engine_mut(|engine| engine.choose_options(select, &[at]))?;
         }
@@ -222,12 +227,12 @@ impl Document {
     pub(super) fn list_box_letter(&self, select: NodeHandle, letter: char) -> Result<(), Error> {
         let mut state = self.list_box_state(select)?;
         let rows = self.with_engine(|engine| engine.select_rows(select))??;
-        let found = self
-            .inner
-            .native_popups
-            .typeahead
-            .borrow_mut()
-            .find(letter, &rows, state.active);
+        let found =
+            self.inner
+                .native_popups
+                .typeahead
+                .borrow_mut()
+                .find(letter, &rows, state.active);
         if let Some(found) = found {
             state.active = Some(found);
             state.anchor = Some(found);

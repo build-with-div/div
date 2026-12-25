@@ -94,10 +94,7 @@ impl Document {
             let generations = popup.document.with_engine(generations)?;
             now.push((popup.id, generations, area));
         }
-        let before = std::mem::replace(
-            &mut popups.drawn.borrow_mut().popups,
-            now.clone(),
-        );
+        let before = std::mem::replace(&mut popups.drawn.borrow_mut().popups, now.clone());
         let mut changed = Vec::new();
         for (index, popup) in before.iter().enumerate() {
             if now.get(index) != Some(popup) {
