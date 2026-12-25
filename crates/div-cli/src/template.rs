@@ -51,6 +51,7 @@ pub const TEMPLATES: &[Template] = &[
             template_file!("shadcn", "src/main.rs", "src/main.rs.tmpl"),
             template_file!("shadcn", "src/lib.rs", "src/lib.rs.tmpl"),
             template_file!("shadcn", "src/app.rs", "src/app.rs.tmpl"),
+            template_file!("shadcn", "src/app.css", "src/app.css"),
             template_file!("shadcn", "tests/ui.rs", "tests/ui.rs.tmpl"),
         ],
     },
@@ -67,6 +68,7 @@ pub const TEMPLATES: &[Template] = &[
             template_file!("default", "src/main.rs", "src/main.rs.tmpl"),
             template_file!("default", "src/lib.rs", "src/lib.rs.tmpl"),
             template_file!("default", "src/app.rs", "src/app.rs.tmpl"),
+            template_file!("default", "src/app.css", "src/app.css"),
             template_file!("default", "src/menu.rs", "src/menu.rs.tmpl"),
             template_file!("default", "tests/ui.rs", "tests/ui.rs.tmpl"),
         ],
@@ -113,11 +115,15 @@ pub const WORKSPACE_LOCKFILE: &str = include_str!("../../../Cargo.lock");
 
 /// Where generated apps get the framework from.
 pub const FRAMEWORK_GIT: &str = "https://github.com/build-with-div/div";
-/// The git reference generated apps pin. `main` until the first alpha tag.
+/// The commit this CLI was built from (`build.rs`). New apps are pinned to
+/// it, so that they keep building with the framework they were written for.
+pub const FRAMEWORK_COMMIT: Option<&str> = option_env!("DIV_CLI_COMMIT");
+/// What new apps follow when the CLI's build knew no commit.
 pub const FRAMEWORK_GIT_BRANCH: &str = "main";
 
 pub enum FrameworkSource<'a> {
-    Git,
+    /// The public repository at this commit, or at its main branch.
+    Git(Option<&'a str>),
     /// The root of a local Div checkout.
     Path(&'a Path),
 }
@@ -127,7 +133,10 @@ impl FrameworkSource<'_> {
     /// checkout) in this source.
     fn locate(&self, relative: &str) -> String {
         match self {
-            FrameworkSource::Git => {
+            FrameworkSource::Git(Some(commit)) => {
+                format!("git = \"{FRAMEWORK_GIT}\", rev = \"{commit}\"")
+            }
+            FrameworkSource::Git(None) => {
                 format!("git = \"{FRAMEWORK_GIT}\", branch = \"{FRAMEWORK_GIT_BRANCH}\"")
             }
             FrameworkSource::Path(workspace) => {
@@ -251,7 +260,7 @@ mod tests {
             );
         }
 
-        let git = FrameworkSource::Git.patch_table().unwrap();
+        let git = FrameworkSource::Git(Some("0123abc")).patch_table().unwrap();
         let local = FrameworkSource::Path(Path::new("/src/div"))
             .patch_table()
             .unwrap();
@@ -262,7 +271,7 @@ mod tests {
             } else {
                 let path = entry.trim_start_matches("path = \"").trim_end_matches('"');
                 assert!(git.contains(&format!(
-                    "{name} = {{ git = \"{FRAMEWORK_GIT}\", branch = \"{FRAMEWORK_GIT_BRANCH}\" }}\n"
+                    "{name} = {{ git = \"{FRAMEWORK_GIT}\", rev = \"0123abc\" }}\n"
                 )));
                 assert!(local.contains(&format!("{name} = {{ path = '/src/div/{path}' }}\n")));
             }
@@ -273,12 +282,29 @@ mod tests {
     #[test]
     fn dependency_selects_the_desktop_runtime() {
         assert_eq!(
-            FrameworkSource::Git.dependency(),
+            FrameworkSource::Git(None).dependency(),
             format!(
                 "divui = {{ git = \"{FRAMEWORK_GIT}\", branch = \"main\", features = [\"desktop\"] }}"
             )
         );
         assert_eq!(toml_path(Path::new(r"\\?\E:\div")), "E:/div");
+    }
+
+    /// Every crate of the framework comes from one commit: Cargo would treat
+    /// two references to the repository as two copies of it.
+    #[test]
+    fn new_apps_are_pinned_to_the_commit_of_the_cli() {
+        let source = FrameworkSource::Git(Some("0123abc"));
+        let pinned = format!("git = \"{FRAMEWORK_GIT}\", rev = \"0123abc\"");
+        assert_eq!(source.source(), pinned);
+        assert_eq!(source.components_source(), pinned);
+        assert!(!source.patch_table().unwrap().contains("branch = \"main\""));
+
+        // This checkout's commit, when Git knows it.
+        if let Some(commit) = FRAMEWORK_COMMIT {
+            assert_eq!(commit.len(), 40, "{commit}");
+            assert!(commit.bytes().all(|byte| byte.is_ascii_hexdigit()));
+        }
     }
 
     #[test]

@@ -4,31 +4,25 @@
 use crate::State;
 use div::prelude::*;
 
+// The classes and rules in app.css.
+stylesheet!(styles, "src/app.css");
+
 pub fn root(state: State) -> ViewNode {
+    current_document()
+        .adopt_stylesheet(&styles::SHEET)
+        .expect("the style sheet applies");
     let count = state.count;
     view! {
-        <div
-            style:display="flex"
-            style:flex-direction="column"
-            style:align-items="center"
-            style:justify-content="center"
-            style:gap="16px"
-            style:min-height="100vh"
-            style:font-family="sans-serif"
-        >
-            <h1 style:font-size="24px">"{{name}}"</h1>
-            <button
-                style:padding="8px 20px"
-                style:font-size="16px"
-                on:click={move |_| count.set(count.get() + 1)}
-            >
+        <main>
+            <h1>"{{name}}"</h1>
+            <button class="primary" on:click={move |_| count.set(count.get() + 1)}>
                 "Count"
             </button>
             <p>{match count.get() {
                 1 => "Clicked 1 time".to_owned(),
                 clicks => format!("Clicked {clicks} times"),
             }}</p>
-            <p style:color="#555555">{state.status.get()}</p>
-        </div>
+            <p class="status" role="status">{state.status.get()}</p>
+        </main>
     }
 }

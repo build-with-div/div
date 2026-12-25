@@ -9,10 +9,13 @@
 
 use div::prelude::*;
 use div::testing::TestApp;
+use div::{ColorScheme, StylePreset};
 use {{crate_name}}::{app, State};
 
 fn ui(state: State) -> TestApp {
-    TestApp::new(LogicalSize::new(720.0, 480.0)).mount(move || app::root(state))
+    TestApp::new(LogicalSize::new(720.0, 480.0))
+        .style_preset(StylePreset::BROWSER)
+        .mount(move || app::root(state))
 }
 
 #[test]
@@ -25,6 +28,26 @@ fn counting_updates_the_label() {
     assert_eq!(state.count.get(), 2);
     // Waits for the label, up to 1 s, as it would for async work.
     ui.find_by_text("Clicked 2 times");
+}
+
+#[test]
+fn the_button_shows_the_pointer_and_the_keyboard_focus() {
+    let mut ui = ui(State::new());
+    let button = ui.by_text("Count");
+    let at_rest = button.computed_style().unwrap();
+    ui.pointer_move(ui.center_of(&button), Modifiers::default());
+    let hovered = button.computed_style().unwrap();
+    assert_ne!(at_rest.background_color, hovered.background_color);
+    ui.press(Key::Tab);
+    let focused = button.computed_style().unwrap();
+    assert_ne!(at_rest.outline_width, focused.outline_width);
+}
+
+#[test]
+fn a_dark_system_gets_the_dark_look() {
+    let ui = ui(State::new());
+    ui.document().set_color_scheme(ColorScheme::Dark).unwrap();
+    div::assert_snapshot!(ui, "dark");
 }
 
 #[test]

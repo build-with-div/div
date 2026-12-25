@@ -1,0 +1,120 @@
+:root {
+    color-scheme: light dark;
+    --page: light-dark(#f4f4f5, #09090b);
+    --card: light-dark(#ffffff, #18181b);
+    --text: light-dark(#18181b, #fafafa);
+    --muted: light-dark(#71717a, #a1a1aa);
+    --line: light-dark(#e4e4e7, #3f3f46);
+    --accent: light-dark(#2563eb, #3b82f6);
+    --accent-hover: light-dark(#1d4ed8, #2563eb);
+    --danger: light-dark(#b91c1c, #f87171);
+    font-family: system-ui, sans-serif;
+    font-size: 15px;
+}
+
+body {
+    margin: 0;
+    background-color: var(--page);
+    color: var(--text);
+}
+
+main {
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 32px 24px;
+}
+
+h1 {
+    margin: 0 0 16px;
+    font-size: 28px;
+}
+
+form {
+    display: flex;
+    gap: 8px;
+}
+
+input:not([type="checkbox"]) {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background-color: var(--card);
+    color: inherit;
+    font: inherit;
+}
+
+button {
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 8px;
+    background-color: var(--accent);
+    color: white;
+    font: inherit;
+}
+
+button:hover {
+    background-color: var(--accent-hover);
+}
+
+button:disabled {
+    opacity: 0.5;
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+ul {
+    margin: 16px 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background-color: var(--card);
+    list-style: none;
+}
+
+ul:empty {
+    display: none;
+}
+
+li {
+    display: flex;
+    align-items: center;
+    padding: 4px 8px 4px 12px;
+}
+
+li + li {
+    border-top: 1px solid var(--line);
+}
+
+label {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0;
+}
+
+.done span {
+    color: var(--muted);
+    text-decoration: line-through;
+}
+
+.remove {
+    padding: 4px 8px;
+    background-color: transparent;
+    color: var(--muted);
+}
+
+.remove:hover {
+    background-color: transparent;
+    color: var(--danger);
+}
+
+p {
+    margin: 0;
+    color: var(--muted);
+}

@@ -3,22 +3,41 @@
 
 use crate::{State, Task};
 use div::prelude::*;
-use std::rc::Rc;
 use div_components::primitives::{
     CheckboxOptions, CheckboxState, CheckedState, SwitchOptions, SwitchState, TabsOptions,
     TabsState,
 };
 use div_components::{
-    register_fonts, with_theme, Badge, BadgeProps, BadgeVariant, Button, ButtonProps, ButtonSize,
-    ButtonVariant, Card, CardContent, CardContentProps, CardDescription, CardDescriptionProps,
+    current_theme, register_fonts, with_theme, Badge, BadgeProps, BadgeVariant, Button,
+    ButtonProps, Card, CardContent, CardContentProps, CardDescription, CardDescriptionProps,
     CardHeader, CardHeaderProps, CardProps, CardTitle, CardTitleProps, Checkbox, CheckboxProps,
-    Input, InputProps, Switch, SwitchProps, SwitchSize, Tabs, TabsContent,
+    Icon, Input, InputProps, LucideIcon, LucideIconProps, Switch, SwitchProps, Tabs, TabsContent,
     TabsContentProps, TabsList, TabsListProps, TabsProps, TabsTrigger, TabsTriggerProps, Theme,
 };
+use std::rc::Rc;
+
+// The classes and rules in app.css.
+stylesheet!(styles, "src/app.css");
 
 /// The window's content in the theme the switch selects.
 pub fn root(state: State) -> ViewNode {
-    register_fonts(&current_document()).expect("the bundled fonts are valid");
+    let document = current_document();
+    register_fonts(&document).expect("the bundled fonts are valid");
+    document
+        .adopt_stylesheet(&styles::SHEET)
+        .expect("the style sheet applies");
+    // `.dark` on the page switches the colors that CSS uses, and with them
+    // the page's scroll bars.
+    let page_element = document.document_element();
+    create_effect(move || {
+        let changed = if state.dark.get() {
+            page_element.add_class("dark")
+        } else {
+            page_element.remove_class("dark")
+        };
+        changed.expect("the page takes a class");
+    });
+    // The components take their colors from the theme they are built with.
     Show(
         move || state.dark.get(),
         move || with_theme(Theme::LIGHT, || page(state)),
@@ -27,7 +46,6 @@ pub fn root(state: State) -> ViewNode {
 }
 
 fn page(state: State) -> ViewNode {
-    let theme = div_components::current_theme();
     let tabs = TabsState::new(TabsOptions {
         value: Some(state.tab),
         // A primitive given a signal reports changes and leaves the write to
@@ -36,34 +54,20 @@ fn page(state: State) -> ViewNode {
         ..Default::default()
     });
     view! {
-        <div
-            style:min-height="100vh"
-            style:box-sizing="border-box"
-            style:padding="32px"
-            style:font-family="Geist"
-            style:font-size="14px"
-            style:line-height="1.5"
-            style:background-color={theme.background.color()}
-            style:color={theme.foreground.color()}
-        >
-            <div style:display="flex" style:flex-direction="column" style:gap="16px">
-                <div style:display="flex" style:align-items="center" style:gap="8px">
-                    <h1 style:flex-grow="1" style:margin="0" style:font-size="24px">"{{name}}"</h1>
-                    <label style:display="flex" style:align-items="center" style:gap="8px">
-                        "Dark mode"
-                        {dark_switch(state)}
-                    </label>
-                </div>
-                <Tabs state={tabs}>
-                    <TabsList>
-                        <TabsTrigger value={"tasks"} disabled={false}>"Tasks"</TabsTrigger>
-                        <TabsTrigger value={"about"} disabled={false}>"About"</TabsTrigger>
-                    </TabsList>
-                    <TabsContent value={"tasks"}>{tasks_card(state)}</TabsContent>
-                    <TabsContent value={"about"}>{about_card()}</TabsContent>
-                </Tabs>
-            </div>
-        </div>
+        <main class="page">
+            <header class="header">
+                <h1>"{{name}}"</h1>
+                <label class="theme">"Dark mode" {dark_switch(state)}</label>
+            </header>
+            <Tabs state={tabs}>
+                <TabsList>
+                    <TabsTrigger value={"tasks"}>"Tasks"</TabsTrigger>
+                    <TabsTrigger value={"about"}>"About"</TabsTrigger>
+                </TabsList>
+                <TabsContent value={"tasks"}>{tasks_card(state)}</TabsContent>
+                <TabsContent value={"about"}>{about_card()}</TabsContent>
+            </Tabs>
+        </main>
     }
 }
 
@@ -73,15 +77,14 @@ fn dark_switch(state: State) -> ViewNode {
         on_checked_change: Some(Rc::new(move |dark| state.dark.set(dark))),
         ..Default::default()
     });
-    view! { <Switch state={switch} size={SwitchSize::Default} /> }
+    view! { <Switch state={switch} /> }
 }
 
 /// The new-task field, which keeps `state.draft` up to date and empties when
 /// the draft does.
 fn draft_field(state: State) -> ViewNode {
     let field = view! {
-        <Input input_type={"text"} placeholder={Some("What needs doing?")} default_value={None}
-            disabled={false} invalid={false} />
+        <Input input_type={"text"} placeholder={"What needs doing?"} />
     };
     if let ViewNode::Element(input) = &field {
         input
@@ -107,11 +110,14 @@ fn draft_field(state: State) -> ViewNode {
 }
 
 fn tasks_card(state: State) -> ViewNode {
-    let list = For(
+    // A row that comes later needs the theme of the page it goes into.
+    let theme = current_theme();
+    let rows = For(
         move || state.tasks.get(),
         |task| task.id,
-        task_row,
+        move |task| with_theme(theme, || task_row(state, task)),
     );
+    let blank = move || state.draft.with(|draft| draft.trim().is_empty());
     view! {
         <Card css={&[]}>
             <CardHeader>
@@ -119,16 +125,15 @@ fn tasks_card(state: State) -> ViewNode {
                 <CardDescription>"Add one, then tick it off."</CardDescription>
             </CardHeader>
             <CardContent>
-                <div style:display="flex" style:flex-direction="column" style:gap="12px">
-                    <form style:display="flex" style:gap="8px" on:submit={move |event: &Event| {
+                <div class="tasks">
+                    <form class="new-task" on:submit={move |event: &Event| {
                         event.prevent_default();
                         state.add_task();
                     }}>
                         {draft_field(state)}
-                        <Button variant={ButtonVariant::Default} size={ButtonSize::Default}
-                            disabled={false}>"Add"</Button>
+                        <Button disabled={blank}>"Add"</Button>
                     </form>
-                    {list}
+                    <ul>{rows}</ul>
                     <div>
                         <Badge variant={BadgeVariant::Secondary}>
                             {open_count(&state.tasks.get())}
@@ -140,18 +145,25 @@ fn tasks_card(state: State) -> ViewNode {
     }
 }
 
-fn task_row(task: Task) -> ViewNode {
-    let task_done = task.done;
+fn task_row(state: State, task: Task) -> ViewNode {
+    let Task { id, title, done } = task;
+    let remove = format!("Remove {title}");
     let checkbox = CheckboxState::new(CheckboxOptions {
-        checked: Some(task.done),
-        on_checked_change: Some(Rc::new(move |done| task_done.set(done))),
+        checked: Some(done),
+        on_checked_change: Some(Rc::new(move |checked| done.set(checked))),
         ..Default::default()
     });
     view! {
-        <label style:display="flex" style:align-items="center" style:gap="8px" style:padding="4px 0">
-            <Checkbox state={checkbox} invalid={false} />
-            <span>{task.title.clone()}</span>
-        </label>
+        <li class="task">
+            <label>
+                <Checkbox state={checkbox} />
+                <span class:done={done.get() == CheckedState::Checked}>{title}</span>
+            </label>
+            <button type="button" class="remove" aria-label={remove}
+                on:click={move |_| state.remove_task(id)}>
+                <LucideIcon icon={Icon::X} size={16.0} />
+            </button>
+        </li>
     }
 }
 

@@ -1,0 +1,59 @@
+/* The app's styles, checked when the app compiles: a misspelled property or an
+ * invalid value is an error. They come after the browser's own, which
+ * `StylePreset::BROWSER` in main.rs turns on. */
+
+:root {
+    /* Light or dark, as the system is set; `light-dark()` follows it. */
+    color-scheme: light dark;
+    --surface: light-dark(#ffffff, #18181b);
+    --text: light-dark(#18181b, #fafafa);
+    --muted: light-dark(#52525b, #a1a1aa);
+    --accent: light-dark(#2563eb, #3b82f6);
+    --accent-hover: light-dark(#1d4ed8, #2563eb);
+    --ring: light-dark(#93c5fd, #93c5fd);
+    font-family: system-ui, sans-serif;
+}
+
+body {
+    margin: 0;
+    background-color: var(--surface);
+    color: var(--text);
+}
+
+main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    min-height: 100vh;
+}
+
+h1,
+p {
+    margin: 0;
+}
+
+.primary {
+    padding: 8px 20px;
+    border: 0;
+    border-radius: 8px;
+    background-color: var(--accent);
+    color: white;
+    font: inherit;
+    font-weight: 600;
+}
+
+.primary:hover {
+    background-color: var(--accent-hover);
+}
+
+.primary:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+.status {
+    min-height: 1.5em;
+    color: var(--muted);
+}

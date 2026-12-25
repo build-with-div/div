@@ -25,7 +25,7 @@ pub fn run(options: &NewOptions) -> Result<()> {
         .transpose()?;
     let source = match &workspace {
         Some(workspace) => FrameworkSource::Path(workspace),
-        None => FrameworkSource::Git,
+        None => FrameworkSource::Git(template::FRAMEWORK_COMMIT),
     };
     let crate_name = options.name.replace('-', "_");
     let app_id = format!("com.example.{crate_name}");
@@ -66,7 +66,16 @@ pub fn run(options: &NewOptions) -> Result<()> {
     if workspace.is_none() {
         println!("Resolving dependencies; the first time fetches the framework from git.");
     }
-    cargo::resolve(&directory.join("Cargo.toml"))?;
+    cargo::resolve(&directory.join("Cargo.toml")).map_err(|error| {
+        match (&workspace, template::FRAMEWORK_COMMIT) {
+            (None, Some(commit)) => format!(
+                "{error}\nThe app uses the framework at commit {commit}, which this `div` was built \
+                 from. If that commit is only in your checkout, create the app with \
+                 `--framework-path <checkout>`."
+            ),
+            _ => error,
+        }
+    })?;
     println!(
         "\nNext:\n  cd {}\n  div dev\n\nThe first build compiles Skia from source and takes a while; \
          `div doctor` checks the tools it needs.",
