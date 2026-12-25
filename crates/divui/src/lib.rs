@@ -127,6 +127,8 @@ pub mod element;
 mod element_names;
 pub mod events;
 mod image;
+mod image_element;
+mod image_source;
 mod keyboard;
 pub mod node;
 mod node_ref;
@@ -283,6 +285,7 @@ pub use div_style::stylesheet::StyleSheet;
 ))]
 pub use div_platform::{KeyboardInput, PlatformEvent};
 pub use image::Image;
+pub use image_element::ImageDecode;
 pub use shell::system_time_zone;
 
 // ─── Re-exports: proc macros ────────────────────────────────

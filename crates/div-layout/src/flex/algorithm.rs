@@ -3558,6 +3558,14 @@ fn resolve_main_axis_min_max(
                     main_axis_border_padding,
                 )
             });
+            // An image that is not there yet has no natural size, only what
+            // its ratio makes of a definite cross size.
+            let no_picture = doc.node(child_id).replaced.is_some_and(|replaced| {
+                (replaced.intrinsic_width, replaced.intrinsic_height) == (Some(0.0), Some(0.0))
+            });
+            let content_size = transferred_suggestion
+                .filter(|_| no_picture)
+                .unwrap_or(content_size);
             let ratio_only_replaced_main = doc.node(child_id).replaced.is_some_and(|replaced| {
                 let natural_main = if is_main_axis_horizontal {
                     replaced.intrinsic_width
@@ -3584,7 +3592,7 @@ fn resolve_main_axis_min_max(
                 // replaced box. It has no packaged resource metadata, but it
                 // must retain the same flex automatic minimum as a decoded
                 // image instead of shrinking as an empty non-replaced box.
-                let source_less_sized_image = doc.node(child_id).tag == ElementTag::Image
+                let source_less_sized_image = doc.node(child_id).is_image_box()
                     && doc.node(child_id).replaced.is_none()
                     && doc.attribute(child_id, "src").is_none();
                 let specified_content = if source_less_sized_image {
