@@ -1314,6 +1314,17 @@ impl Document {
         Ok(())
     }
 
+    /// Report a desktop mouse to the native theme and media queries (the default),
+    /// or report no pointing device. Injected pointer events still work.
+    pub fn set_mouse_available(&self, available: bool) -> Result<(), Error> {
+        self.with_engine_mut(|engine| {
+            engine.set_mouse_available(available);
+            Ok(())
+        })?;
+        self.note_media_input_change();
+        Ok(())
+    }
+
     /// `window.matchMedia(query)`: a new list that reports whether `query`
     /// matches this document. Text that is not a valid media query list
     /// becomes `not all`, which never matches, as in Chromium.
