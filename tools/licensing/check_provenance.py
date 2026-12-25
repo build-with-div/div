@@ -44,11 +44,9 @@ A class R entry leaves the baseline when its file is deleted or keeps at most
 10% of its origin with no violations; otherwise, and for a change from R to
 P, the pull request adds a row to licensing/provenance-approvals.toml naming
 the file, the change, who approved it, the date and the record. A row with
-change = "keep" accepts a rewrite that keeps more than 10% of the file's
-lines only out of order, as a public interface is, while at most 10% stay
-in the order they had when the file entered the baseline. A keep row also
-gives the reason and the measured shares: `forced`, `names` (names and
-keywords) and `rest`, in percent. It may name an interface list,
+change = "keep" accepts a rewrite that keeps declarations other code needs.
+It gives the reason, the measured shares `forced`, `names` (names and
+keywords) and `rest`, in percent, and its interface list,
 licensing/interfaces/<path>.txt: declaration lines of the new file (see
 rust_items.py) that other code needs, possibly in their old order, holding
 only names, keywords and the punctuation of declarations (and the crate's
@@ -377,7 +375,10 @@ def parse_approvals(text: str) -> tuple[list[Approval], list[str]]:
             rest = percent(extra["rest"])
             if rest is not None and rest > MAX_KEPT_SHARE * 100:
                 errors.append(f"{where}: rest is {extra['rest']}; it may be at most {MAX_KEPT_SHARE:.0%}")
-            if extra["interfaces"] and extra["interfaces"] != interface_list(fields["path"]):
+            if not extra["interfaces"]:
+                errors.append(f"{where}: a keep row names its interface list, "
+                              f"interfaces = {_quote(interface_list(fields['path']))}")
+            elif extra["interfaces"] != interface_list(fields["path"]):
                 errors.append(f"{where}: interfaces must be {interface_list(fields['path'])}")
         elif extra["interfaces"]:
             errors.append(f"{where}: only a keep row names an interface list")
@@ -554,8 +555,8 @@ def class_r_change(scanner: Scanner, path: str, old: bytes, new: bytes, keep: bo
         order = in_order_share(fingerprint_list(old), fingerprint_list(new))
         return (f"class R files change only by deletion, whole-file replacement or added lines; this change "
                 f"removes or changes lines and keeps {share:.0%} of the substantive lines in any order "
-                f"({order:.0%} in order). A new row in {APPROVALS} with change = \"keep\" accepts lines kept "
-                f"out of order, such as a public interface, while at most 10% stay in order")
+                f"({order:.0%} in order). A new row in {APPROVALS} with change = \"keep\" and an interface list "
+                f"accepts declarations that other code needs, while the rest stays at most 10%")
     old_lines = old.decode("utf-8", errors="replace").splitlines()
     new_lines = {line.strip() for line in new.decode("utf-8", errors="replace").splitlines()}
     kept = sorted(f.line for f in old_findings if old_lines[f.line - 1].strip() in new_lines)
@@ -645,18 +646,17 @@ def ratchet(root: Path, base: str, baseline: dict[str, Entry], scanner: Scanner)
         measure = measure_keep(path, sequence(path), head[path], listing, crate_features(root, path))
         print(f"{path}: {measure}")
         errors += measure.errors
-        if listing is None:
-            accepted = measure.kept_in_order <= MAX_KEPT_SHARE
-        else:
-            accepted = max(measure.rest, measure.rest_in_order) <= MAX_KEPT_SHARE
-            if not accepted:
-                errors.append(f"{path}: the rest beyond its interface list is {measure.rest:.0%} in any order and "
-                              f"{measure.rest_in_order:.0%} in order; each may be at most {MAX_KEPT_SHARE:.0%}")
-            stated = percent(row.rest)
-            measured = max(measure.rest, measure.rest_in_order) * 100
-            if stated is not None and stated + 1 < measured:
-                errors.append(f"{path}: the keep row states rest = {row.rest}, the measured rest is "
-                              f"{measured:.0f}%")
+        # A keep row is accepted only with its interface list (parse_approvals
+        # reports a row without one); the rest is everything not listed.
+        accepted = listing is not None and max(measure.rest, measure.rest_in_order) <= MAX_KEPT_SHARE
+        if listing is not None and not accepted:
+            errors.append(f"{path}: the rest beyond its interface list is {measure.rest:.0%} in any order and "
+                          f"{measure.rest_in_order:.0%} in order; each may be at most {MAX_KEPT_SHARE:.0%}")
+        stated = percent(row.rest)
+        measured = max(measure.rest, measure.rest_in_order) * 100
+        if stated is not None and stated + 1 < measured:
+            errors.append(f"{path}: the keep row states rest = {row.rest}, the measured rest is "
+                          f"{measured:.0f}%")
         if accepted and not measure.errors:
             kept_by_approval.add(path)
 

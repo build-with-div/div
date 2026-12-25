@@ -849,25 +849,22 @@ class ProvenanceTests(unittest.TestCase):
         code, output = self.check("--base", replaced)
         self.assertEqual(code, 0, output)
 
-    def test_an_approved_keep_accepts_an_interface_kept_out_of_order(self):
+    def test_a_keep_row_without_an_interface_list_is_refused(self):
         base = self.class_r_file()
         lines = self.LINES.splitlines(keepends=True)
-        interface = [lines[i] for i in (25, 18, 9, 2)]  # about 13%, out of order
-        write(self.root, {"crates/plain/src/lib.rs": "fn written_from_the_specification() {}\n" + "".join(interface)})
-        self.commit()
-        output = self.check("--base", base)[1]
-        self.assertIn("keeps 13% of the substantive lines in any order (3% in order)", output)
+        reordered = [lines[i] for i in reversed(range(18))]  # 60% of the file, out of order
+        write(self.root, {"crates/plain/src/lib.rs": "fn written_from_the_specification() {}\n" + "".join(reordered)})
         self.approve("crates/plain/src/lib.rs", "keep", **self.KEEP)
         self.commit()
         code, output = self.check("--base", base)
-        self.assertEqual(code, 0, output)
-        # The entry may leave in the same pull request.
-        baseline = self.root / check_provenance.BASELINE
-        baseline.write_text(baseline.read_text().split("[[file]]")[0].rstrip() + "\n")
-        (self.root / check_provenance.BASELINE_TXT).write_text(check_provenance.BASELINE_TXT_GRAMMAR)
-        self.commit()
-        code, output = self.check("--base", base)
-        self.assertEqual(code, 0, output)
+        self.assertEqual(code, 1)
+        self.assertIn("crates/plain/src/lib.rs: keeps 60% of its substantive lines in any order (3% in order); "
+                      "0% are on its interface list; the rest is 60% in any order (3% in order)", output)
+        self.assertIn("a keep row names its interface list, "
+                      'interfaces = "licensing/interfaces/crates/plain/src/lib.rs.txt"', output)
+        self.assertIn("class R files change only by", output)
+        # The stated rest is compared with the measured one, list or not.
+        self.assertIn("crates/plain/src/lib.rs: the keep row states rest = 0, the measured rest is 60%", output)
 
     def test_a_keep_approval_does_not_accept_lines_kept_in_order(self):
         self.class_r_file()
