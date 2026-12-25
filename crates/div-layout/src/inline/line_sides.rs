@@ -54,6 +54,21 @@ pub(super) fn relative_offset(
     }
 }
 
+/// The same move in the finished line, whose block axis runs from the block's
+/// start side.
+pub(super) fn relative_offset_from_start(
+    style: &ComputedStyle,
+    inline_size: LayoutUnit,
+    block_size: LayoutUnit,
+) -> PhysicalOffset {
+    let offset = relative_offset(style, inline_size, block_size);
+    if is_mirrored(style.writing_mode) {
+        PhysicalOffset::new(offset.left, -offset.top)
+    } else {
+        offset
+    }
+}
+
 /// Move a relatively positioned box within its line.
 pub(super) fn apply_relative_offset(
     fragment: &mut Fragment,

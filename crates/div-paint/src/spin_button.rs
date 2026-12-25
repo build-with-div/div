@@ -4,7 +4,11 @@
 use div_dom::Document;
 use div_geometry::PhysicalOffset;
 use div_layout::Fragment;
-use skia_safe::{Canvas, Color4f, Paint, Rect};
+use skia_safe::{Color4f, Paint, Rect};
+
+use crate::paint_record::PaintCanvas;
+
+type Canvas = dyn PaintCanvas;
 
 /// How wide an arrow is at its base, and how far the apex of the upper and of
 /// the lower one is from the button's edge, on halves that are `width` wide
@@ -43,6 +47,7 @@ pub(super) fn paint(
     offset: PhysicalOffset,
     opacity: f32,
 ) {
+    canvas.legacy_helper_boundary();
     let node = fragment.node_id;
     let Some(control) = doc.node(node).browser_control.as_deref() else {
         return;

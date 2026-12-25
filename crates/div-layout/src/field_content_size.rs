@@ -6,7 +6,9 @@ use div_style::{ComputedStyle, FieldSizing};
 
 use crate::constraint_space::ConstraintSpace;
 use crate::layout_context::LayoutDocument;
-use crate::text_control::{text_control_masked, text_control_value, EditorLayout, EditorOptions};
+use crate::text_control::{
+    text_control_masked, text_control_value, textarea_wraps, EditorLayout, EditorOptions,
+};
 
 /// Intrinsic inline and block sizes of the editor text (or of the placeholder
 /// if the value is empty). Supplying an inline size also computes soft wraps.
@@ -43,10 +45,7 @@ pub fn measure(
         text,
         EditorOptions {
             multiline,
-            wrap: inline.is_some()
-                && !doc
-                    .attribute(node, "wrap")
-                    .is_some_and(|v| v.eq_ignore_ascii_case("off")),
+            wrap: inline.is_some() && textarea_wraps(doc, node),
             masked: !placeholder && text_control_masked(doc, node),
             width: inline.unwrap_or(LayoutUnit::max()).to_f32(),
         },
