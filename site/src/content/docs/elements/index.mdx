@@ -84,7 +84,7 @@ for example.
 | `class` | Stored as tokens for `has_class`, `add_class`, `remove_class` and `Document::elements_with_class`. **No styling effect.** |
 | `lang` | Sets the element's language (its `locale` style), which its text inherits. |
 | `tabindex` | Makes any element focusable. Negative keeps it out of the Tab order; positive values come first. |
-| `aria-label`, `aria-description`, `aria-hidden="true"` | Read into the accessibility tree. No other `aria-*` attribute is read. |
+| `role`, `aria-*` | Read into the [accessibility tree](/docs/concepts/elements/#accessibility). |
 | `data-*`, anything else | Stored for your own use with `get_attribute`. |
 
 Every element also takes `style:` attributes (see

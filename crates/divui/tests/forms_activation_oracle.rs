@@ -29,19 +29,6 @@ const ORACLE: &str =
 /// other change to a listed part still fails.
 const KNOWN_DIFFERENCES: &[(&str, &[(&str, &str)])] = &[
     (
-        "Enter in a select or color input opens no popup, which takes the keyup in Chromium",
-        &[
-            (
-                "enter_in_color/1/events",
-                r#"[["keydown","a"],["keypress","a"],["click","a",{"bubbles":true,"cancelable":true,"detail":0,"shift":false,"x":0.0,"y":0.0}],["keyup","a"]]"#,
-            ),
-            (
-                "enter_in_select/1/events",
-                r#"[["keydown","a"],["keypress","a"],["keyup","a"]]"#,
-            ),
-        ],
-    ),
-    (
         "a disabled control gets the mouse events that Chromium withholds",
         &[
             (

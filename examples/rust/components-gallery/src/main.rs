@@ -1164,6 +1164,13 @@ mod tests {
         content.backdrop_style().unwrap().is_some()
     }
 
+    /// Let the open and close animations end: the longest, the sheet's
+    /// opening, takes 500 ms.
+    fn end_motion(document: &Document) {
+        document.advance_time_by(500.0).unwrap();
+        document.update_all().unwrap();
+    }
+
     /// The whole gallery: the sidebar lists every component, and choosing
     /// one shows its examples in the light and the dark panel; the theme
     /// switch hides a panel.
@@ -1244,6 +1251,8 @@ mod tests {
         let cancel = first_slot(&content, "dialog-close").expect("a cancel button");
         assert_eq!(cancel.text_content().unwrap(), "Cancel");
         click(&document, &cancel);
+        assert!(is_open(&content), "closing: it zooms out first");
+        end_motion(&document);
         assert!(!is_open(&content), "closed");
     }
 
@@ -1265,6 +1274,8 @@ mod tests {
             click(&document, &trigger);
             assert!(is_open(&content), "{name} open");
             key(&document, div::Key::Escape);
+            assert!(is_open(&content), "{name} closing");
+            end_motion(&document);
             assert!(!is_open(&content), "{name} closed");
         }
     }

@@ -1,0 +1,3703 @@
+{
+ "chromium": "147.0.7727.50",
+ "chromeSha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
+ "casesSha256": "822013035a2aa902e3a03fdcca3e29c17162b2fffa5ebf2ac85ae7c0eb304a5a",
+ "trees": {
+  "accordion": [
+   {
+    "role": "heading",
+    "name": "How is it delivered?",
+    "properties": {
+     "level": 3
+    },
+    "children": [
+     {
+      "role": "button",
+      "id": "div-accordion-trigger-1",
+      "name": "How is it delivered?",
+      "properties": {
+       "controls": [
+        "div-accordion-content-2"
+       ],
+       "expanded": true,
+       "focusable": true,
+       "invalid": "false"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "How is it delivered?"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "region",
+    "id": "div-accordion-content-2",
+    "name": "How is it delivered?",
+    "properties": {
+     "labelledby": [
+      "div-accordion-trigger-1"
+     ]
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "A download link arrives by email."
+     }
+    ]
+   },
+   {
+    "role": "heading",
+    "name": "How do returns work?",
+    "properties": {
+     "level": 3
+    },
+    "children": [
+     {
+      "role": "button",
+      "id": "div-accordion-trigger-3",
+      "name": "How do returns work?",
+      "properties": {
+       "expanded": false,
+       "focusable": true,
+       "invalid": "false"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "How do returns work?"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "alert": [
+   {
+    "role": "alert",
+    "name": "",
+    "properties": {
+     "atomic": true,
+     "live": "assertive",
+     "relevant": "additions text"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Success! Your changes have been saved"
+     },
+     {
+      "role": "StaticText",
+      "name": "This is an alert with icon, title and description."
+     }
+    ]
+   },
+   {
+    "role": "alert",
+    "name": "",
+    "properties": {
+     "atomic": true,
+     "live": "assertive",
+     "relevant": "additions text"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "This long alert has a title and an icon, but no description. Once the title runs out of room, the rest is replaced by an ellipsis."
+     }
+    ]
+   },
+   {
+    "role": "alert",
+    "name": "",
+    "properties": {
+     "atomic": true,
+     "live": "assertive",
+     "relevant": "additions text"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Heads up!"
+     },
+     {
+      "role": "StaticText",
+      "name": "You can add components and dependencies to your app using the cli."
+     }
+    ]
+   },
+   {
+    "role": "alert",
+    "name": "",
+    "properties": {
+     "atomic": true,
+     "live": "assertive",
+     "relevant": "additions text"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Unable to process your payment."
+     },
+     {
+      "role": "paragraph",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Please verify your billing information and try again."
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "alert_dialog": [
+   {
+    "role": "button",
+    "name": "Show Dialog",
+    "properties": {
+     "expanded": false,
+     "focusable": true,
+     "hasPopup": "dialog",
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Show Dialog"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Delete chat",
+    "properties": {
+     "expanded": false,
+     "focusable": true,
+     "hasPopup": "dialog",
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Delete chat"
+     }
+    ]
+   }
+  ],
+  "alert_dialog_open": [
+   {
+    "role": "alertdialog",
+    "id": "div-dialog-content-1",
+    "name": "Are you absolutely sure?",
+    "description": "This action cannot be undone. This will permanently delete your account from our servers.",
+    "properties": {
+     "describedby": [
+      "div-dialog-description-3"
+     ],
+     "focusable": true,
+     "labelledby": [
+      "div-dialog-title-2"
+     ],
+     "modal": true
+    },
+    "children": [
+     {
+      "role": "heading",
+      "id": "div-dialog-title-2",
+      "name": "Are you absolutely sure?",
+      "properties": {
+       "level": 2
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Are you absolutely sure?"
+       }
+      ]
+     },
+     {
+      "role": "paragraph",
+      "id": "div-dialog-description-3",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "This action cannot be undone. This will permanently delete your account from our servers."
+       }
+      ]
+     },
+     {
+      "role": "button",
+      "name": "Cancel",
+      "properties": {
+       "focusable": true,
+       "focused": true,
+       "invalid": "false"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Cancel"
+       }
+      ]
+     },
+     {
+      "role": "button",
+      "name": "Continue",
+      "properties": {
+       "focusable": true,
+       "invalid": "false"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Continue"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "aspect_ratio": [
+   {
+    "role": "StaticText",
+    "name": "16 : 9"
+   }
+  ],
+  "avatar": [
+   {
+    "role": "StaticText",
+    "name": "CN"
+   },
+   {
+    "role": "StaticText",
+    "name": "CN"
+   },
+   {
+    "role": "StaticText",
+    "name": "CN"
+   },
+   {
+    "role": "image",
+    "name": "A drawn figure",
+    "properties": {
+     "url": "blob:div/a82a61458e5db55f8d35a1df62dc964a2c552dba62ad552d0d01ecba2e5d228c"
+    }
+   },
+   {
+    "role": "StaticText",
+    "name": "AB"
+   },
+   {
+    "role": "StaticText",
+    "name": "CN"
+   },
+   {
+    "role": "StaticText",
+    "name": "AB"
+   },
+   {
+    "role": "StaticText",
+    "name": "ER"
+   },
+   {
+    "role": "StaticText",
+    "name": "+3"
+   }
+  ],
+  "breadcrumb": [
+   {
+    "role": "navigation",
+    "name": "breadcrumb",
+    "children": [
+     {
+      "role": "list",
+      "name": "",
+      "children": [
+       {
+        "role": "listitem",
+        "name": "",
+        "properties": {
+         "level": 1
+        },
+        "children": [
+         {
+          "role": "link",
+          "name": "Home",
+          "properties": {
+           "focusable": true,
+           "url": "PAGE#home"
+          },
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "Home"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "role": "listitem",
+        "name": "",
+        "properties": {
+         "level": 1
+        },
+        "children": [
+         {
+          "role": "link",
+          "name": "Settings",
+          "properties": {
+           "disabled": true
+          },
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "Settings"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "card": [
+   {
+    "role": "StaticText",
+    "name": "A long card title that uses a two-line limit without changing the description below it"
+   },
+   {
+    "role": "StaticText",
+    "name": "The title ends with an ellipsis."
+   }
+  ],
+  "checkables": [
+   {
+    "role": "checkbox",
+    "name": "",
+    "properties": {
+     "checked": "true",
+     "focusable": true,
+     "invalid": "false"
+    }
+   },
+   {
+    "role": "checkbox",
+    "name": "",
+    "properties": {
+     "checked": "false",
+     "disabled": true,
+     "invalid": "true"
+    }
+   },
+   {
+    "role": "switch",
+    "name": "",
+    "properties": {
+     "checked": "true",
+     "focusable": true,
+     "invalid": "false"
+    }
+   },
+   {
+    "role": "switch",
+    "name": "",
+    "properties": {
+     "checked": "false",
+     "focusable": true,
+     "invalid": "false"
+    }
+   }
+  ],
+  "collapsible": [
+   {
+    "role": "button",
+    "name": "Release details",
+    "properties": {
+     "expanded": false,
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Release details"
+     }
+    ]
+   }
+  ],
+  "collapsible_open": [
+   {
+    "role": "button",
+    "name": "Release details",
+    "properties": {
+     "controls": [
+      "div-collapsible-1"
+     ],
+     "expanded": true,
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Release details"
+     }
+    ]
+   },
+   {
+    "role": "paragraph",
+    "name": "",
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Includes the desktop and headless builds."
+     }
+    ]
+   }
+  ],
+  "controls": [
+   {
+    "role": "button",
+    "name": "Save",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Save"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Off",
+    "properties": {
+     "disabled": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Off"
+     }
+    ]
+   },
+   {
+    "role": "StaticText",
+    "name": "New"
+   },
+   {
+    "role": "textbox",
+    "name": "Email",
+    "properties": {
+     "editable": "plaintext",
+     "focusable": true,
+     "invalid": "true",
+     "multiline": false,
+     "readonly": false,
+     "required": false,
+     "settable": true
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      }
+     }
+    ]
+   }
+  ],
+  "dialog": [
+   {
+    "role": "button",
+    "name": "Edit profile",
+    "properties": {
+     "expanded": false,
+     "focusable": true,
+     "hasPopup": "dialog",
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Edit profile"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Show notice",
+    "properties": {
+     "expanded": false,
+     "focusable": true,
+     "hasPopup": "dialog",
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Show notice"
+     }
+    ]
+   }
+  ],
+  "dialog_open": [
+   {
+    "role": "dialog",
+    "id": "div-dialog-content-1",
+    "name": "Edit profile",
+    "description": "Make changes to your profile here. Click save when you're done.",
+    "properties": {
+     "describedby": [
+      "div-dialog-description-3"
+     ],
+     "focusable": true,
+     "labelledby": [
+      "div-dialog-title-2"
+     ],
+     "modal": true
+    },
+    "children": [
+     {
+      "role": "heading",
+      "id": "div-dialog-title-2",
+      "name": "Edit profile",
+      "properties": {
+       "level": 2
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Edit profile"
+       }
+      ]
+     },
+     {
+      "role": "paragraph",
+      "id": "div-dialog-description-3",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Make changes to your profile here. Click save when you're done."
+       }
+      ]
+     },
+     {
+      "role": "LabelText",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Name"
+       }
+      ]
+     },
+     {
+      "role": "textbox",
+      "name": "",
+      "value": "Ada Lovelace",
+      "properties": {
+       "editable": "plaintext",
+       "focusable": true,
+       "focused": true,
+       "invalid": "false",
+       "multiline": false,
+       "readonly": false,
+       "required": false,
+       "settable": true
+      },
+      "children": [
+       {
+        "role": "generic",
+        "name": "",
+        "properties": {
+         "editable": "plaintext"
+        },
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Ada Lovelace",
+          "properties": {
+           "editable": "plaintext"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "role": "LabelText",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Username"
+       }
+      ]
+     },
+     {
+      "role": "textbox",
+      "name": "",
+      "value": "@ada",
+      "properties": {
+       "editable": "plaintext",
+       "focusable": true,
+       "invalid": "false",
+       "multiline": false,
+       "readonly": false,
+       "required": false,
+       "settable": true
+      },
+      "children": [
+       {
+        "role": "generic",
+        "name": "",
+        "properties": {
+         "editable": "plaintext"
+        },
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "@ada",
+          "properties": {
+           "editable": "plaintext"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "role": "button",
+      "name": "Cancel",
+      "properties": {
+       "focusable": true,
+       "invalid": "false"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Cancel"
+       }
+      ]
+     },
+     {
+      "role": "button",
+      "name": "Save changes",
+      "properties": {
+       "focusable": true,
+       "invalid": "false"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Save changes"
+       }
+      ]
+     },
+     {
+      "role": "button",
+      "name": "Close",
+      "properties": {
+       "focusable": true,
+       "invalid": "false"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Close"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "dropdown_menu": [
+   {
+    "role": "button",
+    "id": "div-menu-trigger-1",
+    "name": "Open",
+    "properties": {
+     "expanded": false,
+     "focusable": true,
+     "hasPopup": "menu",
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Open"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "id": "div-menu-trigger-2",
+    "name": "Aligned at the end",
+    "properties": {
+     "expanded": false,
+     "focusable": true,
+     "hasPopup": "menu",
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Aligned at the end"
+     }
+    ]
+   },
+   {
+    "role": "StaticText",
+    "name": "Chosen: "
+   },
+   {
+    "role": "StaticText",
+    "name": "nothing yet"
+   },
+   {
+    "role": "StaticText",
+    "name": ", panel: "
+   },
+   {
+    "role": "StaticText",
+    "name": "bottom"
+   }
+  ],
+  "dropdown_menu_open": [
+   {
+    "role": "button",
+    "id": "div-menu-trigger-1",
+    "name": "Open",
+    "properties": {
+     "controls": [
+      "div-menu-content-2"
+     ],
+     "expanded": true,
+     "focusable": true,
+     "hasPopup": "menu",
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Open"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "id": "div-menu-trigger-3",
+    "name": "Aligned at the end",
+    "properties": {
+     "expanded": false,
+     "focusable": true,
+     "hasPopup": "menu",
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Aligned at the end"
+     }
+    ]
+   },
+   {
+    "role": "StaticText",
+    "name": "Chosen: "
+   },
+   {
+    "role": "StaticText",
+    "name": "nothing yet"
+   },
+   {
+    "role": "StaticText",
+    "name": ", panel: "
+   },
+   {
+    "role": "StaticText",
+    "name": "bottom"
+   },
+   {
+    "role": "menu",
+    "id": "div-menu-content-2",
+    "name": "Open",
+    "properties": {
+     "focusable": true,
+     "focused": true,
+     "labelledby": [
+      "div-menu-trigger-1"
+     ],
+     "orientation": "vertical"
+    },
+    "children": [
+     {
+      "role": "group",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "My Account"
+       },
+       {
+        "role": "menuitem",
+        "name": "Profile ⇧⌘P",
+        "properties": {
+         "focusable": true
+        },
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Profile"
+         },
+         {
+          "role": "StaticText",
+          "name": "⇧⌘P"
+         }
+        ]
+       },
+       {
+        "role": "menuitem",
+        "name": "Billing ⌘B",
+        "properties": {
+         "focusable": true
+        },
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Billing"
+         },
+         {
+          "role": "StaticText",
+          "name": "⌘B"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "role": "separator",
+      "name": "",
+      "properties": {
+       "orientation": "horizontal",
+       "settable": true
+      }
+     },
+     {
+      "role": "group",
+      "name": "",
+      "children": [
+       {
+        "role": "menuitem",
+        "name": "Team",
+        "properties": {
+         "focusable": true
+        },
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Team"
+         }
+        ]
+       },
+       {
+        "role": "menuitem",
+        "id": "div-menu-trigger-4",
+        "name": "Invite users",
+        "properties": {
+         "expanded": false,
+         "focusable": true,
+         "hasPopup": "menu"
+        },
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Invite users"
+         }
+        ]
+       },
+       {
+        "role": "menuitem",
+        "name": "Subscription",
+        "properties": {
+         "disabled": true,
+         "focusable": true
+        },
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Subscription"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "role": "separator",
+      "name": "",
+      "properties": {
+       "orientation": "horizontal",
+       "settable": true
+      }
+     },
+     {
+      "role": "menuitemcheckbox",
+      "name": "Status Bar",
+      "properties": {
+       "checked": "true",
+       "focusable": true
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Status Bar"
+       }
+      ]
+     },
+     {
+      "role": "separator",
+      "name": "",
+      "properties": {
+       "orientation": "horizontal",
+       "settable": true
+      }
+     },
+     {
+      "role": "StaticText",
+      "name": "Panel Position"
+     },
+     {
+      "role": "group",
+      "name": "",
+      "children": [
+       {
+        "role": "menuitemradio",
+        "name": "Top",
+        "properties": {
+         "checked": "false",
+         "focusable": true
+        },
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Top"
+         }
+        ]
+       },
+       {
+        "role": "menuitemradio",
+        "name": "Bottom",
+        "properties": {
+         "checked": "true",
+         "focusable": true
+        },
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Bottom"
+         }
+        ]
+       },
+       {
+        "role": "menuitemradio",
+        "name": "Right",
+        "properties": {
+         "checked": "false",
+         "disabled": true,
+         "focusable": true
+        },
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Right"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "role": "separator",
+      "name": "",
+      "properties": {
+       "orientation": "horizontal",
+       "settable": true
+      }
+     },
+     {
+      "role": "menuitem",
+      "name": "Log out ⇧⌘Q",
+      "properties": {
+       "focusable": true
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Log out"
+       },
+       {
+        "role": "StaticText",
+        "name": "⇧⌘Q"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "form": [
+   {
+    "role": "group",
+    "name": "",
+    "children": [
+     {
+      "role": "LabelText",
+      "id": "div-field-1-label",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Username"
+       }
+      ]
+     },
+     {
+      "role": "textbox",
+      "id": "div-field-1",
+      "name": "Username",
+      "description": "Your public name.",
+      "properties": {
+       "describedby": [
+        "div-field-1-description"
+       ],
+       "editable": "plaintext",
+       "focusable": true,
+       "invalid": "false",
+       "labelledby": [
+        "div-field-1-label"
+       ],
+       "multiline": false,
+       "readonly": false,
+       "required": false,
+       "settable": true
+      },
+      "children": [
+       {
+        "role": "generic",
+        "name": "",
+        "properties": {
+         "editable": "plaintext"
+        }
+       }
+      ]
+     },
+     {
+      "role": "paragraph",
+      "id": "div-field-1-description",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Your public name."
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "group",
+    "name": "",
+    "children": [
+     {
+      "role": "LabelText",
+      "id": "div-field-2-label",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Role"
+       }
+      ]
+     },
+     {
+      "role": "combobox",
+      "id": "div-field-2",
+      "name": "Role",
+      "value": "Choose",
+      "properties": {
+       "expanded": false,
+       "focusable": true,
+       "hasPopup": "listbox",
+       "invalid": "false",
+       "labelledby": [
+        "div-field-2-label"
+       ],
+       "required": true
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Choose"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "group",
+    "name": "",
+    "children": [
+     {
+      "role": "LabelText",
+      "id": "div-field-4-label",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Notify me about"
+       }
+      ]
+     },
+     {
+      "role": "radiogroup",
+      "name": "Notify me about",
+      "properties": {
+       "focusable": true,
+       "labelledby": [
+        "div-field-4-label"
+       ],
+       "required": true
+      },
+      "children": [
+       {
+        "role": "radio",
+        "id": "div-notify-5-all",
+        "name": "Everything",
+        "properties": {
+         "checked": "false",
+         "focusable": true,
+         "invalid": "false",
+         "labelledby": [
+          "?"
+         ]
+        }
+       },
+       {
+        "role": "LabelText",
+        "name": "",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Everything"
+         }
+        ]
+       },
+       {
+        "role": "radio",
+        "id": "div-notify-5-none",
+        "name": "Nothing",
+        "properties": {
+         "checked": "false",
+         "focusable": true,
+         "invalid": "false",
+         "labelledby": [
+          "?"
+         ]
+        }
+       },
+       {
+        "role": "LabelText",
+        "name": "",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Nothing"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "group",
+    "name": "",
+    "children": [
+     {
+      "role": "checkbox",
+      "id": "div-field-6",
+      "name": "Accept the terms",
+      "properties": {
+       "checked": "false",
+       "focusable": true,
+       "invalid": "false",
+       "labelledby": [
+        "div-field-6-label"
+       ]
+      }
+     },
+     {
+      "role": "LabelText",
+      "id": "div-field-6-label",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Accept the terms"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Save",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Save"
+     }
+    ]
+   },
+   {
+    "role": "status",
+    "name": "",
+    "properties": {
+     "atomic": true,
+     "live": "polite",
+     "relevant": "additions text"
+    }
+   }
+  ],
+  "kbd": [
+   {
+    "role": "StaticText",
+    "name": "Ctrl"
+   },
+   {
+    "role": "StaticText",
+    "name": "K"
+   }
+  ],
+  "navigation_menu": [
+   {
+    "role": "navigation",
+    "name": "Main navigation",
+    "children": [
+     {
+      "role": "list",
+      "name": "",
+      "children": [
+       {
+        "role": "listitem",
+        "name": "",
+        "properties": {
+         "level": 1
+        },
+        "children": [
+         {
+          "role": "button",
+          "id": "div-nav-trigger-1",
+          "name": "Products",
+          "properties": {
+           "expanded": false,
+           "focusable": true,
+           "invalid": "false"
+          },
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "Products"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "role": "listitem",
+        "name": "",
+        "properties": {
+         "level": 1
+        },
+        "children": [
+         {
+          "role": "link",
+          "name": "About",
+          "properties": {
+           "focusable": true,
+           "url": "PAGE#about"
+          },
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "About"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "navigation_menu_open": [
+   {
+    "role": "navigation",
+    "name": "Main navigation",
+    "children": [
+     {
+      "role": "list",
+      "name": "",
+      "children": [
+       {
+        "role": "listitem",
+        "name": "",
+        "properties": {
+         "level": 1
+        },
+        "children": [
+         {
+          "role": "button",
+          "id": "div-nav-trigger-1",
+          "name": "Products",
+          "properties": {
+           "controls": [
+            "div-nav-panel-2"
+           ],
+           "expanded": true,
+           "focusable": true,
+           "invalid": "false"
+          },
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "Products"
+           }
+          ]
+         },
+         {
+          "role": "group",
+          "id": "div-nav-panel-2",
+          "name": "Products",
+          "properties": {
+           "labelledby": [
+            "div-nav-trigger-1"
+           ]
+          },
+          "children": [
+           {
+            "role": "link",
+            "name": "Editor",
+            "properties": {
+             "focusable": true,
+             "url": "PAGE#editor"
+            },
+            "children": [
+             {
+              "role": "StaticText",
+              "name": "Editor"
+             }
+            ]
+           },
+           {
+            "role": "link",
+            "name": "Dashboard",
+            "properties": {
+             "focusable": true,
+             "url": "PAGE#dashboard"
+            },
+            "children": [
+             {
+              "role": "StaticText",
+              "name": "Dashboard"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "role": "listitem",
+        "name": "",
+        "properties": {
+         "level": 1
+        },
+        "children": [
+         {
+          "role": "link",
+          "name": "About",
+          "properties": {
+           "focusable": true,
+           "url": "PAGE#about"
+          },
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "About"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "pagination": [
+   {
+    "role": "navigation",
+    "name": "pagination",
+    "children": [
+     {
+      "role": "list",
+      "name": "",
+      "children": [
+       {
+        "role": "listitem",
+        "name": "",
+        "properties": {
+         "level": 1
+        },
+        "children": [
+         {
+          "role": "link",
+          "name": "1",
+          "properties": {
+           "focusable": true,
+           "url": "PAGE#one"
+          },
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "1"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "role": "listitem",
+        "name": "",
+        "properties": {
+         "level": 1
+        },
+        "children": [
+         {
+          "role": "link",
+          "name": "2",
+          "properties": {
+           "focusable": true,
+           "url": "PAGE#two"
+          },
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "2"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "role": "listitem",
+        "name": "",
+        "properties": {
+         "level": 1
+        }
+       },
+       {
+        "role": "listitem",
+        "name": "",
+        "properties": {
+         "level": 1
+        },
+        "children": [
+         {
+          "role": "link",
+          "name": "Go to next page",
+          "properties": {
+           "focusable": true,
+           "url": "PAGE#two"
+          },
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "Next"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "progress": [
+   {
+    "role": "progressbar",
+    "name": "",
+    "value": 33,
+    "properties": {
+     "valuemax": 100,
+     "valuemin": 0,
+     "valuetext": ""
+    }
+   },
+   {
+    "role": "button",
+    "name": "0%",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "0%"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "33%",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "33%"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "66%",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "66%"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "100%",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "100%"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "+10%",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "+10%"
+     }
+    ]
+   },
+   {
+    "role": "progressbar",
+    "name": "",
+    "properties": {
+     "valuemax": 100,
+     "valuemin": 0,
+     "valuetext": ""
+    }
+   }
+  ],
+  "radio_group": [
+   {
+    "role": "radiogroup",
+    "name": "",
+    "properties": {
+     "focusable": true,
+     "required": false
+    },
+    "children": [
+     {
+      "role": "radio",
+      "id": "spacing-default-light",
+      "name": "Default",
+      "properties": {
+       "checked": "false",
+       "focusable": true,
+       "invalid": "false",
+       "labelledby": [
+        "?"
+       ]
+      }
+     },
+     {
+      "role": "LabelText",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "role": "radio",
+      "id": "spacing-comfortable-light",
+      "name": "Comfortable",
+      "properties": {
+       "checked": "true",
+       "focusable": true,
+       "invalid": "false",
+       "labelledby": [
+        "?"
+       ]
+      }
+     },
+     {
+      "role": "LabelText",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Comfortable"
+       }
+      ]
+     },
+     {
+      "role": "radio",
+      "id": "spacing-compact-light",
+      "name": "Compact",
+      "properties": {
+       "checked": "false",
+       "disabled": true,
+       "invalid": "false",
+       "labelledby": [
+        "?"
+       ]
+      }
+     },
+     {
+      "role": "LabelText",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Compact"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "radiogroup",
+    "name": "",
+    "properties": {
+     "focusable": true,
+     "required": false
+    },
+    "children": [
+     {
+      "role": "radio",
+      "id": "terms-accept-light",
+      "name": "Accept",
+      "properties": {
+       "checked": "false",
+       "focusable": true,
+       "invalid": "true",
+       "labelledby": [
+        "?"
+       ]
+      }
+     },
+     {
+      "role": "LabelText",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Accept"
+       }
+      ]
+     },
+     {
+      "role": "radio",
+      "id": "terms-decline-light",
+      "name": "Decline",
+      "properties": {
+       "checked": "false",
+       "focusable": true,
+       "invalid": "true",
+       "labelledby": [
+        "?"
+       ]
+      }
+     },
+     {
+      "role": "LabelText",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Decline"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "resizable": [
+   {
+    "role": "StaticText",
+    "name": "Files"
+   },
+   {
+    "role": "separator",
+    "name": "Files",
+    "value": 50,
+    "properties": {
+     "controls": [
+      "div-resizable-primary-1"
+     ],
+     "focusable": true,
+     "orientation": "vertical",
+     "settable": true,
+     "valuemax": 80,
+     "valuemin": 0,
+     "valuetext": ""
+    }
+   },
+   {
+    "role": "StaticText",
+    "name": "Editor"
+   }
+  ],
+  "scroll_area": [
+   {
+    "role": "region",
+    "name": "Activity",
+    "properties": {
+     "focusable": true
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Earlier activity"
+     }
+    ]
+   }
+  ],
+  "select": [
+   {
+    "role": "combobox",
+    "name": "",
+    "value": "Theme",
+    "properties": {
+     "expanded": false,
+     "focusable": true,
+     "hasPopup": "listbox",
+     "invalid": "false",
+     "required": false
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Theme"
+     }
+    ]
+   },
+   {
+    "role": "combobox",
+    "name": "",
+    "value": "Dark",
+    "properties": {
+     "expanded": false,
+     "focusable": true,
+     "hasPopup": "listbox",
+     "invalid": "false",
+     "required": false
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Dark"
+     }
+    ]
+   },
+   {
+    "role": "combobox",
+    "name": "",
+    "value": "Theme",
+    "properties": {
+     "disabled": true,
+     "expanded": false,
+     "hasPopup": "listbox",
+     "invalid": "false",
+     "required": false
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Theme"
+     }
+    ]
+   },
+   {
+    "role": "combobox",
+    "name": "",
+    "value": "Theme",
+    "properties": {
+     "expanded": false,
+     "focusable": true,
+     "hasPopup": "listbox",
+     "invalid": "true",
+     "required": false
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Theme"
+     }
+    ]
+   },
+   {
+    "role": "combobox",
+    "name": "",
+    "value": "Theme",
+    "properties": {
+     "expanded": false,
+     "focusable": true,
+     "hasPopup": "listbox",
+     "invalid": "false",
+     "required": false
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Theme"
+     }
+    ]
+   }
+  ],
+  "select_open": [
+   {
+    "role": "combobox",
+    "name": "",
+    "value": "Theme",
+    "properties": {
+     "controls": [
+      "div-select-content-1"
+     ],
+     "expanded": true,
+     "focusable": true,
+     "hasPopup": "listbox",
+     "invalid": "false",
+     "required": false
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Theme"
+     }
+    ]
+   },
+   {
+    "role": "combobox",
+    "name": "",
+    "value": "Dark",
+    "properties": {
+     "expanded": false,
+     "focusable": true,
+     "hasPopup": "listbox",
+     "invalid": "false",
+     "required": false
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Dark"
+     }
+    ]
+   },
+   {
+    "role": "combobox",
+    "name": "",
+    "value": "Theme",
+    "properties": {
+     "disabled": true,
+     "expanded": false,
+     "hasPopup": "listbox",
+     "invalid": "false",
+     "required": false
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Theme"
+     }
+    ]
+   },
+   {
+    "role": "combobox",
+    "name": "",
+    "value": "Theme",
+    "properties": {
+     "expanded": false,
+     "focusable": true,
+     "hasPopup": "listbox",
+     "invalid": "true",
+     "required": false
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Theme"
+     }
+    ]
+   },
+   {
+    "role": "combobox",
+    "name": "",
+    "value": "Theme",
+    "properties": {
+     "expanded": false,
+     "focusable": true,
+     "hasPopup": "listbox",
+     "invalid": "false",
+     "required": false
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Theme"
+     }
+    ]
+   },
+   {
+    "role": "listbox",
+    "id": "div-select-content-1",
+    "name": "",
+    "properties": {
+     "focusable": true,
+     "multiselectable": false,
+     "orientation": "vertical",
+     "required": false
+    },
+    "children": [
+     {
+      "role": "option",
+      "name": "Light",
+      "properties": {
+       "focusable": true,
+       "focused": true,
+       "selected": false
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Light"
+       }
+      ]
+     },
+     {
+      "role": "option",
+      "name": "Dark",
+      "properties": {
+       "focusable": true,
+       "selected": false
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Dark"
+       }
+      ]
+     },
+     {
+      "role": "option",
+      "name": "System",
+      "properties": {
+       "focusable": true,
+       "selected": false
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "System"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "sheet": [
+   {
+    "role": "button",
+    "name": "Open right",
+    "properties": {
+     "expanded": false,
+     "focusable": true,
+     "hasPopup": "dialog",
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Open right"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Left",
+    "properties": {
+     "expanded": false,
+     "focusable": true,
+     "hasPopup": "dialog",
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Left"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Top",
+    "properties": {
+     "expanded": false,
+     "focusable": true,
+     "hasPopup": "dialog",
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Top"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Bottom",
+    "properties": {
+     "expanded": false,
+     "focusable": true,
+     "hasPopup": "dialog",
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Bottom"
+     }
+    ]
+   }
+  ],
+  "sheet_open": [
+   {
+    "role": "dialog",
+    "id": "div-dialog-content-1",
+    "name": "Edit profile",
+    "description": "Make changes to your profile here. Click save when you're done.",
+    "properties": {
+     "describedby": [
+      "div-dialog-description-3"
+     ],
+     "focusable": true,
+     "labelledby": [
+      "div-dialog-title-2"
+     ],
+     "modal": true
+    },
+    "children": [
+     {
+      "role": "heading",
+      "id": "div-dialog-title-2",
+      "name": "Edit profile",
+      "properties": {
+       "level": 2
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Edit profile"
+       }
+      ]
+     },
+     {
+      "role": "paragraph",
+      "id": "div-dialog-description-3",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Make changes to your profile here. Click save when you're done."
+       }
+      ]
+     },
+     {
+      "role": "LabelText",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Name"
+       }
+      ]
+     },
+     {
+      "role": "textbox",
+      "name": "",
+      "value": "Ada Lovelace",
+      "properties": {
+       "editable": "plaintext",
+       "focusable": true,
+       "focused": true,
+       "invalid": "false",
+       "multiline": false,
+       "readonly": false,
+       "required": false,
+       "settable": true
+      },
+      "children": [
+       {
+        "role": "generic",
+        "name": "",
+        "properties": {
+         "editable": "plaintext"
+        },
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Ada Lovelace",
+          "properties": {
+           "editable": "plaintext"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "role": "button",
+      "name": "Save changes",
+      "properties": {
+       "focusable": true,
+       "invalid": "false"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Save changes"
+       }
+      ]
+     },
+     {
+      "role": "button",
+      "name": "Close",
+      "properties": {
+       "focusable": true,
+       "invalid": "false"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Close"
+       }
+      ]
+     },
+     {
+      "role": "button",
+      "name": "Close",
+      "properties": {
+       "focusable": true,
+       "invalid": "false"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Close"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "sidebar": [
+   {
+    "role": "complementary",
+    "id": "div-sidebar-2",
+    "name": "Workspace navigation",
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Workspace"
+     },
+     {
+      "role": "StaticText",
+      "name": "Projects"
+     },
+     {
+      "role": "list",
+      "name": "",
+      "children": [
+       {
+        "role": "listitem",
+        "name": "",
+        "properties": {
+         "level": 1
+        },
+        "children": [
+         {
+          "role": "link",
+          "name": "Overview",
+          "properties": {
+           "focusable": true,
+           "url": "PAGE#overview"
+          },
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "Overview"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "role": "listitem",
+        "name": "",
+        "properties": {
+         "level": 1
+        },
+        "children": [
+         {
+          "role": "link",
+          "name": "Templates",
+          "properties": {
+           "focusable": true,
+           "url": "PAGE#templates"
+          },
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "Templates"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "role": "StaticText",
+      "name": "Settings"
+     }
+    ]
+   },
+   {
+    "role": "main",
+    "name": "",
+    "children": [
+     {
+      "role": "button",
+      "name": "Toggle Sidebar",
+      "properties": {
+       "controls": [
+        "div-sidebar-2"
+       ],
+       "expanded": true,
+       "focusable": true,
+       "invalid": "false"
+      }
+     },
+     {
+      "role": "paragraph",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Project overview"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "skeleton": [],
+  "slider": [
+   {
+    "role": "slider",
+    "name": "Minimum price",
+    "value": 20,
+    "properties": {
+     "focusable": true,
+     "orientation": "horizontal",
+     "settable": true,
+     "valuemax": 70,
+     "valuemin": 0,
+     "valuetext": ""
+    }
+   },
+   {
+    "role": "slider",
+    "name": "Maximum price",
+    "value": 70,
+    "properties": {
+     "focusable": true,
+     "orientation": "horizontal",
+     "settable": true,
+     "valuemax": 100,
+     "valuemin": 20,
+     "valuetext": ""
+    }
+   }
+  ],
+  "spinner": [
+   {
+    "role": "status",
+    "name": "Loading",
+    "properties": {
+     "atomic": true,
+     "live": "polite",
+     "relevant": "additions text"
+    }
+   },
+   {
+    "role": "status",
+    "name": "Loading",
+    "properties": {
+     "atomic": true,
+     "live": "polite",
+     "relevant": "additions text"
+    }
+   }
+  ],
+  "table": [
+   {
+    "role": "table",
+    "name": "A list of your recent invoices.",
+    "properties": {
+     "labelledby": [
+      "?"
+     ]
+    },
+    "children": [
+     {
+      "role": "caption",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "A list of your recent invoices."
+       }
+      ]
+     },
+     {
+      "role": "rowgroup",
+      "name": "",
+      "children": [
+       {
+        "role": "row",
+        "name": "",
+        "children": [
+         {
+          "role": "columnheader",
+          "name": "Invoice",
+          "properties": {
+           "readonly": false,
+           "required": false
+          },
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "Invoice"
+           }
+          ]
+         },
+         {
+          "role": "columnheader",
+          "name": "Status",
+          "properties": {
+           "readonly": false,
+           "required": false
+          },
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "Status"
+           }
+          ]
+         },
+         {
+          "role": "columnheader",
+          "name": "Method",
+          "properties": {
+           "readonly": false,
+           "required": false
+          },
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "Method"
+           }
+          ]
+         },
+         {
+          "role": "columnheader",
+          "name": "Amount",
+          "properties": {
+           "readonly": false,
+           "required": false
+          },
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "Amount"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "role": "row",
+      "name": "",
+      "children": [
+       {
+        "role": "cell",
+        "name": "INV001",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "INV001"
+         }
+        ]
+       },
+       {
+        "role": "cell",
+        "name": "Paid",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Paid"
+         }
+        ]
+       },
+       {
+        "role": "cell",
+        "name": "Credit Card",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Credit Card"
+         }
+        ]
+       },
+       {
+        "role": "cell",
+        "name": "$250.00",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "$250.00"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "role": "row",
+      "name": "",
+      "children": [
+       {
+        "role": "cell",
+        "name": "INV002",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "INV002"
+         }
+        ]
+       },
+       {
+        "role": "cell",
+        "name": "Pending",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Pending"
+         }
+        ]
+       },
+       {
+        "role": "cell",
+        "name": "PayPal",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "PayPal"
+         }
+        ]
+       },
+       {
+        "role": "cell",
+        "name": "$150.00",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "$150.00"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "role": "row",
+      "name": "",
+      "children": [
+       {
+        "role": "cell",
+        "name": "INV003",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "INV003"
+         }
+        ]
+       },
+       {
+        "role": "cell",
+        "name": "Unpaid",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Unpaid"
+         }
+        ]
+       },
+       {
+        "role": "cell",
+        "name": "Bank Transfer",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Bank Transfer"
+         }
+        ]
+       },
+       {
+        "role": "cell",
+        "name": "$350.00",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "$350.00"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "role": "row",
+      "name": "",
+      "children": [
+       {
+        "role": "cell",
+        "name": "INV004",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "INV004"
+         }
+        ]
+       },
+       {
+        "role": "cell",
+        "name": "Paid",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Paid"
+         }
+        ]
+       },
+       {
+        "role": "cell",
+        "name": "Credit Card",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Credit Card"
+         }
+        ]
+       },
+       {
+        "role": "cell",
+        "name": "$450.00",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "$450.00"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "role": "row",
+      "name": "",
+      "children": [
+       {
+        "role": "cell",
+        "name": "INV005",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "INV005"
+         }
+        ]
+       },
+       {
+        "role": "cell",
+        "name": "Paid",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Paid"
+         }
+        ]
+       },
+       {
+        "role": "cell",
+        "name": "PayPal",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "PayPal"
+         }
+        ]
+       },
+       {
+        "role": "cell",
+        "name": "$550.00",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "$550.00"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "role": "row",
+      "name": "",
+      "children": [
+       {
+        "role": "cell",
+        "name": "INV006",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "INV006"
+         }
+        ]
+       },
+       {
+        "role": "cell",
+        "name": "Pending",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Pending"
+         }
+        ]
+       },
+       {
+        "role": "cell",
+        "name": "Bank Transfer",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Bank Transfer"
+         }
+        ]
+       },
+       {
+        "role": "cell",
+        "name": "$200.00",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "$200.00"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "role": "row",
+      "name": "",
+      "children": [
+       {
+        "role": "cell",
+        "name": "INV007",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "INV007"
+         }
+        ]
+       },
+       {
+        "role": "cell",
+        "name": "Unpaid",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Unpaid"
+         }
+        ]
+       },
+       {
+        "role": "cell",
+        "name": "Credit Card",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Credit Card"
+         }
+        ]
+       },
+       {
+        "role": "cell",
+        "name": "$300.00",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "$300.00"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "role": "rowgroup",
+      "name": "",
+      "children": [
+       {
+        "role": "row",
+        "name": "",
+        "children": [
+         {
+          "role": "cell",
+          "name": "Total",
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "Total"
+           }
+          ]
+         },
+         {
+          "role": "cell",
+          "name": "$2,500.00",
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "$2,500.00"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "tabs": [
+   {
+    "role": "tablist",
+    "name": "",
+    "properties": {
+     "focusable": true,
+     "multiselectable": false,
+     "orientation": "horizontal"
+    },
+    "children": [
+     {
+      "role": "tab",
+      "id": "div-tabs-1-trigger-account",
+      "name": "Account",
+      "properties": {
+       "controls": [
+        "div-tabs-1-content-account"
+       ],
+       "focusable": true,
+       "invalid": "false",
+       "selected": true
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Account"
+       }
+      ]
+     },
+     {
+      "role": "tab",
+      "id": "div-tabs-1-trigger-password",
+      "name": "Password",
+      "properties": {
+       "focusable": true,
+       "invalid": "false",
+       "selected": false
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Password"
+       }
+      ]
+     },
+     {
+      "role": "tab",
+      "id": "div-tabs-1-trigger-billing",
+      "name": "Billing",
+      "properties": {
+       "disabled": true,
+       "invalid": "false",
+       "selected": false
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Billing"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "tabpanel",
+    "id": "div-tabs-1-content-account",
+    "name": "Account",
+    "properties": {
+     "focusable": true,
+     "labelledby": [
+      "div-tabs-1-trigger-account"
+     ]
+    },
+    "children": [
+     {
+      "role": "paragraph",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Your account"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "textarea": [
+   {
+    "role": "LabelText",
+    "name": "",
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Message"
+     }
+    ]
+   },
+   {
+    "role": "textbox",
+    "name": "Type your message here.",
+    "properties": {
+     "editable": "plaintext",
+     "focusable": true,
+     "invalid": "false",
+     "multiline": true,
+     "readonly": false,
+     "required": false,
+     "settable": true
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      }
+     }
+    ]
+   },
+   {
+    "role": "LabelText",
+    "name": "",
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "With text"
+     }
+    ]
+   },
+   {
+    "role": "textbox",
+    "name": "",
+    "value": "Div renders this textarea without a webview.",
+    "properties": {
+     "editable": "plaintext",
+     "focusable": true,
+     "invalid": "false",
+     "multiline": true,
+     "readonly": false,
+     "required": false,
+     "settable": true
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Div renders this textarea without a webview.",
+        "properties": {
+         "editable": "plaintext"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "LabelText",
+    "name": "",
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Grows with its text"
+     }
+    ]
+   },
+   {
+    "role": "textbox",
+    "name": "",
+    "value": "First line\nSecond line\nThird line\nFourth line",
+    "properties": {
+     "editable": "plaintext",
+     "focusable": true,
+     "invalid": "false",
+     "multiline": true,
+     "readonly": false,
+     "required": false,
+     "settable": true
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "First line",
+        "properties": {
+         "editable": "plaintext"
+        }
+       },
+       {
+        "role": "LineBreak",
+        "name": "\n",
+        "properties": {
+         "editable": "plaintext"
+        }
+       },
+       {
+        "role": "StaticText",
+        "name": "Second line",
+        "properties": {
+         "editable": "plaintext"
+        }
+       },
+       {
+        "role": "LineBreak",
+        "name": "\n",
+        "properties": {
+         "editable": "plaintext"
+        }
+       },
+       {
+        "role": "StaticText",
+        "name": "Third line",
+        "properties": {
+         "editable": "plaintext"
+        }
+       },
+       {
+        "role": "LineBreak",
+        "name": "\n",
+        "properties": {
+         "editable": "plaintext"
+        }
+       },
+       {
+        "role": "StaticText",
+        "name": "Fourth line",
+        "properties": {
+         "editable": "plaintext"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "LabelText",
+    "name": "",
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Disabled"
+     }
+    ]
+   },
+   {
+    "role": "textbox",
+    "name": "Disabled",
+    "properties": {
+     "disabled": true,
+     "editable": "plaintext",
+     "invalid": "false",
+     "multiline": true,
+     "readonly": false,
+     "required": false
+    }
+   },
+   {
+    "role": "LabelText",
+    "name": "",
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Invalid"
+     }
+    ]
+   },
+   {
+    "role": "textbox",
+    "name": "",
+    "value": "Too short",
+    "properties": {
+     "editable": "plaintext",
+     "focusable": true,
+     "invalid": "true",
+     "multiline": true,
+     "readonly": false,
+     "required": false,
+     "settable": true
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Too short",
+        "properties": {
+         "editable": "plaintext"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "toast": [
+   {
+    "role": "button",
+    "name": "Default",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Default"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Success",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Success"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Info",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Info"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Warning",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Warning"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Error",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Error"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "With action",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "With action"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "With close",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "With close"
+     }
+    ]
+   },
+   {
+    "role": "region",
+    "name": "Notifications",
+    "properties": {
+     "focusable": true
+    }
+   }
+  ],
+  "toast_shown": [
+   {
+    "role": "button",
+    "name": "Default",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Default"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Success",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Success"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Info",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Info"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Warning",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Warning"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Error",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Error"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "With action",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "With action"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "With close",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "With close"
+     }
+    ]
+   },
+   {
+    "role": "region",
+    "name": "Notifications",
+    "properties": {
+     "focusable": true
+    },
+    "children": [
+     {
+      "role": "status",
+      "name": "",
+      "properties": {
+       "atomic": true,
+       "live": "polite",
+       "relevant": "additions text"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Event has been created."
+       },
+       {
+        "role": "StaticText",
+        "name": "Sunday, December 03, 2023 at 9:00 AM"
+       },
+       {
+        "role": "button",
+        "name": "Close toast",
+        "properties": {
+         "focusable": true,
+         "invalid": "false"
+        }
+       }
+      ]
+     },
+     {
+      "role": "status",
+      "name": "",
+      "properties": {
+       "atomic": true,
+       "live": "polite",
+       "relevant": "additions text"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Event has been created."
+       },
+       {
+        "role": "StaticText",
+        "name": "Sunday, December 03, 2023 at 9:00 AM"
+       },
+       {
+        "role": "button",
+        "name": "Undo",
+        "properties": {
+         "focusable": true,
+         "invalid": "false"
+        },
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Undo"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "role": "alert",
+      "name": "",
+      "properties": {
+       "atomic": true,
+       "live": "assertive",
+       "relevant": "additions text"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Event could not be created."
+       }
+      ]
+     },
+     {
+      "role": "status",
+      "name": "",
+      "properties": {
+       "atomic": true,
+       "live": "polite",
+       "relevant": "additions text"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Event has been created."
+       },
+       {
+        "role": "StaticText",
+        "name": "Sunday, December 03, 2023 at 9:00 AM"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "toggle": [
+   {
+    "role": "button",
+    "name": "Mute",
+    "properties": {
+     "focusable": true,
+     "invalid": "false",
+     "pressed": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Mute"
+     }
+    ]
+   }
+  ],
+  "toggle_group": [
+   {
+    "role": "group",
+    "name": "",
+    "properties": {
+     "focusable": true
+    },
+    "children": [
+     {
+      "role": "button",
+      "name": "Bold",
+      "properties": {
+       "focusable": true,
+       "invalid": "false",
+       "pressed": "false"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Bold"
+       }
+      ]
+     },
+     {
+      "role": "button",
+      "name": "Italic",
+      "properties": {
+       "focusable": true,
+       "invalid": "false",
+       "pressed": "false"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Italic"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "tooltip": [
+   {
+    "role": "button",
+    "name": "Hover",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Hover"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Top",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Top"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Right",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Right"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Bottom",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Bottom"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Left",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Left"
+     }
+    ]
+   }
+  ],
+  "tooltip_open": [
+   {
+    "role": "button",
+    "name": "Hover",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Hover"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Top",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Top"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Right",
+    "description": "To the right",
+    "properties": {
+     "describedby": [
+      "div-tooltip-content-1"
+     ],
+     "focusable": true,
+     "focused": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Right"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Bottom",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Bottom"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Left",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Left"
+     }
+    ]
+   },
+   {
+    "role": "tooltip",
+    "id": "div-tooltip-content-1",
+    "name": "To the right",
+    "children": [
+     {
+      "role": "paragraph",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "To the right"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

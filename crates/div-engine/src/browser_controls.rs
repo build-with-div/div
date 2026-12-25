@@ -181,6 +181,7 @@ impl Engine {
                     choices,
                     parts,
                     picker,
+                    spinning: control.spinning,
                     moving: moving.get(&index).copied(),
                 }))
             } else {
@@ -283,7 +284,7 @@ impl Engine {
             }
             // Its parts give it its width; there is no text of its own.
             FormControlRole::DateInput => (Some(String::new()), Vec::new()),
-            FormControlRole::FileInput => (Some("No file chosen".to_owned()), Vec::new()),
+            FormControlRole::FileInput => (Some(self.file_label(handle)?), Vec::new()),
             _ => (None, Vec::new()),
         })
     }

@@ -767,7 +767,10 @@ pub fn text_control_editor(
     let top = (border.top + gutters.top + padding.top).to_f32();
     let right = (fragment.size.width - border.right - gutters.right).to_f32();
     let bottom = (fragment.size.height - border.bottom - gutters.bottom).to_f32();
-    let content_right = right - padding.right.to_f32();
+    let spin = crate::spin_button::spin_button_width(doc, fragment.node_id);
+    let rtl = style.direction == div_style::Direction::Rtl;
+    let left = if rtl { left + spin } else { left };
+    let content_right = right - padding.right.to_f32() - if rtl { 0.0 } else { spin };
     let content_bottom = bottom - padding.bottom.to_f32();
     let options = EditorOptions {
         multiline,

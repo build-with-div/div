@@ -67,6 +67,8 @@ pub(crate) struct DialogEvents {
     /// cleared when a cancelled `cancel` uses it: Escape's `cancel` is
     /// cancelable only while it is set.
     history_action_activation: Cell<bool>,
+    /// When the last user activation was (HTML's transient activation).
+    last_activation: Cell<Option<std::time::Instant>>,
     /// True while a `cancel` event is being dispatched; a close request
     /// made then does nothing.
     running_cancel: Cell<bool>,
@@ -86,9 +88,17 @@ impl DialogEvents {
             .is_empty())
     }
 
+    /// Use up the user activation of the last five seconds, if there is one.
+    pub(crate) fn consume_transient_activation(&self) -> bool {
+        self.last_activation
+            .take()
+            .is_some_and(|last| last.elapsed() < std::time::Duration::from_secs(5))
+    }
+
     /// A user activation: a press, or a key other than Escape.
     pub(crate) fn note_user_activation(&self) {
         self.history_action_activation.set(true);
+        self.last_activation.set(Some(std::time::Instant::now()));
         if let Ok(mut watchers) = self.close_watchers.try_borrow_mut() {
             watchers.note_user_activation();
         }

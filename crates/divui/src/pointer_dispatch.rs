@@ -123,6 +123,15 @@ impl Document {
         if !input.x.is_finite() || !input.y.is_finite() {
             return Err(Error::InvalidArgument("pointer coordinates must be finite"));
         }
+        if self.popup_pointer(&input)? {
+            return Ok(());
+        }
+        self.page_pointer_input(input)
+    }
+
+    /// [`dispatch_pointer_input`](Self::dispatch_pointer_input) for the page
+    /// under an open popup.
+    pub(crate) fn page_pointer_input(&self, input: PointerInput) -> Result<(), Error> {
         if input.kind == PointerInputKind::Leave {
             return self.dispatch_window_leave(&input);
         }
@@ -159,9 +168,11 @@ impl Document {
                 PointerInputKind::Move => {
                     self.drag_text(step.x, step.y)?;
                     self.drag_page_text(step.x, step.y)?;
+                    self.drag_list_box(step.y)?;
                 }
                 PointerInputKind::Up if step.changed == Some(MouseButton::Main) => {
                     self.release_text()?;
+                    self.release_native_control()?;
                     self.release_page_text()?;
                 }
                 _ => {}
@@ -223,6 +234,7 @@ impl Document {
                         let pressed = self.surviving_target(&path)?;
                         let point = (step.x, step.y);
                         self.press_text(pressed, point, step.detail, step.modifiers)?;
+                        self.press_native_control(pressed, point, step.modifiers)?;
                     }
                 }
             }
@@ -231,9 +243,11 @@ impl Document {
             PointerInputKind::Move => {
                 self.drag_text(step.x, step.y)?;
                 self.drag_page_text(step.x, step.y)?;
+                self.drag_list_box(step.y)?;
             }
             PointerInputKind::Up if step.changed == Some(MouseButton::Main) => {
                 self.release_text()?;
+                self.release_native_control()?;
                 self.release_page_text()?;
             }
             PointerInputKind::Cancel => {
@@ -681,6 +695,8 @@ impl Document {
                     self.press_focus(target, step.x, step.y)?;
                     self.press_text(target, (step.x, step.y), step.detail, step.modifiers)?;
                     self.release_text()?;
+                    self.press_native_control(target, (step.x, step.y), step.modifiers)?;
+                    self.release_native_control()?;
                 }
             }
             let update = self.with_engine_mut(|engine| {
@@ -718,7 +734,7 @@ impl Document {
     /// The pointer left the window: `pointerout` and `pointerleave` along
     /// its hover path, then the mouse's, as Blink's
     /// `EventHandler::HandleMouseLeaveEvent` sends them. The press survives.
-    fn dispatch_window_leave(&self, input: &PointerInput) -> Result<(), Error> {
+    pub(crate) fn dispatch_window_leave(&self, input: &PointerInput) -> Result<(), Error> {
         let (is_primary, buttons) = self
             .inner
             .pointers

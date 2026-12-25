@@ -512,7 +512,11 @@ fn entry_at<'a>(entries: &'a [MenuEntry], path: &[usize]) -> Option<&'a MenuEntr
 }
 
 /// The next entry that can be highlighted after `current`, wrapping round.
-fn next_selectable(entries: &[MenuEntry], current: Option<usize>, forward: bool) -> Option<usize> {
+pub(crate) fn next_selectable(
+    entries: &[MenuEntry],
+    current: Option<usize>,
+    forward: bool,
+) -> Option<usize> {
     let count = entries.len();
     let selectable = |index: usize| match &entries[index] {
         MenuEntry::Item { enabled, .. } | MenuEntry::Submenu { enabled, .. } => *enabled,
@@ -559,7 +563,7 @@ fn mnemonic_index(entries: &[MenuEntry], input: &KeyboardInput) -> Option<usize>
 
 /// Split a label into the text before its mnemonic, the mnemonic, and the
 /// text after it. `&&` is a literal ampersand.
-fn split_mnemonic(label: &str) -> (String, Option<char>, String) {
+pub(crate) fn split_mnemonic(label: &str) -> (String, Option<char>, String) {
     let mut before = String::new();
     let mut characters = label.chars();
     while let Some(character) = characters.next() {

@@ -97,9 +97,26 @@ impl Engine {
     pub fn has_focus_semantics(&self, handle: NodeHandle) -> bool {
         self.tabindex(handle).is_some()
             || self.is_field_or_button(handle)
-            || self.element_tag(handle) == Ok(ElementTag::Summary)
+            || self.is_first_summary(handle)
             || self.is_link(handle)
             || self.is_dialog(handle).unwrap_or(false)
+    }
+
+    /// Whether this is the `summary` that opens a `details`: its first one.
+    fn is_first_summary(&self, handle: NodeHandle) -> bool {
+        if self.element_tag(handle) != Ok(ElementTag::Summary) {
+            return false;
+        }
+        let Ok(Some(parent)) = self.parent(handle) else {
+            return false;
+        };
+        self.element_tag(parent) == Ok(ElementTag::Details)
+            && self.children(parent).is_ok_and(|children| {
+                children
+                    .into_iter()
+                    .find(|child| self.element_tag(*child) == Ok(ElementTag::Summary))
+                    == Some(handle)
+            })
     }
 
     /// In the sequential focus order.

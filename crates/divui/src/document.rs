@@ -163,6 +163,7 @@ pub(crate) struct DocumentInner {
     pub(crate) selection_tasks: selection_tasks::SelectionTasks,
     pub(crate) dialog_events: crate::dialog_element::DialogEvents,
     pub(crate) image_elements: crate::image_element::ImageElements,
+    pub(crate) native_popups: crate::native_popup::NativePopups,
     transaction_depth: Cell<usize>,
     /// The compositor `render_to_bitmap` keeps between frames, so a frame
     /// rasters only the tiles its damage meets (RFC 0006 A2). It goes with
@@ -308,6 +309,7 @@ impl Document {
                 selection_tasks: selection_tasks::SelectionTasks::default(),
                 dialog_events: Default::default(),
                 image_elements: Default::default(),
+                native_popups: Default::default(),
                 transaction_depth: Cell::new(0),
                 compositor: RefCell::new(None),
                 style_preset: Cell::new(crate::StylePreset::NONE),
@@ -367,6 +369,7 @@ impl Document {
                 selection_tasks: selection_tasks::SelectionTasks::default(),
                 dialog_events: Default::default(),
                 image_elements: Default::default(),
+                native_popups: Default::default(),
                 transaction_depth: Cell::new(0),
                 compositor: RefCell::new(None),
                 style_preset: Cell::new(crate::StylePreset::NONE),
@@ -579,6 +582,9 @@ impl Document {
     }
     pub(crate) fn set_control_value(&self, target: NodeHandle, value: &str) -> Result<(), Error> {
         self.mutate_control(target, false, |engine| {
+            if engine.is_drop_down(target) || engine.is_list_box(target) {
+                return engine.choose_option_value(target, value);
+            }
             engine.set_control_value(target, value)
         })
     }
@@ -905,6 +911,7 @@ impl Document {
     pub(crate) fn detach_node(&self, target: NodeHandle) -> Result<(), Error> {
         self.validate_document_root_move(target)?;
         self.with_engine(|engine| engine.validate_detach(target))??;
+        self.popup_owner_leaves(target)?;
         self.blur_subtree_before_move(target)?;
         self.with_engine_mut(|engine| engine.detach(target))?;
         self.settle_focus_eligibility()
@@ -1174,6 +1181,9 @@ impl Document {
 
     /// Set the viewport's logical size and scale, invalidating affected layout and media queries.
     pub fn set_viewport(&self, viewport: ViewportMetrics) -> Result<(), Error> {
+        if self.with_engine(|engine| engine.viewport())? != viewport {
+            self.close_popups(crate::native_popup::Closing::Dismissed)?;
+        }
         self.with_engine_mut(|engine| engine.set_viewport(viewport))?;
         self.note_media_input_change();
         Ok(())
@@ -1342,8 +1352,10 @@ impl Document {
             _ => {}
         }
         if action == AccessibilityAction::Click {
-            return self
-                .dispatch_click(target, &Event::keyboard("click", 0, None, Modifiers::NONE));
+            return self.press_for_accessibility(target);
+        }
+        if self.act_through_events(target, &action)? {
+            return Ok(());
         }
         let previous_focus = self.with_engine(Engine::focused)?;
         let changes = self.with_engine_mut(|engine| {
@@ -1460,6 +1472,14 @@ impl Document {
             .borrow_mut()
             .get_or_insert_with(SoftwareCompositor::default)
             .render(&scene)?;
+        let mut frame = frame;
+        self.overlay_popups(&mut crate::native_popup::Pixels {
+            bytes: &mut frame.pixels,
+            width: frame.width,
+            height: frame.height,
+            stride: frame.stride,
+            scale: frame.viewport.device_scale_factor(),
+        })?;
         Ok(Bitmap {
             pixels: frame.pixels,
             width: frame.width,
@@ -1471,6 +1491,9 @@ impl Document {
 
     /// Render a frame as encoded PNG bytes without writing to disk.
     pub fn render_to_png_buffer(&self) -> Result<Vec<u8>, Error> {
+        if self.has_open_popup() {
+            return self.render_popups_to_png();
+        }
         let scene = self.with_engine_mut(|engine| engine.scene())?;
         self.dispatch_animation_events()?;
         Ok(SoftwareCompositor::default().render_png(&scene)?)
@@ -1668,6 +1691,7 @@ impl Document {
             engine.set_between_frames(true);
             Ok(())
         })?;
+        self.settle_popups()?;
         // HTML's focus fixup. Pinned Chromium 147 blurs an element that
         // stopped being rendered after a forced layout and before the second
         // frame (`focus-fixup-v1`), so not when script reads layout. Focus
@@ -1847,6 +1871,9 @@ impl Document {
         modifiers: Modifiers,
         repeat: bool,
     ) -> Result<(), Error> {
+        if self.popup_key(event_type, key_code, key_text, modifiers)? {
+            return Ok(());
+        }
         let outcome =
             self.dispatch_key_event_default(event_type, key_code, key_text, modifiers, repeat)?;
         // A cancelled or handled keydown suppresses its keypress, as
@@ -1871,6 +1898,9 @@ impl Document {
         event.repeat = repeat;
         self.dispatch_to(target, &event)?;
         if event.default_prevented() {
+            return Ok(());
+        }
+        if self.native_control_keypress(target, char_code, committed)? {
             return Ok(());
         }
         // Enter breaks a line, clicks or submits a form (form_submission.rs).
@@ -2054,6 +2084,9 @@ impl Document {
                 })
                 .map(|_| KeyDefault::Handled);
         }
+        if self.native_control_key(target, key_code, key, modifiers)? {
+            return Ok(KeyDefault::Handled);
+        }
         if modifiers.contains(Modifiers::CTRL) || modifiers.contains(Modifiers::META) {
             let handled = |result: Result<(), Error>| result.map(|_| KeyDefault::Handled);
             match key.to_ascii_lowercase().as_str() {
@@ -2208,6 +2241,9 @@ impl Document {
         mode: WheelDeltaMode,
         modifiers: Modifiers,
     ) -> Result<(), Error> {
+        if self.popup_wheel((x, y), (delta_x, delta_y), mode, modifiers)? {
+            return Ok(());
+        }
         let target = self.with_engine_mut(|engine| engine.hit_test(x, y))?;
         let Some(target) = target else {
             return Ok(());
@@ -2547,6 +2583,7 @@ impl Document {
 
     pub(crate) fn remove_node(&self, handle: NodeHandle) -> Result<(), Error> {
         self.validate_document_root_move(handle)?;
+        self.popup_owner_leaves(handle)?;
         let handles = self.subtree_handles(handle)?;
         let mut map = self
             .inner
@@ -2699,7 +2736,7 @@ impl Document {
         Ok(())
     }
 
-    fn dispatch_keyboard_click(
+    pub(crate) fn dispatch_keyboard_click(
         &self,
         target: NodeHandle,
         modifiers: Modifiers,
@@ -2710,7 +2747,7 @@ impl Document {
         )
     }
 
-    fn dispatch_click(&self, target: NodeHandle, event: &Event) -> Result<(), Error> {
+    pub(crate) fn dispatch_click(&self, target: NodeHandle, event: &Event) -> Result<(), Error> {
         self.dispatch_click_with_policy(target, event, true)
     }
 
@@ -2974,7 +3011,7 @@ impl Document {
         Ok(())
     }
 
-    fn change_focus(&self, next: Option<NodeHandle>, origin: FocusOrigin) -> Result<(), Error> {
+    pub(crate) fn change_focus(&self, next: Option<NodeHandle>, origin: FocusOrigin) -> Result<(), Error> {
         let modal_generation = self.inner.modal_generation.get();
         if let Some(next) = next {
             if !self.with_engine(|engine| engine.can_focus(next))?? {
@@ -2985,6 +3022,7 @@ impl Document {
         if previous == next {
             return Ok(());
         }
+        self.popup_focus_moves(next)?;
         self.inner.keyboard_activation.set(None);
         self.show_key_press()?;
         if self

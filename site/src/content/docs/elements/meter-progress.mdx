@@ -43,10 +43,9 @@ element.set_attribute("value", &format!("{:.2}", fraction))?;
 
 ## Events and accessibility
 
-Both are focusable, which a browser's are not, and receive the usual
-pointer and focus events. The roles are `Meter` and `ProgressIndicator`; a
-meter's value is not yet exposed to assistive technology, so give it an
-`aria-label` that includes the value.
+Neither takes focus unless you give it a `tabindex`; both receive the usual
+pointer events. The roles are `Meter` and `ProgressIndicator`, with their
+value, minimum and maximum. Name them with a `<label>` or `aria-label`.
 
 ## Differences from HTML
 
@@ -56,4 +55,3 @@ meter's value is not yet exposed to assistive technology, so give it an
 | `progress` uses `max` | `value` is 0 to 1 |
 | `meter` colors by `low`, `high`, `optimum` | One color |
 | Indeterminate progress animation | None |
-| Not focusable | Focusable |

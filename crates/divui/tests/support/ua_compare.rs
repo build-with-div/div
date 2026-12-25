@@ -186,11 +186,7 @@ fn div_value(style: &ComputedStyle, name: &str) -> Option<String> {
         "letter-spacing" => format!("{}px", number(style.letter_spacing)),
         "word-spacing" => format!("{}px", number(style.word_spacing)),
         "list-style-position" => kebab(style.list_style_position),
-        "list-style-type" => match style.list_style_type {
-            div::typed_style::ListStyleType::String(text) => format!("{:?}", text.as_str()),
-            div::typed_style::ListStyleType::Unknown(name) => name.as_str().to_owned(),
-            kind => kebab(kind),
-        },
+        "list-style-type" => style.list_style_type.to_css(),
         "margin-top" => length(style.margin_top)?,
         "margin-right" => length(style.margin_right)?,
         "margin-bottom" => length(style.margin_bottom)?,

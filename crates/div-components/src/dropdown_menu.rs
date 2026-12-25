@@ -984,6 +984,8 @@ mod tests {
         assert!(dialog.is_open(), "the item opened the dialog");
         menu.press(Key::Escape);
         assert!(!dialog.is_open());
+        // Focus returns once the dialog's closing animation ends.
+        crate::test_support::end_motion(&document);
         assert_eq!(menu.focused(), "trigger");
     }
 

@@ -493,7 +493,16 @@ pub(super) fn paint_frame(
             | FormControlRole::Select,
         ) => {
             let disabled = state(doc, node) == State::Disabled && !dark(doc, node);
+            let one_line = matches!(
+                doc.node(node).form_control,
+                Some(FormControlRole::TextInput | FormControlRole::DateInput)
+            );
             let edge = match state(doc, node) {
+                // A field of one line has another edge while it is pressed,
+                // which shows without its focus ring, and none under the
+                // pointer (native-popups-v1, `spins`).
+                State::Hovered if one_line => edge_in(dark(doc, node), State::Rest),
+                State::Pressed if one_line => edge_color(doc, node),
                 // A pressed field shows its focus ring, not another edge.
                 State::Pressed => edge_in(dark(doc, node), State::Rest),
                 _ => edge_color(doc, node),
@@ -748,7 +757,16 @@ fn paint_file_field(
     let id = fragment.node_id;
     let node = doc.node(id);
     let style = label_style(&node.style, opacity);
-    let button = shaped(doc, &style, "Choose File");
+    let several = doc.attribute(id, "multiple").is_some();
+    let button = shaped(
+        doc,
+        &style,
+        if several {
+            "Choose Files"
+        } else {
+            "Choose File"
+        },
+    );
     let (ascent, line) = label_line(doc, &style);
     let content = content_box(fragment, offset);
     let (across, down) = (doc.zoomed(8.0), doc.zoomed(3.0));

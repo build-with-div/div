@@ -654,22 +654,43 @@ impl div_platform::PlatformApplication for App {
             .with_engine_mut(|engine| engine.scene())
             .map_err(|error| error.to_string())?;
         let mut compositor = self.software_compositor.borrow_mut();
-        let frame = compositor
+        let mut frame = compositor
             .render(&scene)
             .map_err(|error| error.to_string())?;
         // What changed since the frame the last call returned (RFC 0006 A3).
-        let damage = compositor.last_render_damage().map(|rects| {
-            rects
-                .iter()
-                .map(|rect| div_platform::DamageRect {
-                    x: rect.x,
-                    y: rect.y,
-                    width: rect.width,
-                    height: rect.height,
-                })
-                .collect()
-        });
+        let mut damage: Option<Vec<div_platform::DamageRect>> =
+            compositor.last_render_damage().map(|rects| {
+                rects
+                    .iter()
+                    .map(|rect| div_platform::DamageRect {
+                        x: rect.x,
+                        y: rect.y,
+                        width: rect.width,
+                        height: rect.height,
+                    })
+                    .collect()
+            });
         drop(compositor);
+        let popups = self
+            .document
+            .overlay_popups(&mut crate::native_popup::Pixels {
+                bytes: &mut frame.pixels,
+                width: frame.width,
+                height: frame.height,
+                stride: frame.stride,
+                scale: frame.viewport.device_scale_factor(),
+            })
+            .map_err(|error| error.to_string())?;
+        if let Some(damage) = &mut damage {
+            damage.extend(popups.changed.into_iter().map(|(x, y, width, height)| {
+                div_platform::DamageRect {
+                    x,
+                    y,
+                    width,
+                    height,
+                }
+            }));
+        }
         self.rendered_generations.set(Some(
             self.document
                 .with_engine(visual_generations)
@@ -723,6 +744,7 @@ impl div_platform::PlatformApplication for App {
         self.document
             .with_engine(visual_generations)
             .is_ok_and(|generations| self.rendered_generations.get() != Some(generations))
+            || self.document.popups_need_redraw()
             || self
                 .document
                 .with_engine(|engine| engine.has_uncommitted_canvas_frames())
@@ -730,6 +752,9 @@ impl div_platform::PlatformApplication for App {
     }
 
     fn cursor_icon(&mut self, x: f32, y: f32) -> Result<div_platform::CursorIcon, String> {
+        if self.document.is_over_popup(x, y) {
+            return Ok(div_platform::CursorIcon::Default);
+        }
         self.document
             .with_engine_mut(|engine| {
                 let Some(target) = engine.hit_test(x, y)? else {
