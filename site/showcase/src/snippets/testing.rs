@@ -18,10 +18,3 @@ fn clicking_counts() {
     ui.click(&button);
     assert!(ui.find_text("Clicked 2 times").is_some());
 }
-
-#[test]
-fn first_screen_matches_its_snapshot() {
-    let ui = TestApp::new(LogicalSize::new(400.0, 200.0)).mount(counter);
-    // Compares with tests/snapshots/first-screen.<os>.png.
-    div::assert_snapshot!(ui, "first-screen");
-}

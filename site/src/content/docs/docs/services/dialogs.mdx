@@ -42,7 +42,9 @@ portal's file chooser, or `zenity` when no portal answers; on Wayland the
 chooser opens without a parent window.
 
 <Aside type="caution" title="Not yet">
-- There are no message, alert or confirm dialogs. Build one as a window
-  with `window::open`.
-- Tests cannot show or fake a file dialog.
+- There are no system message, alert or confirm boxes. Use a
+  [`<dialog>`](/elements/dialog/) in the page, or a window with
+  `window::open`.
+- Tests cannot show or fake these dialogs. For `<input type="file">`,
+  `Document::set_file_chooser` answers instead.
 </Aside>

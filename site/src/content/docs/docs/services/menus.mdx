@@ -1,6 +1,6 @@
 ---
 title: Menus
-description: An app-wide menu bar with items, shortcuts, check marks and standard roles.
+description: An app-wide menu bar and context menus, with items, shortcuts, check marks and standard roles.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -49,6 +49,28 @@ thing:
 | `Cut`, `Copy`, `Paste`, `SelectAll` | Edit the focused text | Ctrl+X, C, V, A |
 | `About` | Opens a small About window | none |
 
+## Context menus
+
+The same `Menu` can open at the pointer. `Element::set_context_menu` opens one
+when the user asks for the element's context menu, with the secondary mouse
+button or the keyboard. The closure builds the menu each time:
+
+```rust
+row.set_context_menu(move || {
+    Menu::new()
+        .item(MenuItem::new("&Rename").on_select(move || renaming.set(true)))
+        .item(MenuItem::new("&Delete").enabled(move || !locked.get()))
+})?;
+```
+
+`Document::show_menu(&menu, x, y)` opens a menu at a point of the page, for
+example under a button. Div draws these menus itself. On Windows and X11 they can
+reach past the app's window; on Wayland they stay inside it. In them, `Role::CloseWindow` and `Role::About` do nothing.
+
+A listener that calls `prevent_default()` on `contextmenu` keeps the menu
+closed. For menus that you style yourself, the [component
+library](/components/) has a dropdown menu, a context menu and a menubar.
+
 ## Platforms
 
 On **Windows** the menu bar is the native Win32 menu bar. On **Linux**
@@ -59,7 +81,7 @@ through it.
 <Aside type="caution" title="Not yet">
 - Menus are app-wide: every window gets the same bar. There is no
   per-window menu.
-- No context (right-click) menus, popup menus or tray menus.
+- No tray menus, and context menus are not the system's own.
 - On Linux, the drawn bar has no dark theme, and its checked and disabled
   states reach assistive technology only as a description.
 - Apps started with the older `App::builder()` have no menu bar; use

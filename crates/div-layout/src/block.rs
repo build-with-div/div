@@ -6393,6 +6393,8 @@ fn inline_node_generates_line_box(doc: &dyn LayoutDocument, node_id: NodeId) -> 
     ) || node.tag == ElementTag::Ruby
         || !node.style.width.is_auto()
         || !node.style.height.is_auto()
+        // CSS 2.2 section 9.4.2: an image is in-flow content, whatever its size.
+        || node.replaced.is_some()
     {
         return true;
     }

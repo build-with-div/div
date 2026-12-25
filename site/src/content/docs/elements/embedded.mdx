@@ -1,29 +1,51 @@
 ---
-title: Media placeholders
-description: canvas, svg, video, audio, iframe, object and embed lay out as boxes, but nothing draws, plays or loads in them yet.
+title: canvas, svg and media
+description: Draw with canvas and svg. video, audio, iframe, object and embed are boxes without content.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 import ElementTable from '../../../components/ElementTable.astro';
 import Example from '../../../components/Example.astro';
 
-These tags are accepted so that layouts with them work, and each takes up
-space like its browser counterpart, but none of them does its job yet.
+`<canvas>` and `<svg>` draw. The other tags on this page are accepted, so that
+layouts with them work, but nothing plays or loads in them.
 
-<Example name="el_embedded" alt="A dark video placeholder with a play button, a time and a progress line, and an empty canvas with a dashed border" />
+<Example name="el_embedded" browser alt="Three blue bars drawn on a canvas, a blue check mark in a circle drawn with svg, and a dark video placeholder with controls" />
 
 <ElementTable tags={['canvas', 'svg', 'video', 'audio', 'iframe', 'object', 'embed']} links={false} />
 
+## canvas
+
+`HtmlCanvasElement::from_element` gives the canvas of an element, and
+`get_context_2d` its 2D context, with the names of the web's
+`CanvasRenderingContext2D` in snake case: paths, text, images, gradients,
+shadows, filters, transforms and pixel data. A canvas is 300 by 150 pixels
+until its `width` and `height` attributes say otherwise. The [canvas
+guide](/docs/guides/canvas/) draws a chart that follows a signal.
+
+There is no WebGL or WebGPU context.
+
+## svg
+
+SVG elements are written in `view!` like any other: shapes, paths, `g`, `use`,
+`symbol`, gradients, patterns, clip paths, masks, markers and text. Attributes
+and styles can follow signals, stylesheets apply (`fill`, `stroke`,
+`:hover`), and pointer events reach the shapes. The [SVG
+guide](/docs/guides/svg/) draws an icon that takes the text color.
+
+Not drawn yet: `<image>` and `<foreignObject>` inside an `<svg>`. `<filter>`
+and the animation elements do nothing; use the `filter` style and CSS
+animations.
+
+## Placeholders
+
 | Tag | What it does today |
 | --- | --- |
-| `canvas` | A transparent box. There is no drawing API. |
-| `svg` | A container for `foreignObject` children that host normal elements (`Element::create_svg_foreign_object`). SVG shapes such as `path` and `rect` are unknown inline elements with no SVG behavior. To show SVG artwork, register it as an `image/svg+xml` image on an [`<img>`](/elements/img/), within that format's limits. |
-| `video` | With a `controls` attribute, a dark panel with video controls drawn on it; without, nothing. Nothing plays. |
+| `video` | Sized by styles, not by its `width` and `height` attributes. With a `controls` attribute, a dark panel with video controls drawn on it; without, nothing. Nothing plays. |
 | `audio` | Draws nothing; nothing plays. |
 | `iframe`, `object`, `embed` | Empty boxes. Nothing can be loaded into them. |
 
 <Aside type="note">
-All of them are `inline-block` and take box styles, and `canvas`, `video`,
-`iframe` and `embed` clip their content to their box. They have the
-accessibility roles listed above.
+They take box styles, and `video`, `iframe` and `embed` clip their content to
+their box. They have the accessibility roles listed above.
 </Aside>

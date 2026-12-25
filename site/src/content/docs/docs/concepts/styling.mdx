@@ -3,6 +3,7 @@ title: Styling
 description: Stylesheets, the cascade, design tokens and typed styles in Div.
 ---
 
+import Example from '../../../../components/Example.astro';
 import Guide from '../../../../components/Guide.astro';
 
 Start with a stylesheet for the app. Use classes to share declarations and
@@ -46,6 +47,10 @@ such as `rgb(37, 99, 235)` for a hex color.
 | `Element::set_property` or `set_width`, `set_color`, etc. | Typed writes to an element you already have. |
 | `Element::set_style` | CSS text known only at runtime; invalid values return an error. |
 | `Element::set_custom_properties` | Change a set of tokens together. |
+
+Inline styles that follow a signal look like this:
+
+<Example name="cc_styling" alt="A row with the text Build #418, a red Failed, and a Retry button at its end" />
 
 Use the typed API for derived values when possible. Do not assume a CSS
 value works in every form: a runtime setter, a stylesheet and a checked

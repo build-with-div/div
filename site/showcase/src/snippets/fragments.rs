@@ -1,10 +1,15 @@
 //! The short code fragments written inline in the docs pages, each in a
-//! function so that it compiles against the checked-out `divui`. When a
-//! page's fragment changes, change it here too. The page each comes from is
-//! named above it.
-#![allow(non_snake_case, unused_variables)]
+//! function so that it compiles against the checked-out `divui`. The page each
+//! comes from is named above it. `crates/divui/tests/site_pages.rs` compiles
+//! this file and fails when a page has a sample that is not in it: change both
+//! together. rustfmt leaves some functions alone, because the page keeps its
+//! comments beside the code or its line breaks.
+#![allow(non_snake_case, unused_variables, clippy::let_unit_value)]
 
+use div::menu::{Menu, MenuItem};
 use div::prelude::*;
+use div::{AppSpec, Image, StylePreset};
+use std::path::{Path, PathBuf};
 
 // docs/concepts/views.mdx
 #[component]
@@ -28,18 +33,15 @@ fn views_component_calls() -> Vec<ViewNode> {
 }
 
 fn views_for(todos: Signal<Vec<String>>) -> ViewNode {
-    let list = view! { <ul></ul> };
-    if let ViewNode::Element(ul) = &list {
-        mount_view(
-            ul,
-            For(
-                move || todos.get(),
-                |todo| todo.clone(),
-                |todo| view! { <li>{todo}</li> },
-            ),
-        );
+    view! {
+        <ul>
+            {For(
+                move || todos.get(),        // the items
+                |todo| todo.clone(),        // a key per item
+                |todo| view! { <li>{todo.clone()}</li> },
+            )}
+        </ul>
     }
-    list
 }
 
 fn views_conditional_text(done: Signal<bool>) -> ViewNode {
@@ -47,11 +49,22 @@ fn views_conditional_text(done: Signal<bool>) -> ViewNode {
 }
 
 // docs/concepts/elements.mdx
+fn elements_ref() -> ViewNode {
+    let field = create_node_ref();
+    view! {
+        <input ref={field} placeholder="Search" />
+        <button on:click=move |_| {
+            if let Some(input) = field.get() { input.focus().unwrap(); }
+        }>"Search"</button>
+    }
+}
+
 #[component]
 fn Slot(child: ViewNode) -> ViewNode {
     child
 }
 
+#[rustfmt::skip]
 fn elements_handle() -> ViewNode {
     let field = view! { <input placeholder="Search" /> };
     if let ViewNode::Element(input) = &field {
@@ -60,10 +73,28 @@ fn elements_handle() -> ViewNode {
     view! { <div><Slot child={field} /></div> }
 }
 
-fn elements_role(heading: &Element) {
-    heading
-        .set_accessibility_role(AccessibilityRole::Heading)
-        .unwrap();
+fn elements_attributes(
+    busy: bool,
+    left: Signal<u32>,
+    open: Signal<bool>,
+    chosen: Signal<u32>,
+    id: u32,
+) -> ViewNode {
+    view! {
+        <button
+            disabled={busy}
+            title={move || format!("{} left", left.get())}
+            aria-expanded={open.get()}
+            class="row" class:selected={move || chosen.get() == id}
+        />
+    }
+}
+
+fn elements_role() -> ViewNode {
+    let on = create_signal(false);
+    view! {
+        <div role="switch" tabindex="0" aria-checked={on.get()} aria-label="Wi-Fi" />
+    }
 }
 
 // docs/concepts/styling.mdx
@@ -71,33 +102,9 @@ fn styling_literal() -> ViewNode {
     view! { <div style:padding="12px 16px" style:border="1px solid #e4e4e7" /> }
 }
 
-fn styling_dynamic(failed: Signal<bool>) -> ViewNode {
-    let tone = move || {
-        if failed.get() {
-            Color::from_hex(0xb91c1c, false)
-        } else {
-            Color::from_hex(0x15803d, false)
-        }
-    };
-    view! { <span style:color={tone()}>"…"</span> }
-}
-
 fn styling_setters(element: &Element) {
     element.set_width(LengthValue::px(200.0)).unwrap();
     element.set_background_color(Color::WHITE).unwrap();
-}
-
-fn styling_hover() -> ViewNode {
-    let hovered = create_signal(false);
-    view! {
-        <button
-            style:background-color={if hovered.get() { Color::from_hex(0xf4f4f5, false) } else { Color::WHITE }}
-            on:mouseenter={move |_| hovered.set(true)}
-            on:mouseleave={move |_| hovered.set(false)}
-        >
-            "Hover me"
-        </button>
-    }
 }
 
 // docs/concepts/text-and-fonts.mdx
@@ -106,31 +113,133 @@ fn text_format(done: Signal<u32>, total: Signal<u32>) -> ViewNode {
 }
 
 // docs/concepts/events-and-state.mdx
-fn events_signals(meter: Element, progress: Signal<f64>) {
-    let count = create_signal(0);
-    count.get();
-    count.set(5);
-    count.update(|n| *n += 1);
-    let items = create_signal(vec![1, 2, 3]);
-    let total = move || items.get().len();
-    let doubled = create_memo(move || count.get() * 2);
+#[rustfmt::skip]
+fn events_signals() {
+    let count = create_signal(0);   // Signal<i32>, a Copy handle
+    count.get();                    // read (and subscribe, when inside a view or effect)
+    count.set(5);                   // replace
+    count.update(|n| *n += 1);      // change in place
+}
+
+fn events_effect(meter: Element, progress: Signal<f64>) {
     create_effect(move || {
         meter
             .set_attribute("value", &format!("{:.2}", progress.get()))
             .unwrap();
     });
+}
+
+fn events_memo_and_batch(count: Signal<i32>, items: Signal<Vec<i32>>) {
+    let doubled = create_memo(move || count.get() * 2);
     batch(|| {
         count.set(1);
         items.set(vec![]);
     });
 }
 
+// docs/concepts/events-and-state.mdx and elements/input.mdx
 fn events_input(draft: Signal<String>) -> ViewNode {
     view! {
         <input on:input={move |event: &Event| {
             let input = event.target().expect("input");
             draft.set(input.control_value().ok().flatten().unwrap_or_default());
         }} />
+    }
+}
+
+fn events_for(todos: Signal<Vec<String>>) -> ViewNode {
+    view! {
+        <ul>
+            {For(move || todos.get(), |todo| todo.clone(), |todo| view! { <li>{todo.clone()}</li> })}
+        </ul>
+    }
+}
+
+// docs/concepts/events-and-state.mdx and elements/span.mdx
+fn link() -> ViewNode {
+    view! {
+        <a href="https://div.build" on:click=|_| { let _ = div::shell::open_url("https://div.build"); }>"Website"</a>
+    }
+}
+
+fn events_window(document: &Document, paused: Signal<bool>) -> Result<(), Error> {
+    document.on("blur", move |_| paused.set(true))?;
+    document.on("focus", move |_| paused.set(false))?;
+    Ok(())
+}
+
+// docs/services/desktop.mdx
+fn desktop_open(path: PathBuf) -> Result<(), Error> {
+    div::shell::open_url("https://div.build")?;
+    div::shell::reveal(&path)?;
+    Ok(())
+}
+
+fn desktop_folders(text: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let folders = div::paths::current()?;
+    folders.create()?;
+    std::fs::write(folders.data.join("notes.json"), text)?;
+    Ok(())
+}
+
+// docs/services/images.mdx
+fn images_show(path: &Path) -> Result<ViewNode, Error> {
+    let logo = Image::from_bytes(include_bytes!("../../assets/landscape.png"))?;
+    let photo = Image::from_file(path)?;
+
+    Ok(view! {
+        <img src={logo} alt="Example" />
+        <img src={photo} width="320" alt="" />
+    })
+}
+
+fn images_signal() -> ViewNode {
+    let picture = create_signal(None::<Image>);
+    view! { <img src={picture} alt="" /> }
+}
+
+fn images_file(folder: &Path, ready: Signal<bool>, failed: Signal<bool>) -> ViewNode {
+    let picture = folder.join("photo.png");
+    view! {
+        <img src={picture} alt="A photo"
+            on:load={move |_| ready.set(true)}
+            on:error={move |_| failed.set(true)} />
+    }
+}
+
+#[rustfmt::skip]
+fn images_provider(document: &Document, assets: PathBuf) -> Result<ViewNode, Error> {
+    document.set_resource_provider(move |name| std::fs::read(assets.join(name)).ok())?;
+    Ok(view! { <img src="logo.png" alt="" /> })
+}
+
+fn images_icon() -> Result<AppSpec, Error> {
+    Ok(
+        App::new("dev.example.notes").icon(Image::from_bytes(include_bytes!(
+            "../../assets/landscape.png"
+        ))?),
+    )
+}
+
+// docs/services/menus.mdx
+fn menus_context(row: &Element, renaming: Signal<bool>, locked: Signal<bool>) -> Result<(), Error> {
+    row.set_context_menu(move || {
+        Menu::new()
+            .item(MenuItem::new("&Rename").on_select(move || renaming.set(true)))
+            .item(MenuItem::new("&Delete").enabled(move || !locked.get()))
+    })?;
+    Ok(())
+}
+
+// elements/index.mdx
+fn preset() -> AppSpec {
+    App::new("dev.example.notes").style_preset(StylePreset::BROWSER)
+}
+
+// elements/button.mdx
+fn button_click(count: Signal<i32>) -> ViewNode {
+    view! {
+        <button on:click={move |_| count.set(count.get() + 1)}>"Add one"</button>
     }
 }
 
@@ -146,10 +255,54 @@ fn details_change(expanded: Signal<bool>) -> ViewNode {
     }
 }
 
+// elements/dialog.mdx
+#[rustfmt::skip]
+fn dialog(answer: Signal<String>) -> ViewNode {
+    let dialog = create_node_ref();
+    view! {
+        <button on:click={move |_| dialog.get().unwrap().show_modal().unwrap()}>"Delete…"</button>
+        <dialog ref={dialog} aria-label="Delete the file?" on:close={move |event: &Event| {
+            let dialog = event.target().expect("the dialog");
+            answer.set(dialog.return_value().unwrap_or_default());
+        }}>
+            <form method="dialog">
+                <p>"Delete the file?"</p>
+                <button value="cancel">"Keep it"</button>
+                <button value="delete">"Delete"</button>
+            </form>
+        </dialog>
+    }
+}
+
+// elements/div.mdx
+fn div_heading_and_rule() -> ViewNode {
+    view! {
+        <h1 style:font-size="28px" style:font-weight="700" style:margin="0 0 8px">"Settings"</h1>
+        <hr style:border-top="1px solid #e4e4e7" style:margin="16px 0" />
+    }
+}
+
+// elements/input.mdx
+fn input_follows(draft: Signal<String>) -> ViewNode {
+    view! { <input prop:value={draft.get()} /> }
+}
+
 // elements/meter-progress.mdx
+fn progress(done: Signal<f64>) -> ViewNode {
+    view! { <progress value={done.get()} max="100"></progress> }
+}
+
 fn meter_update(element: &Element, fraction: f64) -> Result<(), Error> {
     element.set_attribute("value", &format!("{:.2}", fraction))?;
     Ok(())
+}
+
+// elements/span.mdx
+fn label() -> ViewNode {
+    view! {
+        <label for="email">"Email"</label>
+        <input id="email" type="email" />
+    }
 }
 
 // reference/selectors.mdx
