@@ -491,14 +491,20 @@ inside that one, so it still finds the same context.
   scope that was current when it was created, and is freed with it. A component
   has its own scope. What is created with no current scope (in `main`, in a
   listener, in an async task or in a cleanup) lives as long as the thread.
-- Each run of an effect or memo has its own scope, disposed before the next run.
-  So what a run creates ends there, and an `on_cleanup` in an effect runs before
-  every re-run. `Show` and `For` keep their content between runs of their own
+- Each run of an effect has its own scope, disposed before the next run. So what
+  a run creates ends there, and an `on_cleanup` in an effect runs before every
+  re-run. `Show` and `For` keep their content between runs of their own
   effect and dispose it when the condition or the list says so.
+- Each run of a memo has its own scope too, and it lives as long as the value the
+  run computed, because that value may hold signals created with it. It is
+  disposed when a different value replaces that one. A run whose result is equal,
+  or that panics, stores nothing, so its scope is disposed at once.
 - Disposal stops all effects of the scope and the scopes in it, then runs the
   cleanups (nested scopes first, each in the order they were registered), then
   stops the memos and drops the values. A cleanup can therefore read and write
-  the scope's signals. It runs with no current scope and no current effect.
+  the scope's signals. Cleanups, and the `Drop` of whatever the runtime drops,
+  run with no current scope and no current effect: the effect that causes a drop
+  does not depend on what that reads.
 - An effect may dispose its own scope while it runs. The run goes on to its end;
   what it creates after that is freed when it ends.
 
@@ -509,7 +515,8 @@ cannot be a compile error.
 | --- | --- |
 | `get`, `with`, `get_untracked`, `with_untracked`, `update` | panics, naming the line that created the signal |
 | `try_get` | `None` |
-| `set`, `SignalSender::send` | does nothing, because a task may outlive its component |
+| `Resource::get`, `Resource::loading` | panic, naming the line that created the resource |
+| `set`, `SignalSender::send`, `Resource::refetch` | does nothing, because a task may outlive its component |
 | `dispose_scope` | does nothing; an id is never reused |
 
 State that several components or windows share belongs in the scope that outlives
@@ -518,8 +525,8 @@ them all, or in `main`.
 **Order.**
 
 - A write outside any effect runs the effects it triggers before it returns. A
-  write inside an effect, a memo, a cleanup, `batch` or `update` queues them
-  until that is over. Effects never run inside each other, except that a new
+  write inside an effect, a memo, a cleanup, `batch`, or the closure of `update`
+  or `with` queues them until that is over. Effects never run inside each other, except that a new
   effect makes its first run at once.
 - Triggered effects run in the order they were created. One that is triggered
   again after its turn runs again after the others. An effect that is out of
@@ -530,21 +537,27 @@ them all, or in `main`.
 - An effect that is still triggered after 100 runs for one change is stopped and
   reported to `Document::on_error` (standard error without a document or a
   handler), naming the line that created it. It runs again when something it
-  read changes later. For a memo the limit is 100 times the number of live
-  effects, because each of them may rightly make it compute again.
+  read changes later. A memo is stopped after 100 runs with no queued effect
+  running in between, because each effect may rightly make it compute again. So
+  the size of the app does not matter, with one exception: a memo that creates
+  the effects which trigger it is stopped after 100 runs for each live effect.
 
 **User code.** The runtime is never borrowed while it runs effects, memos,
 cleanups, `update` closures, or the `Clone`, `PartialEq` and `Drop` of values and
 captured data, so all of them may use it. Two uses have no meaning and panic with
 a message naming the signal: using a signal inside its own `update` closure
 (or updating it inside its own `with` closure), and a memo that reads itself.
+An effect that a `with` closure triggers may update that signal, because it runs
+after the closure.
 
 **Panics.** The current scope, the current effect and the batch are restored. The
 writes made before the panic still trigger their effects, the other queued
 effects and cleanups still run, and then the first panic continues to the
 caller. A scope or an effect whose first run panics is removed. A memo that
-panics has no value, so reading it panics too, until a dependency changes and it
-succeeds.
+panics has no value. It is not computed again until a dependency changes: its
+first reader meets the panic itself, and later ones panic with a message naming
+the memo. Every change after which it fails again runs its readers again. If no
+reader meets the panic, it goes to whoever made the change.
 
 **New API.** `with`, `with_untracked`, `get_untracked` and `try_get` on `Signal`
 and `Memo`, and `untrack(f)`.
