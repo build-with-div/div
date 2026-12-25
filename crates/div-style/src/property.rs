@@ -438,6 +438,11 @@ pub enum StyleValue {
     /// are known. `line-height` is the first property to accept one.
     #[cfg_attr(feature = "constructor-tokens", constructor_tokens(module = "math"))]
     Math(crate::math::MathFunction),
+    /// `outline-style: auto`: the browser's focus ring.
+    OutlineAuto,
+    /// A `font-size` or `font-weight` keyword that depends on the parent or
+    /// the family, resolved when the element's style is computed.
+    FontKeyword(crate::FontKeyword),
     /// A CSS-wide keyword: `inherit`, `initial`, `unset`, `revert` or
     /// `revert-layer`.
     Wide(crate::CssWideKeyword),
@@ -2030,6 +2035,12 @@ fn parse_typography_literal(property: StyleProperty, input: &str) -> Option<Styl
 
 pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue, LiteralError> {
     use StyleProperty as P;
+    if let Some(keyword) = crate::FontKeyword::parse(property, input) {
+        return Ok(StyleValue::FontKeyword(keyword));
+    }
+    if property == P::OutlineStyle && input.trim() == "auto" {
+        return Ok(StyleValue::OutlineAuto);
+    }
     if let Some(value) = crate::literals_box::literal(property, input)
         .or_else(|| crate::border_literal::literal(property, input))
         .or_else(|| crate::literals_misc::literal(property, input))
@@ -2207,9 +2218,33 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
             _ => None,
         }
         .map(StyleValue::Cursor),
+        P::Resize => match input {
+            "none" => Some(crate::Resize::None),
+            "both" => Some(crate::Resize::Both),
+            "horizontal" => Some(crate::Resize::Horizontal),
+            "vertical" => Some(crate::Resize::Vertical),
+            _ => None,
+        }
+        .map(|value| StyleValue::Renderer(RendererStyleValue::Resize(value))),
+        P::CaptionSide => match input {
+            "top" => Some(crate::CaptionSide::Top),
+            "bottom" => Some(crate::CaptionSide::Bottom),
+            _ => None,
+        }
+        .map(|value| StyleValue::Renderer(RendererStyleValue::CaptionSide(value))),
         P::ListStyleType => match input {
             "none" => Some(ListStyleType::None),
             "disc" => Some(ListStyleType::Disc),
+            "circle" => Some(ListStyleType::Circle),
+            "square" => Some(ListStyleType::Square),
+            "disclosure-open" => Some(ListStyleType::DisclosureOpen),
+            "disclosure-closed" => Some(ListStyleType::DisclosureClosed),
+            "decimal" => Some(ListStyleType::Decimal),
+            "decimal-leading-zero" => Some(ListStyleType::DecimalLeadingZero),
+            "lower-alpha" | "lower-latin" => Some(ListStyleType::LowerAlpha),
+            "upper-alpha" | "upper-latin" => Some(ListStyleType::UpperAlpha),
+            "lower-roman" => Some(ListStyleType::LowerRoman),
+            "upper-roman" => Some(ListStyleType::UpperRoman),
             _ => None,
         }
         .map(StyleValue::ListStyle),
@@ -2561,6 +2596,9 @@ pub fn apply_to_computed(
         property,
         expected: property.metadata().value_kind,
     };
+    if property == P::OutlineStyle {
+        style.fields.outline_auto = false;
+    }
     if let Some((corner, axis)) = property.radius_axis_coordinates() {
         let StyleValue::Length(value) = value else {
             return Err(mismatch());
@@ -2865,6 +2903,19 @@ pub fn apply_to_computed(
         }
         (P::FontSize, StyleValue::Length(v)) => style.fields.font_size = resolve(*v).value(),
         (P::FontWeight, StyleValue::FontWeight(v)) => style.fields.font_weight = *v,
+        (P::OutlineStyle, StyleValue::OutlineAuto) => {
+            style.fields.outline_style = BorderStyle::Solid;
+            style.fields.outline_auto = true;
+        }
+        // Without a parent at hand, a font keyword is relative to the style.
+        (P::FontSize, StyleValue::FontKeyword(v)) => match v.size(style.fields.font_size, false) {
+            Some(size) => style.fields.font_size = size,
+            None => return Err(mismatch()),
+        },
+        (P::FontWeight, StyleValue::FontKeyword(v)) => match v.weight(style.fields.font_weight.0) {
+            Some(weight) => style.fields.font_weight = FontWeight(weight),
+            None => return Err(mismatch()),
+        },
         (P::LetterSpacing, StyleValue::Number(v)) => style.fields.letter_spacing = *v,
         (P::WordSpacing, StyleValue::Number(v)) => style.fields.word_spacing = *v,
         (P::TextIndent, StyleValue::Length(v)) => style.fields.text_indent = resolve(*v),
@@ -3028,6 +3079,7 @@ pub fn value_from_computed(style: &ComputedStyle, property: StyleProperty) -> St
         P::RowGap => length(style.fields.row_gap.unwrap_or_else(Length::zero)),
         P::ColumnGap => length(style.fields.column_gap.unwrap_or_else(Length::zero)),
         P::FontFamily => StyleValue::FontFamily(style.fields.font_family.clone()),
+        P::OutlineStyle if style.fields.outline_auto => StyleValue::OutlineAuto,
         P::FontSize => StyleValue::Length(LengthValue::px(style.fields.font_size)),
         P::FontWeight => StyleValue::FontWeight(style.fields.font_weight),
         P::LetterSpacing => StyleValue::Number(style.fields.letter_spacing),

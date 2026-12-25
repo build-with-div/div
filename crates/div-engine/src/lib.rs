@@ -4,6 +4,7 @@ mod accessibility;
 mod animation;
 mod animation_timeline;
 mod authored_source;
+mod base_sheets;
 mod canvas_element;
 mod client_geometry;
 mod compositor_scene;
@@ -12,9 +13,11 @@ mod custom_properties;
 mod dialog;
 mod element_dimensions;
 mod focus_navigation;
+mod font_size_defaults;
 mod foreign_elements;
 mod forms;
 mod hit_geometry;
+mod html_hints;
 mod interaction;
 mod keyboard_scroll;
 mod match_media;
@@ -2115,7 +2118,11 @@ impl Engine {
         // CSS-wide keywords, whose fields no other live declaration owns.
         let (custom, substituted) =
             custom_properties::substitute(declarations, &parent.custom_properties);
-        style.update_derived(|fields| fields.custom_properties = custom);
+        let (substituted, font_rule) = self.font_defaults(substituted, parent);
+        style.update_derived(|fields| {
+            fields.custom_properties = custom;
+            fields.font_size_basis = font_rule.basis;
+        });
         let substituted = if substituted
             .iter()
             .any(|contribution| matches!(contribution.value(), StyleValue::Wide(_)))
@@ -2172,7 +2179,8 @@ impl Engine {
                     })?;
             }
         }
-        let font_size = font_style.font_size;
+        let font_size = font_rule.size(font_style.font_size);
+        font_style.update_derived(|fields| fields.font_size = font_size);
         style.update_derived(|fields| fields.font_size = font_size);
         // Metric-dependent lengths see every final font/line-height property,
         // even when width or padding was declared before the font family.

@@ -205,10 +205,26 @@ fn is_authored_row_group(doc: &dyn LayoutDocument, node_id: NodeId) -> bool {
         )
 }
 
+/// White space CSS collapses; a no-break space is content.
+pub(crate) fn is_css_space(character: char) -> bool {
+    matches!(character, ' ' | '\t' | '\n' | '\r' | '\x0c')
+}
+
+/// White space between table parts, which makes no anonymous cell
+/// (CSS Tables 3, section 2.2 "Fixup", step 1).
+fn is_space_between_parts(doc: &dyn LayoutDocument, node: NodeId) -> bool {
+    let node = doc.node(node);
+    node.tag == ElementTag::Text
+        && node
+            .text
+            .as_deref()
+            .is_none_or(|text| text.chars().all(is_css_space))
+}
+
 fn collect_row_cells(doc: &dyn LayoutDocument, row_id: NodeId, cells: &mut Vec<NodeId>) {
     for child in doc.children(row_id) {
         let display = doc.node(child).style.display;
-        if display == Display::None {
+        if display == Display::None || is_space_between_parts(doc, child) {
             continue;
         }
         if display == Display::Contents {
@@ -272,7 +288,7 @@ fn collect_group_rows(
         anonymous_cells: &mut Vec<NodeId>,
     ) {
         let display = doc.node(child).style.display;
-        if display == Display::None {
+        if display == Display::None || is_space_between_parts(doc, child) {
             return;
         }
         if display == Display::Contents {
@@ -382,7 +398,7 @@ fn collect_table_model(doc: &dyn LayoutDocument, table_id: NodeId) -> TableModel
         saw_footer: &mut bool,
     ) {
         let display = doc.node(node_id).style.display;
-        if display == Display::None {
+        if display == Display::None || is_space_between_parts(doc, node_id) {
             return;
         }
         match display {

@@ -20,3 +20,5 @@ native_transform,Retains the owned typed native transform source for effect comp
 transform_matrix,Retains a complete constant native transform matrix while the existing affine field remains a compatibility view.
 border_radius_lengths,Retains resolved native length pairs and source kinds per corner while the existing numeric and percentage transports remain explicit computed overrides.
 custom_properties,Holds the computed custom properties from --name declarations (RFC 0014); they are not schema properties and are read through ComputedStyle::custom_property.
+font_size_basis,"Records whether the font size came from a keyword or an absolute length, which decides its size when the family changes to or from monospace."
+outline_auto,"Marks `outline-style: auto`, which borders cannot have, beside the solid style the outline's width is computed with."

@@ -61,6 +61,7 @@ pub struct AppBuilder {
     /// The app's explicit choice; `None` means the windowed default
     /// ([`windowed_engine_options`]).
     engine_options: Option<EngineOptions>,
+    style_preset: crate::StylePreset,
 }
 
 /// Cloneable shutdown request for the application's owning UI thread.
@@ -96,6 +97,13 @@ impl AppBuilder {
     /// `EngineOptions::default()` included.
     pub fn engine_options(mut self, options: EngineOptions) -> Self {
         self.engine_options = Some(options);
+        self
+    }
+
+    /// The document's starting style. The default is
+    /// [`StylePreset::NONE`](crate::StylePreset::NONE).
+    pub fn style_preset(mut self, preset: crate::StylePreset) -> Self {
+        self.style_preset = preset;
         self
     }
 
@@ -147,6 +155,7 @@ impl AppBuilder {
         if std::env::var_os(RENDER_PNG_ENV).is_none() {
             apply_system_preferences(&app.document, div_platform::SystemPreferences::system())?;
         }
+        app.document.set_style_preset(self.style_preset)?;
         Ok(app)
     }
 }
@@ -370,6 +379,7 @@ impl App {
                 title: self.options.title.clone(),
                 backend: self.options.backend,
                 engine_options: self.engine_options,
+                style_preset: self.document.style_preset(),
                 #[cfg(feature = "menu")]
                 menu: None,
             };

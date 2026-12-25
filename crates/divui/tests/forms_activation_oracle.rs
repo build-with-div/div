@@ -51,11 +51,6 @@ const KNOWN_DIFFERENCES: &[(&str, &[&str])] = &[
         ],
     ),
     (
-        "a press and a release on different elements click the released one, \
-         where Chromium clicks their nearest common ancestor",
-        &["state_for/6/controls", "state_for/6/events"],
-    ),
-    (
         "a drag over a label's text selects nothing, so it clicks and activates",
         &[
             "label_select_text/3/controls",
@@ -108,10 +103,6 @@ const KNOWN_DIFFERENCES: &[(&str, &[&str])] = &[
     (
         "a toggled details fires input and change",
         &["inside_details/1/events"],
-    ),
-    (
-        "a link can't be focused",
-        &["inside_link/0/events", "inside_link/0/focus"],
     ),
     (
         "a meter and a progress can be focused",

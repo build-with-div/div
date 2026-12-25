@@ -22,6 +22,7 @@ mod custom_property;
 pub mod declaration_block;
 mod enums;
 mod font_keywords;
+mod font_size_keywords;
 mod font_types;
 mod inline_style;
 mod layout_systems;
@@ -63,6 +64,7 @@ pub use computed::{
 pub use custom_property::*;
 pub use div_geometry::Length;
 pub use enums::*;
+pub use font_size_keywords::*;
 pub use font_types::*;
 pub use inline_style::*;
 pub use layout_systems::*;

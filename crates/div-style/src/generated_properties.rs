@@ -1704,6 +1704,8 @@ pub enum RendererInternalStyleValue {
     TransformMatrix(Option<crate::TransformMatrix>),
     BorderRadiusLengths([Option<(Length, Length)>; 4]),
     CustomProperties(crate::CustomProperties),
+    FontSizeBasis(crate::FontSizeBasis),
+    OutlineAuto(bool),
 }
 
 impl RendererInternalStyleValue {
@@ -1731,6 +1733,8 @@ impl RendererInternalStyleValue {
             Self::TransformMatrix(value) => style.transform_matrix = value,
             Self::BorderRadiusLengths(value) => style.border_radius_lengths = value,
             Self::CustomProperties(value) => style.custom_properties = value,
+            Self::FontSizeBasis(value) => style.font_size_basis = value,
+            Self::OutlineAuto(value) => style.outline_auto = value,
         });
     }
 }
@@ -1741,6 +1745,7 @@ impl ComputedStyle {
     #[doc(hidden)]
     pub fn inherit_properties_from(&mut self, parent: &Self) {
         self.fields.border_collapse = parent.fields.border_collapse.clone();
+        self.fields.border_spacing = parent.fields.border_spacing.clone();
         self.fields.color = parent.fields.color.clone();
         self.fields.direction = parent.fields.direction.clone();
         self.fields.empty_cells = parent.fields.empty_cells.clone();
@@ -2026,7 +2031,7 @@ impl StyleProperty {
             Self::Orphans => &["orphans"],
             Self::OutlineColor => &["outline_color"],
             Self::OutlineOffset => &["outline_offset"],
-            Self::OutlineStyle => &["outline_style"],
+            Self::OutlineStyle => &["outline_style", "outline_auto"],
             Self::OverflowClipBox => &["overflow_clip_box"],
             Self::OverflowClipMargin => &["overflow_clip_margin"],
             Self::OverflowX => &["overflow_x"],
@@ -3811,7 +3816,7 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
         rust_type: "(Length, Length)",
         value_kind: ValueKind::Compound,
         initial: "renderer-initial",
-        inherited: false,
+        inherited: true,
         invalidation: InvalidationClass::Layout,
         interpolation: InterpolationKind::Discrete,
     },

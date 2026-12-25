@@ -127,7 +127,7 @@ struct CompiledRule {
     media_slot: Option<u32>,
 }
 
-struct AdoptedSheet {
+pub(crate) struct AdoptedSheet {
     id: StyleSheetId,
     origin: CascadeOrigin,
     layers: Vec<String>,
@@ -402,7 +402,11 @@ impl InvalidationIndex {
 /// The adopted sheets and their derived buckets.
 #[derive(Default)]
 pub(crate) struct RuleSet {
-    sheets: Vec<AdoptedSheet>,
+    pub(crate) sheets: Vec<AdoptedSheet>,
+    /// How many of the first sheets are the document's base sheets.
+    pub(crate) base_count: usize,
+    /// Whether the browser's defaults outside its sheet apply.
+    pub(crate) browser_defaults: bool,
     next_id: u64,
     /// Per sheet, the origin-wide rank of each of its layers.
     layer_ranks: Vec<Vec<u32>>,
@@ -589,7 +593,7 @@ impl RuleSet {
         self.sheets.is_empty()
     }
 
-    fn compile(&mut self, sheet: &StyleSheet) -> Result<AdoptedSheet, StyleSheetError> {
+    pub(crate) fn compile(&mut self, sheet: &StyleSheet) -> Result<AdoptedSheet, StyleSheetError> {
         let mut rules = Vec::new();
         for rule in sheet.rules() {
             for selector in rule.selectors() {
@@ -624,7 +628,7 @@ impl RuleSet {
 
     /// Recompute layer ranks, buckets, flags and media results from the
     /// adopted sheets.
-    fn rebuild(&mut self, media: &MediaValues) {
+    pub(crate) fn rebuild(&mut self, media: &MediaValues) {
         let mut table: Vec<(Vec<MediaQueryListData>, bool)> = Vec::new();
         for sheet in &mut self.sheets {
             for rule in &mut sheet.rules {
@@ -935,7 +939,7 @@ impl Engine {
             .map_or(&[], |attribute| &attribute.dropped))
     }
 
-    fn restyle_document_for_rules(&mut self) -> Result<(), EngineError> {
+    pub(crate) fn restyle_document_for_rules(&mut self) -> Result<(), EngineError> {
         self.selector_restyle_pending = false;
         self.publish_native_cascade(self.document.root())?;
         self.dirty.hit_test = true;
@@ -953,6 +957,12 @@ impl Engine {
             return Ok(());
         }
         match change {
+            SelectorChange::Attribute { node, name, .. } if self.is_html_hint(node, name) => {
+                self.publish_native_cascade(node)?;
+                self.dirty.hit_test = true;
+                self.mark_dirty(InvalidationClass::Subtree);
+                Ok(())
+            }
             SelectorChange::Attribute {
                 node,
                 name,
@@ -1425,6 +1435,9 @@ impl Engine {
             origin_base,
             origin_base,
         )?;
+        if let Some(hints) = self.html_hints(self.resolve(self.handle_for_slot(index))?)? {
+            fold(&hints, &mut out, origin_base, origin_base)?;
+        }
         let mut layer: Option<(u32, Option<AuthoredStyleDeclarations>)> = None;
         for m in ordered(CascadeOrigin::Author, false) {
             let rank = rules.layer_rank(m.sheet, rule(m), false);

@@ -673,7 +673,7 @@ impl CanonicalStyleField {
             Self::Orphans => { target.fields.orphans = source.fields.orphans.clone(); },
             Self::OutlineColor => { target.fields.outline_color = source.fields.outline_color.clone(); },
             Self::OutlineOffset => { target.fields.outline_offset = source.fields.outline_offset.clone(); },
-            Self::OutlineStyle => { target.fields.outline_style = source.fields.outline_style.clone(); },
+            Self::OutlineStyle => { target.fields.outline_style = source.fields.outline_style.clone(); target.fields.outline_auto = source.fields.outline_auto.clone(); },
             Self::OverflowClipBox => { target.fields.overflow_clip_box = source.fields.overflow_clip_box.clone(); },
             Self::OverflowClipMargin => { target.fields.overflow_clip_margin = source.fields.overflow_clip_margin.clone(); },
             Self::OverflowX => { target.fields.overflow_x = source.fields.overflow_x.clone(); },

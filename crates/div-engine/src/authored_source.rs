@@ -131,7 +131,7 @@ impl Engine {
                     source.inherit_properties_from(&parent);
                 }
                 let cascaded = self.cascaded_declarations(index)?;
-                let base = self.resolve_native_declarations(
+                let mut base = self.resolve_native_declarations(
                     source,
                     &cascaded.declarations,
                     &parent,
@@ -139,6 +139,7 @@ impl Engine {
                     viewport,
                     node == self.rem_root(),
                 )?;
+                self.centre_header_cell(node, &cascaded.declarations, &parent, &mut base);
                 // Animations rank below `!important` declarations.
                 let font_effects: Vec<_> = self
                     .animation_values_for_node(index, &base, &parent, root_font, viewport, true)
@@ -374,14 +375,16 @@ impl Engine {
         if !slot.native_source.is_snapshot() {
             style.inherit_properties_from(&parent);
         }
-        self.resolve_native_declarations(
+        let mut style = self.resolve_native_declarations(
             style,
             declarations,
             &parent,
             root_font,
             self.css_viewport(),
             node == self.rem_root(),
-        )
+        )?;
+        self.centre_header_cell(node, declarations, &parent, &mut style);
+        Ok(style)
     }
 
     /// Validate before reserving/committing ownership. The returned candidate

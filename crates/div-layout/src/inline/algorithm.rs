@@ -758,9 +758,25 @@ fn form_control_atomic_baseline(
         Some(div_dom::FormControlRole::Button) => fragment.first_baseline.or_else(|| {
             Some((fragment.size.height - fragment.border.bottom).max_of(LayoutUnit::zero()))
         }),
-        Some(_) => fragment.first_baseline,
+        Some(_) => fragment
+            .first_baseline
+            .or_else(|| native_checkable_baseline(doc, fragment)),
         None => None,
     }
+}
+
+/// A native checkbox or radio button sits on the baseline with its border
+/// box, not with its margin (ua-defaults-v1, case `checkbox-line`).
+fn native_checkable_baseline(doc: &dyn LayoutDocument, fragment: &Fragment) -> Option<LayoutUnit> {
+    if fragment.node_id.is_none() {
+        return None;
+    }
+    let node = doc.node(fragment.node_id);
+    (matches!(
+        node.form_control,
+        Some(div_dom::FormControlRole::Checkbox | div_dom::FormControlRole::Radio)
+    ) && node.form_control_native_appearance)
+        .then_some(fragment.size.height)
 }
 
 fn align_ruby_internal_content(
@@ -1838,6 +1854,12 @@ pub(crate) fn inline_layout_from_items_with_layout(
         LayoutUnit::zero(),
         LayoutUnit::zero(),
     );
+    // An inside marker takes the start of the item's first line.
+    let text_indent = if item_start == 0 {
+        text_indent + crate::list_marker::inside_advance(doc.source_document(), node_id, style)
+    } else {
+        text_indent
+    };
 
     // Get block's font metrics for the strut.
     let block_font_desc = style_to_font_description(style);
@@ -3360,6 +3382,12 @@ pub(crate) fn inline_layout_for_children_with_layout(
         LayoutUnit::zero(),
         LayoutUnit::zero(),
     );
+    // An inside marker takes the start of the item's first line.
+    let text_indent = if children.first() == doc.children(node_id).next().as_ref() {
+        text_indent + crate::list_marker::inside_advance(doc.source_document(), node_id, style)
+    } else {
+        text_indent
+    };
 
     let block_font_desc = style_to_font_description(style);
     let block_font = doc.resolve_font(block_font_desc);
@@ -4239,7 +4267,9 @@ fn create_line_box(
                                             form_control_atomic_baseline(doc, result)
                                         })
                                 } else {
-                                    result.first_baseline
+                                    result
+                                    .first_baseline
+                                    .or_else(|| native_checkable_baseline(doc, result))
                                 }
                             })
                             .map(|baseline| baseline.to_f32())
@@ -5129,7 +5159,9 @@ fn create_line_box(
                                     })
                                     .or_else(|| form_control_atomic_baseline(doc, result))
                             } else {
-                                result.first_baseline
+                                result
+                                    .first_baseline
+                                    .or_else(|| native_checkable_baseline(doc, result))
                             }
                         });
 

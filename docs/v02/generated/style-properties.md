@@ -149,7 +149,7 @@
 | 144 | `border-right-color` | `border_right_color` | `StyleColor` | `renderer-initial` | false | paint | color |
 | 145 | `border-right-style` | `border_right_style` | `BorderStyle` | `renderer-initial` | false | layout | discrete |
 | 146 | `border-right-width` | `border_right_width` | `i32` | `renderer-initial` | false | layout | integer |
-| 147 | `border-spacing` | `border_spacing` | `(Length, Length)` | `renderer-initial` | false | layout | discrete |
+| 147 | `border-spacing` | `border_spacing` | `(Length, Length)` | `renderer-initial` | true | layout | discrete |
 | 148 | `border-top-color` | `border_top_color` | `StyleColor` | `renderer-initial` | false | paint | color |
 | 149 | `border-top-left-radius` | `border_top_left_radius` | `(f32, f32)` | `renderer-initial` | false | paint | discrete |
 | 150 | `border-top-right-radius` | `border_top_right_radius` | `(f32, f32)` | `renderer-initial` | false | paint | discrete |

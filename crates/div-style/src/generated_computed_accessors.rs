@@ -362,6 +362,10 @@ impl ComputedStyle {
         &self.fields.font_size_adjust
     }
     #[inline]
+    pub fn font_size_basis(&self) -> &crate::FontSizeBasis {
+        &self.fields.font_size_basis
+    }
+    #[inline]
     pub fn font_smoothing(&self) -> &FontSmoothing {
         &self.fields.font_smoothing
     }
@@ -616,6 +620,10 @@ impl ComputedStyle {
     #[inline]
     pub fn orphans(&self) -> &u32 {
         &self.fields.orphans
+    }
+    #[inline]
+    pub fn outline_auto(&self) -> &bool {
+        &self.fields.outline_auto
     }
     #[inline]
     pub fn outline_color(&self) -> &StyleColor {

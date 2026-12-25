@@ -565,6 +565,8 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         text_box_edge: _,
         text_box_trim: _,
         custom_properties: _,
+        font_size_basis: _,
+        outline_auto: _,
     } = fields;
 
     *raster_configuration = raster_configuration.at_display_scale(zoom);

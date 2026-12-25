@@ -28,6 +28,7 @@ pub struct AppSpec {
     exit_on_last_window_closed: bool,
     backend: BackendPreference,
     engine_options: Option<EngineOptions>,
+    style_preset: crate::StylePreset,
 }
 
 impl App {
@@ -44,6 +45,7 @@ impl App {
             exit_on_last_window_closed: true,
             backend: BackendPreference::Auto,
             engine_options: None,
+            style_preset: crate::StylePreset::NONE,
         }
     }
 }
@@ -98,6 +100,25 @@ impl AppSpec {
         self
     }
 
+    /// The starting style of every window that does not set its own with
+    /// [`WindowSpec::style_preset`]. Without this call a window starts
+    /// unstyled ([`StylePreset::NONE`](crate::StylePreset::NONE)).
+    ///
+    /// ```no_run
+    /// use div::prelude::*;
+    /// use div::{App, StylePreset, WindowSpec};
+    ///
+    /// App::new("dev.example.notes")
+    ///     .style_preset(StylePreset::BROWSER)
+    ///     .window(WindowSpec::new("main"), || view! { <h1>"Notes"</h1> })
+    ///     .run()
+    /// # .unwrap();
+    /// ```
+    pub fn style_preset(mut self, preset: crate::StylePreset) -> Self {
+        self.style_preset = preset;
+        self
+    }
+
     /// Open the declared windows and block until the app exits.
     ///
     /// When `DIV_RENDER_PNG` names a file, render the first declared
@@ -107,6 +128,7 @@ impl AppSpec {
             title: self.name.clone().unwrap_or_else(|| self.id.clone()),
             backend: self.backend,
             engine_options: self.engine_options,
+            style_preset: self.style_preset,
             #[cfg(feature = "menu")]
             menu: self.menu,
         };
@@ -136,6 +158,7 @@ pub(crate) struct Defaults {
     pub(crate) backend: BackendPreference,
     /// The app's explicit choice, if any (RFC 0012).
     pub(crate) engine_options: Option<EngineOptions>,
+    pub(crate) style_preset: crate::StylePreset,
     #[cfg(feature = "menu")]
     pub(crate) menu: Option<std::rc::Rc<dyn Fn() -> crate::menu::Menu>>,
 }
@@ -146,6 +169,7 @@ impl Defaults {
         let mut builder = App::builder()
             .title(spec.title.clone().unwrap_or_else(|| self.title.clone()))
             .size(spec.size)
+            .style_preset(spec.style_preset.unwrap_or(self.style_preset))
             .backend(self.backend);
         if let Some(options) = self.engine_options {
             builder = builder.engine_options(options);

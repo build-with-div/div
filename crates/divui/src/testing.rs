@@ -103,6 +103,15 @@ impl TestApp {
         }
     }
 
+    /// Set the document's starting style, as
+    /// [`AppSpec::style_preset`](crate::AppSpec::style_preset) does.
+    pub fn style_preset(self, preset: crate::StylePreset) -> Self {
+        self.document()
+            .set_style_preset(preset)
+            .expect("the style preset applies");
+        self
+    }
+
     /// Mount `view` as the app's root and run the tasks it starts, to the
     /// end ([`run_until_idle`](Self::run_until_idle)).
     pub fn mount<V: IntoView>(mut self, view: impl FnOnce() -> V) -> Self {

@@ -2094,7 +2094,13 @@ fn paint_fragment_contents(
                     && style.list_style_type != ListStyleType::None
                     && !outside_marker_clipped
                 {
-                    paint_list_marker(canvas, fragment, doc, style, abs_offset);
+                    crate::list_marker::paint(
+                        canvas,
+                        fragment,
+                        doc,
+                        style,
+                        (abs_offset.left.to_f32(), abs_offset.top.to_f32()),
+                    );
                 }
             }
             FragmentKind::ColumnRule => {
@@ -11647,124 +11653,6 @@ fn scan_layer_lcd_text_contents(
     for child in &fragment.children {
         scan_layer_lcd_text_contents(child, doc, contents);
     }
-}
-
-fn paint_list_marker(
-    canvas: &Canvas,
-    fragment: &Fragment,
-    doc: &Document,
-    style: &ComputedStyle,
-    abs_offset: PhysicalOffset,
-) {
-    let marker_style = style.marker_style.as_deref().unwrap_or(style);
-    let mut ancestor = doc.node(fragment.node_id).parent;
-    let mut in_multicol = style.column_count.is_some() || style.column_width.is_some();
-    while !ancestor.is_none() && !in_multicol {
-        let ancestor_style = &doc.node(ancestor).style;
-        in_multicol =
-            ancestor_style.column_count.is_some() || ancestor_style.column_width.is_some();
-        ancestor = doc.node(ancestor).parent;
-    }
-
-    fn first_in_flow_line_top(
-        fragment: &Fragment,
-        doc: &Document,
-        parent_top: LayoutUnit,
-    ) -> Option<LayoutUnit> {
-        for child in &fragment.children {
-            if !child.node_id.is_none() {
-                let child_style = &doc.node(child.node_id).style;
-                if child_style.float != div_style::Float::None
-                    || child_style.position.is_absolutely_positioned()
-                {
-                    continue;
-                }
-            }
-            let child_top = parent_top + child.offset.top;
-            if child.node_id.is_none()
-                && child.kind == FragmentKind::Box
-                && child.baseline_offset > 0.0
-            {
-                return Some(child_top);
-            }
-            if let Some(line_top) = first_in_flow_line_top(child, doc, child_top) {
-                return Some(line_top);
-            }
-        }
-        None
-    }
-
-    let font_size = marker_style.font_size.max(1.0);
-    let line_height = match marker_style.line_height {
-        LineHeight::Normal => font_size * 1.2,
-        LineHeight::Number(n) => font_size * n,
-        LineHeight::Length(px) => px,
-        LineHeight::Percentage(pct) => font_size * pct / 100.0,
-    }
-    .max(font_size);
-
-    let marker_diameter = if font_size >= 18.0 {
-        6.0
-    } else {
-        (font_size * 0.3).round().max(5.0)
-    };
-    let marker_x = abs_offset.left.round().to_f32()
-        - if style.list_style_position == ListStylePosition::Outside {
-            if style.column_count == Some(1) {
-                17.0
-            } else if in_multicol {
-                19.0
-            } else {
-                17.0
-            }
-        } else {
-            0.0
-        };
-    let marker_y_adjust = if font_size >= 18.0 { 1.0 } else { 0.0 };
-    let line_top = first_in_flow_line_top(fragment, doc, LayoutUnit::zero())
-        .unwrap_or(fragment.border.top + fragment.padding.top);
-    if style.list_style_type == ListStyleType::DisclosureOpen {
-        let left = abs_offset.left.round().to_f32();
-        let top = (abs_offset.top + line_top).round().to_f32() + 3.25;
-        let mut path = PathBuilder::new();
-        path.move_to(Point::new(left, top));
-        path.line_to(Point::new(left + 5.266, top + 8.875));
-        path.line_to(Point::new(left + 10.547, top));
-        path.close();
-        let mut paint = Paint::default();
-        set_paint_css_color_with_alpha(&mut paint, &marker_style.color, 1.0);
-        paint.set_anti_alias(true);
-        paint.set_style(PaintStyle::Fill);
-        canvas.draw_path(&path.detach(), &paint);
-        return;
-    }
-    if style.list_style_type == ListStyleType::DisclosureClosed {
-        let left = abs_offset.left.round().to_f32();
-        let top = (abs_offset.top + line_top).round().to_f32() + 2.5;
-        let mut path = PathBuilder::new();
-        path.move_to(Point::new(left, top));
-        path.line_to(Point::new(left + 9.070_312_5, top + 5.183_593_8));
-        path.line_to(Point::new(left, top + 10.546_875));
-        path.close();
-        let mut paint = Paint::default();
-        set_paint_css_color_with_alpha(&mut paint, &marker_style.color, 1.0);
-        paint.set_anti_alias(true);
-        paint.set_style(PaintStyle::Fill);
-        canvas.draw_path(&path.detach(), &paint);
-        return;
-    }
-    let marker_y = (abs_offset.top + line_top).round().to_f32()
-        + ((line_height - marker_diameter) / 2.0).floor()
-        + marker_y_adjust;
-
-    let mut paint = Paint::default();
-    set_paint_css_color_with_alpha(&mut paint, &marker_style.color, 1.0);
-    paint.set_anti_alias(true);
-    paint.set_style(PaintStyle::Fill);
-    canvas.draw_oval(
-        Rect::from_xywh(marker_x, marker_y, marker_diameter, marker_diameter),
-        &paint,
-    );
 }
 
 /// Compute the physical client rectangle used for overflow clipping.
@@ -24542,6 +24430,16 @@ fn paint_outline(
     let by = abs_offset.top.round().to_f32();
     let br = (abs_offset.left + fragment.size.width).round().to_f32();
     let bb = (abs_offset.top + fragment.size.height).round().to_f32();
+
+    if style.outline_auto {
+        crate::focus_ring::paint_for(
+            canvas,
+            style,
+            skia_safe::Rect::from_ltrb(bx, by, br, bb),
+            offset_px,
+        );
+        return;
+    }
 
     // Outline box = border box expanded by (outline-offset + outline-width)
     let expand = offset_px + ow;

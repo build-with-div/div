@@ -20,6 +20,7 @@ pub mod inline;
 pub mod intrinsic_sizing;
 pub mod layout_result;
 pub(crate) mod length_resolver;
+pub mod list_marker;
 pub mod logical_geometry;
 pub mod margin_collapsing;
 pub mod multicol;

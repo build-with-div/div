@@ -1215,6 +1215,9 @@ pub struct ComputedStyleFields {
     pub text_box_edge: TextBoxEdge,
     pub text_box_trim: TextBoxTrim,
     pub custom_properties: crate::CustomProperties,
+    pub font_size_basis: crate::FontSizeBasis,
+    /// `outline-style: auto`, the browser's focus ring; `outline_style` is then solid.
+    pub outline_auto: bool,
 }
 
 impl ComputedStyleFields {
@@ -1647,6 +1650,8 @@ impl ComputedStyle {
                 text_box_edge: TextBoxEdge::default(),
                 text_box_trim: TextBoxTrim::None,
                 custom_properties: crate::CustomProperties::NONE,
+                font_size_basis: crate::FontSizeBasis::INITIAL,
+                outline_auto: false,
             },
         }
     }

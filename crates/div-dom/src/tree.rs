@@ -1678,7 +1678,7 @@ fn format_counter(value: i32, style: CounterStyle) -> String {
     }
 }
 
-fn format_alpha(mut value: i32, upper: bool) -> String {
+pub(crate) fn format_alpha(mut value: i32, upper: bool) -> String {
     if value <= 0 {
         return value.to_string();
     }
@@ -1692,7 +1692,7 @@ fn format_alpha(mut value: i32, upper: bool) -> String {
     String::from_utf8(bytes).expect("ASCII alphabetic counter")
 }
 
-fn format_roman(value: i32, upper: bool) -> String {
+pub(crate) fn format_roman(value: i32, upper: bool) -> String {
     if !(1..=3999).contains(&value) {
         return value.to_string();
     }
