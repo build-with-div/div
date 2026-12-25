@@ -76,7 +76,7 @@ fn checks() -> Vec<Check> {
         Check::required(
             "clang",
             version_of(
-                "clang",
+                &crate::host::clang("clang").to_string_lossy(),
                 &["--version"],
                 "install LLVM/clang; Skia and its Rust bindings need it",
             ),
@@ -84,8 +84,10 @@ fn checks() -> Vec<Check> {
         Check::required("libclang", libclang()),
     ];
     if cfg!(windows) {
-        checks.push(Check::required("msvc", msvc()));
-        checks.push(Check::required("msvc-stl", crate::host::clang_reads_msvc()));
+        let studio = msvc();
+        let reads = crate::host::clang_reads_msvc(studio.as_deref().ok());
+        checks.push(Check::required("msvc", studio));
+        checks.push(Check::required("msvc-stl", reads));
         checks.push(Check::warning("long paths", crate::host::long_paths()));
         if let Some(stack) = crate::host::stack_reserve() {
             checks.push(Check::warning("stack", stack));
