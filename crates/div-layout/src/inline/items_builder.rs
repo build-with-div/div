@@ -306,8 +306,7 @@ impl InlineItemsData {
                 } else {
                     TextDirection::Ltr
                 };
-                let result = shaper.shape(text, &font, direction);
-                item.shape_result = Some(Arc::new(result));
+                item.shape_result = Some(shaper.shape_shared(text, &font, direction));
             }
         }
     }
@@ -1814,7 +1813,7 @@ impl<'a> InlineItemsBuilder<'a> {
                         .resolve_font(style_to_font_description(&child.style));
                     let shaper = TextShaper::new();
                     (
-                        shaper.shape(&processed, &font, TextDirection::Ltr).width(),
+                        shaper.shape_shared(&processed, &font, TextDirection::Ltr).width(),
                         true,
                     )
                 }
@@ -1917,7 +1916,7 @@ impl<'a> InlineItemsBuilder<'a> {
                                     let lines: Vec<&str> = processed.split('\n').collect();
                                     for (i, line) in lines.iter().enumerate() {
                                         if !line.is_empty() {
-                                            let sr = shaper.shape(line, &font, TextDirection::Ltr);
+                                            let sr = shaper.shape_shared(line, &font, TextDirection::Ltr);
                                             current_inline_row += sr.width();
                                         }
                                         // Flush at newline boundary (except after the last segment)
@@ -1927,7 +1926,7 @@ impl<'a> InlineItemsBuilder<'a> {
                                         }
                                     }
                                 } else {
-                                    let sr = shaper.shape(&processed, &font, TextDirection::Ltr);
+                                    let sr = shaper.shape_shared(&processed, &font, TextDirection::Ltr);
                                     current_inline_row += sr.width();
                                 }
                             }

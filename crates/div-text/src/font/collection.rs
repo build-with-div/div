@@ -18,6 +18,7 @@ use super::instance_key::{FontInstanceKey, FontInstanceQuery, InstanceKeyParts};
 use super::platform::{FontPlatformData, ResolvedFontConfiguration};
 use super::source::{FontFaceSourceInfo, FontInstantiation, FontSelectionSource};
 use crate::hyphenation::HyphenationRegistry;
+use crate::shaping::{ShapeCache, ShapeCacheStats};
 
 const MAX_FACE_BYTES: usize = 64 * 1024 * 1024;
 const MAX_COLLECTION_BYTES: usize = 256 * 1024 * 1024;
@@ -321,6 +322,7 @@ struct CollectionState {
     faces: Vec<RegisteredFace>,
     palettes: Vec<RegisteredPalette>,
     instances: HashMap<FontInstanceKey, CachedInstance>,
+    shapes: ShapeCache,
     cache_hits: u64,
     cache_misses: u64,
 }
@@ -372,6 +374,7 @@ impl FontCollection {
                 faces: Vec::new(),
                 palettes: Vec::new(),
                 instances: HashMap::new(),
+                shapes: ShapeCache::new(),
                 cache_hits: 0,
                 cache_misses: 0,
             }),
@@ -645,11 +648,36 @@ impl FontCollection {
     }
 
     pub fn clear_instances(&self) {
-        self.state
+        let mut state = self
+            .state
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .instances
-            .clear();
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        state.instances.clear();
+        state.shapes.clear();
+    }
+
+    /// Use the shaping results kept for the registry's current generation.
+    pub(crate) fn with_shape_cache<T>(
+        &self,
+        use_cache: impl FnOnce(u64, &mut ShapeCache) -> T,
+    ) -> T {
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        use_cache(state.generation, &mut state.shapes)
+    }
+
+    /// Keep at most about `bytes` of shaping results; 0 keeps none. This
+    /// drops the results held now.
+    #[doc(hidden)]
+    pub fn set_shape_cache_limit(&self, bytes: usize) {
+        self.with_shape_cache(|_, cache| cache.set_limit(bytes));
+    }
+
+    #[doc(hidden)]
+    pub fn shape_cache_stats(&self) -> ShapeCacheStats {
+        self.with_shape_cache(|_, cache| cache.stats())
     }
 
     /// Immutable application bytes retained by submitted scenes.
@@ -884,6 +912,7 @@ impl Default for FontCollection {
                 faces: Vec::new(),
                 palettes: Vec::new(),
                 instances: HashMap::new(),
+                shapes: ShapeCache::new(),
                 cache_hits: 0,
                 cache_misses: 0,
             }),
@@ -895,6 +924,7 @@ impl Default for FontCollection {
 fn registry_changed(state: &mut CollectionState) {
     state.generation = state.generation.saturating_add(1);
     state.instances.clear();
+    state.shapes.clear();
 }
 
 fn insert_instance(
