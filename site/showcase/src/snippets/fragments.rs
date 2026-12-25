@@ -214,8 +214,11 @@ fn images_provider(document: &Document, assets: PathBuf) -> Result<ViewNode, Err
 }
 
 fn images_icon() -> Result<AppSpec, Error> {
-    Ok(App::new("dev.example.notes")
-        .icon(Image::from_bytes(include_bytes!("../../assets/landscape.png"))?))
+    Ok(
+        App::new("dev.example.notes").icon(Image::from_bytes(include_bytes!(
+            "../../assets/landscape.png"
+        ))?),
+    )
 }
 
 // docs/services/menus.mdx

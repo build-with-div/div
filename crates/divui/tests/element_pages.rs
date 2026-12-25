@@ -307,7 +307,11 @@ fn an_image_beside_a_block_has_a_line_of_its_own() {
         img.set_image(&image).unwrap();
         let caption = Element::create(app.document(), "div").unwrap();
         caption.set_attribute("style", "height: 20px").unwrap();
-        for child in [&img, &caption, &img].into_iter().skip(!image_first as usize).take(2) {
+        for child in [&img, &caption, &img]
+            .into_iter()
+            .skip(!image_first as usize)
+            .take(2)
+        {
             parent.append_child(child).unwrap();
         }
         assert_eq!(size(&img), Some((240.0, 150.0)));

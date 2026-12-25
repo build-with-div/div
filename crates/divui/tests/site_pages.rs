@@ -32,10 +32,10 @@ mod docs {
     pub mod cc_styling;
     #[path = "../../../../site/showcase/src/docs/cc_views.rs"]
     pub mod cc_views;
-    #[path = "../../../../site/showcase/src/docs/el_browser_defaults.rs"]
-    pub mod el_browser_defaults;
     #[path = "../../../../site/showcase/src/docs/el_br.rs"]
     pub mod el_br;
+    #[path = "../../../../site/showcase/src/docs/el_browser_defaults.rs"]
+    pub mod el_browser_defaults;
     #[path = "../../../../site/showcase/src/docs/el_button.rs"]
     pub mod el_button;
     #[path = "../../../../site/showcase/src/docs/el_details.rs"]

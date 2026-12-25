@@ -16,7 +16,10 @@ pub fn pages() -> Vec<(String, String)> {
             let path = entry.unwrap().path();
             if path.is_dir() {
                 visit(&path, root, pages);
-            } else if path.extension().is_some_and(|kind| kind == "mdx" || kind == "md") {
+            } else if path
+                .extension()
+                .is_some_and(|kind| kind == "mdx" || kind == "md")
+            {
                 let name = path.strip_prefix(root).unwrap().to_str().unwrap();
                 let text = std::fs::read_to_string(&path).unwrap();
                 pages.push((name.replace('\\', "/"), text.replace("\r\n", "\n")));
@@ -73,11 +76,16 @@ pub fn names_in<'a>(page: &'a str, tag: &str) -> Vec<(&'a str, &'a str)> {
 
 fn squeezed(text: &str) -> String {
     let text: String = text.chars().filter(|c| !c.is_whitespace()).collect();
-    text.replace(",)", ")").replace(",}", "}").replace(",]", "]")
+    text.replace(",)", ")")
+        .replace(",}", "}")
+        .replace(",]", "]")
 }
 
 /// Whether `sample` is a part of one of `sources`.
 pub fn is_part_of(sample: &str, sources: &[String]) -> bool {
     let sample = squeezed(sample);
-    !sample.is_empty() && sources.iter().any(|source| squeezed(source).contains(&sample))
+    !sample.is_empty()
+        && sources
+            .iter()
+            .any(|source| squeezed(source).contains(&sample))
 }
