@@ -17,9 +17,7 @@ use std::rc::Rc;
 use div::prelude::{create_effect, current_document, Element, Signal};
 
 use super::controllable::{Controllable, OnChange};
-use super::roving_focus::{
-    listen, set_attribute, Direction, RovingFocusGroup, RovingFocusOptions,
-};
+use super::roving_focus::{listen, set_attribute, Direction, RovingFocusGroup, RovingFocusOptions};
 use crate::bool_prop::{BoolProp, Disabled, DISABLED};
 use crate::Orientation;
 

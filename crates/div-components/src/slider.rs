@@ -59,7 +59,9 @@ pub fn Slider(
         set(&range, &[("height", "100%"), ("top", "0px")]);
     }
     StateRules::default()
-        .rule(&[When::Present("data-disabled")], |r| r.set("opacity", "0.5"))
+        .rule(&[When::Present("data-disabled")], |r| {
+            r.set("opacity", "0.5")
+        })
         .apply(&root, "div-slider");
     track.append_child(&range).expect("attach range");
     root.append_child(&track).expect("attach track");

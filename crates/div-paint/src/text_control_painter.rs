@@ -13,11 +13,6 @@ use super::*;
 #[path = "text_control_overflow.rs"]
 mod text_control_overflow;
 
-/// The selection's background, and the color of the text on it, while its
-/// control has the focus. Chromium 147 on Linux; see `text-control-v1`.
-const SELECTION: (u8, u8, u8) = (0x33, 0x67, 0xd1);
-const SELECTED_TEXT: (u8, u8, u8) = (255, 255, 255);
-
 fn offset_attribute(doc: &Document, node: NodeId, name: &str) -> Option<usize> {
     doc.attribute(node, name)?.parse().ok()
 }
@@ -68,15 +63,11 @@ fn paint_lines(
     }
 }
 
-fn solid(color: (u8, u8, u8), opacity: f32) -> Paint {
+fn solid(color: &Color, opacity: f32) -> Paint {
     let mut paint = Paint::default();
     paint.set_style(PaintStyle::Fill);
     paint.set_anti_alias(false);
-    set_paint_css_color_with_alpha(
-        &mut paint,
-        &Color::from_rgba8(color.0, color.1, color.2, 255),
-        opacity,
-    );
+    set_paint_css_color_with_alpha(&mut paint, color, opacity);
     paint
 }
 
@@ -196,14 +187,21 @@ pub(super) fn paint(
         ellipsis,
     );
     canvas.restore();
+    // `::selection` rules, or Chromium's own colors; `text-control-selection-v1`.
+    let colors = match doc.field_selection() {
+        Some((field, colors)) if field == node_id => colors,
+        _ => div_dom::SelectionColors::initial(),
+    };
     let selected = style.derive(|style| {
-        style.color = Color::from_rgba8(SELECTED_TEXT.0, SELECTED_TEXT.1, SELECTED_TEXT.2, 255);
-        style.text_fill_color = div_style::StyleColor::CurrentColor;
+        if let Some(color) = colors.color {
+            style.color = color;
+            style.text_fill_color = div_style::StyleColor::CurrentColor;
+        }
     });
     for rect in &selection {
         canvas.save();
         canvas.clip_rect(*rect, ClipOp::Intersect, false);
-        canvas.draw_rect(*rect, &solid(SELECTION, opacity_multiplier));
+        canvas.draw_rect(*rect, &solid(&colors.background, opacity_multiplier));
         paint_lines(
             canvas,
             &editor,

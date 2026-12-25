@@ -19,9 +19,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use div::prelude::{
-    create_effect, current_document, with_document, Element, Signal,
-};
+use div::prelude::{create_effect, current_document, with_document, Element, Signal};
 
 use super::controllable::{Controllable, OnChange};
 use super::form_input::FormInput;

@@ -306,9 +306,7 @@ pub(crate) fn style_button(
         );
     set_transition(&button, "all");
 
-    disabled
-        .into()
-        .attributes(&button, &[("disabled", "")]);
+    disabled.into().attributes(&button, &[("disabled", "")]);
 }
 
 /// The side padding of a size for text, which an icon directly in the button
@@ -330,7 +328,11 @@ fn apply_size_rules(button: &Element, size: ButtonSize) {
         // `styled` reset the padding inline, which outranks the rules. The
         // top and bottom are set as longhands because a `padding` with sides
         // removed still sets all four.
-        let vertical = if size == ButtonSize::Default { "8px" } else { "0" };
+        let vertical = if size == ButtonSize::Default {
+            "8px"
+        } else {
+            "0"
+        };
         set(
             button,
             &[("padding-top", vertical), ("padding-bottom", vertical)],

@@ -353,15 +353,18 @@ impl SliderState {
         if self.slider.orientation == Orientation::Vertical {
             set_attribute(&thumb, "aria-orientation", "vertical");
         }
-        self.slider.disabled.prop().follow(&thumb, |thumb, disabled| {
-            if disabled {
-                set_attribute(thumb, "aria-disabled", "true");
-                let _ = thumb.remove_attribute("tabindex");
-            } else {
-                let _ = thumb.remove_attribute("aria-disabled");
-                set_attribute(thumb, "tabindex", "0");
-            }
-        });
+        self.slider
+            .disabled
+            .prop()
+            .follow(&thumb, |thumb, disabled| {
+                if disabled {
+                    set_attribute(thumb, "aria-disabled", "true");
+                    let _ = thumb.remove_attribute("tabindex");
+                } else {
+                    let _ = thumb.remove_attribute("aria-disabled");
+                    set_attribute(thumb, "tabindex", "0");
+                }
+            });
         let mut thumbs = self.slider.thumbs.borrow_mut();
         if thumbs.len() <= index {
             thumbs.resize_with(index + 1, || thumb.downgrade());

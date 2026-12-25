@@ -22,3 +22,18 @@ Verify: `cargo test -p div-components --test component_states --test reactive_pr
 
 Named gaps:
 
+- `LucideIcon` never shrinks; in Chrome an icon shrinks in a component without `shrink-0` for it (a Badge). The only
+  entry of `GAPS` in the state test.
+- Not built: Button as a link (`asChild`), the `file:` styles of a file input, `w-fit` on the select trigger.
+- An open select list stays open when its trigger becomes disabled.
+- Still a plain `bool`: `disabled` of Command and Combobox items, and of Navigation Menu, Accordion and Collapsible.
+- `Field disabled` also disables the control. That is Div's addition; shadcn/ui only fades the label.
+- The state cases were captured on Linux only, and compare computed values, boxes and four field colours. No picture of
+  the new icon sizes is compared, because new reference pages need a package install.
+- Existing pages change: icons in buttons, fields narrower than 768px, faded labels, dark outline buttons in focus.
+- Clean-up: the captured dark outline border needs a fact row in the ledger; its id comes from the orchestrator.
+
+## Sources
+
+Reimplements shadcn/ui 4.23.0 class lists (MIT, listed in `licensing/ledger.toml` as "shadcn/ui component and theme
+sources"). The rest is original work, from the capture above.

@@ -133,7 +133,10 @@ fn a_form_switches_its_button_with_a_signal() {
     press(&document, "Tab");
     assert!(button.has_focus().unwrap(), "Tab reaches it");
     click(&document, &button);
-    assert_eq!((clicks.get(), sent.borrow().as_slice()), (1, &["Ada".to_owned()][..]));
+    assert_eq!(
+        (clicks.get(), sent.borrow().as_slice()),
+        (1, &["Ada".to_owned()][..])
+    );
 
     // Off again while it has focus: HTML's focus fixup takes the focus away
     // (`focus-fixup-v1`).
@@ -364,7 +367,13 @@ fn clicks_follow_disabled() {
             select.is_open(),
         )
     };
-    let slots = ["checkbox", "switch", "radio-group-item", "toggle", "select-trigger"];
+    let slots = [
+        "checkbox",
+        "switch",
+        "radio-group-item",
+        "toggle",
+        "select-trigger",
+    ];
     let before = state();
     disabled.set(true);
     settle(&document);
@@ -501,7 +510,10 @@ fn a_field_and_a_fieldset_disable_what_is_in_them() {
         }
     });
     let (disabled, inside) = parts.borrow().clone().unwrap();
-    let (label, input) = (by_slot(&document, "field-label"), by_slot(&document, "input"));
+    let (label, input) = (
+        by_slot(&document, "field-label"),
+        by_slot(&document, "input"),
+    );
     for off in [false, true, false] {
         disabled.set(off);
         settle(&document);

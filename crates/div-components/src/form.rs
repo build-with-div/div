@@ -468,7 +468,10 @@ pub fn FieldLabel(children: Vec<ViewNode>) -> ViewNode {
     let theme = current_theme();
     let label = label_element(children);
     // `w-fit leading-snug`
-    set(&label, &[("width", "fit-content"), ("line-height", "1.375")]);
+    set(
+        &label,
+        &[("width", "fit-content"), ("line-height", "1.375")],
+    );
     for (name, value) in [
         ("data-slot", "field-label"),
         ("for", &state.field.id),

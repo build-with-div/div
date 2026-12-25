@@ -213,7 +213,11 @@ fn cases() -> BTreeMap<String, Case> {
             if narrow && !states.is_empty() {
                 continue;
             }
-            let state = if narrow { "narrow".to_owned() } else { state.clone() };
+            let state = if narrow {
+                "narrow".to_owned()
+            } else {
+                state.clone()
+            };
             add(
                 format!("input-{state}"),
                 "input",
@@ -226,14 +230,21 @@ fn cases() -> BTreeMap<String, Case> {
                 format!("textarea-{state}"),
                 "textarea",
                 states,
-                Box::new(move || view! { <Textarea default_value={"Text"} disabled={disabled} invalid={invalid} /> }),
+                Box::new(
+                    move || view! { <Textarea default_value={"Text"} disabled={disabled} invalid={invalid} /> },
+                ),
             );
         }
     }
     for (name, size) in SIZES {
         let outline = ButtonVariant::Outline;
         let mut size_case = |content: &str, build: Box<dyn Fn() -> ViewNode>| {
-            add(format!("button-size-{name}-{content}"), "button", &[], build);
+            add(
+                format!("button-size-{name}-{content}"),
+                "button",
+                &[],
+                build,
+            );
         };
         size_case(
             "text",
@@ -241,15 +252,21 @@ fn cases() -> BTreeMap<String, Case> {
         );
         size_case(
             "icon",
-            Box::new(move || view! { <Button variant={outline} size={size} label="Save">{check()}</Button> }),
+            Box::new(
+                move || view! { <Button variant={outline} size={size} label="Save">{check()}</Button> },
+            ),
         );
         size_case(
             "icon-text",
-            Box::new(move || view! { <Button variant={outline} size={size}>{check()}"Save"</Button> }),
+            Box::new(
+                move || view! { <Button variant={outline} size={size}>{check()}"Save"</Button> },
+            ),
         );
         size_case(
             "nested",
-            Box::new(move || view! { <Button variant={outline} size={size}><span>{check()}</span></Button> }),
+            Box::new(
+                move || view! { <Button variant={outline} size={size}><span>{check()}</span></Button> },
+            ),
         );
         size_case(
             "sized",
@@ -453,9 +470,7 @@ fn values(element: &Element, name: &str, chromium: &str) -> Option<(String, Stri
             TextDecorationLine::UNDERLINE => "underline".to_owned(),
             other => format!("{other:?}"),
         },
-        "column-gap" => style
-            .column_gap
-            .map_or_else(|| "normal".to_owned(), length),
+        "column-gap" => style.column_gap.map_or_else(|| "normal".to_owned(), length),
         "flex-shrink" => format!("{}", style.flex_shrink),
         "outline-style" if style.outline_auto => "auto".to_owned(),
         "outline-style" => kebab(style.outline_style),
@@ -493,7 +508,13 @@ fn page(theme: Theme, width: i32) -> Document {
 
 fn move_mouse(document: &Document, x: f32, y: f32) {
     document
-        .dispatch_mouse_event(MouseEventType::Move, x, y, MouseButton::Main, Modifiers::NONE)
+        .dispatch_mouse_event(
+            MouseEventType::Move,
+            x,
+            y,
+            MouseButton::Main,
+            Modifiers::NONE,
+        )
         .unwrap();
 }
 
@@ -535,7 +556,8 @@ fn controls_look_as_in_chromium_in_every_state() {
             move_mouse(&document, 799.0, 299.0);
             let build = &case.build;
             with_document(&document, || {
-                let main = view! { <main style:padding="16px">{with_theme(theme, || build())}</main> };
+                let main =
+                    view! { <main style:padding="16px">{with_theme(theme, || build())}</main> };
                 mount_view(&document.body(), main);
             });
             settle(&document);
@@ -587,7 +609,11 @@ fn controls_look_as_in_chromium_in_every_state() {
                 }
                 let rect = element.bounding_rect().unwrap().unwrap();
                 let recorded = |index: usize| record["box"][index].as_f64().unwrap() as f32;
-                check("box height", recorded(1).to_string(), rect.height.to_string());
+                check(
+                    "box height",
+                    recorded(1).to_string(),
+                    rect.height.to_string(),
+                );
                 if case.fixed_width || id == "icon" {
                     check("box width", recorded(0).to_string(), rect.width.to_string());
                 }
@@ -612,7 +638,8 @@ fn pixels_of(document: &Document, color: &str) -> usize {
     for row in bitmap.pixels().chunks(bitmap.stride()) {
         for pixel in row[..bitmap.width() as usize * 4].chunks(4) {
             // The channels' order doesn't matter: every color here is grey.
-            count += usize::from(format!("rgb({} {} {} / 1)", pixel[0], pixel[1], pixel[2]) == color);
+            count +=
+                usize::from(format!("rgb({} {} {} / 1)", pixel[0], pixel[1], pixel[2]) == color);
         }
     }
     count

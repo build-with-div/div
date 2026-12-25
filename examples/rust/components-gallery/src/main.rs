@@ -62,9 +62,9 @@ use div_components::{
     ButtonVariant, Card, CardAction, CardActionProps, CardContent, CardContentProps,
     CardDescription, CardDescriptionProps, CardFooter, CardFooterProps, CardHeader,
     CardHeaderProps, CardProps, CardTitle, CardTitleProps, Checkbox, CheckboxProps, Icon, Input,
-    InputProps, Label, LabelProps, LucideIcon, LucideIconProps, Orientation, Separator, SeparatorProps, Switch, SwitchProps,
-    SwitchSize, Tabs, TabsContent, TabsContentProps, TabsList, TabsListProps, TabsProps,
-    TabsTrigger, TabsTriggerProps, Theme,
+    InputProps, Label, LabelProps, LucideIcon, LucideIconProps, Orientation, Separator,
+    SeparatorProps, Switch, SwitchProps, SwitchSize, Tabs, TabsContent, TabsContentProps, TabsList,
+    TabsListProps, TabsProps, TabsTrigger, TabsTriggerProps, Theme,
 };
 
 /// The gallery's width and height in CSS pixels.
