@@ -1,5 +1,7 @@
 //! Public [`Signal`] and [`Memo`] types — lightweight `Copy` handles into the runtime.
 
+#![forbid(unsafe_code)]
+
 use std::marker::PhantomData;
 
 use crate::runtime::{flush_pending, SignalId, RUNTIME};
@@ -62,14 +64,7 @@ impl<T: 'static> Signal<T> {
     pub fn update(&self, f: impl FnOnce(&mut T)) {
         RUNTIME.with(|rt| {
             let mut rt = rt.borrow_mut();
-            let slot = rt
-                .signals
-                .get_mut(self.id.index as usize)
-                .and_then(|s| s.as_mut())
-                .expect("signal has been disposed");
-            if slot.generation != self.id.generation {
-                panic!("signal generation mismatch");
-            }
+            let slot = rt.signal_mut(self.id).expect("signal has been disposed");
             let val = slot
                 .value
                 .downcast_mut::<T>()

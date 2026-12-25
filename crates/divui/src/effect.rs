@@ -1,5 +1,9 @@
 //! Side-effect creation and batching.
 
+#![forbid(unsafe_code)]
+
+use std::rc::Rc;
+
 use crate::runtime::{flush_pending, run_effect_standalone, EffectId, RUNTIME};
 
 /// Create a side effect that re-runs whenever any signal it reads changes.
@@ -29,38 +33,7 @@ pub fn create_effect(f: impl Fn() + 'static) {
 /// Internal: allocate an effect slot and run it once, returning its id.
 pub(crate) fn create_effect_raw(f: impl Fn() + 'static) -> EffectId {
     let document = crate::context::current_document_weak();
-    let id = RUNTIME.with(|rt| {
-        let mut rt = rt.borrow_mut();
-        let scope = rt.current_scope;
-        let id = if let Some(index) = rt.free_effects.pop() {
-            rt.effects[index as usize] = Some(crate::runtime::EffectSlot {
-                f: Box::new(f),
-                dependencies: Vec::new(),
-                scope,
-                active: true,
-                document,
-            });
-            EffectId(index)
-        } else {
-            let index = rt.effects.len() as u32;
-            rt.effects.push(Some(crate::runtime::EffectSlot {
-                f: Box::new(f),
-                dependencies: Vec::new(),
-                scope,
-                active: true,
-                document,
-            }));
-            EffectId(index)
-        };
-
-        // Register in current scope
-        if let Some(scope_id) = scope {
-            if let Some(Some(scope_slot)) = rt.scopes.get_mut(scope_id.0 as usize) {
-                scope_slot.effects.push(id);
-            }
-        }
-        id
-    });
+    let id = RUNTIME.with(|rt| rt.borrow_mut().create_effect_raw(Rc::new(f), document));
 
     // Run the effect once immediately (outside the borrow)
     run_effect_standalone(id);

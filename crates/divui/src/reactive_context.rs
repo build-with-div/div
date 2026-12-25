@@ -28,11 +28,7 @@ use crate::runtime::RUNTIME;
 pub fn provide_context<T: Clone + 'static>(value: T) {
     let replaced = RUNTIME.with(|rt| {
         let mut rt = rt.borrow_mut();
-        let scope = rt
-            .current_scope
-            .and_then(|id| rt.scopes.get_mut(id.0 as usize))
-            .and_then(Option::as_mut);
-        let Some(scope) = scope else {
+        let Some(scope) = rt.current_scope_slot() else {
             return Err(());
         };
         let key = TypeId::of::<T>();
@@ -72,21 +68,7 @@ pub fn provide_context<T: Clone + 'static>(value: T) {
 /// button.on("click", move |_| tabs.select("account"))?;
 /// ```
 pub fn use_context<T: Clone + 'static>() -> Option<T> {
-    let found = RUNTIME.with(|rt| {
-        let rt = rt.borrow();
-        let key = TypeId::of::<T>();
-        let mut scope = rt.current_scope;
-        while let Some(id) = scope {
-            let Some(Some(slot)) = rt.scopes.get(id.0 as usize) else {
-                return None;
-            };
-            if let Some((_, value)) = slot.contexts.iter().find(|(id, _)| *id == key) {
-                return Some(Rc::clone(value));
-            }
-            scope = slot.parent;
-        }
-        None
-    })?;
+    let found = RUNTIME.with(|rt| rt.borrow().find_context(TypeId::of::<T>()))?;
     // `T::clone` runs after the runtime borrow has ended, so it may use the
     // runtime.
     found.downcast_ref::<T>().cloned()
