@@ -2509,6 +2509,13 @@ pub(crate) fn compute_child_intrinsic_contribution_with_layout(
         LengthType::MaxContent => (max_inline, max_inline),
         _ => (min_inline, max_inline),
     };
+    let compressed_min = crate::browser_control::compressed_min_content_width(
+        doc.node(child_id),
+        min_inline,
+        resolve_border(child_style).inline_sum()
+            + resolve_padding(child_style, LayoutUnit::zero()).inline_sum(),
+    );
+    let min_inline = compressed_min.unwrap_or(min_inline);
     let min_inline = apply_min_max_inline(child_style, min_inline, intrinsic_for_keywords, false);
     let max_inline = apply_min_max_inline(child_style, max_inline, intrinsic_for_keywords, true);
 
@@ -2673,6 +2680,7 @@ pub(crate) fn compute_child_intrinsic_contribution_with_layout(
     };
 
     let min_inline = if doc.node(child_id).replaced.is_some()
+        && compressed_min.is_none()
         && doc.node(child_id).form_control != Some(div_dom::FormControlRole::Range)
         && child_style
             .direction
@@ -3737,6 +3745,14 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
     sizes.min_content_block_size = min_pair.1;
     sizes.max_content_inline_size = max_pair.0;
     sizes.max_content_block_size = max_pair.1;
+
+    if let Some(compressed) = crate::browser_control::compressed_min_content_width(
+        node,
+        sizes.min_content_inline_size,
+        inline_edges,
+    ) {
+        sizes.min_content_inline_size = compressed.clamp(min_inline, max_inline);
+    }
 
     if node.form_control == Some(div_dom::FormControlRole::Range) {
         // CSS Sizing 3 §5.2.1: a cyclic percentage preferred size contributes
