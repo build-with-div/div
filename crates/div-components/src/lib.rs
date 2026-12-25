@@ -6,24 +6,48 @@
 //! with shadcn/ui rendered by Chromium; see `crates/div-components/README.md` for the
 //! harness and `docs/progress/tracks/components.md` for measured results.
 
+mod alert;
+mod alert_dialog;
 mod avatar;
 mod badge;
 mod button;
 mod card;
 mod checkbox;
 mod css;
+mod dialog;
+mod dropdown_menu;
 pub mod fonts;
 mod input;
 mod label;
 pub mod primitives;
+mod progress;
+mod radio_group;
+mod select;
 mod separator;
+mod sheet;
+mod skeleton;
 mod states;
 mod switch;
 mod table;
 mod tabs;
+#[cfg(test)]
+mod test_support;
 mod textarea;
 mod theme;
+mod toast;
+mod tooltip;
 
+pub use alert::{
+    Alert, AlertDescription, AlertDescriptionProps, AlertProps, AlertTitle, AlertTitleProps,
+    AlertVariant,
+};
+pub use alert_dialog::{
+    AlertDialog, AlertDialogAction, AlertDialogActionProps, AlertDialogCancel,
+    AlertDialogCancelProps, AlertDialogContent, AlertDialogContentProps, AlertDialogDescription,
+    AlertDialogDescriptionProps, AlertDialogFooter, AlertDialogFooterProps, AlertDialogHeader,
+    AlertDialogHeaderProps, AlertDialogProps, AlertDialogSize, AlertDialogTitle,
+    AlertDialogTitleProps, AlertDialogTrigger, AlertDialogTriggerProps,
+};
 pub use avatar::{
     Avatar, AvatarBadge, AvatarBadgeProps, AvatarFallback, AvatarFallbackProps, AvatarGroup,
     AvatarGroupCount, AvatarGroupCountProps, AvatarGroupProps, AvatarImage, AvatarImageProps,
@@ -37,10 +61,37 @@ pub use card::{
     CardTitle, CardTitleProps,
 };
 pub use checkbox::{Checkbox, CheckboxProps};
+pub use dialog::{
+    Dialog, DialogClose, DialogCloseProps, DialogContent, DialogContentProps, DialogDescription,
+    DialogDescriptionProps, DialogFooter, DialogFooterProps, DialogHeader, DialogHeaderProps,
+    DialogProps, DialogTitle, DialogTitleProps, DialogTrigger, DialogTriggerProps,
+};
+pub use dropdown_menu::{
+    DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuCheckboxItemProps, DropdownMenuContent,
+    DropdownMenuContentProps, DropdownMenuGroup, DropdownMenuGroupProps, DropdownMenuItem,
+    DropdownMenuItemProps, DropdownMenuItemVariant, DropdownMenuLabel, DropdownMenuLabelProps,
+    DropdownMenuProps, DropdownMenuRadioGroup, DropdownMenuRadioGroupProps, DropdownMenuRadioItem,
+    DropdownMenuRadioItemProps, DropdownMenuSeparator, DropdownMenuSeparatorProps,
+    DropdownMenuShortcut, DropdownMenuShortcutProps, DropdownMenuTrigger, DropdownMenuTriggerProps,
+};
 pub use fonts::register_fonts;
 pub use input::{Input, InputProps};
 pub use label::{Label, LabelProps};
+pub use progress::{Progress, ProgressProps};
+pub use radio_group::{RadioGroup, RadioGroupItem, RadioGroupItemProps, RadioGroupProps};
+pub use select::{
+    Select, SelectContent, SelectContentProps, SelectGroup, SelectGroupProps, SelectItem,
+    SelectItemProps, SelectLabel, SelectLabelProps, SelectProps, SelectSeparator,
+    SelectSeparatorProps, SelectSize, SelectTrigger, SelectTriggerProps, SelectValue,
+    SelectValueProps,
+};
 pub use separator::{Orientation, Separator, SeparatorProps};
+pub use sheet::{
+    Sheet, SheetClose, SheetCloseProps, SheetContent, SheetContentProps, SheetDescription,
+    SheetDescriptionProps, SheetFooter, SheetFooterProps, SheetHeader, SheetHeaderProps,
+    SheetProps, SheetSide, SheetTitle, SheetTitleProps, SheetTrigger, SheetTriggerProps,
+};
+pub use skeleton::{Skeleton, SkeletonProps};
 pub use switch::{Switch, SwitchProps, SwitchSize};
 pub use table::{
     Table, TableBody, TableBodyProps, TableCaption, TableCaptionProps, TableCell, TableCellProps,
@@ -53,6 +104,10 @@ pub use tabs::{
 };
 pub use textarea::{Textarea, TextareaProps};
 pub use theme::{Theme, Token};
+pub use toast::{toast, ToastAction, ToastOptions, Toaster, ToasterPosition, ToasterProps, Toasts};
+pub use tooltip::{
+    Tooltip, TooltipContent, TooltipContentProps, TooltipProps, TooltipTrigger, TooltipTriggerProps,
+};
 
 use std::cell::Cell;
 

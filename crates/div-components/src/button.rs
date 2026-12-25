@@ -13,7 +13,7 @@
 
 use div::prelude::*;
 
-use crate::css::{black_shadow, element, set, set_border, with_opacity};
+use crate::css::{black_shadow, set, set_border, styled, with_opacity};
 use crate::current_theme;
 use crate::states::{ring, theme_name, translucent, StateRules, When};
 
@@ -61,12 +61,30 @@ pub fn Button(
     disabled: bool,
     children: Vec<ViewNode>,
 ) -> ViewNode {
+    let button = Element::create(&current_document(), "button").expect("create a button");
+    style_button(&button, "button", variant, size, disabled);
+    for child in children {
+        mount_view(&button, child);
+    }
+    ViewNode::Element(button)
+}
+
+/// Give `button`, a `<button>`, the look of a [`Button`] of `variant` and
+/// `size` with `data-slot` `slot`: what shadcn's `asChild` does when a part
+/// such as a dialog's trigger renders through a `Button`.
+pub(crate) fn style_button(
+    button: &Element,
+    slot: &str,
+    variant: ButtonVariant,
+    size: ButtonSize,
+    disabled: bool,
+) {
     let theme = current_theme();
     // `rounded-md`: calc(var(--radius) * 0.8).
     let radius = format!("{}px", theme.radius * 0.8);
-    let button = element(
-        "button",
-        "button",
+    styled(
+        button,
+        slot,
         &[
             ("display", "inline-flex"),
             ("flex-shrink", "0"),
@@ -82,6 +100,7 @@ pub fn Button(
             ("outline-style", "none"),
         ],
     );
+    let button = button.clone();
     // Chromium drops a button's native look once the author styles its
     // background or border; Div is told explicitly.
     button
@@ -239,11 +258,6 @@ pub fn Button(
         button.set_attribute("disabled", "").expect("set disabled");
         set(&button, &[("pointer-events", "none"), ("opacity", "0.5")]);
     }
-
-    for child in children {
-        mount_view(&button, child);
-    }
-    ViewNode::Element(button)
 }
 
 impl ButtonVariant {

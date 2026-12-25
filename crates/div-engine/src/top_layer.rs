@@ -60,6 +60,7 @@ pub(crate) fn top_layer_user_agent_sheet() -> Result<StyleSheet, EngineError> {
             ],
         },
         ancestors: Vec::new(),
+        pseudo_element: None,
     };
     Ok(
         StyleSheet::new(CascadeOrigin::UserAgent).with_rule(StyleRule::new(
@@ -141,7 +142,8 @@ impl Engine {
     }
 
     /// `::backdrop` inherits from its element (CSS Position 4): the user
-    /// agent's declarations, then the author's.
+    /// agent's declarations, then the style sheets' `::backdrop` rules, then
+    /// what [`Engine::set_backdrop_style`] set, like a `style` attribute.
     fn compute_backdrop(
         &self,
         handle: NodeHandle,
@@ -168,6 +170,11 @@ impl Engine {
                 root_font,
                 viewport,
                 false,
+            )?;
+        }
+        for author in self.backdrop_rule_declarations(handle)? {
+            backdrop = self.resolve_native_declarations(
+                backdrop, &author, &origin, root_font, viewport, false,
             )?;
         }
         if let Some(author) = self.backdrops.authored.get(&handle) {

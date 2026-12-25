@@ -103,6 +103,7 @@ export default defineConfig({
             { label: 'Properties', link: '/reference/properties/' },
             { label: 'Values, units and colors', link: '/reference/values/' },
             { label: 'Selectors and states', link: '/reference/selectors/' },
+            { label: 'What is measured', link: '/reference/support/' },
           ],
         },
         {
