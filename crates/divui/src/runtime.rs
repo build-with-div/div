@@ -1,16 +1,21 @@
 //! Core reactive runtime: a thread-local store of signals, effects and the
 //! scopes that own them.
 //!
-//! **No user code runs while the runtime is borrowed.** User code is every
-//! effect, cleanup and `update` closure, and also the `Clone` and `Drop` of
-//! values and of captured data. `with_runtime` is the only borrow; whatever
-//! it removes, it returns, and the caller drops it.
+//! Two rules hold throughout this module.
+//!
+//! - **No user code runs while the runtime is borrowed.** User code is every
+//!   effect, cleanup and `update` closure, and also the `Clone` and `Drop` of values and of captured data. `with_runtime`
+//!   is the only borrow; whatever it removes, it returns, and the caller
+//!   drops it.
+//! - **A panic in user code is caught, the state is restored, and the panic
+//!   goes on** to whoever caused the run.
 
 #![forbid(unsafe_code)]
 
 use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::collections::{BTreeSet, VecDeque};
+use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use std::rc::{Rc, Weak};
 
 use crate::document::DocumentInner;
@@ -333,25 +338,55 @@ impl Default for Runtime {
 
 // ─── Standalone helpers: these run user code, outside any borrow ─────
 
-/// Run `f` while pending effects wait, then run them unless this call is
-/// nested in another.
-pub(crate) fn deferred<R>(f: impl FnOnce() -> R) -> R {
-    with_runtime(|rt| rt.holds += 1);
-    let result = f();
-    with_runtime(|rt| rt.holds -= 1);
-    flush();
-    result
-}
+/// Runs several pieces of user code and keeps the first panic, so that one
+/// panicking does not keep the others from running.
+#[derive(Default)]
+struct FirstPanic(Option<Box<dyn Any + Send>>);
 
-/// Run pending effects until none is left.
-fn flush() {
-    while let Some(id) = with_runtime(Runtime::next_pending).flatten() {
-        run_effect(id);
+impl FirstPanic {
+    fn run(&mut self, f: impl FnOnce()) {
+        self.keep(catch_unwind(AssertUnwindSafe(f)));
+    }
+
+    fn keep(&mut self, result: std::thread::Result<()>) {
+        if let Err(panic) = result {
+            self.0.get_or_insert(panic);
+        }
+    }
+
+    /// Continue the first panic, if there was one.
+    fn resume(self) {
+        if let Some(panic) = self.0 {
+            resume_unwind(panic);
+        }
     }
 }
 
+/// Run `f` while pending effects wait, then run them unless this call is
+/// nested in another. They also run when `f` panics: the writes it made stay.
+pub(crate) fn deferred<R>(f: impl FnOnce() -> R) -> R {
+    with_runtime(|rt| rt.holds += 1);
+    let result = catch_unwind(AssertUnwindSafe(f));
+    with_runtime(|rt| rt.holds -= 1);
+    let flushed = catch_unwind(AssertUnwindSafe(flush));
+    match (result, flushed) {
+        (Ok(value), Ok(())) => value,
+        (Err(panic), _) | (Ok(_), Err(panic)) => resume_unwind(panic),
+    }
+}
+
+/// Run pending effects until none is left. An effect that panics does not
+/// keep the others from running.
+fn flush() {
+    let mut panics = FirstPanic::default();
+    while let Some(id) = with_runtime(Runtime::next_pending).flatten() {
+        panics.run(|| run_effect(id));
+    }
+    panics.resume();
+}
+
 /// Run `f` with the given current effect and scope, and restore the previous
-/// ones.
+/// ones, also when `f` panics.
 ///
 /// If `f` disposes `scope` and creates something afterwards, that belongs to
 /// a scope made for it ([`Runtime::live_current_scope`]), disposed here.
@@ -359,14 +394,14 @@ fn enter<R>(
     effect: Option<EffectId>,
     scope: Option<ScopeId>,
     f: impl FnOnce() -> R,
-) -> R {
+) -> std::thread::Result<R> {
     let previous = with_runtime(|rt| {
         (
             std::mem::replace(&mut rt.current_effect, effect),
             std::mem::replace(&mut rt.current_scope, scope),
         )
     });
-    let result = f();
+    let result = catch_unwind(AssertUnwindSafe(f));
     let last = previous.and_then(|(effect, scope)| {
         with_runtime(|rt| {
             rt.current_effect = effect;
@@ -374,7 +409,10 @@ fn enter<R>(
         })?
     });
     if let Some(late) = last.filter(|last| Some(*last) != scope) {
-        dispose(late);
+        let disposed = catch_unwind(|| dispose(late));
+        if let (Ok(_), Err(panic)) = (&result, disposed) {
+            return Err(panic);
+        }
     }
     result
 }
@@ -400,12 +438,17 @@ fn run_effect(id: EffectId) {
     let Some((f, scope)) = with_runtime(|rt| rt.enter_run(id)).flatten() else {
         return;
     };
-    // The closure and the document outlive the run even when it disposes the
-    // effect or drops the document.
-    enter(Some(id), scope, || match &document {
+    let result = enter(Some(id), scope, || match &document {
         Some(document) => crate::context::with_document(document, || f()),
         None => f(),
     });
+    let mut panics = FirstPanic::default();
+    panics.keep(result);
+    // These may be the last references, if the run disposed the effect or
+    // dropped the document.
+    panics.run(|| drop(f));
+    panics.run(|| drop(document));
+    panics.resume();
 }
 
 /// Remove one effect without disposing the scope that owns it.
@@ -417,7 +460,8 @@ fn free_effect(id: EffectId) {
     drop(effect);
 }
 
-/// Create an effect in the current scope and run it once.
+/// Create an effect in the current scope and run it once. If that run panics,
+/// the effect is removed.
 pub(crate) fn create_computation(f: Rc<dyn Fn()>) {
     let document = crate::context::current_document_weak();
     let Some(id) = with_runtime(|rt| {
@@ -439,7 +483,10 @@ pub(crate) fn create_computation(f: Rc<dyn Fn()>) {
     }) else {
         return;
     };
-    run_effect(id);
+    if let Err(panic) = catch_unwind(AssertUnwindSafe(|| run_effect(id))) {
+        let _ = catch_unwind(AssertUnwindSafe(|| free_effect(id)));
+        resume_unwind(panic);
+    }
 }
 
 /// Run `f` outside any effect, so the signals it reads gain no subscriber.
@@ -489,7 +536,7 @@ pub(crate) fn set_value(id: SignalId, value: Rc<dyn Any>) -> Result<(), Unavaila
 }
 
 /// Change a signal's value in place and trigger its subscribers. The value is
-/// out of the runtime while `f` runs.
+/// out of the runtime while `f` runs and is put back also when `f` panics.
 pub(crate) fn update_value<T: 'static>(
     id: SignalId,
     f: impl FnOnce(&mut T),
@@ -504,9 +551,11 @@ pub(crate) fn update_value<T: 'static>(
             slot.value.take().ok_or(Unavailable::Updating)
         })
         .unwrap_or(Err(Unavailable::Gone))?;
-        f(Rc::get_mut(&mut value)
-            .and_then(|value| value.downcast_mut())
-            .expect("the runtime held the only reference to a value of the signal's type"));
+        let result = catch_unwind(AssertUnwindSafe(|| {
+            f(Rc::get_mut(&mut value)
+                .and_then(|value| value.downcast_mut())
+                .expect("the runtime held the only reference to a value of the signal's type"));
+        }));
         let mut value = Some(value);
         with_runtime(|rt| {
             // `f` may have disposed the signal.
@@ -516,6 +565,9 @@ pub(crate) fn update_value<T: 'static>(
             }
         });
         drop(value);
+        if let Err(panic) = result {
+            resume_unwind(panic);
+        }
         Ok(())
     })
 }
@@ -528,7 +580,7 @@ pub(crate) fn current_scope() -> Option<ScopeId> {
 }
 
 /// Create a scope inside `parent`, or inside the current scope if `parent`
-/// is gone, and run `f` in it.
+/// is gone, and run `f` in it. If `f` panics, the scope is disposed.
 pub(crate) fn create_scope_in(parent: Option<ScopeId>, f: impl FnOnce()) -> ScopeId {
     let Some(id) = with_runtime(|rt| {
         let parent = match parent {
@@ -545,7 +597,10 @@ pub(crate) fn create_scope_in(parent: Option<ScopeId>, f: impl FnOnce()) -> Scop
         return ScopeId(Key::DEAD);
     };
     let effect = with_runtime(|rt| rt.current_effect).flatten();
-    enter(effect, Some(id), f);
+    if let Err(panic) = enter(effect, Some(id), f) {
+        let _ = catch_unwind(|| dispose(id));
+        resume_unwind(panic);
+    }
     id
 }
 
@@ -555,23 +610,35 @@ pub(crate) fn create_scope_in(parent: Option<ScopeId>, f: impl FnOnce()) -> Scop
 /// 2. the cleanups run, children before parents, with no current scope and
 ///    no current effect;
 /// 3. context values are dropped.
+///
+/// A panic does not cut this short; the first one continues at the end.
 pub(crate) fn dispose(id: ScopeId) {
     if with_runtime(|rt| rt.begin_dispose(id)) != Some(true) {
         return;
     }
     deferred(|| {
+        let mut panics = FirstPanic::default();
         let Some((tree, closures)) = with_runtime(|rt| rt.stop_tree(id)) else {
             return;
         };
-        drop(closures);
+        for closure in closures {
+            panics.run(|| drop(closure));
+        }
         for scope in tree {
             while let Some(cleanup) =
                 with_runtime(|rt| rt.scopes.get_mut(scope.0)?.cleanups.pop_front()).flatten()
             {
-                enter(None, None, cleanup);
+                panics.keep(enter(None, None, cleanup));
             }
         }
-        drop(with_runtime(|rt| rt.free_tree(id)));
+        let freed = with_runtime(|rt| rt.free_tree(id)).unwrap_or_default();
+        for effect in freed.effects {
+            panics.run(|| drop(effect));
+        }
+        for scope in freed.scopes {
+            panics.run(|| drop(scope));
+        }
+        panics.resume();
     });
 }
 

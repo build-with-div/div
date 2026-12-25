@@ -10,7 +10,8 @@ use crate::runtime::{self, ScopeId};
 /// ends them when it is disposed. It is itself owned by the scope that is
 /// current now, if any, and disposed with it.
 ///
-/// Returns the [`ScopeId`] so the caller can dispose it earlier.
+/// Returns the [`ScopeId`] so the caller can dispose it earlier. If `f`
+/// panics, the scope is disposed before the panic continues.
 pub fn create_scope(f: impl FnOnce()) -> ScopeId {
     runtime::create_scope_in(runtime::current_scope(), f)
 }

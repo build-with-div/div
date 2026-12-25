@@ -218,6 +218,106 @@ fn an_effect_hides_the_show_branch_it_is_in() {
     assert!(app.document().element_by_id("off").unwrap().is_some());
 }
 
+// ── Panics ─────────────────────────────────────────────────────────
+
+#[test]
+fn a_panic_restores_scope_effect_and_batch() {
+    let signal = create_signal(0);
+    let runs = Rc::new(Cell::new(0));
+    let count = runs.clone();
+    create_effect(move || {
+        signal.get();
+        count.set(count.get() + 1);
+    });
+    let expected = |run: &mut dyn FnMut()| {
+        let before = div::runtime::live_counts();
+        assert_eq!(panic_message(run), "expected");
+        assert_eq!(
+            div::runtime::live_counts(),
+            before,
+            "nothing is left behind"
+        );
+        // No scope is current, so a context value has nowhere to go.
+        assert!(catch_unwind(|| provide_context(1_u8)).is_err());
+        // No batch is open and no effect is running.
+        let runs_before = runs.get();
+        let value = signal.get() + 1;
+        signal.set(value);
+        assert_eq!(runs.get(), runs_before + 1);
+    };
+    expected(&mut || batch(|| panic!("expected")));
+    expected(&mut || create_effect(|| panic!("expected")));
+    expected(&mut || {
+        create_scope(|| {
+            create_effect(|| {
+                create_scope(|| panic!("expected"));
+            });
+        });
+    });
+    expected(&mut || drop(create_memo(|| -> i32 { panic!("expected") })));
+    expected(&mut || untrack(|| panic!("expected")));
+    let updated = create_signal(0);
+    expected(&mut || {
+        updated.update(|value| {
+            *value += 1;
+            panic!("expected")
+        })
+    });
+    assert_eq!(updated.get(), 1, "the value is back");
+}
+
+#[test]
+fn a_batch_that_panics_still_applies_what_it_wrote() {
+    let signal = create_signal(0);
+    let seen = Rc::new(Cell::new(0));
+    let sink = seen.clone();
+    create_effect(move || sink.set(signal.get()));
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        batch(|| {
+            signal.set(5);
+            panic!("expected");
+        })
+    }));
+    assert!(result.is_err());
+    assert_eq!(seen.get(), 5);
+}
+
+#[test]
+fn a_panicking_effect_does_not_stop_the_others() {
+    let signal = create_signal(0);
+    let (seen, log) = log();
+    let first = log.clone();
+    create_effect(move || {
+        first("first");
+        assert_ne!(signal.get(), 1, "expected");
+    });
+    create_effect(move || {
+        signal.get();
+        log("second");
+    });
+    assert!(panic_message(|| signal.set(1)).contains("expected"));
+    assert_eq!(*seen.borrow(), ["first", "second", "first", "second"]);
+    signal.set(2);
+    assert_eq!(seen.borrow().len(), 6, "both still run");
+}
+
+#[test]
+fn a_panicking_cleanup_does_not_stop_the_disposal() {
+    let (seen, log) = log();
+    let before = div::runtime::live_counts();
+    let scope = create_scope(|| {
+        let first = log.clone();
+        on_cleanup(move || {
+            first("first");
+            panic!("expected");
+        });
+        on_cleanup(move || log("second"));
+    });
+    assert_eq!(panic_message(|| dispose_scope(scope)), "expected");
+    assert_eq!(*seen.borrow(), ["first", "second"]);
+    assert_eq!(div::runtime::live_counts(), before);
+}
+
 // ── Reading without subscribing, or without cloning ────────────────
 
 #[test]

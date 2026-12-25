@@ -13,6 +13,9 @@ use crate::runtime;
 ///
 /// The effect belongs to the current scope and stops with it.
 ///
+/// A panic in the effect goes to whoever triggered the run, after the other
+/// triggered effects have run. An effect whose first run panics is removed.
+///
 /// If a document is current when the effect is created (inside a view, a
 /// component or [`with_document`](crate::with_document)), every re-run makes
 /// that document current again, so [`current_document`](crate::current_document)
@@ -38,6 +41,8 @@ pub fn create_effect(f: impl Fn() + 'static) {
 ///
 /// This is useful when making multiple signal updates that should only
 /// trigger effects once (with the final state), rather than once per update.
+/// If `f` panics, the updates it made still
+/// trigger their effects before the panic continues.
 ///
 /// # Example
 /// ```

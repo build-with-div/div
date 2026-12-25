@@ -177,7 +177,8 @@ impl<T: 'static> Signal<T> {
     /// Mutate the value in place via a closure and notify subscribers.
     ///
     /// The closure may read and write any other signal. Effects wait until it
-    /// returns.
+    /// returns. If it panics, the signal keeps the value as the closure left
+    /// it, and subscribers are notified before the panic continues.
     ///
     /// # Panics
     ///
