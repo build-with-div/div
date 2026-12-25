@@ -23,12 +23,22 @@ pub(super) fn resolve_gap(value: &Option<Length>, percentage_base: LayoutUnit) -
     })
 }
 
+/// Tracks that are not collapsed.
+pub(super) fn visible_track_count(tracks: &[Track]) -> i32 {
+    tracks.iter().filter(|track| !track.collapsed).count() as i32
+}
+
+/// The gutters between `tracks`. A collapsed track has none of its own, so the
+/// gutters on its two sides count once.
+pub(super) fn gutters_size(tracks: &[Track], gap: LayoutUnit) -> LayoutUnit {
+    gap * (visible_track_count(tracks) - 1).max(0)
+}
+
 pub(super) fn tracks_used_size(tracks: &[Track], gap: LayoutUnit) -> LayoutUnit {
     tracks
         .iter()
         .map(|track| track.base)
-        .fold(LayoutUnit::zero(), |sum, value| sum + value)
-        + gap * (tracks.len().saturating_sub(1) as i32)
+        .fold(gutters_size(tracks, gap), |sum, value| sum + value)
 }
 
 pub(super) fn content_alignment(
@@ -39,8 +49,11 @@ pub(super) fn content_alignment(
 ) -> (LayoutUnit, LayoutUnit) {
     let raw_free = available - tracks_used_size(tracks, gap);
     let free = raw_free.clamp_negative_to_zero();
-    let stretch = alignment.position == ContentPosition::Normal
-        || alignment.distribution == ContentDistribution::Stretch;
+    let stretch = match alignment.distribution {
+        ContentDistribution::Stretch => true,
+        ContentDistribution::Default => alignment.position == ContentPosition::Normal,
+        _ => false,
+    };
     if stretch && free > LayoutUnit::zero() {
         let stretchable: Vec<usize> = tracks
             .iter()
@@ -60,16 +73,15 @@ pub(super) fn content_alignment(
             return (LayoutUnit::zero(), LayoutUnit::zero());
         }
     }
+    let count = visible_track_count(tracks);
     match alignment.distribution {
-        ContentDistribution::SpaceBetween if tracks.len() > 1 => {
-            (LayoutUnit::zero(), free / (tracks.len() as i32 - 1))
-        }
-        ContentDistribution::SpaceAround if !tracks.is_empty() => {
-            let between = free / tracks.len() as i32;
+        ContentDistribution::SpaceBetween if count > 1 => (LayoutUnit::zero(), free / (count - 1)),
+        ContentDistribution::SpaceAround => {
+            let between = free / count.max(1);
             (between / 2, between)
         }
-        ContentDistribution::SpaceEvenly if !tracks.is_empty() => {
-            let between = free / (tracks.len() as i32 + 1);
+        ContentDistribution::SpaceEvenly => {
+            let between = free / (count + 1);
             (between, between)
         }
         _ => {
@@ -85,23 +97,48 @@ pub(super) fn content_alignment(
     }
 }
 
-pub(super) fn track_offsets(
-    tracks: &[Track],
-    gap: LayoutUnit,
-    initial: LayoutUnit,
-    extra_between: LayoutUnit,
-) -> Vec<LayoutUnit> {
-    let mut output = Vec::with_capacity(tracks.len() + 1);
-    let mut cursor = initial;
-    output.push(cursor);
-    for (index, track) in tracks.iter().enumerate() {
-        cursor = cursor + track.base;
-        output.push(cursor);
-        if index + 1 < tracks.len() {
-            cursor = cursor + gap + extra_between;
+/// The start and end edge of every track in one axis.
+pub(super) struct TrackPositions {
+    edges: Vec<(LayoutUnit, LayoutUnit)>,
+    collapsed: Vec<bool>,
+    end: LayoutUnit,
+}
+
+impl TrackPositions {
+    /// Lay out `tracks` from `initial`, with `between` after each one: the
+    /// gutter and the space that content distribution adds to it. A collapsed
+    /// track sits where the next track starts and adds nothing.
+    pub(super) fn new(tracks: &[Track], initial: LayoutUnit, between: LayoutUnit) -> Self {
+        let mut start = initial;
+        let mut edges = Vec::with_capacity(tracks.len());
+        for track in tracks {
+            let end = start + track.base;
+            // A clearance follows the area of an item that ends on the track.
+            edges.push((start, end - track.fragmentation_clearance));
+            if !track.collapsed {
+                start = end + between;
+            }
+        }
+        Self {
+            edges,
+            collapsed: tracks.iter().map(|track| track.collapsed).collect(),
+            end: start,
         }
     }
-    output
+
+    /// The offset and the size of the area of `span` tracks from `start`. It
+    /// ends on its last track that is not collapsed.
+    pub(super) fn area(&self, start: usize, span: usize) -> (LayoutUnit, LayoutUnit) {
+        let end = (start + span).min(self.edges.len());
+        let Some(&(offset, _)) = self.edges.get(start) else {
+            return (self.end, LayoutUnit::zero());
+        };
+        let area_end = (start..end)
+            .rev()
+            .find(|index| !self.collapsed[*index])
+            .map_or(offset, |index| self.edges[index].1);
+        (offset, (area_end - offset).clamp_negative_to_zero())
+    }
 }
 
 pub(super) fn resolved_self_alignment(
@@ -146,43 +183,4 @@ pub(super) fn item_alignment_offset(
         | ItemPosition::LastBaseline => free,
         _ => LayoutUnit::zero(),
     }
-}
-
-pub(super) fn axis_area(
-    offsets: &[LayoutUnit],
-    start: usize,
-    span: usize,
-    between: LayoutUnit,
-) -> (LayoutUnit, LayoutUnit) {
-    let start = start.min(offsets.len().saturating_sub(1));
-    let end = (start + span).min(offsets.len().saturating_sub(1));
-    let track_start = offsets[start]
-        + if start == 0 {
-            LayoutUnit::zero()
-        } else {
-            between
-        };
-    (track_start, offsets[end] - track_start)
-}
-
-pub(super) fn row_area(
-    offsets: &[LayoutUnit],
-    tracks: &[Track],
-    start: usize,
-    span: usize,
-    between: LayoutUnit,
-) -> (LayoutUnit, LayoutUnit) {
-    let (track_start, area) = axis_area(offsets, start, span, between);
-    let start = start.min(tracks.len());
-    let end = (start + span).min(tracks.len());
-    let trailing_clearance = end
-        .checked_sub(1)
-        .filter(|end| *end >= start)
-        .map_or(LayoutUnit::zero(), |end| {
-            tracks[end].fragmentation_clearance
-        });
-    (
-        track_start,
-        (area - trailing_clearance).clamp_negative_to_zero(),
-    )
 }

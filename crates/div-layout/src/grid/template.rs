@@ -8,6 +8,8 @@ use div_style::{
 
 use crate::length_resolver::resolve_length;
 
+use super::placement::GridItem;
+
 #[derive(Clone, Copy)]
 pub(super) struct Track {
     pub(super) sizing: GridTrackSize,
@@ -20,6 +22,8 @@ pub(super) struct Track {
     pub(super) stretchable: bool,
     pub(super) intrinsic_minimum: bool,
     pub(super) auto_fit: bool,
+    /// An empty `auto-fit` track: it has no size, and its gutters collapse.
+    pub(super) collapsed: bool,
 }
 
 impl Track {
@@ -44,7 +48,20 @@ impl Track {
             stretchable,
             intrinsic_minimum,
             auto_fit,
+            collapsed: false,
         }
+    }
+
+    /// Treat the track as `0px` wide, without gutters of its own.
+    fn collapse(&mut self) {
+        *self = Self {
+            collapsed: true,
+            ..Self::new(
+                GridTrackSize::Breadth(GridTrackBreadth::Length(Length::zero())),
+                LayoutUnit::zero(),
+                self.auto_fit,
+            )
+        };
     }
 
     pub(super) fn is_definite(self) -> bool {
@@ -231,5 +248,29 @@ pub(super) fn ensure_tracks(
             false,
         ));
         tracks.line_names.push(Vec::new());
+    }
+}
+
+/// Collapse the `auto-fit` tracks that no in-flow item occupies (CSS Grid 2,
+/// section 7.2.3.2).
+pub(super) fn collapse_empty_auto_fit_tracks(
+    tracks: &mut [Track],
+    items: &[GridItem],
+    columns: bool,
+) {
+    let mut occupied = vec![false; tracks.len()];
+    for item in items {
+        let (start, span) = if columns {
+            (item.column_start, item.column_span)
+        } else {
+            (item.row_start, item.row_span)
+        };
+        let end = (start + span).min(tracks.len());
+        occupied[start.min(end)..end].fill(true);
+    }
+    for (track, occupied) in tracks.iter_mut().zip(occupied) {
+        if track.auto_fit && !occupied {
+            track.collapse();
+        }
     }
 }

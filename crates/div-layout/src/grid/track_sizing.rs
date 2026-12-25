@@ -12,7 +12,7 @@ use crate::intrinsic_sizing::{compute_child_intrinsic_contribution_with_layout, 
 use crate::layout_context::LayoutDocument;
 use crate::length_resolver::resolve_length;
 
-use super::alignment::{axis_area, track_offsets, tracks_used_size};
+use super::alignment::{gutters_size, tracks_used_size, visible_track_count, TrackPositions};
 use super::container::{layout_grid_child, style_axis_size};
 use super::fragmentation::fragmented_inline_content_extent;
 use super::placement::GridItem;
@@ -63,7 +63,7 @@ pub(super) fn grow_spanning_tracks(
         .iter()
         .map(|track| track.base)
         .fold(LayoutUnit::zero(), |sum, value| sum + value)
-        + gap * (end.saturating_sub(start + 1) as i32);
+        + gutters_size(&tracks[start..end], gap);
     let deficit = contribution - current;
     if deficit <= LayoutUnit::zero() {
         return;
@@ -336,7 +336,7 @@ pub(super) fn base_size_contribution(
             limits
                 .into_iter()
                 .fold(LayoutUnit::zero(), |sum, value| sum + value)
-                + gap * slice.len().saturating_sub(1) as i32
+                + gutters_size(slice, gap)
         });
     if let Some(cap) = fixed_max_cap {
         // Under a max-content constraint a fixed max track grows through
@@ -603,7 +603,7 @@ pub(super) fn intrinsic_growth_limits(
                 let spanned = (start..end)
                     .map(definite)
                     .fold(LayoutUnit::zero(), |sum, value| sum + value)
-                    + gap * (end - start - 1) as i32;
+                    + gutters_size(&tracks[start..end], gap);
                 let contribution = if max_content_step { max } else { min };
                 let mut extra = (contribution - spanned).clamp_negative_to_zero();
                 if extra <= LayoutUnit::zero() {
@@ -695,27 +695,20 @@ pub(super) fn size_row_tracks_from_layout(
     doc: &dyn LayoutDocument,
     items: &[GridItem],
     rows: &mut [Track],
-    columns: &[Track],
-    column_gap: LayoutUnit,
+    columns: &TrackPositions,
     row_gap: LayoutUnit,
     container_inline: LayoutUnit,
     percentage_block_size: LayoutUnit,
     space: &ConstraintSpace,
     writing_direction: div_geometry::WritingDirectionMode,
 ) {
-    let column_offsets = track_offsets(columns, column_gap, LayoutUnit::zero(), LayoutUnit::zero());
     let mut ordered: Vec<&GridItem> = items.iter().collect();
     ordered.sort_by_key(|item| item.row_span);
     for item in ordered {
         if item.row_start >= rows.len() {
             continue;
         }
-        let (_, area_inline) = axis_area(
-            &column_offsets,
-            item.column_start,
-            item.column_span,
-            column_gap,
-        );
+        let (_, area_inline) = columns.area(item.column_start, item.column_span);
         let margins = resolve_margins(&doc.node(item.node_id).style, container_inline)
             .to_logical(writing_direction);
         let available_inline =
@@ -724,7 +717,7 @@ pub(super) fn size_row_tracks_from_layout(
             .iter()
             .map(|track| track.base)
             .fold(LayoutUnit::zero(), |sum, value| sum + value)
-            + row_gap * item.row_start as i32;
+            + row_gap * visible_track_count(&rows[..item.row_start]);
         let mut child = layout_grid_child(
             doc,
             item.node_id,
@@ -800,7 +793,7 @@ pub(super) fn distribute_flexible_tracks(
     if available.is_indefinite() {
         return;
     }
-    let gaps = gap * (tracks.len().saturating_sub(1) as i32);
+    let gaps = gutters_size(tracks, gap);
     let non_flex = tracks
         .iter()
         .filter(|track| track.flexible <= 0.0)
@@ -898,28 +891,5 @@ pub(super) fn shrink_fixed_minmax_tracks(
         let reduction = reducible.min_of(excess / remaining);
         tracks[index].base = tracks[index].base - reduction;
         excess = excess - reduction;
-    }
-}
-
-pub(super) fn collapse_empty_auto_fit_tracks(
-    tracks: &mut [Track],
-    items: &[GridItem],
-    columns: bool,
-) {
-    for (index, track) in tracks.iter_mut().enumerate() {
-        if !track.auto_fit {
-            continue;
-        }
-        let occupied = items.iter().any(|item| {
-            let (start, span) = if columns {
-                (item.column_start, item.column_span)
-            } else {
-                (item.row_start, item.row_span)
-            };
-            index >= start && index < start + span
-        });
-        if !occupied {
-            track.base = LayoutUnit::zero();
-        }
     }
 }

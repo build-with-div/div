@@ -6,6 +6,7 @@ use crate::fragment::Fragment;
 use crate::intrinsic_sizing::compute_child_intrinsic_contribution_with_layout;
 use crate::layout_context::LayoutDocument;
 
+use super::alignment::{gutters_size, visible_track_count};
 use super::placement::GridItem;
 use super::template::Track;
 
@@ -216,7 +217,7 @@ pub(super) fn apply_row_fragmentation_breaks(
             .iter()
             .copied()
             .fold(LayoutUnit::zero(), |sum, value| sum + value)
-            + row_gap * group_end.saturating_sub(group_start + 1) as i32;
+            + gutters_size(&rows[group_start..group_end], row_gap);
         if avoid_group && natural_group_size <= fragmentainer {
             for index in group_start..group_end {
                 if !rows[index].is_definite() && unfragmented_row_size[index] > LayoutUnit::zero() {
@@ -228,7 +229,7 @@ pub(super) fn apply_row_fragmentation_breaks(
             .iter()
             .map(|track| track.base)
             .fold(LayoutUnit::zero(), |sum, value| sum + value)
-            + row_gap * group_end.saturating_sub(group_start + 1) as i32;
+            + gutters_size(&rows[group_start..group_end], row_gap);
         let remainder = LayoutUnit::from_raw(cursor.raw().rem_euclid(fragmentainer.raw()));
         let available = if remainder == LayoutUnit::zero() {
             fragmentainer
@@ -248,7 +249,7 @@ pub(super) fn apply_row_fragmentation_breaks(
             cursor = cursor + clearance;
         }
         cursor = cursor + group_size;
-        if group_end < rows.len() {
+        if visible_track_count(&rows[group_start..group_end]) > 0 && group_end < rows.len() {
             cursor = cursor + row_gap;
         }
         row = group_end;

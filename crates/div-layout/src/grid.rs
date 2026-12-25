@@ -33,8 +33,8 @@ mod template;
 mod track_sizing;
 
 use self::alignment::{
-    axis_area, content_alignment, item_alignment_offset, resolve_gap, resolved_self_alignment,
-    row_area, track_offsets, tracks_used_size,
+    content_alignment, item_alignment_offset, resolve_gap, resolved_self_alignment,
+    tracks_used_size, TrackPositions,
 };
 use self::container::{
     layout_grid_child, overflow_from_children, resolve_container_block_size,
@@ -45,10 +45,12 @@ use self::placement::{
     cells_free, collect_grid_children, occupy, placement_area, resolve_axis_range, span_count,
     AxisRange, GridItem,
 };
-use self::template::{ensure_tracks, expand_tracks, repeated_auto_track, AxisTracks};
+use self::template::{
+    collapse_empty_auto_fit_tracks, ensure_tracks, expand_tracks, repeated_auto_track, AxisTracks,
+};
 use self::track_sizing::{
-    collapse_empty_auto_fit_tracks, distribute_flexible_tracks, grid_item_min_contribution,
-    grow_spanning_tracks, intrinsic_growth_limits, maximize_fixed_max_tracks, maximize_tracks,
+    distribute_flexible_tracks, grid_item_min_contribution, grow_spanning_tracks,
+    intrinsic_growth_limits, maximize_fixed_max_tracks, maximize_tracks,
     shrink_fixed_minmax_tracks, size_intrinsic_tracks, size_row_tracks_from_layout,
 };
 
@@ -408,6 +410,8 @@ pub(crate) fn grid_layout_contents(
         &style.grid_auto_rows,
         preliminary_block,
     );
+    collapse_empty_auto_fit_tracks(&mut columns.tracks, &items, true);
+    collapse_empty_auto_fit_tracks(&mut rows.tracks, &items, false);
     let mut intrinsic_cache = HashMap::new();
     size_intrinsic_tracks(
         doc,
@@ -441,7 +445,6 @@ pub(crate) fn grid_layout_contents(
         maximize_tracks(&mut columns.tracks, &limits, content_inline, column_gap);
     }
     distribute_flexible_tracks(&mut columns.tracks, content_inline, column_gap);
-    collapse_empty_auto_fit_tracks(&mut columns.tracks, &items, true);
     // Column-axis content alignment is part of the inline track result seen
     // by row sizing. In particular, `justify-content: normal` stretches an
     // auto column before a wrapping item's block contribution is measured.
@@ -451,6 +454,8 @@ pub(crate) fn grid_layout_contents(
         &mut columns.tracks,
         column_gap,
     );
+    let column_positions =
+        TrackPositions::new(&columns.tracks, column_initial, column_gap + column_between);
 
     // Row contributions depend on the sized grid-area inline measure. The
     // intrinsic block contribution remains the stable first pass; child
@@ -459,8 +464,7 @@ pub(crate) fn grid_layout_contents(
         doc,
         &items,
         &mut rows.tracks,
-        &columns.tracks,
-        column_gap,
+        &column_positions,
         row_gap,
         content_inline,
         preliminary_block,
@@ -484,7 +488,6 @@ pub(crate) fn grid_layout_contents(
     }
     shrink_fixed_minmax_tracks(&mut rows.tracks, preliminary_block, row_gap);
     distribute_flexible_tracks(&mut rows.tracks, preliminary_block, row_gap);
-    collapse_empty_auto_fit_tracks(&mut rows.tracks, &items, false);
 
     let intrinsic_content_block = tracks_used_size(&rows.tracks, row_gap);
     let intrinsic_container_block = crate::containment::logical_block_fallback(style)
@@ -506,8 +509,7 @@ pub(crate) fn grid_layout_contents(
         &mut rows.tracks,
         row_gap,
     );
-    let column_offsets = track_offsets(&columns.tracks, column_gap, column_initial, column_between);
-    let row_offsets = track_offsets(&rows.tracks, row_gap, row_initial, row_between);
+    let row_positions = TrackPositions::new(&rows.tracks, row_initial, row_gap + row_between);
 
     let physical_size =
         logical_box.physical_size(LogicalSize::new(container_inline, container_block));
@@ -527,19 +529,9 @@ pub(crate) fn grid_layout_contents(
     let mut item_fragments = Vec::new();
     for item in &items {
         let child_style = &doc.node(item.node_id).style;
-        let (column_start, area_inline) = axis_area(
-            &column_offsets,
-            item.column_start,
-            item.column_span,
-            column_gap + column_between,
-        );
-        let (row_start, area_block) = row_area(
-            &row_offsets,
-            &rows.tracks,
-            item.row_start,
-            item.row_span,
-            row_gap + row_between,
-        );
+        let (column_start, area_inline) =
+            column_positions.area(item.column_start, item.column_span);
+        let (row_start, area_block) = row_positions.area(item.row_start, item.row_span);
         let margins = resolve_margins(child_style, content_inline);
         let logical_margins = margins.to_logical(writing_direction);
         let child_logical_box = crate::ResolvedLogicalBox::from_style(child_style);
@@ -731,19 +723,8 @@ pub(crate) fn grid_layout_contents(
             start: 0,
             span: rows.tracks.len(),
         });
-        let (column_start, area_inline) = axis_area(
-            &column_offsets,
-            column.start,
-            column.span,
-            column_gap + column_between,
-        );
-        let (row_start, area_block) = row_area(
-            &row_offsets,
-            &rows.tracks,
-            row.start,
-            row.span,
-            row_gap + row_between,
-        );
+        let (column_start, area_inline) = column_positions.area(column.start, column.span);
+        let (row_start, area_block) = row_positions.area(row.start, row.span);
         let area_size = logical_box.physical_size(LogicalSize::new(area_inline, area_block));
         let area_offset = converter.to_physical_offset(
             LogicalOffset::new(
@@ -957,6 +938,8 @@ pub(crate) fn compute_grid_intrinsic_sizes_with_layout(
         &style.grid_auto_rows,
         INDEFINITE_SIZE,
     );
+    collapse_empty_auto_fit_tracks(&mut columns.tracks, &items, true);
+    collapse_empty_auto_fit_tracks(&mut rows.tracks, &items, false);
     let mut min_columns = columns.clone();
     let mut min_rows = rows.clone();
     let mut cache = HashMap::new();
@@ -1161,22 +1144,17 @@ mod tests {
 
         assert_eq!(rows[0].base, LayoutUnit::from_i32(100));
         assert_eq!(rows[0].fragmentation_clearance, LayoutUnit::from_i32(50));
-        let offsets = track_offsets(
-            &rows,
-            LayoutUnit::zero(),
-            LayoutUnit::zero(),
-            LayoutUnit::zero(),
-        );
+        let positions = TrackPositions::new(&rows, LayoutUnit::zero(), LayoutUnit::zero());
         assert_eq!(
-            row_area(&offsets, &rows, 0, 1, LayoutUnit::zero()),
+            positions.area(0, 1),
             (LayoutUnit::zero(), LayoutUnit::from_i32(50),)
         );
         assert_eq!(
-            row_area(&offsets, &rows, 1, 1, LayoutUnit::zero()),
+            positions.area(1, 1),
             (LayoutUnit::from_i32(100), LayoutUnit::from_i32(100),)
         );
         assert_eq!(
-            row_area(&offsets, &rows, 0, 2, LayoutUnit::zero()),
+            positions.area(0, 2),
             (LayoutUnit::zero(), LayoutUnit::from_i32(200),)
         );
     }
