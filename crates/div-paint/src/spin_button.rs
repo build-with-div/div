@@ -1,5 +1,7 @@
 //! The two arrows at the end of a number field, which show while the pointer
-//! is over the field or the keyboard is in it (native-popups-v1, `spins`).
+//! is over the field or the keyboard is in it (native-popups-v1, `spins`),
+//! and the clear button of a search field, which shows while the field has
+//! the focus and a value (form-extras-v1, `search`).
 
 use div_dom::Document;
 use div_geometry::PhysicalOffset;
@@ -53,10 +55,22 @@ pub(super) fn paint(
         return;
     };
     let focused = doc.attribute(node, "data-divui-focused").is_some();
+    if let Some(button) = div_layout::spin_button::search_cancel_button(doc, fragment) {
+        let usable = !doc.effective_form_control_disabled(node)
+            && doc.attribute(node, "readonly").is_none();
+        if focused && usable && !div_layout::text_control::text_control_value(doc, node).is_empty() {
+            paint_cancel(canvas, button, offset, control.dark, opacity);
+        }
+        return;
+    }
     if !(control.hovered || focused)
         || doc.effective_form_control_disabled(node)
         || doc.attribute(node, "readonly").is_some()
     {
+        return;
+    }
+    if let Some((_, triangle)) = div_layout::spin_button::list_indicator(doc, fragment) {
+        paint_indicator(canvas, triangle, offset, control.dark, opacity);
         return;
     }
     let Some((left, top, right, bottom)) = div_layout::spin_button::spin_button(doc, fragment)
@@ -112,6 +126,40 @@ pub(super) fn paint(
     }
 }
 
+/// A cross, 9px square in Chromium's at 100%, centred on the button's line.
+fn paint_cancel(
+    canvas: &Canvas,
+    (left, top, right, bottom): (f32, f32, f32, f32),
+    offset: PhysicalOffset,
+    dark: bool,
+    opacity: f32,
+) {
+    let (x, y) = (offset.left.to_f32(), offset.top.to_f32());
+    let side = (right - left).floor();
+    if side < 3.0 {
+        return;
+    }
+    let left = (x + left).round();
+    let top = (y + (top + bottom - side) / 2.0).round();
+    let level = if dark { 0xc8 } else { 0x40 } as f32 / 255.0;
+    let mut paint = Paint::new(Color4f::new(level, level, level, opacity), None);
+    paint.set_anti_alias(true);
+    paint.set_stroke_width((side / 6.0).max(1.0));
+    paint.set_style(skia_safe::paint::Style::Stroke);
+    let inset = 0.5;
+    let (near, far) = (inset, side - inset);
+    canvas.draw_line(
+        skia_safe::Point::new(left + near, top + near),
+        skia_safe::Point::new(left + far, top + far),
+        &paint,
+    );
+    canvas.draw_line(
+        skia_safe::Point::new(left + far, top + near),
+        skia_safe::Point::new(left + near, top + far),
+        &paint,
+    );
+}
+
 #[cfg(test)]
 mod tests {
     use super::arrow;
@@ -140,4 +188,25 @@ mod tests {
         }
         assert_eq!(arrow(30, 15), (15, [2, 2]));
     }
+}
+
+/// The picker indicator of a field with a `list`: a filled triangle that
+/// points down, black (white on dark) as in datalist-v1.
+fn paint_indicator(
+    canvas: &Canvas,
+    [left, top, right, apex]: [f32; 4],
+    offset: PhysicalOffset,
+    dark: bool,
+    opacity: f32,
+) {
+    let (x, y) = (offset.left.to_f32(), offset.top.to_f32());
+    let shade = if dark { 1.0 } else { 0.0 };
+    let mut paint = Paint::new(Color4f::new(shade, shade, shade, opacity), None);
+    paint.set_anti_alias(true);
+    let mut path = skia_safe::PathBuilder::new();
+    path.move_to(skia_safe::Point::new(x + left, y + top));
+    path.line_to(skia_safe::Point::new(x + right, y + top));
+    path.line_to(skia_safe::Point::new(x + (left + right) / 2.0, y + apex));
+    path.close();
+    canvas.draw_path(&path.detach(), &paint);
 }

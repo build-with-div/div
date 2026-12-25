@@ -369,9 +369,9 @@ fn a_transform_property_wins_over_the_attribute_at_run_time() {
     assert_eq!(place(&app), Some(0));
 }
 
-/// `For`, `Show` and `DynChild` inside an `<svg>` hold their content in a
-/// `<g>`: an HTML element inside SVG is not drawn (SVG 2, 5.1.1), and the
-/// shapes in them are. Inside `<foreignObject>` they are HTML again.
+/// `For`, `Show` and `DynChild` inside an `<svg>` put their shapes straight
+/// into the parent: an HTML element around them would not be drawn (SVG 2,
+/// 5.1.1). Inside `<foreignObject>` their content is HTML.
 #[test]
 fn control_flow_inside_svg_draws_its_shapes() {
     let squares = create_signal(vec![0usize, 1]);
@@ -395,13 +395,11 @@ fn control_flow_inside_svg_draws_its_shapes() {
             </svg>
         }
     });
-    let holder = |id: &str| app.by_id(id).first_child().unwrap().unwrap();
-    assert_eq!(holder("list").namespace().unwrap(), Some(Namespace::Svg));
-    assert_eq!(holder("list").local_name().unwrap().as_deref(), Some("g"));
-    assert_eq!(
-        holder("foreign").namespace().unwrap(),
-        Some(Namespace::Html)
-    );
+    let first = |id: &str| app.by_id(id).first_child().unwrap().unwrap();
+    assert_eq!(first("list").namespace().unwrap(), Some(Namespace::Svg));
+    assert_eq!(first("list").local_name().unwrap().as_deref(), Some("rect"));
+    assert_eq!(first("foreign").namespace().unwrap(), Some(Namespace::Html));
+    assert_eq!(first("foreign").local_name().unwrap().as_deref(), Some("p"));
     assert_eq!(pixel(&app, 20, 20), GREEN);
     assert_eq!(pixel(&app, 60, 20), GREEN);
     assert_eq!(pixel(&app, 20, 60), BLUE);

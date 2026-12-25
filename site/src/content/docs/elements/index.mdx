@@ -21,17 +21,12 @@ Div from the code shown.
 
 ## Five things to know first
 
-1. **Unstyled by default.** Every element starts from a clean slate,
-   CSS's initial values, with no margins, padding or borders and 16px
-   black `sans-serif` text, so nothing shows up that you didn't write.
-   Style elements yourself, or start from the
-   [component library](/components/). Because there is no browser
-   stylesheet underneath, an `<h1>` is the size of body text and a
-   `<strong>` its weight until you give them a style.
-2. **Many tags are one element.** `h1`, `p`, `section` and `nav` are all
-   the same block element; `strong`, `em` and `a` are the same inline
-   element. The tag picks the element kind and its default `display`.
-   Div keeps the tag name, which `Element::local_name` returns.
+1. **You choose the starting style.** Without a preset, elements start from
+   CSS's initial values; with the browser preset they look as in Chrome. See
+   [below](#two-starting-styles).
+2. **Tags mean what they mean in HTML.** The tag gives an element its role for
+   assistive technology and its behavior: labels click their control, buttons
+   submit forms, links take focus. What a tag does not do is on its page.
 3. **Other names are plain inline elements.** `view!` turns any lowercase
    tag into a call that creates the element at run time. A valid name that
    is not in the table below, such as `<widget>`, creates an inline element
@@ -40,16 +35,38 @@ Div from the code shown.
    such as `x-card` needs `Element::create`. The few names listed
    [under the table](#all-elements) fail at run time, with `UnknownTag`,
    and panic when the view is built.
-4. **Attributes are strings, set once.** `name="value"` and
-   `name={expr}` both call `Element::set_attribute`, once, when the view is
-   built; a boolean attribute is set whatever its value, so
-   `disabled={false}` still disables. Styles (`style:`) and text
-   (`{expr}`) are the parts of `view!` that update when signals change.
-5. **`class` does not style.** There are no stylesheets or selectors yet.
-   `class` and `id` are stored and can be looked up, but styles are set per
-   element with `style:`.
+4. **Attributes can follow signals.** `name="value"` sets an attribute once;
+   `name={expr}` sets it again when a signal in `expr` changes. `true` writes
+   an empty attribute and `false` removes it, so `disabled={false}` leaves a
+   button enabled.
+5. **Stylesheets work.** `class`, `id` and the other attributes match the
+   selectors of the sheets a document adopts, with `:hover`,
+   `:focus-visible`, layers and media queries. See
+   [Styling](/docs/concepts/styling/).
+
+## Two starting styles
+
+A document starts with no style of its own (`StylePreset::NONE`): no margins,
+padding or borders, and 16px black `sans-serif` text. An `<h1>` is the size of
+body text, and a checkbox has no size.
 
 <Example name="el_no_defaults" alt="Unstyled elements: the heading, paragraph, list item and button all render as plain 16px text, with a bullet for the list item" />
+
+`StylePreset::BROWSER` adds the styles that Chrome gives HTML elements:
+
+```rust
+App::new("dev.example.notes").style_preset(StylePreset::BROWSER)
+```
+
+The same view then draws like this:
+
+<Example name="el_browser_defaults" browser alt="The same elements with the browser preset: a large bold heading, a paragraph with a bold word, an indented list item and a gray button" />
+
+Your own styles always win over the preset's. `WindowSpec::style_preset` sets
+it for one window, and `Document::set_style_preset` for a document. The
+[component library](/components/) has a preset of its own,
+`div_components::PRESET`. Every picture on these pages says which of the two
+it was drawn with.
 
 ## All elements
 
@@ -65,15 +82,14 @@ from their control type, and `<input>` from its `type` attribute; see
 [input](/elements/input/).
 
 <Aside type="note" title="What is not here">
-`area`, `base`, `datalist`, `head`, `link`, `meta`, `noscript`,
+`area`, `base`, `head`, `link`, `meta`, `noscript`,
 `script`, `style`, `template` and `title` return `UnknownTag`, because Div
 does not have their behavior yet. So do `html` and `body`, which belong to
 the document, and names that are not valid element names, such as `1x`.
 
-Other names, including `slot` and SVG shapes such as `path` and `rect`, are
-unknown inline elements that do nothing. Most tags in the table have no
-default style either: give a `<code>` a `style:font-family="Geist Mono"`,
-for example.
+SVG elements, such as `path` and `rect`, are created inside an `<svg>` in
+`view!`; see [canvas, svg and media](/elements/embedded/#svg). Any other name,
+including `slot`, is an inline element that does nothing.
 </Aside>
 
 ## Attributes every element takes
@@ -81,11 +97,17 @@ for example.
 | Attribute | Effect |
 | --- | --- |
 | `id` | Stored. `Document::element_by_id` finds it, and radio buttons and `form="…"` use it. |
-| `class` | Stored as tokens for `has_class`, `add_class`, `remove_class` and `Document::elements_with_class`. **No styling effect.** |
+| `class` | Matches class selectors. `class:name={..}` adds one class while its value is `true`, and `has_class`, `add_class`, `remove_class` and `Document::elements_with_class` read and change it. |
+| `style` | CSS declarations for this element, as text or from `style!`. `style:property="…"` sets one. |
+| `hidden` | Hides the element, with the browser preset. |
+| `dir` | The text direction, with the browser preset. |
 | `lang` | Sets the element's language (its `locale` style), which its text inherits. |
 | `tabindex` | Makes any element focusable. Negative keeps it out of the Tab order; positive values come first. |
 | `role`, `aria-*` | Read into the [accessibility tree](/docs/concepts/elements/#accessibility). |
-| `data-*`, anything else | Stored for your own use with `get_attribute`. |
+| `inert` | The element and what is in it take no focus, clicks or selection. |
+| `popover` | Makes the element a popover, shown with `show_popover` or a button's `popovertarget`. |
+| `accesskey` | A letter that, with Alt, focuses or clicks the element. |
+| `data-*`, anything else | Stored for `get_attribute` and attribute selectors. |
 
 Every element also takes `style:` attributes (see
 [Styling](/docs/concepts/styling/)) and `on:` event handlers (see

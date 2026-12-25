@@ -32,8 +32,12 @@ pub enum Icon {
     Info,
     /// `loader-2`
     Loader2,
+    /// `more-horizontal`
+    MoreHorizontal,
     /// `octagon-x`
     OctagonX,
+    /// `panel-left`
+    PanelLeft,
     /// `search`
     Search,
     /// `triangle-alert`
@@ -51,9 +55,11 @@ enum Shape {
     Circle,
     /// `<circle cx="…" cy="…" r="…">` elsewhere.
     CircleAt(&'static str, &'static str, &'static str),
+    /// `<rect width="…" height="…" x="…" y="…" rx="…">`.
+    Rect([&'static str; 5]),
 }
 
-use Shape::{Circle, CircleAt, Path};
+use Shape::{Circle, CircleAt, Path, Rect};
 
 impl Icon {
     /// The icon's Lucide name.
@@ -67,7 +73,9 @@ impl Icon {
             Icon::CircleCheck => "circle-check",
             Icon::Info => "info",
             Icon::Loader2 => "loader-2",
+            Icon::MoreHorizontal => "more-horizontal",
             Icon::OctagonX => "octagon-x",
+            Icon::PanelLeft => "panel-left",
             Icon::Search => "search",
             Icon::TriangleAlert => "triangle-alert",
             Icon::X => "x",
@@ -84,6 +92,11 @@ impl Icon {
             Icon::CircleCheck => &[Circle, Path("m16 9-5.5 5.5L8 12")],
             Icon::Info => &[Circle, Path("M12 16v-4"), Path("M12 8h.01")],
             Icon::Loader2 => &[Path("M21 12a9 9 0 1 1-6.219-8.56")],
+            Icon::MoreHorizontal => &[
+                CircleAt("12", "12", "1"),
+                CircleAt("19", "12", "1"),
+                CircleAt("5", "12", "1"),
+            ],
             Icon::OctagonX => &[
                 Path("m15 9-6 6"),
                 Path(
@@ -91,6 +104,7 @@ impl Icon {
                 ),
                 Path("m9 9 6 6"),
             ],
+            Icon::PanelLeft => &[Rect(["18", "18", "3", "3", "2"]), Path("M9 3v18")],
             Icon::Search => &[Path("m21 21-4.34-4.34"), CircleAt("11", "11", "8")],
             Icon::TriangleAlert => &[
                 Path("m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"),
@@ -105,6 +119,15 @@ impl Icon {
 /// `icon` as an element `size` CSS pixels square, hidden from assistive
 /// technology.
 pub(crate) fn icon_element(icon: Icon, size: f32) -> Element {
+    let svg = unsized_icon(icon);
+    let size = format!("{size}px");
+    set(&svg, &[("width", &size), ("height", &size)]);
+    svg
+}
+
+/// `icon` as Lucide renders it, with its size in the `width` and `height`
+/// attributes, which any style rule outranks.
+fn unsized_icon(icon: Icon) -> Element {
     let shapes = icon
         .shapes()
         .iter()
@@ -112,6 +135,9 @@ pub(crate) fn icon_element(icon: Icon, size: f32) -> Element {
             Path(d) => view! { <path d={*d}/> },
             Circle => view! { <circle cx="12" cy="12" r="10"/> },
             CircleAt(cx, cy, r) => view! { <circle cx={*cx} cy={*cy} r={*r}/> },
+            Rect([width, height, x, y, rx]) => {
+                view! { <rect width={*width} height={*height} x={*x} y={*y} rx={*rx}/> }
+            }
         })
         .collect::<Vec<_>>();
     let view = view! {
@@ -125,7 +151,6 @@ pub(crate) fn icon_element(icon: Icon, size: f32) -> Element {
     let ViewNode::Element(svg) = view else {
         unreachable!("an svg view is an element")
     };
-    let size = format!("{size}px");
     set(
         &svg,
         &[
@@ -135,8 +160,6 @@ pub(crate) fn icon_element(icon: Icon, size: f32) -> Element {
             ("display", "block"),
             ("vertical-align", "middle"),
             ("flex-shrink", "0"),
-            ("width", &size),
-            ("height", &size),
         ],
     );
     set_border(&svg, "0");
@@ -192,12 +215,25 @@ pub(crate) fn item_indicator(
         .apply(item, &format!("div-indicator-{attribute}"));
 }
 
-/// A Lucide icon in the text color, `size` CSS pixels square (16, shadcn's
-/// usual `size-4`, by default): pass one to [`crate::Alert`] or a button.
+/// A Lucide icon in the text color, `size` CSS pixels square: pass one to
+/// [`crate::Alert`] or a button. Without `size` it is 16 pixels square
+/// (shadcn's usual `size-4`), or as large as the [`Button`](crate::Button)
+/// around it makes it.
 #[allow(non_snake_case)]
 #[component]
-pub fn LucideIcon(icon: Icon, #[prop(default = 16.0)] size: f32) -> ViewNode {
-    ViewNode::Element(icon_element(icon, size))
+pub fn LucideIcon(icon: Icon, #[prop(optional, into)] size: Option<f32>) -> ViewNode {
+    let svg = unsized_icon(icon);
+    if let Some(size) = size {
+        // A size of its own, as a `size-*` class is in shadcn's selectors.
+        svg.add_class(&format!("size-[{size}px]"))
+            .expect("add the size class");
+    }
+    let pixels = size.unwrap_or(16.0).to_string();
+    for name in ["width", "height"] {
+        svg.set_attribute(name, &pixels)
+            .unwrap_or_else(|error| panic!("set {name}: {error}"));
+    }
+    ViewNode::Element(svg)
 }
 
 #[cfg(test)]
@@ -250,7 +286,7 @@ mod tests {
     /// `lucide-static` 1.70.0 set, in order.
     #[test]
     fn every_icon_matches_its_vendored_lucide_file() {
-        const ALL: [Icon; 12] = [
+        const ALL: [Icon; 14] = [
             Icon::Check,
             Icon::ChevronDown,
             Icon::ChevronRight,
@@ -259,7 +295,9 @@ mod tests {
             Icon::CircleCheck,
             Icon::Info,
             Icon::Loader2,
+            Icon::MoreHorizontal,
             Icon::OctagonX,
+            Icon::PanelLeft,
             Icon::Search,
             Icon::TriangleAlert,
             Icon::X,
@@ -271,7 +309,9 @@ mod tests {
             for icon in ALL {
                 let file = std::fs::read_to_string(folder.join(format!("{}.svg", icon.name())))
                     .unwrap_or_else(|error| panic!("{}: {error}", icon.name()));
-                // `<path d="…" />` and `<circle cx="…" cy="…" r="…" />`.
+                // `<path d="…" />`, `<circle cx="…" cy="…" r="…" />` and
+                // `<rect width="…" height="…" x="…" y="…" rx="…" />`.
+                const RECT: [&str; 5] = ["width", "height", "x", "y", "rx"];
                 let mut expected = Vec::new();
                 for part in file.split('<').skip(1) {
                     let attribute = |name: &str| {
@@ -290,6 +330,9 @@ mod tests {
                             attribute("cy").unwrap(),
                             attribute("r").unwrap()
                         ));
+                    } else if part.starts_with("rect") {
+                        let values = RECT.map(|name| attribute(name).unwrap());
+                        expected.push(format!("rect {}", values.join(" ")));
                     }
                 }
                 let svg = icon_element(icon, 16.0);
@@ -302,6 +345,7 @@ mod tests {
                         "circle" => {
                             drawn.push(format!("circle {} {} {}", get("cx"), get("cy"), get("r")))
                         }
+                        "rect" => drawn.push(format!("rect {}", RECT.map(get).join(" "))),
                         other => panic!("{}: unexpected <{other}>", icon.name()),
                     }
                     child = node.next_sibling().unwrap();

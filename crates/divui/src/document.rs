@@ -161,6 +161,8 @@ pub(crate) struct DocumentInner {
     form_events: form_submission::FormEvents,
     pointers: RefCell<pointer_dispatch::PointerDispatchState>,
     pub(crate) drag: RefCell<crate::drag_drop::DragState>,
+    /// A press began on a search field's clear button (search_field.rs).
+    pub(crate) search_cancel_press: Cell<Option<NodeHandle>>,
     pub(crate) selection_tasks: selection_tasks::SelectionTasks,
     pub(crate) dialog_events: crate::dialog_element::DialogEvents,
     pub(crate) image_elements: crate::image_element::ImageElements,
@@ -308,6 +310,7 @@ impl Document {
                 form_events: Default::default(),
                 pointers: RefCell::default(),
                 drag: RefCell::default(),
+                search_cancel_press: Cell::new(None),
                 selection_tasks: selection_tasks::SelectionTasks::default(),
                 dialog_events: Default::default(),
                 image_elements: Default::default(),
@@ -369,6 +372,7 @@ impl Document {
                 form_events: Default::default(),
                 pointers: RefCell::default(),
                 drag: RefCell::default(),
+                search_cancel_press: Cell::new(None),
                 selection_tasks: selection_tasks::SelectionTasks::default(),
                 dialog_events: Default::default(),
                 image_elements: Default::default(),
@@ -561,7 +565,7 @@ impl Document {
                 (state.value.clone(), start, end, state.selection_direction())
             }))
     }
-    fn mutate_control<T>(
+    pub(crate) fn mutate_control<T>(
         &self,
         target: NodeHandle,
         request_select: bool,
@@ -801,6 +805,29 @@ impl Document {
         self.with_engine(|engine| engine.validate_insert_before(parent, child, before))??;
         self.blur_subtree_before_move(child)?;
         self.with_engine_mut(|engine| engine.insert_before(parent, child, before))?;
+        self.settle_focus_eligibility()
+    }
+
+    /// Put nodes in their places in `parent`, each before the node beside
+    /// it or last. A child of `parent` keeps its state, as with
+    /// [`Element::move_before`]; a node from elsewhere is inserted.
+    pub(crate) fn place_nodes(
+        &self,
+        parent: NodeHandle,
+        places: &[(NodeHandle, Option<NodeHandle>)],
+    ) -> Result<(), Error> {
+        for (node, _) in places {
+            self.validate_document_root_move(*node)?;
+        }
+        if self.with_engine(|engine| engine.focused().is_some())? {
+            for (node, _) in places {
+                let from = self.with_engine(|engine| engine.parent(*node))??;
+                if from.is_some_and(|from| from != parent) {
+                    self.blur_subtree_before_move(*node)?;
+                }
+            }
+        }
+        self.with_engine_mut(|engine| engine.place_children(parent, places))?;
         self.settle_focus_eligibility()
     }
 
@@ -1314,6 +1341,17 @@ impl Document {
         Ok(())
     }
 
+    /// Report a desktop mouse to the native theme and media queries (the default),
+    /// or report no pointing device. Injected pointer events still work.
+    pub fn set_mouse_available(&self, available: bool) -> Result<(), Error> {
+        self.with_engine_mut(|engine| {
+            engine.set_mouse_available(available);
+            Ok(())
+        })?;
+        self.note_media_input_change();
+        Ok(())
+    }
+
     /// `window.matchMedia(query)`: a new list that reports whether `query`
     /// matches this document. Text that is not a valid media query list
     /// becomes `not all`, which never matches, as in Chromium.
@@ -1718,6 +1756,7 @@ impl Document {
             Ok(())
         })?;
         self.advance_time(time_ms)?;
+        self.repeat_spin(time_ms)?;
         self.run_animation_frame_callbacks(time_ms);
         self.update_all()?;
         self.broadcast_resize_observations()?;
@@ -1905,6 +1944,14 @@ impl Document {
         modifiers: Modifiers,
         repeat: bool,
     ) -> Result<(), Error> {
+        if event_type == KeyEventType::Down {
+            // Any key, a modifier included, makes the focused element match
+            // `:focus-visible` from now on (`focus-options-v1`).
+            self.with_engine_mut(|engine| {
+                engine.note_keyboard_event();
+                Ok(())
+            })?;
+        }
         if self.popup_key(event_type, key_code, key_text, modifiers)? {
             return Ok(());
         }
@@ -2079,6 +2126,12 @@ impl Document {
         }
         if event.default_prevented() {
             return Ok(KeyDefault::Cancelled);
+        }
+        if event_type == KeyEventType::Down && self.search_field_key(key)? {
+            return Ok(KeyDefault::Handled);
+        }
+        if event_type == KeyEventType::Down && self.suggestions_key(key)? {
+            return Ok(KeyDefault::Handled);
         }
         // The context menu key opens a menu on its release, and Shift+F10 on
         // its press, as pinned Windows Chromium 147 sends `contextmenu`
@@ -2437,7 +2490,19 @@ impl Document {
         event_type: &str,
         listener: Listener,
     ) -> Result<crate::ListenerHandle, Error> {
-        let options = listener.options;
+        let callback = crate::error_boundary::bind_listener(self, listener.callback);
+        self.add_bound_listener(handle, event_type, listener.options, callback)
+    }
+
+    /// Add a listener that [`bind_listener`](crate::error_boundary::bind_listener)
+    /// has bound where it was written.
+    pub(crate) fn add_bound_listener(
+        &self,
+        handle: NodeHandle,
+        event_type: &str,
+        options: crate::ListenerOptions,
+        callback: EventCallback,
+    ) -> Result<crate::ListenerHandle, Error> {
         let top_level = self.is_top_level_listener_target(handle)?;
         let id = self.add_registered_listener(
             handle,
@@ -2445,10 +2510,7 @@ impl Document {
             options.capture,
             options.once,
             options.resolved_passive(event_type, top_level),
-            RegisteredCallback::Rust(crate::error_boundary::bind_listener(
-                self,
-                listener.callback,
-            )),
+            RegisteredCallback::Rust(callback),
         )?;
         Ok(crate::ListenerHandle {
             document: Rc::downgrade(&self.inner),
@@ -2630,9 +2692,20 @@ impl Document {
     }
 
     pub(crate) fn remove_node(&self, handle: NodeHandle) -> Result<(), Error> {
-        self.validate_document_root_move(handle)?;
-        self.popup_owner_leaves(handle)?;
-        let handles = self.subtree_handles(handle)?;
+        self.remove_nodes(&[handle])
+    }
+
+    /// Remove and destroy several nodes. Nothing is removed when one of them
+    /// is the document's `html` or `body`.
+    pub(crate) fn remove_nodes(&self, nodes: &[NodeHandle]) -> Result<(), Error> {
+        for node in nodes {
+            self.validate_document_root_move(*node)?;
+        }
+        let mut handles = Vec::new();
+        for node in nodes {
+            self.popup_owner_leaves(*node)?;
+            handles.extend(self.subtree_handles(*node)?);
+        }
         let mut map = self
             .inner
             .listeners
@@ -2644,7 +2717,7 @@ impl Document {
                 .try_reserve(handles.len())
                 .map_err(|_| listener_allocation_error())?;
         }
-        self.with_engine_mut(|engine| engine.remove(handle))?;
+        self.with_engine_mut(|engine| engine.remove_nodes(nodes))?;
         map.remove_nodes(&handles, &mut removed);
         drop(map);
         self.forget_removed_image_elements(&handles);

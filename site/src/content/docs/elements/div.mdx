@@ -1,6 +1,6 @@
 ---
 title: div and block elements
-description: div, the sectioning tags, p, h1 to h6, hr, blockquote, pre, figure and other flow tags are one plain block element.
+description: div, the sectioning tags, p, h1 to h6, hr, blockquote, pre, figure and other flow tags, and what the browser preset gives them.
 ---
 
 import ElementTable from '../../../components/ElementTable.astro';
@@ -10,21 +10,17 @@ import Example from '../../../components/Example.astro';
 its container, and holds other elements and text. It is the element you use
 most, for every container, row, column and card.
 
-Twenty-three other tags create **the same element**: `main`, `nav`,
+Twenty-three other tags are block elements too: `main`, `nav`,
 `header`, `footer`, `section`, `article`, `aside`, `p`, `h1` to `h6`, `hr`,
 `hgroup`, `blockquote`, `pre`, `figure`, `figcaption`, `address`, `search`
-and `center`. Pick the one that makes your markup easy to read. Div keeps
-the name, which `Element::local_name` returns, and otherwise treats them all
-as a `div`. A heading is not larger or bold, a paragraph has no margins, and
-an `<hr>` draws nothing until you give it a border.
+and `center`. Pick the one that says what the content is: assistive
+technology reads headings and landmarks from the tag.
 
-The same goes for the rest:
-
-- `<pre>` does not keep whitespace: its spaces and line breaks collapse as
-  in any block.
-- `<blockquote>` and `<figure>` have no margins.
-- `<address>` is not italic.
-- `<center>` does not center its content.
+With [`StylePreset::BROWSER`](/elements/#two-starting-styles) they look as they do
+in Chrome: headings are large and bold, paragraphs have margins, `<hr>` draws
+a line, `<pre>` keeps spaces and line breaks, `<blockquote>` is indented.
+Without a preset they are all plain blocks, which suits an app that sets
+every style itself.
 
 <Example name="el_div" alt="A card with the heading Notifications, a gray description, two lines of settings and a light gray footer reading Saved automatically" />
 
@@ -32,9 +28,8 @@ The same goes for the rest:
 
 ## Attributes
 
-Only the attributes every element takes: `id`, `class` (lookup only),
-`lang`, `tabindex`, `aria-label`, `aria-description`, `aria-hidden` and your
-own `data-*`. See [all elements](/elements/#attributes-every-element-takes).
+Only the attributes every element takes, such as `id`, `class`, `style`,
+`tabindex` and `aria-label`. See [all elements](/elements/#attributes-every-element-takes).
 
 ## Events
 
@@ -58,13 +53,13 @@ Every layout and paint property applies. The ones you will set most:
 - **Text:** `font-size`, `font-weight`, `line-height`; these inherit into
   the text inside.
 
-For a heading, set the size and weight yourself:
+Without a preset, set a heading's size and weight yourself:
 
 ```rust
 <h1 style:font-size="28px" style:font-weight="700" style:margin="0 0 8px">"Settings"</h1>
 ```
 
-For a rule, give `<hr>` a border:
+and give `<hr>` a border:
 
 ```rust
 <hr style:border-top="1px solid #e4e4e7" style:margin="16px 0" />
@@ -84,7 +79,6 @@ anything else, and name a container with `aria-label` or
 
 | HTML | Div |
 | --- | --- |
-| Headings are large and bold; `p` has margins; `hr` draws a line | No default styles: all of them are a plain block |
-| `pre` keeps whitespace; `blockquote` and `figure` have margins; `address` is italic; `center` centers | None of these yet |
+| Tags always start with their look | Only with the browser preset |
 | The tag name is kept (`tagName`) | Kept too: `local_name()` returns it, and `kind()` returns `Div` |
 | `<p>` closes itself before a block | Elements nest exactly as written |

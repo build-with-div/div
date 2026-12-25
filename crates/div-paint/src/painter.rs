@@ -6678,7 +6678,7 @@ fn paint_replaced_content(
         } else {
             clip
         };
-        if (style.device_scale_factor - 1.0).abs() > 1.0e-5
+        if above_scale_one(style)
             && style.raster_configuration.backend != RasterBackend::GaneshGl
             && !matches!(replaced.resource, ReplacedResourceKind::StaticSvg(_))
         {
@@ -6751,9 +6751,7 @@ fn paint_replaced_content(
         draw_image.width() as f32,
         draw_image.height() as f32,
     );
-    if (device_scale - 1.0).abs() > 1.0e-5
-        && style.raster_configuration.backend != RasterBackend::GaneshGl
-    {
+    if above_scale_one(style) && style.raster_configuration.backend != RasterBackend::GaneshGl {
         if let Ok((patch, aligned_destination, _analytic_clip)) =
             crate::image_resource::physical_quantized_image_patch(
                 &draw_image,
@@ -6857,6 +6855,17 @@ fn paint_replaced_content(
         &paint,
     );
     canvas.restore();
+}
+
+/// Whether this content is drawn for a display above scale 1: either styled in
+/// CSS pixels with a device scale, or laid out in the display's device pixels
+/// (RFC 0011), where the style's device scale is 1 and the raster
+/// configuration keeps the display's scale. The physical image paths then
+/// apply; their device scale is the style's, which is 1 for device-pixel
+/// content, so they work in the device pixels the layout already uses.
+fn above_scale_one(style: &ComputedStyle) -> bool {
+    (style.device_scale_factor - 1.0).abs() > 1.0e-5
+        || (style.raster_configuration.display_scale() - 1.0).abs() > 1.0e-5
 }
 
 /// The part of an image that shows in the content box, and where it goes. The
@@ -7734,12 +7743,14 @@ fn paint_children_with_stacking_order(
                 );
             }
             // Don't hoist across overflow-clip boundaries: elements inside a
-            // clipping container must remain inside it.
+            // clipping container must remain inside it. A stacking context
+            // paints its own descendants, with its transform and effects.
             let child_clips = if child.node_id.is_none() {
                 child.has_overflow_clip
             } else {
                 let cs = &doc.node(child.node_id).style;
                 needs_overflow_clip(child, cs, doc)
+                    || (!is_formatting_helper(child) && is_fragment_stacking_context(child, doc))
             };
             if !child_clips {
                 collect_positioned_z_auto_descendants(
@@ -7756,12 +7767,26 @@ fn paint_children_with_stacking_order(
     if collects {
         // An ancestor that is a stacking context has already taken some.
         let taken = |pointer: usize| HOIST_SKIP.with(|skip| skip.borrow().contains(&pointer));
+        // The part of an item's descendant that reaches over later items can be
+        // a fragment of its own here, which already paints above them.
+        let here: Vec<NodeId> = non_negative_z[..direct]
+            .iter()
+            .map(|(_, _, entry)| stacking_entry_fragment(entry, children).node_id)
+            .collect();
         let mut index = 0;
         non_negative_z.retain(|(_, _, entry)| {
             index += 1;
-            index <= direct || !taken(stacking_entry_fragment(entry, children) as *const _ as usize)
+            let fragment = stacking_entry_fragment(entry, children);
+            let pointer = fragment as *const Fragment as usize;
+            if index <= direct {
+                return true;
+            }
+            let keep = !taken(pointer) && !here.contains(&fragment.node_id);
+            if !keep {
+                hoisted_ptrs.retain(|hoisted| *hoisted != pointer);
+            }
+            keep
         });
-        hoisted_ptrs.retain(|pointer| !taken(*pointer));
     }
 
     if let Some(owner) = table_owner.filter(|owner| owner.owns_element_box()) {
@@ -7908,7 +7933,12 @@ fn paint_children_with_stacking_order(
                 return None;
             }
             let style = &doc.node(child.node_id).style;
-            let outline_reaches_later_sibling = if style.outline_style == BorderStyle::Solid {
+            // Flex and grid items paint one after the other as units: the next
+            // item covers an outline that reaches it.
+            let outline_reaches_later_sibling = if style.outline_style == BorderStyle::Solid
+                && !parent_is_flex
+                && !parent_is_grid
+            {
                 let outline_outset = LayoutUnit::from_i32(
                     (style.effective_outline_width() + style.outline_offset).max(0),
                 );
@@ -8085,18 +8115,19 @@ fn paint_children_with_stacking_order(
             continue;
         }
         let style = &doc.node(child.node_id).style;
-        let outline_reaches_later_sibling = if style.outline_style == BorderStyle::Solid {
-            let outline_outset = LayoutUnit::from_i32(
-                (style.effective_outline_width() + style.outline_offset).max(0),
-            );
-            in_flow.iter().skip(position + 1).any(|later_idx| {
-                let later = &children[*later_idx];
-                later.kind != FragmentKind::ColumnRule
-                    && later.offset.top <= child.offset.top + child.size.height + outline_outset
-            })
-        } else {
-            false
-        };
+        let outline_reaches_later_sibling =
+            if style.outline_style == BorderStyle::Solid && !parent_is_flex && !parent_is_grid {
+                let outline_outset = LayoutUnit::from_i32(
+                    (style.effective_outline_width() + style.outline_offset).max(0),
+                );
+                in_flow.iter().skip(position + 1).any(|later_idx| {
+                    let later = &children[*later_idx];
+                    later.kind != FragmentKind::ColumnRule
+                        && later.offset.top <= child.offset.top + child.size.height + outline_outset
+                })
+            } else {
+                false
+            };
         if (style.column_span == div_style::ColumnSpan::All || outline_reaches_later_sibling)
             && should_paint_outline(child, doc, style)
         {
@@ -9684,7 +9715,7 @@ fn is_fragment_stacking_context(fragment: &Fragment, doc: &Document) -> bool {
         || is_grid_item_with_z_index(fragment.node_id, doc)
         || style.opacity < 1.0
         || style.has_paint_containment()
-        || style.establishes_transform_containing_block
+        || style.has_transform_containing_block()
         || style.has_clip_path()
         || style.has_mask()
 }
@@ -10752,6 +10783,11 @@ fn collect_flex_descendant_stacking_contexts<'a>(
                     hoisted_ptrs.push(pointer);
                 }
                 *order += 1;
+                continue;
+            }
+            // Whoever took this box out paints what is inside it as well.
+            let pointer = child as *const Fragment as usize;
+            if HOIST_SKIP.with(|skip| skip.borrow().contains(&pointer)) {
                 continue;
             }
         }
@@ -14497,6 +14533,18 @@ fn native_scrollbar_grays(doc: &Document, style: &ComputedStyle) -> (Color, Colo
     )
 }
 
+/// A scroll bar's thickness in units of the usual 15 CSS pixels, before
+/// layout rounds it to whole device pixels. The arrow buttons and the thumb
+/// take their sizes from it (pinned Chromium at real zoom, measured in
+/// `tests/fidelity/fixtures/fractional-edges-v1`).
+fn native_scrollbar_proportion(doc: &Document, style: &ComputedStyle) -> f32 {
+    let thickness = match style.scrollbar_width {
+        div_style::ScrollbarWidth::Thin => 10.0,
+        _ => 15.0,
+    };
+    doc.zoomed(thickness) / 15.0
+}
+
 /// The Fluent track color, or the author's `scrollbar-color` track.
 fn native_scrollbar_track_paint(doc: &Document, style: &ComputedStyle) -> Paint {
     let mut track = Paint::default();
@@ -14583,6 +14631,7 @@ fn paint_native_scrollbars(
     let client_width = scrollport.client_rect.width().to_f32();
     let client_height = scrollport.client_rect.height().to_f32();
     let node = doc.node(fragment.node_id);
+    let proportion = native_scrollbar_proportion(doc, style);
     let (track_gray, thumb_gray) = native_scrollbar_grays(doc, style);
     let mut track = Paint::default();
     set_paint_css_color(&mut track, &track_gray);
@@ -14625,7 +14674,9 @@ fn paint_native_scrollbars(
                 horizontal,
                 vertical_on_left,
             );
-            paint_fluent_scrollbar_picture(canvas, outer, horizontal, corner, &track, &thumb);
+            paint_fluent_scrollbar_picture(
+                canvas, outer, horizontal, corner, proportion, &track, &thumb,
+            );
         }
         canvas.restore();
         return;
@@ -14639,12 +14690,14 @@ fn paint_native_scrollbars(
         if !visible {
             continue;
         }
-        let length = if horizontal {
-            client_width
+        let outer =
+            native_scrollbar_paint_frame(scrollport, frame_border, horizontal, vertical_on_left);
+        let (client_length, length) = if horizontal {
+            (client_width, outer.width())
         } else {
-            client_height
+            (client_height, outer.height())
         };
-        let proportion = thickness / 15.0;
+        // The bar is whole device pixels long, also when the box is not.
         let button = (18.0 * proportion).round().min((length / 2.0).floor());
         let track_length = (length - 2.0 * button).max(0.0);
         let total = if horizontal {
@@ -14652,23 +14705,18 @@ fn paint_native_scrollbars(
         } else {
             scrollport.content_rect.height().to_f32()
         };
-        let maximum = (total - length).max(0.0);
+        let maximum = (total - client_length).max(0.0);
         if maximum == 0.0 {
             // Chromium chooses the scrollbar layer independently per axis.
             // A forced bar with no range remains an ordinary picture even
             // when the other axis uses a PaintedScrollbarLayer. Its adjacent
             // corner shares that picture's raster and composition transform.
-            let outer = native_scrollbar_paint_frame(
-                scrollport,
-                frame_border,
-                horizontal,
-                vertical_on_left,
-            );
             paint_fluent_scrollbar_picture(
                 canvas,
                 outer,
                 horizontal,
                 scrollport.horizontal_scrollbar && scrollport.vertical_scrollbar,
+                proportion,
                 &track,
                 &thumb,
             );
@@ -14688,7 +14736,7 @@ fn paint_native_scrollbars(
             }
         };
         let thumb_length = ((length / total.max(1.0) * track_length).round())
-            .max((17.0 * proportion).round())
+            .max((17.0 * proportion).floor())
             .min(track_length);
         let raw_position = if maximum > 0.0 {
             scroll.max(0.0) * (track_length - thumb_length) / maximum
@@ -14702,8 +14750,6 @@ fn paint_native_scrollbars(
         };
         let raw_thickness = (9.0 * proportion).round();
         let thumb_thickness = raw_thickness - (thickness - raw_thickness) % 2.0;
-        let outer =
-            native_scrollbar_paint_frame(scrollport, frame_border, horizontal, vertical_on_left);
         paint_fluent_scrollbar_track(
             canvas,
             outer,
@@ -14788,6 +14834,7 @@ fn paint_fluent_scrollbar_picture(
     outer: Rect,
     horizontal: bool,
     corner: bool,
+    proportion: f32,
     track: &Paint,
     thumb: &Paint,
 ) {
@@ -14813,9 +14860,7 @@ fn paint_fluent_scrollbar_picture(
     let mut fill = track.clone();
     fill.set_anti_alias(false);
     canvas.draw_rect(Rect::from_xywh(0.0, 0.0, width, height), &fill);
-    let button = (18.0 * thickness / 15.0)
-        .round()
-        .min((length / 2.0).floor());
+    let button = (18.0 * proportion).round().min((length / 2.0).floor());
     for forward in [false, true] {
         let start = if forward { length - button } else { 0.0 };
         let rect = if horizontal {
@@ -15274,57 +15319,9 @@ fn paint_text_glyphs(
         | div_layout::TextRunOrientation::Upright
         | div_layout::TextRunOrientation::UnresolvedMixed => {
             let baseline = abs_offset.top.to_f32() + fragment.baseline_offset;
-            let mut snap_context = false;
-            let mut ancestor = if fragment.node_id.is_none() {
-                NodeId::NONE
-            } else {
-                doc.node(fragment.node_id).parent
-            };
-            while !ancestor.is_none() {
-                let ancestor_style = &doc.node(ancestor).style;
-                let decorated_inline = ancestor_style.display == Display::Inline
-                    && (ancestor_style.effective_border_top() != 0
-                        || ancestor_style.effective_border_right() != 0
-                        || ancestor_style.effective_border_bottom() != 0
-                        || ancestor_style.effective_border_left() != 0
-                        || resolve_margin_or_padding_f32(&ancestor_style.padding_top, 0.0) != 0.0
-                        || resolve_margin_or_padding_f32(&ancestor_style.padding_right, 0.0)
-                            != 0.0
-                        || resolve_margin_or_padding_f32(&ancestor_style.padding_bottom, 0.0)
-                            != 0.0
-                        || resolve_margin_or_padding_f32(&ancestor_style.padding_left, 0.0) != 0.0);
-                let has_decorated_inline_child = doc.children(ancestor).any(|child_id| {
-                    let child_style = &doc.node(child_id).style;
-                    child_style.display == Display::Inline
-                        && (child_style.effective_border_top() != 0
-                            || child_style.effective_border_right() != 0
-                            || child_style.effective_border_bottom() != 0
-                            || child_style.effective_border_left() != 0
-                            || resolve_margin_or_padding_f32(&child_style.padding_top, 0.0) != 0.0
-                            || resolve_margin_or_padding_f32(&child_style.padding_right, 0.0)
-                                != 0.0
-                            || resolve_margin_or_padding_f32(&child_style.padding_bottom, 0.0)
-                                != 0.0
-                            || resolve_margin_or_padding_f32(&child_style.padding_left, 0.0) != 0.0)
-                });
-                let is_authored_flow_root = ancestor_style.display == Display::FlowRoot
-                    && doc.node(ancestor).parent != doc.root();
-                if ancestor_style.display.is_flex()
-                    || ancestor_style.display == Display::ListItem
-                    || is_authored_flow_root
-                    || decorated_inline
-                    || has_decorated_inline_child
-                {
-                    snap_context = true;
-                    break;
-                }
-                ancestor = doc.node(ancestor).parent;
-            }
             let real_font_raster =
                 style.raster_configuration.author_text.edging == TextEdging::SubpixelAntiAlias;
-            let snap_real_font_origin = !all_ahem_runs && snap_context && real_font_raster;
             let baseline = if (deterministic_text_profile && real_font_raster)
-                || snap_real_font_origin
                 || (deterministic_text_profile
                     && all_ahem_runs
                     && inside_line_clamp
@@ -19204,11 +19201,13 @@ fn paint_border_image(
             border_rect.width(),
         ),
     ];
+    // The area snaps to pixels with its outsets, not before them.
+    let snapped = |edge: f32| LayoutUnit::from_f32(edge).round().to_f32();
     let outer = Rect::from_ltrb(
-        border_rect.left - outsets[3],
-        border_rect.top - outsets[0],
-        border_rect.right + outsets[1],
-        border_rect.bottom + outsets[2],
+        snapped(border_rect.left - outsets[3]),
+        snapped(border_rect.top - outsets[0]),
+        snapped(border_rect.right + outsets[1]),
+        snapped(border_rect.bottom + outsets[2]),
     );
     let (image, source_scale) =
         match border_image_source(doc, style, border_image, outer.width(), outer.height()) {
@@ -21820,7 +21819,22 @@ fn paint_box_decoration_background(
     // ── 4. Borders ───────────────────────────────────────────────────
     if !fragment.collapsed_table_border_participant
         && !fragment.paint_border_after_children
-        && !paint_border_image(canvas, doc, style, border_box_rect, opacity_multiplier)
+        && !paint_border_image(
+            canvas,
+            doc,
+            style,
+            if decoration_block_size.is_some() {
+                border_box_rect
+            } else {
+                Rect::from_xywh(
+                    abs_offset.left.to_f32(),
+                    abs_offset.top.to_f32(),
+                    fragment.size.width.to_f32(),
+                    fragment.size.height.to_f32(),
+                )
+            },
+            opacity_multiplier,
+        )
     {
         let suppress_collapsed_table_corner_pixels = style.display.is_table_wrapper()
             && style.border_collapse == div_style::BorderCollapse::Collapse

@@ -26,7 +26,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use crate::{Element, IntoView, ViewNode};
+use crate::{IntoView, ViewNode};
 
 /// A `{expr}` value that is text.
 pub struct Text(pub String);
@@ -130,25 +130,25 @@ impl<F: Fn() -> Text + 'static> __ChildText for &Child<F> {
     fn __into_view(&self) -> ViewNode {
         let evaluate = self.take();
         let created_at = std::panic::Location::caller();
-        ViewNode::MountFn(Box::new(move |parent: &Element| {
-            // Only the text's own effect below subscribes to what it reads,
-            // not an effect that is building this view.
-            let text_node = parent
-                .create_text_child(&crate::untrack(|| evaluate().0))
-                .expect("create dynamic text node");
-            let text_weak = text_node.downgrade();
-            // The enclosing scope owns the text: its cleanup removes the
-            // node. (Dropping a `TextNode` handle leaves the node in place.)
-            crate::on_cleanup(move || {
-                let _ = text_node.remove();
-            });
-            let update = move || {
-                if let Some(node) = text_weak.upgrade() {
-                    node.set_data(&evaluate().0).expect("update dynamic text");
-                }
-            };
-            crate::runtime::create_computation(Rc::new(update), None, created_at);
-        }))
+        // Only the text's own effect below subscribes to what it reads,
+        // not an effect that is building this view.
+        let text_node = crate::current_document()
+            .create_text_node(&crate::untrack(|| evaluate().0))
+            .expect("create dynamic text node");
+        let text_weak = text_node.downgrade();
+        // The enclosing scope owns the text: its cleanup removes the
+        // node. (Dropping a `TextNode` handle leaves the node in place.)
+        let owned = text_node.clone();
+        crate::on_cleanup(move || {
+            let _ = owned.remove();
+        });
+        let update = move || {
+            if let Some(node) = text_weak.upgrade() {
+                node.set_data(&evaluate().0).expect("update dynamic text");
+            }
+        };
+        crate::runtime::create_computation(Rc::new(update), None, created_at);
+        ViewNode::TextNode(text_node)
     }
 }
 
@@ -160,53 +160,4 @@ impl<F: FnOnce() -> View> __ChildView for Child<F> {
     fn __into_view(&self) -> ViewNode {
         self.take()().0
     }
-}
-
-thread_local! {
-    /// Whether the view being built is inside an `<svg>`, as the `view!`
-    /// around it says; the root of a `view!` keeps what its caller set.
-    static IN_SVG: Cell<bool> = const { Cell::new(false) };
-}
-
-/// Builds a `{expr}` child of an element of `view!` in that element's
-/// namespace: `svg` inside an `<svg>`, not inside HTML. `For`, `Show` and
-/// `DynChild` hold their content in an element of their own, and an HTML
-/// element inside SVG is not drawn, so in SVG they make a `<g>`.
-#[doc(hidden)]
-pub fn in_namespace<T>(svg: bool, build: impl FnOnce() -> T) -> T {
-    let before = IN_SVG.replace(svg);
-    struct Restore(bool);
-    impl Drop for Restore {
-        fn drop(&mut self) {
-            IN_SVG.set(self.0);
-        }
-    }
-    let _restore = Restore(before);
-    build()
-}
-
-/// Whether a view built now is inside an `<svg>`.
-pub(crate) fn in_svg() -> bool {
-    IN_SVG.get()
-}
-
-/// An element that holds a control flow's content and adds no box: in SVG
-/// a `<g>`, elsewhere an HTML `html_tag` with `display: contents` unless it
-/// is a `span`, which keeps inline flow.
-pub(crate) fn transparent_container(
-    document: &crate::Document,
-    html_tag: &str,
-    svg: bool,
-) -> Result<Element, crate::Error> {
-    if svg {
-        return Element::create_ns(document, div_dom::Namespace::Svg, "g");
-    }
-    let element = Element::create(document, html_tag)?;
-    if html_tag != "span" {
-        element.set_property(
-            div_style::StyleProperty::Display,
-            div_style::Display::Contents.into(),
-        )?;
-    }
-    Ok(element)
 }

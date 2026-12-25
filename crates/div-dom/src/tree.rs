@@ -317,6 +317,8 @@ pub struct TextCaret {
 pub enum PseudoElementKind {
     Before,
     After,
+    /// A top-layer backdrop, kept outside the ordinary child tree.
+    Backdrop,
     Marker,
     ScrollMarker,
     ScrollMarkerGroup,
@@ -572,8 +574,10 @@ pub struct Document {
     device_scale_factor: f64,
     zoom: f64,
     platform_accent_color: Option<Color>,
+    mouse_available: bool,
     pub(crate) top_layer: Vec<crate::top_layer::TopLayerBox>,
     pub(crate) selected_text: crate::selected_text::SelectedPieces,
+    pub(crate) field_selection: Option<(NodeId, crate::SelectionColors)>,
 }
 
 /// Chromium's default form-control accent when the platform supplies none.
@@ -616,8 +620,10 @@ impl Document {
             device_scale_factor,
             zoom: 1.0,
             platform_accent_color: None,
+            mouse_available: true,
             top_layer: Vec::new(),
             selected_text: Default::default(),
+            field_selection: None,
         };
         let root_id = doc.create_node(ElementTag::Viewport);
         doc.root = root_id;
@@ -822,6 +828,17 @@ impl Document {
     #[doc(hidden)]
     pub fn set_platform_accent_color(&mut self, color: Option<Color>) {
         self.platform_accent_color = color.map(|color| Color { a: 1.0, ..color });
+    }
+
+    /// Whether the platform reports a mouse, rather than no pointing device.
+    pub fn mouse_available(&self) -> bool {
+        self.mouse_available
+    }
+
+    /// Set whether the platform reports a mouse. Callers own paint invalidation.
+    #[doc(hidden)]
+    pub fn set_mouse_available(&mut self, available: bool) {
+        self.mouse_available = available;
     }
 
     /// Update the engine-owned raster context after a viewport scale change.
@@ -1184,6 +1201,7 @@ impl Document {
         self.nodes[pseudo.index()].pseudo_kind = Some(kind);
         self.nodes[pseudo.index()].pseudo_origin = origin;
         match kind {
+            PseudoElementKind::Backdrop => {}
             PseudoElementKind::Before | PseudoElementKind::Marker => {
                 self.prepend_child(origin, pseudo)
             }

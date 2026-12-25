@@ -62,6 +62,8 @@ impl CssAnimationEventKind {
 #[derive(Debug, Clone, PartialEq)]
 pub struct CssAnimationEvent {
     pub target: NodeHandle,
+    /// The generated pseudo-element selector, or empty for an element.
+    pub pseudo_element: &'static str,
     pub kind: CssAnimationEventKind,
     /// The transition's property, or the animation's `@keyframes` name.
     pub name: String,
@@ -315,6 +317,9 @@ impl Engine {
         for handle in named {
             self.css_animations.changed.entry(handle).or_insert(None);
         }
+        if self.has_backdrop_motion() {
+            self.mark_backdrops_dirty();
+        }
     }
 
     /// Elements left the document: their effects are canceled, and they are
@@ -361,6 +366,7 @@ impl Engine {
         let elapsed = self.cancel_elapsed_time(&instance) / 1000.0;
         self.push_css_event(CssAnimationEvent {
             target: instance.target,
+            pseudo_element: "",
             kind: if css.transition {
                 CssAnimationEventKind::TransitionCancel
             } else {
@@ -372,13 +378,33 @@ impl Engine {
         });
     }
 
-    fn push_css_event(&mut self, event: CssAnimationEvent) {
+    fn push_css_event(&mut self, mut event: CssAnimationEvent) {
+        if let Ok(node) = self.resolve(event.target) {
+            if let Some(origin) = self.backdrop_origin(node) {
+                let Some(&index) = self.node_slots.get(&origin) else {
+                    return;
+                };
+                event.target = self.handle_for_slot(index);
+                event.pseudo_element = "::backdrop";
+            }
+        }
         // The two axes of a corner radius are one transition to the page.
         let events = &mut self.css_animations.events;
         let repeated = event.kind.is_transition()
             && events.iter().any(|other| {
-                (other.target, other.kind, &other.name, other.due.0)
-                    == (event.target, event.kind, &event.name, event.due.0)
+                (
+                    other.target,
+                    other.pseudo_element,
+                    other.kind,
+                    &other.name,
+                    other.due.0,
+                ) == (
+                    event.target,
+                    event.pseudo_element,
+                    event.kind,
+                    &event.name,
+                    event.due.0,
+                )
             });
         if !repeated {
             events.push(event);
@@ -452,6 +478,7 @@ impl Engine {
             }
             self.push_css_event(CssAnimationEvent {
                 target: event.target,
+                pseudo_element: "",
                 kind,
                 name,
                 elapsed_time,
@@ -500,11 +527,27 @@ impl Engine {
         let mut queue: BTreeMap<usize, Vec<(NodeHandle, Option<Box<ComputedStyle>>)>> =
             BTreeMap::new();
         let mut queued: HashSet<NodeHandle> = HashSet::new();
+        let mut backdrops = Vec::new();
+        let result = self.settle_css_queue(&mut queue, &mut queued, &mut backdrops);
+        self.css_animations.changed.extend(backdrops);
+        result
+    }
+
+    fn settle_css_queue(
+        &mut self,
+        queue: &mut BTreeMap<usize, Vec<(NodeHandle, Option<Box<ComputedStyle>>)>>,
+        queued: &mut HashSet<NodeHandle>,
+        backdrops: &mut Vec<(NodeHandle, Option<Box<ComputedStyle>>)>,
+    ) -> Result<(), EngineError> {
         loop {
             for (handle, before) in std::mem::take(&mut self.css_animations.changed) {
                 let Ok(node) = self.resolve(handle) else {
                     continue;
                 };
+                if self.backdrop_origin(node).is_some() {
+                    backdrops.push((handle, before));
+                    continue;
+                }
                 if self.css_animations.settled.contains(&handle) || !queued.insert(handle) {
                     continue;
                 }
@@ -531,8 +574,41 @@ impl Engine {
         }
     }
 
+    /// Backdrops settle after their origin, using the same effect machinery
+    /// but their own before-change style and rendered state.
+    pub(crate) fn settle_backdrop_css(
+        &mut self,
+        handle: NodeHandle,
+        node: NodeId,
+        changed: bool,
+        previously_rendered: bool,
+        before: &ComputedStyle,
+    ) -> Result<bool, EngineError> {
+        if previously_rendered {
+            self.css_animations.unrendered.remove(&handle);
+        }
+        let queued = self.css_animations.changed.remove(&handle).is_some();
+        let rendered = self.css_ancestors_rendered(node)
+            && self.slots[handle.index as usize]
+                .animation_base_style
+                .as_ref()
+                .is_some_and(|base| base.display != Display::None);
+        if changed || queued || rendered == self.css_animations.unrendered.contains(&handle) {
+            self.settle_css_element(handle, Some(before))
+        } else {
+            Ok(false)
+        }
+    }
+
     fn css_ancestors_rendered(&self, node: NodeId) -> bool {
-        let mut current = node;
+        let mut current = if let Some(origin) = self.backdrop_origin(node) {
+            if self.document.node(origin).computed_style().display == Display::None {
+                return false;
+            }
+            origin
+        } else {
+            node
+        };
         loop {
             let parent = self.document.node(current).parent;
             if parent.is_none() {
@@ -785,6 +861,7 @@ impl Engine {
             )?;
             self.push_css_event(CssAnimationEvent {
                 target: handle,
+                pseudo_element: "",
                 kind: CssAnimationEventKind::TransitionRun,
                 name: event_name(property).to_owned(),
                 elapsed_time,

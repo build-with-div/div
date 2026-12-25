@@ -1,59 +1,57 @@
 ---
 title: img
-description: Images from bytes you register. src loads nothing.
+description: Images from bytes, a file, a data URL or the web, with load and error events.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
 import ElementTable from '../../../components/ElementTable.astro';
 import Example from '../../../components/Example.astro';
 
-`<img>` shows an image. Div has no network loader and no file paths, so
-an image comes from bytes: register them with the document, then point the
-`<img>` at the registered image.
+`<img>` shows an image. Its `src` takes a `div::Image`, a file path, or text,
+and it has the picture's natural size unless you give it another.
 
-<Example name="el_img" alt="A 240 by 150 picture of green hills and a yellow sun with rounded corners, captioned landscape.png" />
+<Example name="el_img" browser alt="A 240 by 150 picture of green hills and a yellow sun with rounded corners, captioned landscape.png" />
 
 <ElementTable tags={['img']} links={false} />
 
-## Showing an image
+## Where an image comes from
 
-1. Register the bytes:
-   `Document::register_image_resource(source, mime_type, sha256, bytes)`
-   returns an `ImageResourceId`. Inside a view, `current_document()` is the
-   document being built.
-2. Point the element at it: `Element::set_image_resource(id, Some((width,
-   height)))`, with the image's natural size in CSS pixels.
+| `src` | What it loads |
+| --- | --- |
+| A `div::Image`, from `Image::from_bytes` or `Image::from_file` | Bytes you have, such as `include_bytes!`. Shown at once. |
+| A `PathBuf`, or text that starts with `file:` | The file, read in the background. |
+| Text that starts with `data:` | The bytes in the text. |
+| Text that starts with `http:` or `https:` | The URL, with the feature `http`. |
+| Other text | What the document's resource provider returns for the name. |
 
-`include_bytes!` puts the image in your binary, as in the example. The
-`sha256` string is the cache key for the decoded image: pass the file's
-real digest, because Div does not check it, and two images with the
-same key share one decode. `source` is a name for the image; it is not
-loaded.
+[Images and icons](/docs/services/images/) shows each of them. A signal can
+hold the value, and a new value loads the new picture.
 
-PNG, JPEG and GIF decode, and so does `image/svg+xml`, with limits: static
-shapes only, and no curves.
-
-<Aside type="caution" title="src does nothing">
-`src="photo.png"` loads nothing. An `<img>` with a `src` (or an `alt`) and
-no registered image draws the broken-image icon, as Chrome does for an
-image that failed to load.
-</Aside>
+PNG, JPEG, GIF and SVG files are read, and SVG is drawn from its shapes, so it
+stays sharp at any size. Not everything in SVG is drawn; see
+[canvas, svg and media](/elements/embedded/#svg).
 
 ## Size
 
-Always pass the image's size to `set_image_resource`: without one, the
-image lays out at 300 by 150, whatever the file's size. `object-fit` and
-`object-position` are typed styles (`set_object_fit`, `set_object_position`).
-The image is clipped to its box, so `border-radius` rounds it.
+The natural size comes from the file. `width` and `height` attributes, or
+styles, set another; with one of the two, the other follows the picture's
+ratio. `object-fit` and `object-position` place the picture in its box, and
+`border-radius` rounds it.
+
+While an image has no picture, because it is loading, absent or broken, its
+box is Chrome's for that state: a broken image shows its `alt` text and
+an icon.
 
 ## Attributes and events
 
-| Attribute | Effect |
+| | |
 | --- | --- |
-| `alt` | The accessible name. |
-| `src` | Nothing, except the broken-image fallback above. |
+| `alt` | The accessible name, and the text of a broken image. |
+| `src` | See above. |
+| `width`, `height` | The size in pixels, and the ratio before the picture is there. |
+| `load`, `error` | Fire when the picture is ready, or couldn't be loaded. |
 
-Images receive pointer events like any box.
+In Rust, `complete()`, `natural_width()`, `natural_height()`, `current_src()`
+and `decode()` are what they are in the DOM.
 
 ## Accessibility
 
@@ -64,6 +62,7 @@ decorative and not in the tree.
 
 | HTML | Div |
 | --- | --- |
-| `src`, `srcset` and `<picture>` load from URLs | Register bytes and call `set_image_resource` |
-| Natural size comes from the file | Pass the size; 300×150 otherwise |
-| `loading`, `decoding`, `onload` | None |
+| `srcset`, `sizes` and `<picture>` choose an image | None: set `src` |
+| WebP and AVIF; animated GIFs play | Not read; a GIF shows its first frame |
+| `loading="lazy"`, `decoding`, `crossorigin` | None |
+| Images can be dragged out of the page | Not by default |

@@ -469,7 +469,20 @@ fn install_viewport(options: &[String]) -> ViewportMetrics {
     viewport
 }
 
+/// A page with a thousand elements is one generated function. Without
+/// optimization its stack frame alone is larger than the 8 MB that Linux gives
+/// the main thread, so the work runs on a thread of its own.
 fn main() {
+    let work = std::thread::Builder::new()
+        .stack_size(64 << 20)
+        .spawn(run)
+        .expect("a thread for the comparison");
+    if work.join().is_err() {
+        std::process::exit(101);
+    }
+}
+
+fn run() {
     div_paint::initialize_skia();
     let args: Vec<String> = std::env::args().collect();
 

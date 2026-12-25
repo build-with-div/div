@@ -768,7 +768,9 @@ fn render_doc(
         // Geist only: an example that wants another face registers it.
         app.document()
             .register_font_face(GEIST.bytes, GEIST.descriptor())?;
+        app.document().set_style_preset(example.preset)?;
         app.document().body().set_background_color(Color::WHITE)?;
+        app.document().body().set_style("margin", "0")?;
         let build = example.build;
         app.mount(move || {
             view! {

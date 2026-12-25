@@ -47,8 +47,8 @@
 //! candidates. A restyle compares each element's old and new computed style
 //! and marks only the invalidation classes of the properties that changed,
 //! so a hover color change repaints without layout. Inserting or removing
-//! children restyles the parent's subtree, or the document when a rule uses
-//! `:has()`. Nothing here runs until a sheet is adopted.
+//! children restyles the inserted ones; the parent's subtree when a rule
+//! depends on siblings, or the document when a rule uses `:has()`. Nothing here runs until a sheet is adopted.
 //!
 //! A rule inside `@media` applies while its query lists match (Media
 //! Queries 4, as Blink's `MediaQueryEvaluator` reads them). The rule set
@@ -58,11 +58,13 @@
 //! next `update()`. Nothing is evaluated while no rule is inside `@media`.
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
-use div_dom::{Namespace, NodeId};
+use div_dom::{ElementTag, Namespace, NodeId};
 use div_style::container_query::ContainerQuery;
-use div_style::media_query::{ColorScheme, MediaQueryListData, MediaValues};
+use div_style::media_query::{
+    ColorScheme, HoverCapability, MediaQueryListData, MediaValues, PointerAccuracy,
+};
 use div_style::registered_property::PropertyRegistration;
 use div_style::selector::{
     Combinator, Compound, PseudoClass, PseudoElement, Selector, SimpleSelector, Specificity,
@@ -170,6 +172,8 @@ pub(crate) struct RuleFlags {
     /// Some selector depends on siblings: a sibling combinator or a
     /// structural pseudo-class.
     pub(crate) sibling_dependent: bool,
+    /// Some selector uses `:empty`.
+    pub(crate) empty: bool,
 }
 
 /// The state pseudo-classes, each one bit of an element's selector state.
@@ -535,8 +539,22 @@ pub(crate) enum SelectorChange<'a> {
         old: Option<&'a str>,
         new: Option<&'a str>,
     },
-    /// The children of a node.
-    Children(NodeId),
+    /// The children of `parent`. `placed` came to its place there; without
+    /// it, a child went.
+    Children {
+        parent: NodeId,
+        placed: Option<NodeId>,
+    },
+}
+
+/// What several edits of children change for selectors, restyled once when
+/// the last one is done.
+#[derive(Default)]
+pub(crate) struct ChildEdits {
+    /// Nodes to restyle with their descendants.
+    subtrees: Vec<NodeId>,
+    /// Children that came to their place, where nothing else changes.
+    placed: Vec<NodeId>,
 }
 
 pub(crate) fn origin_index(origin: CascadeOrigin) -> usize {
@@ -612,6 +630,7 @@ fn add_flags(selector: &Selector, flags: &mut RuleFlags) {
             | PseudoClass::OnlyOfType => {
                 flags.sibling_dependent = true;
             }
+            PseudoClass::Empty => flags.empty = true,
             _ => {}
         }
     }
@@ -1341,22 +1360,98 @@ impl Engine {
                 }
                 None => Ok(()),
             },
-            SelectorChange::Children(node) => {
+            SelectorChange::Children { parent, placed } => {
                 let flags = self.rule_set.flags;
-                let root = if flags.relational {
-                    self.document.root()
+                // A child that alone fills its parent, or the last one that
+                // went, changes whether the parent matches `:empty`.
+                let emptiness = flags.empty && self.is_empty_without(parent, placed);
+                let mut edits = ChildEdits::default();
+                if flags.relational {
+                    edits.subtrees.push(self.document.root());
+                } else if emptiness && flags.sibling_dependent {
+                    // `:empty + p` reads the parent from its sibling.
+                    let above = self.document.node(parent).parent;
+                    let root = if above.is_none() { parent } else { above };
+                    edits.subtrees.push(root);
+                } else if emptiness || flags.sibling_dependent {
+                    edits.subtrees.push(parent);
                 } else {
-                    node
-                };
-                if root == self.document.root() {
-                    return self.restyle_document_for_rules();
+                    edits.placed.extend(placed);
                 }
-                self.publish_native_cascade(root)?;
-                self.dirty.hit_test = true;
-                self.mark_dirty(InvalidationClass::Subtree);
-                Ok(())
+                match &mut self.child_edits {
+                    Some(waiting) => {
+                        for root in edits.subtrees {
+                            if !waiting.subtrees.contains(&root) {
+                                waiting.subtrees.push(root);
+                            }
+                        }
+                        waiting.placed.extend(edits.placed);
+                        Ok(())
+                    }
+                    None => self.restyle_child_edits(edits),
+                }
             }
         }
+    }
+
+    /// Whether `parent` has no children but `child` and empty text.
+    fn is_empty_without(&self, parent: NodeId, child: Option<NodeId>) -> bool {
+        self.document
+            .children(parent)
+            .filter(|node| Some(*node) != child)
+            .all(|node| {
+                let node = self.document.node(node);
+                node.pseudo_kind.is_some()
+                    || node.tag == ElementTag::Text
+                        && node.text.as_deref().is_none_or(str::is_empty)
+            })
+    }
+
+    /// Run several edits of children and restyle once after the last. No
+    /// code of the app runs in between, so no style is read too early.
+    pub(crate) fn edit_children(
+        &mut self,
+        edit: impl FnOnce(&mut Self) -> Result<(), EngineError>,
+    ) -> Result<(), EngineError> {
+        debug_assert!(self.child_edits.is_none(), "one group of edits at a time");
+        self.child_edits = Some(ChildEdits::default());
+        let edited = edit(self);
+        let edits = self.child_edits.take().unwrap_or_default();
+        self.restyle_child_edits(edits)?;
+        edited
+    }
+
+    fn restyle_child_edits(&mut self, edits: ChildEdits) -> Result<(), EngineError> {
+        let ChildEdits {
+            mut subtrees,
+            mut placed,
+        } = edits;
+        // A node that several edits placed, or that a later one removed.
+        subtrees.retain(|node| self.node_slots.contains_key(node));
+        let mut seen = HashSet::new();
+        placed.retain(|node| self.node_slots.contains_key(node) && seen.insert(*node));
+        if subtrees.contains(&self.document.root()) {
+            return self.restyle_document_for_rules();
+        }
+        let roots: Vec<NodeId> = subtrees
+            .iter()
+            .copied()
+            .filter(|root| !self.strictly_within_any(*root, &subtrees))
+            .chain(
+                placed
+                    .iter()
+                    .copied()
+                    .filter(|node| !self.within_any(*node, &subtrees)),
+            )
+            .collect();
+        if roots.is_empty() {
+            return Ok(());
+        }
+        let updates = self.prepare_native_cascade_roots(&roots)?;
+        self.publish_prepared_native_cascade(updates);
+        self.dirty.hit_test = true;
+        self.mark_dirty(InvalidationClass::Subtree);
+        Ok(())
     }
 
     /// The marker attributes the engine writes on elements for its own state.
@@ -1411,15 +1506,21 @@ impl Engine {
 
     /// What media queries are evaluated against: the viewport in CSS pixels,
     /// the device scale factor, the color scheme and the reduced-motion
-    /// preference, with a desktop mouse until the platform reports other
-    /// input devices (RFC 0014).
+    /// preference, and whether the platform reports a desktop mouse.
     pub(crate) fn media_values(&self) -> MediaValues {
         let (width, height) = self.viewport.logical_size();
-        MediaValues {
-            color_scheme: self.color_scheme,
-            reduced_motion: self.reduced_motion,
-            ..MediaValues::screen(width, height, self.viewport.device_scale_factor())
+        let mut values = MediaValues::screen(width, height, self.viewport.device_scale_factor());
+        values.color_scheme = self.color_scheme;
+        values.reduced_motion = self.reduced_motion;
+        if !self.document.mouse_available() {
+            values.hover = HoverCapability::None;
+            values.pointer = PointerAccuracy::None;
+            values.any_hover = false;
+            values.any_hover_none = true;
+            values.any_pointer_fine = false;
+            values.any_pointer_none = true;
         }
+        values
     }
 
     /// An input of media queries changed. If any rule's result flipped, the
@@ -1787,6 +1888,19 @@ impl Engine {
         base: AuthoredStyleDeclarations,
         declared: Option<&AuthoredStyleDeclarations>,
     ) -> Result<Option<AuthoredStyleDeclarations>, EngineError> {
+        Ok(self
+            .cascade_pseudo_element(handle, pseudo, base, declared)?
+            .map(|(declarations, _)| declarations))
+    }
+
+    /// A carried pseudo's declarations and the fields owned by important rules.
+    pub(crate) fn cascade_pseudo_element(
+        &self,
+        handle: NodeHandle,
+        pseudo: PseudoElement,
+        base: AuthoredStyleDeclarations,
+        declared: Option<&AuthoredStyleDeclarations>,
+    ) -> Result<Option<(AuthoredStyleDeclarations, CanonicalStyleFields)>, EngineError> {
         let rules = &self.rule_set;
         let mut matched = self.matched_rules(handle, Some(pseudo))?;
         if matched.is_empty() {
@@ -1794,6 +1908,7 @@ impl Engine {
         }
         let none = AuthoredStyleDeclarations::default();
         let mut out = base.clone();
+        let mut important_fields = CanonicalStyleFields::EMPTY;
         for important in [false, true] {
             // The user agent's rules come first, and last when important.
             matched.sort_by_key(|m| {
@@ -1814,13 +1929,16 @@ impl Engine {
                 } else {
                     &rule.normal
                 };
-                fold(declarations, &mut out, &base, &none)?;
+                let fields = fold(declarations, &mut out, &base, &none)?;
+                if important {
+                    important_fields = important_fields.union(fields);
+                }
             }
             if let (Some(declared), false) = (declared, important) {
                 fold(declared, &mut out, &base, &none)?;
             }
         }
-        Ok(Some(out))
+        Ok(Some((out, important_fields)))
     }
 
     /// The declarations the cascade gives the element in `index`'s slot,

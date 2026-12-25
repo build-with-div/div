@@ -561,8 +561,9 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
     // are compatible. Two independently authored dimensions instead clamp
     // independently, because the preferred ratio is not controlling them. One
     // authored dimension is clamped first, and the other one follows from it.
-    // An intrinsic keyword, and the width with which a box without natural
-    // dimensions fills its line, are automatic in this sense.
+    // An intrinsic keyword, `stretch` beside an automatic height, and the width
+    // with which a box without natural dimensions fills its line, are automatic
+    // in this sense.
     let is_item = !node.parent.is_none() && {
         let parent = &doc.node(node.parent).style.display;
         parent.is_flex() || parent.is_grid()
@@ -572,6 +573,7 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
     let given_width =
         specified_width.is_some() && !style.width.is_content_or_intrinsic() && !fills_line;
     let given_height = specified_height.is_some() && !style.height.is_content_or_intrinsic();
+    let given_width = given_width && (given_height || !style.width.is_stretch());
     if let Some((ratio_width, ratio_height)) =
         intrinsic_ratio.filter(|_| given_width != given_height)
     {
@@ -1402,6 +1404,12 @@ fn finalize_multicol_fragment(
     physical_border: BoxStrut,
     physical_padding: BoxStrut,
 ) {
+    let mode = doc.node(fragment.node_id).style.writing_mode;
+    if let Some((first, last)) = crate::multicol::baseline::container_baselines(doc, fragment, mode)
+    {
+        fragment.first_baseline = Some(first);
+        fragment.last_baseline = Some(last);
+    }
     if !writing_direction.is_horizontal() {
         let physical_size = WritingModeConverter::new(writing_direction, PhysicalSize::zero())
             .to_physical_size(LogicalSize::new(fragment.size.width, fragment.size.height));
@@ -1471,20 +1479,6 @@ fn finalize_multicol_fragment(
             }
         }
         fragment.size = physical_size;
-        fragment.first_baseline = fragment.first_baseline.map(|baseline| {
-            if writing_direction.is_flipped_blocks() {
-                physical_size.width - baseline
-            } else {
-                baseline
-            }
-        });
-        fragment.last_baseline = fragment.last_baseline.map(|baseline| {
-            if writing_direction.is_flipped_blocks() {
-                physical_size.width - baseline
-            } else {
-                baseline
-            }
-        });
     } else {
         for child in &mut fragment.children {
             if writing_direction.is_rtl() && child.positioned_fragmentation.is_none() {
@@ -6401,6 +6395,8 @@ fn inline_node_generates_line_box(doc: &dyn LayoutDocument, node_id: NodeId) -> 
     ) || node.tag == ElementTag::Ruby
         || !node.style.width.is_auto()
         || !node.style.height.is_auto()
+        // CSS 2.2 section 9.4.2: an image is in-flow content, whatever its size.
+        || node.replaced.is_some()
     {
         return true;
     }
@@ -6844,7 +6840,13 @@ fn layout_block_child(
         || doc.node(child_id).tag == ElementTag::Fieldset
         || doc.node(child_id).tag == ElementTag::Html
         || child_direction.is_horizontal() != space.writing_direction.is_horizontal();
-    let mut child_space = crate::block_child_constraint_space(
+    let parent_kind = if doc.node(container).tag == ElementTag::Viewport {
+        crate::logical_geometry::Parent::Viewport
+    } else {
+        crate::logical_geometry::Parent::Box
+    };
+    let mut child_space = crate::logical_geometry::child_space_in(
+        parent_kind,
         space,
         child_style,
         child_constrained_inline,
@@ -7896,6 +7898,13 @@ fn resolve_intrinsic_inline(
     match length.length_type() {
         LengthType::MinContent => min_content,
         LengthType::MaxContent => max_content,
+        // Without a definite space nothing limits the content.
+        LengthType::FitContent
+            if available.is_indefinite()
+                || available == div_geometry::INDEFINITE_SIZE - border_padding =>
+        {
+            max_content
+        }
         LengthType::FitContent => {
             let avail = to_box_sizing(
                 available
@@ -15833,6 +15842,11 @@ fn crossing_text_block_end_overflow(
     boundary: LayoutUnit,
 ) -> LayoutUnit {
     let top = parent_top + fragment.offset.top;
+    // A line from the boundary on is a later one, even if the box of its text
+    // starts a fraction above it.
+    if top >= boundary {
+        return LayoutUnit::zero();
+    }
     if fragment.kind == FragmentKind::Text {
         let bottom = top + fragment.size.height;
         return if top < boundary && bottom > boundary {
@@ -37408,6 +37422,7 @@ mod tests {
 
         let mut later_text = Fragment::new_box(NodeId::NONE, size);
         later_text.kind = FragmentKind::Text;
+        later_text.offset.top = LayoutUnit::from_f32(-0.1875);
         let mut later_line = Fragment::new_box(NodeId::NONE, size);
         later_line.offset.top = LayoutUnit::from_i32(32);
         later_line.children.push(later_text);

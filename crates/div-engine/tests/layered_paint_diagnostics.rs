@@ -5,6 +5,7 @@ use div_dom::ElementTag;
 use div_engine::{Engine, NodeHandle, ViewportMetrics};
 use div_paint::{
     LayeredPaintQualification, PaintLayerNodeIdentity, PaintLayerSourceRole, PaintLayoutScopeRole,
+    PaintShaderDependency,
 };
 use div_style::{
     Color, CornerRadii, Display, Edges, LengthValue, Overflow, Position, StyleProperty, StyleValue,
@@ -321,17 +322,32 @@ fn immutable_sources_survive_font_image_engine_drop_and_cross_thread_replay() {
             .find(|source| source.binding().owner == Some(identity(raster)))
             .expect("actual PNG source ownership");
         assert!(!raster_source.chunks().is_empty());
-        assert!(
-            nested.coverage().unclassified_image_draws > 0,
-            "PNG explicit Image operand at scale {scale}"
-        );
+        // At higher display scales the physical image patch is retained as
+        // an image shader on a rectangle, not as an explicit Image draw.
+        if scale == 1.0 {
+            assert!(raster_source
+                .chunks()
+                .iter()
+                .all(|chunk| chunk.shader_dependency() == PaintShaderDependency::None));
+            assert!(nested.coverage().unclassified_image_draws > 0);
+        } else {
+            assert!(raster_source
+                .chunks()
+                .iter()
+                .all(|chunk| chunk.shader_dependency() == PaintShaderDependency::Image));
+            assert!(
+                nested.coverage().unclassified_image_shader_draws >= raster_source.chunks().len()
+            );
+        }
         assert!(expected
             .pixels
             .chunks_exact(4)
             .any(|pixel| pixel == [0, 128, 0, 255]));
+        let coverage = capture.recording_coverage();
+        assert!(coverage.unclassified_image_draws >= nested.coverage().unclassified_image_draws);
         assert!(
-            capture.recording_coverage().unclassified_image_draws
-                >= nested.coverage().unclassified_image_draws
+            coverage.unclassified_image_shader_draws
+                >= nested.coverage().unclassified_image_shader_draws
         );
         drop(e);
         let actual = std::thread::spawn(move || equal_replay(&scene))

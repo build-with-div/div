@@ -44,6 +44,29 @@ impl Document {
         if self.run_popover_target_activation(target)? {
             return Ok(());
         }
+        if self.click_search_cancel(target, click)? {
+            return Ok(());
+        }
+        // The summary line of a `details` without a `summary`: a press on
+        // it, or Enter (a click at no point).
+        let keyboard = click.mouse_info().is_none_or(|info| info.detail == 0);
+        let (x, y) = (click.mouse_x, click.mouse_y);
+        if self.with_engine_mut(|engine| {
+            Ok::<_, div_engine::EngineError>(
+                engine.is_summaryless_details(target)
+                    && (keyboard || engine.on_default_summary(target, x, y)?),
+            )
+        })? {
+            let open = self.with_engine(|engine| engine.attribute(target, "open").map(|value| value.is_some()))??;
+            self.with_engine_mut(|engine| {
+                if open {
+                    engine.remove_attribute(target, "open").map(|_| ())
+                } else {
+                    engine.set_attribute(target, "open", "")
+                }
+            })?;
+            return self.notify_control_activation(target);
+        }
         match self.with_engine(|engine| engine.click_activation(target))?? {
             None => self.open_clicked_picker(target, click),
             Some(ClickActivation::Label { control }) => self.click_labeled_control(control, click),
@@ -72,6 +95,7 @@ impl Document {
             client,
             offset: Point::new(f64::from(offset_x), f64::from(offset_y)),
             screen: click.mouse_info().map_or(client, |info| info.screen),
+            movement: Point::default(),
             modifiers: Modifiers(click.modifiers as u32),
             detail: 0,
         };

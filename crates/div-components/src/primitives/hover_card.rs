@@ -234,7 +234,15 @@ impl HoverCardState {
         };
         set_attribute(&content, "data-state", state_name(open));
         let showing = content.is_popover_open().unwrap_or(false);
-        if open && !showing && content.is_connected().unwrap_or(false) {
+        if open && !showing && !content.is_connected().unwrap_or(false) {
+            // Open from the start: show once the content is mounted.
+            let state = self.clone();
+            current_document().request_animation_frame(move |_| {
+                if state.card.open.try_get() == Some(true) {
+                    state.sync(true);
+                }
+            });
+        } else if open && !showing {
             if content.show_popover(None).is_ok() {
                 self.place();
                 let state = self.clone();
@@ -285,9 +293,13 @@ mod tests {
     }
 
     fn page() -> Page {
+        page_with(HoverCardOptions::default())
+    }
+
+    fn page_with(options: HoverCardOptions) -> Page {
         let document = Document::new(800, 600).unwrap();
         let (state, trigger, content) = with_document(&document, || {
-            let state = HoverCardState::new(HoverCardOptions::default());
+            let state = HoverCardState::new(options);
             state.set_placement(Side::Bottom, Align::Center, 4.0, 0.0);
             let wrapper = Element::create(&document, "div").unwrap();
             wrapper
@@ -314,6 +326,19 @@ mod tests {
             trigger,
             content,
         }
+    }
+
+    #[test]
+    fn a_card_open_from_the_start_shows_once_mounted() {
+        let page = page_with(HoverCardOptions {
+            default_open: true,
+            ..Default::default()
+        });
+        assert!(page.state.is_open());
+        assert!(
+            page.content.is_popover_open().unwrap(),
+            "shown in the top layer"
+        );
     }
 
     #[test]

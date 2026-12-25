@@ -4330,7 +4330,7 @@ spdx = "ISC AND MIT"
 licence_display = "ISC; MIT for the icons derived from Feather"
 notice = "tests/fidelity/components/assets/icons/lucide/LICENSE"
 where = "`assets/icons/lucide/` with [LICENSE](../../tests/fidelity/components/assets/icons/lucide/LICENSE); `tests/fidelity/fixtures/svg-lucide-v1/` and `tests/fidelity/fixtures/svg-paint-v1/`"
-use = "Bundled: the 20 icons the new-york-v4 components import, unmodified. The shapes of 11 of them (check, chevron-down, chevron-right, chevron-up, circle, circle-check, info, loader-2, octagon-x, triangle-alert, x) are copied unmodified into `crates/div-components/src/icons.rs`, which draws them as inline SVG; `crates/div-components/src/radio_group.rs` draws the circle as the radio's dot. `examples/rust/charts/src/icons.rs` copies the shapes of arrow-left, arrow-right and check unmodified. The SVG fixtures in `tests/fidelity/fixtures/svg-lucide-v1/` and `tests/fidelity/fixtures/svg-paint-v1/` embed the 20 icons' markup without the `@license` comment in their JSON, and their PNGs are renders of it; the notice is at tests/fidelity/components/assets/icons/lucide/LICENSE. Lucide is ISC; the icons its LICENSE lists as derived from Feather are also under Feather's MIT licence, whose text is in the same file."
+use = "Bundled: the 20 icons the new-york-v4 components import, unmodified. The shapes of 14 of them (check, chevron-down, chevron-right, chevron-up, circle, circle-check, info, loader-2, more-horizontal, octagon-x, panel-left, search, triangle-alert, x) are copied unmodified into `crates/div-components/src/icons.rs`, which draws them as inline SVG; `crates/div-components/src/radio_group.rs` draws the circle as the radio's dot. `examples/rust/charts/src/icons.rs` copies the shapes of arrow-left, arrow-right and check unmodified. The SVG fixtures in `tests/fidelity/fixtures/svg-lucide-v1/` and `tests/fidelity/fixtures/svg-paint-v1/` embed the 20 icons' markup without the `@license` comment in their JSON, and their PNGs are renders of it; the notice is at tests/fidelity/components/assets/icons/lucide/LICENSE. Lucide is ISC; the icons its LICENSE lists as derived from Feather are also under Feather's MIT licence, whose text is in the same file."
 crates = ["crates/div-components"]
 
 [[material]]
@@ -4643,7 +4643,7 @@ used_by = [
     "tests/fidelity/fixtures/image-element-v1",
     "tools/qualification/capture_image_element_oracle.py",
 ]
-note = "The observed facts cover layout, not the artwork. Div draws its own sign in the observed slot."
+note = "The observed facts cover layout, not the artwork. Div draws its own sign in the observed slot; its tests compare with captures in which Chrome's sign is hidden (image-element-v1, *-without-sign-linux.png), and the difference inside the slot is a named gap (docs/progress/2026-12-25-broken-image.md)."
 
 [[fact]]
 id = "F0012"
@@ -4975,4 +4975,111 @@ facts = [
 basis = "The public attribute and option names of cmdk 1 (MIT), as its documentation and shadcn/ui's vendored command.tsx use them. No cmdk code is used; the scorer and the rest of the behaviour are Div's own."
 used_by = [
     "crates/div-components/src/primitives/command.rs",
+]
+
+[[fact]]
+id = "F0029"
+kind = "observed"
+subject = "Default JPEG quality of canvas exports in the pinned Chrome 147"
+facts = [
+    "toDataURL and toBlob with image/jpeg and a quality that is missing, not a number or outside 0 to 1 write the same file, byte for byte, as with quality 0.92",
+    "OffscreenCanvas convertToBlob with image/jpeg and no valid quality writes a file with quality-100 quantisation tables and no chroma subsampling, which only a quality from 0.995 up gives; Div uses 1.0",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/canvas/capture_canvas_export.py)."
+used_by = [
+    "crates/divui/src/canvas/export.rs",
+    "crates/divui/src/canvas/offscreen.rs",
+    "tests/fidelity/fixtures/canvas-export-v1",
+    "tools/canvas/capture_canvas_export.py",
+]
+
+[[fact]]
+id = "F0030"
+kind = "observed"
+subject = "The arrows of a number field in the pinned Chrome 147"
+facts = [
+    "a number field shows its two arrows only while the pointer is over it or it has the focus, and not when it is disabled or read-only",
+    "the arrows' button is 15 CSS px wide at the end of the value's box (at the left in right-to-left), as high as the value's line, split into an upper and a lower half; a pixel the button covers in part belongs to it",
+    "light: the button face is (252, 252, 252), an arrow (139, 139, 139) and a pressed arrow (99, 99, 99); dark: (44, 44, 44), (159, 159, 159) and (209, 209, 209); all on whole pixels without anti-aliasing",
+    "each arrow is centred in its half and widens by 2 px per 1 px row from an apex 1 px wide on an odd base or 2 px on an even one",
+    "on a button 15 px wide, half heights 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 17, 20 and 29 px give bases 6, 5, 7, 7, 8, 9, 8, 8, 8, 9, 9, 11 and 15 px, with the apex 0, 1, 0, 1, 2, 2, 3, 4, 5, 5, 6, 6 and 9 px from the button's outer edge; at 16 and 20 the lower arrow sits 1 px further in; on a button 30 px wide with 15 px halves the base is 15 px and the apex 2 px in",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_native_popups_oracle.py, cases `boxes` and `spins`)."
+used_by = [
+    "crates/div-engine/src/native_pickers.rs",
+    "crates/div-layout/src/spin_button.rs",
+    "crates/div-paint/src/browser_controls.rs",
+    "crates/div-paint/src/spin_button.rs",
+    "tests/fidelity/fixtures/native-popups-v1",
+    "tools/qualification/capture_native_popups_oracle.py",
+]
+
+[[fact]]
+id = "F0031"
+kind = "observed"
+subject = "Keys and events of selects, number, range and date fields in the pinned Chrome 147"
+facts = [
+    "in a select whose list was opened with the keyboard, a choice moved with the arrow keys is committed by Enter or Tab (input, change, then click on the select) and also by Escape (input and change, no click); space does not commit it",
+    "removing a select whose list is open after the choice moved fires input and change",
+    "pressing the lower arrow of a number field steps the value down with input at the press; the release fires change, then click",
+    "in a range field the arrow keys step by 1, Page Up and Page Down by 10, End and Home go to the maximum and minimum, each with input then change",
+    "a date field whose picker is opened with Alt+ArrowDown changes its value with input as the picker moves; the first Escape restores the old value with input and the second does nothing",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_native_popups_oracle.py, cases `controls` and `pickers`)."
+used_by = [
+    "crates/div-engine/src/native_pickers.rs",
+    "crates/divui/src/native_popup.rs",
+    "tests/fidelity/fixtures/native-popups-v1",
+    "tools/qualification/capture_native_popups_oracle.py",
+]
+
+[[fact]]
+id = "F0032"
+kind = "observed"
+subject = "Drag and drop inside a page in the pinned Chrome 147 on Windows"
+facts = [
+    "a main-button press on a draggable element arms a drag; the move that takes the pointer 4 CSS px or more from the press on either axis is dispatched, then dragstart goes to the element with the press's point, and cancelling it leaves the mouse as it was",
+    "otherwise the pointer is cancelled (pointercancel at the source, its point and buttons zero) and no pointer or mouse event follows until the drag ends",
+    "each later move fires drag at the source, then dragenter at a new element under the pointer and dragleave at the one before, then dragover at the element under the pointer; a cancelled dragover accepts the drop with its dropEffect, or the first of copy, move and link that the source allows",
+    "the release fires drop at the element under the pointer when the last dragover accepted it, else dragleave there, then dragend at the source with the operation done; Escape fires dragend with none and no dragleave",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Windows (tools/qualification/capture_drag_drop_oracle.py)."
+used_by = [
+    "crates/divui/src/drag_drop.rs",
+    "tests/fidelity/fixtures/drag-drop-v1",
+    "tools/qualification/capture_drag_drop_oracle.py",
+]
+
+[[fact]]
+id = "F0033"
+kind = "observed"
+subject = "Access keys in the pinned Chrome 147 on Windows"
+facts = [
+    "Alt, or Alt with Shift, and a letter or digit that an element's accesskey names, in either case, runs the access key after the key's keydown, even a cancelled one; no keypress follows",
+    "when several elements share the key, the last in tree order runs",
+    "a label focuses its control; a text field or a select takes focus only; any other element that can take focus takes it as from the keyboard and is clicked with detail 0 at (0, 0); an element that can't take focus is only clicked; a disabled control does nothing",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Windows (tools/qualification/capture_access_key_oracle.py)."
+used_by = [
+    "crates/divui/src/access_key.rs",
+    "tests/fidelity/fixtures/access-key-v1",
+    "tools/qualification/capture_access_key_oracle.py",
+]
+
+[[fact]]
+id = "F0034"
+kind = "observed"
+subject = "Aspect-ratio limits and percentage padding of grid and positioned items in the pinned Chrome 147"
+facts = [
+    "an item with aspect-ratio 2 / 1, box-sizing: border-box, min-width: 90px and 18 px of inline and 14 px of block padding and border is at least 45 px high (`grid-ratio-v1`, case `fixed-edges-start-9`)",
+    "an absolutely positioned box with vertical lines resolves its percentage padding against the containing block's width for its own size, and against the height inside the containing block for its content (`content-sized-items-v1`)",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_grid_ratio_oracle.py and tools/qualification/capture_content_sized_items_oracle.py)."
+used_by = [
+    "crates/div-layout/src/aspect_ratio_limits.rs",
+    "crates/div-layout/src/out_of_flow.rs",
+    "tests/fidelity/fixtures/content-sized-items-v1",
+    "tests/fidelity/fixtures/grid-ratio-v1",
+    "tools/qualification/capture_content_sized_items_oracle.py",
+    "tools/qualification/capture_grid_ratio_oracle.py",
 ]

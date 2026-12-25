@@ -25,6 +25,7 @@ use super::controllable::{Controllable, OnChange};
 use super::form_input::FormInput;
 use super::keys::Key;
 use super::roving_focus::{listen, set_attribute};
+use crate::bool_prop::{BoolProp, Disabled, DISABLED};
 use crate::css::set;
 
 /// Radix's `CheckedState`: `boolean | 'indeterminate'`.
@@ -118,7 +119,7 @@ impl Default for CheckboxOptions {
 
 struct Checkbox {
     checked: Controllable<CheckedState>,
-    disabled: bool,
+    disabled: Disabled,
     required: bool,
     name: Option<String>,
     form: Option<String>,
@@ -146,7 +147,7 @@ impl CheckboxState {
         Self {
             checkbox: Rc::new(Checkbox {
                 checked,
-                disabled: options.disabled,
+                disabled: Disabled::new(options.disabled),
                 required: options.required,
                 name: options.name,
                 form: options.form,
@@ -167,9 +168,16 @@ impl CheckboxState {
         self.checkbox.checked.set(self.checked().toggled());
     }
 
-    /// Return whether this checkbox blocks interaction.
+    /// Return whether this checkbox blocks interaction. Inside an effect, the
+    /// effect reruns when that changes.
     pub fn disabled(&self) -> bool {
-        self.checkbox.disabled
+        self.checkbox.disabled.get()
+    }
+
+    /// Block interaction while `disabled` is true, or the option is, for as
+    /// long as the component that calls this is there.
+    pub fn disable_while(&self, disabled: impl Into<BoolProp>) {
+        self.checkbox.disabled.add(disabled.into());
     }
 
     /// Radix's `Checkbox` root (its `CheckboxTrigger`): a `button` with
@@ -182,10 +190,7 @@ impl CheckboxState {
         if self.checkbox.required {
             set_attribute(&root, "aria-required", "true");
         }
-        if self.checkbox.disabled {
-            set_attribute(&root, "data-disabled", "");
-            set_attribute(&root, "disabled", "");
-        }
+        self.checkbox.disabled.prop().attributes(&root, DISABLED);
         set_attribute(&root, "value", &self.checkbox.value);
 
         let state = self.clone();
@@ -210,7 +215,7 @@ impl CheckboxState {
         // the handler checks.
         let state = self.clone();
         listen(&root, "click", move |_| {
-            if !state.checkbox.disabled {
+            if !state.checkbox.disabled.get_untracked() {
                 state.toggle();
             }
         });
@@ -232,7 +237,7 @@ impl CheckboxState {
             name,
             form: own.form.as_deref(),
             required: own.required,
-            disabled: own.disabled,
+            disabled: own.disabled.prop(),
         };
         let state = self.clone();
         let checked = move || state.checked() == CheckedState::Checked;
@@ -249,7 +254,7 @@ impl CheckboxState {
     pub fn indicator(&self, parent: &Element, build: impl Fn(&Element) + 'static) {
         let state = self.clone();
         let weak_parent = parent.downgrade();
-        let disabled = self.checkbox.disabled;
+        let disabled = self.checkbox.disabled.clone();
         // The effect reruns from event handlers, outside the view's render
         // context; the indicator is built in the document it was declared in.
         let document = current_document();
@@ -268,7 +273,7 @@ impl CheckboxState {
                 (true, None) => with_document(&document, || {
                     let indicator = create("span");
                     set_attribute(&indicator, "data-state", checked.name());
-                    if disabled {
+                    if disabled.get_untracked() {
                         set_attribute(&indicator, "data-disabled", "");
                     }
                     // Radix: `style: { pointerEvents: "none", ...props.style }`.

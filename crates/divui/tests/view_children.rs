@@ -51,10 +51,12 @@ fn a_top_level_view_expression_is_returned_as_itself() {
         view! { {For(move || items.get(), |item| *item, |item| view! { <p>{item}</p> })} }
     })
     .unwrap();
-    // For's container is the body's only child.
-    assert_eq!(text(&root(&app)), "ab");
+    // The rows are the body's own children.
+    let body = app.document().body();
+    assert_eq!(text(&body), "ab");
+    assert!(root(&app).next_sibling().unwrap().is_some());
     items.set(vec!["c"]);
-    assert_eq!(text(&root(&app)), "c");
+    assert_eq!(text(&body), "c");
 }
 
 struct State {

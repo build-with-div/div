@@ -384,6 +384,7 @@ impl Engine {
     /// Whether `handle` is inert: a modal dialog or modal root is active and
     /// `handle` is outside it (HTML's "blocked by a modal dialog").
     pub fn is_inert(&self, handle: NodeHandle) -> bool {
+        if self.has_inert_attribute(handle) { return true; }
         let Some(scope) = self.inert_scope() else {
             return false;
         };
@@ -393,6 +394,7 @@ impl Engine {
     /// The top layer changed: `:modal`, inertness, the hit-test order and
     /// the accessibility tree follow it.
     fn note_top_layer_change(&mut self) {
+        self.cancel_departed_backdrops();
         self.note_selector_state_change();
         self.dirty.hit_test = true;
         // The viewport is a top-layer element's containing block, and its

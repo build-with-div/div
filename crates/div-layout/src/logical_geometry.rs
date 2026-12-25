@@ -125,6 +125,39 @@ pub fn block_child_constraint_space(
     percentage_block_size: LayoutUnit,
     is_new_formatting_context: bool,
 ) -> ConstraintSpace {
+    child_space_in(
+        Parent::Box,
+        parent,
+        child_style,
+        available_inline_size,
+        available_block_size,
+        percentage_inline_size,
+        percentage_block_size,
+        is_new_formatting_context,
+    )
+}
+
+/// What the parent of a child is.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Parent {
+    /// The initial containing block. The flow root of the document fills it,
+    /// also when its lines run in the other direction.
+    Viewport,
+    Box,
+}
+
+/// `block_child_constraint_space` for a child of `kind`.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn child_space_in(
+    kind: Parent,
+    parent: &ConstraintSpace,
+    child_style: &ComputedStyle,
+    available_inline_size: LayoutUnit,
+    available_block_size: LayoutUnit,
+    percentage_inline_size: LayoutUnit,
+    percentage_block_size: LayoutUnit,
+    is_new_formatting_context: bool,
+) -> ConstraintSpace {
     let child_direction = child_style
         .direction
         .writing_direction(child_style.writing_mode);
@@ -168,21 +201,18 @@ pub fn block_child_constraint_space(
         }
     }
 
-    // The document flow-root fills the orthogonal viewport's inline measure.
-    // Ordinary orthogonal block/flex children remain shrink-to-fit in that
-    // axis; extending this stretch to them turns vertical flex test boxes into
-    // viewport-wide strips. Atomic inlines are excluded for the same reason.
-    if is_orthogonal
+    let is_document_flow_root = kind == Parent::Viewport
         && child_style.display == div_style::Display::FlowRoot
-        && !child_style.legacy_webkit_box
-        && child_logical.sizes.block_size.is_auto()
-    {
+        && !child_style.legacy_webkit_box;
+    if is_orthogonal && is_document_flow_root && child_logical.sizes.block_size.is_auto() {
         child_space.stretch_block_size = true;
     }
+    // Any other orthogonal block-level box is as long as its lines need, and
+    // its automatic block size follows its content (CSS Writing Modes 4,
+    // section 7.3).
     if is_orthogonal
+        && !is_document_flow_root
         && child_style.display.is_block_level()
-        && (child_style.display != div_style::Display::FlowRoot
-            || child_style.legacy_webkit_box)
         // An orthogonal float normally shrink-wraps an automatic physical
         // width and height. A flex float with a definite logical block-size,
         // however, retains the containing block's definite logical inline
@@ -269,6 +299,26 @@ mod tests {
 
     fn px(length: &Length) -> f32 {
         length.value()
+    }
+
+    /// The WPT test css-flexbox/gap-001-lr has vertical lines on its body, whose
+    /// box fills the viewport; `multicol-sizes-v1` has such a box in a block,
+    /// which fits its content.
+    #[test]
+    fn only_the_document_fills_the_viewport_across_its_lines() {
+        let mut style = ComputedStyle::default();
+        style.update_derived(|computed| computed.writing_mode = WritingMode::VerticalLr);
+        style.update_derived(|computed| computed.display = div_style::Display::FlowRoot);
+        let (width, height) = (LayoutUnit::from_i32(800), LayoutUnit::from_i32(600));
+        let parent = ConstraintSpace::for_root(width, height);
+        let space =
+            |kind| child_space_in(kind, &parent, &style, width, height, width, height, true);
+        let document = space(Parent::Viewport);
+        assert!(document.stretch_block_size);
+        assert_eq!(document.available_inline_size, height);
+        let block = space(Parent::Box);
+        assert!(!block.stretch_block_size);
+        assert!(block.available_inline_size.is_indefinite());
     }
 
     fn distinctive_style(writing_mode: WritingMode, direction: Direction) -> ComputedStyle {

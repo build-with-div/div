@@ -461,6 +461,30 @@ impl CanvasRenderingContext2d {
             desynchronized: settings.desynchronized,
         }
     }
+
+    /// `drawFocusIfNeeded(element)`: draws a focus ring around the current
+    /// path when `element` has focus and is fallback content of this canvas
+    /// (a descendant of the `<canvas>` element, not the canvas itself). The
+    /// ring follows the transform and the clip only, and the path is kept.
+    pub fn draw_focus_if_needed(&self, element: &Element) {
+        if self.is_focused_fallback(element) {
+            self.with((), |context| context.draw_focus_ring());
+        }
+    }
+
+    /// `drawFocusIfNeeded(path, element)`: the same, around `path`.
+    pub fn draw_focus_if_needed_path2d(&self, path: &Path2D, element: &Element) {
+        if self.is_focused_fallback(element) {
+            self.with((), |context| context.draw_focus_ring_path2d(path));
+        }
+    }
+
+    fn is_focused_fallback(&self, element: &Element) -> bool {
+        let canvas = &self.canvas.element;
+        canvas.handle != element.handle
+            && canvas.contains(element).unwrap_or(false)
+            && element.has_focus().unwrap_or(false)
+    }
 }
 
 impl Context2d {

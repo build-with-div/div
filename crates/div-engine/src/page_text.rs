@@ -164,6 +164,8 @@ impl Builder<'_> {
             return;
         }
         let select = match data.style.user_select {
+            // Inert content can't be selected (form-extras-v1, `inert`).
+            _ if document.attribute(node, "inert").is_some() => UserSelect::None,
             UserSelect::Auto => inherited,
             own => own,
         };
@@ -892,6 +894,12 @@ impl PageText {
         gap.checked_sub(1)
             .and_then(at)
             .map_or(0.0, |(run, _)| run.glyph_x(usize::MAX))
+    }
+
+    /// What item `index` shows.
+    pub fn shown(&self, index: usize) -> &str {
+        let item = &self.items[index];
+        &self.rendered[item.shown.0..item.shown.1]
     }
 
     /// The text between two gaps: as shown, or with `source` as a copy takes

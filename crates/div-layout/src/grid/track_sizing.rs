@@ -186,6 +186,12 @@ pub(super) fn grid_item_min_contribution(
         // box with one is compressible: it contributes no content size (CSS
         // Sizing 3, section 5.2.2).
         border_padding + margin
+    } else if columns
+        && minimum.is_content_or_intrinsic()
+        && crate::compressible::keeps_natural_minimum(doc.node(node_id))
+    {
+        // The content size of the box itself, which nothing compresses.
+        intrinsic.max_content_inline_size
     } else {
         intrinsic_value
     }

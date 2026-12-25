@@ -562,11 +562,8 @@ fn for_puts_back_a_kept_row_that_the_app_took_out() {
         );
         mount_view(&document.body(), list);
         document.update_all().unwrap();
-        let wrapper = |id: &str| {
-            let row = document.element_by_id(id).unwrap().unwrap();
-            row.parent().unwrap().unwrap()
-        };
-        let rows = ["a", "b", "c"].map(wrapper);
+        let row = |id: &str| document.element_by_id(id).unwrap().unwrap();
+        let rows = ["a", "b", "c"].map(row);
         let container = rows[0].parent().unwrap().unwrap();
         let elsewhere = Element::create(&document, "div").unwrap();
         for order in [["c", "b", "a"], ["b", "a", "c"]] {
@@ -576,11 +573,14 @@ fn for_puts_back_a_kept_row_that_the_app_took_out() {
                 elsewhere.append_node(&rows[1]).unwrap();
             }
             items.set(order.to_vec());
-            let now = container.child_nodes().unwrap();
+            let mut now = container.child_nodes().unwrap();
+            // The empty text node that keeps the list's place.
+            let end = now.pop().unwrap();
+            assert_eq!(end.as_text().unwrap().data().unwrap(), "");
             assert_eq!(now.len(), 3);
             for (node, id) in now.iter().zip(order) {
                 assert!(
-                    node.is_same_node(&wrapper(id).into()).unwrap(),
+                    node.is_same_node(&row(id).into()).unwrap(),
                     "{order:?}: {id}"
                 );
             }

@@ -1,6 +1,6 @@
 # table-columns-v1
 
-Where pinned Chromium puts tables, their rows, cells and contents: 304 small
+Where pinned Chromium puts tables, their rows, cells and contents: 354 small
 trees with lengths, percentages, `calc()`, minimum and maximum sizes on cells,
 `<col>`s and tables, column spans, both table layouts, tables in flex, grid,
 float and inline-block boxes, improper children, and row heights.

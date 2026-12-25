@@ -716,19 +716,8 @@ fn gen_child_stmt(child: &ViewNode, context: Context) -> TokenStream {
         }
         ViewNode::Dynamic { expr, span } => {
             let view = gen_dynamic_view_node(expr, *span);
-            // A control flow in the child makes its holder in the parent's
-            // namespace (see `div::__view_child::in_namespace`).
-            let svg = match context {
-                Context::Svg => quote_spanned! {*span=> true },
-                Context::Html => quote_spanned! {*span=> false },
-                Context::Root => {
-                    return quote_spanned! {*span=>
-                        ::div::mount_view(&__el, #view);
-                    }
-                }
-            };
             quote_spanned! {*span=>
-                ::div::mount_view(&__el, ::div::__view_child::in_namespace(#svg, || #view));
+                ::div::mount_view(&__el, #view);
             }
         }
     }

@@ -15,6 +15,9 @@
 //! - **`layout_columns()`**: Lays out content across columns using break tokens.
 //! - **`balance_columns()`**: Binary search for the minimum balanced column height.
 
+pub(crate) mod baseline;
+pub(crate) mod intrinsic;
+
 use div_dom::NodeId;
 use div_geometry::{LayoutUnit, PhysicalOffset, PhysicalSize};
 use div_style::{BorderStyle, Color, ColumnFill, ColumnWrap, ComputedStyle};

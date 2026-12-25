@@ -17,8 +17,8 @@
 //! Items take focus from the keyboard and from the pointer, so `focus:`
 //! covers hover; those styles are rules on a state class
 //! ([`crate::states`]). The content's `max-height` is the room left in the
-//! viewport, which the primitive sets. A disabled item's styles are inline:
-//! nothing changes them while it is built.
+//! viewport, which the primitive sets. A disabled item's styles are a rule on
+//! `data-disabled`.
 //!
 //! Submenus: the sub-trigger has the item's classes plus
 //! `data-[state=open]:bg-accent data-[state=open]:text-accent-foreground`
@@ -40,6 +40,7 @@
 
 use div::prelude::*;
 
+use crate::bool_prop::BoolProp;
 use crate::css::{
     black_shadow, set, set_border, set_border_color, set_box_shadow, set_color, styled,
     with_opacity,
@@ -255,7 +256,7 @@ pub fn DropdownMenuSub(
 #[component]
 pub fn DropdownMenuSubTrigger(
     #[prop(optional)] inset: bool,
-    #[prop(optional)] disabled: bool,
+    #[prop(optional, into)] disabled: BoolProp,
     children: Vec<ViewNode>,
 ) -> ViewNode {
     menu_sub_trigger(Family::DROPDOWN, inset, disabled, children)
@@ -265,7 +266,7 @@ pub fn DropdownMenuSubTrigger(
 pub(crate) fn menu_sub_trigger(
     family: Family,
     inset: bool,
-    disabled: bool,
+    disabled: BoolProp,
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let state = part_state("the sub-trigger");
@@ -394,14 +395,14 @@ pub(crate) fn menu_label(family: Family, inset: bool, children: Vec<ViewNode>) -
 }
 
 /// Style an item: the classes every item kind shares, `padding`, and the
-/// focus colors of `variant`.
+/// focus colors of `variant`. With `fades` a disabled one is faded.
 fn style_item(
     item: &Element,
     slot: &str,
     theme: Theme,
     padding: &str,
     variant: DropdownMenuItemVariant,
-    disabled: bool,
+    fades: bool,
     muted_icons: bool,
 ) {
     // `rounded-sm`: calc(var(--radius) * 0.6).
@@ -427,8 +428,12 @@ fn style_item(
     );
     item.set_attribute("data-variant", variant.name())
         .expect("set data-variant");
-    if disabled {
-        set(item, &[("pointer-events", "none"), ("opacity", "0.5")]);
+    if fades {
+        StateRules::default()
+            .rule(&[When::Present("data-disabled")], |rule| {
+                rule.set("pointer-events", "none").set("opacity", "0.5")
+            })
+            .apply(item, "div-menu-item");
     }
     // `[&_svg:not([class*='text-'])]:text-muted-foreground`, and a
     // destructive item's `*:[svg]:text-destructive!`.
@@ -488,7 +493,7 @@ fn style_item(
 pub fn DropdownMenuItem(
     #[prop(optional)] variant: DropdownMenuItemVariant,
     #[prop(optional)] inset: bool,
-    #[prop(optional)] disabled: bool,
+    #[prop(optional, into)] disabled: BoolProp,
     #[prop(optional, into)] on_select: OnSelect,
     children: Vec<ViewNode>,
 ) -> ViewNode {
@@ -507,7 +512,7 @@ pub(crate) fn menu_item(
     family: Family,
     variant: DropdownMenuItemVariant,
     inset: bool,
-    disabled: bool,
+    disabled: BoolProp,
     on_select: OnSelect,
     children: Vec<ViewNode>,
 ) -> ViewNode {
@@ -521,7 +526,7 @@ pub(crate) fn menu_item(
         theme,
         padding,
         variant,
-        disabled,
+        true,
         true,
     );
     if inset {
@@ -539,7 +544,7 @@ pub fn DropdownMenuCheckboxItem(
     #[prop(optional)] default_checked: bool,
     #[prop(optional, into)] checked: Option<Signal<bool>>,
     #[prop(optional, into)] on_checked_change: Option<OnChange<bool>>,
-    #[prop(optional)] disabled: bool,
+    #[prop(optional, into)] disabled: BoolProp,
     #[prop(optional, into)] on_select: OnSelect,
     children: Vec<ViewNode>,
 ) -> ViewNode {
@@ -554,7 +559,7 @@ pub fn DropdownMenuCheckboxItem(
 pub(crate) fn menu_checkbox_item(
     family: Family,
     value: Controllable<bool>,
-    disabled: bool,
+    disabled: BoolProp,
     on_select: OnSelect,
     children: Vec<ViewNode>,
 ) -> ViewNode {
@@ -567,7 +572,7 @@ pub(crate) fn menu_checkbox_item(
         theme,
         "6px 8px 6px 32px",
         DropdownMenuItemVariant::Default,
-        disabled,
+        true,
         false,
     );
     if family.check_radius_xs {
@@ -616,7 +621,7 @@ pub(crate) fn menu_radio_group(
 #[component]
 pub fn DropdownMenuRadioItem(
     #[prop(into)] value: String,
-    #[prop(optional)] disabled: bool,
+    #[prop(optional, into)] disabled: BoolProp,
     #[prop(optional, into)] on_select: OnSelect,
     children: Vec<ViewNode>,
 ) -> ViewNode {
@@ -627,7 +632,7 @@ pub fn DropdownMenuRadioItem(
 pub(crate) fn menu_radio_item(
     family: Family,
     value: String,
-    disabled: bool,
+    disabled: BoolProp,
     on_select: OnSelect,
     children: Vec<ViewNode>,
 ) -> ViewNode {
@@ -642,7 +647,7 @@ pub(crate) fn menu_radio_item(
         theme,
         "6px 8px 6px 32px",
         DropdownMenuItemVariant::Default,
-        disabled,
+        true,
         false,
     );
     if family.check_radius_xs {

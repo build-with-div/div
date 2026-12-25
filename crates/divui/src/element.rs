@@ -4,6 +4,7 @@ use crate::document::{Document, DocumentInner};
 use crate::events::{Event, Listener, ListenerHandle, ListenerOptions};
 use crate::node::Node;
 use crate::style::{Error, Rect};
+use crate::FocusOptions;
 use div_dom::ElementTag;
 use div_engine::{
     AccessibilityAction, AccessibilityLive, AccessibilityRelation, AccessibilityRole, AnimationId,
@@ -64,7 +65,7 @@ impl Element {
     /// name that is not a valid element name, for `html` and `body` (the
     /// document has its own), and for elements whose behavior Div does not
     /// have yet: `script`, `style`, `template`, `head`, `title`, `meta`,
-    /// `link`, `base`, `area`, `datalist` and `noscript`.
+    /// `link`, `base`, `area` and `noscript`.
     ///
     /// The element is in the HTML namespace, `svg` included:
     /// [`Element::create_ns`] makes SVG elements. `foreignObject` creates an
@@ -372,6 +373,13 @@ impl Element {
             engine.flush_style()?;
             engine.computed_style(self.handle).cloned()
         })
+    }
+
+    /// The element's computed `cursor`, which [`ComputedStyle`] doesn't hold.
+    pub fn computed_cursor(&self) -> Result<div_style::Cursor, Error> {
+        Ok(self
+            .document
+            .with_engine(|engine| engine.cursor(self.handle))??)
     }
 
     /// Set the language used to resolve language-dependent text behavior.
@@ -1247,6 +1255,32 @@ impl Element {
         self.document.focus_element(self.handle)
     }
 
+    /// Focus this element with options, like DOM `focus(options)`: it scrolls
+    /// the element into view unless `prevent_scroll` is set, by the nearest
+    /// edge when a part of it shows and to the centre when none does.
+    ///
+    /// [`focus`](Self::focus) does not scroll, unlike the DOM's `focus()`.
+    pub fn focus_with(&self, options: FocusOptions) -> Result<(), Error> {
+        self.document.with_engine_mut(|engine| {
+            engine.request_focus_visible(options.focus_visible);
+            Ok(())
+        })?;
+        let focused = self.document.focus_element(self.handle);
+        self.document.with_engine_mut(|engine| {
+            engine.request_focus_visible(None);
+            Ok(())
+        })?;
+        focused?;
+        if options.prevent_scroll || !self.has_focus()? {
+            return Ok(());
+        }
+        self.scroll_into_view(crate::ScrollIntoViewOptions {
+            block: div_engine::ScrollAlignment::CenterIfNeeded,
+            inline: div_engine::ScrollAlignment::CenterIfNeeded,
+            ..Default::default()
+        })
+    }
+
     /// Remove focus if this element has it, like DOM `blur()`.
     pub fn blur(&self) -> Result<(), Error> {
         self.document.blur_element(self.handle)
@@ -1396,13 +1430,7 @@ impl Element {
         let children = self
             .document
             .with_engine(|engine| engine.children(self.handle))??;
-        for &child in &children {
-            self.document.validate_document_root_move(child)?;
-        }
-        for child in children {
-            self.document.remove_node(child)?;
-        }
-        Ok(())
+        self.document.remove_nodes(&children)
     }
 
     fn control_flag(
@@ -1465,6 +1493,9 @@ pub(crate) fn tag_definition(name: &str) -> Result<(ElementTag, Option<Display>)
         // Hidden by default (15.3.1 "Hidden elements"), with no behavior to
         // keep: Chromium 147's computed `display` for each is `none`.
         "rp" | "basefont" | "noembed" | "noframes" | "param" => (T::Span, Some(Display::None)),
+        // Hidden, and the suggestions of the text fields whose `list` names
+        // it (div-engine `datalist.rs`).
+        "datalist" => (T::Span, Some(Display::None)),
         "br" => (T::Break, None),
         "wbr" => (T::WordBreak, None),
         "ruby" => (T::Ruby, None),
@@ -1506,8 +1537,8 @@ pub(crate) fn tag_definition(name: &str) -> Result<(ElementTag, Option<Display>)
         // The HTML Standard hides these by default (15.3.1 "Hidden elements")
         // and gives them behavior Div does not have yet; they stay rejected
         // rather than become inert look-alikes.
-        "area" | "base" | "datalist" | "head" | "link" | "meta" | "script" | "style"
-        | "template" | "title" | "noscript" => return Err(Error::UnknownTag(name.to_owned())),
+        "area" | "base" | "head" | "link" | "meta" | "script" | "style" | "template" | "title"
+        | "noscript" => return Err(Error::UnknownTag(name.to_owned())),
         // Every document is made with its `html` and `body` elements
         // ([`Document::document_element`], [`Document::body`]). Layout and
         // paint treat every `Html` and `Body` node as the document's, so
