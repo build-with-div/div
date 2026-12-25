@@ -59,6 +59,10 @@ jobs:
   conformance-and-platform:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    env:
+      # Cheaper compiles; docs/CI.md, "Compile settings".
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
       - uses: actions/checkout@v6
       - name: Install toolchain and Linux runtime dependencies

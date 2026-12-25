@@ -85,6 +85,19 @@ shows in the queue takes the pull request out of it.
 A pull request that changes only documentation does not start the hardening
 workflow, which has no required check.
 
+## Compile settings
+
+`rust-parity`, `windows-msvc`, `components-rust` and hardening's
+`conformance-and-platform` set two variables that change the cost of a build, not
+the code it tests:
+
+- `CARGO_INCREMENTAL=0`: a runner never continues an earlier build of this
+  repository's crates.
+- `CARGO_PROFILE_DEV_DEBUG=line-tables-only`: panics and backtraces keep their
+  files and lines, and Windows still writes the PDB that the SDK check packs.
+
+Optimisation levels, debug assertions and overflow checks are Cargo's defaults.
+
 ## Compiled Skia
 
 rust-skia's build script compiles Skia from source. Cargo runs that script

@@ -77,6 +77,9 @@ jobs:
       # The checked-in Cargo config describes the pinned Chromium pixel runner.
       # Public CI deliberately uses the hosted runner toolchain instead.
       BINDGEN_EXTRA_CLANG_ARGS: ""
+      # Cheaper compiles; docs/CI.md, "Compile settings".
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
       CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS: ""
       CC: clang
       CLANGCC: clang
@@ -212,6 +215,9 @@ jobs:
     timeout-minutes: 240
     env:
       CARGO_TARGET_DIR: ${{ github.workspace }}\out\cargo-win
+      # Cheaper compiles; docs/CI.md, "Compile settings".
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
       FORCE_SKIA_BUILD: "1"
       LIBCLANG_PATH: C:\Program Files\LLVM\bin
       PYTHONUTF8: "1"
