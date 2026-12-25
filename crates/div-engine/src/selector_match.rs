@@ -354,7 +354,6 @@ impl Engine {
         Ok(false)
     }
 
-    /// How many of `others` have `element`'s expanded name.
     /// How many of `siblings` match the `of` list, or all of them without one.
     fn count_matching(
         &self,
