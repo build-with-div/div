@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use div_dom::NodeId;
 use div_geometry::{LayoutUnit, LengthType, WritingDirectionMode, INDEFINITE_SIZE};
-use div_style::{ComputedStyle, ItemPosition};
+use div_style::{ComputedStyle, Overflow, ItemPosition};
 
 use crate::block::{resolve_border, resolve_margins, resolve_padding};
 use crate::constraint_space::ConstraintSpace;
@@ -345,7 +345,9 @@ impl<'a> Grid<'a> {
                 span,
                 runs_forward(direction, own_columns) != runs_forward(self.direction, along_columns),
                 axis.gap,
-                sized.map(|sized| (sized.positions, sized.baselines)),
+                sized
+                    .filter(|sized| sized.positions.is_known(start, span))
+                    .map(|sized| (sized.positions, sized.baselines)),
             )
         };
         Some(Arc::new(SubgridSpace {
@@ -476,16 +478,16 @@ impl<'a> Grid<'a> {
             }
         });
         let own_area = self.own_area(item, columns, other, area_inline);
+        let (floor, minimum) = self.minimum(node, columns, area_inline, margins);
         let (base_content, min_content, max_content) =
             match super::ratio::inline_contribution(self.doc, node, own_area) {
                 Some((min, max)) => (
-                    self.replaced_minimum(node, min, margins, base_content),
+                    self.replaced_minimum(node, min + margins, floor, base_content),
                     min + margins,
                     max + margins,
                 ),
                 None => (base_content, min_content, max_content),
             };
-        let (floor, minimum) = self.minimum(node, columns, area_inline, margins);
         let (start, span) = if columns {
             (item.column_start, item.column_span)
         } else {
@@ -522,27 +524,34 @@ impl<'a> Grid<'a> {
         }
     }
 
-    /// The outer minimum contribution of an item with a min-content size of
-    /// `min_content`. A replaced box can be compressed below that size unless
+    /// The outer minimum contribution of an item with a min-content
+    /// contribution of `min_content` that is `empty` without its content. A
+    /// replaced box can be compressed below that size unless
     /// its minimum size is automatic (CSS Sizing 3, section 5.2.2).
     fn replaced_minimum(
         &self,
         node: NodeId,
         min_content: LayoutUnit,
-        margins: LayoutUnit,
+        empty: LayoutUnit,
         natural: LayoutUnit,
     ) -> LayoutUnit {
         let sizes = crate::ResolvedLogicalBox::from_style(&self.doc.node(node).style).sizes;
         let is_percentage = sizes.inline_size.is_percent()
             || sizes.inline_size.length_type() == LengthType::Calculated;
         if !is_replaced_box(self.doc, node) {
-            min_content + margins
+            min_content
         } else if is_percentage {
-            margins
-        } else if sizes.min_inline_size.is_auto()
-            && !crate::scroll_area::is_scroll_container(self.doc, node)
-        {
-            min_content + margins
+            empty
+        } else if sizes.min_inline_size.is_auto() {
+            // `overflow` counts by its computed value: a canvas clips.
+            let (x, y) = crate::scroll_area::overflow_pair(&self.doc.node(node).style);
+            if [x, y].iter().any(|value| {
+                matches!(value, Overflow::Hidden | Overflow::Auto | Overflow::Scroll)
+            }) {
+                empty
+            } else {
+                min_content
+            }
         } else {
             natural
         }
@@ -578,7 +587,7 @@ impl<'a> Grid<'a> {
             inline: INDEFINITE_SIZE,
             block: block.unwrap_or(INDEFINITE_SIZE),
             stretched_block: block
-                .filter(|_| stretches)
+                .filter(|size| stretches && !size.is_indefinite())
                 .map(|size| (size - margins).clamp_negative_to_zero()),
         }
     }

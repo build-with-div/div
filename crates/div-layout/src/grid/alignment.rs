@@ -103,6 +103,8 @@ pub(super) struct TrackPositions {
     end: LayoutUnit,
     /// The end of the last track, or the start of the tracks if there is none.
     last_line: LayoutUnit,
+    /// The tracks whose size isn't known yet. An area on one is indefinite.
+    unknown: Vec<bool>,
 }
 
 impl TrackPositions {
@@ -127,7 +129,30 @@ impl TrackPositions {
             collapsed: tracks.iter().map(|track| track.collapsed).collect(),
             end: start,
             last_line,
+            unknown: Vec::new(),
         }
+    }
+
+    /// The positions before the tracks are sized, when only the definite ones
+    /// have a size. `None` if there is no definite track.
+    pub(super) fn before_sizing(tracks: &[Track], between: LayoutUnit) -> Option<Self> {
+        tracks
+            .iter()
+            .any(|track| track.is_definite())
+            .then(|| Self {
+                unknown: tracks.iter().map(|track| !track.is_definite()).collect(),
+                ..Self::new(tracks, LayoutUnit::zero(), between)
+            })
+    }
+
+    /// Whether the size of the area of `span` tracks from `start` is known.
+    pub(super) fn is_known(&self, start: usize, span: usize) -> bool {
+        !self
+            .unknown
+            .iter()
+            .skip(start)
+            .take(span)
+            .any(|unknown| *unknown)
     }
 
     /// Tracks between the given edges, in order. The tracks of a subgrid can
@@ -139,6 +164,7 @@ impl TrackPositions {
             collapsed,
             end,
             last_line: end,
+            unknown: Vec::new(),
         }
     }
 
@@ -189,7 +215,12 @@ impl TrackPositions {
             .rev()
             .find(|index| !self.collapsed[*index])
             .map_or(offset, |index| self.edges[index].1);
-        (offset, (area_end - offset).clamp_negative_to_zero())
+        let size = if self.is_known(start, span) {
+            (area_end - offset).clamp_negative_to_zero()
+        } else {
+            div_geometry::INDEFINITE_SIZE
+        };
+        (offset, size)
     }
 }
 

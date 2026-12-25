@@ -482,13 +482,15 @@ pub(crate) fn grid_layout_contents(
         (positions, baselines)
     };
     // Rows that no item changes are known before the columns are sized.
-    let fixed_rows = (grid.columns_need_rows()
-        && grid.rows.tracks.iter().all(|track| track.is_definite()))
-    .then(|| TrackPositions::new(&grid.rows.tracks, LayoutUnit::zero(), row_gap));
+    let columns_need_rows = grid.columns_need_rows() && inherited_columns.is_none();
+    let known_rows = columns_need_rows
+        .then(|| TrackPositions::before_sizing(&grid.rows.tracks, row_gap))
+        .flatten();
+    let all_known = grid.rows.tracks.iter().all(|track| track.is_definite());
     let no_baselines = TrackBaselines::default();
     let (mut column_positions, mut column_baselines) = size_columns(
         &mut grid,
-        fixed_rows.as_ref().map(|positions| SizedAxis {
+        known_rows.as_ref().map(|positions| SizedAxis {
             positions,
             baselines: &no_baselines,
         }),
@@ -547,9 +549,14 @@ pub(crate) fn grid_layout_contents(
     };
     let (mut row_baselines, mut inflexible_sizes) =
         size_rows(&mut grid, sized, preliminary_block, &mut measure);
-    // The columns may have been sized for perpendicular items before the rows
-    // had a size. Size both once more (CSS Grid 2, section 12.1).
-    if grid.columns_need_rows() && fixed_rows.is_none() && inherited_columns.is_none() {
+    // The columns may have been sized for items that depend on the rows before
+    // these had a size. Size both once more (CSS Grid 2, section 12.1). A grid
+    // of automatic block size keeps the one that the first rows gave it.
+    let mut settled_block = None;
+    if columns_need_rows && !all_known {
+        if preliminary_block.is_indefinite() && inherited_rows.is_none() {
+            settled_block = Some(tracks_used_size(&grid.rows.tracks, row_gap));
+        }
         let (initial, between) = if preliminary_block.is_indefinite() || inherited_rows.is_some() {
             (LayoutUnit::zero(), LayoutUnit::zero())
         } else {
@@ -571,7 +578,7 @@ pub(crate) fn grid_layout_contents(
         (column_positions, column_baselines) = size_columns(&mut grid, Some(sized), &mut measure);
         if inherited_rows.is_none() {
             for track in &mut grid.rows.tracks {
-                track.reset(preliminary_block);
+                track.reset(settled_block.unwrap_or(preliminary_block));
             }
         }
         let sized = SizedAxis {
@@ -579,14 +586,15 @@ pub(crate) fn grid_layout_contents(
             baselines: &column_baselines,
         };
         (row_baselines, inflexible_sizes) =
-            size_rows(&mut grid, sized, preliminary_block, &mut measure);
+            size_rows(&mut grid, sized, settled_block.unwrap_or(preliminary_block), &mut measure);
     }
     let sized_columns = SizedAxis {
         positions: &column_positions,
         baselines: &column_baselines,
     };
 
-    let intrinsic_content_block = tracks_used_size(&grid.rows.tracks, row_gap);
+    let intrinsic_content_block =
+        settled_block.unwrap_or_else(|| tracks_used_size(&grid.rows.tracks, row_gap));
     let intrinsic_container_block = crate::containment::logical_block_fallback(style)
         .unwrap_or(intrinsic_content_block)
         + border_scrollbar_padding_block;
@@ -1148,22 +1156,18 @@ pub(crate) fn compute_grid_intrinsic_sizes_with_layout(
         subgrid.as_deref(),
     );
     let mut measure = Measure::new(None);
-    let fixed_rows = grid
-        .rows
-        .tracks
-        .iter()
-        .all(|track| track.is_definite())
-        .then(|| TrackPositions::new(&grid.rows.tracks, LayoutUnit::zero(), row_gap));
+    let known_rows = TrackPositions::before_sizing(&grid.rows.tracks, row_gap);
+    let all_known = grid.rows.tracks.iter().all(|track| track.is_definite());
     let no_baselines = TrackBaselines::default();
     let mut size = |columns: bool, constraint: SizingConstraint| {
-        let rows = fixed_rows.as_ref().filter(|_| columns);
+        let rows = known_rows.as_ref().filter(|_| columns);
         let other = rows.map(|positions| SizedAxis {
             positions,
             baselines: &no_baselines,
         });
         let kept = (grid.columns.tracks.clone(), grid.rows.tracks.clone());
         grid.size_axis(columns, other, constraint, &mut measure);
-        if columns && other.is_none() && grid.columns_need_rows() {
+        if columns && !all_known && grid.columns_need_rows() {
             // The rows get sizes in these columns, and the columns are sized
             // once more with them (CSS Grid 2, section 12.1).
             let positions =
