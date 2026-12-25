@@ -15834,6 +15834,11 @@ fn crossing_text_block_end_overflow(
     boundary: LayoutUnit,
 ) -> LayoutUnit {
     let top = parent_top + fragment.offset.top;
+    // A line from the boundary on is a later one, even if the box of its text
+    // starts a fraction above it.
+    if top >= boundary {
+        return LayoutUnit::zero();
+    }
     if fragment.kind == FragmentKind::Text {
         let bottom = top + fragment.size.height;
         return if top < boundary && bottom > boundary {
@@ -37409,6 +37414,7 @@ mod tests {
 
         let mut later_text = Fragment::new_box(NodeId::NONE, size);
         later_text.kind = FragmentKind::Text;
+        later_text.offset.top = LayoutUnit::from_f32(-0.1875);
         let mut later_line = Fragment::new_box(NodeId::NONE, size);
         later_line.offset.top = LayoutUnit::from_i32(32);
         later_line.children.push(later_text);
