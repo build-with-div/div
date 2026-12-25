@@ -7,6 +7,8 @@ use div_components::*;
 mod aspect_ratio_gallery;
 #[path = "../../../examples/rust/components-gallery/src/breadcrumb.rs"]
 mod breadcrumb_gallery;
+#[path = "../../../examples/rust/components-gallery/src/form.rs"]
+mod form_gallery;
 #[path = "../../../examples/rust/components-gallery/src/kbd.rs"]
 mod kbd_gallery;
 #[path = "../../../examples/rust/components-gallery/src/pagination.rs"]
@@ -108,4 +110,11 @@ fn aspect_ratio_keeps_the_preferred_height() {
     let ratio = child(&child(&doc.body(), 0), 0);
     let rect = ratio.bounding_rect().unwrap().unwrap();
     assert_eq!((rect.width, rect.height), (240.0, 135.0));
+}
+
+#[test]
+fn form_gallery_section_mounts() {
+    // The gallery's form section is not in its main.rs yet; this builds it.
+    let doc = page(form_gallery::section);
+    assert!(doc.body().first_child().unwrap().is_some());
 }
