@@ -33,6 +33,7 @@ members = [
     "examples/rust/canvas-board",
     "examples/rust/chart-dashboard",
     "examples/rust/charts",
+    "examples/rust/editor",
     "examples/rust/components-gallery",
     "examples/rust/signup",
     "tests/fidelity/pixel-compare",

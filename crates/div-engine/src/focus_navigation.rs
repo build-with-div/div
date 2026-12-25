@@ -98,6 +98,7 @@ impl Engine {
         self.tabindex(handle).is_some()
             || self.controls.contains_key(&handle.index)
             || self.element_tag(handle) == Ok(ElementTag::Summary)
+            || self.is_link(handle)
             || self.is_dialog(handle).unwrap_or(false)
             || self.is_link(handle)
     }

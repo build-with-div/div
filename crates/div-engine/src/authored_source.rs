@@ -133,7 +133,7 @@ impl Engine {
                     source.inherit_properties_from(&parent);
                 }
                 let cascaded = self.cascaded_declarations(index)?;
-                let base = self.resolve_native_declarations(
+                let mut base = self.resolve_native_declarations(
                     source,
                     &cascaded.declarations,
                     &parent,
@@ -141,6 +141,7 @@ impl Engine {
                     viewport,
                     node == self.rem_root(),
                 )?;
+                self.centre_header_cell(node, &cascaded.declarations, &parent, &mut base);
                 // Animations rank below `!important` declarations.
                 let font_effects: Vec<_> = self
                     .animation_values_for_node(index, &base, &parent, root_font, viewport, true)
@@ -185,11 +186,13 @@ impl Engine {
                 }
                 style.resolve_current_color_dependencies();
                 self.adjust_native_control_style(index, node, &mut style);
+                self.set_native_frame(node, cascaded.author_frame, &mut style);
                 self.hide_box_without_content(node, &mut style);
                 self.blockify(node, &mut style, |ancestor| match staged.get(&ancestor) {
                     Some(position) => updates[*position].style.display,
                     None => self.document.node(ancestor).computed_style().display,
                 });
+                div_style::decorations::propagate(&mut style, &parent);
                 // CSS Overflow 3: `visible` or `clip` beside a scrolling value
                 // computes to `auto` or `hidden`, so `getComputedStyle` reports
                 // the pair layout uses.
@@ -429,6 +432,7 @@ impl Engine {
             self.resolve_native_source_under(node, index, &cascaded.declarations, parent)?;
         style.resolve_current_color_dependencies();
         self.adjust_native_control_style(index, node, &mut style);
+        self.set_native_frame(node, cascaded.author_frame, &mut style);
         Ok(style)
     }
 
@@ -456,14 +460,16 @@ impl Engine {
         if !slot.native_source.is_snapshot() {
             style.inherit_properties_from(parent);
         }
-        self.resolve_native_declarations(
+        let mut style = self.resolve_native_declarations(
             style,
             declarations,
             parent,
             root_font,
             self.css_viewport(),
             node == self.rem_root(),
-        )
+        )?;
+        self.centre_header_cell(node, declarations, &parent, &mut style);
+        Ok(style)
     }
 
     /// Validate before reserving/committing ownership. The returned candidate

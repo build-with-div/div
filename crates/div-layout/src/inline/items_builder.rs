@@ -1466,6 +1466,18 @@ impl<'a> InlineItemsBuilder<'a> {
                 + resolve_margin_or_padding(&style.padding_bottom, div_geometry::LayoutUnit::zero())
                     .to_f32()
         };
+        // The box's own edges along the line, whatever its own writing mode.
+        let own_line_edges = {
+            let border = crate::block::resolve_border(style);
+            let padding =
+                crate::block::resolve_padding(style, div_geometry::LayoutUnit::zero());
+            if self.inline_writing_direction.is_horizontal() {
+                border.inline_sum() + padding.inline_sum()
+            } else {
+                border.block_sum() + padding.block_sum()
+            }
+            .to_f32()
+        };
         let logical_inline_size = if child_direction.is_horizontal() {
             &style.width
         } else {
@@ -1519,6 +1531,9 @@ impl<'a> InlineItemsBuilder<'a> {
                     && !content
                         .intrinsic_height
                         .is_some_and(|dimension| dimension > 0.0)
+            }) && !node.replaced.is_some_and(|content| {
+                // A natural width of 0 is a width: an image that is not there.
+                content.intrinsic_width == Some(0.0)
             }) && style.width.is_auto()
                 && (node
                     .replaced
@@ -1651,7 +1666,8 @@ impl<'a> InlineItemsBuilder<'a> {
             } else {
                 sizes.min_content_block_size
             };
-            flex_intrinsic_min = Some(min_w.to_f32());
+            // They are border-box sizes; the item stores content-box ones.
+            flex_intrinsic_min = Some((min_w.to_f32() - own_line_edges).max(0.0));
             let max_w = if child_direction.is_horizontal()
                 == self.inline_writing_direction.is_horizontal()
             {
@@ -1661,9 +1677,10 @@ impl<'a> InlineItemsBuilder<'a> {
             } else {
                 sizes.max_content_block_size
             };
-            let max_w = anonymous_forced_lines.unwrap_or_else(|| max_w.to_f32());
-            if max_w > 0.0 {
-                Some(max_w)
+            if anonymous_forced_lines.is_some_and(|width| width > 0.0) {
+                anonymous_forced_lines
+            } else if max_w > div_geometry::LayoutUnit::zero() {
+                Some((max_w.to_f32() - own_line_edges).max(0.0))
             } else {
                 self.compute_intrinsic_inline_size(node_id)
             }
@@ -1689,7 +1706,7 @@ impl<'a> InlineItemsBuilder<'a> {
                 probe.size.height
             }
             .to_f32();
-            (size > 0.0).then_some(size)
+            (size > 0.0).then_some((size - own_line_edges).max(0.0))
         } else {
             // Atomic shrink-to-fit uses the shared flattened intrinsic stream,
             // including float contributions and collapsed edge whitespace.
@@ -1780,7 +1797,11 @@ impl<'a> InlineItemsBuilder<'a> {
                 intrinsic
             } else {
                 let (mut min, mut max) = intrinsic.unwrap_or((0.0, 0.0));
-                if let Some(upper) = upper {
+                if let Some(mut upper) = upper {
+                    // No maximum makes a table narrower than its content.
+                    if style.display.is_table_wrapper() {
+                        upper = upper.max(min);
+                    }
                     min = min.min(upper);
                     max = max.min(upper);
                 }

@@ -88,7 +88,15 @@ impl Document {
             let Some(callback) = next else {
                 break;
             };
-            crate::context::with_document(self, || crate::runtime::untracked(|| callback(time_ms)));
+            crate::panics::guard(
+                Some(self),
+                || "an animation frame callback".into(),
+                || {
+                    crate::context::with_document(self, || {
+                        crate::runtime::untracked(|| callback(time_ms))
+                    })
+                },
+            );
         }
     }
 }

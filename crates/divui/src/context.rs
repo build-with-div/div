@@ -37,8 +37,17 @@ pub fn with_document<R>(document: &Document, operation: impl FnOnce() -> R) -> R
 /// listener, for example by focusing an element. The signals the listener reads
 /// must not subscribe that effect, and what the listener creates must not be
 /// disposed with that component.
-pub(crate) fn run_callback<R>(document: &Document, callback: impl FnOnce() -> R) -> R {
-    with_document(document, || unowned(callback))
+///
+/// A panic is reported, naming `context`, if the document's
+/// [`PanicPolicy`](crate::PanicPolicy) says so, and `None` returned.
+pub(crate) fn run_callback<R>(
+    document: &Document,
+    context: impl FnOnce() -> String,
+    callback: impl FnOnce() -> R,
+) -> Option<R> {
+    crate::panics::guard(Some(document), context, || {
+        with_document(document, || unowned(callback))
+    })
 }
 
 /// Clone the current document for use by generated view code.

@@ -9,8 +9,8 @@
 use std::cell::Cell;
 use std::ops::{Index, IndexMut};
 
-use crate::{Attribute, Document, FormControlRole, NodeData, NodeId};
-use div_style::ComputedStyle;
+use crate::{Attribute, BrowserControl, Document, NodeData, NodeId};
+use div_style::{ComputedStyle, FieldSizing, ListStylePosition, ListStyleType};
 
 /// Which layout results a changed node can alter, besides its own and those
 /// of its ancestors.
@@ -158,6 +158,9 @@ fn layout_copy(node: &NodeData) -> NodeData {
         embedded_document: node.embedded_document,
         embedded_canvas_color: node.embedded_canvas_color,
         form_control: node.form_control,
+        textarea_value: node.textarea_value.clone(),
+        browser_control: node.browser_control.clone(),
+        image_fallback: node.image_fallback,
         form_control_native_appearance: node.form_control_native_appearance,
         form_control_disabled: node.form_control_disabled,
         form_control_checked: node.form_control_checked,
@@ -176,14 +179,43 @@ fn layout_copy(node: &NodeData) -> NodeData {
 }
 
 /// Whether layout reads the attribute from the node. A change of any other
-/// one reaches layout only through styles and nodes, if it does: the value
-/// of a one-line text field is painted and never laid out, and the lines of a
-/// textarea's value are what it scrolls.
+/// one reaches layout only through styles and nodes, if it does. The value of
+/// a one-line text field is painted and not laid out, unless the field is as
+/// wide as its value.
 fn is_layout_attribute(node: &NodeData, name: &str) -> bool {
-    matches!(
-        name,
-        "alt" | "contenteditable" | "lang" | "src" | "xml:lang"
-    ) || (node.form_control == Some(FormControlRole::TextArea) && matches!(name, "value" | "wrap"))
+    match name {
+        "alt" | "contenteditable" | "lang" | "src" | "xml:lang" => true,
+        "multiple" | "placeholder" | "size" | "type" | "wrap" => node.form_control.is_some(),
+        "value" if node.form_control.is_some() => node.style.field_sizing == FieldSizing::Content,
+        "reversed" | "start" | "value" => numbers_items(node, name),
+        _ => false,
+    }
+}
+
+/// Whether the attribute sets the number of list items (HTML, "The li
+/// element").
+fn numbers_items(node: &NodeData, name: &str) -> bool {
+    match node.local_name() {
+        Some("li") => name == "value",
+        Some("ol") => matches!(name, "reversed" | "start"),
+        _ => false,
+    }
+}
+
+/// Whether the texts of a control that the browser draws are the same. The
+/// rest is the state it is painted in.
+fn same_control_texts(before: Option<&BrowserControl>, now: Option<&BrowserControl>) -> bool {
+    fn texts(control: &BrowserControl) -> (&Option<String>, &[String]) {
+        let BrowserControl {
+            hovered: _,
+            active: _,
+            dark: _,
+            label,
+            choices,
+        } = control;
+        (label, choices)
+    }
+    before.map(texts) == now.map(texts)
 }
 
 thread_local! {
@@ -327,6 +359,9 @@ fn compare(before: &NodeData, now: &NodeData) -> Option<LayoutChange> {
         embedded_document,
         embedded_canvas_color,
         form_control,
+        textarea_value,
+        browser_control,
+        image_fallback,
         form_control_native_appearance,
         form_control_disabled,
         form_control_checked,
@@ -355,6 +390,12 @@ fn compare(before: &NodeData, now: &NodeData) -> Option<LayoutChange> {
         && before.embedded_document == *embedded_document
         && before.embedded_canvas_color == *embedded_canvas_color
         && before.form_control == *form_control
+        && before.textarea_value == *textarea_value
+        && same_control_texts(
+            before.browser_control.as_deref(),
+            browser_control.as_deref(),
+        )
+        && before.image_fallback == *image_fallback
         && before.form_control_native_appearance == *form_control_native_appearance
         && before.form_control_disabled == *form_control_disabled
         && before.form_control_checked == *form_control_checked
@@ -392,6 +433,17 @@ fn compare(before: &NodeData, now: &NodeData) -> Option<LayoutChange> {
     }
 }
 
+/// Whether the numbers of list items around the node can differ.
+fn renumbers(before: &NodeData, now: &NodeData) -> bool {
+    fn numbers(node: &NodeData) -> [Option<&str>; 3] {
+        ["reversed", "start", "value"].map(|name| {
+            let value = node.plain_attribute(name);
+            value.filter(|_| numbers_items(node, name))
+        })
+    }
+    before.style.display != now.style.display || numbers(before) != numbers(now)
+}
+
 impl Document {
     /// Starts recording changes from the document's current state on.
     #[doc(hidden)]
@@ -412,31 +464,83 @@ impl Document {
         let journal = journal.filter(|journal| !journal.everything)?;
         let mut changes = Vec::new();
         let mut parents = Vec::new();
+        let mut numbered = Vec::new();
         for (index, before) in &journal.before {
+            let node = NodeId(*index);
             let now = &self.nodes[*index as usize];
             let change = match before {
                 None => Some(LayoutChange::Subtree),
                 Some(before) => compare(before, now),
             };
-            let Some(change) = change else {
-                // A sibling's link alone: the moved node names the parent.
-                continue;
-            };
-            changes.push((NodeId(*index), change));
+            changes.extend(change.map(|change| (node, change)));
             let old_parent = before.as_ref().map_or(NodeId::NONE, |node| node.parent);
-            if old_parent != now.parent {
+            // A node moved among its siblings changes only links between
+            // them; its parent's first and last child can stay the same.
+            let moved = old_parent != now.parent
+                || before.as_ref().is_some_and(|before| {
+                    (before.prev_sibling, before.next_sibling)
+                        != (now.prev_sibling, now.next_sibling)
+                });
+            if moved {
                 parents.extend([old_parent, now.parent]);
+            }
+            if moved || before.as_ref().is_some_and(|before| renumbers(before, now)) {
+                numbered.extend([node, old_parent, now.parent]);
             }
         }
         changes.extend((journal.named.iter()).map(|node| (*node, LayoutChange::Subtree)));
         // A list of children changed, even if its first and last did not.
+        parents.sort_unstable_by_key(|parent| parent.index());
+        parents.dedup();
         changes.extend(
             parents
                 .into_iter()
                 .filter(|parent| !parent.is_none())
                 .map(|parent| (parent, LayoutChange::Box)),
         );
+        changes.extend(
+            self.items_with_laid_out_numbers(numbered)
+                .into_iter()
+                .map(|item| (item, LayoutChange::Box)),
+        );
         Some(changes)
+    }
+
+    /// The list items whose number takes space in their first line, and is
+    /// counted over a part of the tree that `changed` nodes are in.
+    fn items_with_laid_out_numbers(&self, changed: Vec<NodeId>) -> Vec<NodeId> {
+        // An item counts those before it below the nearest list around both,
+        // or below its parent. Counting from the root covers all parents.
+        let mut lists: Vec<NodeId> = Vec::new();
+        for node in changed.into_iter().filter(|node| !node.is_none()) {
+            let mut list = node;
+            while !self.is_list(list) && !self.node(list).parent.is_none() {
+                list = self.node(list).parent;
+            }
+            lists.push(list);
+        }
+        lists.sort_unstable_by_key(|list| list.index());
+        lists.dedup();
+        let mut items = Vec::new();
+        for list in lists {
+            self.visit_items(list, &mut |item| {
+                let style = &self.node(item).style;
+                let has_number = !matches!(
+                    style.list_style_type,
+                    ListStyleType::None
+                        | ListStyleType::Disc
+                        | ListStyleType::Circle
+                        | ListStyleType::Square
+                        | ListStyleType::DisclosureOpen
+                        | ListStyleType::DisclosureClosed
+                );
+                if has_number && style.list_style_position == ListStylePosition::Inside {
+                    items.push(item);
+                }
+                true
+            });
+        }
+        items
     }
 
     /// Whether a box in the tree is laid out from boxes elsewhere in it: an
@@ -465,9 +569,11 @@ impl Document {
 #[cfg(test)]
 mod tests {
     use super::LayoutChange::{Box, Paint, Scroll, Subtree};
-    use crate::{Document, ElementTag, FormControlRole, NodeId, TopLayerBox};
+    use crate::{
+        BrowserControl, Document, ElementTag, FormControlRole, LocalName, NodeId, TopLayerBox,
+    };
     use div_geometry::Length;
-    use div_style::{Color, ComputedStyle, ComputedStyleFields, Display};
+    use div_style::*;
 
     fn child(doc: &mut Document, parent: NodeId) -> NodeId {
         let node = doc.create_node(ElementTag::Div);
@@ -597,25 +703,111 @@ mod tests {
         assert_eq!(doc.take_layout_changes(), Some(vec![(node, Subtree)]));
     }
 
+    fn named(doc: &mut Document, name: &str) -> NodeId {
+        let node = doc.create_node(ElementTag::Div);
+        doc.node_mut(node).created_name = Some(LocalName::new(name));
+        node
+    }
+
     #[test]
-    fn the_value_of_a_textarea_is_a_layout_input_and_a_fields_is_not() {
-        for (role, changes) in [
-            (FormControlRole::TextInput, false),
-            (FormControlRole::TextArea, true),
-        ] {
-            let mut doc = Document::new();
-            let root = doc.root();
-            let node = child(&mut doc, root);
-            doc.node_mut(node).form_control = Some(role);
-            doc.take_layout_changes();
-            doc.set_attribute(node, "value", "typed");
-            let expected = if changes {
-                vec![(node, Subtree)]
-            } else {
-                vec![]
-            };
-            assert_eq!(doc.take_layout_changes(), Some(expected));
-        }
+    fn a_number_inside_a_line_changes_with_the_items_before_it() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let list = named(&mut doc, "ol");
+        doc.append_child(root, list);
+        let items = [(); 3].map(|()| {
+            let item = named(&mut doc, "li");
+            doc.append_child(list, item);
+            doc.update_resolved_style(item, |style| {
+                style.display = Display::ListItem;
+                style.list_style_type = ListStyleType::Decimal;
+                style.list_style_position = ListStylePosition::Inside;
+            });
+            item
+        });
+        doc.take_layout_changes();
+        let mut change = |change: &dyn Fn(&mut Document)| {
+            change(&mut doc);
+            let changes = doc.take_layout_changes().unwrap();
+            items.map(|item| changes.iter().any(|(node, _)| *node == item))
+        };
+        assert_eq!(change(&|_| {}), [false; 3]);
+        let start = change(&|doc| {
+            doc.set_attribute(list, "start", "98");
+        });
+        assert_eq!(start, [true; 3]);
+        let value = change(&|doc| {
+            doc.set_attribute(items[1], "value", "7");
+        });
+        assert_eq!(value, [true; 3]);
+        let hidden = change(&|doc| {
+            doc.update_resolved_style(items[0], |style| style.display = Display::None);
+        });
+        assert_eq!(hidden, [true; 3]);
+        let removed = change(&|doc| {
+            doc.detach(items[1]);
+        });
+        assert_eq!(removed, [false, true, true]);
+        // Outside the line a number takes no space.
+        change(&|doc| {
+            doc.update_resolved_style(items[2], |style| {
+                style.list_style_position = ListStylePosition::Outside;
+            });
+        });
+        let start = change(&|doc| {
+            doc.set_attribute(list, "start", "5");
+        });
+        assert_eq!(start, [false; 3]);
+    }
+
+    #[test]
+    fn a_value_is_a_layout_input_where_a_line_or_a_size_depends_on_it() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let node = child(&mut doc, root);
+        doc.node_mut(node).form_control = Some(FormControlRole::TextInput);
+        doc.take_layout_changes();
+        doc.set_attribute(node, "value", "typed");
+        assert_eq!(doc.take_layout_changes(), Some(vec![]));
+        doc.update_resolved_style(node, |style| style.field_sizing = FieldSizing::Content);
+        doc.take_layout_changes();
+        doc.set_attribute(node, "value", "typed on");
+        assert_eq!(doc.take_layout_changes(), Some(vec![(node, Subtree)]));
+        doc.node_mut(node).form_control = Some(FormControlRole::TextArea);
+        doc.take_layout_changes();
+        doc.node_mut(node).textarea_value = Some("lines".to_owned());
+        assert_eq!(doc.take_layout_changes(), Some(vec![(node, Subtree)]));
+    }
+
+    #[test]
+    fn a_drawn_control_is_laid_out_by_its_texts_and_not_by_its_state() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let node = child(&mut doc, root);
+        let mut change = |hovered: bool, label: &str| {
+            doc.node_mut(node).browser_control = Some(std::boxed::Box::new(BrowserControl {
+                hovered,
+                label: Some(label.to_owned()),
+                ..BrowserControl::default()
+            }));
+            doc.take_layout_changes()
+        };
+        change(false, "Send");
+        assert_eq!(change(true, "Send"), Some(vec![]));
+        assert_eq!(change(true, "Sent"), Some(vec![(node, Subtree)]));
+    }
+
+    #[test]
+    fn a_new_order_of_children_is_a_change_of_the_parent() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let [_, second, third, _] = [(); 4].map(|_| child(&mut doc, root));
+        doc.take_layout_changes();
+        // The first and the last child stay, and so does the node's parent.
+        doc.detach(third);
+        doc.insert_before(second, third);
+        let changes = doc.take_layout_changes().unwrap();
+        assert!(changes.contains(&(root, Box)), "{changes:?}");
     }
 
     #[test]

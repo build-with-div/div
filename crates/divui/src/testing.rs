@@ -53,6 +53,8 @@
 //! CI never accepts a new image silently. A mismatch writes the rendering
 //! next to the snapshot as `<name>.<os>.actual.png`.
 
+pub use crate::lifecycle_counts::LifecycleCounts;
+
 use crate::app::{HeadlessApp, LogicalSize};
 use crate::element::Element;
 use crate::events::{KeyEventType, Modifiers, MouseButton};
@@ -101,6 +103,15 @@ impl TestApp {
             app,
             reported_errors,
         }
+    }
+
+    /// Set the document's starting style, as
+    /// [`AppSpec::style_preset`](crate::AppSpec::style_preset) does.
+    pub fn style_preset(self, preset: crate::StylePreset) -> Self {
+        self.document()
+            .set_style_preset(preset)
+            .expect("the style preset applies");
+        self
     }
 
     /// Mount `view` as the app's root and run the tasks it starts, to the

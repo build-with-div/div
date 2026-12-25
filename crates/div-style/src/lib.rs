@@ -5,6 +5,7 @@
 //! Every enum, every initial value, every type is extracted character-by-character
 //! from Blink's generated `computed_style_base.h` and `computed_style_constants.h`.
 
+pub mod decorations;
 mod animation;
 mod animation_value;
 mod authored_boxes;
@@ -20,6 +21,8 @@ mod computed;
 #[cfg(feature = "constructor-tokens")]
 #[doc(hidden)]
 pub mod constructor_tokens;
+#[doc(hidden)]
+pub mod container_query;
 mod contextual;
 mod css_animations;
 mod css_math;
@@ -31,6 +34,7 @@ mod enums;
 mod filter;
 pub mod font_face_rule;
 mod font_keywords;
+mod font_size_keywords;
 mod font_types;
 mod gradient_literal;
 mod grid_shorthands;
@@ -49,20 +53,20 @@ pub mod math;
 #[doc(hidden)]
 pub mod media_query;
 mod property;
+#[doc(hidden)]
+pub mod registered_property;
 mod radius_axes;
 pub mod selector;
-#[cfg(feature = "constructor-tokens")]
-#[doc(hidden)]
-pub mod selector_parser;
-#[cfg(not(feature = "constructor-tokens"))]
 #[doc(hidden)]
 pub mod selector_parser;
 mod shadow_literal;
 mod shorthand;
+mod text_limits_literal;
 pub mod stylesheet;
-#[cfg(feature = "constructor-tokens")]
+mod stylesheet_ingest;
 #[doc(hidden)]
 pub mod stylesheet_parser;
+mod supports;
 mod svg_style;
 mod system_colors;
 mod transform_composition;
@@ -71,6 +75,9 @@ mod typography;
 mod ui_properties;
 mod value_parts;
 mod zoom;
+#[doc(hidden)]
+pub use stylesheet_ingest::report as sheet_report;
+pub use stylesheet_ingest::{DropReport, SheetProblem};
 pub use hue_path::{HueDirection, PolarColorSpace};
 pub use image_url::{image_for_url, url_of_image};
 pub use authored_boxes::any_style_blends;
@@ -99,6 +106,8 @@ pub use css_animations::*;
 pub use custom_property::*;
 pub use div_geometry::Length;
 pub use enums::*;
+pub use decorations::{TextDecoration, TextDecorations};
+pub use font_size_keywords::*;
 pub use font_types::*;
 pub use inline_style::*;
 pub use interpolate_css::*;

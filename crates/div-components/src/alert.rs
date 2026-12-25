@@ -16,9 +16,7 @@
 //!
 //! An `svg` child (a [`crate::LucideIcon`]) gets shadcn's icon column:
 //! `16px 1fr` with a 12px gap, the icon 16px square, 2px down, in the
-//! alert's color. Not built: the title's `line-clamp-1` clamp (Div's typed styles have no
-//! `-webkit-line-clamp`), so a long title wraps instead of ending in an
-//! ellipsis, though it keeps `overflow: hidden`; `tracking-tight` is set as
+//! alert's color. `tracking-tight` is set as
 //! the pixels it computes to at the alert's 14px, so a title given another
 //! font size keeps -0.35px.
 
@@ -162,11 +160,11 @@ pub fn AlertTitle(children: Vec<ViewNode>) -> ViewNode {
         "alert-title",
         &[
             ("grid-column", "2"),
-            ("overflow", "hidden"),
             ("min-height", "16px"),
             ("font-weight", "500"),
         ],
     );
+    crate::text_limits::clamp(&title, 1);
     // `tracking-tight`: --tracking-tight, -0.025em, which computes to
     // -0.35px at the alert's 14px. Div's `letter-spacing` takes pixels as
     // a typed value and has no literal for it.

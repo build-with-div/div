@@ -141,7 +141,7 @@ impl Page {
 
     /// Change one property of a box.
     fn change_style(&mut self, node: NodeId) {
-        let pick = self.choices.below(50);
+        let pick = self.choices.below(53);
         let (length, edge) = (self.length(), self.edge());
         let display = self.choices.of(&DISPLAYS);
         let position = self.choices.of(&[
@@ -276,6 +276,15 @@ impl Page {
                     Length::none()
                 };
             }
+            49..=51 => {
+                style.display = Display::ListItem;
+                style.list_style_type = if flag {
+                    ListStyleType::LowerRoman
+                } else {
+                    ListStyleType::Decimal
+                };
+                style.list_style_position = ListStylePosition::Inside;
+            }
             _ => style.vertical_align = VerticalAlign::Middle,
         });
     }
@@ -322,7 +331,15 @@ impl Page {
             return format!("value of {node:?}");
         }
         let is_plain = data.tag == ElementTag::Div;
-        match self.choices.below(16) {
+        match self.choices.below(18) {
+            16 | 17 => {
+                let next = self.doc.node(node).next_sibling;
+                if !next.is_none() {
+                    self.doc.detach(next);
+                    self.doc.insert_before(node, next);
+                }
+                format!("swapped {node:?} with the box after it")
+            }
             0 if is_plain => {
                 self.add_box(node, 2);
                 format!("new child of {node:?}")
