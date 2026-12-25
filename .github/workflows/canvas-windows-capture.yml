@@ -78,7 +78,8 @@ jobs:
       - name: Pinned Chromium
         run: |
           curl -fsSL -o "$RUNNER_TEMP/chrome.zip" "$CHROME_BASE/win64/chrome-win64.zip"
-          unzip -q "$RUNNER_TEMP/chrome.zip" -d "$RUNNER_TEMP"
+          # The runner has no unzip.
+          python -m zipfile -e "$RUNNER_TEMP/chrome.zip" "$RUNNER_TEMP"
           chrome="$RUNNER_TEMP/chrome-win64/chrome.exe"
           python -m pip install Pillow==12.2.0
           # From stdin: Git Bash prefixes the hash with a backslash for a
