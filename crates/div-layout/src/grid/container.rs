@@ -74,7 +74,9 @@ pub(super) fn layout_grid_child(
         // the inline axis.  When its block size is definite, that measure
         // participates in intrinsic sizing first so percentage-height and
         // aspect-ratio descendants can transfer a width back to the item.
-        let intrinsic = if !available_block.is_indefinite()
+        let intrinsic = if child_style.display.is_table_wrapper() {
+            crate::table::fit_content_inline_sizes(doc, child_id)
+        } else if !available_block.is_indefinite()
             && (stretch_block || !child_logical.sizes.block_size.is_auto())
         {
             crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_block_size_with_layout(

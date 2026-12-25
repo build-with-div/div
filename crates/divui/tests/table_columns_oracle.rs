@@ -22,14 +22,6 @@ const GAPS: &[(&str, &str)] = &[
         "flex-column-start-percent",
         "the cross size of a table in a column flexbox leaves out its percentages",
     ),
-    (
-        "grid-percent",
-        "the row of a grid is as high as the table at its narrowest",
-    ),
-    (
-        "grid-start-percent",
-        "a table that a grid doesn't stretch is as narrow as it can be",
-    ),
 ];
 
 fn read(name: &str) -> serde_json::Value {

@@ -1006,6 +1006,7 @@ fn intrinsic_grid_widths(
     tracks: &[Column],
     fixed: Option<&[FixedColumn]>,
     writing_direction: WritingDirectionMode,
+    fits_itself: bool,
 ) -> (LayoutUnit, LayoutUnit) {
     let node = doc.node(table_id);
     let min = fixed.map_or_else(|| min_width(tracks), fixed_min_width);
@@ -1013,6 +1014,8 @@ fn intrinsic_grid_widths(
         if fixed.is_some() && logical_inline_length(&node.style, writing_direction).is_percent() {
             // The contents say nothing about such a table, so it takes the room.
             LayoutUnit::max()
+        } else if fits_itself {
+            max_width_with_percentages(tracks)
         } else {
             preferred_grid_width(doc, table_id, tracks)
         };
@@ -1024,6 +1027,25 @@ fn intrinsic_grid_widths(
 pub(crate) fn compute_table_intrinsic_sizes_with_layout(
     doc: &dyn LayoutDocument,
     table_id: NodeId,
+) -> IntrinsicSizes {
+    table_intrinsic_sizes(doc, table_id, false)
+}
+
+/// The border-box widths between which a table with `width: auto` fits
+/// itself into its place. They count percentages in flex and grid containers
+/// too, whose own sizes leave them out.
+pub(crate) fn fit_content_inline_sizes(
+    doc: &dyn LayoutDocument,
+    table_id: NodeId,
+) -> div_geometry::MinMaxSizes {
+    let sizes = table_intrinsic_sizes(doc, table_id, true);
+    div_geometry::MinMaxSizes::new(sizes.min_content_inline_size, sizes.max_content_inline_size)
+}
+
+fn table_intrinsic_sizes(
+    doc: &dyn LayoutDocument,
+    table_id: NodeId,
+    fits_itself: bool,
 ) -> IntrinsicSizes {
     let style = &doc.node(table_id).style;
     let writing_direction = style.writing_mode.to_writing_direction(style.direction);
@@ -1080,6 +1102,7 @@ pub(crate) fn compute_table_intrinsic_sizes_with_layout(
             })
             .as_deref(),
         writing_direction,
+        fits_itself,
     );
     let mut min_inline = min_grid + gaps_inline + horizontal_edges;
     let mut max_inline = max_grid + gaps_inline + horizontal_edges;

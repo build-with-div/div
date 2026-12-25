@@ -4139,6 +4139,8 @@ fn resolve_cross_size(
                     item.flexed_border_box_size(),
                     child_percentage_inline,
                 )
+            } else if child_style.display.is_table_wrapper() {
+                crate::table::fit_content_inline_sizes(doc, item.node_id)
             } else {
                 crate::intrinsic_sizing::compute_logical_intrinsic_inline_sizes(doc, item.node_id)
             };
