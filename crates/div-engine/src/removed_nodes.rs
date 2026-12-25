@@ -70,6 +70,7 @@ impl Engine {
     }
 
     fn release_node(&mut self, node: NodeId) {
+        self.generated.forget(node);
         let released = self.document.release_detached_node(node);
         debug_assert!(released, "a removed node is detached and has no children");
     }

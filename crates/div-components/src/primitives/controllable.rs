@@ -3,7 +3,7 @@
 
 use std::rc::Rc;
 
-use div::prelude::{create_signal, Signal};
+use div::prelude::{create_signal, untrack, Signal};
 
 /// Called with the new value when a primitive changes it.
 pub type OnChange<T> = Rc<dyn Fn(T)>;
@@ -74,6 +74,23 @@ impl<T: Clone + PartialEq + 'static> Controllable<T> {
         }
         if let Some(on_change) = &self.on_change {
             on_change(next);
+        }
+    }
+
+    /// The current value, without making an effect depend on it.
+    pub fn get_untracked(&self) -> T {
+        untrack(|| self.value.get())
+    }
+
+    /// Return to `value`, as a form's reset does: the caller's signal is
+    /// written too, and the change is reported.
+    pub fn restore(&self, value: T) {
+        if self.try_get().is_none_or(|current| current == value) {
+            return;
+        }
+        self.value.set(value.clone());
+        if let Some(on_change) = &self.on_change {
+            on_change(value);
         }
     }
 

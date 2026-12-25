@@ -12,7 +12,7 @@
 
 use div::prelude::Color;
 use div::typed_style::{parse_literal, BoxShadow, RendererStyleValue, StyleProperty, StyleValue};
-use div::{current_document, Element};
+use div::{current_document, Element, ViewNode};
 
 /// Create `tag` in the current document with shadcn's `data-slot` and
 /// Tailwind's preflight reset, then `declarations`.
@@ -152,3 +152,13 @@ pub(crate) fn set_transition(element: &Element, properties: &str) {
 /// The properties of Tailwind's `transition-colors`.
 pub(crate) const COLORS: &str = "color, background-color, border-color, outline-color, \
      text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to";
+
+/// A control followed by the hidden native one that its form reads.
+pub(crate) fn with_form_input(control: Element, input: Option<Element>) -> ViewNode {
+    match input {
+        Some(input) => {
+            ViewNode::Fragment(vec![ViewNode::Element(control), ViewNode::Element(input)])
+        }
+        None => ViewNode::Element(control),
+    }
+}

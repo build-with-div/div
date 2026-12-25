@@ -205,7 +205,7 @@ impl TextShaper {
                 plan
             });
         let Some(plan) = plan.filter(CapsPlan::needs_run_case_splitting) else {
-            return self.shape_spaced(text, font, direction, word_spacing_at_start);
+            return self.shape_spaced(text, font, direction, word_spacing_at_start.into());
         };
 
         let chars: Vec<char> = text.chars().collect();
@@ -230,7 +230,7 @@ impl TextShaper {
                 run_description.text_spacing_trim = TextSpacingTrim::Normal;
             }
             let run_font = Font::new_in_collection(run_description, Arc::clone(font.collection()));
-            let part = self.shape_spaced(&mapped, &run_font, direction, true);
+            let part = self.shape_spaced(&mapped, &run_font, direction, true.into());
             combined
                 .runs
                 .extend(part.runs.into_iter().map(|run| ShapeResultRun {
@@ -238,9 +238,9 @@ impl TextShaper {
                     ..run
                 }));
         }
-        combined.runs.sort_by_key(|run| run.start_index);
+        Self::sort_runs(&mut combined.runs, direction);
         Self::rebuild_character_data(&mut combined, text);
-        Self::apply_spacing(&mut combined, font, text, word_spacing_at_start);
+        Self::apply_spacing(&mut combined, font, text, word_spacing_at_start.into());
         combined
     }
 }

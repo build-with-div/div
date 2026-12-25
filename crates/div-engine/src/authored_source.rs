@@ -185,6 +185,7 @@ impl Engine {
                 }
                 style.resolve_current_color_dependencies();
                 self.adjust_native_control_style(index, node, &mut style);
+                self.hide_box_without_content(node, &mut style);
                 self.blockify(node, &mut style, |ancestor| match staged.get(&ancestor) {
                     Some(position) => updates[*position].style.display,
                     None => self.document.node(ancestor).computed_style().display,
@@ -268,6 +269,7 @@ impl Engine {
     pub(crate) fn publish_prepared_native_cascade(&mut self, updates: Vec<CascadeUpdate>) {
         for update in updates {
             self.note_resolved_selector_state(update.index);
+            self.note_generated_boxes(update.node);
             self.invalidate_transform_containing_block_change(
                 update.node,
                 update.old_style.has_transform_containing_block(),
