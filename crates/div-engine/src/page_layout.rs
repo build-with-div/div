@@ -5,7 +5,7 @@ use crate::hit_geometry::WorldTransform;
 use div_compositor::SceneRect;
 use div_dom::{Document, ElementTag, NodeId};
 use div_layout::{Fragment, FragmentKind, TextRunOrientation};
-use div_style::Visibility;
+use div_style::{ComputedStyle, Visibility};
 use std::collections::HashMap;
 
 /// One laid-out piece of a text node, or an empty block.

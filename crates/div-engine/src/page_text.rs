@@ -311,7 +311,7 @@ impl Builder<'_> {
                 let mut tab = false;
                 if let Some(written) = next(at) {
                     at += written.len_utf8();
-                    tab = keeps_spaces && written == '	' && character == ' ';
+                    tab = keeps_spaces && written == '\t' && character == ' ';
                     if tab {
                         // Layout shapes spaces up to the next tab stop.
                         for _ in 1..piece.tab_length(&data.style, glyph) {
@@ -337,7 +337,7 @@ impl Builder<'_> {
                 };
                 first.get_or_insert(self.page.items.len());
                 let source = (start, at - start);
-                let text = if tab { "	" } else { &text[byte..end] };
+                let text = if tab { "\t" } else { &text[byte..end] };
                 self.source_item(kind, node, source, text, selectable);
                 if let Some(item) = self.page.items.last_mut() {
                     item.run = run;
@@ -660,7 +660,7 @@ impl PageText {
         let after = items.partition_point(|item| item.glyph <= glyph);
         if let Some(item) = after.checked_sub(1).and_then(|at| items.get(at)) {
             let end = items.get(after).map_or(piece.characters, |next| next.glyph);
-            if item.glyph < glyph && glyph < end {
+            if &self.rendered[item.shown.0..item.shown.1] == "\t" && item.glyph < glyph && glyph < end {
                 glyph = piece.nearer_edge(x, y, (item.glyph, end));
             }
         }
@@ -883,7 +883,7 @@ impl PageText {
             let shown = &self.rendered[item.shown.0..item.shown.1];
             match item.kind {
                 ItemKind::Break(lines) => breaks = lines.max(breaks),
-                ItemKind::Tab => text.push('	'),
+                ItemKind::Tab => text.push('\t'),
                 ItemKind::Empty => {}
                 _ if !item.selectable => {}
                 ItemKind::LineBreak => text.push('\n'),

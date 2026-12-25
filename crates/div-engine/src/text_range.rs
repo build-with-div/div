@@ -183,20 +183,39 @@ impl TextRun<'_> {
         }
     }
 
+    /// Where a piece begins, and a character's distance from there. A piece
+    /// begins at a whole 64th of a pixel, as the one before it is as wide as
+    /// its text rounded up to one.
+    fn within(&self, piece: &Piece, character: usize) -> (f32, f32) {
+        let start = self.x(piece.from);
+        let rtl = self
+            .fragment
+            .shape_result
+            .as_deref()
+            .is_some_and(|shape| shape.direction.is_rtl());
+        if rtl {
+            (0.0, self.x(character))
+        } else {
+            ((start * 64.0).ceil() / 64.0, self.x(character) - start)
+        }
+    }
+
     /// Where a caret before a character stands, at the 64th of a pixel at or
     /// left of its edge.
-    fn caret(&self, character: usize) -> SceneRect {
-        let x = (self.x(character) * 64.0).floor() / 64.0;
+    fn caret(&self, piece: &Piece, character: usize) -> SceneRect {
+        let (start, x) = self.within(piece, character);
+        let x = start + (x * 64.0).floor() / 64.0;
         self.rect(x, x)
     }
 
     /// The box around the characters from one to another, out to whole 64ths
     /// of a pixel.
-    fn span(&self, from: usize, to: usize) -> SceneRect {
-        let (from, to) = (self.x(from), self.x(to));
+    fn span(&self, piece: &Piece, from: usize, to: usize) -> SceneRect {
+        let (start, from) = self.within(piece, from);
+        let (_, to) = self.within(piece, to);
         self.rect(
-            (from.min(to) * 64.0).floor() / 64.0,
-            (from.max(to) * 64.0).ceil() / 64.0,
+            start + (from.min(to) * 64.0).floor() / 64.0,
+            start + (from.max(to) * 64.0).ceil() / 64.0,
         )
     }
 
@@ -297,7 +316,7 @@ impl Engine {
                 let offsets = &offsets[piece.run];
                 if offsets[piece.from] <= start && start <= offsets[piece.to] {
                     let at = character_index(offsets, start).min(piece.to);
-                    rects.push(runs[piece.run].caret(at));
+                    rects.push(runs[piece.run].caret(piece, at));
                 }
             }
             if rects.is_empty() {
@@ -306,10 +325,10 @@ impl Engine {
                 let after = pieces
                     .iter()
                     .find(|piece| offsets[piece.run][piece.from] >= start)
-                    .map(|piece| (piece.run, piece.from));
-                let last = pieces.last().map(|piece| (piece.run, piece.to));
-                if let Some((run, at)) = after.or(last) {
-                    rects.push(runs[run].caret(at));
+                    .map(|piece| (piece, piece.from));
+                let last = pieces.last().map(|piece| (piece, piece.to));
+                if let Some((piece, at)) = after.or(last) {
+                    rects.push(runs[piece.run].caret(piece, at));
                 }
             }
         } else {
@@ -317,14 +336,26 @@ impl Engine {
                 let (run, offsets) = (&runs[piece.run], &offsets[piece.run]);
                 if piece.line_break {
                     if start <= offsets[piece.to] && offsets[piece.to] < end {
-                        rects.push(run.rect(run.width(), run.width()));
+                        let end = (run.width() * 64.0).ceil() / 64.0;
+                        rects.push(run.rect(end, end));
                     }
                     continue;
                 }
                 let from = character_index(&offsets[..piece.to], start).max(piece.from);
                 let to = character_index(&offsets[..piece.to], end).max(piece.from);
                 if from < to {
-                    rects.push(run.span(from, to));
+                    rects.push(run.span(piece, from, to));
+                }
+            }
+            if rects.is_empty() {
+                // Only a space that a line's end took: beside it on both lines.
+                for piece in pieces.iter().filter(|piece| !piece.line_break) {
+                    let (run, offsets) = (&runs[piece.run], &offsets[piece.run]);
+                    if offsets[piece.to] == start {
+                        rects.push(run.caret(piece, piece.to));
+                    } else if offsets[piece.from] == end {
+                        rects.push(run.caret(piece, piece.from));
+                    }
                 }
             }
             if rects.is_empty() {
@@ -350,8 +381,13 @@ impl Engine {
         let hit = self.resolve(hit)?;
         let (x, y) = self.device_point(x, y);
         let place = PageText::build(self).and_then(|page| {
-            let (gap, _) = page.gap_at(Some(hit), x, y)?;
-            page.pointed_place(gap)
+            let (gap, item) = page.gap_at(Some(hit), x, y)?;
+            // At the end of a run the place is in that run, not in the next.
+            if gap <= item {
+                page.start_place(gap)
+            } else {
+                page.end_place(gap)
+            }
         });
         Ok(place.and_then(|(node, offset)| {
             let slot = *self.node_slots.get(&node)?;
