@@ -1492,6 +1492,29 @@ impl Document {
         })
     }
 
+    /// Render the current frame again with a new compositor, which keeps
+    /// nothing of earlier frames: what [`Document::render_to_bitmap`] must
+    /// equal byte for byte. Not stable API: it exists for frame checks.
+    #[doc(hidden)]
+    pub fn render_fresh_to_bitmap(&self) -> Result<Bitmap, Error> {
+        let scene = self.with_engine_mut(|engine| engine.scene())?;
+        let mut frame = SoftwareCompositor::default().render(&scene)?;
+        self.overlay_popups(&mut crate::native_popup::Pixels {
+            bytes: &mut frame.pixels,
+            width: frame.width,
+            height: frame.height,
+            stride: frame.stride,
+            scale: frame.viewport.device_scale_factor(),
+        })?;
+        Ok(Bitmap {
+            pixels: frame.pixels,
+            width: frame.width,
+            height: frame.height,
+            stride: frame.stride,
+            viewport: frame.viewport,
+        })
+    }
+
     /// Render a frame as encoded PNG bytes without writing to disk.
     pub fn render_to_png_buffer(&self) -> Result<Vec<u8>, Error> {
         if self.has_open_popup() {

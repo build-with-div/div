@@ -152,6 +152,33 @@ impl RetainedRaster {
             // whole tile's bytes, unless a layer's dither or filter depends
             // on where the clip cuts it; then the tile is rastered whole.
             let whole_tiles = recording.chunks.clip_sensitive;
+            // Some draws' pixels depend on where the clip cuts them: a tile
+            // whose clip would cut one other than the full raster does is
+            // rastered whole, as the full raster rasters it.
+            let scale = recording.viewport.device_scale_factor() as f32;
+            let dependent: Vec<(IRect, IRect)> = recording
+                .chunks
+                .dependent
+                .iter()
+                .map(|dependent| {
+                    let out = |rect: &skia_safe::Rect| {
+                        IRect::from_ltrb(
+                            (rect.left * scale).floor() as i32,
+                            (rect.top * scale).floor() as i32,
+                            (rect.right * scale).ceil() as i32,
+                            (rect.bottom * scale).ceil() as i32,
+                        )
+                    };
+                    let inside = &dependent.inside;
+                    let inside = IRect::from_ltrb(
+                        (inside.left * scale).ceil() as i32,
+                        (inside.top * scale).ceil() as i32,
+                        (inside.right * scale).floor() as i32,
+                        (inside.bottom * scale).floor() as i32,
+                    );
+                    (out(&dependent.bounds), inside)
+                })
+                .collect();
             replay_tiles(
                 recording,
                 &mut self.content,
@@ -161,7 +188,30 @@ impl RetainedRaster {
                         .filter(|rect| overlaps(&tile, rect))
                         .copied()
                         .collect();
-                    if whole_tiles && !parts.is_empty() {
+                    if parts.is_empty() {
+                        return parts;
+                    }
+                    // The clip the tile is rastered with: the parts inside it.
+                    let inside: Vec<IRect> = parts
+                        .iter()
+                        .filter_map(|part| IRect::intersect(part, &tile))
+                        .collect();
+                    if inside.is_empty() {
+                        return Vec::new();
+                    }
+                    let clip = bounds(&inside);
+                    let holds = |outer: &IRect, inner: &IRect| {
+                        outer.left <= inner.left
+                            && outer.top <= inner.top
+                            && inner.right <= outer.right
+                            && inner.bottom <= outer.bottom
+                    };
+                    let cuts = |(bounds, inside): &(IRect, IRect)| {
+                        overlaps(&clip, bounds)
+                            && !holds(&clip, bounds)
+                            && !(!inside.is_empty() && holds(inside, &clip))
+                    };
+                    if whole_tiles || dependent.iter().any(cuts) {
                         vec![tile]
                     } else {
                         parts
@@ -236,6 +286,22 @@ fn subtract(rect: IRect, hole: Option<IRect>) -> Vec<IRect> {
     .into_iter()
     .filter(|part| !part.is_empty())
     .collect()
+}
+
+/// The rect around `rects`, which are not empty.
+pub(crate) fn bounds(rects: &[IRect]) -> IRect {
+    rects
+        .iter()
+        .copied()
+        .reduce(|a, b| {
+            IRect::from_ltrb(
+                a.left.min(b.left),
+                a.top.min(b.top),
+                a.right.max(b.right),
+                a.bottom.max(b.bottom),
+            )
+        })
+        .expect("rects")
 }
 
 fn overlaps(a: &IRect, b: &IRect) -> bool {

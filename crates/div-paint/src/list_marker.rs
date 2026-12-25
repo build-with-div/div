@@ -5,7 +5,9 @@ use div_dom::Document;
 use div_layout::list_marker::{line_height, list_marker, marker_style, MarkerShape};
 use div_layout::{Fragment, FragmentKind};
 use div_style::{ComputedStyle, Direction, Float, ListStylePosition, ListStyleType};
-use skia_safe::{Canvas, Paint, PaintStyle, PathBuilder, Point, Rect};
+use skia_safe::{Paint, PaintStyle, PathBuilder, Point, Rect};
+
+use crate::paint_record::PaintCanvas;
 
 use crate::text_painter::paint_text_tracked;
 
@@ -56,7 +58,7 @@ fn first_line(fragment: &Fragment, doc: &Document, left: f32, top: f32) -> Optio
 /// Paint the marker of the list item `fragment`, whose border box is at
 /// (`left`, `top`).
 pub(crate) fn paint(
-    canvas: &Canvas,
+    canvas: &dyn PaintCanvas,
     fragment: &Fragment,
     doc: &Document,
     style: &ComputedStyle,

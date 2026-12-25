@@ -120,6 +120,12 @@ pub(crate) struct PaintChunks {
     /// corner, so the clip moves its dither pattern, and a filter reads
     /// the layer up to that clip.
     pub(crate) clip_sensitive: bool,
+    /// The draws whose pixels can depend on where a clip cuts them, in the
+    /// recording's coordinates: Skia rasters a rounded rect, an oval, a
+    /// path, a line or a blur that a clip cuts with other edge pixels than
+    /// the uncut one. A raster whose clip cuts one of these must cut it as
+    /// the full raster does.
+    pub(crate) dependent: Vec<ClipDependent>,
     /// Effects whose identity is in a fingerprint stay alive while the
     /// chunks do, so no later effect can reuse their address.
     _retained: Vec<Retained>,
@@ -132,6 +138,101 @@ impl std::fmt::Debug for PaintChunks {
             .field("complete", &self.complete)
             .finish()
     }
+}
+
+/// A draw whose pixels can depend on where a clip cuts it. A clip that
+/// misses it, holds all of it or lies inside its solid inside changes none
+/// of its pixels (`tests/clip_edge_aa.rs` measures this on Skia).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct ClipDependent {
+    /// All the draw can touch, clipped by nothing.
+    pub(crate) bounds: Rect,
+    /// Where it leaves every pixel solid or untouched, whatever the clip
+    /// (possibly empty): a clip inside this changes nothing.
+    pub(crate) inside: Rect,
+}
+
+impl ClipDependent {
+    fn mapped(&self, matrix: &Matrix) -> Option<Self> {
+        if matrix.has_perspective() {
+            return None;
+        }
+        let bounds = matrix.map_rect(self.bounds).0.with_outset((1.0, 1.0));
+        let inside = if matrix.rect_stays_rect() && !self.inside.is_empty() {
+            let inside = matrix.map_rect(self.inside).0.with_inset((1.0, 1.0));
+            if inside.is_empty() {
+                Rect::new_empty()
+            } else {
+                inside
+            }
+        } else {
+            Rect::new_empty()
+        };
+        Some(Self { bounds, inside })
+    }
+}
+
+/// The part of `draw` its clip can change, or `None` when no clip changes
+/// its pixels inside the clip: a clear, a fill, text, or a plain rect on
+/// whole device pixels.
+fn clip_dependent(draw: &OwnedDraw, matrix: &Matrix) -> Option<ClipDependent> {
+    let plain = |paint: &Paint| {
+        paint.mask_filter().is_none()
+            && paint.path_effect().is_none()
+            && paint.image_filter().is_none()
+            && paint.style() == PaintStyle::Fill
+    };
+    // The solid inside of a rounded rect: two pixels clear of its edges and
+    // of its corners' squares.
+    let solid = |rrect: &skia_safe::RRect| {
+        let radius = rrect
+            .radii_ref()
+            .iter()
+            .fold(0.0f32, |most, corner| most.max(corner.x).max(corner.y));
+        let inside = rrect.rect().with_inset((radius + 2.0, radius + 2.0));
+        if inside.is_empty() {
+            Rect::new_empty()
+        } else {
+            inside
+        }
+    };
+    let inside = match draw {
+        OwnedDraw::Clear(_) | OwnedDraw::Color(..) => return None,
+        OwnedDraw::TextBlob(_, _, paint) | OwnedDraw::String(_, _, _, paint) if plain(paint) => {
+            return None
+        }
+        OwnedDraw::Rect(rect, paint) if plain(paint) => {
+            if matrix.rect_stays_rect() {
+                let mapped = matrix.map_rect(rect.sorted()).0;
+                let whole = |value: f32| value == value.round();
+                if [mapped.left, mapped.top, mapped.right, mapped.bottom]
+                    .into_iter()
+                    .all(whole)
+                {
+                    return None;
+                }
+            }
+            let inside = rect.sorted().with_inset((2.0, 2.0));
+            if inside.is_empty() {
+                Rect::new_empty()
+            } else {
+                inside
+            }
+        }
+        OwnedDraw::RRect(rrect, paint) if plain(paint) => solid(rrect),
+        OwnedDraw::RoundRect(rect, rx, ry, paint) if plain(paint) => {
+            solid(&skia_safe::RRect::new_rect_xy(rect.sorted(), *rx, *ry))
+        }
+        // A border: its hole is untouched.
+        OwnedDraw::DRRect(_, inner, paint) if plain(paint) => solid(inner),
+        _ => Rect::new_empty(),
+    };
+    let local = local_bounds(draw)?;
+    ClipDependent {
+        bounds: local,
+        inside,
+    }
+    .mapped(matrix)
 }
 
 #[derive(Clone)]
@@ -154,6 +255,7 @@ impl PaintChunks {
         self.complete &= other.complete;
         self.dithered |= other.dithered;
         self.clip_sensitive |= other.clip_sensitive;
+        self.dependent.extend(other.dependent);
         self.chunks.extend(other.chunks);
         self.retained_mut().extend(other._retained);
     }
@@ -553,6 +655,7 @@ impl<'a> ChunkScope<'a> {
                     complete: true,
                     dithered: false,
                     clip_sensitive: false,
+                    dependent: Vec::new(),
                     _retained: Vec::new(),
                 },
             })
@@ -749,6 +852,12 @@ impl Observer {
         self.chunks.complete &= nested.complete;
         self.chunks.dithered |= nested.dithered;
         self.chunks.clip_sensitive |= nested.clip_sensitive || nested.dithered && self.in_layer();
+        for dependent in &nested.dependent {
+            match dependent.mapped(&matrix) {
+                Some(mapped) => self.chunks.dependent.push(mapped),
+                None => self.chunks.clip_sensitive = true,
+            }
+        }
         self.chunks
             .retained_mut()
             .extend(nested._retained.iter().cloned());
@@ -1367,6 +1476,30 @@ pub(crate) fn observe_draw(canvas: &Canvas, draw: &OwnedDraw) {
                 observer.chunks.clip_sensitive = true;
             }
         }
+        {
+            let matrix = canvas.local_to_device_as_3x3();
+            // A spliced picture brings its own (see `Observer::splice`).
+            let spliced = matches!(draw, OwnedDraw::Picture(picture, _, paint)
+                if observer.top().spread.is_none()
+                    && paint.as_ref().is_none_or(splices_through)
+                    && registered_picture(picture).is_some());
+            if !spliced {
+                match (clip_dependent(draw, &matrix), local_bounds(draw)) {
+                    (Some(dependent), _) => observer.chunks.dependent.push(dependent),
+                    // Only its clip bounds it.
+                    (None, None) if !matches!(draw, OwnedDraw::Clear(_) | OwnedDraw::Color(..)) => {
+                        match clip_rect(canvas) {
+                            Some(clip) => observer.chunks.dependent.push(ClipDependent {
+                                bounds: clip.with_outset((1.0, 1.0)),
+                                inside: Rect::new_empty(),
+                            }),
+                            None => {}
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
         let Some(clip) = clip_rect(canvas) else {
             // Fully clipped out: the draw changes no pixel.
             return;
@@ -1468,6 +1601,7 @@ mod tests {
             complete: true,
             dithered: false,
             clip_sensitive: false,
+            dependent: Vec::new(),
             _retained: Vec::new(),
         }
     }

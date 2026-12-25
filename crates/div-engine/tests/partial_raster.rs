@@ -452,6 +452,12 @@ fn a_root_scroll_rasters_only_the_new_strip() {
         (640.0, 400.0, 2.0, 7.5),
     ] {
         let mut page = page_with(width, height, scale, true, Gradient::None);
+        // A blur that a tile's edge cuts before or after the move is
+        // rastered again, with the tiles it meets (`partial_raster_curves`
+        // covers that); without the shadows only the strip is.
+        for index in [0, 5, 10] {
+            set(&mut page, index, RendererStyleValue::BoxShadow(Vec::new()));
+        }
         let mut retained = SoftwareCompositor::default();
         let first = page.engine.scene().unwrap();
         let mut shown = retained.render(&first).unwrap();
@@ -481,6 +487,13 @@ fn a_root_scroll_rasters_only_the_new_strip() {
             let physical_width = width * scale;
             let strip = physical_width * (step * scale + 2.0);
             let rest = (72.0 * 32.0 * 3.0 + 402.0 * 26.0 * 3.0 + 20.0 * height) * scale * scale;
+            // A scrollbar spans several tiles, and Skia's raster of its
+            // rounded parts depends on where a clip cuts them, so the tiles
+            // its change meets are rastered whole: the column of tiles under
+            // the root's scrollbar, and two tiles under the nested one's.
+            let tile = 254.0 * 254.0;
+            let scrollbars = ((height * scale / 254.0).ceil() + 2.0) * tile;
+            let rest = rest + scrollbars;
             assert!(
                 (pixels as f64) < strip + rest,
                 "{step_name}: {pixels} pixels rastered, more than {}",

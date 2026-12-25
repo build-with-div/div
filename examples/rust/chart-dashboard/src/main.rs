@@ -192,8 +192,110 @@ fn main() -> Result<(), Error> {
         .run(|| dashboard(Theme::System))
 }
 
+/// `--frame-times`: what one frame costs while the sales chart's tooltip
+/// follows the pointer, split by phase, as the window draws it.
+#[cfg(not(any(feature = "linux", feature = "windows")))]
+fn frame_times() -> Result<(), Error> {
+    use std::time::{Duration, Instant};
+    const FRAMES: usize = 60;
+    let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0)?)?;
+    app.mount(|| dashboard(Theme::Light))?;
+    for _ in 0..60 {
+        app.advance_frame(16.0)?;
+    }
+    let document = app.document().clone();
+    document.render_to_bitmap()?;
+    document.set_phase_timing(true)?;
+    let plot = document
+        .element_by_id("sales")?
+        .expect("the sales chart")
+        .bounding_rect()?
+        .expect("a box");
+    let tooltip = document.element_by_id("sales-tooltip")?.expect("a tooltip");
+    let y = plot.y + 60.0;
+    let mut frames: Vec<[Duration; 8]> = Vec::new();
+    let mut stats = document.raster_stats();
+    for pass in 0..2 {
+        for index in 0..FRAMES {
+            // Across the chart, a few pixels a frame, as a hand moves.
+            let x = plot.x + 20.0 + (plot.width - 40.0) * index as f32 / FRAMES as f32;
+            document.take_phase_times()?;
+            let start = Instant::now();
+            document.dispatch_mouse_event(
+                MouseEventType::Move,
+                x,
+                y,
+                MouseButton::Main,
+                Modifiers::NONE,
+            )?;
+            let input = document.take_phase_times()?;
+            app.advance_frame(16.0)?;
+            let begin = document.take_phase_times()?;
+            let begin_done = Instant::now();
+            let bitmap = document.render_to_bitmap()?;
+            let render_done = Instant::now();
+            let render = document.take_phase_times()?;
+            let mut buffer = vec![0u32; (bitmap.width() * bitmap.height()) as usize];
+            for (row, line) in bitmap.pixels().chunks(bitmap.stride()).enumerate() {
+                let out = &mut buffer[row * bitmap.width() as usize..][..bitmap.width() as usize];
+                for (pixel, rgba) in out.iter_mut().zip(line.chunks_exact(4)) {
+                    *pixel =
+                        u32::from(rgba[0]) << 16 | u32::from(rgba[1]) << 8 | u32::from(rgba[2]);
+                }
+            }
+            std::hint::black_box(&buffer);
+            let present_done = Instant::now();
+            let all = [input, begin, render];
+            let sum = |f: fn(&div::PhaseTimes) -> Duration| all.iter().map(f).sum::<Duration>();
+            let engine =
+                |p: &div::PhaseTimes| p.style + p.layout + p.paint_recording + p.scene + p.other;
+            let row = [
+                present_done - start,
+                sum(|p| p.style),
+                sum(|p| p.layout),
+                sum(|p| p.paint_recording),
+                sum(|p| p.scene),
+                sum(|p| p.other),
+                (render_done - begin_done).saturating_sub(engine(&render)),
+                present_done - render_done,
+            ];
+            if pass == 1 {
+                frames.push(row);
+            }
+        }
+        if pass == 0 {
+            assert!(tooltip.has_class("open")?, "the tooltip shows");
+            stats = document.raster_stats();
+        }
+    }
+    let now = document.raster_stats();
+    println!(
+        "tooltip: {} of {FRAMES} partial frames, {:.1} tiles, {:.0} pixels rastered again per frame",
+        now.0 - stats.0,
+        (now.1 - stats.1) as f64 / FRAMES as f64,
+        (now.2 - stats.2) as f64 / FRAMES as f64
+    );
+    println!(
+        "one tooltip frame's damage: {:?}",
+        document.last_render_damage()
+    );
+    println!("median ms over {FRAMES} frames | total | style | layout | paint recording | scene | engine other | raster | present (copy)");
+    let cells: Vec<String> = (0..8)
+        .map(|column| {
+            let mut values: Vec<Duration> = frames.iter().map(|row| row[column]).collect();
+            values.sort();
+            format!("{:.2}", values[FRAMES / 2].as_secs_f64() * 1000.0)
+        })
+        .collect();
+    println!("tooltip follows the pointer | {}", cells.join(" | "));
+    Ok(())
+}
+
 #[cfg(not(any(feature = "linux", feature = "windows")))]
 fn main() -> Result<(), Error> {
+    if std::env::args().any(|argument| argument == "--frame-times") {
+        return frame_times();
+    }
     for (theme, path) in [
         (Theme::Light, "chart-dashboard-light.png"),
         (Theme::Dark, "chart-dashboard-dark.png"),

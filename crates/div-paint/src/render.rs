@@ -148,6 +148,23 @@ impl RecordedPicture {
                 rects.push(moved.clip);
             }
         }
+        // Some draws' pixels depend on where a tile's edge cuts them (see
+        // `ClipDependent`): a moved one that a tile's edge cuts before or
+        // after the move is rastered again.
+        if let Some(moved) = &shift {
+            let scale = self.viewport.device_scale_factor() as f32;
+            let (dx, dy) = moved.delta;
+            for dependent in &self.chunks.dependent {
+                let now = dependent.bounds;
+                let before = now.with_offset((-dx, -dy));
+                let meets = |rect: &Rect| Rect::intersects(rect, &moved.clip);
+                if (meets(&now) || meets(&before))
+                    && (cut_by_tiles(&now, scale) || cut_by_tiles(&before, scale))
+                {
+                    rects.push(now);
+                }
+            }
+        }
         let rects = rects
             .into_iter()
             .filter_map(|mut rect| {
@@ -858,6 +875,22 @@ pub(crate) fn viewport_surface(recording: &RecordedPicture) -> Result<Surface, S
     Ok(surface)
 }
 
+/// Whether more than one raster tile shows part of `rect`, which is in
+/// logical pixels.
+fn cut_by_tiles(rect: &Rect, scale: f32) -> bool {
+    // The first tile shows pixels 0 to 254, each later one 254 more.
+    let tile = |pixel: i32| {
+        if pixel < RASTER_TILE_STEP_PX + 1 {
+            0
+        } else {
+            (pixel - 1) / RASTER_TILE_STEP_PX
+        }
+    };
+    let first = |edge: f32| tile((edge * scale).floor() as i32);
+    let last = |edge: f32| tile((edge * scale).ceil() as i32 - 1);
+    first(rect.left) != last(rect.right) || first(rect.top) != last(rect.bottom)
+}
+
 /// Replays the document content tile by tile into `surface`. Every
 /// physical pixel belongs to exactly one tile's visible rect; a tile is
 /// rastered only when `select` accepts that rect. With `refill`, each
@@ -905,10 +938,11 @@ pub(crate) fn replay_tiles(
                 continue;
             }
             let whole = parts.iter().any(|part| *part == visible);
-            let mut region = skia_safe::Region::new();
-            for part in &parts {
-                region.op_rect(part, skia_safe::region::RegionOp::Union);
-            }
+            // One rect around the parts: under a clip of several rects,
+            // Skia's anti-aliasing of a path can give its edge pixels other
+            // coverage than the whole tile does, even inside the clip.
+            let bounds = crate::partial_raster::bounds(&parts);
+            let region = skia_safe::Region::from_rect(bounds);
             // The tile is rastered as it always is: the same tile origin,
             // matrix and picture. Only its clip shrinks to the parts, which
             // are whole device pixels, so every pixel inside them gets the
@@ -966,7 +1000,7 @@ pub(crate) fn replay_tiles(
             if whole {
                 drawn.push(visible);
             } else {
-                drawn.extend(parts);
+                drawn.push(bounds);
             }
         }
     }
