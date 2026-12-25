@@ -13,7 +13,8 @@ use skia_safe::{
     Font as SkFont, FontArguments, FontMgr, Typeface,
 };
 
-use super::description::{font_cache_key_size, font_cache_size, FontDescription};
+use super::description::{font_cache_size, FontDescription};
+use super::instance_key::{FontInstanceKey, FontInstanceQuery, InstanceKeyParts};
 use super::platform::{FontPlatformData, ResolvedFontConfiguration};
 use super::source::{FontFaceSourceInfo, FontInstantiation, FontSelectionSource};
 use crate::hyphenation::HyphenationRegistry;
@@ -304,14 +305,6 @@ struct RegisteredFace {
 struct RegisteredPalette {
     handle: FontPaletteHandle,
     descriptor: FontPaletteValuesDescriptor,
-}
-
-#[derive(Hash, Eq, PartialEq, Clone, Debug)]
-struct FontInstanceKey {
-    family: String,
-    /// Collision-free, canonical encoding of every value that can affect
-    /// face selection, instantiation, metrics, or raster policy.
-    description: String,
 }
 
 struct CachedInstance {
@@ -676,14 +669,18 @@ impl FontCollection {
         family_name: &str,
         description: &FontDescription,
     ) -> Option<Arc<FontPlatformData>> {
-        let key = FontInstanceKey::new(family_name, description);
+        let query = FontInstanceQuery {
+            family: family_name,
+            description,
+        };
+        let query: &dyn InstanceKeyParts = &query;
         let mut state = self
             .state
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         state.clock = state.clock.saturating_add(1);
         let clock = state.clock;
-        if let Some(data) = state.instances.get_mut(&key).map(|cached| {
+        if let Some(data) = state.instances.get_mut(query).map(|cached| {
             cached.last_used = clock;
             Arc::clone(&cached.data)
         }) {
@@ -747,6 +744,7 @@ impl FontCollection {
             description,
             selected.2,
         );
+        let key = FontInstanceKey::new(family_name, description);
         insert_instance(&mut state, key, Arc::clone(&data), clock);
         Some(data)
     }
@@ -769,14 +767,19 @@ impl FontCollection {
         text: &str,
         description: &FontDescription,
     ) -> Option<Arc<FontPlatformData>> {
-        let key = FontInstanceKey::new(&format!("\0fallback:{text}"), description);
+        let fallback_family = format!("\0fallback:{text}");
+        let query = FontInstanceQuery {
+            family: &fallback_family,
+            description,
+        };
+        let query: &dyn InstanceKeyParts = &query;
         let mut state = self
             .state
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         state.clock = state.clock.saturating_add(1);
         let clock = state.clock;
-        if let Some(data) = state.instances.get_mut(&key).map(|cached| {
+        if let Some(data) = state.instances.get_mut(query).map(|cached| {
             cached.last_used = clock;
             Arc::clone(&cached.data)
         }) {
@@ -858,6 +861,7 @@ impl FontCollection {
             description,
             selected.2,
         );
+        let key = FontInstanceKey::new(&fallback_family, description);
         insert_instance(&mut state, key, Arc::clone(&data), clock);
         Some(data)
     }
@@ -884,25 +888,6 @@ impl Default for FontCollection {
                 cache_misses: 0,
             }),
             _cache_lifetime: cache_lifetime,
-        }
-    }
-}
-
-impl FontInstanceKey {
-    fn new(family: &str, description: &FontDescription) -> Self {
-        // Chromium finds a font by its truncated device size, so sizes with
-        // one `font_cache_key_size` share the font made for the first.
-        let mut keyed = description.clone();
-        keyed.size = font_cache_key_size(description.size, description.device_scale_factor);
-        // The specified size does not change the font made.
-        keyed.specified_size = keyed.size;
-        Self {
-            family: family.to_ascii_lowercase(),
-            // `FontDescription` is a closed typed structure. Its derived
-            // representation includes enum payloads, float values, ordered
-            // feature/axis lists, locale, palette, synthesis, and harness
-            // policy, unlike the former seven-field cache key.
-            description: format!("{keyed:?}"),
         }
     }
 }
