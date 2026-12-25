@@ -15,8 +15,8 @@ mod css_images;
 mod custom_properties;
 mod dialog;
 mod element_dimensions;
-mod font_face_sheet;
 mod focus_navigation;
+mod font_face_sheet;
 mod foreign_elements;
 mod form_validation;
 mod forms;
@@ -96,8 +96,8 @@ pub use interaction::{
     RangeSelectionMode, RouteStep, SelectionDirection, TextDirection, TextUnit, MOUSE_POINTER_ID,
 };
 
-pub use text_caret::CaretMove;
 pub use page_selection::{PagePoint, PagePress, PageSelection, SelectionMove};
+pub use text_caret::CaretMove;
 pub use text_entry::{TextEdit, TextEntry};
 
 use authored_source::NativeStyleSource;
