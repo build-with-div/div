@@ -7,8 +7,9 @@
 //! `PIXEL_OUT=DIRECTORY` writes Div's pictures.
 #![cfg(target_os = "linux")]
 
-use divui::{
-    Color, Document, Element, EngineOptions, FontAxisRange, FontFaceDescriptor, FontStyleRange,
+use div::typed_style::Color;
+use div::{
+    Document, Element, EngineOptions, FontAxisRange, FontFaceDescriptor, FontStyleRange,
     RasterConfiguration, ViewportMetrics,
 };
 
