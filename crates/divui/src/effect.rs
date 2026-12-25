@@ -29,7 +29,12 @@ use crate::runtime;
 /// [`Document::on_error`](crate::Document::on_error), or on standard error,
 /// naming the line that created the effect.
 ///
-/// The effect belongs to the current scope and stops with it.
+/// # Ownership
+///
+/// The effect belongs to the current scope and stops with it. Each run has a
+/// scope of its own that is disposed before the next run, so signals, memos,
+/// effects and scopes created in a run end there, and an
+/// [`on_cleanup`](crate::on_cleanup) in the effect runs before every re-run.
 ///
 /// A panic in the effect goes to whoever triggered the run, after the other
 /// triggered effects have run. An effect whose first run panics is removed.

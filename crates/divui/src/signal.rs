@@ -15,6 +15,23 @@ use crate::runtime::{self, SignalId, Unavailable};
 /// runtime. Reading inside an effect automatically subscribes to future
 /// changes.
 ///
+/// # Lifetime
+///
+/// A signal belongs to the scope it was created in: the component, the
+/// [`create_scope`](crate::create_scope) or the run of an effect. It is freed
+/// when that scope is disposed, but a copy of the handle can outlive it:
+///
+/// - reading it ([`get`](Self::get), [`with`](Self::with) and their untracked
+///   forms) or [`update`](Self::update) then panics, naming the line that
+///   created the signal;
+/// - [`try_get`](Self::try_get) returns `None`;
+/// - [`set`](Self::set) and `SignalSender::send` do nothing, because a
+///   background task may outlive the component it works for.
+///
+/// So create a signal in the outermost component that uses it. A signal
+/// created outside any scope, as in `main`, lives as long as the thread. One
+/// created in a listener does too, so create it in the component's body.
+///
 /// Signals belong to the UI thread that created them, so they are neither
 /// `Send` nor `Sync`; `Signal::sender` gives other threads a way to set
 /// one.
@@ -116,7 +133,8 @@ impl<T: Clone + 'static> Signal<T> {
     ///
     /// # Panics
     ///
-    /// Panics inside the signal's own [`update`](Self::update) closure.
+    /// Panics if the signal is gone (see [`Signal`]), and inside its own
+    /// [`update`](Self::update) closure.
     #[track_caller]
     pub fn get(&self) -> T {
         read("Signal", self.id, self.created_at, "get", T::clone)
@@ -165,7 +183,8 @@ impl<T: 'static> Signal<T> {
         read_untracked("Signal", self.id, self.created_at, "with_untracked", f)
     }
 
-    /// Overwrite the value and notify all subscribers.
+    /// Overwrite the value and notify all subscribers. Does nothing if the
+    /// signal is gone (see [`Signal`]).
     ///
     /// # Panics
     ///
@@ -186,8 +205,8 @@ impl<T: 'static> Signal<T> {
     ///
     /// # Panics
     ///
-    /// Panics inside this signal's own `update` or [`with`](Self::with)
-    /// closure.
+    /// Panics if the signal is gone (see [`Signal`]), and inside this
+    /// signal's own `update` or [`with`](Self::with) closure.
     #[track_caller]
     pub fn update(&self, f: impl FnOnce(&mut T)) {
         if let Err(reason) = runtime::update_value(self.id, f) {
@@ -218,6 +237,9 @@ impl<T: 'static> Signal<T> {
 }
 
 /// Create a new signal with the given initial value.
+///
+/// The signal belongs to the current scope and is freed with it; see
+/// [`Signal`].
 ///
 /// # Example
 /// ```
@@ -293,8 +315,9 @@ impl<T: Send + 'static> std::fmt::Debug for SignalSender<T> {
 /// only propagates if the new value differs from the cached one
 /// (requires [`PartialEq`]).
 ///
-/// A memo belongs to the scope it was created in: once that is disposed, the
-/// memo keeps its last value.
+/// A memo belongs to the scope it was created in, as a [`Signal`] does:
+/// reading it after that scope was disposed panics, and
+/// [`try_get`](Self::try_get) returns `None`.
 pub struct Memo<T: 'static> {
     signal: Signal<T>,
 }
@@ -373,7 +396,7 @@ impl<T: 'static> Memo<T> {
 ///
 /// `f` runs once now and once for each change of what it read. The result is
 /// only stored (and readers only notified) when it differs from the previous
-/// one.
+/// one. Each run has a scope of its own, as an effect's does.
 ///
 /// # Example
 /// ```

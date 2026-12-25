@@ -85,6 +85,8 @@ pub(crate) struct EffectSlot {
     sources: Vec<SignalId>,
     /// The scope the effect was created in.
     scope: Option<ScopeId>,
+    /// The scope that owns what the last run created.
+    run_scope: Option<ScopeId>,
     /// The signal this computes, for a memo.
     memo: Option<SignalId>,
     state: State,
@@ -110,6 +112,7 @@ pub(crate) struct EffectSlot {
 /// Internal storage slot for a scope.
 #[derive(Default)]
 pub(crate) struct ScopeSlot {
+    signals: Vec<SignalId>,
     /// Effects and memos.
     effects: Vec<EffectId>,
     children: BTreeSet<ScopeId>,
@@ -190,6 +193,7 @@ enum Step {
 #[derive(Default)]
 struct Freed {
     effects: Vec<EffectSlot>,
+    signals: Vec<SignalSlot>,
     scopes: Vec<ScopeSlot>,
 }
 
@@ -218,17 +222,22 @@ impl Runtime {
 
     // ── Signals ──────────────────────────────────────────────────────
 
-    /// Store a signal.
+    /// Store a signal, owned by the current scope.
     fn insert_signal(&mut self, value: Option<Rc<dyn Any>>) -> SignalId {
+        let owner = self.live_current_scope();
         let serial = self.next_serial();
-        SignalId(self.signals.insert(
+        let id = SignalId(self.signals.insert(
             serial,
             SignalSlot {
                 value,
                 subscribers: BTreeSet::new(),
                 memo: None,
             },
-        ))
+        ));
+        if let Some(scope) = owner.and_then(|scope| self.scopes.get_mut(scope.0)) {
+            scope.signals.push(id);
+        }
+        id
     }
 
     /// Read a signal and subscribe the running effect, if any.
@@ -402,8 +411,12 @@ impl Runtime {
         }
     }
 
-    /// Prepare an effect for its next run and return its document.
-    fn begin_run(&mut self, id: EffectId) -> Option<Option<Weak<DocumentInner>>> {
+    /// Prepare an effect for its next run. Returns its document and the scope
+    /// of its last run, which has to be disposed first.
+    fn begin_run(
+        &mut self,
+        id: EffectId,
+    ) -> Option<(Option<Weak<DocumentInner>>, Option<ScopeId>)> {
         self.unsubscribe(id);
         let flush = self.flush;
         let effect = self.effects.get_mut(id.0)?;
@@ -415,25 +428,41 @@ impl Runtime {
             effect.runs = 0;
         }
         effect.runs += 1;
-        Some(effect.document.clone())
+        Some((effect.document.clone(), effect.run_scope.take()))
     }
 
-    /// Mark an effect as running and return its closure and scope.
-    fn enter_run(&mut self, id: EffectId) -> Option<(Rc<dyn Fn()>, Option<ScopeId>)> {
+    /// Give an effect a scope for this run and return its closure.
+    fn enter_run(&mut self, id: EffectId) -> Option<(Rc<dyn Fn()>, ScopeId)> {
+        let effect = self.effects.get(id.0)?;
+        let f = effect.f.clone()?;
+        let run_scope = self.insert_scope(effect.scope, Some(id));
         let effect = self.effects.get_mut(id.0)?;
-        let run = (effect.f.clone()?, effect.scope);
+        effect.run_scope = Some(run_scope);
         effect.running = true;
         self.nesting += 1;
-        Some(run)
+        Some((f, run_scope))
     }
 
-    /// Finish a run.
-    fn leave_run(&mut self, id: EffectId, panicked: bool) {
+    /// Finish a run: free its scope if it owns nothing, as is usual.
+    fn leave_run(&mut self, id: EffectId, run_scope: ScopeId, panicked: bool) {
         self.nesting -= 1;
+        let empty = self.scopes.get(run_scope.0).is_some_and(|scope| {
+            scope.signals.is_empty()
+                && scope.effects.is_empty()
+                && scope.children.is_empty()
+                && scope.cleanups.is_empty()
+                && scope.contexts.is_empty()
+        });
+        if empty {
+            self.scopes.remove(run_scope.0);
+        }
         let Some(effect) = self.effects.get_mut(id.0) else {
             return;
         };
         effect.running = false;
+        if empty {
+            effect.run_scope = None;
+        }
         if let Some(memo) = effect.memo {
             // Its readers have to see that there is no value now, or that
             // there is one again.
@@ -487,7 +516,8 @@ impl Runtime {
     }
 
     /// A scope and all scopes in it: children before their parent, and
-    /// siblings in creation order.
+    /// siblings in creation order. The scope of an effect's last run counts
+    /// as a child of the scope that owns the effect.
     fn scope_tree(&self, root: ScopeId) -> Vec<ScopeId> {
         let mut order = Vec::new();
         let mut stack = vec![root];
@@ -496,7 +526,14 @@ impl Runtime {
                 continue;
             };
             order.push(id);
+            let first = stack.len();
             stack.extend(&slot.children);
+            stack.extend(
+                slot.effects
+                    .iter()
+                    .filter_map(|effect| self.effects.get(effect.0)?.run_scope),
+            );
+            stack[first..].sort_unstable();
         }
         order.reverse();
         order
@@ -546,6 +583,9 @@ impl Runtime {
             };
             for id in &scope.effects {
                 freed.effects.extend(self.effects.remove(id.0));
+            }
+            for id in &scope.signals {
+                freed.signals.extend(self.signals.remove(id.0));
             }
             freed.scopes.push(scope);
         }
@@ -720,16 +760,20 @@ fn enter<R>(
     result
 }
 
-/// Run an effect or memo outside any borrow of the runtime, in the scope that
-/// created it.
+/// Run an effect or memo outside any borrow of the runtime, in a scope of
+/// its own. The scope of its previous run is disposed first.
 ///
 /// An effect created while a document was current runs with that document
 /// current again. If that document has been dropped, the effect is stopped
 /// and its closure dropped; a memo still computes, with no document current.
 fn run_effect(id: EffectId) {
-    let Some(document) = with_runtime(|rt| rt.begin_run(id)).flatten() else {
+    let mut panics = FirstPanic::default();
+    let Some((document, last_scope)) = with_runtime(|rt| rt.begin_run(id)).flatten() else {
         return;
     };
+    if let Some(scope) = last_scope {
+        panics.run(|| dispose(scope));
+    }
     let had_document = document.is_some();
     let document = document
         .and_then(|document| document.upgrade())
@@ -737,17 +781,17 @@ fn run_effect(id: EffectId) {
     let is_memo = with_runtime(|rt| Some(rt.effects.get(id.0)?.memo.is_some())).flatten();
     if had_document && document.is_none() && is_memo == Some(false) {
         free_effect(id);
-        return;
+        return panics.resume();
     }
-    let Some((f, scope)) = with_runtime(|rt| rt.enter_run(id)).flatten() else {
-        return;
+    let Some((f, run_scope)) = with_runtime(|rt| rt.enter_run(id)).flatten() else {
+        // A cleanup of the last run disposed the effect.
+        return panics.resume();
     };
-    let result = enter(Some(id), scope, || match &document {
+    let result = enter(Some(id), Some(run_scope), || match &document {
         Some(document) => crate::context::with_document(document, || f()),
         None => f(),
     });
-    with_runtime(|rt| rt.leave_run(id, result.is_err()));
-    let mut panics = FirstPanic::default();
+    with_runtime(|rt| rt.leave_run(id, run_scope, result.is_err()));
     panics.keep(result);
     // These may be the last references, if the run disposed the effect or
     // dropped the document.
@@ -768,6 +812,9 @@ fn free_effect(id: EffectId) {
         return;
     };
     let mut panics = FirstPanic::default();
+    if let Some(scope) = effect.run_scope {
+        panics.run(|| dispose(scope));
+    }
     panics.run(|| drop(effect));
     panics.run(|| drop(value));
     panics.resume();
@@ -790,6 +837,7 @@ pub(crate) fn create_computation(
                 f: Some(f),
                 sources: Vec::new(),
                 scope,
+                run_scope: None,
                 memo,
                 state: State::Clean,
                 running: false,
@@ -836,7 +884,8 @@ pub(crate) fn untracked<R>(f: impl FnOnce() -> R) -> R {
 
 // ─── Signal values ───────────────────────────────────────────────────
 
-/// Create a signal, or with no value the storage of a memo.
+/// Create a signal, or with no value the storage of a memo, in the current
+/// scope.
 pub(crate) fn create_value(value: Option<Rc<dyn Any>>) -> SignalId {
     with_runtime(|rt| rt.insert_signal(value)).unwrap_or(SignalId(Key::DEAD))
 }
@@ -934,7 +983,7 @@ pub(crate) fn update_value<T: 'static>(
 
 // ─── Scopes ──────────────────────────────────────────────────────────
 
-/// The reactive scope new effects and cleanups belong to, if any.
+/// The reactive scope new signals, effects and cleanups belong to, if any.
 pub(crate) fn current_scope() -> Option<ScopeId> {
     with_runtime(Runtime::live_current_scope).flatten()
 }
@@ -968,8 +1017,8 @@ pub(crate) fn create_scope_in(parent: Option<ScopeId>, f: impl FnOnce()) -> Scop
 ///
 /// 1. all its effects are stopped and their closures dropped;
 /// 2. the cleanups run, children before parents, with no current scope and
-///    no current effect. The scope's memos still work;
-/// 3. memos and context values are dropped.
+///    no current effect. The scope's signals and memos still work;
+/// 3. signals, memos and context values are freed and dropped.
 ///
 /// A panic does not cut this short; the first one continues at the end.
 pub(crate) fn dispose(id: ScopeId) {
@@ -998,6 +1047,9 @@ pub(crate) fn dispose(id: ScopeId) {
         let freed = with_runtime(|rt| rt.free_tree(id)).unwrap_or_default();
         for effect in freed.effects {
             panics.run(|| drop(effect));
+        }
+        for signal in freed.signals {
+            panics.run(|| drop(signal));
         }
         for scope in freed.scopes {
             panics.run(|| drop(scope));

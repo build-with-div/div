@@ -13,8 +13,8 @@ use std::hash::Hash;
 use crate::context::current_document;
 use crate::effect::create_effect;
 use crate::element::{Element, WeakElement};
-use crate::runtime::ScopeId;
-use crate::scope::{create_scope, dispose_scope};
+use crate::runtime::{current_scope, ScopeId};
+use crate::scope::{create_kept_scope, create_scope, dispose_scope};
 use crate::view_node::{mount_view, IntoView, ViewNode};
 use div_style::{Display, StyleProperty};
 
@@ -56,6 +56,7 @@ where
     let weak = container.downgrade();
     let scope_cell: Cell<Option<ScopeId>> = Cell::new(None);
     let showing_cell: Cell<Option<bool>> = Cell::new(None);
+    let owner = current_scope();
 
     create_effect(move || {
         let show = when();
@@ -74,7 +75,7 @@ where
         let Some(container_ref) = weak.upgrade() else {
             return;
         };
-        let scope_id = create_scope(|| {
+        let scope_id = create_kept_scope(owner, || {
             container_ref
                 .remove_all_children()
                 .expect("Show: clear prior branch");
@@ -135,6 +136,7 @@ where
     // Ordered state: (key, scope_id, weak wrapper) for each item currently
     // in the DOM.
     let state: RefCell<Vec<(K, ScopeId, WeakElement)>> = RefCell::new(Vec::new());
+    let owner = current_scope();
 
     create_effect(move || {
         let new_data = each();
@@ -184,7 +186,7 @@ where
                     .expect("For: set item layout");
                 let wrapper_weak = wrapper.downgrade();
 
-                let scope_id = create_scope(|| {
+                let scope_id = create_kept_scope(owner, || {
                     let view = children(item).into_view();
                     mount_view(&wrapper, view);
                 });

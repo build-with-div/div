@@ -135,6 +135,20 @@ fn an_update_closure_uses_other_signals() {
 }
 
 #[test]
+fn an_update_closure_may_dispose_its_signal() {
+    let signal = Rc::new(Cell::new(None));
+    let slot = signal.clone();
+    let scope = create_scope(|| slot.set(Some(create_signal(1))));
+    let signal: Signal<i32> = signal.get().unwrap();
+    signal.update(|value| {
+        dispose_scope(scope);
+        *value += 1;
+        assert_eq!(*value, 2);
+    });
+    assert_eq!(signal.try_get(), None);
+}
+
+#[test]
 fn a_signal_in_its_own_update_closure_is_reported_by_name() {
     let signal = create_signal(1);
     let line = line!() - 1;
@@ -184,6 +198,65 @@ fn a_value_may_be_replaced_while_it_is_read() {
 }
 
 #[test]
+fn clone_eq_and_drop_of_a_value_use_the_runtime() {
+    thread_local! {
+        static USES: Cell<Option<Signal<u32>>> = const { Cell::new(None) };
+    }
+    fn touch() {
+        let uses = USES.get().unwrap();
+        uses.set(uses.get_untracked() + 1);
+        dispose_scope(create_scope(|| create_effect(move || drop(uses.get()))));
+    }
+    struct Nosy(u32);
+    impl Clone for Nosy {
+        fn clone(&self) -> Self {
+            touch();
+            Self(self.0)
+        }
+    }
+    impl PartialEq for Nosy {
+        fn eq(&self, other: &Self) -> bool {
+            touch();
+            self.0 == other.0
+        }
+    }
+    impl Drop for Nosy {
+        fn drop(&mut self) {
+            touch();
+        }
+    }
+    let uses = create_signal(0);
+    USES.set(Some(uses));
+    let used = || std::mem::take(&mut uses.get()).max(0);
+
+    let scope = create_scope(|| {
+        let signal = create_signal(Nosy(1));
+        drop(signal.get());
+        assert_eq!(used(), 2, "clone, drop of the clone");
+        signal.set(Nosy(2));
+        assert_eq!(used(), 3, "drop of the replaced value");
+        let memo = create_memo(move || Nosy(signal.with(|value| value.0)));
+        assert_eq!(used(), 3);
+        signal.set(Nosy(2));
+        assert_eq!(used(), 6, "replaced value, equal memo value and its drop");
+        assert_eq!(memo.with(|value| value.0), 2);
+        provide_context(Nosy(3));
+        provide_context(Nosy(4));
+        assert_eq!(used(), 7, "replaced context value");
+        create_effect({
+            let captured = Nosy(5);
+            move || drop(captured.0)
+        });
+    });
+    dispose_scope(scope);
+    assert_eq!(used(), 11, "signal, memo, context and captured value");
+
+    let dropped = catch_unwind(AssertUnwindSafe(|| provide_context(Nosy(6))));
+    assert!(dropped.is_err(), "there is no scope to provide it to");
+    assert_eq!(used(), 12);
+}
+
+#[test]
 fn values_dropped_when_the_thread_ends_may_use_the_runtime() {
     std::thread::spawn(|| {
         let other = create_signal(1);
@@ -201,6 +274,44 @@ fn values_dropped_when_the_thread_ends_may_use_the_runtime() {
 }
 
 // ── Effects that end themselves ────────────────────────────────────
+
+#[test]
+fn an_effect_disposes_its_own_scope_and_goes_on() {
+    let signal = create_signal(0);
+    let scope = Rc::new(Cell::new(None));
+    let (seen, log) = log();
+    let own = scope.clone();
+    let id = create_scope(|| {
+        let captured = String::from("captured");
+        let drops = log.clone();
+        let guard = OnDrop(move || drops("dropped"));
+        create_effect(move || {
+            let _guard = &guard;
+            if signal.get() == 1 {
+                dispose_scope(own.get().unwrap());
+                // Everything the closure captured is still there, and what
+                // it creates now works until the run ends.
+                let late = create_signal(captured.len());
+                let log = log.clone();
+                on_cleanup(move || log("late cleanup"));
+                assert_eq!(late.get(), 8);
+                let log = log_len(&captured);
+                assert_eq!(log, 8);
+            }
+        });
+    });
+    fn log_len(text: &str) -> usize {
+        text.len()
+    }
+    scope.set(Some(id));
+    let before = div::runtime::live_counts();
+    signal.set(1);
+    assert_eq!(*seen.borrow(), ["late cleanup", "dropped"]);
+    let after = div::runtime::live_counts();
+    assert_eq!(after, (before.0, before.1 - 1, before.2 - 1));
+    signal.set(2);
+    assert_eq!(seen.borrow().len(), 2);
+}
 
 #[test]
 fn an_effect_hides_the_show_branch_it_is_in() {
@@ -267,6 +378,7 @@ fn a_panic_restores_scope_effect_and_batch() {
     expected(&mut || create_effect(|| panic!("expected")));
     expected(&mut || {
         create_scope(|| {
+            create_signal(0);
             create_effect(|| {
                 create_scope(|| panic!("expected"));
             });
@@ -324,6 +436,7 @@ fn a_panicking_cleanup_does_not_stop_the_disposal() {
     let (seen, log) = log();
     let before = div::runtime::live_counts();
     let scope = create_scope(|| {
+        create_signal(0);
         let first = log.clone();
         on_cleanup(move || {
             first("first");
@@ -470,6 +583,16 @@ fn loops_through_several_effects_and_memos_end() {
     });
     memo.get();
     assert!(own.get() > 90);
+
+    // A memo that creates an effect which writes what the memo reads. Its
+    // own value never changes, so its reader never runs again.
+    let source = create_signal(0_u64);
+    let memo = create_memo(move || {
+        source.get();
+        create_effect(move || source.set(source.get_untracked() + 1));
+    });
+    create_effect(move || memo.get());
+    assert!(source.get() > 90);
 
     // The runtime still works.
     let runs = Rc::new(Cell::new(0));
@@ -688,6 +811,24 @@ fn an_effect_in_a_show_branch_never_runs_after_its_condition_ended() {
         "the branch is newer than the writer"
     );
     go.set(true);
+    assert_eq!(*seen.borrow(), [1, 2]);
+}
+
+#[test]
+fn an_outer_effect_runs_before_the_effects_it_owns() {
+    let item = create_signal(Some(1));
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let sink = seen.clone();
+    create_effect(move || {
+        // Subscribes the inner effect first.
+        let sink = sink.clone();
+        if item.with_untracked(Option::is_some) {
+            create_effect(move || sink.borrow_mut().push(item.get().expect("an item")));
+        }
+        item.get();
+    });
+    item.set(Some(2));
+    item.set(None);
     assert_eq!(*seen.borrow(), [1, 2]);
 }
 
