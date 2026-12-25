@@ -37,11 +37,15 @@ pub fn AccordionItem(
     let item = state.item(value, disabled);
     let root = item.root();
     let theme = current_theme();
-    styled(&root, "accordion-item", &[("border-bottom-style", "solid")]);
+    root.set_attribute("data-slot", "accordion-item")
+        .expect("accordion item slot");
     set_border_color(&root, theme.border);
     StateRules::default()
-        .rule(&[], |r| r.set("border-bottom-width", "1px"))
-        .rule(&[When::LastChild], |r| r.set("border-bottom-width", "0px"))
+        .rule(&[], |r| {
+            r.set("border-bottom-style", "solid")
+                .set("border-bottom-width", "1")
+        })
+        .rule(&[When::LastChild], |r| r.set("border-bottom-width", "0"))
         .apply(&root, "div-accordion-item");
     provide_context(item);
     mount(&root, children.build());
@@ -75,7 +79,6 @@ pub fn AccordionTrigger(#[prop(default = 3)] level: u8, children: Vec<ViewNode>)
             ("border-radius", "6px"),
             ("outline-style", "none"),
             ("background-color", "transparent"),
-            ("border-width", "0px"),
             ("padding-left", "0px"),
             ("padding-right", "0px"),
         ],

@@ -2,7 +2,7 @@
 
 use div::prelude::*;
 
-use crate::css::{black_shadow, set, set_border, set_transition, styled};
+use crate::css::{black_shadow, set, set_transition, styled};
 use crate::primitives::toggle::{ToggleGroupState, ToggleState};
 use crate::states::{ring, theme_name, translucent, StateRules, When};
 use crate::{current_theme, Orientation};
@@ -60,9 +60,11 @@ fn render(
     button
         .set_native_appearance(false)
         .expect("authored button");
-    styled(
+    button
+        .set_attribute("data-slot", slot)
+        .expect("toggle slot");
+    set(
         &button,
-        slot,
         &[
             ("display", "inline-flex"),
             ("align-items", "center"),
@@ -78,18 +80,11 @@ fn render(
             ("padding-right", padding),
             ("padding-top", "0px"),
             ("padding-bottom", "0px"),
-            (
-                "border-radius",
-                if joined.is_some() { "0px" } else { "6px" },
-            ),
+            ("margin", "0px"),
             ("outline-style", "none"),
-            ("border-width", "0px"),
             ("box-sizing", "border-box"),
         ],
     );
-    if outline {
-        set_border(&button, "1");
-    }
     set_transition(&button, "color, box-shadow");
     let shadow = if outline && joined.is_none() {
         vec![black_shadow(0.0, 1.0, 2.0, 0.0, 0.05)]
@@ -100,7 +95,19 @@ fn render(
     focus.extend(shadow.iter().cloned());
     StateRules::default()
         .rule(&[], |r| {
-            r.set("background-color", "transparent")
+            ["top", "right", "bottom", "left"]
+                .iter()
+                .fold(r, |r, side| {
+                    r.set(&format!("border-{side}-style"), "solid").set(
+                        &format!("border-{side}-width"),
+                        if outline { "1" } else { "0" },
+                    )
+                })
+                .set(
+                    "border-radius",
+                    if joined.is_some() { "0px" } else { "6px" },
+                )
+                .set("background-color", "transparent")
                 .border_color(theme.input)
                 .shadow(shadow.clone())
         })
@@ -137,14 +144,12 @@ fn render(
             ),
         );
     if let Some(vertical) = joined {
-        let sheet = if vertical {
-            JOINED_VERTICAL
+        let (name, sheet) = if vertical {
+            ("toggle-joined-vertical", &joined_vertical::SHEET)
         } else {
-            JOINED_HORIZONTAL
+            ("toggle-joined-horizontal", &joined_horizontal::SHEET)
         };
-        current_document()
-            .adopt_stylesheet(sheet)
-            .expect("group edge rules");
+        crate::states::adopt_once(name, sheet);
     }
     for child in children {
         mount_view(&button, child);
@@ -153,7 +158,7 @@ fn render(
 }
 
 // Group rules select the edges dynamically, including after a child list changes.
-div::stylesheet!(JOINED_HORIZONTAL {
+div::stylesheet!(joined_horizontal {
     [data-slot="toggle-group"][data-spacing="0"][data-orientation="horizontal"] > [data-slot="toggle-group-item"]:first-child {
         border-top-left-radius: 6px;
         border-bottom-left-radius: 6px;
@@ -166,7 +171,7 @@ div::stylesheet!(JOINED_HORIZONTAL {
         border-inline-start-width: 0px;
     }
 });
-div::stylesheet!(JOINED_VERTICAL {
+div::stylesheet!(joined_vertical {
     [data-slot="toggle-group"][data-spacing="0"][data-orientation="vertical"] > [data-slot="toggle-group-item"]:first-child {
         border-top-left-radius: 6px;
         border-top-right-radius: 6px;
