@@ -5661,14 +5661,12 @@ fn suppress_nested_principal_decoration_duplicates(fragment: &mut Fragment) {
         if owns_decoration {
             ancestors.push(fragment.node_id);
         }
-        let delegated_principal = if has_node
-            && skip_box_decoration
-            && fragment.anonymous_layout_box.is_none()
-        {
-            Some(fragment.node_id)
-        } else {
-            delegated_principal
-        };
+        let delegated_principal =
+            if has_node && skip_box_decoration && fragment.anonymous_layout_box.is_none() {
+                Some(fragment.node_id)
+            } else {
+                delegated_principal
+            };
         suppressed.each_child(fragment, |suppressed, child| {
             visit(child, ancestors, delegated_principal, suppressed);
         });
@@ -28124,12 +28122,14 @@ fn layout_multicol(
                                 && col_idx + 1 < resolved.count as usize
                             {
                                 let mut first_part = positioned.clone();
-                                first_part.children = positioned.children[..split_index].to_vec().into();
+                                first_part.children =
+                                    positioned.children[..split_index].to_vec().into();
                                 first_part.size.height = split_top;
                                 first_part.is_last_for_node = false;
 
                                 let mut second_part = positioned;
-                                second_part.children = second_part.children[split_index..].to_vec().into();
+                                second_part.children =
+                                    second_part.children[split_index..].to_vec().into();
                                 for child in &mut second_part.children {
                                     child.offset.top = child.offset.top - split_top;
                                 }
@@ -37432,7 +37432,8 @@ mod tests {
                 PhysicalSize::new(LayoutUnit::from_i32(50), LayoutUnit::from_i32(50)),
             ),
             unbroken_second,
-        ].into();
+        ]
+        .into();
         resolve_nested_monolithic_flex_breaks(
             &mut unbroken_item,
             &doc,

@@ -623,12 +623,14 @@ fn main() -> Result<(), Error> {
 }
 
 /// `--frame-times`: what one frame costs after hovering, clicking a switch,
-/// typing one letter and scrolling, split by phase. Each frame does what the
-/// window's frame does (begin the frame, build the scene, raster it), then
-/// copies the whole frame once, as the software present does.
+/// typing one letter, changing a title, resizing a field and scrolling, split
+/// by phase. Each frame does what the window's frame does (begin the frame,
+/// build the scene, raster it), then copies the whole frame once, as the
+/// software present does.
 #[cfg(not(any(feature = "linux", feature = "windows")))]
 mod frame_times {
     use super::*;
+    use div::typed_style::Length;
     use div::PhaseTimes;
     use std::time::{Duration, Instant};
 
@@ -857,6 +859,32 @@ mod frame_times {
         }
         rows.push(("type one letter", frames));
         count("type one letter");
+
+        // One change each that layout has to follow: a title of another width
+        // in a box that keeps its size, and a taller field, which moves all
+        // that is below it.
+        let title = find(&document.body(), "card-title", &mut 0).expect("a card title");
+        let mut frames = Vec::new();
+        for index in 0..FRAMES {
+            frames.push(frame(&document, &mut time, || {
+                title
+                    .set_text(["A title", "Another title"][index % 2])
+                    .unwrap()
+            }));
+        }
+        rows.push(("change a title", frames));
+        count("change a title");
+
+        let field = find(&document.body(), "input", &mut 0).expect("a text field");
+        let mut frames = Vec::new();
+        for index in 0..FRAMES {
+            frames.push(frame(&document, &mut time, || {
+                let height = Length::px([36.0, 44.0][index % 2]);
+                field.set_height(height.into()).unwrap()
+            }));
+        }
+        rows.push(("resize a field", frames));
+        count("resize a field");
 
         let mut frames = Vec::new();
         for index in 0..FRAMES {
