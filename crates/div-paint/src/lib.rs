@@ -25,13 +25,13 @@ mod layered_program;
 mod list_marker;
 mod outline;
 pub mod paint_order;
-mod rounded_sides;
 mod paint_program;
 mod paint_record;
 mod painter;
 mod partial_raster;
 mod recording_reuse;
 mod render;
+mod rounded_sides;
 mod selection_painter;
 mod source_layer_program;
 mod surface_program;
@@ -50,7 +50,7 @@ pub use paint_program::{
 };
 pub use painter::paint_fragment;
 pub use painter::{
-    compute_clip_rect, compute_overflow_clip_geometry, has_overflow_border_radius,
+    clips_overflow, compute_clip_rect, compute_overflow_clip_geometry, has_overflow_border_radius,
     overflow_border_radius_reference_box, OverflowClipContour, OverflowClipContourPurpose,
     OverflowClipGeometry,
 };

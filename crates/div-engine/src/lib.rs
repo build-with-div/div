@@ -1,7 +1,6 @@
 //! Retained, thread-affine Div document engine.
 
 mod accessibility;
-mod subtree_walk;
 mod animation;
 mod animation_store;
 mod animation_timeline;
@@ -21,8 +20,8 @@ mod custom_properties;
 mod date_fields;
 mod dialog;
 mod element_dimensions;
-mod font_face_sheet;
 mod focus_navigation;
+mod font_face_sheet;
 mod font_size_defaults;
 mod foreign_elements;
 mod form_validation;
@@ -32,6 +31,7 @@ mod hit_geometry;
 mod html_hints;
 mod image;
 mod image_fallback;
+mod subtree_walk;
 pub use css_images::LoadedImage;
 #[doc(hidden)]
 pub use div_paint::RecordingReuseMode;
@@ -63,9 +63,9 @@ mod selector_match;
 mod svg_presentation;
 mod table_spans;
 mod text_caret;
-mod textarea_value;
 mod text_entry;
 mod text_range;
+mod textarea_value;
 mod top_layer;
 mod window_focus;
 mod zoom;
@@ -114,8 +114,8 @@ pub use interaction::{
     RangeSelectionMode, RouteStep, SelectionDirection, TextDirection, TextUnit, MOUSE_POINTER_ID,
 };
 
-pub use text_caret::CaretMove;
 pub use page_selection::{PagePoint, PagePress, PageSelection, SelectionMove};
+pub use text_caret::CaretMove;
 pub use text_entry::{TextEdit, TextEntry};
 
 use authored_source::NativeStyleSource;
@@ -438,7 +438,8 @@ struct HitEntry {
     world_to_local: WorldTransform,
     width: f32,
     height: f32,
-    clips: Vec<HitClip>,
+    /// Shared by the entries that no further clip separates.
+    clips: Arc<Vec<HitClip>>,
     /// Whether the box itself takes the hit; the shapes of an outer `svg`
     /// may take one where it does not.
     takes_hits: bool,
@@ -517,6 +518,8 @@ pub struct Engine {
     dirty: DirtyState,
     dirty_generations: DirtyGenerations,
     latest_fragment: Option<Arc<Fragment>>,
+    /// The boxes' layout results, reused where nothing changed them.
+    layout_cache: div_layout::LayoutCache,
     latest_scene: Option<SceneSnapshot>,
     scene_registry: compositor_scene::SceneIdentityRegistry,
     layered_paint_capture_enabled: bool,
@@ -663,6 +666,7 @@ impl Engine {
             },
             dirty_generations: DirtyGenerations::default(),
             latest_fragment: None,
+            layout_cache: div_layout::LayoutCache::default(),
             latest_scene: None,
             scene_registry: compositor_scene::SceneIdentityRegistry::default(),
             layered_paint_capture_enabled: false,
@@ -2362,8 +2366,7 @@ impl Engine {
         } else {
             substituted
         };
-        let bound = 
-            self.bind_contextual_values(&substituted, &style, parent, root_font, is_root);
+        let bound = self.bind_contextual_values(&substituted, &style, parent, root_font, is_root);
         let declarations: &[AuthoredStyleContribution] = bound.as_deref().unwrap_or(&substituted);
         let parent_font = parent.font_size;
         let parent_metrics = declarations
@@ -3561,8 +3564,9 @@ impl Engine {
                 div_geometry::LayoutUnit::from_f64(height),
                 direction,
             );
-            let mut fragment =
-                div_layout::block_layout(&self.document, self.document.root(), &space);
+            let mut fragment = self.layout_cache.layout(&mut self.document, &space);
+            // The same tree again: its hit map is the current one.
+            let mut unchanged = self.layout_cache.is_unchanged();
             fn collect_clamped_offsets(
                 fragment: &Fragment,
                 document: &NativeDocument,
@@ -3573,7 +3577,9 @@ impl Engine {
                     if seen.insert(fragment.node_id) {
                         let node = document.node(fragment.node_id);
                         let line = (node.scroll_left != 0.0)
-                            .then(|| div_layout::text_control::line_scroll_range(document, fragment))
+                            .then(|| {
+                                div_layout::text_control::line_scroll_range(document, fragment)
+                            })
                             .flatten();
                         let (x, y) = match line {
                             Some((left, right)) => (node.scroll_left.clamp(left, right), 0.0),
@@ -3605,18 +3611,23 @@ impl Engine {
                     self.enqueue_scroll_notification(node);
                 }
                 // Sticky descendants also consume the retained offsets.
-                fragment = div_layout::block_layout(&self.document, self.document.root(), &space);
+                fragment = self.layout_cache.layout(&mut self.document, &space);
+                unchanged = false;
             }
-            div_layout::finalize_fragment_transforms(&self.document, &mut fragment);
             if self.settle_native_snap_after_layout(&fragment) {
                 // Retained snap offsets and sticky descendants are recorded
                 // from the same final-state layout, without shifting fixtures.
-                fragment = div_layout::block_layout(&self.document, self.document.root(), &space);
+                fragment = self.layout_cache.layout(&mut self.document, &space);
+                unchanged = false;
             }
-            div_layout::finalize_fragment_transforms(&self.document, &mut fragment);
             let fragment = Arc::new(fragment);
             self.stats.layouts += 1;
-            self.rebuild_hit_test(&fragment);
+            // The map is made of the tree, of styles and scroll offsets that
+            // layout would have seen change, and of the top layer's order
+            // and backdrops.
+            if !unchanged || !self.document.top_layer().is_empty() {
+                self.rebuild_hit_test(&fragment);
+            }
             self.latest_fragment = Some(fragment);
             self.release_nodes_of_replaced_layout();
             self.scroll_buttons.dirty = true;
@@ -3965,7 +3976,7 @@ impl Engine {
             parent_world: WorldTransform,
             parent_paint_offset: div_geometry::PhysicalOffset,
             inherited_hittable: bool,
-            inherited_clips: &[HitClip],
+            inherited_clips: &Arc<Vec<HitClip>>,
             out: &mut Vec<HitEntry>,
             rects: &mut HashMap<NodeId, Vec<SceneRect>>,
             box_worlds: &mut HashMap<NodeId, WorldTransform>,
@@ -4036,23 +4047,22 @@ impl Engine {
                 && world.0.matrix.shows_back();
             let subtree_hittable = ancestry_hittable && world.is_invertible() && !turned_away;
             let world_to_local = subtree_hittable.then(|| box_world.inverse()).flatten();
-            let mut own_clips: Vec<_> = inherited_clips
-                .iter()
-                .filter(|clip| {
-                    let may_cross = owns_box
-                        && node_style.is_some_and(|style| style.has_transform())
-                        && fragment
-                            .authored_projection
-                            .as_ref()
-                            .is_some_and(|projection| {
-                                clip.structural_projection.as_ref().is_some_and(|boundary| {
-                                    projection.crosses_structural_boundary(boundary)
-                                })
-                            });
-                    !may_cross
-                })
-                .cloned()
-                .collect();
+            let may_cross = |clip: &HitClip| {
+                owns_box
+                    && node_style.is_some_and(|style| style.has_transform())
+                    && fragment
+                        .authored_projection
+                        .as_ref()
+                        .is_some_and(|projection| {
+                            clip.structural_projection.as_ref().is_some_and(|boundary| {
+                                projection.crosses_structural_boundary(boundary)
+                            })
+                        })
+            };
+            let mut own_clips = inherited_clips.clone();
+            if own_clips.iter().any(&may_cross) {
+                Arc::make_mut(&mut own_clips).retain(|clip| !may_cross(clip));
+            }
             if let Some(style) = node_style {
                 if let Some(inset) = style.clip_path_inset.filter(|_| owns_box) {
                     let resolve = |length: &div_geometry::Length, size: f32| {
@@ -4072,7 +4082,7 @@ impl Engine {
                     let clipped_world =
                         box_world.then(WorldTransform::translate(left as f64, top as f64));
                     if let Some(inverse) = clipped_world.inverse() {
-                        own_clips.push(HitClip {
+                        Arc::make_mut(&mut own_clips).push(HitClip {
                             world_to_local: inverse,
                             width: (box_width - left - right).max(0.0),
                             height: (box_height - top - bottom).max(0.0),
@@ -4090,7 +4100,7 @@ impl Engine {
                     })
                     .flatten();
                 if let Some((region, inverse)) = region.zip(box_world.inverse()) {
-                    own_clips.push(HitClip {
+                    Arc::make_mut(&mut own_clips).push(HitClip {
                         world_to_local: inverse,
                         width: box_width,
                         height: box_height,
@@ -4128,57 +4138,61 @@ impl Engine {
                 // replaced and viewport-propagated boxes. A visible axis must
                 // continue accepting the descendant ink painted on that axis.
                 let effective = fragment.layout_style(style);
-                let geometry = div_paint::compute_overflow_clip_geometry(
-                    fragment,
-                    effective,
-                    document,
-                    paint_offset,
-                    div_paint::OverflowClipContourPurpose::DirectFragmentHit,
-                );
-                let structural_projection = fragment
-                    .authored_projection
-                    .as_ref()
-                    .filter(|projection| {
-                        projection.is_structural_boundary()
-                            && fragment.owns_element_box()
-                            && div_layout::used_overflow_pair(document, fragment.node_id)
-                                == (div_style::Overflow::Visible, div_style::Overflow::Visible)
-                            && !effective.has_paint_containment()
-                    })
-                    .cloned();
-                let push_contour = |rect: (f32, f32, f32, f32),
-                                    axes: (bool, bool),
-                                    radii: [(f32, f32); 4],
-                                    clips: &mut Vec<HitClip>| {
-                    let clip_world = world.then(WorldTransform::translate(
-                        rect.0 as f64 - paint_offset.left.to_f64(),
-                        rect.1 as f64 - paint_offset.top.to_f64(),
-                    ));
-                    if let Some(world_to_local) = clip_world.inverse().filter(|_| axes.0 || axes.1)
-                    {
-                        clips.push(HitClip {
-                            world_to_local,
-                            width: rect.2,
-                            height: rect.3,
-                            clip_x: axes.0,
-                            clip_y: axes.1,
-                            radii,
-                            structural_projection: structural_projection.clone(),
-                            region: None,
-                        });
+                if div_paint::clips_overflow(fragment, effective, document) {
+                    let geometry = div_paint::compute_overflow_clip_geometry(
+                        fragment,
+                        effective,
+                        document,
+                        paint_offset,
+                        div_paint::OverflowClipContourPurpose::DirectFragmentHit,
+                    );
+                    let structural_projection = fragment
+                        .authored_projection
+                        .as_ref()
+                        .filter(|projection| {
+                            projection.is_structural_boundary()
+                                && fragment.owns_element_box()
+                                && div_layout::used_overflow_pair(document, fragment.node_id)
+                                    == (div_style::Overflow::Visible, div_style::Overflow::Visible)
+                                && !effective.has_paint_containment()
+                        })
+                        .cloned();
+                    let push_contour =
+                        |rect: (f32, f32, f32, f32),
+                         axes: (bool, bool),
+                         radii: [(f32, f32); 4],
+                         clips: &mut Arc<Vec<HitClip>>| {
+                            let clip_world = world.then(WorldTransform::translate(
+                                rect.0 as f64 - paint_offset.left.to_f64(),
+                                rect.1 as f64 - paint_offset.top.to_f64(),
+                            ));
+                            if let Some(world_to_local) =
+                                clip_world.inverse().filter(|_| axes.0 || axes.1)
+                            {
+                                Arc::make_mut(clips).push(HitClip {
+                                    world_to_local,
+                                    width: rect.2,
+                                    height: rect.3,
+                                    clip_x: axes.0,
+                                    clip_y: axes.1,
+                                    radii,
+                                    structural_projection: structural_projection.clone(),
+                                    region: None,
+                                });
+                            }
+                        };
+                    // The rectangular overflow bound includes its real axes/margin.
+                    // The pinned direct rounded inner check is a separate operation
+                    // with physical fragment size and all computed border sides.
+                    push_contour(
+                        geometry.rect,
+                        (geometry.clips_x, geometry.clips_y),
+                        [(0.0, 0.0); 4],
+                        &mut own_clips,
+                    );
+                    if let Some(rounded) = geometry.rounded {
+                        push_contour(rounded.rect, (true, true), rounded.radii, &mut own_clips);
                     }
-                };
-                // The rectangular overflow bound includes its real axes/margin.
-                // The pinned direct rounded inner check is a separate operation
-                // with physical fragment size and all computed border sides.
-                push_contour(
-                    geometry.rect,
-                    (geometry.clips_x, geometry.clips_y),
-                    [(0.0, 0.0); 4],
-                    &mut own_clips,
-                );
-                if let Some(rounded) = geometry.rounded {
-                    push_contour(rounded.rect, (true, true), rounded.radii, &mut own_clips);
                 }
             }
             // Authored effects keep their ordinary flattening boundary even
@@ -4274,7 +4288,7 @@ impl Engine {
             WorldTransform::IDENTITY,
             div_geometry::PhysicalOffset::zero(),
             true,
-            &[],
+            &Arc::default(),
             &mut entries,
             &mut rects,
             &mut box_worlds,
