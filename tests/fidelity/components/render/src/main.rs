@@ -25,9 +25,10 @@ mod fixtures;
 mod trace;
 
 use div::prelude::*;
+use div::{Modifiers, MouseButton, MouseEventType};
 use div_components::{register_fonts, with_theme, Theme};
 
-use crate::fixtures::{fixtures, Fixture};
+use crate::fixtures::{context_click, fixtures, popup_fixtures, Fixture};
 use crate::trace::trace;
 
 const THEMES: [(&str, Theme); 2] = [("light", Theme::LIGHT), ("dark", Theme::DARK)];
@@ -45,12 +46,20 @@ fn fixture_ids() -> Vec<String> {
         .collect()
 }
 
+fn popup_fixture_ids() -> Vec<String> {
+    popup_fixtures()
+        .flat_map(|(id, _, _)| THEMES.iter().map(move |(theme, _)| format!("{id}-{theme}")))
+        .collect()
+}
+
 fn find_fixture(id: &str) -> Option<(Fixture, bool, Theme)> {
-    fixtures().find_map(|(base, fixture, text)| {
-        THEMES.iter().find_map(|(name, theme)| {
-            (id.strip_prefix(base)? == format!("-{name}")).then_some((*fixture, *text, *theme))
+    fixtures()
+        .chain(popup_fixtures())
+        .find_map(|(base, fixture, text)| {
+            THEMES.iter().find_map(|(name, theme)| {
+                (id.strip_prefix(base)? == format!("-{name}")).then_some((*fixture, *text, *theme))
+            })
         })
-    })
 }
 
 fn render(
@@ -61,8 +70,40 @@ fn render(
     scale: f64,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let app = mount_fixture(id, width, height, scale)?;
-    app.render_png_to(0.0, output)?;
+    let time = settle_popup(&app, id)?;
+    app.render_png_to(time, output)?;
     Ok(())
+}
+
+/// A popup fixture is opened (by a secondary click where it has one) and
+/// run for a second of frames, past every open animation, the same end
+/// state as the static page with its animations off. Returns the time of
+/// the frame to render; 0 for the other fixtures.
+fn settle_popup(app: &HeadlessApp, id: &str) -> Result<f64, Box<dyn std::error::Error>> {
+    if !id.starts_with("popup-") {
+        return Ok(0.0);
+    }
+    let base = id
+        .strip_suffix("-light")
+        .or_else(|| id.strip_suffix("-dark"))
+        .unwrap_or(id);
+    let document = app.document();
+    document.update_all()?;
+    if let Some((x, y)) = context_click(base) {
+        for (kind, button) in [
+            (MouseEventType::Move, MouseButton::Main),
+            (MouseEventType::Down, MouseButton::Secondary),
+            (MouseEventType::Up, MouseButton::Secondary),
+        ] {
+            document.dispatch_mouse_event(kind, x, y, button, Modifiers::NONE)?;
+        }
+    }
+    let mut time = 0.0;
+    while time < 1000.0 {
+        time += 16.0;
+        document.begin_frame(time)?;
+    }
+    Ok(time + 16.0)
 }
 
 /// The border boxes of the fixture root and its descendant elements.
@@ -73,6 +114,8 @@ fn geometry(
     scale: f64,
 ) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
     let app = mount_fixture(id, width, height, scale)?;
+    let time = settle_popup(&app, id)?;
+    app.document().begin_frame(time)?;
     app.document().update_all()?;
     let root = app
         .document()
@@ -181,6 +224,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     match args.first().map(String::as_str) {
         Some("list") => {
             for id in fixture_ids() {
+                println!("{id}");
+            }
+            Ok(())
+        }
+        Some("list-popups") => {
+            for id in popup_fixture_ids() {
                 println!("{id}");
             }
             Ok(())

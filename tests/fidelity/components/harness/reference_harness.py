@@ -487,7 +487,8 @@ def render_chromium(chrome: Path, page: Path, profile: Profile, output: Path) ->
 
 
 def compare_one(
-    fixture: dict, profile: Profile, renderer: Path, chrome: Path, results_dir: Path
+    fixture: dict, profile: Profile, renderer: Path, chrome: Path, results_dir: Path,
+    pages: Path = PAGES,
 ) -> dict[str, object]:
     directory = results_dir / profile.name / fixture["id"]
     directory.mkdir(parents=True, exist_ok=True)
@@ -502,7 +503,7 @@ def compare_one(
     error = render_openui(renderer, fixture["id"], profile, openui_png)
     if error is not None:
         return {**row, "status": "error", "error": f"Div render failed: {error}"}
-    if not render_chromium(chrome, PAGES / fixture["page"], profile, chromium_png):
+    if not render_chromium(chrome, pages / fixture["page"], profile, chromium_png):
         return {**row, "status": "error", "error": "Chromium render failed"}
     for path in (chromium_png, openui_png):
         with Image.open(path) as image:
@@ -535,22 +536,49 @@ def summarize(results: list[dict[str, object]]) -> dict[str, object]:
     }
 
 
-def renderer_fixtures(renderer: Path) -> list[str]:
+def renderer_fixtures(renderer: Path, command: str = "list") -> list[str]:
     completed = subprocess.run(
-        [str(renderer), "list"], check=True, capture_output=True, text=True,
+        [str(renderer), command], check=True, capture_output=True, text=True,
         env=pixel_runner.openui_environment(use_real_font=True),
     )
     return completed.stdout.split()
 
 
+def load_popup_pages(pages: Path) -> tuple[dict, list[dict]]:
+    """The runner-built popup pages in `pages` (an extracted `component-popups`
+    artifact): their provenance, checked file by file, and one fixture row per
+    page, named as the renderer's `list-popups` names them."""
+    provenance = json.loads((pages.parent / "provenance.json").read_text(encoding="utf-8"))
+    for name, digest in provenance["outputs"].items():
+        if sha256_file(pages.parent / name) != digest:
+            raise ValueError(f"{name} does not match provenance.json")
+    fixtures = []
+    for entry in json.loads((pages / "manifest.json").read_text(encoding="utf-8")):
+        for theme in ("light", "dark"):
+            fixtures.append({
+                "id": f"popup-{entry['id']}-{theme}",
+                "component": entry["component"],
+                "theme": theme,
+                "page": f"popup-{entry['id']}-{theme}.html",
+            })
+    return provenance, fixtures
+
+
 def command_compare(args: argparse.Namespace) -> int:
-    manifest = load_manifest()
+    pages = args.pages or PAGES
+    if args.pages:
+        provenance, fixtures = load_popup_pages(args.pages)
+        manifest = {"package_lock_sha256": provenance["inputs"]["package-lock.json"]}
+        manifest_path = args.pages.parent / "provenance.json"
+    else:
+        manifest = load_manifest()
+        fixtures = manifest["fixtures"]
+        manifest_path = MANIFEST
     version = chromium_version(args.chrome)
     if version != EXPECTED_CHROMIUM:
         raise SystemExit(f"Chromium {version} is not the pinned {EXPECTED_CHROMIUM}")
-    fixtures = manifest["fixtures"]
     reference_ids = [fixture["id"] for fixture in fixtures]
-    implemented = renderer_fixtures(args.renderer)
+    implemented = renderer_fixtures(args.renderer, "list-popups" if args.pages else "list")
     unknown = sorted(set(implemented) - set(reference_ids))
     if unknown:
         raise SystemExit(f"renderer fixtures missing from the reference: {unknown}")
@@ -570,7 +598,7 @@ def command_compare(args: argparse.Namespace) -> int:
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
         results = list(pool.map(
             lambda task: compare_one(task[0], task[1], args.renderer, args.chrome,
-                                     args.results_dir),
+                                     args.results_dir, pages),
             tasks,
         ))
     results.sort(key=lambda row: (row["fixture"], row["profile"]))
@@ -586,7 +614,7 @@ def command_compare(args: argparse.Namespace) -> int:
             "font_profile": FONT_PROFILE,
         },
         "reference": {
-            "manifest_sha256": sha256_file(MANIFEST),
+            "manifest_sha256": sha256_file(manifest_path),
             "package_lock_sha256": manifest["package_lock_sha256"],
         },
         "openui": {
@@ -1016,6 +1044,9 @@ def main(argv: list[str] | None = None) -> int:
     compare.add_argument("--fixture", action="append", default=[])
     compare.add_argument("--profile", action="append", default=[])
     compare.add_argument("--jobs", type=int, default=4)
+    compare.add_argument("--pages", type=Path,
+                         help="runner-built popup pages (an extracted component-popups "
+                              "artifact's pages/ folder) instead of the reference pages")
     compare.add_argument("--repository-commit",
                          help="the checked-out commit, when git cannot read the checkout")
     compare.set_defaults(func=command_compare)
