@@ -92,7 +92,7 @@ impl Engine {
         let mut staged: HashMap<NodeId, usize> = HashMap::new();
         let mut visited = HashSet::new();
         while let Some(node) = pending.pop() {
-            if visited.contains(&node) {
+            if visited.contains(&node) || self.backdrop_origin(node).is_some() {
                 continue;
             }
             visited
@@ -142,49 +142,9 @@ impl Engine {
                     node == self.rem_root(),
                 )?;
                 self.centre_header_cell(node, &cascaded.declarations, &parent, &mut base);
-                // Animations rank below `!important` declarations.
-                let font_effects: Vec<_> = self
-                    .animation_values_for_node(index, &base, &parent, root_font, viewport, true)
-                    .into_iter()
-                    .filter(|(property, _)| {
-                        !cascaded
-                            .important
-                            .intersects(CanonicalStyleFields::for_property(*property))
-                            || self.transition_sets(index, *property)
-                    })
-                    .collect();
-                let mut style = if font_effects.is_empty() {
-                    base.clone()
-                } else {
-                    let mut declarations = cascaded.declarations.clone().into_owned();
-                    for (property, value) in font_effects {
-                        declarations
-                            .try_set_validated(property, value)
-                            .map_err(|_| EngineError::AllocationFailure)?;
-                    }
-                    self.resolve_native_declarations(
-                        base.clone(),
-                        &declarations,
-                        &parent,
-                        root_font,
-                        viewport,
-                        node == self.rem_root(),
-                    )?
-                };
-                for (property, value) in self
-                    .animation_values_for_node(index, &style, &parent, root_font, viewport, false)
-                {
-                    if cascaded
-                        .important
-                        .intersects(CanonicalStyleFields::for_property(property))
-                        && !self.transition_sets(index, property)
-                    {
-                        continue;
-                    }
-                    div_style::apply_to_computed(&mut style, property, &value, viewport)
-                        .map_err(|_| EngineError::PropertyType { property })?;
-                }
-                style.resolve_current_color_dependencies();
+                let mut style = self.compose_css_effects(
+                    index, node, &base, &parent, root_font, viewport, &cascaded,
+                )?;
                 self.adjust_native_control_style(index, node, &mut style);
                 self.set_native_frame(node, cascaded.author_frame, &mut style);
                 self.hide_box_without_content(node, &mut style);
@@ -267,6 +227,64 @@ impl Engine {
             pending.extend(owned_buttons.into_iter().rev());
         }
         Ok(updates)
+    }
+
+    /// Resolve and apply an effect stack over an already cascaded base, for
+    /// both ordinary boxes and the separately rendered top-layer backdrop.
+    pub(crate) fn compose_css_effects(
+        &self,
+        index: u32,
+        node: NodeId,
+        base: &ComputedStyle,
+        parent: &ComputedStyle,
+        root_font: f32,
+        viewport: (f32, f32),
+        cascaded: &crate::rule_cascade::Cascaded<'_>,
+    ) -> Result<ComputedStyle, EngineError> {
+        // Animations rank below `!important` declarations.
+        let font_effects: Vec<_> = self
+            .animation_values_for_node(index, base, parent, root_font, viewport, true)
+            .into_iter()
+            .filter(|(property, _)| {
+                !cascaded
+                    .important
+                    .intersects(CanonicalStyleFields::for_property(*property))
+                    || self.transition_sets(index, *property)
+            })
+            .collect();
+        let mut style = if font_effects.is_empty() {
+            base.clone()
+        } else {
+            let mut declarations = cascaded.declarations.clone().into_owned();
+            for (property, value) in font_effects {
+                declarations
+                    .try_set_validated(property, value)
+                    .map_err(|_| EngineError::AllocationFailure)?;
+            }
+            self.resolve_native_declarations(
+                base.clone(),
+                &declarations,
+                parent,
+                root_font,
+                viewport,
+                node == self.rem_root(),
+            )?
+        };
+        for (property, value) in
+            self.animation_values_for_node(index, &style, parent, root_font, viewport, false)
+        {
+            if cascaded
+                .important
+                .intersects(CanonicalStyleFields::for_property(property))
+                && !self.transition_sets(index, property)
+            {
+                continue;
+            }
+            div_style::apply_to_computed(&mut style, property, &value, viewport)
+                .map_err(|_| EngineError::PropertyType { property })?;
+        }
+        style.resolve_current_color_dependencies();
+        Ok(style)
     }
 
     pub(crate) fn publish_prepared_native_cascade(&mut self, updates: Vec<CascadeUpdate>) {
@@ -426,6 +444,11 @@ impl Engine {
         index: u32,
         parent: &ComputedStyle,
     ) -> Result<ComputedStyle, EngineError> {
+        if let Some(origin) = self.backdrop_origin(node) {
+            let handle = self.handle_for_slot(self.node_slots[&origin]);
+            let cascaded = self.backdrop_declarations(handle)?;
+            return self.resolve_backdrop_base(parent, &cascaded.declarations);
+        }
         let cascaded = self.cascaded_declarations(index)?;
         let mut style =
             self.resolve_native_source_under(node, index, &cascaded.declarations, parent)?;

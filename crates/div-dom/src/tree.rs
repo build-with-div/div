@@ -317,6 +317,8 @@ pub struct TextCaret {
 pub enum PseudoElementKind {
     Before,
     After,
+    /// A top-layer backdrop, kept outside the ordinary child tree.
+    Backdrop,
     Marker,
     ScrollMarker,
     ScrollMarkerGroup,
@@ -1184,6 +1186,7 @@ impl Document {
         self.nodes[pseudo.index()].pseudo_kind = Some(kind);
         self.nodes[pseudo.index()].pseudo_origin = origin;
         match kind {
+            PseudoElementKind::Backdrop => {}
             PseudoElementKind::Before | PseudoElementKind::Marker => {
                 self.prepend_child(origin, pseudo)
             }

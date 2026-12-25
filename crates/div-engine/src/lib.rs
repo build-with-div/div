@@ -3596,10 +3596,12 @@ impl Engine {
         if !self.dirty.layout && self.latest_fragment.is_some() {
             self.refresh_scroll_button_states();
         }
+        let mut synced_top_layer = false;
         if self.dirty.hit_test && !self.dirty.layout {
             if let Some(fragment) = self.latest_fragment.clone() {
                 // The list holds the backdrops' boxes.
                 self.sync_top_layer_to_document()?;
+                synced_top_layer = true;
                 self.rebuild_hit_test(&fragment);
             }
             self.dirty.hit_test = false;
@@ -3612,8 +3614,10 @@ impl Engine {
                 .as_ref()
                 .ok_or_else(|| EngineError::Render("missing initial scene".into()));
         }
+        if !synced_top_layer {
+            self.sync_top_layer_to_document()?;
+        }
         let hidden_details_content = self.hide_closed_details_content();
-        self.sync_top_layer_to_document()?;
         let unboxed_svg_content = self.hide_unboxed_svg_content();
         let image_styles = self.use_image_fallback_styles();
         let viewport = self.device_viewport();

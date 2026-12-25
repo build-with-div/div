@@ -93,6 +93,8 @@ pub struct AnimationEventInfo {
     pub property_name: String,
     /// The time the effect has run, in seconds, without its delay.
     pub elapsed_time: f64,
+    /// The pseudo-element selector, or empty for the element itself.
+    pub pseudo_element: &'static str,
 }
 
 /// A listener's position in the event dispatch path.
@@ -531,6 +533,7 @@ impl Event {
             animation_name,
             property_name,
             elapsed_time: event.elapsed_time,
+            pseudo_element: event.pseudo_element,
         });
         out
     }
