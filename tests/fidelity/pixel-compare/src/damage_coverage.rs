@@ -19,11 +19,24 @@
 //! the rects the compositor reports as changed are copied onto the frame
 //! presented before it. The presented buffer must also equal the full
 //! raster byte for byte.
+//!
+//! Unless `--reuse off` is given, the engine records in the recording-reuse
+//! dry run (RFC 0006 A4): each frame is recorded fresh, and every fragment
+//! recording the previous frame's could have replaced is compared with its
+//! fresh recording, operation by operation. Any difference fails the gate.
+//!
+//! The mutations above change shallow nodes too, and a change blocks reuse
+//! for its node's ancestors and descendants, so they leave few recordings
+//! to decide on. Each fixture is therefore also built a second time, and
+//! paint-only mutations change three of its leaf elements (the `leaf/`
+//! rows): the rest of the page can be reused, so the dry run decides on,
+//! and checks, most of it.
 
 use div_compositor::{Frame, PhysicalSceneRect, SceneSnapshot, SoftwareCompositor};
 use div_dom::ElementTag;
 use div_engine::{AnimationTimeline, Engine, NodeHandle};
 use div_geometry::{Length, ViewportMetrics};
+use div_paint::{RecordingReuseMode, RecordingReuseReport};
 use div_style::{
     AnimationOptions, Color, Display, FillMode, Keyframes, PropertyKeyframes, RendererStyleValue,
     StyleProperty,
@@ -139,6 +152,27 @@ const MUTATIONS: &[Mutation] = &[
     }),
 ];
 
+/// Paint-only mutations of leaf elements, run on a second build of each
+/// fixture, like a moving part on an otherwise still page.
+const LEAF_MUTATIONS: &[Mutation] = &[
+    ("leaf/background-color", |engine, targets| {
+        style(engine, targets, || {
+            RendererStyleValue::BackgroundColor(Color::from_rgba8(12, 140, 90, 255))
+        })
+    }),
+    ("leaf/color", |engine, targets| {
+        style(engine, targets, || {
+            RendererStyleValue::Color(Color::from_rgba8(200, 30, 60, 255))
+        })
+    }),
+    ("leaf/opacity", |engine, targets| {
+        style(engine, targets, || RendererStyleValue::Opacity(0.5))
+    }),
+    ("leaf/opacity-again", |engine, targets| {
+        style(engine, targets, || RendererStyleValue::Opacity(0.75))
+    }),
+];
+
 fn elements(engine: &Engine) -> Vec<NodeHandle> {
     let mut out = Vec::new();
     let mut stack = vec![engine.root()];
@@ -160,6 +194,32 @@ fn targets(engine: &Engine) -> Vec<NodeHandle> {
     }
     let rest = &nodes[1..];
     let mut picked = vec![rest[0], rest[rest.len() / 2], rest[rest.len() - 1]];
+    picked.dedup();
+    picked
+}
+
+/// Three leaf elements spread through the tree: elements, not the root,
+/// whose children are all text.
+fn leaves(engine: &Engine) -> Vec<NodeHandle> {
+    let is_text = |node| matches!(engine.element_tag(node), Ok(ElementTag::Text));
+    let leaves: Vec<NodeHandle> = elements(engine)
+        .into_iter()
+        .skip(1)
+        .filter(|&node| {
+            !is_text(node)
+                && engine
+                    .children(node)
+                    .is_ok_and(|children| children.into_iter().all(is_text))
+        })
+        .collect();
+    if leaves.is_empty() {
+        return Vec::new();
+    }
+    let mut picked = vec![
+        leaves[0],
+        leaves[leaves.len() / 2],
+        leaves[leaves.len() - 1],
+    ];
     picked.dedup();
     picked
 }
@@ -231,6 +291,38 @@ struct Totals {
     damaged: u64,
     changed: u64,
     area: u64,
+    /// Fragment intervals given a reuse decision, and those that would
+    /// be reused.
+    intervals: u64,
+    reused: u64,
+}
+
+/// Adds `part` to `total`, and prints and counts `part`'s mismatches.
+fn absorb(total: &mut RecordingReuseReport, part: RecordingReuseReport, step: &str) -> usize {
+    for mismatch in &part.mismatches {
+        println!(
+            "REUSE {step}: node {:?} (element box {}, occurrence {}, layer {}): {}",
+            mismatch.node,
+            mismatch.owns_element_box,
+            mismatch.occurrence,
+            mismatch.layer,
+            mismatch.detail
+        );
+    }
+    let mismatches = part.mismatches.len();
+    total.frames += part.frames;
+    for (reason, count) in part.full_frames {
+        *total.full_frames.entry(reason).or_default() += count;
+    }
+    total.intervals += part.intervals;
+    total.reused += part.reused;
+    total.reused_operations += part.reused_operations;
+    total.operations += part.operations;
+    for (refusal, count) in part.refusals {
+        *total.refusals.entry(refusal).or_default() += count;
+    }
+    total.mismatches.extend(part.mismatches);
+    mismatches
 }
 
 /// Whether a retained compositor's frame equals the full raster, byte for
@@ -240,6 +332,7 @@ fn same_frame(partial: &Frame, full: &Frame) -> bool {
         && partial.pixels == full.pixels
 }
 
+/// Runs the gate over `fixtures` and returns whether every step passed.
 /// Presents `frame`, which `retained` just returned, onto `shown`, the
 /// frame presented before it: only the rects of `last_render_damage`, or
 /// the whole frame when there are none. Returns the area copied, or `None`
@@ -267,18 +360,126 @@ fn present(shown: &mut Option<Frame>, retained: &SoftwareCompositor, frame: &Fra
     Some(area)
 }
 
+/// The running counts of one `run`.
+#[derive(Default)]
+struct Counters {
+    steps: usize,
+    failures: usize,
+    fallbacks: usize,
+    errors: usize,
+    partial_failures: usize,
+    present_failures: usize,
+    partial_presents: usize,
+    presented_area: u64,
+    reuse_failures: usize,
+    damaged: u64,
+    total_area: u64,
+    reuse_total: RecordingReuseReport,
+}
+
+/// Renders `engine`'s first frame, then applies each of `mutations` to the
+/// nodes `pick` chooses, checking each step.
+fn sequence(
+    id: &str,
+    mut engine: Engine,
+    reuse: RecordingReuseMode,
+    mutations: &[Mutation],
+    pick: fn(&Engine) -> Vec<NodeHandle>,
+    totals: &mut [Totals],
+    c: &mut Counters,
+) {
+    engine.set_recording_reuse_mode(reuse);
+    let Ok((mut previous, mut previous_scene)) = frame(&mut engine) else {
+        c.errors += 1;
+        return;
+    };
+    c.reuse_failures += absorb(
+        &mut c.reuse_total,
+        engine.take_recording_reuse_report(),
+        &format!("{id} first frame"),
+    );
+    let mut retained = SoftwareCompositor::default();
+    let mut shown = None;
+    match retained.render(&previous_scene) {
+        Ok(partial) if same_frame(&partial, &previous) => {
+            present(&mut shown, &retained, &partial);
+        }
+        _ => {
+            c.partial_failures += 1;
+            println!("PARTIAL {id} first frame: retained frame differs from the full raster");
+        }
+    }
+    let picked = pick(&engine);
+    for (index, (name, mutation)) in mutations.iter().enumerate() {
+        eprintln!("step {id} {name}");
+        if !mutation(&mut engine, &picked) {
+            continue;
+        }
+        let Ok((next, scene)) = frame(&mut engine) else {
+            c.errors += 1;
+            break;
+        };
+        let report = engine.take_recording_reuse_report();
+        totals[index].intervals += report.intervals;
+        totals[index].reused += report.reused;
+        c.reuse_failures += absorb(&mut c.reuse_total, report, &format!("{id} {name}"));
+        // What a presenter would use: the damage from the scene it last
+        // presented, across any scenes the engine built in between.
+        let damage = scene.physical_damage_since(&previous_scene);
+        let step = compare(&previous, &next, &damage);
+        match retained.render(&scene) {
+            Ok(partial) if same_frame(&partial, &next) => {
+                if let Some(area) = present(&mut shown, &retained, &partial) {
+                    c.partial_presents += 1;
+                    c.presented_area += area;
+                }
+                if !shown.as_ref().is_some_and(|shown| same_frame(shown, &next)) {
+                    c.present_failures += 1;
+                    println!("PRESENT {id} {name}: presented buffer differs from the full raster");
+                }
+            }
+            _ => {
+                c.partial_failures += 1;
+                shown = None;
+                println!("PARTIAL {id} {name}: retained frame differs from the full raster");
+            }
+        }
+        c.steps += 1;
+        c.damaged += step.damaged_area;
+        c.total_area += u64::from(next.width) * u64::from(next.height);
+        c.fallbacks += usize::from(step.full);
+        let total = &mut totals[index];
+        total.steps += 1;
+        total.unchanged += usize::from(step.changed == 0);
+        total.full += usize::from(step.full);
+        total.damaged += step.damaged_area;
+        total.changed += step.changed as u64;
+        total.area += u64::from(next.width) * u64::from(next.height);
+        if step.uncovered > 0 {
+            c.failures += 1;
+            println!(
+                "UNCOVERED {id} {name}: {} of {} changed pixels outside {} damage rects",
+                step.uncovered,
+                step.changed,
+                damage.len()
+            );
+        }
+        previous = next;
+        previous_scene = scene;
+    }
+}
+
 /// Runs the gate over `fixtures` and returns whether every step passed.
 /// Each step is announced on stderr first, so an abort names its step.
 pub fn run(
     fixtures: &[(&'static str, crate::TestBuilder)],
     viewport: ViewportMetrics,
     filter: Option<&str>,
+    reuse: RecordingReuseMode,
 ) -> bool {
-    let (mut steps, mut failures, mut fallbacks, mut errors) = (0usize, 0usize, 0usize, 0usize);
-    let mut partial_failures = 0usize;
-    let (mut present_failures, mut partial_presents, mut presented_area) = (0usize, 0usize, 0u64);
-    let (mut damaged, mut total_area) = (0u64, 0u64);
+    let mut c = Counters::default();
     let mut totals: Vec<Totals> = MUTATIONS.iter().map(|_| Totals::default()).collect();
+    let mut leaf_totals: Vec<Totals> = LEAF_MUTATIONS.iter().map(|_| Totals::default()).collect();
     for (id, builder) in fixtures {
         // A filter is an id prefix, or one exact id when it ends in `$`.
         let selected = filter.is_none_or(|filter| match filter.strip_suffix('$') {
@@ -288,82 +489,39 @@ pub fn run(
         if !selected {
             continue;
         }
-        let Ok(mut engine) = builder(viewport) else {
-            errors += 1;
+        let Ok(engine) = builder(viewport) else {
+            c.errors += 1;
             continue;
         };
-        let Ok((mut previous, mut previous_scene)) = frame(&mut engine) else {
-            errors += 1;
+        sequence(id, engine, reuse, MUTATIONS, targets, &mut totals, &mut c);
+        let Ok(engine) = builder(viewport) else {
+            c.errors += 1;
             continue;
         };
-        let mut retained = SoftwareCompositor::default();
-        let mut shown = None;
-        match retained.render(&previous_scene) {
-            Ok(partial) if same_frame(&partial, &previous) => {
-                present(&mut shown, &retained, &partial);
-            }
-            _ => {
-                partial_failures += 1;
-                println!("PARTIAL {id} first frame: retained frame differs from the full raster");
-            }
-        }
-        let picked = targets(&engine);
-        for (index, (name, mutation)) in MUTATIONS.iter().enumerate() {
-            eprintln!("step {id} {name}");
-            if !mutation(&mut engine, &picked) {
-                continue;
-            }
-            let Ok((next, scene)) = frame(&mut engine) else {
-                errors += 1;
-                break;
-            };
-            // What a presenter would use: the damage from the scene it last
-            // presented, across any scenes the engine built in between.
-            let damage = scene.physical_damage_since(&previous_scene);
-            let step = compare(&previous, &next, &damage);
-            match retained.render(&scene) {
-                Ok(partial) if same_frame(&partial, &next) => {
-                    if let Some(area) = present(&mut shown, &retained, &partial) {
-                        partial_presents += 1;
-                        presented_area += area;
-                    }
-                    if !shown.as_ref().is_some_and(|shown| same_frame(shown, &next)) {
-                        present_failures += 1;
-                        println!(
-                            "PRESENT {id} {name}: presented buffer differs from the full raster"
-                        );
-                    }
-                }
-                _ => {
-                    partial_failures += 1;
-                    shown = None;
-                    println!("PARTIAL {id} {name}: retained frame differs from the full raster");
-                }
-            }
-            steps += 1;
-            damaged += step.damaged_area;
-            total_area += u64::from(next.width) * u64::from(next.height);
-            fallbacks += usize::from(step.full);
-            let total = &mut totals[index];
-            total.steps += 1;
-            total.unchanged += usize::from(step.changed == 0);
-            total.full += usize::from(step.full);
-            total.damaged += step.damaged_area;
-            total.changed += step.changed as u64;
-            total.area += u64::from(next.width) * u64::from(next.height);
-            if step.uncovered > 0 {
-                failures += 1;
-                println!(
-                    "UNCOVERED {id} {name}: {} of {} changed pixels outside {} damage rects",
-                    step.uncovered,
-                    step.changed,
-                    damage.len()
-                );
-            }
-            previous = next;
-            previous_scene = scene;
-        }
+        sequence(
+            id,
+            engine,
+            reuse,
+            LEAF_MUTATIONS,
+            leaves,
+            &mut leaf_totals,
+            &mut c,
+        );
     }
+    let Counters {
+        steps,
+        failures,
+        fallbacks,
+        errors,
+        partial_failures,
+        present_failures,
+        partial_presents,
+        presented_area,
+        reuse_failures,
+        damaged,
+        total_area,
+        reuse_total,
+    } = c;
     println!(
         "damage-coverage: {steps} steps, {failures} with uncovered pixels, \
          {partial_failures} with a partial frame unequal to the full raster, \
@@ -384,7 +542,11 @@ pub fn run(
             presented_area as f64 * 100.0 / total_area as f64
         }
     );
-    for ((name, _), total) in MUTATIONS.iter().zip(&totals) {
+    for ((name, _), total) in MUTATIONS
+        .iter()
+        .zip(&totals)
+        .chain(LEAF_MUTATIONS.iter().zip(&leaf_totals))
+    {
         let percent = |part: u64| {
             if total.area == 0 {
                 0.0
@@ -393,13 +555,37 @@ pub fn run(
             }
         };
         println!(
-            "  {name}: {} steps, {} unchanged, {} full-viewport; damaged {:.1}%, changed {:.1}%",
+            "  {name}: {} steps, {} unchanged, {} full-viewport; damaged {:.1}%, changed {:.1}%; \
+             {} of {} fragment recordings would be reused",
             total.steps,
             total.unchanged,
             total.full,
             percent(total.damaged),
-            percent(total.changed)
+            percent(total.changed),
+            total.reused,
+            total.intervals
         );
     }
-    failures == 0 && partial_failures == 0 && present_failures == 0
+    if reuse != RecordingReuseMode::Off {
+        print_reuse(&reuse_total, reuse_failures);
+    }
+    failures == 0 && partial_failures == 0 && present_failures == 0 && reuse_failures == 0
+}
+
+fn print_reuse(total: &RecordingReuseReport, failures: usize) {
+    println!(
+        "recording reuse (dry run): {} frames, {failures} mismatched intervals; \
+         {} of {} fragment recordings would be reused, holding {} of {} operations",
+        total.frames, total.reused, total.intervals, total.reused_operations, total.operations
+    );
+    let mut full: Vec<_> = total.full_frames.iter().collect();
+    full.sort();
+    for (reason, count) in full {
+        println!("  full frame, {reason:?}: {count}");
+    }
+    let mut refusals: Vec<_> = total.refusals.iter().collect();
+    refusals.sort();
+    for (refusal, count) in refusals {
+        println!("  not reused, {refusal:?}: {count}");
+    }
 }

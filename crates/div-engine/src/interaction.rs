@@ -787,6 +787,7 @@ impl Engine {
                 self.write_engine_attribute(node, "data-divui-focused", Some(""));
             }
             self.dirty.paint = true;
+            self.paint_changes.unattributed = true;
             self.mark_dirty(div_style::InvalidationClass::Accessibility);
         }
         Ok(previous)

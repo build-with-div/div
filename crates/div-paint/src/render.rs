@@ -556,6 +556,35 @@ pub fn record_fragment(
     record_fragment_impl(doc, fragment, viewport, false).map(|(picture, _, _)| picture)
 }
 
+/// Records like [`record_fragment`], and with `reuse` in
+/// [`RecordingReuseMode::DryRun`](crate::RecordingReuseMode) also decides
+/// which fragment recordings could have been reused from the previous frame
+/// and checks each against its fresh recording (RFC 0006 A4). The picture is
+/// always recorded fresh. `layout_generation` must change whenever the
+/// fragment tree does. Not stable API.
+#[doc(hidden)]
+pub fn record_fragment_with_reuse(
+    doc: &Document,
+    fragment: &Fragment,
+    viewport: ViewportMetrics,
+    reuse: &mut crate::RecordingReuse,
+    layout_generation: u64,
+    changes: crate::RecordingChanges,
+) -> Result<RecordedPicture, String> {
+    if reuse.mode() == crate::RecordingReuseMode::Off {
+        reuse.forget();
+        return record_fragment(doc, fragment, viewport);
+    }
+    let frame = crate::recording_reuse::FrameKey {
+        viewport,
+        raster: doc.raster_configuration(),
+        layout_generation,
+    };
+    crate::recording_reuse::with_session(reuse, doc, frame, changes, || {
+        record_fragment_impl(doc, fragment, viewport, true).map(|(picture, _, _)| picture)
+    })
+}
+
 fn record_fragment_impl(
     doc: &Document,
     fragment: &Fragment,
