@@ -58,13 +58,6 @@ pub enum PressFocus {
     Keep,
 }
 
-/// Whether a user can work the control. The others only show something or
-/// group what is in them.
-fn takes_focus(role: div_dom::FormControlRole) -> bool {
-    use div_dom::FormControlRole::{Fieldset, Legend, Meter, OptGroup, Progress};
-    !matches!(role, Fieldset | Legend | Meter | OptGroup | Progress)
-}
-
 impl Engine {
     /// A scroller that can scroll on an axis whose scrollable overflow
     /// extends past its client rectangle, unsnapped. The viewport is not
@@ -103,10 +96,7 @@ impl Engine {
     /// control, `summary` or `dialog`.
     pub fn has_focus_semantics(&self, handle: NodeHandle) -> bool {
         self.tabindex(handle).is_some()
-            || self
-                .controls
-                .get(&handle.index)
-                .is_some_and(|control| takes_focus(control.role))
+            || self.is_field_or_button(handle)
             || self.is_first_summary(handle)
             || self.is_link(handle)
             || self.is_dialog(handle).unwrap_or(false)

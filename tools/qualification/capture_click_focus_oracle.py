@@ -35,6 +35,8 @@ body { margin: 0; font: 16px/20px sans-serif; }
 <a id="link" class="box" style="top: 0" href="#target">link</a>
 <a id="plain-a" class="box" style="top: 40px">anchor without href</a>
 <select id="select" class="box" style="top: 80px"><option>one</option><option>two</option></select>
+<select id="listbox" class="box" style="left: 220px; top: 80px; height: 60px" size="3"><option>one</option><option>two</option><option>three</option></select>
+<select id="multiple" class="box" style="left: 220px; top: 160px; height: 60px" multiple><option>one</option><option>two</option><option>three</option></select>
 <details id="details" class="box" style="top: 120px"><summary id="summary">summary</summary>body</details>
 <div id="editable" class="box" style="top: 160px" contenteditable>editable</div>
 <iframe id="frame" class="box" style="top: 200px; height: 60px; border: 0"
@@ -75,7 +77,7 @@ window.settle = () => new Promise(resolve => requestAnimationFrame(() => setTime
 </body></html>
 """
 
-CLICK_TARGETS = ["link", "plain-a", "select", "summary", "editable", "frame", "tabindex",
+CLICK_TARGETS = ["link", "plain-a", "select", "listbox", "multiple", "summary", "editable", "frame", "tabindex",
                  "tabindex-1", "button", "area"]
 
 

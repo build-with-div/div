@@ -1110,10 +1110,12 @@ mod tests {
         }
     }
 
-    /// The serializations the pinned Chrome gives the WPT
-    /// `html/canvas/element/fill-and-stroke-styles` pages
-    /// (`2d.fillStyle.colormix*`, `2d.fillStyle.relative-color*`), and the
-    /// legacy colours that stay legacy.
+    /// The serializations that WPT
+    /// `html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.html`,
+    /// `2d.fillStyle.colormix.currentcolor.html`,
+    /// `2d.fillStyle.relativecolor.html` and
+    /// `2d.fillStyle.relativecolor.currentcolor.html` expect, and the legacy
+    /// colours that stay legacy. The `xyz` and `oklch` cases are our own.
     #[test]
     fn colours_keep_their_space() {
         let magenta = Some(Color::from_rgba8(255, 0, 255, 255));

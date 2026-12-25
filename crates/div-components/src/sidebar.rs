@@ -113,6 +113,7 @@ struct SidebarContext {
     panel_id: String,
     drawer_id: String,
     trigger: Rc<RefCell<Option<WeakElement>>>,
+    target: Signal<Option<WeakElement>>,
 }
 
 impl SidebarContext {
@@ -158,6 +159,7 @@ pub fn SidebarProvider(state: SidebarState, children: Children) -> ViewNode {
         panel_id: unique_id("sidebar"),
         drawer_id: unique_id("sidebar-drawer"),
         trigger: Default::default(),
+        target: create_signal(None),
     };
     let root = element(
         "div",
@@ -251,6 +253,7 @@ pub fn Sidebar(#[prop(into)] label: String, children: Vec<ViewNode>) -> ViewNode
     );
     set_attribute(&panel, "id", &context.panel_id);
     name(&panel, &label);
+    crate::landmark_parts::role(&panel, div::AccessibilityRole::Complementary);
     set_color(&panel, "background-color", theme.sidebar);
     set_color(&panel, "color", theme.sidebar_foreground);
     let edge = if right { "left" } else { "right" };
@@ -290,6 +293,11 @@ pub fn Sidebar(#[prop(into)] label: String, children: Vec<ViewNode>) -> ViewNode
                 frame.append_child(&panel).expect("move sidebar to desktop");
             }
         }
+        context.target.set(Some(if mobile {
+            modal.downgrade()
+        } else {
+            panel.downgrade()
+        }));
         let rail = !mobile && !expanded && context.desktop.collapse == SidebarCollapse::Icon;
         let hidden = !mobile && !expanded && !rail;
         if hidden
@@ -382,6 +390,7 @@ pub fn SidebarTrigger(
     create_effect(move || {
         let mobile = state.mobile.get();
         let open = state.is_open();
+        let target = state.target.get().and_then(|weak| weak.upgrade());
         if let Some(chevron) = weak_chevron.as_ref().and_then(WeakElement::upgrade) {
             let leftward = (state.desktop.side == SidebarSide::Left) == open;
             set(
@@ -390,6 +399,11 @@ pub fn SidebarTrigger(
             );
         }
         if let Some(button) = weak.upgrade() {
+            if let Some(target) = target {
+                button
+                    .set_accessibility_relation(div::AccessibilityRelation::Controls, &[target])
+                    .expect("name sidebar controller target");
+            }
             set_attribute(
                 &button,
                 "aria-controls",
@@ -594,6 +608,7 @@ pub fn SidebarMenuButton(
     name(&node, &label);
     if link {
         set_attribute(&node, "href", &href);
+        crate::landmark_parts::role(&node, div::AccessibilityRole::Link);
     } else {
         set_attribute(&node, "type", "button");
         node.set_native_appearance(false)

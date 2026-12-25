@@ -27,6 +27,9 @@ pub fn Spinner(
     set_attribute(&svg, "role", "status");
     set_attribute(&svg, "data-slot", "spinner");
     name(&svg, &label);
+    crate::landmark_parts::role(&svg, div::AccessibilityRole::Status);
+    svg.set_accessibility_live(div::AccessibilityLive::Polite)
+        .expect("loading status is polite");
     adopt_once("div-spinner-spin", &spin::SHEET);
     svg.add_class(spin::classes::div_spinner_spin.as_ref())
         .expect("animation class");

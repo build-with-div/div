@@ -1884,7 +1884,7 @@ impl Document {
         // DefaultSpaceEventHandler`): Shift pages back; Ctrl, Alt and Meta
         // do not scroll.
         if let Some(text) = committed {
-            if self.date_field_text(target, text)? {
+            if self.date_field_text(target, text)? || self.select_text(target, text)? {
                 return Ok(());
             }
             self.dispatch_text_input(text)?;
@@ -2004,6 +2004,19 @@ impl Document {
         if event.default_prevented() {
             return Ok(KeyDefault::Cancelled);
         }
+        // The context menu key opens a menu on its release, and Shift+F10 on
+        // its press, as pinned Windows Chromium 147 sends `contextmenu`
+        // (tests/fidelity/fixtures/contextmenu-v1).
+        let shift_only = modifiers.contains(Modifiers::SHIFT)
+            && !modifiers.contains(Modifiers::CTRL)
+            && !modifiers.contains(Modifiers::ALT)
+            && !modifiers.contains(Modifiers::META);
+        if (event_type == KeyEventType::Up && (key_code == 93 || key == "ContextMenu"))
+            || (event_type == KeyEventType::Down && key_code == 121 && shift_only)
+        {
+            self.dispatch_keyboard_contextmenu(modifiers)?;
+            return Ok(KeyDefault::Handled);
+        }
         if event_type != KeyEventType::Down {
             return Ok(KeyDefault::Unhandled);
         }
@@ -2107,7 +2120,9 @@ impl Document {
                 }
             }
         }
-        if matches!(role, Some(FormControlRole::Range | FormControlRole::Select)) {
+        // With Alt, a select's arrows open its list.
+        let opens = role == Some(FormControlRole::Select) && modifiers.contains(Modifiers::ALT);
+        if matches!(role, Some(FormControlRole::Range | FormControlRole::Select)) && !opens {
             if let Some(adjustment) = adjustment {
                 return self.adjust_focused(adjustment).map(|_| KeyDefault::Handled);
             }
@@ -2924,7 +2939,10 @@ impl Document {
     /// unless the press hit a scrollbar (Blink's `HandleMouseFocus`).
     pub(crate) fn press_focus(&self, target: NodeHandle, x: f32, y: f32) -> Result<(), Error> {
         match self.with_engine_mut(|engine| engine.press_focus(target, x, y)) {
-            Ok(PressFocus::Focus(next)) => self.focus_from(next, FocusOrigin::Pointer),
+            Ok(PressFocus::Focus(next)) => {
+                let next = self.with_engine(|engine| engine.press_focus_owner(next))?;
+                self.focus_from(next, FocusOrigin::Pointer)
+            }
             Ok(PressFocus::Clear) => self.change_focus(None, FocusOrigin::Pointer),
             Ok(PressFocus::Keep) | Err(Error::Engine(div_engine::EngineError::StaleHandle)) => {
                 Ok(())
