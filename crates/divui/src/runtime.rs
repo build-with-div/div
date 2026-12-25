@@ -719,9 +719,7 @@ impl Runaway {
         match self.document.and_then(|document| document.upgrade()) {
             Some(inner) => {
                 let document = Document { inner };
-                if let Err(panic) = enter(None, None, || document.report_error(&message)) {
-                    resume_unwind(panic);
-                }
+                unowned(|| document.report_error(&message));
             }
             None => eprintln!("div: {message}"),
         }
@@ -758,6 +756,12 @@ fn enter<R>(
         }
     }
     result
+}
+
+/// Run `f` outside any effect and any scope: it subscribes nothing, and what it
+/// creates belongs to no scope.
+pub(crate) fn unowned<R>(f: impl FnOnce() -> R) -> R {
+    enter(None, None, f).unwrap_or_else(|panic| resume_unwind(panic))
 }
 
 /// Run an effect or memo outside any borrow of the runtime, in a scope of
