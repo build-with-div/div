@@ -2886,15 +2886,24 @@ impl Engine {
             }
             false
         }
-        let sticky = self
+        let scroll_box = self
             .latest_fragment
             .as_ref()
-            .and_then(|root| root.find_scroll_box(node))
-            .is_some_and(|box_| contains_sticky(box_, &self.document));
+            .and_then(|root| root.find_scroll_box(node));
+        let sticky = scroll_box.is_some_and(|box_| contains_sticky(box_, &self.document));
+        // The root scroller's contents are one layer; a box fixed to the
+        // viewport paints in it with the scroll offset undone, so it repaints.
+        let holds_viewport_fixed = scroll_box.is_some_and(|box_| {
+            box_.children
+                .iter()
+                .any(|child| child.ignores_root_scroll(&self.document))
+        });
         self.dirty.hit_test = true;
         self.mark_dirty_node(
             if sticky {
                 InvalidationClass::Layout
+            } else if holds_viewport_fixed {
+                InvalidationClass::Paint
             } else {
                 InvalidationClass::Composite
             },
@@ -3814,6 +3823,7 @@ impl Engine {
             // Authored effects keep their ordinary flattening boundary even
             // when scroll state belongs to an anonymous content descendant.
             let child_world = if owns_box { world.flattened() } else { world };
+            let unscrolled_child_world = child_world;
             let child_world = if fragment.owns_scroll_box() {
                 let node = document.node(fragment.node_id);
                 child_world.then(WorldTransform::translate(
@@ -3848,7 +3858,11 @@ impl Engine {
                 walk(
                     document,
                     child,
-                    child_world,
+                    if child.ignores_root_scroll(document) {
+                        unscrolled_child_world
+                    } else {
+                        child_world
+                    },
                     paint_offset,
                     subtree_hittable,
                     &own_clips,

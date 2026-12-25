@@ -139,6 +139,11 @@ fn collect_sources(
     }
     let child_raw = children_offset(document, fragment, raw);
     for child in &fragment.children {
+        let child_raw = if child.ignores_root_scroll(document) {
+            raw
+        } else {
+            child_raw
+        };
         collect_sources(document, child, child_raw, source_parent, sources);
     }
 }
@@ -225,6 +230,11 @@ fn project_fragments(
     }
     let child_raw = children_offset(document, fragment, raw);
     for child in &fragment.children {
+        let child_raw = if child.ignores_root_scroll(document) {
+            raw
+        } else {
+            child_raw
+        };
         project_fragments(document, child, child_raw, sources, worlds, rects);
     }
 }
