@@ -6319,7 +6319,7 @@ pub(crate) fn line_clamp_budget(
         return None;
     }
     match style.line_clamp {
-        LineClamp::None => None,
+        LineClamp::None | LineClamp::LegacyLines(_) => None,
         LineClamp::Lines(lines) => {
             let legacy_inactive = style.legacy_webkit_line_clamp
                 && (!style.legacy_webkit_box
