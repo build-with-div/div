@@ -330,9 +330,8 @@ pub(crate) fn grid_layout_contents(
     } else {
         resolve_container_inline_size(doc, node_id, style, space, border_padding_inline)
     };
-    let content_inline =
+    let mut content_inline =
         (container_inline - border_scrollbar_padding_inline).clamp_negative_to_zero();
-    let column_gap = resolve_gap(&style.column_gap, content_inline);
     let block_sizes = definite_sizes(
         [
             logical_box.sizes.block_size,
@@ -344,6 +343,32 @@ pub(crate) fn grid_layout_contents(
         logical_scrollbars.block_sum(),
         style.box_sizing,
     );
+    let mut container_inline = container_inline;
+    if !space.is_fixed_inline_size && !space.stretch_inline_size && style.aspect_ratio.is_some() {
+        let limits = self::ratio::repeat_space(
+            style,
+            definite_sizes(
+                [
+                    &Length::auto(),
+                    logical_box.sizes.min_inline_size,
+                    logical_box.sizes.max_inline_size,
+                ],
+                space.percentage_resolution_inline_size,
+                border_scrollbar_padding_inline,
+                logical_scrollbars.inline_sum(),
+                style.box_sizing,
+            ),
+            block_sizes,
+            border_scrollbar_padding_inline,
+            border_scrollbar_padding_block,
+        );
+        let limited = content_inline
+            .min_of(limits.maximum.unwrap_or(LayoutUnit::max()))
+            .max_of(limits.minimum.unwrap_or(LayoutUnit::zero()));
+        container_inline += limited - content_inline;
+        content_inline = limited;
+    }
+    let column_gap = resolve_gap(&style.column_gap, content_inline);
     let preliminary_block = if space.is_fixed_block_size || space.stretch_block_size {
         (space.available_block_size - border_scrollbar_padding_block).clamp_negative_to_zero()
     } else {

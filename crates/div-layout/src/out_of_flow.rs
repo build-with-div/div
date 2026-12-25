@@ -1947,14 +1947,13 @@ fn apply_min_max_inline(
                 let transferred_min_bb = if !style.min_height.is_auto() {
                     let min_h_raw = resolve_length(&style.min_height, cb_height, zero, zero);
                     if min_h_raw > zero {
-                        let content_min_h = if style.box_sizing == BoxSizing::BorderBox {
-                            (min_h_raw - border_padding_v).clamp_negative_to_zero()
-                        } else {
-                            min_h_raw
-                        };
-                        let transferred_w = LayoutUnit::from_f32(content_min_h.to_f32() * h_to_w);
-                        // transferred_w is content-box; always add border+padding
-                        let transferred_bb = transferred_w + border_padding_h;
+                        let transferred_bb = crate::aspect_ratio_limits::transferred_limit(
+                            style,
+                            min_h_raw,
+                            border_padding_v,
+                            border_padding_h,
+                            false,
+                        );
                         min_bb.max_of(transferred_bb)
                     } else {
                         min_bb
@@ -1971,14 +1970,13 @@ fn apply_min_max_inline(
                         LayoutUnit::max(),
                     );
                     if max_h_raw != LayoutUnit::max() {
-                        let content_max_h = if style.box_sizing == BoxSizing::BorderBox {
-                            (max_h_raw - border_padding_v).clamp_negative_to_zero()
-                        } else {
-                            max_h_raw
-                        };
-                        let transferred_w = LayoutUnit::from_f32(content_max_h.to_f32() * h_to_w);
-                        // transferred_w is content-box; always add border+padding
-                        let transferred_bb = transferred_w + border_padding_h;
+                        let transferred_bb = crate::aspect_ratio_limits::transferred_limit(
+                            style,
+                            max_h_raw,
+                            border_padding_v,
+                            border_padding_h,
+                            false,
+                        );
                         max_bb.min_of(transferred_bb)
                     } else {
                         max_bb
@@ -1987,7 +1985,11 @@ fn apply_min_max_inline(
                     max_bb
                 };
 
-                (transferred_min_bb, transferred_max_bb)
+                // A transferred minimum doesn't exceed the box's own maximum.
+                (
+                    transferred_min_bb.min_of(max_bb).max_of(min_bb),
+                    transferred_max_bb,
+                )
             }
         } else {
             (min_bb, max_bb)
@@ -2082,14 +2084,13 @@ fn apply_min_max_block(
                 let transferred_min_bb = if !style.min_width.is_auto() {
                     let min_w_raw = resolve_length(&style.min_width, cb_width, zero, zero);
                     if min_w_raw > zero {
-                        let content_min_w = if style.box_sizing == BoxSizing::BorderBox {
-                            (min_w_raw - border_padding_h).clamp_negative_to_zero()
-                        } else {
-                            min_w_raw
-                        };
-                        let transferred_h = LayoutUnit::from_f32(content_min_w.to_f32() * w_to_h);
-                        // transferred_h is content-box; always add border+padding
-                        let transferred_bb = transferred_h + border_padding_v;
+                        let transferred_bb = crate::aspect_ratio_limits::transferred_limit(
+                            style,
+                            min_w_raw,
+                            border_padding_h,
+                            border_padding_v,
+                            true,
+                        );
                         min_bb.max_of(transferred_bb)
                     } else {
                         min_bb
@@ -2106,14 +2107,13 @@ fn apply_min_max_block(
                         LayoutUnit::max(),
                     );
                     if max_w_raw != LayoutUnit::max() {
-                        let content_max_w = if style.box_sizing == BoxSizing::BorderBox {
-                            (max_w_raw - border_padding_h).clamp_negative_to_zero()
-                        } else {
-                            max_w_raw
-                        };
-                        let transferred_h = LayoutUnit::from_f32(content_max_w.to_f32() * w_to_h);
-                        // transferred_h is content-box; always add border+padding
-                        let transferred_bb = transferred_h + border_padding_v;
+                        let transferred_bb = crate::aspect_ratio_limits::transferred_limit(
+                            style,
+                            max_w_raw,
+                            border_padding_h,
+                            border_padding_v,
+                            true,
+                        );
                         max_bb.min_of(transferred_bb)
                     } else {
                         max_bb
@@ -2122,7 +2122,11 @@ fn apply_min_max_block(
                     max_bb
                 };
 
-                (transferred_min_bb, transferred_max_bb)
+                // A transferred minimum doesn't exceed the box's own maximum.
+                (
+                    transferred_min_bb.min_of(max_bb).max_of(min_bb),
+                    transferred_max_bb,
+                )
             }
         } else {
             (min_bb, max_bb)

@@ -6,6 +6,7 @@ mod abspos_alignment;
 mod authored_projection;
 pub mod bfc_resolution;
 pub mod block;
+mod aspect_ratio_limits;
 mod block_axis;
 pub mod browser_control;
 mod constraint_space;

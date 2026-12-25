@@ -201,6 +201,11 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
     } else {
         space.is_fixed_inline_size || space.stretch_inline_size
     };
+    let (stretch_width, stretch_height) = if horizontal_writing {
+        (space.stretch_inline_size, space.stretch_block_size)
+    } else {
+        (space.stretch_block_size, space.stretch_inline_size)
+    };
     let authored_width = definite_replaced_dimension(&style.width, percentage_width);
     let authored_height = definite_replaced_dimension(&style.height, percentage_height);
 
@@ -329,7 +334,7 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
         Some(intrinsic_keyword_content_width)
     } else {
         if style.width.is_auto()
-            && (space.stretch_inline_size
+            && (stretch_width
                 || (fixed_width
                     && authored_height.is_none()
                     && node.form_control != Some(div_dom::FormControlRole::Range)))
@@ -362,7 +367,7 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
         Some(intrinsic_keyword_content_height)
     } else {
         if style.height.is_auto()
-            && (space.stretch_block_size || (fixed_height && authored_width.is_none()))
+            && (stretch_height || (fixed_height && authored_width.is_none()))
         {
             Some((available_height - block_edges).clamp_negative_to_zero())
         } else {
@@ -502,7 +507,7 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
     )
     .unwrap_or_else(|| {
         if node.form_control == Some(div_dom::FormControlRole::Range)
-            && space.stretch_inline_size
+            && stretch_width
             && style.width.is_auto()
             && (style.max_width.is_percent()
                 || style.max_width.length_type() == LengthType::Calculated)
@@ -8770,17 +8775,13 @@ pub(crate) fn resolve_block_size(
                         LayoutUnit::zero(),
                     );
                     if min_w_raw > LayoutUnit::zero() {
-                        let content_min_w = if style.box_sizing == BoxSizing::BorderBox {
-                            (min_w_raw - border_padding_inline).clamp_negative_to_zero()
-                        } else {
-                            min_w_raw
-                        };
-                        let transferred_h = LayoutUnit::from_f32(content_min_w.to_f32() * w_to_h);
-                        let transferred = if style.box_sizing == BoxSizing::BorderBox {
-                            transferred_h + border_padding_block
-                        } else {
-                            transferred_h + border_padding_block
-                        };
+                        let transferred = crate::aspect_ratio_limits::transferred_limit(
+                            style,
+                            min_w_raw,
+                            border_padding_inline,
+                            border_padding_block,
+                            true,
+                        );
                         min.max_of(transferred)
                     } else {
                         min
@@ -8797,17 +8798,13 @@ pub(crate) fn resolve_block_size(
                         LayoutUnit::max(),
                     );
                     if max_w_raw != LayoutUnit::max() {
-                        let content_max_w = if style.box_sizing == BoxSizing::BorderBox {
-                            (max_w_raw - border_padding_inline).clamp_negative_to_zero()
-                        } else {
-                            max_w_raw
-                        };
-                        let transferred_h = LayoutUnit::from_f32(content_max_w.to_f32() * w_to_h);
-                        let transferred = if style.box_sizing == BoxSizing::BorderBox {
-                            transferred_h + border_padding_block
-                        } else {
-                            transferred_h + border_padding_block
-                        };
+                        let transferred = crate::aspect_ratio_limits::transferred_limit(
+                            style,
+                            max_w_raw,
+                            border_padding_inline,
+                            border_padding_block,
+                            true,
+                        );
                         max.min_of(transferred)
                     } else {
                         max

@@ -425,8 +425,8 @@ pub(super) fn used_inline_size(
     Some(item.limited_by_both(size) + item.inline_edges)
 }
 
-/// What auto-repeated tracks of a grid with a ratio have to fill: definite
-/// sizes in the block axis count through the ratio.
+/// The sizes of a grid with a ratio in its inline axis, where definite sizes
+/// in the block axis count through the ratio.
 pub(super) fn repeat_space(
     style: &ComputedStyle,
     inline: RepeatSpace,
@@ -457,7 +457,9 @@ pub(super) fn repeat_space(
         let size = LayoutUnit::from_f32((size + inside).to_f32() * inline_per_block);
         (size - outside).clamp_negative_to_zero()
     };
-    let minimum = block.minimum.map(transferred);
+    let minimum = block
+        .minimum
+        .map(|minimum| transferred(minimum).min_of(inline.maximum.unwrap_or(LayoutUnit::max())));
     let maximum = block.maximum.map(transferred);
     RepeatSpace {
         available: if inline.available.is_indefinite() && !block.available.is_indefinite() {
