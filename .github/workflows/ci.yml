@@ -785,7 +785,7 @@ jobs:
         with:
           flags: app
 
-      - name: Create, build, render and test the minimal and default templates
+      - name: Create, build, render and test the app templates
         if: steps.scope.outputs.scope != 'skip'
         run: >-
           python tools/framework/check_cli_template.py
