@@ -76,6 +76,12 @@ Builds a release binary and copies it, with the assets folder, into
 `dist/<name>-<version>-<os>-<arch>/`, then prints the path. Options:
 `--debug`, `--locked`, `--out <dir>`, `--bin` and `--manifest-path`.
 
+The folder also gets `THIRD-PARTY-NOTICES.txt`: the crates compiled into the
+app, the libraries inside Skia and Rust's standard library, each with the
+licence and notice texts it came with. Ship it with the app. `build` warns
+when a text is missing on your machine. Add the licences of your own fonts
+and pictures yourself.
+
 <Aside type="note">
 `dev` and `build` pass no `--features`, so the app's `Cargo.toml` must
 enable a desktop runtime by default. Both templates do.

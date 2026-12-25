@@ -1,0 +1,4 @@
+# The fonts and licences are unmodified copies of the published files, some
+# with CRLF line ends; git must not convert them.
+fonts/** binary
+icons/** binary

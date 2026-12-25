@@ -9,6 +9,7 @@ mod doctor;
 mod host;
 mod icon;
 mod new;
+mod notices;
 mod release;
 mod skia;
 mod template;

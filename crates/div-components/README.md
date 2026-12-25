@@ -143,6 +143,8 @@ The reference pages use Geist as `--font-sans` and Geist Mono as
 The `@font-face` rules come from `FONT_FACES` in `reference/build.mjs`;
 `div_components::fonts::register_fonts` registers the same files with the
 same descriptors, and a test checks both against `assets/manifest.json`.
+The crate builds from its own copies in `crates/div-components/assets`, and
+its `assets` and `licences` folders hold the licences of what it bundles.
 Lucide icons are bundled for the components that use them, but Div's
 static SVG decoder draws only `<rect>` shapes so far, so no icon is rendered
 yet.

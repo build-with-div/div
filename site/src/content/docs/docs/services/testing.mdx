@@ -7,7 +7,7 @@ import { Aside } from '@astrojs/starlight/components';
 import Snippet from '../../../../components/Snippet.astro';
 
 Div apps can be tested without opening a window. A test mounts a view,
-finds elements by their text, clicks and types through real hit testing,
+finds elements as a person does, clicks and types through real hit testing,
 and compares the rendered frame with an accepted snapshot.
 
 Enable the `testing` feature for tests only:
@@ -26,9 +26,13 @@ and `.mount(view)` builds the view and runs its tasks until they settle.
 
 | Method | Does |
 | --- | --- |
+| `scale(1.5)` | Before `mount`: the page on a display set to 150 %. |
+| `by_role(role, name)` | The element with this ARIA role and accessible name, such as `by_role("button", "Save")`. |
+| `by_label(text)` | The field whose `<label>`, `aria-label` or `aria-labelledby` is `text`. |
+| `all_by_role(role)` | Every element with the role, in reading order. |
 | `by_text(text)` | The innermost element whose trimmed text is `text`; panics if there is none. |
-| `find_text(text)` | The same, as an `Option`. |
-| `find_by_text(text)`, `find_by_id(id)` | The same, but wait until there is one. |
+| `find_role`, `find_label`, `find_text` | The same, as an `Option`. |
+| `find_by_role`, `find_by_label`, `find_by_text`, `find_by_id` | The same, but wait until there is one. |
 | `by_id(id)` | The element with that `id`. |
 | `click(&element)` | Moves the mouse to the element's center, presses and releases. |
 | `right_click`, `double_click`, `drag`, `wheel`, `tap` | Other pointer input. |
@@ -40,6 +44,35 @@ and `.mount(view)` builds the view and runs its tasks until they settle.
 
 Every input helper waits for the app to settle before it returns, so the
 next line sees the result.
+
+### By role and by label
+
+`by_role` and `by_label` ask the tree a screen reader gets, so a test that
+finds a button this way also says that the button has a name. What a person
+can't reach is not found: a hidden element, an `inert` one, or the page behind
+a modal dialog. A name must match whole. Two matches are an error, and an
+error lists the names the page has.
+
+```rust
+app.click(&app.by_label("Email"));
+app.type_text("me@example.org");
+app.click(&app.by_role("button", "Sign up"));
+```
+
+### File dialogs
+
+A test shows no native dialog. Prepare what the user chooses, then do what
+opens the dialog:
+
+```rust
+app.answer_file_dialog(["notes.txt"]);  // or app.cancel_file_dialog()
+app.click(&app.by_role("button", "Open"));
+```
+
+This serves the [`dialog` functions](/docs/services/dialogs/) and
+`<input type="file">`, and needs Div's `dialog` feature. `take_file_dialogs()`
+returns what the app asked for: titles, filters and suggested names. The
+[save recipe](/docs/cookbook/) has a whole test.
 
 ## Snapshots
 
@@ -67,7 +100,5 @@ The pictures on this site are made this way:
 <Snippet name="headless" title="src/preview.rs" />
 
 <Aside type="caution" title="Not yet">
-- The system's file dialogs cannot be shown in a test. For a file input,
-  `Document::set_file_chooser` answers instead.
 - Windows opened with `window::open` do not open headless.
 </Aside>

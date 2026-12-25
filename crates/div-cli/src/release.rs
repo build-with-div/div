@@ -1,4 +1,5 @@
-//! `div build`: a release binary and its assets in a `dist/` folder.
+//! `div build`: a release binary, its assets and the notices of its
+//! third-party code in a `dist/` folder.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -11,7 +12,7 @@ pub fn run(options: &BuildOptions) -> Result<()> {
     let app = cargo::app(options.manifest_path.as_deref())?;
     crate::skia::adapt_config(app.directory(), std::env::consts::OS)?;
     let bin = app.bin(options.bin.as_deref())?;
-    let executable = cargo::build(&Build {
+    let built = cargo::build(&Build {
         app: &app,
         bin: &bin,
         release: !options.debug,
@@ -34,15 +35,22 @@ pub fn run(options: &BuildOptions) -> Result<()> {
     }
     fs::create_dir_all(&folder)
         .map_err(|error| format!("cannot create {}: {error}", folder.display()))?;
-    let file_name = executable
+    let file_name = built
+        .executable
         .file_name()
-        .ok_or_else(|| format!("{} has no file name", executable.display()))?;
+        .ok_or_else(|| format!("{} has no file name", built.executable.display()))?;
     let packaged = folder.join(file_name);
-    copy_file(&executable, &packaged)?;
+    copy_file(&built.executable, &packaged)?;
     crate::icon::apply(&app, &folder, &packaged)?;
     let assets = app.directory().join(&app.assets);
     if assets.is_dir() {
         copy_tree(&assets, &folder.join(&app.assets))?;
+    }
+    for missing in crate::notices::write(&app, &built, options.locked, &folder)? {
+        eprintln!(
+            "div: warning: {} lacks the licence text of {missing}; add it before you ship",
+            crate::notices::FILE
+        );
     }
     println!("{}", folder.display());
     Ok(())

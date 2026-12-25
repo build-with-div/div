@@ -36,7 +36,7 @@ pub fn run(options: &DevOptions) -> Result<()> {
         let sources = watcher.snapshot();
         let started = Instant::now();
         match cargo::build(&build) {
-            Ok(executable) => {
+            Ok(cargo::Built { executable, .. }) => {
                 if let Some(child) = running.take() {
                     stop(child);
                 }
