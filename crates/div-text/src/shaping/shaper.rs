@@ -16,6 +16,8 @@ use crate::font::{Font, FontPlatformData};
 use div_style::{FontFeature, FontOrientation, TextAutospace, TextSpacingTrim};
 
 use super::harfbuzz;
+
+mod small_caps;
 use super::shape_result::{
     px_to_units, units_to_px, ShapeResult, ShapeResultCharacterData, ShapeResultRun, TextDirection,
 };

@@ -655,11 +655,31 @@ impl Document {
         name: &str,
         value: &str,
     ) -> Result<(), Error> {
+        let popover = self.popover_state_before(target, name)?;
         self.with_engine_mut(|engine| {
             engine.set_attribute(target, name.to_owned(), value.to_owned())
         })?;
         self.follow_image_attribute(target, name, Some(value))?;
-        self.settle_focus_after_attribute(name)
+        self.settle_focus_after_attribute(name)?;
+        match popover {
+            Some(old) => self.popover_attribute_changed(target, old),
+            None => Ok(()),
+        }
+    }
+
+    /// The popover state before a change to the attribute `name`, when it
+    /// is `popover`.
+    fn popover_state_before(
+        &self,
+        target: NodeHandle,
+        name: &str,
+    ) -> Result<Option<div_engine::PopoverState>, Error> {
+        if !name.eq_ignore_ascii_case("popover") {
+            return Ok(None);
+        }
+        Ok(Some(
+            self.with_engine(|engine| engine.popover_state(target))??,
+        ))
     }
 
     pub(crate) fn remove_element_attribute(
@@ -667,10 +687,14 @@ impl Document {
         target: NodeHandle,
         name: &str,
     ) -> Result<bool, Error> {
+        let popover = self.popover_state_before(target, name)?;
         let removed = self.with_engine_mut(|engine| engine.remove_attribute(target, name))?;
         if removed {
             self.follow_image_attribute(target, name, None)?;
             self.settle_focus_after_attribute(name)?;
+            if let Some(old) = popover {
+                self.popover_attribute_changed(target, old)?;
+            }
         }
         Ok(removed)
     }
@@ -1372,6 +1396,22 @@ impl Document {
         self.with_engine(|engine| {
             let stats = engine.font_collection().stats();
             (stats.cache_hits, stats.cache_misses, stats.cached_instances)
+        })
+    }
+
+    /// Replays unchanged recordings from the previous frame, or records every
+    /// frame anew. For tests of recording reuse, which is not on by default.
+    #[cfg(feature = "testing")]
+    #[doc(hidden)]
+    pub fn set_recording_reuse(&self, reuse: bool) -> Result<(), Error> {
+        let mode = if reuse {
+            div_engine::RecordingReuseMode::On
+        } else {
+            div_engine::RecordingReuseMode::Off
+        };
+        self.with_engine_mut(|engine| {
+            engine.set_recording_reuse_mode(mode);
+            Ok(())
         })
     }
 

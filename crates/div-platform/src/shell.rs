@@ -85,6 +85,38 @@ fn on_own_thread(call: impl FnOnce() -> Result<(), String> + Send + 'static) -> 
         .unwrap_or_else(|_| Err("the call to the desktop failed".into()))
 }
 
+/// How long a program may take to say that it cannot open something.
+#[cfg(target_os = "linux")]
+const HAND_OVER_LIMIT: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// Start `command` and return its failure if it ends within `limit`. A
+/// program that still runs then has taken its argument: `xdg-open` is the
+/// browser itself where no desktop environment runs, and ends with it.
+#[cfg(any(test, target_os = "linux"))]
+fn hand_over(mut command: std::process::Command, limit: std::time::Duration) -> Result<(), String> {
+    use std::process::Stdio;
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|error| error.to_string())?;
+    let (sender, ended) = std::sync::mpsc::channel();
+    // Waits for as long as the program runs, so that it leaves no zombie.
+    std::thread::Builder::new()
+        .name("div-shell-wait".into())
+        .spawn(move || {
+            // Nobody listens after the limit.
+            let _ = sender.send(child.wait());
+        })
+        .map_err(|error| error.to_string())?;
+    match ended.recv_timeout(limit) {
+        Ok(Ok(status)) if !status.success() => Err(status.to_string()),
+        Ok(Err(error)) => Err(error.to_string()),
+        Ok(Ok(_)) | Err(_) => Ok(()),
+    }
+}
+
 /// The `file:` URI of an absolute Unix path (RFC 8089): its bytes, with all
 /// but the unreserved characters of RFC 3986 and `/` percent-encoded.
 #[cfg(any(test, target_os = "linux"))]
@@ -178,7 +210,7 @@ mod system {
     use std::collections::HashMap;
     use std::os::unix::ffi::OsStrExt;
     use std::path::Path;
-    use std::process::{Command, Stdio};
+    use std::process::Command;
     use zbus::zvariant::{OwnedObjectPath, Value};
 
     /// The desktop portal's OpenURI, which asks the user's browser, or
@@ -223,18 +255,10 @@ mod system {
     }
 
     fn xdg_open(argument: impl AsRef<std::ffi::OsStr>, earlier: &str) -> Result<(), String> {
-        let status = Command::new("xdg-open")
-            .arg(argument)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .map_err(|error| format!("{earlier}; xdg-open: {error}"))?;
-        if status.success() {
-            Ok(())
-        } else {
-            Err(format!("{earlier}; xdg-open: {status}"))
-        }
+        let mut command = Command::new("xdg-open");
+        command.arg(argument);
+        super::hand_over(command, super::HAND_OVER_LIMIT)
+            .map_err(|error| format!("{earlier}; xdg-open: {error}"))
     }
 }
 
@@ -291,6 +315,30 @@ mod tests {
         assert!(reveal(Path::new("")).is_err());
         let here = existing(Path::new("Cargo.toml")).unwrap();
         assert!(here.is_absolute() && here.ends_with("Cargo.toml"));
+    }
+
+    #[test]
+    fn a_program_that_keeps_running_does_not_hold_the_caller() {
+        use std::process::Command;
+        use std::time::{Duration, Instant};
+        let command = |line: &str| {
+            let mut words = line.split(' ');
+            let mut command = Command::new(words.next().unwrap());
+            command.args(words);
+            command
+        };
+        let (runs, fails) = if cfg!(windows) {
+            ("ping -n 9 127.0.0.1", "cmd /c exit 3")
+        } else {
+            ("sleep 8", "false")
+        };
+        let start = Instant::now();
+        let ran = hand_over(command(runs), Duration::from_millis(200));
+        assert_eq!(ran, Ok(()));
+        assert!(start.elapsed() < Duration::from_secs(5));
+        let limit = Duration::from_secs(20);
+        assert!(hand_over(command(fails), limit).is_err());
+        assert!(hand_over(command("no-such-program-here"), limit).is_err());
     }
 
     #[test]

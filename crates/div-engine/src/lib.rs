@@ -20,12 +20,15 @@ mod foreign_elements;
 mod forms;
 mod hit_geometry;
 mod image;
+#[doc(hidden)]
+pub use div_paint::RecordingReuseMode;
 pub use image::{image_as_icon, probe_image, ImageFile};
 mod interaction;
 mod keyboard_scroll;
 mod match_media;
 mod node_tree;
 mod offset_metrics;
+mod popover;
 mod removed_nodes;
 mod resize_observation;
 mod rule_cascade;
@@ -48,12 +51,13 @@ pub use scroll_button::{
     ScrollButtonAvailability, ScrollButtonDirection, ScrollButtonState, ScrollSnapStrictness,
 };
 
-pub use canvas_element::CanvasContextSettings;
+pub use canvas_element::{CanvasContextSettings, CanvasSource};
 pub use focus_navigation::PressFocus;
 pub use forms::{ClickActivation, EnterKeyAction, ImplicitSubmission};
 pub use keyboard_scroll::ScrollGranularity;
 pub use match_media::MediaQueryListId;
 pub use offset_metrics::OffsetMetrics;
+pub use popover::{PopoverMode, PopoverState, PopoverTargetAction, PopoverValidity};
 pub use resize_observation::{LogicalBoxSize, ResizeObservation};
 pub use rule_cascade::{StyleSheetError, StyleSheetId};
 
@@ -381,12 +385,16 @@ struct HitClip {
     clip_y: bool,
     radii: [(f32, f32); 4],
     structural_projection: Option<div_layout::AuthoredProjection>,
+    /// A `clip-path` reference, in the same coordinates.
+    region: Option<div_paint::BoxClipRegion>,
 }
 
 impl HitClip {
     fn contains(&self, x: f32, y: f32) -> bool {
         let (x, y) = self.world_to_local.project_point(x, y);
-        if self.clip_x && self.clip_y {
+        if let Some(region) = &self.region {
+            region.contains(x, y)
+        } else if self.clip_x && self.clip_y {
             rounded_rect_contains(x, y, self.width, self.height, self.radii)
         } else {
             (!self.clip_x || (x >= 0.0 && x < self.width))
@@ -520,6 +528,7 @@ pub struct Engine {
     focus_before_modal: Option<NodeHandle>,
     /// The top layer and its dialogs (`dialog.rs`).
     top_layer: dialog::TopLayer,
+    popovers: popover::Popovers,
     backdrops: top_layer::Backdrops,
     animation_time_ms: f64,
     css_animations: css_animations::CssAnimations,
@@ -646,6 +655,7 @@ impl Engine {
             modal_root: None,
             focus_before_modal: None,
             top_layer: dialog::TopLayer::default(),
+            popovers: popover::Popovers::default(),
             backdrops: top_layer::Backdrops::default(),
             animation_time_ms: 0.0,
             css_animations: Default::default(),
@@ -1260,6 +1270,7 @@ impl Engine {
     /// What removing a node and inserting it again loses in the browser.
     fn forget_moved_state(&mut self, child: NodeHandle, child_node: NodeId) {
         self.note_top_layer_move(child);
+        self.note_popover_move(child);
         if !self.document.node(child_node).parent.is_none() {
             self.reset_subtree_scroll(child_node);
         }
@@ -1580,6 +1591,7 @@ impl Engine {
         {
             self.modal_root = None;
         }
+        self.note_popover_removal(handles);
         self.note_top_layer_removal(handles);
     }
 
@@ -1775,6 +1787,9 @@ impl Engine {
         }
         self.svg_attribute_changed(handle, name, Some(&value))?;
         self.sync_control_attribute(handle, name, &value);
+        if name == "popover" {
+            self.note_popover_attribute()?;
+        }
         let table_span = self.sync_table_span_attribute(node, name, Some(&value));
         self.restyle_for_selectors(SelectorChange::Attribute {
             node,
@@ -2218,7 +2233,8 @@ impl Engine {
         } else {
             substituted
         };
-        let bound = self.bind_contextual_values(&substituted, &style, parent, is_root);
+        let bound = 
+            self.bind_contextual_values(&substituted, &style, parent, root_font, is_root);
         let declarations: &[AuthoredStyleContribution] = bound.as_deref().unwrap_or(&substituted);
         let parent_font = parent.font_size;
         let parent_metrics = declarations
@@ -3356,6 +3372,8 @@ impl Engine {
         }
         if self.dirty.hit_test && !self.dirty.layout {
             if let Some(fragment) = self.latest_fragment.clone() {
+                // The list holds the backdrops' boxes.
+                self.sync_top_layer_to_document()?;
                 self.rebuild_hit_test(&fragment);
             }
             self.dirty.hit_test = false;
@@ -3738,7 +3756,10 @@ impl Engine {
 
     /// Marks a change of `node` only (its subtree may follow from it).
     fn mark_dirty_node(&mut self, class: InvalidationClass, node: NodeId) {
-        self.paint_changes.note(class, Some(node));
+        // Another element may draw an SVG element through a reference, so its
+        // change is not attributed to it alone.
+        let referable = self.document.node(node).namespace == div_dom::Namespace::Svg;
+        self.paint_changes.note(class, (!referable).then_some(node));
         self.mark_dirty_flags(class);
     }
 
@@ -3892,8 +3913,31 @@ impl Engine {
                             clip_y: true,
                             radii: [(0.0, 0.0); 4],
                             structural_projection: None,
+                            region: None,
                         });
                     }
+                }
+                let region = (owns_box && style.clip_path != div_style::SvgReference::None)
+                    .then(|| {
+                        div_paint::BoxClipRegion::of(
+                            document,
+                            fragment.node_id,
+                            box_width,
+                            box_height,
+                        )
+                    })
+                    .flatten();
+                if let Some((region, inverse)) = region.zip(box_world.inverse()) {
+                    own_clips.push(HitClip {
+                        world_to_local: inverse,
+                        width: box_width,
+                        height: box_height,
+                        clip_x: true,
+                        clip_y: true,
+                        radii: [(0.0, 0.0); 4],
+                        structural_projection: None,
+                        region: Some(region),
+                    });
                 }
                 let pointer_eligible = subtree_hittable
                     && owns_box
@@ -3950,6 +3994,7 @@ impl Engine {
                             clip_y: axes.1,
                             radii,
                             structural_projection: structural_projection.clone(),
+                            region: None,
                         });
                     }
                 };

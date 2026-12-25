@@ -114,6 +114,7 @@ struct EventState {
     current_target: RefCell<Option<WeakElement>>,
     related_target: RefCell<Option<WeakElement>>,
     submitter: Option<WeakElement>,
+    toggle_source: Option<WeakElement>,
 }
 
 impl EventState {
@@ -523,6 +524,22 @@ impl Event {
         event
     }
 
+    /// A popover's `beforetoggle` or `toggle` event, with the element that
+    /// showed or hid it.
+    pub(crate) fn popover_toggle(
+        event_type: &str,
+        cancelable: bool,
+        old_state: &str,
+        new_state: &str,
+        source: Option<WeakElement>,
+    ) -> Self {
+        let mut event = Self::toggle(event_type, cancelable, old_state, new_state);
+        Rc::get_mut(&mut event.state)
+            .expect("new event state")
+            .toggle_source = source;
+        event
+    }
+
     pub(crate) fn submit(submitter: Option<WeakElement>) -> Self {
         let mut event = Self::new("submit", true, true);
         Rc::get_mut(&mut event.state)
@@ -631,6 +648,15 @@ impl Event {
     /// types. Like [`Self::target`], it doesn't keep the element alive.
     pub fn submitter(&self) -> Option<Element> {
         self.state.submitter.as_ref()?.upgrade()
+    }
+
+    /// The element a popover's `beforetoggle` or `toggle` event comes
+    /// from, as the DOM's `ToggleEvent.source`: the `popovertarget` button,
+    /// or the source given to [`Element::show_popover`] or
+    /// [`Element::toggle_popover`]. `None` otherwise. Like
+    /// [`Self::target`], it doesn't keep the element alive.
+    pub fn source(&self) -> Option<Element> {
+        self.state.toggle_source.as_ref()?.upgrade()
     }
 
     #[cfg(feature = "ffi-integration")]
