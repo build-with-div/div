@@ -317,7 +317,11 @@ impl<'a> Semantics<'a> {
 
     /// Whether the element says it takes focus. A scroll container takes it
     /// from the keyboard too, but Chromium does not tell a screen reader.
+    /// An option is told as one, though its `select` keeps the focus.
     pub fn is_focusable(&self, node: DomNodeId) -> bool {
+        if self.native_control(node) == Some(FormControlRole::Option) {
+            return !self.document.effective_form_control_disabled(node);
+        }
         self.handle(node).is_some_and(|handle| {
             self.document.node(node).style.display != Display::Contents
                 && self.engine.has_focus_semantics(handle)

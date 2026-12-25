@@ -448,7 +448,12 @@ impl Semantics<'_> {
         if !disabled {
             self.set_actions(node, handle, role, &mut result)?;
         }
-        if let Some(value) = semantics.and_then(|semantics| semantics.value.as_deref()) {
+        // Text that only repeats a range's number says nothing more.
+        let repeats = |value: &str| {
+            result.numeric_value().is_some() && value.trim().parse().ok() == result.numeric_value()
+        };
+        let value = semantics.and_then(|semantics| semantics.value.as_deref());
+        if let Some(value) = value.filter(|value| !repeats(value)) {
             result.set_value(value);
         }
         engine.set_accessibility_scroll(node, element, &mut result);
@@ -468,8 +473,16 @@ impl Semantics<'_> {
         let mut controls = from_attribute("aria-controls");
         let mut details = from_attribute("aria-details");
         if let Some(semantics) = self.engine_semantics(node) {
-            controls.extend(semantics.controls.iter().copied().map(node_id));
-            details.extend(semantics.details.iter().copied().map(node_id));
+            // An app may say it both ways.
+            let add = |list: &mut Vec<NodeId>, more: &[NodeHandle]| {
+                for id in more.iter().copied().map(node_id) {
+                    if !list.contains(&id) {
+                        list.push(id);
+                    }
+                }
+            };
+            add(&mut controls, &semantics.controls);
+            add(&mut details, &semantics.details);
         }
         result.set_controls(controls);
         result.set_details(details);

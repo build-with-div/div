@@ -1102,7 +1102,9 @@ dependencies = [
 name = "divui"
 version = "0.2.0"
 dependencies = [
+ "accesskit",
  "accesskit_consumer",
+ "accesskit_windows",
  "async-executor",
  "async-io",
  "async-task",
@@ -1121,6 +1123,7 @@ dependencies = [
  "serde",
  "serde_json",
  "ureq",
+ "windows",
 ]
 
 [[package]]
