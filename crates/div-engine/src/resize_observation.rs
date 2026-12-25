@@ -157,9 +157,14 @@ impl Engine {
     }
 
     fn retained_resize_observation(&self, node: NodeId) -> ResizeObservation {
-        let Some(root) = self.latest_fragment.as_ref() else {
-            return ResizeObservation::default();
-        };
+        match self.latest_fragment.as_ref() {
+            Some(root) => self.resize_observation_in(root, node),
+            None => ResizeObservation::default(),
+        }
+    }
+
+    /// `node`'s boxes in the layout `root`.
+    pub(crate) fn resize_observation_in(&self, root: &Fragment, node: NodeId) -> ResizeObservation {
         let mut boxes = Vec::new();
         collect_boxes(root, node, &mut boxes);
         let Some(&first) = boxes.first() else {

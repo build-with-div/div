@@ -208,6 +208,32 @@ pub enum PseudoClass {
     Where(Vec<Selector>),
     Not(Vec<Selector>),
     Has(Vec<RelativeSelector>),
+    /// `:nth-last-child(An+B of S)`, counted from the last sibling.
+    NthLastChild {
+        step: i32,
+        offset: i32,
+        of: Option<Vec<Selector>>,
+    },
+    /// `:nth-of-type()`; `:first-of-type` is `:nth-of-type(1)`.
+    NthOfType {
+        step: i32,
+        offset: i32,
+    },
+    /// `:nth-last-of-type()`; `:last-of-type` is `:nth-last-of-type(1)`.
+    NthLastOfType {
+        step: i32,
+        offset: i32,
+    },
+    OnlyOfType,
+    /// `:any-link` and `:link`: Div keeps no history, so every link is
+    /// unvisited.
+    Link,
+    /// `:visited`: matches nothing, for the same reason.
+    Visited,
+    Optional,
+    Valid,
+    /// `:lang()` with its language ranges.
+    Lang(Vec<String>),
 }
 
 /// An argument of `:has()`: a selector and the combinator that relates its
@@ -314,7 +340,8 @@ impl SimpleSelector {
                     .max()
                     .unwrap_or(0),
                 // Blink adds without clamping here; the caller clamps.
-                PseudoClass::NthChild { of: Some(list), .. } => {
+                PseudoClass::NthChild { of: Some(list), .. }
+                | PseudoClass::NthLastChild { of: Some(list), .. } => {
                     Specificity::CLASS_LIKE.wrapping_add(Specificity::maximum(list).0)
                 }
                 _ => Specificity::CLASS_LIKE,

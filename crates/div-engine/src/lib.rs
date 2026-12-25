@@ -8,6 +8,7 @@ mod blockify;
 mod canvas_element;
 mod client_geometry;
 mod compositor_scene;
+mod container_queries;
 mod contextual_values;
 mod control_geometry;
 mod css_animations;
@@ -2233,17 +2234,81 @@ impl Engine {
     /// Compute native declarations once for ordinary and pseudo styles.
     fn resolve_native_declarations(
         &self,
-        mut style: ComputedStyle,
+        style: ComputedStyle,
         declarations: &AuthoredStyleDeclarations,
         parent: &ComputedStyle,
         root_font: f32,
         viewport: (f32, f32),
         is_root: bool,
     ) -> Result<ComputedStyle, EngineError> {
+        let context = |style: &ComputedStyle, root_font_size, metrics| {
+            let metrics: div_style::FontRelativeLengthMetrics = metrics;
+            div_style::math::MathResolver {
+                font_size: style.font_size,
+                root_font_size,
+                viewport,
+                ch: metrics.ch,
+                ex: metrics.ex,
+                lh: metrics.lh,
+            }
+        };
+        let mut lengths = context(
+            parent,
+            root_font,
+            div_style::FontRelativeLengthMetrics {
+                ch: 0.0,
+                ex: 0.0,
+                lh: 0.0,
+            },
+        );
+        if custom_properties::reads_font(declarations, &self.rule_set.registered) {
+            // Lengths in a registered custom property are relative to the
+            // element's own font, which its other declarations give.
+            lengths = context(parent, root_font, self.native_font_length_metrics(parent));
+            let font = self.resolve_native_declarations_with(
+                style.clone(),
+                declarations,
+                parent,
+                root_font,
+                viewport,
+                is_root,
+                &lengths,
+            )?;
+            let root_font = if is_root { font.font_size } else { root_font };
+            lengths = context(&font, root_font, self.native_font_length_metrics(&font));
+        }
+        self.resolve_native_declarations_with(
+            style,
+            declarations,
+            parent,
+            root_font,
+            viewport,
+            is_root,
+            &lengths,
+        )
+    }
+
+    /// `lengths` is what lengths in registered custom properties are
+    /// relative to.
+    #[allow(clippy::too_many_arguments)]
+    fn resolve_native_declarations_with(
+        &self,
+        mut style: ComputedStyle,
+        declarations: &AuthoredStyleDeclarations,
+        parent: &ComputedStyle,
+        root_font: f32,
+        viewport: (f32, f32),
+        is_root: bool,
+        lengths: &div_style::math::MathResolver,
+    ) -> Result<ComputedStyle, EngineError> {
         // Custom properties and `var()` first (RFC 0014 step 4), then the
         // CSS-wide keywords, whose fields no other live declaration owns.
-        let (custom, substituted) =
-            custom_properties::substitute(declarations, &parent.custom_properties);
+        let (custom, substituted) = custom_properties::substitute(
+            declarations,
+            &parent.custom_properties,
+            &self.rule_set.registered,
+            lengths,
+        );
         style.update_derived(|fields| fields.custom_properties = custom);
         // Flow-relative properties become physical ones, in their order.
         let substituted = match div_style::settle_virtual_properties(&substituted, &style, parent) {
@@ -3397,6 +3462,7 @@ impl Engine {
         self.synchronize_font_collection()?;
         self.apply_pending_selector_restyle()?;
         self.sync_generated_boxes()?;
+        self.settle_container_queries()?;
         self.update_css_animations()?;
         self.load_css_images();
         if let Some(phase) = phase {

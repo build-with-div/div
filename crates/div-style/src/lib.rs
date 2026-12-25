@@ -20,6 +20,8 @@ mod computed;
 #[cfg(feature = "constructor-tokens")]
 #[doc(hidden)]
 pub mod constructor_tokens;
+#[doc(hidden)]
+pub mod container_query;
 mod contextual;
 mod css_animations;
 mod css_math;
@@ -49,9 +51,10 @@ pub mod math;
 #[doc(hidden)]
 pub mod media_query;
 mod property;
+#[doc(hidden)]
+pub mod registered_property;
 mod radius_axes;
 pub mod selector;
-#[cfg(feature = "constructor-tokens")]
 #[doc(hidden)]
 pub mod selector_parser;
 #[cfg(not(feature = "constructor-tokens"))]
@@ -60,9 +63,10 @@ pub mod selector_parser;
 mod shadow_literal;
 mod shorthand;
 pub mod stylesheet;
-#[cfg(feature = "constructor-tokens")]
+mod stylesheet_ingest;
 #[doc(hidden)]
 pub mod stylesheet_parser;
+mod supports;
 mod svg_style;
 mod system_colors;
 mod transform_composition;
@@ -71,6 +75,9 @@ mod typography;
 mod ui_properties;
 mod value_parts;
 mod zoom;
+#[doc(hidden)]
+pub use stylesheet_ingest::report as sheet_report;
+pub use stylesheet_ingest::{DropReport, SheetProblem};
 pub use hue_path::{HueDirection, PolarColorSpace};
 pub use image_url::{image_for_url, url_of_image};
 pub use authored_boxes::any_style_blends;
