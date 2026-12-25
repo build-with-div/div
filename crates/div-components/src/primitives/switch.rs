@@ -63,6 +63,7 @@ pub struct SwitchState {
 
 impl SwitchState {
     /// A new switch in the current document.
+    #[track_caller]
     pub fn new(options: SwitchOptions) -> Self {
         let checked = match options.checked {
             Some(signal) => Controllable::controlled(signal, options.on_checked_change),

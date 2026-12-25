@@ -83,7 +83,8 @@ fn paint_backdrop(
     {
         return;
     }
-    let (x, y, box_width, box_height) = div_dom::backdrop_rect(style, width, height);
+    let (x, y, box_width, box_height) =
+        div_dom::backdrop_rect(style, width, height, doc.zoom() as f32);
     let rect = Rect::from_xywh(x, y, box_width, box_height);
     let layered = style.opacity < 1.0;
     if layered {

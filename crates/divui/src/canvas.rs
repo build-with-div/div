@@ -28,6 +28,7 @@ pub use div_canvas::{
     TextBaseline, TextMetrics,
 };
 
+mod export;
 mod image;
 pub use image::CanvasImageSource;
 

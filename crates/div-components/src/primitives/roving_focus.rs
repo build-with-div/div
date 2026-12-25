@@ -181,11 +181,6 @@ impl RovingFocusGroup {
         if focusable {
             group.focusable_count.update(|count| *count += 1);
         }
-        // Scope cleanups run while the reactive runtime is borrowed, so this
-        // one cannot touch signals: a removed item leaves the registry, but
-        // the root keeps counting it toward Radix's `focusableItemsCount`.
-        // That count only decides whether the root is a tab stop when the
-        // group has no focusable item at all.
         let state = group.clone();
         let cleanup_id = id.clone();
         on_cleanup(move || {
@@ -193,6 +188,10 @@ impl RovingFocusGroup {
                 .items
                 .borrow_mut()
                 .retain(|item| item.id != cleanup_id);
+            // The group's scope may be gone before the item's.
+            if let Some(count) = state.focusable_count.try_get().filter(|_| focusable) {
+                state.focusable_count.set(count - 1);
+            }
         });
 
         // Radix's `Collection.ItemSlot` marks each item.
@@ -400,14 +399,26 @@ pub(crate) fn set_attribute(element: &Element, name: &str, value: &str) {
         .unwrap_or_else(|error| panic!("set {name}: {error}"));
 }
 
+/// Listen for an event while the component that calls this is there. A
+/// listener for the same event may have ended the component before this one's
+/// turn, and its state is gone then.
 pub(crate) fn listen(element: &Element, event_type: &str, callback: impl Fn(&Event) + 'static) {
+    let ended = Rc::new(Cell::new(false));
+    let end = ended.clone();
+    on_cleanup(move || end.set(true));
     element
-        .on(event_type, callback)
+        .on(event_type, move |event| {
+            if !ended.get() {
+                callback(event);
+            }
+        })
         .unwrap_or_else(|error| panic!("listen for {event_type}: {error}"));
 }
 
 #[cfg(test)]
 mod tests {
+    use div::{create_scope, dispose_scope, with_document};
+
     use super::*;
 
     #[test]
@@ -447,5 +458,59 @@ mod tests {
             Some(FocusIntent::Last)
         );
         assert_eq!(focus_intent(Key::Enter, None, Direction::Ltr), None);
+    }
+
+    #[test]
+    fn a_listener_ends_with_its_component() {
+        let document = Document::new(100, 100).unwrap();
+        with_document(&document, || {
+            let button = Element::create(&document, "button").unwrap();
+            document.body().append_child(&button).unwrap();
+            let scope = Rc::new(Cell::new(None));
+            let presses = Rc::new(Cell::new(0));
+            let (own, count) = (scope.clone(), presses.clone());
+            scope.set(Some(create_scope(|| {
+                let state = create_signal(0);
+                listen(&button, "click", move |_| {
+                    dispose_scope(own.get().unwrap());
+                    count.set(count.get() + 1);
+                });
+                listen(&button, "click", move |_| state.set(state.get() + 1));
+            })));
+            button.click().unwrap();
+            button.click().unwrap();
+            assert_eq!(presses.get(), 1);
+        });
+    }
+
+    #[test]
+    fn a_group_whose_items_are_all_gone_is_no_tab_stop() {
+        let document = Document::new(100, 100).unwrap();
+        with_document(&document, || {
+            let group = RovingFocusGroup::new(RovingFocusOptions::default());
+            let root = Element::create(&document, "div").unwrap();
+            group.attach_root(&root);
+            let attach = || {
+                create_scope(|| {
+                    let item = Element::create(&document, "button").unwrap();
+                    group.attach_item(
+                        &item,
+                        ItemOptions {
+                            tab_stop_id: None,
+                            focusable: true,
+                            active: Rc::new(|| false),
+                        },
+                    );
+                })
+            };
+            let tabindex = || root.get_attribute("tabindex").unwrap();
+            assert_eq!(tabindex().as_deref(), Some("-1"));
+            let (first, second) = (attach(), attach());
+            assert_eq!(tabindex().as_deref(), Some("0"));
+            dispose_scope(first);
+            assert_eq!(tabindex().as_deref(), Some("0"));
+            dispose_scope(second);
+            assert_eq!(tabindex().as_deref(), Some("-1"));
+        });
     }
 }
