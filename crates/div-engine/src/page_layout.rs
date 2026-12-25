@@ -198,7 +198,7 @@ impl<'a> Collector<'a> {
 }
 
 impl Piece {
-    fn is_vertical(&self) -> bool {
+    pub fn is_vertical(&self) -> bool {
         matches!(
             self.orientation,
             TextRunOrientation::Clockwise

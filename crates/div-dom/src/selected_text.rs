@@ -11,6 +11,8 @@ pub struct SelectedText {
     /// Left, top, right and bottom of the highlight, from the top left corner
     /// of the text's fragment.
     pub rect: [f32; 4],
+    /// The line runs down the page.
+    pub vertical: bool,
     /// The highlight.
     pub background: Color,
     /// The colour of the text on it, unless it keeps its own.

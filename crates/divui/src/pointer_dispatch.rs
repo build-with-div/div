@@ -154,6 +154,18 @@ impl Document {
         self.dispatch_capture_changes(&step, &update.capture_changes)?;
         self.dispatch_boundaries(&step, &update, true, step.mouse_like())?;
         let Some(target) = update.target else {
+            // Outside the page a held button still selects and scrolls.
+            match input.kind {
+                PointerInputKind::Move => {
+                    self.drag_text(step.x, step.y)?;
+                    self.drag_page_text(step.x, step.y)?;
+                }
+                PointerInputKind::Up if step.changed == Some(MouseButton::Main) => {
+                    self.release_text()?;
+                    self.release_page_text()?;
+                }
+                _ => {}
+            }
             return self.finish_pointer(&step, input.kind, None, &update);
         };
         if step.pointer_type == PointerType::Touch && step.first_down {

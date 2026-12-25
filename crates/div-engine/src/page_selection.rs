@@ -84,8 +84,8 @@ struct Origin {
 pub struct PagePress {
     selection: PageSelection,
     origin: Origin,
-    /// Where `selectstart` goes, or `None` if the press only extends the
-    /// selection or falls on it.
+    /// Where `selectstart` goes, or `None` if the press falls on the
+    /// selection.
     pub select_start: Option<NodeHandle>,
 }
 
@@ -328,6 +328,16 @@ impl Engine {
         if !on.selectable {
             return None;
         }
+        let on_text = page.is_on_line(item, x, y);
+        // Beside the text, `selectstart` goes to the element there.
+        let mut started = target;
+        if on_text && !on.node.is_none() {
+            started = on.node;
+            if self.document.node(started).tag == ElementTag::Text {
+                started = self.document.node(started).parent;
+            }
+        }
+        let select_start = Some(self.page_point((started, 0))?.node);
         let current = self.page_selection();
         if let Some(current) = current.filter(|_| extend) {
             let origin = Origin {
@@ -345,7 +355,7 @@ impl Engine {
             return Some(PagePress {
                 selection: self.extended(page, &origin, gap, item)?,
                 origin,
-                select_start: None,
+                select_start,
             });
         }
         let unit = match clicks {
@@ -353,7 +363,6 @@ impl Engine {
             2 => Unit::Word,
             _ => Unit::Paragraph,
         };
-        let on_text = page.is_on_line(item, x, y);
         let over_selection = unit == Unit::Character
             && on_text
             && self
@@ -376,22 +385,20 @@ impl Engine {
         }
         let whole = self.whole_element(page, item);
         let (from, to) = whole.unwrap_or_else(|| self.unit_at(page, unit, gap));
-        let start = (from, page.start_place(from)?);
+        let start = if to == from {
+            (from, page.pointed_place(from)?)
+        } else {
+            (from, page.start_place(from)?)
+        };
         let end = if to == from {
             start
         } else {
             (to, page.end_place(to)?)
         };
-        // Beside the text, `selectstart` goes to the element there.
-        let mut started = target;
-        if on_text && !on.node.is_none() {
-            started = on.node;
-            if self.document.node(started).tag == ElementTag::Text {
-                started = self.document.node(started).parent;
-            }
-        }
+        let selection = self.page_selection_between(page, start, end)?;
+        let again = whole.is_some() && unit != Unit::Paragraph && current == Some(selection);
         Some(PagePress {
-            selection: self.page_selection_between(page, start, end)?,
+            selection,
             origin: Origin {
                 start: self.page_point(start.1)?,
                 end: self.page_point(end.1)?,
@@ -400,7 +407,7 @@ impl Engine {
                 on_selection: false,
                 whole: whole.is_some(),
             },
-            select_start: Some(self.page_point((started, 0))?.node),
+            select_start: select_start.filter(|_| !again),
         })
     }
 

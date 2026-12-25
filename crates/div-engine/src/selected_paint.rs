@@ -94,6 +94,7 @@ impl Engine {
             let extra = if breaks { self.space_width(parent) } else { 0.0 };
             let selected = SelectedText {
                 rect: piece.highlight(first, last, extra),
+                vertical: piece.is_vertical(),
                 background,
                 color,
             };

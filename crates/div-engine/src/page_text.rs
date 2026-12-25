@@ -501,6 +501,21 @@ impl PageText {
             .or_else(|| self.start_place(gap))
     }
 
+    /// The place of a gap the pointer is at: beside white space that layout
+    /// dropped, it is after the character before it.
+    pub fn pointed_place(&self, gap: usize) -> Option<Place> {
+        let run = |index: usize| {
+            let run = self.items.get(index)?.run;
+            (run != usize::MAX).then_some(run)
+        };
+        let before = gap.checked_sub(1).and_then(run);
+        if before.is_some() && before == run(gap) {
+            self.end_place(gap)
+        } else {
+            self.start_place(gap)
+        }
+    }
+
     /// At the start of a block, the end of a selection is in the block and
     /// not in its text.
     pub fn block_place(&self, document: &Document, gap: usize) -> Option<Place> {
@@ -679,7 +694,7 @@ impl PageText {
     /// block. The place is the one Chromium reports.
     pub fn selectable_gap(&self, gap: usize, item: usize) -> Option<(usize, Place)> {
         if self.items.get(item).is_none_or(|item| item.selectable) {
-            return Some((gap, self.start_place(gap)?));
+            return Some((gap, self.pointed_place(gap)?));
         }
         let count = self.items.len();
         let in_block = |index: &usize| !self.items[*index].is_block_boundary();

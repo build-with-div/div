@@ -38,8 +38,15 @@ pub(crate) fn paint_selected(
     let Some(color) = selected.color else {
         return paint(canvas, style);
     };
+    // Letters that stand out of the line are selected with it.
+    const BEYOND: f32 = 100_000.0;
+    let letters = if selected.vertical {
+        highlight.with_outset((BEYOND, 0.0))
+    } else {
+        highlight.with_outset((0.0, BEYOND))
+    };
     canvas.save();
-    canvas.clip_rect(highlight, ClipOp::Difference, false);
+    canvas.clip_rect(letters, ClipOp::Difference, false);
     paint(canvas, style);
     canvas.restore();
     let changed = style.derive(|style| {
@@ -47,7 +54,7 @@ pub(crate) fn paint_selected(
         style.text_fill_color = div_style::StyleColor::CurrentColor;
     });
     canvas.save();
-    canvas.clip_rect(highlight, ClipOp::Intersect, false);
+    canvas.clip_rect(letters, ClipOp::Intersect, false);
     paint(canvas, &changed);
     canvas.restore();
 }
