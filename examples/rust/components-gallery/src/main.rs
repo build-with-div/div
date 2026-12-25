@@ -14,6 +14,7 @@ mod avatar;
 mod dropdown_menu;
 mod select;
 mod skeleton;
+mod progress;
 mod table;
 mod textarea;
 mod toast;
@@ -88,6 +89,7 @@ fn panel(theme: Theme, name: &'static str) -> ViewNode {
                 {section("Card and Separator", card())}
                 {section("Alert", alert::section())}
                 {section("Skeleton", skeleton::section())}
+                {section("Progress", progress::section())}
                 {section("Textarea", textarea::section())}
                 {section("Avatar", avatar::section())}
                 {section("Table", table::section())}
@@ -400,6 +402,7 @@ mod tests {
             "avatar-group-count",
             "table",
             "skeleton",
+            "progress",
         ] {
             assert!(
                 text_slots(&app.document().body()).contains(&slot.to_owned()),

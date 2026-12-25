@@ -19,6 +19,7 @@ mod input;
 mod label;
 pub mod primitives;
 mod select;
+mod progress;
 mod separator;
 mod skeleton;
 mod states;
@@ -64,6 +65,7 @@ pub use select::{
     SelectSeparatorProps, SelectSize, SelectTrigger, SelectTriggerProps, SelectValue,
     SelectValueProps,
 };
+pub use progress::{Progress, ProgressProps};
 pub use separator::{Orientation, Separator, SeparatorProps};
 pub use skeleton::{Skeleton, SkeletonProps};
 pub use switch::{Switch, SwitchProps, SwitchSize};
