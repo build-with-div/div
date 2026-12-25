@@ -20,6 +20,7 @@ mod textarea;
 mod toast;
 mod tooltip;
 mod radio_group;
+mod tooltip;
 
 use div::prelude::*;
 use div_components::primitives::{
@@ -99,6 +100,7 @@ fn panel(theme: Theme, name: &'static str) -> ViewNode {
                 {section("Tooltip", tooltip::section())}
                 {section("Toast", toast::section())}
                 {section("Radio Group", radio_group::section())}
+                {section("Tooltip", tooltip::section())}
             </div>
         }
     })
