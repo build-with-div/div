@@ -1,0 +1,80 @@
+# Temporary: regenerates the html_dialog porter fixtures after the porter
+# learned to carry ::backdrop rules. Lives only on the temporary branch
+# engine/port-dialog-tmp. The source and Acorn steps are copied unchanged
+# from ci.yml's python-accountability job.
+name: port-dialog-tmp
+
+on:
+  push:
+    branches: [engine/port-dialog-tmp]
+
+permissions:
+  contents: read
+
+jobs:
+  regenerate:
+    if: github.ref == 'refs/heads/engine/port-dialog-tmp'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.18.0
+
+      - name: Install Chromium-locked Acorn parser
+        run: |
+          parser_root="$RUNNER_TEMP/chromium-acorn"
+          npm install --prefix "$parser_root" --no-save --ignore-scripts \
+            --no-package-lock --no-audit --no-fund --no-progress acorn@8.14.0
+          parser="$parser_root/node_modules/acorn/dist/acorn.mjs"
+          test "$(sha256sum "$parser" | cut -d ' ' -f 1)" = \
+            402f6759c744ea2ca501c1dc4ded8b1c54c9066cc7a741837057dcb68bc64c93
+          printf 'CHROMIUM_ACORN=%s\n' "$parser" >> "$GITHUB_ENV"
+
+      - name: Fetch pinned Chromium 147 WPT sources
+        run: |
+          chromium_src="$RUNNER_TEMP/chromium-src"
+          chromium_commit=09d377d9438dc95267369f74a073acd81bdde38f
+          git init --quiet "$chromium_src"
+          git -C "$chromium_src" remote add origin https://github.com/chromium/chromium.git
+          git -C "$chromium_src" sparse-checkout init --cone
+          git -C "$chromium_src" sparse-checkout set \
+            third_party/blink/web_tests/external/wpt/css \
+            third_party/blink/web_tests/external/wpt/fonts \
+            third_party/blink/web_tests/external/wpt/html/semantics/interactive-elements/the-dialog-element \
+            third_party/blink/web_tests/external/wpt/images \
+            third_party/blink/web_tests/external/wpt/media
+          git -C "$chromium_src" fetch --depth 1 --filter=blob:none origin "$chromium_commit"
+          git -C "$chromium_src" checkout --detach --quiet FETCH_HEAD
+          test "$(git -C "$chromium_src" rev-parse HEAD)" = "$chromium_commit"
+          wpt_root="$chromium_src/third_party/blink/web_tests/external/wpt"
+          test -f "$wpt_root/css/CSS2/floats/adjoining-floats-dynamic.html"
+          printf 'CHROMIUM_WPT_ROOT=%s\nCHROMIUM_WPT_CSS=%s\n' \
+            "$wpt_root" "$wpt_root/css" >> "$GITHUB_ENV"
+
+      - name: Restore the pinned fidelity data
+        run: python3 tools/fidelity_data.py fetch
+
+      - name: Regenerate and check html_dialog
+        run: |
+          python3 tools/wpt/port_coverage_area.py \
+            html/semantics/interactive-elements/the-dialog-element html_dialog
+          python3 tools/wpt/port_coverage_area.py --check \
+            html/semantics/interactive-elements/the-dialog-element html_dialog
+          git status --short -- tests/fidelity/pixel-compare/src/wpt/wpt_html_dialog tools/coverage/html_dialog
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: html-dialog-fixtures
+          path: |
+            tests/fidelity/pixel-compare/src/wpt/wpt_html_dialog/
+            tools/coverage/html_dialog/
+          if-no-files-found: error
