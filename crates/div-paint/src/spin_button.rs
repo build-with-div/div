@@ -6,10 +6,10 @@ use div_geometry::PhysicalOffset;
 use div_layout::Fragment;
 use skia_safe::{Canvas, Color4f, Paint, Rect};
 
-/// How wide an arrow is at its base, and how far its box starts from the
-/// top of a half, on a half that is `width` wide and `height` high. Whole
-/// pixels, fitted to the sizes the capture has.
-fn arrow(width: i32, height: i32) -> (i32, f32) {
+/// How wide an arrow is at its base, and how far the apex of the upper and of
+/// the lower one is from the button's edge, on halves that are `width` wide
+/// and `height` high. Whole pixels, fitted to the sizes the capture has.
+fn arrow(width: i32, height: i32) -> (i32, [i32; 2]) {
     let base = match height {
         ..=2 => 1,
         4 => 6,
@@ -30,7 +30,9 @@ fn arrow(width: i32, height: i32) -> (i32, f32) {
         7 | 9 => 2.5,
         _ => base as f32 * 0.34,
     };
-    (base, (half - raised).floor().max(0.0))
+    let start = (half - raised).floor().max(0.0) as i32;
+    let odd_one_out = height > width && height % 2 == 0;
+    (base, [start, start + i32::from(odd_one_out)])
 }
 
 /// Paint the arrows of a number field that shows them.
@@ -80,10 +82,10 @@ pub(super) fn paint(
     };
     canvas.draw_rect(area, &paint_of(face));
     let height = (area.height() / 2.0).floor();
-    let (base, start) = arrow(area.width() as i32, height as i32);
+    let (base, starts) = arrow(area.width() as i32, height as i32);
     let rows = (base + 1) / 2;
     let middle = area.left + (area.width() / 2.0).floor();
-    for up in [true, false] {
+    for (up, start) in [(true, starts[0]), (false, starts[1])] {
         let color = if control.spinning == Some(up) {
             pressed
         } else {
@@ -94,7 +96,7 @@ pub(super) fn paint(
             // The apex is one pixel wide on an odd base, two on an even one.
             let span = 2 - base % 2 + 2 * row;
             let left = middle - (span / 2) as f32;
-            let down = start + row as f32;
+            let down = (start + row) as f32;
             let top = if up {
                 area.top + down
             } else {
@@ -109,7 +111,7 @@ pub(super) fn paint(
 mod tests {
     use super::arrow;
 
-    /// Half the button's height, the arrow's base and its first row
+    /// Half the button's height, the arrow's base and its apex
     /// (`spins`, the `font_*` cases, 15 pixels wide; `zoom`, 30 wide).
     #[test]
     fn arrows_have_the_sizes_chromium_paints() {
@@ -128,8 +130,9 @@ mod tests {
             (20, 11, 6),
             (29, 15, 9),
         ] {
-            assert_eq!(arrow(15, height), (base, start as f32), "{height}");
+            let lower = start + i32::from(height == 16 || height == 20);
+            assert_eq!(arrow(15, height), (base, [start, lower]), "{height}");
         }
-        assert_eq!(arrow(30, 15), (15, 2.0));
+        assert_eq!(arrow(30, 15), (15, [2, 2]));
     }
 }

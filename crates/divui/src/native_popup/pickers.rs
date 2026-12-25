@@ -193,12 +193,6 @@ impl Element {
         }
     }
 
-    /// Where the chosen option is in a select's list of options, as the DOM's
-    /// `selectedIndex`. `None` when none is chosen.
-    pub fn selected_index(&self) -> Result<Option<usize>, Error> {
-        Ok(self.selected_indices()?.first().copied())
-    }
-
     /// Where all chosen options are in a select's list of options.
     pub fn selected_indices(&self) -> Result<Vec<usize>, Error> {
         Ok(self

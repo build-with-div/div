@@ -122,11 +122,11 @@ fn a_file_field_asks_the_chooser_and_tells_the_page() {
 #[cfg(target_os = "linux")]
 /// Cases of `spins-linux.json` where Div differs, and why.
 const GAPS: &[(&str, &str)] = &[
-    ("search", "Div draws no button that clears a search field"),
+    ("_search", "Div draws no button that clears a search field"),
+    ("_date", "Chromium cuts the text of a narrow date field before its button"),
     ("font_4", "arrows that don't fit into their button"),
     ("font_5", "arrows that don't fit into their button"),
     ("font_6", "arrows that don't fit into their button"),
-    ("font_7", "arrows that don't fit into their button"),
     ("large_press", "Chromium leaves out one row of a large pressed arrow"),
 ];
 
@@ -186,7 +186,7 @@ fn number_fields_draw_the_arrows_chromium_draws() {
                 different.push(format!("{} {}\n    {}", clip[1] + row, expected.as_str().unwrap(), actual));
             }
         }
-        let known = GAPS.iter().any(|(gap, _)| name.contains(gap));
+        let known = GAPS.iter().any(|(gap, _)| name == gap || gap.starts_with('_') && name.contains(gap));
         if different.is_empty() == known {
             let count = different.len();
             different.truncate(3);
