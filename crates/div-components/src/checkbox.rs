@@ -17,24 +17,30 @@
 
 use div::prelude::*;
 
-use crate::css::{black_shadow, set, set_border, set_color, set_transition, styled, with_opacity};
+use crate::bool_prop::BoolProp;
+use crate::css::{black_shadow, set_border, set_color, set_transition, styled, with_opacity};
 use crate::current_theme;
 use crate::primitives::{CheckboxState, CheckedState};
 use crate::states::{ring, theme_name, translucent, StateRules, When};
 
 /// A shadcn/ui checkbox. `state` holds whether it is checked; see
-/// [`CheckboxState`]. `invalid` sets `aria-invalid="true"`, and `id` lets a
+/// [`CheckboxState`]. `disabled` blocks it, as the state's option does;
+/// `invalid` sets `aria-invalid="true"`, and `id` lets a
 /// `<label for>` name it. With a name, `required` or a field around it, a
 /// hidden native checkbox follows it for the form.
 #[allow(non_snake_case)]
 #[component]
 pub fn Checkbox(
     state: CheckboxState,
-    #[prop(optional)] invalid: bool,
+    #[prop(optional, into)] disabled: BoolProp,
+    #[prop(optional, into)] invalid: BoolProp,
     #[prop(optional, into)] id: String,
 ) -> ViewNode {
     let theme = current_theme();
+    state.disable_while(disabled.or(crate::form::field_disabled()));
     let root = state.root();
+    // `peer`: a label after it follows its `:disabled`.
+    root.add_class("peer").expect("add the peer class");
     styled(
         &root,
         "checkbox",
@@ -74,6 +80,9 @@ pub fn Checkbox(
             rule.border_color(theme.ring)
                 .shadow(vec![ring(translucent(theme.ring, 0.5)), shadow.clone()])
         })
+        .rule(&[When::Disabled], |rule| {
+            rule.set("cursor", "not-allowed").set("opacity", "0.5")
+        })
         .rule(&[invalid_state], |rule| {
             rule.border_color(theme.destructive)
         })
@@ -85,9 +94,6 @@ pub fn Checkbox(
         })
         .apply(&root, &format!("div-checkbox-{}", theme_name(theme)));
     set_transition(&root, "box-shadow");
-    if state.disabled() {
-        set(&root, &[("cursor", "not-allowed"), ("opacity", "0.5")]);
-    }
 
     let weak_root = root.downgrade();
     let effect_state = state.clone();

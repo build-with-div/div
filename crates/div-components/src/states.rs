@@ -20,8 +20,8 @@ use std::collections::HashSet;
 
 use div::prelude::Color;
 use div::typed_style::selector::{
-    AttributeMatcher, AttributeSelector, Combinator, Compound, PseudoClass, RelativeSelector,
-    Selector, SimpleSelector,
+    AttributeMatcher, AttributeSelector, Combinator, Compound, PseudoClass, PseudoElement,
+    RelativeSelector, Selector, SimpleSelector,
 };
 use div::typed_style::stylesheet::{CascadeOrigin, StyleRule, StyleSheet};
 use div::typed_style::{
@@ -40,6 +40,8 @@ pub(crate) enum When {
     FocusVisible,
     /// `:focus`
     Focus,
+    /// `:disabled`: the control's own `disabled`, or a disabled fieldset's.
+    Disabled,
     /// `[name="value"]`
     Attribute(&'static str, &'static str),
     /// `[name]`
@@ -48,6 +50,8 @@ pub(crate) enum When {
     LastChild,
     /// `:has([name="value"])`: a descendant has the attribute.
     HasAttribute(&'static str, &'static str),
+    /// `:has(> tag)`: a child has the tag.
+    HasChild(&'static str),
 }
 
 /// The element a rule styles, relative to the element with the class.
@@ -65,6 +69,13 @@ pub(crate) enum Target {
     /// rule's conditions: `.class[state] tag`, as Tailwind's `group-data-*`
     /// variants. (With the other targets the conditions are the target's.)
     DescendantWhile(&'static str),
+    /// Its descendant icons that have no size class of their own:
+    /// `.class svg:not([class*="size-"])`.
+    UnsizedIcon,
+    /// Its `::placeholder`.
+    Placeholder,
+    /// Its `::selection`.
+    Selection,
 }
 
 /// The declarations of one rule.
@@ -156,7 +167,18 @@ impl StateRules {
         for (target, conditions, Rule(declarations)) in &self.rules {
             let class_selector = SimpleSelector::Class(class.to_owned());
             let (mut simple, mut ancestors) = match *target {
-                Target::Itself => (vec![class_selector], Vec::new()),
+                Target::Itself | Target::Placeholder | Target::Selection => {
+                    (vec![class_selector], Vec::new())
+                }
+                Target::UnsizedIcon => (
+                    vec![tag_selector("svg"), without_size_class()],
+                    vec![(
+                        Combinator::Descendant,
+                        Compound {
+                            simple: vec![class_selector],
+                        },
+                    )],
+                ),
                 Target::Descendant(tag) => (
                     vec![tag_selector(tag)],
                     vec![(
@@ -189,6 +211,7 @@ impl StateRules {
                 When::Hover => SimpleSelector::PseudoClass(PseudoClass::Hover),
                 When::FocusVisible => SimpleSelector::PseudoClass(PseudoClass::FocusVisible),
                 When::Focus => SimpleSelector::PseudoClass(PseudoClass::Focus),
+                When::Disabled => SimpleSelector::PseudoClass(PseudoClass::Disabled),
                 When::Present(name) => SimpleSelector::Attribute(AttributeSelector {
                     name: name.to_owned(),
                     matcher: AttributeMatcher::Present,
@@ -197,17 +220,9 @@ impl StateRules {
                 When::Attribute(name, value) => attribute(name, value),
                 When::LastChild => SimpleSelector::PseudoClass(PseudoClass::LastChild),
                 When::HasAttribute(name, value) => {
-                    SimpleSelector::PseudoClass(PseudoClass::Has(vec![RelativeSelector {
-                        combinator: Combinator::Descendant,
-                        selector: Selector {
-                            subject: Compound {
-                                simple: vec![attribute(name, value)],
-                            },
-                            ancestors: Vec::new(),
-                            pseudo_element: None,
-                        },
-                    }]))
+                    has(Combinator::Descendant, attribute(name, value))
                 }
+                When::HasChild(tag) => has(Combinator::Child, tag_selector(tag)),
             });
             match *target {
                 Target::DescendantWhile(_) => ancestors[0].1.simple.extend(conditions),
@@ -216,7 +231,11 @@ impl StateRules {
             let selector = Selector {
                 subject: Compound { simple },
                 ancestors,
-                pseudo_element: None,
+                pseudo_element: match *target {
+                    Target::Placeholder => Some(PseudoElement::Placeholder),
+                    Target::Selection => Some(PseudoElement::Selection),
+                    _ => None,
+                },
             };
             let style = declarations
                 .iter()
@@ -236,6 +255,36 @@ fn tag_selector(tag: &str) -> SimpleSelector {
         SimpleSelector::Universal
     } else {
         SimpleSelector::Tag(tag.to_owned())
+    }
+}
+
+/// `:has(<combinator> <simple>)`.
+fn has(combinator: Combinator, simple: SimpleSelector) -> SimpleSelector {
+    SimpleSelector::PseudoClass(PseudoClass::Has(vec![RelativeSelector {
+        combinator,
+        selector: alone(simple),
+    }]))
+}
+
+/// `:not([class*="size-"])`.
+fn without_size_class() -> SimpleSelector {
+    SimpleSelector::PseudoClass(PseudoClass::Not(vec![alone(SimpleSelector::Attribute(
+        AttributeSelector {
+            name: "class".to_owned(),
+            matcher: AttributeMatcher::Substring("size-".to_owned()),
+            case_insensitive: false,
+        },
+    ))]))
+}
+
+/// A selector of one simple selector.
+fn alone(simple: SimpleSelector) -> Selector {
+    Selector {
+        subject: Compound {
+            simple: vec![simple],
+        },
+        ancestors: Vec::new(),
+        pseudo_element: None,
     }
 }
 

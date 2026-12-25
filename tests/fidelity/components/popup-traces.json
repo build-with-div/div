@@ -1,6 +1,6 @@
 {
  "schema": "div-components-traces-v1",
- "description": "Behavior traces of the popup components. As traces.json, except that every element with a data-slot in the body is recorded (popups are portaled out of <main>), and that each step is followed by a settled state: animations are off in Chromium (the runner-built trace page), and Div runs `settle_ms` of frames, past every open and close animation. The Chromium side runs on the GitHub runner (popups/trace-popups.mjs on the temporary branch) and comes back as snapshots only.",
+ "description": "Behavior traces of the popup components. As traces.json, except that every element with a data-slot in the body is recorded (popups are portaled out of <main>), and that each step is followed by a settled state: animations are off in Chromium (the runner-built trace page), and Div runs `settle_ms` of frames, past every open and close animation. The Chromium side runs on the GitHub runner, with our own recording script on a temporary branch, and comes back as snapshots only.",
  "scope": "body",
  "settle_ms": 1000,
  "attributes": [

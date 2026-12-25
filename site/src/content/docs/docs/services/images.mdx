@@ -6,21 +6,26 @@ description: Show an image from bytes or a file, and give a window its icon.
 `div::Image` is an image file's bytes, checked and ready to show:
 
 ```rust
-use div::Image;
-
-let logo = Image::from_bytes(include_bytes!("../assets/logo.png"))?;
+let logo = Image::from_bytes(include_bytes!("../../assets/landscape.png"))?;
 let photo = Image::from_file(path)?;
+```
 
+It is a value for `src`:
+
+```rust
 view! {
     <img src={logo} alt="Example" />
     <img src={photo} width="320" alt="" />
 }
 ```
 
-The type is read from the bytes: PNG, JPEG and GIF, and SVG files made of
-rectangles. Anything else is an error that says what the file is. `size()`
-gives the natural size, which the `img` has unless `width`, `height` or a style
-says otherwise.
+The type is read from the bytes: PNG, JPEG, GIF and SVG. Anything else is an
+error that says what the file is. `size()` gives the natural size, which the
+`img` has unless `width`, `height` or a style says otherwise.
+
+`Image::from_file` reads the file at once. In a task, `Image::open(path).await`
+reads it in the background, and `Image::fetch(url).await` downloads it, with
+the feature `http`.
 
 An `Image` in a signal works as any other value, and `None` shows nothing:
 
@@ -34,16 +39,31 @@ Copies are cheap and share the bytes. From code, call
 
 ## Other values of `src`
 
-A `data:` URL shows directly. For any other text, `img` asks the document's
-resource provider, which you set once:
+An `img` also loads a picture by itself, in the background:
 
 ```rust
-document.set_resource_provider(|name| std::fs::read(assets.join(name)).ok())?;
+let picture = folder.join("photo.png");
+view! {
+    <img src={picture} alt="A photo"
+        on:load={move |_| ready.set(true)}
+        on:error={move |_| failed.set(true)} />
+}
+```
+
+A `PathBuf` or a `file:` URL names a file, a `data:` URL holds the bytes, and
+with the feature `http` an `https:` URL is downloaded. For any other text,
+`img` asks the document's resource provider, which you set once:
+
+```rust
+document.set_resource_provider(move |name| std::fs::read(assets.join(name)).ok())?;
+```
+
+```rust
 view! { <img src="logo.png" alt="" /> }
 ```
 
-Div does not download images: fetch the bytes with
-[HTTP](/docs/services/http/) and pass them to `Image::from_bytes`.
+`load` and `error` say how it ended; the [img page](/elements/img/) has the
+rest.
 
 ## Icons
 
@@ -52,7 +72,7 @@ window switcher:
 
 ```rust
 App::new("dev.example.notes")
-    .icon(Image::from_bytes(include_bytes!("../assets/icon.png"))?)
+    .icon(Image::from_bytes(include_bytes!("../../assets/landscape.png"))?)
 ```
 
 Use a square PNG of 128 pixels or more. `WindowSpec::icon` gives one window its
@@ -63,6 +83,5 @@ it finds by the app id. The file `div build` makes gets its icon from
 
 ## What is missing
 
-WebP, AVIF, BMP and ICO images, the later frames of an animated GIF, SVG images
-with paths or text (write those as `<svg>` in `view!`), and the `load` and
-`error` events.
+WebP, AVIF, BMP and ICO images, the later frames of an animated GIF, and some
+parts of SVG files: `<image>`, `<foreignObject>`, `<filter>` and animation.

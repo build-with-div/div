@@ -37,17 +37,17 @@ Several roots in one `view!` make a `ViewNode::Fragment`, and an empty
   view is built; the [element list](/elements/) names them.
 - `{expr}` needs a value that implements `Display`: write
   `{count.get()}`, not `{count}`.
-- A boolean attribute is on whatever its value: `disabled={false}` still
-  disables. Leave it out, or remove it from code with
-  `remove_attribute`.
-- `class` is stored but styles nothing; there are no stylesheets.
+- A boolean attribute written as text is on whatever the text says:
+  `disabled="false"` disables, as in HTML. `disabled={false}` does not.
+- A class does nothing until the document adopts a
+  [stylesheet](/docs/concepts/styling/) with a rule for it.
 </Aside>
 
-## Reactivity is per text node and per style
+## Reactivity is per text node, attribute and style
 
 `view!` builds the tree once. It does not re-run when state changes.
-Instead, each `{expr}` and each `style:prop={expr}` is its own small effect
-that updates one text node or one style property when the signals it reads
+Instead, each `{expr}`, `name={expr}` and `style:prop={expr}` is its own small effect
+that updates one text node, attribute or style property when the signals it reads
 change. In the example, clicking Like updates the button's text and
 nothing else.
 
@@ -70,10 +70,17 @@ fn Stat(label: String, value: String) -> ViewNode {
         </div>
     }
 }
+```
 
-// In a view:
+Use it as a tag in a view:
+
+```rust
 <Stat label={"Uptime".to_string()} value={"99.98%".to_string()} />
-// Or as a plain call:
+```
+
+or call it as a function:
+
+```rust
 Stat(StatProps { label: "Uptime".into(), value: "99.98%".into() })
 ```
 

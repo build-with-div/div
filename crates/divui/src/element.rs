@@ -374,6 +374,13 @@ impl Element {
         })
     }
 
+    /// The element's computed `cursor`, which [`ComputedStyle`] doesn't hold.
+    pub fn computed_cursor(&self) -> Result<div_style::Cursor, Error> {
+        Ok(self
+            .document
+            .with_engine(|engine| engine.cursor(self.handle))??)
+    }
+
     /// Set the language used to resolve language-dependent text behavior.
     pub fn set_language(&self, language: &div_style::LanguageTag) -> Result<(), Error> {
         self.set_attribute("lang", language.as_str())

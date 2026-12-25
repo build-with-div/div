@@ -28,8 +28,10 @@ and `.mount(view)` builds the view and runs its tasks until they settle.
 | --- | --- |
 | `by_text(text)` | The innermost element whose trimmed text is `text`; panics if there is none. |
 | `find_text(text)` | The same, as an `Option`. |
+| `find_by_text(text)`, `find_by_id(id)` | The same, but wait until there is one. |
 | `by_id(id)` | The element with that `id`. |
 | `click(&element)` | Moves the mouse to the element's center, presses and releases. |
+| `right_click`, `double_click`, `drag`, `wheel`, `tap` | Other pointer input. |
 | `type_text(text)` | Types into the focused element, one key per character. |
 | `press(Key::Enter)`, `press_with(modifiers, key)` | A key, optionally with modifiers. |
 | `run_until_idle()` | Runs async tasks until none is ready; panics after 30 s. |
@@ -50,7 +52,7 @@ DIV_UPDATE_SNAPSHOTS=1 cargo test
 
 Look at the image, commit it, and from then on `cargo test` fails on any
 change and writes the new frame next to the snapshot as
-`<name>.<os>.actual.png`, so you can see what moved. Snapshots are kept per
+`<name>.<os>.actual.png`, so you can see what moved. The [snapshot recipe](/docs/cookbook/#snapshot-test) is a whole test. Snapshots are kept per
 operating system because system fonts differ; bundle your fonts (see
 [Text and fonts](/docs/concepts/text-and-fonts/)) to make frames
 more stable.
@@ -65,7 +67,7 @@ The pictures on this site are made this way:
 <Snippet name="headless" title="src/preview.rs" />
 
 <Aside type="caution" title="Not yet">
-- File dialogs cannot be shown or faked in a test.
+- The system's file dialogs cannot be shown in a test. For a file input,
+  `Document::set_file_chooser` answers instead.
 - Windows opened with `window::open` do not open headless.
-- `testing::Key` has no Page Up or Page Down.
 </Aside>

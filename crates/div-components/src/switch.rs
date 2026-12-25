@@ -16,6 +16,7 @@
 
 use div::prelude::*;
 
+use crate::bool_prop::BoolProp;
 use crate::css::{black_shadow, set, set_border, set_color, set_transition, styled, with_opacity};
 use crate::current_theme;
 use crate::primitives::SwitchState;
@@ -50,7 +51,8 @@ impl SwitchSize {
 }
 
 /// A shadcn/ui switch. `state` holds whether it is on; see
-/// [`SwitchState`]. `invalid` sets `aria-invalid="true"`, which shadcn's
+/// [`SwitchState`]. `disabled` blocks it, as the state's option does;
+/// `invalid` sets `aria-invalid="true"`, which shadcn's
 /// switch doesn't style, and `id` lets a `<label for>` name it. With a name,
 /// `required` or a field around it, a hidden native checkbox follows it for
 /// the form.
@@ -59,11 +61,15 @@ impl SwitchSize {
 pub fn Switch(
     state: SwitchState,
     #[prop(optional)] size: SwitchSize,
-    #[prop(optional)] invalid: bool,
+    #[prop(optional, into)] disabled: BoolProp,
+    #[prop(optional, into)] invalid: BoolProp,
     #[prop(optional, into)] id: String,
 ) -> ViewNode {
     let theme = current_theme();
+    state.disable_while(disabled.or(crate::form::field_disabled()));
     let root = state.root();
+    // `peer`: a label after it follows its `:disabled`.
+    root.add_class("peer").expect("add the peer class");
     let (height, width) = match size {
         // `h-[1.15rem]`: 1.15 × 16px.
         SwitchSize::Default => ("18.4px", "32px"),
@@ -109,11 +115,11 @@ pub fn Switch(
             rule.border_color(theme.ring)
                 .shadow(vec![ring(translucent(theme.ring, 0.5)), shadow.clone()])
         })
+        .rule(&[When::Disabled], |rule| {
+            rule.set("cursor", "not-allowed").set("opacity", "0.5")
+        })
         .apply(&root, &format!("div-switch-{}", theme_name(theme)));
     set_transition(&root, "all");
-    if state.disabled() {
-        set(&root, &[("cursor", "not-allowed"), ("opacity", "0.5")]);
-    }
 
     let thumb = state.thumb();
     let side = format!("{}px", size.thumb());

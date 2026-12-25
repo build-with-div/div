@@ -577,6 +577,7 @@ pub struct Document {
     mouse_available: bool,
     pub(crate) top_layer: Vec<crate::top_layer::TopLayerBox>,
     pub(crate) selected_text: crate::selected_text::SelectedPieces,
+    pub(crate) field_selection: Option<(NodeId, crate::SelectionColors)>,
 }
 
 /// Chromium's default form-control accent when the platform supplies none.
@@ -622,6 +623,7 @@ impl Document {
             mouse_available: true,
             top_layer: Vec::new(),
             selected_text: Default::default(),
+            field_selection: None,
         };
         let root_id = doc.create_node(ElementTag::Viewport);
         doc.root = root_id;

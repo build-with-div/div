@@ -29,6 +29,7 @@ use div::prelude::{create_effect, current_document, Element, Event, Signal, Weak
 use super::controllable::{Controllable, OnChange};
 use super::keys::{Held, Key};
 use super::roving_focus::{is_primary_press, listen, set_attribute, Direction};
+use crate::bool_prop::{BoolProp, Disabled};
 use crate::css::set;
 use crate::Orientation;
 
@@ -148,7 +149,7 @@ struct Slider {
     min_steps_between: u32,
     orientation: Orientation,
     dir: Direction,
-    disabled: bool,
+    disabled: Disabled,
     name: Option<String>,
     thumbs: RefCell<Vec<WeakElement>>,
     /// The thumb the pointer is dragging.
@@ -182,7 +183,7 @@ impl SliderState {
                 min_steps_between: options.min_steps_between,
                 orientation: options.orientation,
                 dir: options.dir,
-                disabled: options.disabled,
+                disabled: Disabled::new(options.disabled),
                 name: options.name,
                 thumbs: RefCell::new(Vec::new()),
                 dragged: Cell::new(None),
@@ -201,9 +202,16 @@ impl SliderState {
         self.slider.orientation
     }
 
-    /// Whether the slider is disabled.
+    /// Whether the slider is disabled. Inside an effect, the effect reruns
+    /// when that changes.
     pub fn disabled(&self) -> bool {
-        self.slider.disabled
+        self.slider.disabled.get()
+    }
+
+    /// Disable the slider while `disabled` is true, or the option is, for as
+    /// long as the component that calls this is there.
+    pub fn disable_while(&self, disabled: impl Into<BoolProp>) {
+        self.slider.disabled.add(disabled.into());
     }
 
     /// Move the thumb `index` to `value`, or as near as the step, the limits
@@ -245,12 +253,12 @@ impl SliderState {
     pub fn root(&self) -> Element {
         let root = self.part("div");
         set(&root, &[("position", "relative")]);
-        if self.slider.disabled {
-            return root;
-        }
         let state = self.clone();
         let weak = root.downgrade();
         listen(&root, "pointerdown", move |event| {
+            if state.slider.disabled.get_untracked() {
+                return;
+            }
             let Some(root) = weak.upgrade() else {
                 return;
             };
@@ -345,11 +353,18 @@ impl SliderState {
         if self.slider.orientation == Orientation::Vertical {
             set_attribute(&thumb, "aria-orientation", "vertical");
         }
-        if self.slider.disabled {
-            set_attribute(&thumb, "aria-disabled", "true");
-        } else {
-            set_attribute(&thumb, "tabindex", "0");
-        }
+        self.slider
+            .disabled
+            .prop()
+            .follow(&thumb, |thumb, disabled| {
+                if disabled {
+                    set_attribute(thumb, "aria-disabled", "true");
+                    let _ = thumb.remove_attribute("tabindex");
+                } else {
+                    let _ = thumb.remove_attribute("aria-disabled");
+                    set_attribute(thumb, "tabindex", "0");
+                }
+            });
         let mut thumbs = self.slider.thumbs.borrow_mut();
         if thumbs.len() <= index {
             thumbs.resize_with(index + 1, || thumb.downgrade());
@@ -362,9 +377,10 @@ impl SliderState {
             set_attribute(&input, "type", "hidden");
             set_attribute(&input, "name", name);
             set(&input, &[("display", "none")]);
-            if self.slider.disabled {
-                set_attribute(&input, "disabled", "");
-            }
+            self.slider
+                .disabled
+                .prop()
+                .attributes(&input, &[("disabled", "")]);
             thumb.append_child(&input).expect("attach the form input");
             input
         });
@@ -402,12 +418,12 @@ impl SliderState {
             );
         });
 
-        if !self.slider.disabled {
-            let state = self.clone();
-            listen(&thumb, "keydown", move |event| {
+        let state = self.clone();
+        listen(&thumb, "keydown", move |event| {
+            if !state.slider.disabled.get_untracked() {
                 state.key(index, event);
-            });
-        }
+            }
+        });
         thumb
     }
 
@@ -495,9 +511,10 @@ impl SliderState {
     fn part(&self, tag: &str) -> Element {
         let part = create(tag);
         set_attribute(&part, "data-orientation", self.slider.orientation.name());
-        if self.slider.disabled {
-            set_attribute(&part, "data-disabled", "");
-        }
+        self.slider
+            .disabled
+            .prop()
+            .attributes(&part, &[("data-disabled", "")]);
         part
     }
 }

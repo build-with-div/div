@@ -19,6 +19,26 @@ pub struct SelectedText {
     pub color: Option<Color>,
 }
 
+/// The colours of a selection.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SelectionColors {
+    /// The highlight.
+    pub background: Color,
+    /// The colour of the text on it, unless it keeps its own.
+    pub color: Option<Color>,
+}
+
+impl SelectionColors {
+    /// Chromium's colours where no rule sets others. The highlight is opaque
+    /// over white, and lets other backgrounds show.
+    pub fn initial() -> Self {
+        Self {
+            background: Color::from_rgba8(0, 65, 198, 204),
+            color: Some(Color::from_rgba8(255, 255, 255, 255)),
+        }
+    }
+}
+
 /// By text node and the piece's start in its inline formatting context.
 pub type SelectedPieces = HashMap<(NodeId, usize), SelectedText>;
 
@@ -39,5 +59,15 @@ impl Document {
     /// Replace what is painted as selected.
     pub fn set_selected_pieces(&mut self, pieces: SelectedPieces) {
         self.selected_text = pieces;
+    }
+
+    /// The text field with a selection, and the colours of that.
+    pub fn field_selection(&self) -> Option<(NodeId, SelectionColors)> {
+        self.field_selection
+    }
+
+    /// Replace the text field with a selection.
+    pub fn set_field_selection(&mut self, field: Option<(NodeId, SelectionColors)>) {
+        self.field_selection = field;
     }
 }

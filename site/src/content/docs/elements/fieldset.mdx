@@ -10,7 +10,7 @@ import Example from '../../../components/Example.astro';
 group's caption, drawn in the fieldset's top border as in a browser.
 Disabling a fieldset disables every control inside it.
 
-<Example name="el_fieldset" alt="Two bordered groups. Theme, with Light selected and Dark; and a grayed Sync (off) group with a disabled checked checkbox" />
+<Example name="el_fieldset" browser alt="Two groups with a line around them. Theme, with Light selected and Dark; and Sync (off), with a grayed checkbox" />
 
 <ElementTable tags={['fieldset', 'legend']} links={false} />
 
@@ -18,17 +18,19 @@ Disabling a fieldset disables every control inside it.
 
 | Attribute | On | Effect |
 | --- | --- | --- |
-| `disabled` | `fieldset` | Disables every button, input, select and textarea inside, except those inside its first `<legend>`. Present means disabled. Text color is yours to change, as in the example. |
-| `name`, `form` | `fieldset` | Stored. |
+| `disabled` | `fieldset` | Disables every button, input, select and textarea inside, except those inside its first `<legend>`. Its text keeps its color. |
+| `name` | `fieldset` | Stored. |
 
 `Element::is_effectively_disabled()` tells whether a control is disabled by
 itself or by a fieldset.
 
 ## Styling
 
-Both are blocks with **no default border or padding**, so the legend has
-no border to sit in until you give the fieldset one. Give the legend some
-horizontal `padding` to clear the line around its text.
+With [`StylePreset::BROWSER`](/elements/#two-starting-styles) a fieldset has
+the browser's groove border, padding and margin, and the legend sits in the
+border. Without a preset both are blocks with no border or padding, so the
+legend has no border to sit in until you give the fieldset one, and
+`padding` on the legend to clear the line around its text.
 
 ## Events and accessibility
 
@@ -39,4 +41,4 @@ name from its `<legend>`.
 
 | HTML | Div |
 | --- | --- |
-| A default groove border, padding and margin | None |
+| Always starts with a border, padding and margin | Only with the browser preset |

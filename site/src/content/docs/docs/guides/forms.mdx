@@ -11,7 +11,7 @@ import Guide from '../../../../components/Guide.astro';
   starting value.
 - Read a control with `control_value()` and `is_checked()`.
 - Enter in a field and a click on a submit button fire `submit` on the form.
-- Built-in constraints such as `required` and `pattern` can block submission
-  and fire `invalid`. Div does not draw a validation bubble; use
+- Built-in constraints such as `required` and `max` can block submission
+  and fire `invalid`; `pattern` is not checked. Div does not draw a validation bubble; use
   `validation_message()` to show feedback. Add your own rules in Rust, as in
   the example.

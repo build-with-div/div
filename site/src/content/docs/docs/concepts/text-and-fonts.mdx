@@ -4,6 +4,7 @@ description: System fonts, bundling your own font files, and the text properties
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Example from '../../../../components/Example.astro';
 import Guide from '../../../../components/Guide.astro';
 
 Text in `view!`, as a `"literal"` or an `{expr}`, becomes a text node.
@@ -31,6 +32,10 @@ the user's installed fonts. Register each face on its document before use:
 | `stretch` | `100%` | The width, or a range. |
 | `unicode_ranges` | all | The characters this face covers. |
 | `face_index` | `0` | The face to use in a font collection. |
+
+A variable font registers once for all of its weights:
+
+<Example name="cc_fonts" alt="Release 0.2 in bold Geist, a line of regular Geist, and an install command in Geist Mono on a gray box" />
 
 TrueType, OpenType, WOFF and WOFF2 files are accepted. Register each face
 you use: a family with a separate bold file needs two registrations with
