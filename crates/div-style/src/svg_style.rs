@@ -6,7 +6,9 @@
 //! zoom, so no value here is zoomed.
 
 use crate::shorthand::{component, Longhands, Part, Shorthand};
-use crate::{LengthValue, RendererStyleValue, StyleColor, StyleProperty, StyleValue};
+use crate::{
+    LengthValue, RendererStyleValue, StyleColor, StyleProperty, StyleValue, TypographyValue,
+};
 
 macro_rules! svg_keywords {
     ($(#[$doc:meta])* $name:ident { $($(#[$variant_doc:meta])* $variant:ident = $text:literal),+ $(,)? }) => {
@@ -93,6 +95,22 @@ svg_keywords! {
 pub struct SvgPaintOrder(pub SvgPaintLayer, pub SvgPaintLayer, pub SvgPaintLayer);
 
 impl SvgPaintOrder {
+    /// The shortest text with this meaning: the layers left out are painted
+    /// after the others, in the order of `normal`.
+    pub fn css_text(self) -> String {
+        if self == Self::NORMAL {
+            return "normal".to_owned();
+        }
+        let Self(first, second, third) = self;
+        let normal = [Self::NORMAL.0, Self::NORMAL.1, Self::NORMAL.2];
+        let rest: Vec<_> = normal.into_iter().filter(|layer| *layer != first).collect();
+        if rest == [second, third] {
+            first.css_text().to_owned()
+        } else {
+            format!("{} {}", first.css_text(), second.css_text())
+        }
+    }
+
     /// `normal`: fill, stroke, markers.
     pub const NORMAL: Self = Self(
         SvgPaintLayer::Fill,
@@ -191,7 +209,7 @@ pub struct SvgPaintServer {
 }
 
 /// `clip-path`, `mask-image` and the `marker` properties: `none` or `url()`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(
     feature = "constructor-tokens",
     derive(crate::constructor_tokens::ConstructorTokens)
@@ -201,18 +219,28 @@ pub enum SvgReference {
     None,
     /// What `url()` names, such as `#clip`.
     Url(String),
+    /// A basic shape of `clip-path`, for boxes.
+    Shape(crate::ClipShape),
 }
 
 impl SvgReference {
     /// The `id` of a reference into the same document.
     pub fn fragment(&self) -> Option<&str> {
         match self {
-            Self::None => None,
+            Self::None | Self::Shape(_) => None,
             Self::Url(href) => href.strip_prefix('#'),
         }
     }
 
-    fn parse(text: &str) -> Option<Self> {
+    /// The basic shape of a `clip-path`.
+    pub fn shape(&self) -> Option<&crate::ClipShape> {
+        match self {
+            Self::Shape(shape) => Some(shape),
+            Self::None | Self::Url(_) => None,
+        }
+    }
+
+    pub(crate) fn parse(text: &str) -> Option<Self> {
         if text.eq_ignore_ascii_case("none") {
             return Some(Self::None);
         }
@@ -387,14 +415,39 @@ impl StyleProperty {
     }
 }
 
+impl crate::ComputedStyle {
+    /// Whether the element has a `clip-path`: a reference or the typed inset.
+    pub fn has_clip_path(&self) -> bool {
+        self.clip_path_inset.is_some() || self.clip_path != SvgReference::None
+    }
+
+    /// Whether the element has a `mask`: a reference or typed layers.
+    pub fn has_mask(&self) -> bool {
+        !self.mask_layers.is_empty() || self.mask_image != SvgReference::None
+    }
+
+    /// `clip-path` and `mask-image` have two fields each, one for references
+    /// and one for the typed values, and a line width has its fraction. A
+    /// declaration of one replaces the other.
+    pub(crate) fn reset_other_sources(&mut self, property: StyleProperty) {
+        match property {
+            StyleProperty::ClipPath => self.fields.clip_path_inset = None,
+            StyleProperty::ClipPathInset => self.fields.clip_path = SvgReference::None,
+            StyleProperty::MaskImage => self.fields.mask_layers.clear(),
+            StyleProperty::MaskLayers => self.fields.mask_image = SvgReference::None,
+            _ => {
+                if let Some(index) = crate::border_literal::line_width_index(property) {
+                    self.fields.line_width_fractions[index] = None;
+                }
+            }
+        }
+    }
+}
+
 /// The value of an SVG property's text. `None` when the property is not one
-/// of them, `Some(None)` when the value is invalid. `attribute` reads the
-/// text as a presentation attribute, where every length may lack its unit.
-pub(crate) fn parse(
-    property: StyleProperty,
-    text: &str,
-    attribute: bool,
-) -> Option<Option<StyleValue>> {
+/// of them, `Some(None)` when the value is invalid.
+/// Every length may lack its unit, in a style sheet too.
+pub(crate) fn parse(property: StyleProperty, text: &str) -> Option<Option<StyleValue>> {
     use RendererStyleValue as V;
     use StyleProperty as P;
     let text = text.trim();
@@ -436,9 +489,8 @@ pub(crate) fn parse(
                         .map(StyleValue::Math),
                 );
             }
-            let number = attribute || matches!(property, P::StrokeWidth | P::StrokeDashoffset);
             return Some(
-                length(text, number)
+                length(text, true)
                     .filter(|value| property.is_signed_svg_length() || !is_negative(*value))
                     .map(StyleValue::Length),
             );
@@ -456,7 +508,7 @@ pub fn parse_presentation_attribute(
     property: StyleProperty,
     text: &str,
 ) -> Result<StyleValue, String> {
-    if let Some(Some(value)) = parse(property, text, true) {
+    if let Some(Some(value)) = parse(property, text) {
         return Ok(value);
     }
     if matches!(
@@ -480,6 +532,11 @@ pub fn parse_presentation_attribute(
         )),
     }
 }
+
+/// In the mask of the properties an SVG element declares itself, the bit of
+/// `transform-origin`. An `svg` has a different default inside another one.
+#[doc(hidden)]
+pub const SVG_TRANSFORM_ORIGIN_DECLARED: u32 = 1 << 31;
 
 /// The inherited properties SVG paint reads. An element shown through `use`
 /// inherits them from the `use`, not from its own parent, so paint needs to
@@ -522,4 +579,47 @@ pub(crate) fn reference_shorthand(
         .iter()
         .map(|property| component(shorthand, *property, &parts[0]))
         .collect()
+}
+
+/// The paint a color sample of an animation stands for, on an element whose
+/// `color` is `current`.
+pub(crate) fn color_paint(value: &StyleValue, current: crate::Color) -> Option<SvgPaintValue> {
+    let color = match value {
+        StyleValue::Color(color) => (*color).into(),
+        StyleValue::Typography(TypographyValue::StyleColor(color)) => *color,
+        StyleValue::ColorExpression(expression) if expression.is_finite() => {
+            StyleColor::Resolved(expression.resolve(current))
+        }
+        _ => return None,
+    };
+    Some(SvgPaintValue::Color(color))
+}
+
+impl SvgDashArray {
+    /// Two dash lists combined value by value, each repeated to their least
+    /// common length ("repeatable list", Web Animations 1, section 5.2.2).
+    /// `None` when they do not combine: one of them is `none`, or a pair of
+    /// lengths does not.
+    pub(crate) fn interpolate(
+        &self,
+        to: &Self,
+        blend: impl Fn(LengthValue, LengthValue) -> Option<LengthValue>,
+    ) -> Option<Self> {
+        fn divisor(a: usize, b: usize) -> usize {
+            if b == 0 {
+                a
+            } else {
+                divisor(b, a % b)
+            }
+        }
+        if self.0.is_empty() || to.0.is_empty() {
+            return None;
+        }
+        let count = self.0.len() / divisor(self.0.len(), to.0.len()) * to.0.len();
+        let pairs = self.0.iter().cycle().zip(to.0.iter().cycle()).take(count);
+        pairs
+            .map(|(a, b)| blend(*a, *b))
+            .collect::<Option<_>>()
+            .map(Self)
+    }
 }

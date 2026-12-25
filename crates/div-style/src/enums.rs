@@ -75,6 +75,14 @@ pub enum ListStyleType {
     /// The closed-state disclosure marker used by a generated `<details>`
     /// summary in the deterministic HTML surface.
     DisclosureClosed,
+    Circle,
+    Square,
+    Decimal,
+    DecimalLeadingZero,
+    LowerAlpha,
+    UpperAlpha,
+    LowerRoman,
+    UpperRoman,
 }
 
 impl Display {

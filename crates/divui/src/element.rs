@@ -182,6 +182,7 @@ impl Element {
         let handle = self
             .document
             .with_engine_mut(|engine| engine.clone_subtree(self.handle))?;
+        self.document.load_cloned_images(handle)?;
         Ok(Self::from_handle(self.document.clone(), handle))
     }
 
@@ -358,7 +359,7 @@ impl Element {
     /// Subsequent mutations do not change the returned value.
     pub fn computed_style(&self) -> Result<ComputedStyle, Error> {
         self.document.with_engine_mut(|engine| {
-            engine.synchronize_font_collection()?;
+            engine.flush_style()?;
             engine.computed_style(self.handle).cloned()
         })
     }
@@ -770,9 +771,7 @@ impl Element {
     /// with [`div_engine::EngineError::RootRemoval`], because replacing their
     /// children would remove `body` or `html`.
     pub fn set_text(&self, text: &str) -> Result<(), Error> {
-        self.document.validate_text_replacement(self.handle)?;
-        self.document
-            .with_engine_mut(|engine| engine.set_text_content(self.handle, text))
+        self.document.replace_element_text(self.handle, text)
     }
 
     /// Return this element's authored text and descendant text in tree order.
@@ -1035,11 +1034,7 @@ impl Element {
 
     pub fn control_value(&self) -> Result<Option<String>, Error> {
         self.document
-            .with_engine(|engine| {
-                engine
-                    .control_state(self.handle)
-                    .map(|state| state.map(|state| state.value.clone()))
-            })?
+            .with_engine(|engine| engine.control_value(self.handle))?
             .map_err(Into::into)
     }
 

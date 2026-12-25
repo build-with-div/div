@@ -151,7 +151,7 @@ impl Engine {
         };
         let first = rects[0].0.offset;
         // CSSOM rounds the value in CSS pixels.
-        let css = |value: LayoutUnit| self.css_layout_unit(value).round_i32();
+        let css = |value: LayoutUnit| self.css_layout_unit(node, value).round_i32();
         OffsetMetrics {
             parent: parent
                 .and_then(|parent| self.node_slots.get(&parent))

@@ -470,6 +470,16 @@ impl Runtime {
         })
     }
 
+    fn failure_site(&self, id: EffectId) -> Option<FailureSite> {
+        let effect = self.effects.get(id.0)?;
+        Some(FailureSite {
+            memo: effect.memo.is_some(),
+            scope: effect.scope,
+            created_at: effect.created_at,
+            document: effect.document.clone(),
+        })
+    }
+
     /// Forget what an effect read.
     fn unsubscribe(&mut self, id: EffectId) {
         let Some(effect) = self.effects.get_mut(id.0) else {
@@ -587,7 +597,11 @@ impl Runtime {
 
     /// The value of a type provided by the nearest enclosing scope.
     pub(crate) fn find_context(&self, key: TypeId) -> Option<Rc<dyn Any>> {
-        let mut scope = self.current_scope;
+        self.find_context_from(self.current_scope, key)
+    }
+
+    fn find_context_from(&self, scope: Option<ScopeId>, key: TypeId) -> Option<Rc<dyn Any>> {
+        let mut scope = scope;
         while let Some(slot) = scope.and_then(|id| self.scopes.get(id.0)) {
             if let Some((_, value)) = slot.contexts.iter().find(|(id, _)| *id == key) {
                 return Some(Rc::clone(value));
@@ -755,8 +769,12 @@ fn flush() {
 ///
 /// With `limited`, an effect or memo that reached its limit is stopped
 /// instead, and reported.
+///
+/// With `limited` it also was the queue that ran it, not a reader, so there is
+/// nobody to meet its panic: see [`FailureSite::contain`].
 fn settle(root: EffectId, limited: bool) {
     let mut panics = FirstPanic::default();
+    let site = with_runtime(|rt| limited.then(|| rt.failure_site(root))?).flatten();
     let mut stack = vec![(root, 0)];
     while let Some((id, next)) = stack.last_mut() {
         let id = *id;
@@ -796,7 +814,51 @@ fn settle(root: EffectId, limited: bool) {
             }
         }
     }
+    if let Some(site) = site {
+        panics.0 = panics.0.and_then(|panic| site.contain(panic));
+    }
     panics.resume();
+}
+
+/// What is known about an effect before it runs, in case it panics. The run
+/// may remove the effect.
+struct FailureSite {
+    memo: bool,
+    scope: Option<ScopeId>,
+    created_at: &'static Location<'static>,
+    document: Option<Weak<DocumentInner>>,
+}
+
+impl FailureSite {
+    /// Give a panic of the effect to the [`ErrorBoundary`](crate::ErrorBoundary())
+    /// around it, else report it if the document's
+    /// [`PanicPolicy`](crate::PanicPolicy) says so, else return it.
+    fn contain(self, panic: Panic) -> Option<Panic> {
+        use crate::error_boundary::ErrorBoundaryHandle;
+        use crate::panics;
+        let kind = if self.memo { "memo" } else { "effect" };
+        let context = format!("the {kind} created at {}", self.created_at);
+        let boundary = with_runtime(|rt| {
+            rt.find_context_from(self.scope, TypeId::of::<ErrorBoundaryHandle>())
+        })
+        .flatten();
+        if let Some(boundary) = boundary
+            .as_ref()
+            .and_then(|boundary| boundary.downcast_ref::<ErrorBoundaryHandle>())
+        {
+            unowned(|| boundary.failed(panic, context));
+            return None;
+        }
+        let document = self
+            .document
+            .and_then(|document| document.upgrade())
+            .map(|inner| Document { inner });
+        if panics::policy(document.as_ref()) == crate::PanicPolicy::Propagate {
+            return Some(panic);
+        }
+        unowned(|| panics::report(document.as_ref(), &panics::describe(panic, context)));
+        None
+    }
 }
 
 /// An effect that was stopped because it kept triggering itself.
@@ -820,7 +882,7 @@ impl Runaway {
         match self.document.and_then(|document| document.upgrade()) {
             Some(inner) => {
                 let document = Document { inner };
-                unowned(|| document.report_error(&message));
+                document.report_error(&message);
             }
             None => eprintln!("div: {message}"),
         }

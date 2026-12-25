@@ -66,7 +66,7 @@ enum FormButton {
 /// Labels (HTML Standard, "The label element"). What the standard leaves to
 /// the platform is Chromium 147's, recorded in `forms-activation-v1`.
 impl Engine {
-    fn is_label(&self, handle: NodeHandle) -> Result<bool, EngineError> {
+    pub(crate) fn is_label(&self, handle: NodeHandle) -> Result<bool, EngineError> {
         Ok(self.local_name(handle)? == Some("label"))
     }
 
@@ -204,7 +204,7 @@ impl Engine {
     }
 
     /// The controls that `form` owns, in tree order.
-    fn form_controls(&self, form: NodeHandle) -> Result<Vec<NodeHandle>, EngineError> {
+    pub(crate) fn form_controls(&self, form: NodeHandle) -> Result<Vec<NodeHandle>, EngineError> {
         let mut controls = Vec::new();
         let mut stack = vec![self.tree_root(form)?];
         while let Some(node) = stack.pop() {
@@ -236,6 +236,7 @@ impl Engine {
                     text_field: self.is_text_field(handle)?,
                 },
             },
+            _ if self.is_link(handle) => EnterKeyAction::Click,
             _ => EnterKeyAction::None,
         })
     }
@@ -274,7 +275,9 @@ impl Engine {
     ) {
         if let Some(control) = self.controls.get_mut(&handle.index) {
             match name {
-                "value" => control.default_value = value.map(str::to_owned),
+                "value" if control.role != div_dom::FormControlRole::TextArea => {
+                    control.default_value = value.map(str::to_owned);
+                }
                 "selected" => control.default_selected = value.is_some(),
                 _ => {}
             }
@@ -282,7 +285,7 @@ impl Engine {
     }
 
     /// Whether the `value` attribute is only the control's default now, as
-    /// HTML's dirty value flag says for a text field, a text area, a range,
+    /// HTML's dirty value flag says for a text field, a range,
     /// a color and a date. Its live value then stays when the attribute
     /// changes. For the other controls the attribute is the value.
     pub(crate) fn value_attribute_is_default(&self, handle: NodeHandle) -> bool {
@@ -292,7 +295,6 @@ impl Engine {
                 && matches!(
                     control.role,
                     Role::TextInput
-                        | Role::TextArea
                         | Role::Range
                         | Role::ColorInput
                         | Role::DateInput
@@ -349,14 +351,7 @@ impl Engine {
         }
         for option in options {
             if self.option_selectedness(option)? {
-                let value = match self.attribute(option, "value")? {
-                    Some(value) => value.to_owned(),
-                    None => self
-                        .text_content(option)?
-                        .split_ascii_whitespace()
-                        .collect::<Vec<_>>()
-                        .join(" "),
-                };
+                let value = self.option_value(option)?;
                 return self.set_control_value(select, value);
             }
         }

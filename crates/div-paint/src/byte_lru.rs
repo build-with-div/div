@@ -50,6 +50,12 @@ impl<K: Clone + Eq + Hash, V: Clone> ByteLru<K, V> {
         self.drop_unused();
     }
 
+    /// How many paints have started.
+    #[cfg(test)]
+    pub(crate) fn paints(&self) -> u64 {
+        self.paint
+    }
+
     /// The value for `key`, which becomes the most recently used one.
     pub(crate) fn reuse(&mut self, key: &K) -> Option<V> {
         let entry = self.entries.get_mut(key)?;
@@ -110,7 +116,6 @@ impl<K: Clone + Eq + Hash, V: Clone> ByteLru<K, V> {
         self.bytes
     }
 
-    #[cfg(test)]
     pub(crate) fn len(&self) -> usize {
         self.entries.len()
     }

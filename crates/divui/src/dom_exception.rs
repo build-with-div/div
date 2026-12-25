@@ -11,6 +11,8 @@ pub struct DomException {
 }
 
 impl DomException {
+    /// `EncodingError`.
+    pub const ENCODING: Self = Self::new("EncodingError");
     /// `IndexSizeError`.
     pub const INDEX_SIZE: Self = Self::new("IndexSizeError");
     /// `InvalidStateError`.

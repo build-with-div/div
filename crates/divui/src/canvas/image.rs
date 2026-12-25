@@ -3,6 +3,7 @@
 //! an image decoded from bytes as the source.
 
 use div_canvas::{CanvasImage, CanvasPattern};
+use div_engine::CanvasSource;
 
 use super::{CanvasRenderingContext2d, HtmlCanvasElement};
 use crate::{DomException, Element};
@@ -10,10 +11,10 @@ use crate::{DomException, Element};
 /// A `CanvasImageSource`.
 #[derive(Clone, Copy)]
 pub enum CanvasImageSource<'a> {
-    /// An image decoded with [`CanvasImage::decode`].
+    /// An image from [`CanvasImage::decode`] or [`CanvasImage::from_rgba`].
     Image(&'a CanvasImage),
-    /// An `<img>` element (its decoded raster image) or a `<canvas>` element
-    /// (its bitmap now).
+    /// An `<img>` element (its picture, an SVG image as vectors) or a
+    /// `<canvas>` element (its bitmap now).
     Element(&'a Element),
 }
 
@@ -36,10 +37,11 @@ impl<'a> From<&'a HtmlCanvasElement> for CanvasImageSource<'a> {
 }
 
 impl CanvasRenderingContext2d {
-    /// The source's image: `Ok(None)` when it has nothing to draw (an image
-    /// not loaded or not decodable, a lost context). A `<canvas>` with a
-    /// zero width or height is an `InvalidStateError`, and a node that is
-    /// neither an image nor a canvas a `TypeError`.
+    /// The source's image: `Ok(None)` when it has nothing to draw (an `<img>`
+    /// without a `src` or still loading, a lost context). An `<img>` whose `src` names no
+    /// picture that decodes, or a `<canvas>` with a zero width or height, is
+    /// an `InvalidStateError`, and a node that is neither an image nor a
+    /// canvas a `TypeError`.
     fn source_image(
         &self,
         source: CanvasImageSource<'_>,
@@ -54,10 +56,15 @@ impl CanvasRenderingContext2d {
                 return Err(DomException::INVALID_STATE);
             }
         }
-        element
+        match element
             .document
             .with_engine_mut(|engine| engine.canvas_image_source(element.handle))
-            .map_err(|_| DomException::TYPE)
+        {
+            Ok(CanvasSource::Image(image)) => Ok(Some(image)),
+            Ok(CanvasSource::Empty) => Ok(None),
+            Ok(CanvasSource::Broken) => Err(DomException::INVALID_STATE),
+            Err(_) => Err(DomException::TYPE),
+        }
     }
 
     /// `drawImage(image, dx, dy)`.

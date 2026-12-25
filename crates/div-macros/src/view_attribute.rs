@@ -330,10 +330,6 @@ fn reads_no_signal(expr: &Expr) -> bool {
                     | "as_str"
                     | "as_ref"
                     | "as_deref"
-                    | "is_some"
-                    | "is_none"
-                    | "is_empty"
-                    | "len"
             ) && call.args.is_empty()
                 && reads_no_signal(&call.receiver)
         }

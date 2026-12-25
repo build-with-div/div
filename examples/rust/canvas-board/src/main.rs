@@ -316,10 +316,7 @@ fn board_canvas(board: Rc<RefCell<Board>>, shown: Shown) -> HtmlCanvasElement {
                         None => return,
                     },
                     Some(Key::Delete | Key::Backspace) => board.delete_selected(),
-                    Some(Key::Escape) => {
-                        board.selected = None;
-                        board.dirty = true;
-                    }
+                    Some(Key::Escape) => board.deselect(),
                     _ => return,
                 }
                 shown.sync(&board);
@@ -384,9 +381,9 @@ fn save_png(canvas: &HtmlCanvasElement, shown: Shown) {
 /// Writes the canvas to `path` through `toBlob` and reports it in the status.
 fn write_png(canvas: &HtmlCanvasElement, path: std::path::PathBuf, shown: Shown) {
     let written = canvas.to_blob(
-        move |png: Option<Vec<u8>>| {
+        move |png: Option<div::canvas::Blob>| {
             shown.status.set(match png {
-                Some(png) => match std::fs::write(&path, png) {
+                Some(png) => match std::fs::write(&path, png.bytes()) {
                     Ok(()) => format!("Saved {}", path.display()),
                     Err(error) => format!("Not saved: {error}"),
                 },
@@ -394,6 +391,7 @@ fn write_png(canvas: &HtmlCanvasElement, path: std::path::PathBuf, shown: Shown)
             });
         },
         "image/png",
+        None,
     );
     if let Err(error) = written {
         shown.status.set(format!("Not saved: {error}"));

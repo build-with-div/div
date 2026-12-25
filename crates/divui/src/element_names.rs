@@ -18,7 +18,7 @@ impl Element {
     /// the kind [`ElementTag::Svg`](crate::ElementTag::Svg), and any valid
     /// name makes one, as in Chromium. An outer `svg`, one whose parent is not
     /// an SVG element, has a box; no other SVG element has one, and nothing
-    /// inside an SVG element does. Div does not paint SVG elements yet.
+    /// inside an SVG element does. The outer `svg` paints what is in it.
     /// MathML elements are inline elements that keep their name.
     ///
     /// In the HTML namespace this makes what [`Element::create`] makes for a
@@ -138,9 +138,11 @@ impl Element {
         qualified_name: &str,
         value: &str,
     ) -> Result<(), Error> {
+        self.document.refuse_viewport(self.handle)?;
         self.document.with_engine_mut(|engine| {
             engine.set_attribute_ns(self.handle, namespace, qualified_name, value)
         })?;
+        self.follow_attribute_ns(namespace, qualified_name, Some(value))?;
         self.document.settle_focus_after_attribute(qualified_name)
     }
 
@@ -155,8 +157,27 @@ impl Element {
             engine.remove_attribute_ns(self.handle, namespace, local_name)
         })?;
         if removed {
+            self.follow_attribute_ns(namespace, local_name, None)?;
             self.document.settle_focus_after_attribute(local_name)?;
         }
         Ok(removed)
+    }
+
+    /// Do what a change to an attribute means for a picture. Without a
+    /// namespace it is the attribute `set_attribute` writes, except that a
+    /// name with an uppercase letter is another attribute here.
+    fn follow_attribute_ns(
+        &self,
+        namespace: AttributeNamespace,
+        local_name: &str,
+        value: Option<&str>,
+    ) -> Result<(), Error> {
+        if namespace != AttributeNamespace::None
+            || local_name.bytes().any(|byte| byte.is_ascii_uppercase())
+        {
+            return Ok(());
+        }
+        self.document
+            .follow_image_attribute(self.handle, local_name, value)
     }
 }

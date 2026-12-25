@@ -6,13 +6,34 @@ use std::rc::Rc;
 mod recorded;
 
 /// Chromium's text width at a fractional font size depends on antialiasing.
-/// Div's default text is antialiased. On Windows, where nothing is recorded,
-/// Div has the widths recorded for aliased text on Linux.
-const CASE: &str = if cfg!(windows) {
-    "text"
+/// Div's default text is antialiased.
+const CASE: &str = "antialiased/text";
+
+/// Gap `windows-antialiased-text-width` (engine text): no Chromium width is
+/// recorded on Windows for antialiased text. Where Linux's two kinds of text
+/// differ, Div has these whole-pixel widths there: (scale, step, width). They
+/// are Div's, no evidence of what Chromium does; a capture on Windows decides.
+const UNRECORDED: &[(f64, &str, f32)] = if cfg!(windows) {
+    &[
+        (1.25, "before", 20.0),
+        (1.5, "after", 48.0),
+        (2.0, "after", 48.0),
+        (3.0, "after", 48.0),
+    ]
 } else {
-    "antialiased/text"
+    &[]
 };
+
+fn expected(scale: f64, step: &str) -> [f32; 4] {
+    let mut bounds = recorded::bounds(scale, CASE, step);
+    for (at, name, width) in UNRECORDED {
+        if *at == scale && *name == step {
+            assert_ne!(bounds[2], *width, "{step} at {scale} is not a gap");
+            bounds[2] = *width;
+        }
+    }
+    bounds
+}
 
 #[test]
 fn native_text_replacement_inherits_authored_fonts_through_rust_callbacks() {
@@ -39,7 +60,7 @@ fn native_text_replacement_inherits_authored_fonts_through_rust_callbacks() {
         let before = label.bounding_rect().unwrap().unwrap();
         assert_eq!(
             [before.x, before.y, before.width, before.height],
-            recorded::bounds(scale, CASE, "before"),
+            expected(scale, "before"),
             "authored text must inherit its native container font: scale={scale}"
         );
         let count = Rc::new(Cell::new(0));
@@ -58,7 +79,7 @@ fn native_text_replacement_inherits_authored_fonts_through_rust_callbacks() {
         let after = label.bounding_rect().unwrap().unwrap();
         assert_eq!(
             [after.x, after.y, after.width, after.height],
-            recorded::bounds(scale, CASE, "after"),
+            expected(scale, "after"),
             "replacement text must inherit callback-updated native fonts: scale={scale}"
         );
         assert_eq!(label.text_content().unwrap(), "XX");

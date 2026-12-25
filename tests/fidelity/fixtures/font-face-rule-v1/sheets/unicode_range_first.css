@@ -1,0 +1,9 @@
+@font-face {
+  font-family: T;
+  src: url("../../../../../crates/div-text/fonts/Ahem.ttf");
+  unicode-range: U+62, U+E0-FF;
+}
+@font-face {
+  font-family: T;
+  src: url("../../../../../crates/div-text/fonts/DejaVuSans.ttf");
+}

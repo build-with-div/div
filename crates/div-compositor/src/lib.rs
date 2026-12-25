@@ -60,6 +60,25 @@ pub struct PhysicalSceneRect {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct SceneGeneration(pub u64);
 
+/// Content that moved as a whole between two scenes (a scroll): inside
+/// `clip`, a pixel that the damage beside it does not cover equals the
+/// earlier scene's pixel `(dx, dy)` before it, where that lies inside
+/// `clip` too.
+#[doc(hidden)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PhysicalShift {
+    pub clip: PhysicalSceneRect,
+    pub dx: i32,
+    pub dy: i32,
+}
+
+/// `value` in physical pixels, when it is a whole number of them.
+fn whole_physical(value: f32, scale: f64) -> Option<i64> {
+    let physical = f64::from(value) * scale;
+    let rounded = physical.round();
+    ((physical - rounded).abs() < 1e-3).then_some(rounded as i64)
+}
+
 /// A complete immutable frame. It contains no callbacks or mutable DOM state.
 #[derive(Clone)]
 pub struct SceneSnapshot {
@@ -238,6 +257,70 @@ impl SceneSnapshot {
             }],
         }
     }
+    /// Like [`Self::physical_damage_since`], but a scroll that moved
+    /// content by whole physical pixels comes back as a [`PhysicalShift`]
+    /// beside the damage instead of as damage.
+    #[doc(hidden)]
+    pub fn physical_damage_and_shift_since(
+        &self,
+        previous: &SceneSnapshot,
+    ) -> (Vec<PhysicalSceneRect>, Option<PhysicalShift>) {
+        if Arc::ptr_eq(&self.picture, &previous.picture) {
+            return (Vec::new(), None);
+        }
+        let viewport = self.picture.viewport;
+        let to_physical = |[x, y, width, height]: [f32; 4]| {
+            physical_damage_rect(
+                SceneRect {
+                    x,
+                    y,
+                    width,
+                    height,
+                },
+                viewport,
+            )
+        };
+        let Some((rects, shift)) = self.picture.damage_and_shift_since(&previous.picture) else {
+            return (self.physical_damage_since(previous), None);
+        };
+        let mut damage: Vec<PhysicalSceneRect> =
+            rects.into_iter().filter_map(to_physical).collect();
+        let Some((clip, [dx, dy])) = shift else {
+            return (damage, None);
+        };
+        let scale = viewport.device_scale_factor();
+        let exact = (|| {
+            let left = whole_physical(clip[0], scale)?;
+            let top = whole_physical(clip[1], scale)?;
+            let right = whole_physical(clip[0] + clip[2], scale)?;
+            let bottom = whole_physical(clip[1] + clip[3], scale)?;
+            let dx = i32::try_from(whole_physical(dx, scale)?).ok()?;
+            let dy = i32::try_from(whole_physical(dy, scale)?).ok()?;
+            let width = i64::from(viewport.physical_width());
+            let height = i64::from(viewport.physical_height());
+            let (left, top) = (left.clamp(0, width), top.clamp(0, height));
+            let (right, bottom) = (right.clamp(0, width), bottom.clamp(0, height));
+            (right > left && bottom > top).then(|| PhysicalShift {
+                clip: PhysicalSceneRect {
+                    x: left as u32,
+                    y: top as u32,
+                    width: (right - left) as u32,
+                    height: (bottom - top) as u32,
+                },
+                dx,
+                dy,
+            })
+        })();
+        match exact {
+            Some(shift) => (damage, Some(shift)),
+            None => {
+                // Not a whole-pixel shift: everything inside the clip can
+                // have changed.
+                damage.extend(to_physical(clip));
+                (damage, None)
+            }
+        }
+    }
     pub fn physical_damage(&self) -> &[PhysicalSceneRect] {
         &self.physical_damage
     }
@@ -369,6 +452,8 @@ pub struct SoftwareCompositor {
 pub struct PartialRasterStats {
     pub frames: u64,
     pub tiles: u64,
+    /// Physical pixels rastered again in those frames.
+    pub pixels: u64,
 }
 
 impl Default for SoftwareCompositor {
@@ -470,24 +555,24 @@ impl SoftwareCompositor {
             mut raster,
             frame: previous_frame,
         } = previous;
-        let damage = scene
-            .physical_damage_since(&previous_scene)
-            .into_iter()
-            .map(|rect| {
-                skia_safe::IRect::from_xywh(
-                    rect.x as i32,
-                    rect.y as i32,
-                    rect.width as i32,
-                    rect.height as i32,
-                )
-            })
-            .collect::<Vec<_>>();
+        let to_irect = |rect: PhysicalSceneRect| {
+            skia_safe::IRect::from_xywh(
+                rect.x as i32,
+                rect.y as i32,
+                rect.width as i32,
+                rect.height as i32,
+            )
+        };
+        let (damage, shift) = scene.physical_damage_and_shift_since(&previous_scene);
+        let damage = damage.into_iter().map(to_irect).collect::<Vec<_>>();
+        let shift = shift.map(|shift| (to_irect(shift.clip), (shift.dx, shift.dy)));
         let update = raster
-            .update(&scene.picture, &damage)
+            .update(&scene.picture, &damage, shift)
             .map_err(CompositorError::Raster)?;
         if let Some(tiles) = update.tiles {
             self.partial.frames += 1;
             self.partial.tiles += tiles as u64;
+            self.partial.pixels += update.pixels.unwrap_or(0);
         }
         let (frame, damage) = match update.changed {
             Some(changed)

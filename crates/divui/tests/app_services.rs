@@ -90,9 +90,12 @@ fn src_names_what_the_resource_provider_has() {
     let image = Element::create(app.document(), "img").unwrap();
     image.set_id("it").unwrap();
     app.document().body().append_child(&image).unwrap();
+    // A page loads images once the code that names them is done.
     image.set_attribute("src", "logo.png").unwrap();
+    app.document().update_all().unwrap();
     assert_eq!(size(&app, "it"), (32.0, 32.0));
     image.set_attribute("src", "other.png").unwrap();
+    app.document().update_all().unwrap();
     assert_ne!(size(&app, "it"), (32.0, 32.0));
     let block = Element::create(app.document(), "div").unwrap();
     let logo = Image::from_bytes(ICON).unwrap();

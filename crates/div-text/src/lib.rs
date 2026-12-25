@@ -43,7 +43,7 @@ pub use font::{
     FontFaceDescriptor, FontFaceHandle, FontFaceInfo, FontFallbackList, FontFeatureDefault,
     FontMetricOverrides, FontMetrics, FontPaletteBase, FontPaletteEntryOverride, FontPaletteHandle,
     FontPaletteValuesDescriptor, FontPlatformData, FontRelativeLengthResolver, FontRelativeUnit,
-    FontStyleRange, FontUnicodeRange, GlyphRasterizer, UsedLineHeightMetrics,
+    FontStyleRange, FontUnicodeRange, GlyphRasterizer, SheetFaceLimits, UsedLineHeightMetrics,
 };
 pub use font::{
     AppliedPlatformFontSettings, AppliedSkFontSettings, FontFaceSourceInfo, FontInstantiation,

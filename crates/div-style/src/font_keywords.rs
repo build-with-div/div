@@ -3,8 +3,8 @@
 use crate::literals_box::non_negative;
 use crate::shorthand::{component, initial, repeated, unexpected, Longhands, Part, Shorthand};
 use crate::{
-    parse_value, CssWideKeyword, FontFamily, FontFamilyList, GenericFontFamily, StyleProperty,
-    StyleValue,
+    parse_value, CssWideKeyword, FontFamily, FontFamilyList, FontKeyword, GenericFontFamily,
+    StyleProperty, StyleValue,
 };
 
 /// The system fonts, which stand alone in place of the other parts.
@@ -15,23 +15,6 @@ const SYSTEM_FONTS: [&str; 6] = [
     "message-box",
     "small-caption",
     "status-bar",
-];
-
-/// `font-size` and `font-weight` keywords whose longhands take no such value
-/// yet: they depend on the user's or the parent's font.
-const RELATIVE_KEYWORDS: [&str; 12] = [
-    "xx-small",
-    "x-small",
-    "small",
-    "medium",
-    "large",
-    "x-large",
-    "xx-large",
-    "xxx-large",
-    "larger",
-    "smaller",
-    "bolder",
-    "lighter",
 ];
 
 /// `[ <font-style> || <font-variant-css2> || <font-weight> ||
@@ -79,11 +62,9 @@ pub(crate) fn font(shorthand: Shorthand, parts: &[Part]) -> Result<Longhands, St
     let Some(size) = parts.get(index) else {
         return Err("`font` needs a `font-size` and a `font-family`".into());
     };
-    if RELATIVE_KEYWORDS.iter().any(|keyword| size.is(keyword)) {
-        let weight = size.is("bolder") || size.is("lighter");
-        return waits(size, if weight { "font-weight" } else { "font-size" });
-    }
-    if non_negative(&size.text.to_ascii_lowercase()).is_none() {
+    if non_negative(&size.text.to_ascii_lowercase()).is_none()
+        && FontKeyword::parse(P::FontSize, size.text).is_none()
+    {
         return Err(unexpected(shorthand, size, &[P::FontSize]));
     }
     let size = component(shorthand, P::FontSize, size)?;
