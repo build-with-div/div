@@ -201,6 +201,48 @@ pub(crate) fn place_box(
     }
 }
 
+/// Place `content`, a showing popover (in the top layer, so fixed to the
+/// viewport whatever its ancestors), against `anchor` as `request` asks:
+/// flipped and shifted like any popup, with `data-side` and `data-align`.
+pub(crate) fn place_popover(content: &Element, anchor: &Element, request: Placement) {
+    let Ok(Some(rect)) = anchor.bounding_rect() else {
+        return;
+    };
+    let _ = content.remove_property(StyleProperty::MaxHeight);
+    // The UA's `[popover]` rule centers it with `inset: 0; margin: auto`.
+    set(
+        content,
+        &[
+            ("right", "auto"),
+            ("bottom", "auto"),
+            ("margin", "0px"),
+            ("left", "0px"),
+            ("top", "0px"),
+        ],
+    );
+    let Ok(Some(natural)) = content.bounding_rect() else {
+        return;
+    };
+    let root = current_document().document_element();
+    let viewport = (
+        root.client_width().unwrap_or(0) as f32,
+        root.client_height().unwrap_or(0) as f32,
+    );
+    let placed = place_box(request, rect, (natural.width, natural.height), viewport);
+    if let Some(max_height) = placed.max_height {
+        set(content, &[("max-height", &format!("{max_height}px"))]);
+    }
+    set(
+        content,
+        &[
+            ("left", &format!("{}px", placed.x - natural.x)),
+            ("top", &format!("{}px", placed.y - natural.y)),
+        ],
+    );
+    set_attribute(content, "data-side", placed.side.name());
+    set_attribute(content, "data-align", request.align.name());
+}
+
 /// The open modal `dialog` holding `element`, if any: a popup for a
 /// trigger inside it must be mounted in it, because a modal dialog makes
 /// everything outside it inert and paints above it (HTML's top layer).
