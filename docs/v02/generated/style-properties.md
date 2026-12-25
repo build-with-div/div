@@ -261,8 +261,8 @@
 | 256 | `border-bottom-right-radius-y` | `-` | `LengthValue` | `0px` | false | paint | length |
 | 257 | `border-bottom-left-radius-x` | `-` | `LengthValue` | `0px` | false | paint | length |
 | 258 | `border-bottom-left-radius-y` | `-` | `LengthValue` | `0px` | false | paint | length |
-| 259 | `fill` | `fill` | `SvgPaintValue` | `black` | true | paint | discrete |
-| 260 | `stroke` | `stroke` | `SvgPaintValue` | `none` | true | paint | discrete |
+| 259 | `fill` | `fill` | `SvgPaintValue` | `black` | true | paint | color |
+| 260 | `stroke` | `stroke` | `SvgPaintValue` | `none` | true | paint | color |
 | 261 | `fill-opacity` | `fill_opacity` | `f32` | `1` | true | paint | number |
 | 262 | `stroke-opacity` | `stroke_opacity` | `f32` | `1` | true | paint | number |
 | 263 | `fill-rule` | `fill_rule` | `SvgFillRule` | `nonzero` | true | paint | discrete |
@@ -271,7 +271,7 @@
 | 266 | `stroke-linecap` | `stroke_linecap` | `SvgLineCap` | `butt` | true | paint | discrete |
 | 267 | `stroke-linejoin` | `stroke_linejoin` | `SvgLineJoin` | `miter` | true | paint | discrete |
 | 268 | `stroke-miterlimit` | `stroke_miterlimit` | `f32` | `4` | true | paint | number |
-| 269 | `stroke-dasharray` | `stroke_dasharray` | `SvgDashArray` | `none` | true | paint | discrete |
+| 269 | `stroke-dasharray` | `stroke_dasharray` | `SvgDashArray` | `none` | true | paint | length-list |
 | 270 | `stroke-dashoffset` | `stroke_dashoffset` | `LengthValue` | `0px` | true | paint | length |
 | 271 | `paint-order` | `paint_order` | `SvgPaintOrder` | `normal` | true | paint | discrete |
 | 272 | `vector-effect` | `vector_effect` | `SvgVectorEffect` | `none` | false | paint | discrete |

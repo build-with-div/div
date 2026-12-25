@@ -5220,7 +5220,7 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
         initial: "black",
         inherited: true,
         invalidation: InvalidationClass::Paint,
-        interpolation: InterpolationKind::Discrete,
+        interpolation: InterpolationKind::Color,
     },
     PropertyMetadata {
         property: StyleProperty::Stroke,
@@ -5230,7 +5230,7 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
         initial: "none",
         inherited: true,
         invalidation: InvalidationClass::Paint,
-        interpolation: InterpolationKind::Discrete,
+        interpolation: InterpolationKind::Color,
     },
     PropertyMetadata {
         property: StyleProperty::FillOpacity,
@@ -5320,7 +5320,7 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
         initial: "none",
         inherited: true,
         invalidation: InvalidationClass::Paint,
-        interpolation: InterpolationKind::Discrete,
+        interpolation: InterpolationKind::LengthList,
     },
     PropertyMetadata {
         property: StyleProperty::StrokeDashoffset,

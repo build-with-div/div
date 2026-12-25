@@ -6,7 +6,7 @@ use std::sync::Arc;
 use div_dom::NodeId;
 use div_style::{SvgMaskType, SvgReference, Visibility};
 use div_svg::clip::{ClipChild, ClipContent, ClipPath, ClipPathUnits, ClipReference};
-use div_svg::length::LengthContext;
+use div_svg::length::{Axis, LengthContext};
 use div_svg::marker::{
     marker_positions, MarkerAttributes, MarkerKind, MarkerPosition, MarkerUnits, Orient,
 };
@@ -25,17 +25,19 @@ use div_svg::{PathData, Point};
 use skia_safe::{Canvas, Color4f, Picture, PictureRecorder, Rect as SkRect};
 
 use super::bounds::has_markers;
-use super::style::{color4f, fill_rule, shape_rendering, Props, Viewport};
+use super::style::{color4f, fill_rule, shape_rendering, svg_length, Props, Viewport};
 use super::{Element, Painter, Space};
 
 impl<'a> Painter<'a> {
-    pub(super) fn use_attributes(&self, node: NodeId) -> UseAttributes {
-        let length = |name| self.source.length(node, name);
+    /// Where a `use` puts what it shows, from its geometry properties.
+    pub(super) fn use_attributes(&self, node: NodeId, viewport: Viewport) -> UseAttributes {
+        let style = self.source.style(node);
+        let context = self.source.context(node, viewport);
         UseAttributes {
-            x: length("x"),
-            y: length("y"),
-            width: length("width"),
-            height: length("height"),
+            x: svg_length(&style.svg_x, Axis::Horizontal, &context),
+            y: svg_length(&style.svg_y, Axis::Vertical, &context),
+            width: svg_length(&style.width, Axis::Horizontal, &context),
+            height: svg_length(&style.height, Axis::Vertical, &context),
         }
     }
 
@@ -405,7 +407,6 @@ impl<'a> Painter<'a> {
     }
 
     fn line_point(&self, node: NodeId, x: &str, y: &str, context: &LengthContext) -> Point {
-        use div_svg::length::Axis;
         let length = |name, axis| {
             self.source
                 .length(node, name)

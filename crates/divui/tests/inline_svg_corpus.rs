@@ -16,10 +16,13 @@ use std::path::PathBuf;
 
 use div::typed_style::{parse_css_color, parse_literal, StyleProperty, StyleValue};
 use div::{
-    AttributeNamespace, Document, Element, EngineOptions, Namespace, RasterConfiguration,
-    ViewportMetrics,
+    Document, Element, EngineOptions, RasterConfiguration, ViewportMetrics,
 };
 use serde_json::Value;
+
+#[path = "support/svg_markup.rs"]
+mod svg_markup;
+use svg_markup::append;
 
 const PLATFORM: &str = if cfg!(windows) { "windows" } else { "linux" };
 const GAPS: &str = include_str!("../../../tests/fidelity/fixtures/inline-svg-v1/known-gaps.txt");
@@ -29,42 +32,6 @@ fn fixtures(set: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/fidelity/fixtures")
         .join(set)
-}
-
-/// Append the elements of the corpus's generated markup to `parent`. Text is
-/// not in any case this test reads.
-fn append(document: &Document, parent: &Element, markup: &str) {
-    let mut open = vec![parent.clone()];
-    for chunk in markup.split('<').skip(1) {
-        if chunk.starts_with('/') {
-            open.pop();
-            continue;
-        }
-        let body = chunk.split('>').next().unwrap();
-        let (body, empty) = match body.strip_suffix('/') {
-            Some(body) => (body, true),
-            None => (body, false),
-        };
-        let name_end = body.find(|c: char| c.is_whitespace()).unwrap_or(body.len());
-        let element = Element::create_ns(document, Namespace::Svg, &body[..name_end]).unwrap();
-        let mut rest = body[name_end..].trim_start();
-        while !rest.is_empty() {
-            let (name, after) = rest.split_once("=\"").unwrap();
-            let (value, after) = after.split_once('"').unwrap();
-            if name == "xlink:href" {
-                element
-                    .set_attribute_ns(AttributeNamespace::XLink, name, value)
-                    .unwrap();
-            } else if name != "xmlns" {
-                element.set_attribute(name, value).unwrap();
-            }
-            rest = after.trim_start();
-        }
-        open.last().unwrap().append_child(&element).unwrap();
-        if !empty {
-            open.push(element);
-        }
-    }
 }
 
 fn set(element: &Element, name: &str, value: &str) {

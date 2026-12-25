@@ -3551,11 +3551,12 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
         })
         && (node.style.width.is_stretch()
             || (node.style.width.is_auto()
-                && node
-                    .style
-                    .aspect_ratio
-                    .as_ref()
-                    .is_some_and(|ratio| ratio.ratio.0 > 0.0 && ratio.ratio.1 > 0.0)));
+                && (natural_ratio.is_some()
+                    || node
+                        .style
+                        .aspect_ratio
+                        .as_ref()
+                        .is_some_and(|ratio| ratio.ratio.0 > 0.0 && ratio.ratio.1 > 0.0))));
     let mut sizes = compute_replaced_intrinsic_sizes_with_natural_and_border(
         &node.style,
         used_border,

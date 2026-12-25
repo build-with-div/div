@@ -2038,7 +2038,7 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
     if let Some(value) = crate::literals_box::literal(property, input)
         .or_else(|| crate::border_literal::literal(property, input))
         .or_else(|| crate::literals_misc::literal(property, input))
-        .or_else(|| crate::svg_style::parse(property, input, false))
+        .or_else(|| crate::svg_style::parse(property, input))
     {
         return value.ok_or_else(|| invalid(property, input));
     }
@@ -2629,6 +2629,14 @@ pub fn apply_to_computed(
                 viewport,
             );
         }
+    }
+    if let (P::Fill | P::Stroke, Some(paint)) = (property, crate::svg_style::color_paint(value)) {
+        let value = if property == P::Fill {
+            RendererStyleValue::Fill(paint)
+        } else {
+            RendererStyleValue::Stroke(paint)
+        };
+        return apply_to_computed(style, property, &StyleValue::Renderer(value), viewport);
     }
     if let StyleValue::ColorExpression(expression) = value {
         if property.metadata().interpolation != InterpolationKind::Color || !expression.is_finite()

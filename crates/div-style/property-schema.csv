@@ -257,8 +257,8 @@ id,rust_name,css_name,rust_type,value_kind,initial,inherited,invalidation,interp
 256,BorderBottomRightRadiusY,border-bottom-right-radius-y,LengthValue,length,0px,false,paint,length,-
 257,BorderBottomLeftRadiusX,border-bottom-left-radius-x,LengthValue,length,0px,false,paint,length,-
 258,BorderBottomLeftRadiusY,border-bottom-left-radius-y,LengthValue,length,0px,false,paint,length,-
-259,Fill,fill,SvgPaintValue,compound,black,true,paint,discrete,fill
-260,Stroke,stroke,SvgPaintValue,compound,none,true,paint,discrete,stroke
+259,Fill,fill,SvgPaintValue,compound,black,true,paint,color,fill
+260,Stroke,stroke,SvgPaintValue,compound,none,true,paint,color,stroke
 261,FillOpacity,fill-opacity,f32,number,1,true,paint,number,fill_opacity
 262,StrokeOpacity,stroke-opacity,f32,number,1,true,paint,number,stroke_opacity
 263,FillRule,fill-rule,SvgFillRule,compound,nonzero,true,paint,discrete,fill_rule
@@ -267,7 +267,7 @@ id,rust_name,css_name,rust_type,value_kind,initial,inherited,invalidation,interp
 266,StrokeLinecap,stroke-linecap,SvgLineCap,compound,butt,true,paint,discrete,stroke_linecap
 267,StrokeLinejoin,stroke-linejoin,SvgLineJoin,compound,miter,true,paint,discrete,stroke_linejoin
 268,StrokeMiterlimit,stroke-miterlimit,f32,number,4,true,paint,number,stroke_miterlimit
-269,StrokeDasharray,stroke-dasharray,SvgDashArray,compound,none,true,paint,discrete,stroke_dasharray
+269,StrokeDasharray,stroke-dasharray,SvgDashArray,compound,none,true,paint,length-list,stroke_dasharray
 270,StrokeDashoffset,stroke-dashoffset,LengthValue,length,0px,true,paint,length,stroke_dashoffset
 271,PaintOrder,paint-order,SvgPaintOrder,compound,normal,true,paint,discrete,paint_order
 272,VectorEffect,vector-effect,SvgVectorEffect,compound,none,false,paint,discrete,vector_effect

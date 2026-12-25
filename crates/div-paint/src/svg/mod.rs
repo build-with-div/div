@@ -27,7 +27,7 @@ use div_svg::viewport::{parse_view_box, view_box_transform, NestedViewport};
 use div_svg::Rect;
 use skia_safe::{Canvas, Color4f, Rect as SkRect, M44};
 
-pub use hit::svg_element_at;
+pub use hit::{svg_element_at, svg_element_rect};
 use style::{
     color4f, fill_rule, paint_order, shape_rendering, stroke_style, Props, Source, Viewport,
 };
@@ -294,7 +294,7 @@ impl<'a> Painter<'a> {
         target: NodeId,
         viewport: Viewport,
     ) -> Option<NestedViewport> {
-        self.use_attributes(element).instance_viewport(
+        self.use_attributes(element, viewport).instance_viewport(
             &self.source.viewport_attributes(target, viewport),
             &self.source.context(element, viewport),
         )
@@ -307,7 +307,7 @@ impl<'a> Painter<'a> {
             return transform;
         }
         let context = self.source.context(node, viewport);
-        transform.then_apply(&self.use_attributes(node).translation(&context))
+        transform.then_apply(&self.use_attributes(node, viewport).translation(&context))
     }
 
     fn children(&self, canvas: &Canvas, parent: &Element<'a>, ctm: &Matrix, space: Space) {

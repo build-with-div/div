@@ -13,12 +13,10 @@
 //! `data-state` change, are style rules on a state class
 //! ([`crate::states`]). Not built: `transition-shadow`.
 //!
-//! Lucide's check is an inline `<svg>` with one stroked `<path>`. Div
-//! creates the outer `svg` element, a replaced box, but no SVG shapes yet
-//! (RFC 0009, V1 stage 1), so the icon's box is laid out and its stroke is
-//! not drawn.
+//! Lucide's check is an inline `<svg>` with one stroked `<path>`.
 
 use div::prelude::*;
+use div::Namespace;
 
 use crate::css::{black_shadow, set, set_border, set_color, styled, with_opacity};
 use crate::current_theme;
@@ -129,12 +127,13 @@ pub fn Checkbox(state: CheckboxState, invalid: bool) -> ViewNode {
 
 /// Lucide's `CheckIcon` (`lucide-react`), `size-3.5`: an `svg` 24 units
 /// square, stroked in `currentColor` at width 2 with round caps and joins,
-/// holding the path `M20 6 9 17l-5-5`. The path is not built: Div's DOM
-/// has no SVG shapes yet (RFC 0009).
+/// holding the path `M20 6 9 17l-5-5`.
 fn check_icon() -> Element {
-    let svg = Element::create(&current_document(), "svg").expect("create an svg");
+    let create = |name| {
+        Element::create_ns(&current_document(), Namespace::Svg, name).expect("create an element")
+    };
+    let svg = create("svg");
     for (name, value) in [
-        ("xmlns", "http://www.w3.org/2000/svg"),
         ("width", "24"),
         ("height", "24"),
         ("viewBox", "0 0 24 24"),
@@ -165,5 +164,9 @@ fn check_icon() -> Element {
         ],
     );
     set_border(&svg, "0");
+    let path = create("path");
+    path.set_attribute("d", "M20 6 9 17l-5-5")
+        .expect("set the path data");
+    svg.append_child(&path).expect("attach the path");
     svg
 }

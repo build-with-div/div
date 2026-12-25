@@ -20,7 +20,7 @@ use shapes::{slice, Plot};
 /// The window's size in CSS pixels.
 const SIZE: (f64, f64) = (1000.0, 720.0);
 const LINE: Plot = Plot {
-    width: 880.0,
+    width: 910.0,
     height: 220.0,
     top: 100.0,
 };

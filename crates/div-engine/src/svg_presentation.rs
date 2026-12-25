@@ -13,7 +13,8 @@ use div_style::{
 use div_svg::length::{Axis, Length as SvgLength, LengthContext, Unit};
 use div_svg::viewport::parse_view_box;
 
-use crate::{Engine, EngineError, InvalidationClass, NodeHandle};
+use crate::hit_geometry::WorldTransform;
+use crate::{Engine, EngineError, InvalidationClass, NodeHandle, SceneRect};
 
 /// The presentation attributes any SVG element takes. The attribute has the
 /// property's name.
@@ -69,7 +70,7 @@ const PRESENTATION_ATTRIBUTES: &[&str] = &[
 fn property_name<'a>(element: &str, attribute: &'a str) -> Option<&'a str> {
     let geometry = match attribute {
         "x" | "y" | "width" | "height" => {
-            matches!(element, "svg" | "rect" | "image" | "foreignObject")
+            matches!(element, "svg" | "rect" | "image" | "foreignObject" | "use")
         }
         "cx" | "cy" => matches!(element, "circle" | "ellipse"),
         "r" => element == "circle",
@@ -78,6 +79,43 @@ fn property_name<'a>(element: &str, attribute: &'a str) -> Option<&'a str> {
         _ => PRESENTATION_ATTRIBUTES.contains(&attribute),
     };
     geometry.then_some(attribute)
+}
+
+/// The property of an attribute that holds one length.
+fn geometry_property(name: &str) -> Option<StyleProperty> {
+    matches!(
+        name,
+        "x" | "y" | "width" | "height" | "cx" | "cy" | "r" | "rx" | "ry"
+    )
+    .then(|| StyleProperty::from_css_name(name))
+    .flatten()
+}
+
+/// What a geometry attribute declares. It holds a length, not any value of
+/// the property: with other text, keywords included, the attribute has its
+/// default, which is `100%` for the size of an `svg` and else zero (SVG 2,
+/// section 4.2, "error processing"). A negative size of an `svg` declares
+/// nothing; its natural size is zero then.
+fn geometry_value(element: &str, property: StyleProperty, text: &str) -> Option<StyleValue> {
+    let is_size = matches!(property, StyleProperty::Width | StyleProperty::Height);
+    if let Ok(value) = div_style::parse_presentation_attribute(property, text) {
+        let is_length = match &value {
+            StyleValue::Length(length) => *length != LengthValue::auto(),
+            StyleValue::Math(_) => true,
+            _ => false,
+        };
+        if is_length {
+            return Some(value);
+        }
+    }
+    let default = if element != "svg" || !is_size {
+        LengthValue::px(0.0)
+    } else if SvgLength::parse(text).is_some_and(|length| length.value < 0.0) {
+        return None;
+    } else {
+        LengthValue::percent(100.0)
+    };
+    Some(StyleValue::Length(default))
 }
 
 /// The natural size an outer `svg` takes from its attributes: `width` and
@@ -99,8 +137,8 @@ fn natural_size(
     };
     let size = |text: Option<&str>, axis| {
         text.and_then(SvgLength::parse)
-            .filter(|length| length.unit != Unit::Percent && length.value >= 0.0)
-            .map(|length| length.resolve(axis, &context))
+            .filter(|length| length.unit != Unit::Percent)
+            .map(|length| length.resolve(axis, &context).max(0.0))
     };
     let intrinsic_width = size(width, Axis::Horizontal);
     let intrinsic_height = size(height, Axis::Vertical);
@@ -187,7 +225,7 @@ impl Engine {
             return Ok(());
         };
         if let Some(property) = property_name(&element, name) {
-            self.sync_presentation_attribute(handle, property, value)?;
+            self.sync_presentation_attribute(handle, &element, property, value)?;
         }
         if element == "svg" && matches!(name, "width" | "height" | "viewBox") {
             self.sync_svg_natural_size(node);
@@ -201,23 +239,25 @@ impl Engine {
     }
 
     /// Set or remove the declarations of one presentation attribute. A value
-    /// CSS rejects sets nothing, except that `rx` and `ry` then compute to
-    /// zero.
+    /// CSS rejects sets nothing, except for a geometry attribute.
     fn sync_presentation_attribute(
         &mut self,
         handle: NodeHandle,
+        element: &str,
         property: &str,
         value: Option<&str>,
     ) -> Result<(), EngineError> {
-        let declarations = match value.map(|text| parse(property, text)) {
+        let parsed = value.map(|text| match geometry_property(property) {
+            Some(geometry) => Ok(geometry_value(element, geometry, text)
+                .map(|value| (geometry, value))
+                .into_iter()
+                .collect()),
+            None => parse(property, text),
+        });
+        let declarations = match parsed {
             None => Vec::new(),
             Some(Ok(declarations)) => declarations,
-            Some(Err(_)) => match StyleProperty::from_css_name(property) {
-                Some(property @ (StyleProperty::Rx | StyleProperty::Ry)) => {
-                    vec![(property, StyleValue::Length(LengthValue::px(0.0)))]
-                }
-                _ => Vec::new(),
-            },
+            Some(Err(_)) => Vec::new(),
         };
         for property in longhands(property) {
             match declarations.iter().find(|(name, _)| *name == property) {
@@ -285,6 +325,35 @@ pub(crate) fn declared(declarations: &AuthoredStyleDeclarations) -> u32 {
         }
     }
     mask
+}
+
+impl Engine {
+    /// The box of an SVG element inside an outer `svg`, in layout pixels of
+    /// the viewport: its fill box, without strokes and markers.
+    pub(crate) fn svg_descendant_rect(&self, node: NodeId) -> Option<SceneRect> {
+        let is_svg = |node: NodeId| self.document.node(node).namespace == Namespace::Svg;
+        if !is_svg(node) {
+            return None;
+        }
+        let mut outer = self.document.node(node).parent;
+        while !outer.is_none() && !self.fragment_box_worlds.contains_key(&outer) {
+            outer = self.document.node(outer).parent;
+        }
+        let world = self
+            .fragment_box_worlds
+            .get(&outer)
+            .filter(|_| is_svg(outer))?;
+        let fragment = find_fragment(self.latest_fragment.as_deref()?, outer)?;
+        let rect = div_paint::svg_element_rect(&self.document, fragment, node)?;
+        Some(
+            world
+                .then(WorldTransform::translate(
+                    f64::from(rect.x),
+                    f64::from(rect.y),
+                ))
+                .map_rect(rect.width, rect.height),
+        )
+    }
 }
 
 fn find_fragment(fragment: &div_layout::Fragment, node: NodeId) -> Option<&div_layout::Fragment> {

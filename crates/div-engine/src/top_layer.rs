@@ -229,6 +229,8 @@ impl Engine {
                     width,
                     height,
                     clips: Vec::new(),
+                    takes_hits: true,
+                    outer_svg: false,
                 });
             }
             page.extend(layer);

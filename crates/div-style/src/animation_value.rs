@@ -2,8 +2,9 @@
 //! Arithmetic follows pinned Chromium 147.0.7727.50 InterpolableNumber,
 //! InterpolableColor and NumberPropertyFunctions, without changing public Color.
 use crate::{
-    Color, CompositeOperation, Edges, FontWeight, Gap, InterpolationKind, LengthValue, StyleColor,
-    StyleProperty, StyleValue, TransformList, TypographyValue,
+    Color, CompositeOperation, Edges, FontWeight, Gap, InterpolationKind, LengthValue,
+    RendererStyleValue, StyleColor, StyleProperty, StyleValue, SvgPaintValue, TransformList,
+    TypographyValue,
 };
 use div_geometry::{Length, LengthType};
 
@@ -333,6 +334,10 @@ impl CompositedStyleValue {
                 value,
                 kind: AnimationColorKind::Color,
             },
+            StyleValue::Renderer(
+                RendererStyleValue::Fill(SvgPaintValue::Color(color))
+                | RendererStyleValue::Stroke(SvgPaintValue::Color(color)),
+            ) => Self::from_style_value(StyleValue::Typography(TypographyValue::StyleColor(color))),
             StyleValue::Length(value) => AnimationLength::from_length(value)
                 .map(Self::Length)
                 .unwrap_or(Self::Style(StyleValue::Length(value))),

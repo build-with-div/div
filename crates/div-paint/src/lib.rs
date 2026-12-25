@@ -59,7 +59,7 @@ pub use render::{
 pub use source_layer_program::*;
 pub use surface_program::*;
 #[doc(hidden)]
-pub use svg::svg_element_at;
+pub use svg::{svg_element_at, svg_element_rect};
 
 pub use div_text::initialize_skia;
 #[doc(hidden)]
