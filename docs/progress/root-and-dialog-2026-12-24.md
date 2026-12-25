@@ -65,3 +65,4 @@ Branch `engine/root-and-dialog`, from `next`. Fast-mode record.
   - Against 4868b68 two pages are still worse, and both already differ in `next`:
     - `fixed-position-child-with-fo-ancestor`: an SVG `foreignObject` ancestor, laid out by a path that `held_by` doesn't cover yet;
     - `modal-dialog-backdrop-opacity-ref`, which has no dialog.
+- **Fixed and sticky inside the top layer:** `crates/div-paint/src/top_layer.rs` paints each layer's own nodes wherever layout put them. A `position: fixed` child of a modal dialog is held by the root, and is now painted above the backdrop, not with the page. `divui --test top_layer_positioned` passes 2/2: the fixed case failed before, and the sticky case already worked.
