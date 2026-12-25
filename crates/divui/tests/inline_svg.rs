@@ -288,3 +288,41 @@ fn shapes_follow_transitions_and_keyframes() {
     assert_eq!(pixel(163, 25), BLACK);
     assert!(!document.is_animating().unwrap());
 }
+
+/// The `transform` attribute is a presentation attribute (CSS Transforms 1,
+/// section 8): a declaration for the property wins while it is there, and
+/// painting and hit testing follow each change.
+#[test]
+fn a_transform_property_wins_over_the_attribute_at_run_time() {
+    let app = app(|| {
+        view! {
+            <svg width="100" height="20" style:display="block">
+                <rect id="rect" width="20" height="20" fill="red" transform="translate(40 0)"/>
+            </svg>
+        }
+    });
+    let rect = app.by_id("rect");
+    let place = |app: &TestApp| {
+        let painted = [10, 30, 50, 70].map(|x| pixel(app, x, 10) == RED);
+        let hit = [10.0, 30.0, 50.0, 70.0].map(|x| {
+            app.document()
+                .hit_test(x, 10.0)
+                .unwrap()
+                .is_some_and(|hit| hit.is_same_node(&rect).unwrap())
+        });
+        assert_eq!(painted, hit);
+        painted.iter().position(|painted| *painted)
+    };
+    assert_eq!(place(&app), Some(2));
+    rect.set_attribute("style", "transform: none").unwrap();
+    assert_eq!(place(&app), Some(0));
+    rect.set_attribute("style", "transform: translate(60px, 0)")
+        .unwrap();
+    assert_eq!(place(&app), Some(3));
+    rect.set_attribute("transform", "translate(20 0)").unwrap();
+    assert_eq!(place(&app), Some(3));
+    rect.remove_attribute("style").unwrap();
+    assert_eq!(place(&app), Some(1));
+    rect.remove_attribute("transform").unwrap();
+    assert_eq!(place(&app), Some(0));
+}

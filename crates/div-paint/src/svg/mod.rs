@@ -5,9 +5,13 @@
 //! (`style.rs`), resolves their references (`references.rs`) and composes
 //! transforms and effects. Coordinates below the outer `svg` are user units;
 //! its own transform carries the document's zoom.
+//!
+//! Not applied to elements inside an `svg` yet: `mix-blend-mode`,
+//! `isolation`, `backdrop-filter` and the shapes of `clip-path`.
 
 mod attributes;
 mod bounds;
+mod canvas;
 mod hit;
 mod image;
 mod references;
@@ -27,17 +31,21 @@ use div_svg::paint::{
     clip_viewport, paint_shape, root_transform, to_sk_matrix, RootBox, SvgPaint, SvgPaintStyle,
 };
 use div_svg::transform::Matrix;
-use div_svg::viewport::{parse_view_box, view_box_transform, NestedViewport};
+use div_svg::viewport::{view_box_transform, NestedViewport};
 use div_svg::Rect;
-use skia_safe::{Canvas, Color4f, Rect as SkRect, M44};
+use skia_safe::canvas::SaveLayerFlags;
+use skia_safe::{Color4f, Paint, Rect as SkRect, M44};
 
 pub use attributes::{svg_declared_properties, svg_presentation_declarations};
 pub use hit::{svg_element_at, svg_element_rect};
 pub(crate) use image::SvgImage;
+pub use style::presentation_transform;
 use style::{
     color4f, fill_rule, paint_order, shape_rendering, stroke_style, Props, Source, Viewport,
 };
 pub(crate) use xml::is_svg as is_svg_file;
+
+type Canvas = dyn crate::paint_record::PaintCanvas;
 
 /// One element as it is painted: in place, or in an instance a `use` makes.
 #[derive(Clone, Copy)]
@@ -152,7 +160,7 @@ fn root(source: Source, fragment: &Fragment, offset: PhysicalOffset) -> Option<R
 /// `opacity` is the part of the box's own group opacity its caller has left
 /// to its content.
 pub(crate) fn paint_inline_svg(
-    canvas: &dyn crate::paint_record::PaintCanvas,
+    canvas: &Canvas,
     doc: &Document,
     fragment: &Fragment,
     offset: PhysicalOffset,
@@ -160,11 +168,13 @@ pub(crate) fn paint_inline_svg(
 ) {
     let source = Source { doc };
     let node = fragment.node_id;
+    if !source.conditions_hold(node) {
+        return;
+    }
     let Some(root) = root(source, fragment, offset) else {
         return;
     };
     canvas.legacy_helper_boundary();
-    let canvas: &Canvas = canvas;
     let painter = Painter::new(source);
     let space = Space {
         base: skia_safe::Matrix::concat(
@@ -254,16 +264,22 @@ impl<'a> Painter<'a> {
 
     /// The children of a container that may be painted.
     fn rendered_children(&self, element: &Element<'a>) -> Vec<Element<'a>> {
-        let mut children: Vec<_> = self
-            .source
-            .children(element.node)
-            .filter(|child| self.source.displayed(*child))
+        let children = self.source.children(element.node);
+        // A `switch` shows the first child whose conditions hold (SVG 2,
+        // section 5.9.2), and nothing when that one is not displayed.
+        let shown: Vec<_> = if self.source.name(element.node) == "switch" {
+            children
+                .filter(|child| self.source.conditions_hold(*child))
+                .take(1)
+                .collect()
+        } else {
+            children.collect()
+        };
+        shown
+            .into_iter()
+            .filter(|child| self.source.rendered(*child))
             .map(|child| self.child(element, child, element.instance))
-            .collect();
-        if self.source.name(element.node) == "switch" {
-            children.truncate(1);
-        }
-        children
+            .collect()
     }
 
     /// Visit what a `use` shows, with the elements it is inside of recorded
@@ -274,7 +290,7 @@ impl<'a> Painter<'a> {
         visit: impl FnOnce(&Element<'a>) -> R,
     ) -> Option<R> {
         let target = self.source.by_id(self.source.href(element.node)?)?;
-        if self.source.name(target).is_empty() || !self.source.displayed(target) {
+        if self.source.name(target).is_empty() || !self.source.rendered(target) {
             return None;
         }
         self.uses.borrow_mut().push(element.node);
@@ -402,7 +418,14 @@ impl<'a> Painter<'a> {
     }
 
     fn shape(&self, canvas: &Canvas, element: &Element<'a>, ctm: &Matrix, space: Space) {
-        let folded = self.folded_alpha.take().unwrap_or(1.0);
+        // The alpha is for the one shape under it that draws.
+        let folded = match self.folded_alpha.get() {
+            Some(alpha) if self.draws(element, space.viewport) > 0 => {
+                self.folded_alpha.set(None);
+                alpha
+            }
+            _ => 1.0,
+        };
         let node = element.node;
         let mut style = self.paint_style(element, space);
         style.fill_opacity *= folded;
@@ -468,8 +491,9 @@ impl<'a> Painter<'a> {
         }
     }
 
-    /// Paint an element with its group opacity, `mask` and `clip-path`.
-    /// `ctm` is its own user space.
+    /// Paint an element with its `filter`, `mask`, group opacity and
+    /// `clip-path`, in that order from the inside out. `ctm` is its own user
+    /// space.
     fn with_effects(
         &self,
         canvas: &Canvas,
@@ -480,10 +504,11 @@ impl<'a> Painter<'a> {
     ) {
         let node = element.node;
         let style = self.source.style(node);
-        let mask = self.mask(&style.mask_image, space);
+        let filter = crate::effects::element_filter(style);
+        let mask = self.mask(canvas, &style.mask_image, space);
         let clip = self.clip(&style.clip_path, space);
         let opacity = style.opacity;
-        if mask.is_none() && clip.is_none() && opacity >= 1.0 {
+        if filter.is_none() && mask.is_none() && clip.is_none() && opacity >= 1.0 {
             return paint(canvas);
         }
         let reference_box = if mask.is_some() || clip.is_some() {
@@ -491,7 +516,21 @@ impl<'a> Painter<'a> {
         } else {
             Rect::default()
         };
-        let masked = mask.is_some();
+        let foldable = filter.is_none() && mask.is_none();
+        // Filter lengths are in the element's user space.
+        let paint = |canvas: &Canvas| match filter {
+            None => paint(canvas),
+            Some(filter) => {
+                let mut layer = Paint::default();
+                layer.set_image_filter(filter);
+                canvas.save();
+                self.enter(canvas, ctm, space);
+                canvas.save_layer_owned(None, Some(&layer), SaveLayerFlags::empty());
+                paint(canvas);
+                canvas.restore();
+                canvas.restore();
+            }
+        };
         let paint = |canvas: &Canvas| match mask {
             None => paint(canvas),
             Some(mask) => {
@@ -510,7 +549,7 @@ impl<'a> Painter<'a> {
         let paint = |canvas: &Canvas| {
             if opacity >= 1.0 {
                 paint(canvas);
-            } else if !masked && self.single_space_draws(element, space.viewport) == Some(1) {
+            } else if foldable && self.single_space_draws(element, space.viewport) == Some(1) {
                 self.folded_alpha.set(Some(opacity));
                 paint(canvas);
                 self.folded_alpha.set(None);

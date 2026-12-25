@@ -193,10 +193,10 @@ mod tests {
         assert!(offset(&root).abs() < 0.01);
         assert_eq!(attribute(&root, "aria-valuenow"), None);
         value.set(Some(f64::NEG_INFINITY));
-        document.update_all().unwrap();
+        settle(&document);
         assert!(offset(&root).abs() < 0.01);
         value.set(Some(f64::NAN));
-        document.update_all().unwrap();
+        settle(&document);
         assert!((offset(&root) + 200.0).abs() < 0.01);
     }
 

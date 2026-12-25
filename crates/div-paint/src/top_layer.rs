@@ -101,7 +101,7 @@ fn paint_layer(
     parent_offset: PhysicalOffset,
 ) {
     if nodes.contains(&fragment.node_id) {
-        crate::painter::paint_fragment(canvas, fragment, doc, parent_offset);
+        crate::painter::paint_fragment_tracked(canvas, fragment, doc, parent_offset);
         return;
     }
     let offset = PhysicalOffset::new(
@@ -162,4 +162,35 @@ fn find_fragment(
         .children
         .iter()
         .find_map(|child| find_fragment(child, node, offset))
+}
+
+#[cfg(test)]
+mod tests {
+    use div_dom::{Document, ElementTag, TopLayerBox};
+    use div_geometry::{Length, ViewportMetrics};
+    use div_style::{ComputedStyle, Display};
+
+    /// A top layer is part of the frame's one paint: the image caches count
+    /// paints to know which images are still in use.
+    #[test]
+    fn a_frame_with_top_layers_is_one_paint() {
+        let mut document = Document::new();
+        let root = document.root();
+        let mut boxes = Vec::new();
+        for _ in 0..3 {
+            let node = document.create_node(ElementTag::Div);
+            document.node_mut(node).style = document.node(node).style.derive(|style| {
+                style.display = Display::Block;
+                style.width = Length::px(20.0);
+                style.height = Length::px(20.0);
+            });
+            document.append_child(root, node);
+            boxes.push(TopLayerBox::new(node, ComputedStyle::initial(), 1.0));
+        }
+        document.set_top_layer(boxes);
+        let viewport = ViewportMetrics::from_logical_size(100.0, 100.0, 1.0).unwrap();
+        let before = crate::image_resource::paints_begun();
+        crate::record_document(&document, viewport).unwrap();
+        assert_eq!(crate::image_resource::paints_begun(), before + 1);
+    }
 }

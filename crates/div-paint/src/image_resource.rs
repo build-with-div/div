@@ -64,6 +64,12 @@ pub(crate) fn begin_paint() {
     SVG_CACHE.with(|cache| cache.borrow_mut().begin_paint());
 }
 
+/// How many paints this thread's caches were told of.
+#[cfg(test)]
+pub(crate) fn paints_begun() -> u64 {
+    IMAGE_CACHE.with(|cache| cache.borrow().paints())
+}
+
 fn cached_image(key: &DecodedImageKey) -> Option<Image> {
     IMAGE_CACHE.with(|cache| cache.borrow_mut().reuse(key))
 }

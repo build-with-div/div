@@ -1124,7 +1124,7 @@ pub fn paint_fragment(
     paint_fragment_tracked(canvas, fragment, doc, offset);
 }
 
-fn paint_fragment_tracked(
+pub(crate) fn paint_fragment_tracked(
     canvas: &Canvas,
     fragment: &Fragment,
     doc: &Document,

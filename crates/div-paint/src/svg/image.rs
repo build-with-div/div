@@ -209,7 +209,7 @@ impl SvgImage {
         let style = source.style(shape);
         if children.next().is_some()
             || !source.is_shape(shape)
-            || !source.displayed(shape)
+            || !source.rendered(shape)
             || style.visibility != Visibility::Visible
             || style.stroke != SvgPaintValue::None
             || style.opacity < 1.0

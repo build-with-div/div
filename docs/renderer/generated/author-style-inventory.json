@@ -1449,6 +1449,7 @@
       "consumers": [
         "crates/div-layout/src/authored_projection.rs",
         "crates/div-layout/src/block.rs",
+        "crates/div-paint/src/effects.rs",
         "crates/div-paint/src/paint_order.rs",
         "crates/div-paint/src/painter.rs",
         "crates/div-engine/src/compositor_scene.rs"
@@ -1465,6 +1466,7 @@
       "consumers": [
         "crates/div-layout/src/authored_projection.rs",
         "crates/div-layout/src/block.rs",
+        "crates/div-paint/src/effects.rs",
         "crates/div-paint/src/paint_order.rs",
         "crates/div-paint/src/painter.rs",
         "crates/div-engine/src/compositor_scene.rs"
@@ -2099,6 +2101,7 @@
         "crates/div-paint/src/svg/references.rs",
         "crates/div-paint/src/svg/style.rs",
         "crates/div-paint/src/theme_zoom.rs",
+        "crates/div-paint/src/top_layer.rs",
         "crates/div-engine/src/accessibility.rs",
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/canvas_element.rs",
@@ -2266,6 +2269,7 @@
         "crates/div-paint/src/render.rs",
         "crates/div-paint/src/source_layer_program.rs",
         "crates/div-paint/src/surface_program.rs",
+        "crates/div-paint/src/svg/bounds.rs",
         "crates/div-paint/src/svg/image.rs",
         "crates/div-paint/src/svg/mod.rs",
         "crates/div-paint/src/text_painter.rs",
@@ -4341,6 +4345,7 @@
         "crates/div-paint/src/render.rs",
         "crates/div-paint/src/source_layer_program.rs",
         "crates/div-paint/src/surface_program.rs",
+        "crates/div-paint/src/svg/bounds.rs",
         "crates/div-paint/src/svg/image.rs",
         "crates/div-paint/src/svg/mod.rs",
         "crates/div-paint/src/text_painter.rs",
@@ -4678,6 +4683,7 @@
         "crates/div-paint/src/svg/references.rs",
         "crates/div-paint/src/svg/style.rs",
         "crates/div-paint/src/theme_zoom.rs",
+        "crates/div-paint/src/top_layer.rs",
         "crates/div-engine/src/accessibility.rs",
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/canvas_element.rs",
