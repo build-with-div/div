@@ -51,6 +51,8 @@ enum Shown {
 #[derive(Debug, Clone, Default, PartialEq)]
 struct Content {
     icon: bool,
+    /// Whether the element keeps the size its style asks for.
+    sized: bool,
     right_to_left: bool,
     /// The width and height of the outlined box around the icon.
     outline: Option<(StyleValue, StyleValue)>,
@@ -117,22 +119,31 @@ fn wanted(reason: MissingImage, style: &ComputedStyle, alt: Option<&str>) -> Sho
     }
     let right_to_left = style.direction == div_style::Direction::Rtl;
     if has_text {
+        // White space alone collapses, so it makes no line.
+        let text = alt.filter(|alt| {
+            style.white_space != div_style::WhiteSpace::Normal || !alt.trim_ascii().is_empty()
+        });
         return Shown::Content(Content {
             icon: true,
+            sized: false,
             right_to_left,
             outline: None,
-            text: alt.map(str::to_owned),
+            text: text.map(str::to_owned),
         });
     }
     if !is_sized(style) {
         return Shown::Content(Content {
             icon: reason == MissingImage::Broken && alt.is_none(),
+            sized: false,
             right_to_left,
             ..Content::default()
         });
     }
     if too_small(&style.width) || too_small(&style.height) {
-        return Shown::Content(Content::default());
+        return Shown::Content(Content {
+            sized: true,
+            ..Content::default()
+        });
     }
     let width = if style.width.is_auto() {
         StyleValue::Length(Length::percent(100.0).into())
@@ -141,6 +152,7 @@ fn wanted(reason: MissingImage, style: &ComputedStyle, alt: Option<&str>) -> Sho
     };
     Shown::Content(Content {
         icon: true,
+        sized: true,
         right_to_left,
         outline: Some((width, value_from_computed(style, StyleProperty::Height))),
         text: None,
@@ -350,17 +362,18 @@ impl Engine {
                 continue;
             };
             saved.push((node, self.document.node(node).style.clone()));
-            let has_text = content.text.is_some();
-            let data = self.document.node(node);
-            let sized = !has_text && is_sized(data.computed_style());
             self.document.update_resolved_style(node, |style| {
                 if style.display == Display::Inline {
                     style.display = Display::InlineBlock;
-                    if !sized {
+                    if !content.sized {
                         style.width = Length::auto();
                         style.height = Length::auto();
                         style.aspect_ratio = None;
                     }
+                }
+                // The icon is a float, and the element contains it.
+                if style.display == Display::Block {
+                    style.display = Display::FlowRoot;
                 }
                 if style.overflow_x == Overflow::Visible && style.overflow_y == Overflow::Visible {
                     style.overflow_x = Overflow::Clip;

@@ -52,6 +52,9 @@ pub(crate) struct ImageElements {
     /// Sources that start to load at the next checkpoint.
     starts: RefCell<Vec<Start>>,
     events: RefCell<Vec<Outcome>>,
+    /// What loads in the background, by source.
+    #[cfg(feature = "async")]
+    loads: RefCell<HashMap<String, Load>>,
     /// The images some element or value holds, by the source that named them.
     available: RefCell<HashMap<String, WeakImage>>,
     versions: Cell<u64>,
@@ -68,9 +71,16 @@ struct State {
     current_source: String,
     image: Option<Image>,
     decodes: Vec<ImageDecode>,
+}
+
+/// One source that loads, for every element that has named it since.
+#[cfg(feature = "async")]
+#[derive(Default)]
+struct Load {
+    /// The elements in the order they came, with the version of their state.
+    waiting: Vec<(NodeHandle, u64)>,
     /// Dropping it gives the loading up.
-    #[cfg(feature = "async")]
-    loading: Option<crate::task::Task<()>>,
+    task: Option<crate::task::Task<()>>,
 }
 
 struct Start {
@@ -167,6 +177,22 @@ impl ImageElements {
             .is_some_and(|state| state.version == version)
     }
 
+    /// `target` waits for no load any more, and a load nobody waits for
+    /// ends.
+    #[cfg(feature = "async")]
+    fn stop_waiting(&self, target: NodeHandle) {
+        let mut ended = Vec::new();
+        self.loads.borrow_mut().retain(|_, load| {
+            load.waiting.retain(|(waiting, _)| *waiting != target);
+            let keep = !load.waiting.is_empty();
+            if !keep {
+                ended.extend(load.task.take());
+            }
+            keep
+        });
+        drop(ended);
+    }
+
     pub(crate) fn is_pending(&self) -> bool {
         !self.starts.borrow().is_empty() || !self.events.borrow().is_empty()
     }
@@ -189,8 +215,6 @@ impl Document {
             let mut states = images.states.borrow_mut();
             let state = states.entry(target).or_default();
             state.version = version;
-            #[cfg(feature = "async")]
-            drop(state.loading.take());
             // An image that is not there yet leaves the old one in place
             // until the checkpoint.
             state.complete = named.is_none() || available.is_some();
@@ -203,6 +227,8 @@ impl Document {
         for decode in refused {
             decode.settle(Err(DomException::ENCODING));
         }
+        #[cfg(feature = "async")]
+        images.stop_waiting(target);
         match (source, available) {
             (_, Some(image)) => {
                 self.show_loaded_image(target, &image)?;
@@ -323,21 +349,35 @@ impl Document {
         self.show_missing_image(target, MissingImage::Loading)?;
         #[cfg(feature = "async")]
         {
+            let mut loads = images.loads.borrow_mut();
+            let load = loads.entry(name.clone()).or_default();
+            load.waiting.push((target, version));
+            if load.task.is_some() {
+                return Ok(());
+            }
             let document = Rc::downgrade(&self.inner);
-            let task = crate::task::spawn_local_unscoped(async move {
+            load.task = Some(crate::task::spawn_local_unscoped(async move {
                 let read = crate::task::spawn_blocking(move || source.read()).await;
                 let Some(inner) = document.upgrade() else {
                     return;
                 };
                 let document = Document { inner };
                 let image = read.ok().map(Image::from_read);
-                if let Err(error) = document.finish_image_load(target, version, name, image) {
-                    document.report_error(&error.to_string());
+                let load = document.inner.image_elements.loads.borrow_mut().remove(&name);
+                let Some(Load { waiting, task }) = load else {
+                    return;
+                };
+                for (target, version) in waiting {
+                    let (name, image) = (name.clone(), image.clone());
+                    if let Err(error) = document.finish_image_load(target, version, name, image) {
+                        document.report_error(&error.to_string());
+                    }
                 }
-            });
-            if let Some(state) = images.states.borrow_mut().get_mut(&target) {
-                state.loading = Some(task);
-            }
+                // This task's own handle: dropping it would cancel the task.
+                if let Some(task) = task {
+                    task.detach();
+                }
+            }));
             Ok(())
         }
         #[cfg(not(feature = "async"))]

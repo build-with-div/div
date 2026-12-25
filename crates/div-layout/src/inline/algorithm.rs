@@ -675,6 +675,47 @@ fn fragment_contains_tag(doc: &dyn LayoutDocument, fragment: &Fragment, tag: Ele
 /// child's synthesized baseline (for example a table row baseline) is useful
 /// to flex/grid alignment, but it must not turn a line-less inline-block into
 /// one with a line baseline.
+/// The baseline of an atomic picture, from the top of its border box: that of
+/// the last line of an image's fallback content, or an inner `None` for the
+/// bottom margin edge (CSS 2.1, section 10.8.1). `None` for any other box.
+fn picture_baseline(
+    doc: &dyn LayoutDocument,
+    fragment: &Fragment,
+) -> Option<Option<LayoutUnit>> {
+    if fragment.node_id.is_none() {
+        return None;
+    }
+    let node = doc.node(fragment.node_id);
+    if node.image_fallback {
+        return Some(last_line_baseline(fragment));
+    }
+    let picture = matches!(
+        node.tag,
+        ElementTag::Image | ElementTag::Canvas | ElementTag::Svg | ElementTag::Video
+    ) && node.replaced.is_some();
+    // The outlined box of a fallback is a scroll container.
+    let outline = node.pseudo_kind == Some(PseudoElementKind::ImageFallback);
+    (picture || outline).then_some(None)
+}
+
+/// The baseline of the last line among `fragment`'s own lines, not those of
+/// its floats.
+fn last_line_baseline(fragment: &Fragment) -> Option<LayoutUnit> {
+    let lines = fragment.children.iter().rev();
+    lines
+        .filter(|child| child.node_id.is_none())
+        .find_map(|line| {
+            line.last_baseline
+                .or(line.first_baseline)
+                .or_else(|| {
+                    (line.kind == FragmentKind::Box && line.baseline_offset > 0.0)
+                        .then(|| LayoutUnit::from_f32(line.baseline_offset))
+                })
+                .or_else(|| last_line_baseline(line))
+                .map(|baseline| line.offset.top + baseline)
+        })
+}
+
 fn inline_block_last_line_baseline(
     doc: &dyn LayoutDocument,
     fragment: &Fragment,
@@ -4201,7 +4242,9 @@ fn create_line_box(
                             .and_then(|result| {
                                 let child_direction =
                                     style.direction.writing_direction(style.writing_mode);
-                                if style.legacy_webkit_box {
+                                if let Some(baseline) = picture_baseline(doc, result) {
+                                    baseline
+                                } else if style.legacy_webkit_box {
                                     // The compatibility -webkit-box used by legacy
                                     // line clamping does not expose a descendant
                                     // line baseline when it is atomic inline-level.
@@ -5105,7 +5148,9 @@ fn create_line_box(
                         .and_then(|result| {
                             let child_direction =
                                 style.direction.writing_direction(style.writing_mode);
-                            if style.legacy_webkit_box {
+                            if let Some(baseline) = picture_baseline(doc, result) {
+                                baseline
+                            } else if style.legacy_webkit_box {
                                 // Match the legacy atomic -webkit-box baseline:
                                 // synthesize it from the margin-box bottom instead
                                 // of propagating an internal clamped line baseline.

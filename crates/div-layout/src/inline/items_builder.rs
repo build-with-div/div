@@ -1484,6 +1484,9 @@ impl<'a> InlineItemsBuilder<'a> {
                     && !content
                         .intrinsic_height
                         .is_some_and(|dimension| dimension > 0.0)
+            }) && !node.replaced.is_some_and(|content| {
+                // A natural width of 0 is a width: an image that is not there.
+                content.intrinsic_width == Some(0.0)
             }) && style.width.is_auto()
                 && (node
                     .replaced
