@@ -4,6 +4,7 @@
 //! how Blink stores nodes — a flat arena with pointer-like indices for
 //! parent, first_child, last_child, next_sibling, prev_sibling.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -16,6 +17,7 @@ use div_style::{
 };
 
 use crate::attributes::Attributes;
+use crate::namespace::{AttributeNamespace, Namespace};
 
 /// Encoded raster or static-SVG bytes owned by a document.
 ///
@@ -250,7 +252,8 @@ impl ElementTag {
 /// The name is the element's identity for type selectors; [`ElementTag`]
 /// stays its layout and paint kind (RFC 0004, prerequisite 1). Callers
 /// creating HTML elements pass the name in ASCII lowercase, as the HTML
-/// parser produces it; the name is kept exactly as given.
+/// parser produces it; the name is kept exactly as given. SVG and MathML
+/// names keep their case.
 #[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct LocalName(Arc<str>);
 
@@ -291,6 +294,11 @@ pub struct NodeData {
     /// The local name the element was created with, when it differs from
     /// its kind's default. Read it through [`NodeData::local_name`].
     pub created_name: Option<LocalName>,
+    /// The element's namespace. `Html` for every node built without one,
+    /// which includes nodes of the `Svg` kind.
+    pub namespace: Namespace,
+    /// The namespace prefix the element was created with.
+    pub prefix: Option<LocalName>,
     pub style: ComputedStyle,
 
     /// Identity and originating element for generated boxes. Pseudo boxes
@@ -299,8 +307,8 @@ pub struct NodeData {
     pub pseudo_origin: NodeId,
 
     /// The element's attributes in the DOM Standard's attribute-list order:
-    /// selectors, `attr()` and the element APIs read them. Names are
-    /// lowercased by [`Document::set_attribute`] and the engine.
+    /// selectors, `attr()` and the element APIs read them. The engine
+    /// lowercases names on elements in the HTML namespace.
     pub attributes: Attributes,
 
     /// Current scroll position in CSS pixels. Layout uses it for sticky
@@ -386,6 +394,8 @@ impl NodeData {
         Self {
             tag,
             created_name: None,
+            namespace: Namespace::Html,
+            prefix: None,
             style,
             pseudo_kind: None,
             pseudo_origin: NodeId::NONE,
@@ -422,6 +432,25 @@ impl NodeData {
             Some(name) => Some(name.as_str()),
             None => self.tag.default_local_name(),
         }
+    }
+
+    /// The qualified name `setAttribute`, `getAttribute` and
+    /// `removeAttribute` look for on this element: `name` in ASCII lowercase
+    /// on an element in the HTML namespace, and `name` itself on any other.
+    pub fn attribute_name<'a>(&self, name: &'a str) -> Cow<'a, str> {
+        if self.namespace == Namespace::Html && name.bytes().any(|byte| byte.is_ascii_uppercase()) {
+            Cow::Owned(name.to_ascii_lowercase())
+        } else {
+            Cow::Borrowed(name)
+        }
+    }
+
+    /// The value of the attribute named `name` that has no namespace. The
+    /// `id`, `class` and `lang` that act on an element are such attributes.
+    pub fn plain_attribute(&self, name: &str) -> Option<&str> {
+        self.attributes
+            .get_ns(AttributeNamespace::None, name)
+            .map(String::as_str)
     }
 }
 
@@ -912,15 +941,18 @@ impl Document {
         name: impl Into<String>,
         value: impl Into<String>,
     ) {
+        let name = self.nodes[node.index()]
+            .attribute_name(&name.into())
+            .into_owned();
         self.nodes[node.index()]
             .attributes
-            .insert(name.into().to_ascii_lowercase(), value.into());
+            .insert(name, value.into());
     }
 
     pub fn attribute(&self, node: NodeId, name: &str) -> Option<&str> {
-        self.nodes[node.index()]
-            .attributes
-            .get(&name.to_ascii_lowercase())
+        let node = &self.nodes[node.index()];
+        node.attributes
+            .get(&node.attribute_name(name))
             .map(String::as_str)
     }
 

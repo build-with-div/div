@@ -9,9 +9,14 @@
 //! that the layout algorithm traverses.
 
 mod attributes;
+mod namespace;
 mod tree;
 
-pub use attributes::Attributes;
+pub use attributes::{Attribute, Attributes};
+pub use namespace::{
+    attribute_name_parts, element_name_parts, is_valid_element_name, AttributeNamespace, NameError,
+    Namespace,
+};
 
 pub use tree::{
     ContainerQueryProperty, ContainerQueryRule, Document, ElementTag, EncodedImageResource,
