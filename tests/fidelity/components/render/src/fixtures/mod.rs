@@ -39,7 +39,6 @@ const TRACE_FIXTURES: &[&[(&str, Fixture)]] = &[
     switch::TRACE_FIXTURES,
     input::TRACE_FIXTURES,
     checkbox::TRACE_FIXTURES,
-    popups::TRACE_FIXTURES,
 ];
 
 /// Every fixture, in the order of fixtures.tsx.
@@ -50,6 +49,11 @@ pub(crate) fn fixtures() -> impl Iterator<Item = &'static (&'static str, Fixture
 /// Every trace fixture, in the order of `traceFixtures`.
 pub(crate) fn trace_fixtures() -> impl Iterator<Item = &'static (&'static str, Fixture)> {
     TRACE_FIXTURES.iter().flat_map(|component| component.iter())
+}
+
+/// The trace fixtures of popup-traces.json, recorded on the runner.
+pub(crate) fn popup_trace_fixtures() -> impl Iterator<Item = &'static (&'static str, Fixture)> {
+    popups::TRACE_FIXTURES.iter()
 }
 
 /// The popup fixtures, compared with the runner-built static pages.

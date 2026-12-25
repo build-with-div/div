@@ -5,7 +5,7 @@ use div::prelude::*;
 use div_components::primitives::Key;
 use div_components::Theme;
 
-use crate::fixtures::trace_fixtures;
+use crate::fixtures::{popup_trace_fixtures, trace_fixtures};
 use crate::mount_page;
 
 pub(crate) type Json = serde_json::Value;
@@ -32,6 +32,7 @@ pub(crate) fn trace(path: &str, trace_id: &str) -> Result<Json, Box<dyn std::err
         .as_str()
         .ok_or("the trace has no fixture")?;
     let fixture = trace_fixtures()
+        .chain(popup_trace_fixtures())
         .find_map(|(id, fixture)| (*id == fixture_id).then_some(*fixture))
         .ok_or_else(|| format!("no trace fixture {fixture_id}"))?;
     // `scope: "body"` records every slotted element in the body, popups
