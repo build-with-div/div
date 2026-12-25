@@ -27,6 +27,8 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+#[path = "form_data.rs"]
+mod form_data;
 #[path = "form_submission.rs"]
 mod form_submission;
 #[path = "label_activation.rs"]
@@ -44,8 +46,11 @@ mod raw_event_tests;
 mod scroll_notification_tests;
 #[path = "selection_tasks.rs"]
 mod selection_tasks;
+#[path = "text_editing.rs"]
+mod text_editing;
 
-type ListenerKey = (NodeHandle, String);
+pub use form_data::FormData;
+
 type ResourceProvider = dyn Fn(&str) -> Option<Vec<u8>>;
 #[cfg(feature = "ffi-integration")]
 type ForeignEventHandler =
@@ -70,7 +75,7 @@ pub(crate) enum RegisteredCallback {
 
 #[derive(Clone)]
 pub(crate) struct RegisteredListener {
-    id: u64,
+    pub(crate) id: u64,
     capture: bool,
     /// Removed before its first call (`AddEventListenerOptions.once`).
     once: bool,
@@ -84,7 +89,10 @@ pub(crate) struct RegisteredListener {
 /// `disabled` or loses its `tabindex` (`focus-fixup-v1`). A change that
 /// stops it being rendered waits for the frame's focus fixup instead.
 fn changes_focusability(name: &str) -> bool {
-    name.eq_ignore_ascii_case("disabled") || name.eq_ignore_ascii_case("tabindex")
+    name.eq_ignore_ascii_case("disabled")
+        || name.eq_ignore_ascii_case("tabindex")
+        // A link without `href` is no longer focusable.
+        || name.eq_ignore_ascii_case("href")
 }
 
 /// The HTML Standard's document under the engine's viewport: an `html`
@@ -113,7 +121,7 @@ fn document_root(engine: &mut Engine) -> Result<(NodeHandle, NodeHandle), Error>
     Ok((html, body))
 }
 
-fn listener_allocation_error() -> Error {
+pub(crate) fn listener_allocation_error() -> Error {
     Error::Io(std::io::Error::from(std::io::ErrorKind::OutOfMemory))
 }
 
@@ -132,24 +140,29 @@ pub(crate) struct DocumentInner {
     /// The document's `body` element, the `html` element's only child when
     /// the document is created.
     body: NodeHandle,
-    pub listeners: RefCell<HashMap<ListenerKey, Vec<RegisteredListener>>>,
-    pub resource_provider: RefCell<Option<Box<ResourceProvider>>>,
+    pub listeners: RefCell<crate::listener_store::ListenerStore>,
+    pub resource_provider: RefCell<Option<Rc<ResourceProvider>>>,
     pub clipboard: RefCell<String>,
     pub(crate) composition_target: Cell<Option<NodeHandle>>,
     pub(crate) keyboard_activation: Cell<Option<(NodeHandle, u64)>>,
     keyboard_activation_generation: Cell<u64>,
     composition_generation: Cell<u64>,
+    /// What the composition is doing, and the generation that does it.
+    composition_step: Cell<(text_editing::CompositionStep, u64)>,
     modal_generation: Cell<u64>,
     animation_events: RefCell<Vec<AnimationEvent>>,
     pub(crate) animation_frames: RefCell<crate::animation_frame::AnimationFrameCallbacks>,
     pub(crate) resize_observers: RefCell<crate::resize_observer::ResizeObservers>,
     pub(crate) error_handlers: RefCell<crate::reported_error::ErrorHandlers>,
+    pub(crate) panic_policy: Cell<Option<crate::PanicPolicy>>,
+    pub(crate) error_view: RefCell<Option<crate::error_boundary::ErrorView>>,
     pub(crate) media_query_listeners: RefCell<crate::media_query_list::MediaQueryListeners>,
     active_clicks: RefCell<HashSet<NodeHandle>>,
     form_events: form_submission::FormEvents,
     pointers: RefCell<pointer_dispatch::PointerDispatchState>,
-    selection_tasks: selection_tasks::SelectionTasks,
+    pub(crate) selection_tasks: selection_tasks::SelectionTasks,
     pub(crate) dialog_events: crate::dialog_element::DialogEvents,
+    pub(crate) image_elements: crate::image_element::ImageElements,
     transaction_depth: Cell<usize>,
     /// The compositor `render_to_bitmap` keeps between frames, so a frame
     /// rasters only the tiles its damage meets (RFC 0006 A2). It goes with
@@ -158,7 +171,6 @@ pub(crate) struct DocumentInner {
     style_preset: Cell<crate::StylePreset>,
     /// The classes of the `css!` blocks this document has adopted.
     pub(crate) scoped_styles: RefCell<HashSet<&'static str>>,
-    user_agent_sheet: Cell<Option<div_engine::StyleSheetId>>,
     #[cfg(feature = "ffi-integration")]
     foreign_event_handler: RefCell<Option<Rc<ForeignEventHandler>>>,
 }
@@ -229,6 +241,8 @@ pub struct Document {
 }
 
 impl Document {
+    /// Create a document with the given logical size at scale 1. Returns an error for invalid
+    /// dimensions.
     pub fn new(width: i32, height: i32) -> Result<Self, Error> {
         let width = u32::try_from(width).map_err(|_| Error::InvalidArgument("invalid width"))?;
         let height = u32::try_from(height).map_err(|_| Error::InvalidArgument("invalid height"))?;
@@ -239,6 +253,7 @@ impl Document {
         )?)
     }
 
+    /// Create a document with explicit logical dimensions and device scale.
     pub fn with_viewport_metrics(viewport: ViewportMetrics) -> Result<Self, Error> {
         Self::with_options(viewport, EngineOptions::default())
     }
@@ -249,6 +264,7 @@ impl Document {
         Self::with_font_collection_and_options(viewport, FontCollection::system(), options)
     }
 
+    /// Create a document using the supplied font collection for text measurement and painting.
     pub fn with_font_collection(
         viewport: ViewportMetrics,
         font_collection: std::sync::Arc<FontCollection>,
@@ -265,38 +281,43 @@ impl Document {
         let mut engine =
             Engine::new_with_font_collection_and_options(viewport, font_collection, options)?;
         let (document_element, body) = document_root(&mut engine)?;
-        Ok(Self {
+        let document = Self {
             inner: Rc::new(DocumentInner {
                 engine: Rc::new(RefCell::new(engine)),
                 document_element,
                 body,
-                listeners: RefCell::new(HashMap::new()),
+                listeners: RefCell::default(),
                 resource_provider: RefCell::new(None),
                 clipboard: RefCell::new(String::new()),
                 composition_target: Cell::new(None),
                 keyboard_activation: Cell::new(None),
                 keyboard_activation_generation: Cell::new(0),
                 composition_generation: Cell::new(0),
+                composition_step: Default::default(),
                 modal_generation: Cell::new(0),
                 animation_events: RefCell::new(Vec::new()),
                 animation_frames: RefCell::default(),
                 resize_observers: RefCell::default(),
                 error_handlers: RefCell::default(),
+                panic_policy: Cell::new(None),
+                error_view: RefCell::new(None),
                 media_query_listeners: RefCell::default(),
                 active_clicks: RefCell::new(HashSet::new()),
                 form_events: Default::default(),
                 pointers: RefCell::default(),
                 selection_tasks: selection_tasks::SelectionTasks::default(),
                 dialog_events: Default::default(),
+                image_elements: Default::default(),
                 transaction_depth: Cell::new(0),
                 compositor: RefCell::new(None),
                 style_preset: Cell::new(crate::StylePreset::NONE),
                 scoped_styles: RefCell::default(),
-                user_agent_sheet: Cell::new(None),
                 #[cfg(feature = "ffi-integration")]
                 foreign_event_handler: RefCell::new(None),
             }),
-        })
+        };
+        document.install_css_image_loader()?;
+        Ok(document)
     }
 
     /// Return an owned copy of the document's immutable raster configuration.
@@ -319,37 +340,42 @@ impl Document {
                 .map_err(|_| Error::ReentrantMutation)?;
             document_root(&mut engine)?
         };
-        Ok(Self {
+        let document = Self {
             inner: Rc::new(DocumentInner {
                 engine,
                 document_element,
                 body,
-                listeners: RefCell::new(HashMap::new()),
+                listeners: RefCell::default(),
                 resource_provider: RefCell::new(None),
                 clipboard: RefCell::new(String::new()),
                 composition_target: Cell::new(None),
                 keyboard_activation: Cell::new(None),
                 keyboard_activation_generation: Cell::new(0),
                 composition_generation: Cell::new(0),
+                composition_step: Default::default(),
                 modal_generation: Cell::new(0),
                 animation_events: RefCell::new(Vec::new()),
                 animation_frames: RefCell::default(),
                 resize_observers: RefCell::default(),
                 error_handlers: RefCell::default(),
+                panic_policy: Cell::new(None),
+                error_view: RefCell::new(None),
                 media_query_listeners: RefCell::default(),
                 active_clicks: RefCell::new(HashSet::new()),
                 form_events: Default::default(),
                 pointers: RefCell::default(),
                 selection_tasks: selection_tasks::SelectionTasks::default(),
                 dialog_events: Default::default(),
+                image_elements: Default::default(),
                 transaction_depth: Cell::new(0),
                 compositor: RefCell::new(None),
                 style_preset: Cell::new(crate::StylePreset::NONE),
                 scoped_styles: RefCell::default(),
-                user_agent_sheet: Cell::new(None),
                 foreign_event_handler: RefCell::new(None),
             }),
-        })
+        };
+        document.install_css_image_loader()?;
+        Ok(document)
     }
 
     /// Install a native facade's listener bridge. The handler runs without
@@ -494,14 +520,21 @@ impl Document {
     /// mutations may leave tasks for a later turn; recursive pumping does no work.
     ///
     /// The turn ends with the `<dialog>` events queued before it: `toggle`
-    /// and `close` ([`Element::show_modal`] and its siblings).
+    /// and `close` ([`Element::show_modal`] and its siblings), and the `load`
+    /// and `error` events of `<img>`.
     pub fn dispatch_pending_events(&self) -> Result<(), Error> {
+        self.queue_page_selection_change()?;
         self.inner.selection_tasks.dispatch(self)?;
-        self.dispatch_dialog_events()
+        self.dispatch_dialog_events()?;
+        self.dispatch_image_events()?;
+        self.start_image_loads()
     }
+    /// Return whether the document has events waiting for a later dispatch turn.
     pub fn has_pending_events(&self) -> Result<bool, Error> {
         Ok(self.inner.selection_tasks.is_pending()?
+            || self.with_engine(Engine::page_selection_changed)?
             || self.inner.dialog_events.is_pending()?
+            || self.inner.image_elements.is_pending()
             || self.with_engine(Engine::has_pending_scroll_events)?)
     }
     fn control_selection_snapshot(
@@ -649,11 +682,31 @@ impl Document {
         name: &str,
         value: &str,
     ) -> Result<(), Error> {
+        let popover = self.popover_state_before(target, name)?;
         self.with_engine_mut(|engine| {
             engine.set_attribute(target, name.to_owned(), value.to_owned())
         })?;
         self.follow_image_attribute(target, name, Some(value))?;
-        self.settle_focus_after_attribute(name)
+        self.settle_focus_after_attribute(name)?;
+        match popover {
+            Some(old) => self.popover_attribute_changed(target, old),
+            None => Ok(()),
+        }
+    }
+
+    /// The popover state before a change to the attribute `name`, when it
+    /// is `popover`.
+    fn popover_state_before(
+        &self,
+        target: NodeHandle,
+        name: &str,
+    ) -> Result<Option<div_engine::PopoverState>, Error> {
+        if !name.eq_ignore_ascii_case("popover") {
+            return Ok(None);
+        }
+        Ok(Some(
+            self.with_engine(|engine| engine.popover_state(target))??,
+        ))
     }
 
     pub(crate) fn remove_element_attribute(
@@ -661,10 +714,14 @@ impl Document {
         target: NodeHandle,
         name: &str,
     ) -> Result<bool, Error> {
+        let popover = self.popover_state_before(target, name)?;
         let removed = self.with_engine_mut(|engine| engine.remove_attribute(target, name))?;
         if removed {
             self.follow_image_attribute(target, name, None)?;
             self.settle_focus_after_attribute(name)?;
+            if let Some(old) = popover {
+                self.popover_attribute_changed(target, old)?;
+            }
         }
         Ok(removed)
     }
@@ -992,30 +1049,21 @@ impl Document {
     /// user-agent style sheet for HTML elements. Its normal declarations rank
     /// below every author rule, element style and `style` attribute, and its
     /// `!important` declarations rank above them, including author
-    /// `!important`. Setting another preset restyles the document; on error
-    /// the previous preset stays.
+    /// `!important`. A preset's base sheets are author sheets that come before
+    /// every adopted sheet, whenever those were adopted. Setting another
+    /// preset restyles the document once; on error the previous preset stays.
     pub fn set_style_preset(&self, preset: crate::StylePreset) -> Result<(), Error> {
         if self.inner.style_preset.get() == preset {
             return Ok(());
         }
-        let mut engine = self
-            .inner
+        let mut sheets: Vec<&div_style::stylesheet::StyleSheet> = Vec::new();
+        sheets.extend(preset.user_agent.sheet());
+        sheets.extend(preset.base.iter().map(|sheet| &***sheet));
+        self.inner
             .engine
             .try_borrow_mut()
-            .map_err(|_| Error::ReentrantMutation)?;
-        let adopted = match preset.user_agent.sheet() {
-            Some(sheet) => Some(engine.adopt_style_sheet(sheet)?),
-            None => None,
-        };
-        if let Some(previous) = self.inner.user_agent_sheet.get() {
-            if let Err(error) = engine.remove_style_sheet(previous) {
-                if let Some(adopted) = adopted {
-                    let _ = engine.remove_style_sheet(adopted);
-                }
-                return Err(error.into());
-            }
-        }
-        self.inner.user_agent_sheet.set(adopted);
+            .map_err(|_| Error::ReentrantMutation)?
+            .set_base_style(&sheets, preset.user_agent == crate::UserAgentStyle::Browser)?;
         self.inner.style_preset.set(preset);
         Ok(())
     }
@@ -1032,7 +1080,13 @@ impl Document {
             .engine
             .try_borrow_mut()
             .map_err(|_| Error::ReentrantMutation)?;
-        Ok(engine.adopt_style_sheet(sheet)?)
+        let adopted = engine.adopt_style_sheet(sheet);
+        let problems = engine.take_font_face_problems();
+        drop(engine);
+        for problem in problems {
+            self.report_error(&problem);
+        }
+        Ok(adopted?)
     }
 
     /// Remove an adopted style sheet. Its rules no longer apply.
@@ -1094,6 +1148,8 @@ impl Document {
             .collect())
     }
 
+    /// Run an operation with intermediate document updates deferred. This does not roll back
+    /// changes if the operation returns an error.
     pub fn transaction<T>(
         &self,
         operation: impl FnOnce(&Document) -> Result<T, Error>,
@@ -1116,6 +1172,7 @@ impl Document {
         operation(self)
     }
 
+    /// Set the viewport's logical size and scale, invalidating affected layout and media queries.
     pub fn set_viewport(&self, viewport: ViewportMetrics) -> Result<(), Error> {
         self.with_engine_mut(|engine| engine.set_viewport(viewport))?;
         self.note_media_input_change();
@@ -1144,6 +1201,8 @@ impl Document {
             .is_ok_and(|listeners| listeners.report_pending())
     }
 
+    /// Register the bytes and descriptor of an author font face. Returns a handle for later
+    /// inspection or removal.
     pub fn register_font_face(
         &self,
         bytes: impl Into<std::sync::Arc<[u8]>>,
@@ -1152,18 +1211,22 @@ impl Document {
         self.with_engine_mut(|engine| engine.register_font_face(bytes.into(), descriptor))
     }
 
+    /// Remove a registered font face from this document's font collection.
     pub fn unregister_font_face(&self, handle: FontFaceHandle) -> Result<(), Error> {
         self.with_engine_mut(|engine| engine.unregister_font_face(handle))
     }
 
+    /// Inspect the descriptor and source information of a registered face.
     pub fn font_face_info(&self, handle: FontFaceHandle) -> Result<FontFaceInfo, Error> {
         Ok(self.with_engine(|engine| engine.font_face_info(handle))??)
     }
 
+    /// Read statistics for the font collection used by this document.
     pub fn font_collection_stats(&self) -> Result<div_text::FontCollectionStats, Error> {
         self.with_engine(|engine| engine.font_collection().stats())
     }
 
+    /// Register named palette overrides for color fonts, like a CSS `@font-palette-values` rule.
     pub fn register_font_palette_values(
         &self,
         descriptor: FontPaletteValuesDescriptor,
@@ -1171,6 +1234,7 @@ impl Document {
         self.with_engine_mut(|engine| engine.register_font_palette_values(descriptor))
     }
 
+    /// Remove a registered override for a named font palette.
     pub fn unregister_font_palette_values(&self, handle: FontPaletteHandle) -> Result<(), Error> {
         self.with_engine_mut(|engine| engine.unregister_font_palette_values(handle))
     }
@@ -1184,6 +1248,7 @@ impl Document {
         self.with_engine_mut(|engine| engine.register_hyphenation_dictionary(locale, bytes.into()))
     }
 
+    /// Unregister the hyphenation dictionary identified by the given handle.
     pub fn unregister_hyphenation_dictionary(
         &self,
         handle: HyphenationDictionaryHandle,
@@ -1191,19 +1256,25 @@ impl Document {
         self.with_engine_mut(|engine| engine.unregister_hyphenation_dictionary(handle))
     }
 
+    /// Bring computed style and layout up to date with pending document changes.
     pub fn update_all(&self) -> Result<(), Error> {
+        self.start_image_loads()?;
         self.with_engine_mut(|engine| engine.update().map(|_| ()))?;
         self.dispatch_animation_events()
     }
 
+    /// Compute an accessibility tree update to send to a platform adapter.
     pub fn accessibility_update(&self) -> Result<AccessibilityTreeUpdate, Error> {
         self.with_engine_mut(Engine::accessibility_update)
     }
 
+    /// Read the setting used to evaluate the `prefers-reduced-motion` media feature.
     pub fn prefers_reduced_motion(&self) -> Result<bool, Error> {
         self.with_engine(Engine::prefers_reduced_motion)
     }
 
+    /// Change the setting used to evaluate `prefers-reduced-motion` and invalidate dependent
+    /// media queries.
     pub fn set_prefers_reduced_motion(&self, reduced: bool) -> Result<(), Error> {
         self.with_engine_mut(|engine| {
             engine.set_prefers_reduced_motion(reduced);
@@ -1303,6 +1374,83 @@ impl Document {
         Ok(())
     }
 
+    /// Starts or stops measuring the engine's update phases (off by
+    /// default). For measuring frame costs; not stable API.
+    #[doc(hidden)]
+    pub fn set_phase_timing(&self, on: bool) -> Result<(), Error> {
+        self.with_engine_mut(|engine| {
+            engine.set_phase_timing(on);
+            Ok(())
+        })
+    }
+
+    /// Time per engine update phase since the last call (style, layout,
+    /// paint recording, scene), while phase timing is on. For measuring
+    /// frame costs; not stable API.
+    #[doc(hidden)]
+    pub fn take_phase_times(&self) -> Result<crate::PhaseTimes, Error> {
+        self.with_engine_mut(|engine| Ok(engine.take_phase_times()))
+    }
+
+    /// Partially rastered frames, their tiles and their pixels so far, and
+    /// the damaged physical area of the last render (`None`: all of it).
+    /// For measuring frame costs; not stable API.
+    #[doc(hidden)]
+    pub fn raster_stats(&self) -> (u64, u64, u64, Option<u64>) {
+        let compositor = self.inner.compositor.borrow();
+        let Some(compositor) = compositor.as_ref() else {
+            return (0, 0, 0, None);
+        };
+        let partial = compositor.partial_raster_stats();
+        let damage = compositor.last_render_damage().map(|rects| {
+            rects
+                .iter()
+                .map(|rect| u64::from(rect.width) * u64::from(rect.height))
+                .sum()
+        });
+        (partial.frames, partial.tiles, partial.pixels, damage)
+    }
+
+    /// The physical rects the last render re-rastered (`None`: all). For
+    /// measuring frame costs; not stable API.
+    #[doc(hidden)]
+    pub fn last_render_damage(&self) -> Option<Vec<(u32, u32, u32, u32)>> {
+        let compositor = self.inner.compositor.borrow();
+        compositor.as_ref()?.last_render_damage().map(|rects| {
+            rects
+                .iter()
+                .map(|r| (r.x, r.y, r.width, r.height))
+                .collect()
+        })
+    }
+
+    /// The font instance cache's hits, misses and size. For measuring frame
+    /// costs; not stable API.
+    #[doc(hidden)]
+    pub fn font_cache_stats(&self) -> Result<(u64, u64, usize), Error> {
+        self.with_engine(|engine| {
+            let stats = engine.font_collection().stats();
+            (stats.cache_hits, stats.cache_misses, stats.cached_instances)
+        })
+    }
+
+    /// Replays unchanged recordings from the previous frame, or records every
+    /// frame anew. For tests of recording reuse, which is not on by default.
+    #[cfg(feature = "testing")]
+    #[doc(hidden)]
+    pub fn set_recording_reuse(&self, reuse: bool) -> Result<(), Error> {
+        let mode = if reuse {
+            div_engine::RecordingReuseMode::On
+        } else {
+            div_engine::RecordingReuseMode::Off
+        };
+        self.with_engine_mut(|engine| {
+            engine.set_recording_reuse_mode(mode);
+            Ok(())
+        })
+    }
+
+    /// Render a frame into a software bitmap, including its size, stride and viewport.
     pub fn render_to_bitmap(&self) -> Result<Bitmap, Error> {
         let scene = self.with_engine_mut(|engine| engine.scene())?;
         self.dispatch_animation_events()?;
@@ -1321,27 +1469,34 @@ impl Document {
         })
     }
 
+    /// Render a frame as encoded PNG bytes without writing to disk.
     pub fn render_to_png_buffer(&self) -> Result<Vec<u8>, Error> {
         let scene = self.with_engine_mut(|engine| engine.scene())?;
         self.dispatch_animation_events()?;
         Ok(SoftwareCompositor::default().render_png(&scene)?)
     }
 
+    /// Render a PNG to `path`, replacing any existing contents. Rendering and I/O errors are
+    /// returned.
     pub fn render_to_png(&self, path: impl AsRef<std::path::Path>) -> Result<(), Error> {
         std::fs::write(path, self.render_to_png_buffer()?)?;
         Ok(())
     }
 
+    /// Return the element hit at a viewport-relative point in logical pixels, or `None` if there
+    /// is no hit.
     pub fn hit_test(&self, x: f32, y: f32) -> Result<Option<Element>, Error> {
         let handle = self.with_engine_mut(|engine| engine.hit_test(x, y))?;
         Ok(handle.map(|handle| Element::from_handle(self.clone(), handle)))
     }
 
+    /// Set the document's animation time in milliseconds and dispatch animation events.
     pub fn advance_time(&self, time_ms: f64) -> Result<(), Error> {
         self.with_engine_mut(|engine| engine.set_animation_time(time_ms))?;
         self.dispatch_animation_events()
     }
 
+    /// Add a finite delta in milliseconds to the animation clock, then dispatch animation events.
     pub fn advance_time_by(&self, delta_ms: f64) -> Result<(), Error> {
         if !delta_ms.is_finite() {
             return Err(Error::InvalidArgument("animation delta must be finite"));
@@ -1353,14 +1508,18 @@ impl Document {
         self.dispatch_animation_events()
     }
 
+    /// Read the current document animation time in milliseconds.
     pub fn get_time(&self) -> Result<f64, Error> {
         self.with_engine(|engine| engine.animation_time())
     }
 
+    /// Return whether animations or drag autoscroll currently need frames.
     pub fn is_animating(&self) -> Result<bool, Error> {
-        self.with_engine(Engine::is_animating)
+        // A drag at the edge of a scroller scrolls it a step each frame.
+        self.with_engine(|engine| engine.is_animating() || engine.is_autoscrolling())
     }
 
+    /// Read the state of an animation by ID. Returns an error if the ID is unknown.
     pub fn animation_state(&self, animation: AnimationId) -> Result<AnimationState, Error> {
         self.with_engine(|engine| engine.animation_state(animation))?
             .map_err(Into::into)
@@ -1401,6 +1560,7 @@ impl Document {
         self.dispatch_animation_events()
     }
 
+    /// Replace the attachment range that maps the scroll or view timeline onto the animation.
     pub fn set_animation_attachment_range(
         &self,
         animation: AnimationId,
@@ -1410,6 +1570,7 @@ impl Document {
         self.dispatch_animation_events()
     }
 
+    /// Seek a scroll- or view-timeline animation to the supplied progress and dispatch events.
     pub fn seek_animation_progress(
         &self,
         animation: AnimationId,
@@ -1419,16 +1580,19 @@ impl Document {
         self.dispatch_animation_events()
     }
 
+    /// Pause the animation at its current position and dispatch any resulting events.
     pub fn pause_animation(&self, animation: AnimationId) -> Result<(), Error> {
         self.with_engine_mut(|engine| engine.pause_animation(animation))?;
         self.dispatch_animation_events()
     }
 
+    /// Start or resume the animation and dispatch any resulting events.
     pub fn play_animation(&self, animation: AnimationId) -> Result<(), Error> {
         self.with_engine_mut(|engine| engine.play_animation(animation))?;
         self.dispatch_animation_events()
     }
 
+    /// Set an animation's current time and dispatch any resulting events.
     pub fn seek_animation(
         &self,
         animation: AnimationId,
@@ -1438,6 +1602,7 @@ impl Document {
         self.dispatch_animation_events()
     }
 
+    /// Change the animation's playback rate and dispatch any resulting events.
     pub fn set_animation_playback_rate(
         &self,
         animation: AnimationId,
@@ -1449,20 +1614,24 @@ impl Document {
         self.dispatch_animation_events()
     }
 
+    /// Move the animation to its finished state and dispatch resulting events.
     pub fn finish_animation(&self, animation: AnimationId) -> Result<(), Error> {
         self.with_engine_mut(|engine| engine.finish_animation(animation))?;
         self.dispatch_animation_events()
     }
 
+    /// Cancel the animation and dispatch resulting events.
     pub fn cancel_animation(&self, animation: AnimationId) -> Result<(), Error> {
         self.with_engine_mut(|engine| engine.cancel_animation(animation))?;
         self.dispatch_animation_events()
     }
 
+    /// Cancel a smooth scroll by its animation ID.
     pub fn cancel_smooth_scroll(&self, animation: ScrollAnimationId) -> Result<(), Error> {
         self.with_engine_mut(|engine| engine.cancel_smooth_scroll(animation))
     }
 
+    /// Take the animation events retained by this document, leaving the queue empty.
     pub fn drain_animation_events(&self) -> Result<Vec<AnimationEvent>, Error> {
         let mut events = self
             .inner
@@ -1484,12 +1653,21 @@ impl Document {
     /// or inert, is blurred, with `blur` and `focusout` and no related
     /// target. Painting follows, by the caller.
     pub fn begin_frame(&self, time_ms: f64) -> Result<(), Error> {
+        self.with_engine_mut(|engine| engine.autoscroll_page_selection().map(|_| ()))?;
         self.dispatch_pending_events()?;
         crate::media_query_list::report_changes(self)?;
+        self.with_engine_mut(|engine| {
+            engine.set_between_frames(false);
+            Ok(())
+        })?;
         self.advance_time(time_ms)?;
         self.run_animation_frame_callbacks(time_ms);
         self.update_all()?;
         self.broadcast_resize_observations()?;
+        self.with_engine_mut(|engine| {
+            engine.set_between_frames(true);
+            Ok(())
+        })?;
         // HTML's focus fixup. Pinned Chromium 147 blurs an element that
         // stopped being rendered after a forced layout and before the second
         // frame (`focus-fixup-v1`), so not when script reads layout. Focus
@@ -1520,6 +1698,11 @@ impl Document {
             .try_borrow_mut()
             .map_err(|_| Error::ReentrantMutation)?
             .extend(events);
+        for event in self.with_engine_mut(|engine| Ok(engine.drain_css_animation_events()))? {
+            if self.with_engine(|engine| engine.event_route(event.target).is_ok())? {
+                self.dispatch_to(event.target, &Event::css_animation(&event))?;
+            }
+        }
         Ok(())
     }
 
@@ -1600,6 +1783,8 @@ impl Document {
         )?)
     }
 
+    /// Dispatch a key event using a native key code and optional text. Prefer
+    /// [`Self::dispatch_key`] for named Rust keys.
     pub fn dispatch_key_event(
         &self,
         event_type: KeyEventType,
@@ -1697,6 +1882,9 @@ impl Document {
         // DefaultSpaceEventHandler`): Shift pages back; Ctrl, Alt and Meta
         // do not scroll.
         if let Some(text) = committed {
+            if self.date_field_text(target, text)? {
+                return Ok(());
+            }
             self.dispatch_text_input(text)?;
         }
         if is_space
@@ -1842,6 +2030,9 @@ impl Document {
             return Ok(KeyDefault::Handled);
         }
         if key_code == 9 || key.eq_ignore_ascii_case("tab") {
+            if self.tab_in_date_field(target, !modifiers.contains(Modifiers::SHIFT))? {
+                return Ok(KeyDefault::Handled);
+            }
             return self
                 .advance_focus(if modifiers.contains(Modifiers::SHIFT) {
                     -1
@@ -1853,7 +2044,7 @@ impl Document {
         if modifiers.contains(Modifiers::CTRL) || modifiers.contains(Modifiers::META) {
             let handled = |result: Result<(), Error>| result.map(|_| KeyDefault::Handled);
             match key.to_ascii_lowercase().as_str() {
-                "a" => return handled(self.edit_focused(EditCommand::SelectAll)),
+                "a" => return handled(self.select_all()),
                 "z" if modifiers.contains(Modifiers::SHIFT) => {
                     return handled(self.edit_focused(EditCommand::Redo))
                 }
@@ -1865,7 +2056,9 @@ impl Document {
                 _ => {}
             }
         }
-        let extend = modifiers.contains(Modifiers::SHIFT);
+        if self.date_field_key(target, key_code, key, modifiers)? {
+            return Ok(KeyDefault::Handled);
+        }
         let adjustment = match (key_code, key.to_ascii_lowercase().as_str()) {
             (37 | 38, _) | (_, "arrowleft" | "arrowup") => Some(ControlAdjustment::Previous),
             (39 | 40, _) | (_, "arrowright" | "arrowdown") => Some(ControlAdjustment::Next),
@@ -1917,67 +2110,16 @@ impl Document {
                 return self.adjust_focused(adjustment).map(|_| KeyDefault::Handled);
             }
         }
-        // Text controls and editable content keep their caret keys: arrows,
-        // Home and End move the caret and never scroll; Page Up and Page Down
-        // still scroll (keyboard-scroll-v1 `text_field` and `textarea`).
+        // Text controls keep their caret keys: arrows, Home and End move the
+        // caret and never scroll the page. Page Up and Page Down move the
+        // caret of a text area that has another line, else they scroll
+        // (keyboard-scroll-v1 `text_field` and `textarea`).
         let text_control = matches!(
             role,
             Some(FormControlRole::TextInput | FormControlRole::TextArea)
-        ) || self.is_editable_target(target)?;
-        let command = match (key_code, key.to_ascii_lowercase().as_str()) {
-            (8, _) | (_, "backspace") => Some(EditCommand::Delete {
-                direction: TextDirection::Backward,
-                unit: if modifiers.contains(Modifiers::CTRL) {
-                    TextUnit::Word
-                } else {
-                    TextUnit::Grapheme
-                },
-            }),
-            (46, _) | (_, "delete") => Some(EditCommand::Delete {
-                direction: TextDirection::Forward,
-                unit: if modifiers.contains(Modifiers::CTRL) {
-                    TextUnit::Word
-                } else {
-                    TextUnit::Grapheme
-                },
-            }),
-            (37, _) | (_, "arrowleft") => Some(EditCommand::Move {
-                direction: TextDirection::Backward,
-                unit: if modifiers.contains(Modifiers::CTRL) {
-                    TextUnit::Word
-                } else {
-                    TextUnit::Grapheme
-                },
-                extend,
-            }),
-            (39, _) | (_, "arrowright") => Some(EditCommand::Move {
-                direction: TextDirection::Forward,
-                unit: if modifiers.contains(Modifiers::CTRL) {
-                    TextUnit::Word
-                } else {
-                    TextUnit::Grapheme
-                },
-                extend,
-            }),
-            (36, _) | (_, "home") => Some(EditCommand::Move {
-                direction: TextDirection::Backward,
-                unit: TextUnit::Line,
-                extend,
-            }),
-            (35, _) | (_, "end") => Some(EditCommand::Move {
-                direction: TextDirection::Forward,
-                unit: TextUnit::Line,
-                extend,
-            }),
-            _ => None,
-        };
-        if text_control {
-            if let Some(command) = command {
-                return self.edit_focused(command).map(|_| KeyDefault::Handled);
-            }
-            if matches!(key_code, 38 | 40) || matches!(key, "ArrowUp" | "ArrowDown") {
-                return Ok(KeyDefault::Handled);
-            }
+        );
+        if text_control && self.text_key(target, key_code, key, modifiers)? {
+            return Ok(KeyDefault::Handled);
         }
         if is_space {
             if matches!(
@@ -1998,6 +2140,9 @@ impl Document {
                 self.show_key_press()?;
             }
             return Ok(KeyDefault::Unhandled);
+        }
+        if self.extend_page_selection(key_code, key, modifiers)? {
+            return Ok(KeyDefault::Handled);
         }
         if let Some((direction, granularity)) = keyboard_scroll(key_code, key, modifiers) {
             if self.with_engine_mut(|engine| engine.scroll_logical(direction, granularity))? {
@@ -2073,6 +2218,7 @@ impl Document {
         Ok(())
     }
 
+    /// Return the focused element, or `None` when no element has focus.
     pub fn focused_element(&self) -> Result<Option<Element>, Error> {
         let handle = self.with_engine(|engine| {
             engine
@@ -2082,6 +2228,8 @@ impl Document {
         Ok(handle.map(|handle| Element::from_handle(self.clone(), handle)))
     }
 
+    /// Restrict focus to a subtree, or clear that restriction with `None`. A root from another
+    /// document is an error.
     pub fn set_modal_root(&self, root: Option<&Element>) -> Result<(), Error> {
         if let Some(root) = root {
             if !Rc::ptr_eq(&self.inner, &root.document.inner) {
@@ -2102,6 +2250,7 @@ impl Document {
         self.change_focus(next, FocusOrigin::Keyboard)
     }
 
+    /// Move sequential focus forward (`1`) or backward (`-1`). Other directions are errors.
     pub fn advance_focus(&self, direction: i32) -> Result<(), Error> {
         if direction != -1 && direction != 1 {
             return Err(Error::InvalidArgument("focus direction must be -1 or 1"));
@@ -2110,155 +2259,15 @@ impl Document {
         let next = self.with_engine(|engine| engine.next_focus_target(direction))??;
         if let Some(next) = next {
             self.change_focus(Some(next), FocusOrigin::Keyboard)?;
+            if direction < 0 {
+                // Going backwards starts at a date field's last part.
+                self.with_engine_mut(|engine| match engine.focused() {
+                    Some(focused) => engine.enter_date_field(focused, true),
+                    None => Ok(()),
+                })?;
+            }
         }
         Ok(())
-    }
-
-    pub fn dispatch_text_input(&self, text: &str) -> Result<(), Error> {
-        self.dispatch_text_input_with_type(text, InputType::InsertText, Some(text))
-    }
-
-    fn dispatch_text_input_with_type(
-        &self,
-        text: &str,
-        input_type: InputType,
-        data: Option<&str>,
-    ) -> Result<(), Error> {
-        let Some(target) = self.with_engine(|engine| engine.focused())? else {
-            return Ok(());
-        };
-        if !self.is_editable_target(target)? {
-            return Ok(());
-        }
-        let before = Event::input(
-            "beforeinput",
-            0,
-            Some(text),
-            Modifiers::NONE,
-            input_type,
-            data,
-            false,
-        );
-        self.dispatch_to(target, &before)?;
-        if !before.default_prevented()
-            && self.with_engine(Engine::focused)? == Some(target)
-            && self.is_editable_target(target)?
-        {
-            self.mutate_control(target, false, |engine| engine.insert_text(target, text))?;
-            self.dispatch_to(
-                target,
-                &Event::input(
-                    "input",
-                    0,
-                    Some(text),
-                    Modifiers::NONE,
-                    input_type,
-                    data,
-                    false,
-                ),
-            )?;
-        }
-        Ok(())
-    }
-
-    /// Begin an IME edit on the focused, enabled text control. Focus changes
-    /// cancel the edit; later updates cannot move it to a different control.
-    pub fn dispatch_composition_start(&self) -> Result<(), Error> {
-        self.dispatch_composition_cancel()?;
-        let Some(target) = self.with_engine(Engine::focused)? else {
-            return Ok(());
-        };
-        if !self.is_editable_target(target)? {
-            return Ok(());
-        }
-        let generation = self.inner.composition_generation.get().wrapping_add(1);
-        self.inner.composition_generation.set(generation);
-        self.inner.composition_target.set(Some(target));
-        let event = Event::composition("compositionstart", "");
-        self.dispatch_to(target, &event)?;
-        if event.default_prevented() && self.inner.composition_generation.get() == generation {
-            self.dispatch_composition_cancel()?;
-        }
-        Ok(())
-    }
-
-    /// Replace the active edit's preview. An empty preview clears its visible
-    /// text while retaining the edit for a later commit or cancellation.
-    pub fn dispatch_composition_update(&self, text: &str) -> Result<(), Error> {
-        let Some(target) = self.active_composition_target()? else {
-            return Ok(());
-        };
-        let generation = self.inner.composition_generation.get();
-        let event = Event::composition("compositionupdate", text);
-        self.dispatch_to(target, &event)?;
-        if !event.default_prevented()
-            && self.inner.composition_generation.get() == generation
-            && self.active_composition_target()? == Some(target)
-        {
-            self.mutate_control(target, false, |engine| {
-                engine.update_composition(target, text)
-            })?;
-        }
-        Ok(())
-    }
-
-    /// Commit the final text, which may differ from the last preview. Empty
-    /// text cancels the edit. A native `beforeinput` callback may cancel it too.
-    pub fn dispatch_composition_end(&self, text: &str) -> Result<(), Error> {
-        if text.is_empty() {
-            return self.dispatch_composition_cancel();
-        }
-        let Some(target) = self.active_composition_target()? else {
-            return Ok(());
-        };
-        let generation = self.inner.composition_generation.get();
-        let before = Event::keyboard("beforeinput", 0, Some(text), Modifiers::NONE);
-        self.dispatch_to(target, &before)?;
-        if self.inner.composition_generation.get() != generation {
-            return Ok(());
-        }
-        if before.default_prevented() {
-            return self.dispatch_composition_cancel();
-        }
-        if self.active_composition_target()? != Some(target) {
-            return Ok(());
-        }
-        self.mutate_control(target, false, |engine| {
-            engine.commit_composition(target, text)
-        })?;
-        self.inner.composition_target.set(None);
-        self.dispatch_to(target, &Event::composition("compositionend", text))?;
-        if self.target_is_live(target)? {
-            self.dispatch_to(
-                target,
-                &Event::keyboard("input", 0, Some(text), Modifiers::NONE),
-            )?;
-        }
-        Ok(())
-    }
-
-    /// Cancel an active IME edit without generating an `input` event or an
-    /// undo entry. Native platform adapters also call this on focus loss.
-    pub fn dispatch_composition_cancel(&self) -> Result<(), Error> {
-        let Some(target) = self.inner.composition_target.take() else {
-            return Ok(());
-        };
-        if !self.target_is_live(target)? {
-            return Ok(());
-        }
-        self.mutate_control(target, false, |engine| engine.cancel_composition(target))?;
-        self.dispatch_to(target, &Event::composition("compositionend", ""))
-    }
-
-    fn active_composition_target(&self) -> Result<Option<NodeHandle>, Error> {
-        let Some(target) = self.inner.composition_target.get() else {
-            return Ok(None);
-        };
-        if self.with_engine(Engine::focused)? == Some(target) && self.is_editable_target(target)? {
-            return Ok(Some(target));
-        }
-        self.dispatch_composition_cancel()?;
-        Ok(None)
     }
 
     pub(crate) fn target_is_live(&self, target: NodeHandle) -> Result<bool, Error> {
@@ -2269,36 +2278,28 @@ impl Document {
         self.with_engine(|engine| engine.can_edit_text(target).unwrap_or(false))
     }
 
-    pub fn clipboard_text(&self) -> Result<String, Error> {
-        Ok(self
-            .inner
-            .clipboard
-            .try_borrow()
-            .map_err(|_| Error::ReentrantMutation)?
-            .clone())
-    }
-
-    pub fn set_clipboard_text(&self, text: impl Into<String>) -> Result<(), Error> {
-        *self
-            .inner
-            .clipboard
-            .try_borrow_mut()
-            .map_err(|_| Error::ReentrantMutation)? = text.into();
-        Ok(())
-    }
-
+    /// Supply in-memory resources by source name. With [`crate::PanicPolicy::Report`],
+    /// a provider panic is reported and that resource is treated as failed.
     pub fn set_resource_provider<F>(&self, callback: F) -> Result<(), Error>
     where
         F: Fn(&str) -> Option<Vec<u8>> + 'static,
     {
-        *self
+        self.with_engine_mut(|engine| {
+            engine.retry_css_images();
+            Ok(())
+        })?;
+        let previous = self
             .inner
             .resource_provider
             .try_borrow_mut()
-            .map_err(|_| Error::ReentrantMutation)? = Some(Box::new(callback));
+            .map_err(|_| Error::ReentrantMutation)?
+            .replace(Rc::new(callback));
+        drop(previous);
         Ok(())
     }
 
+    /// Register encoded image bytes for elements to use in this document and return its resource
+    /// handle.
     pub fn register_image_resource(
         &self,
         source: impl Into<String>,
@@ -2315,23 +2316,20 @@ impl Document {
         })
     }
 
+    /// Look up image bytes through the resource provider and register them. Returns `None` when
+    /// the provider supplies no bytes.
     pub fn load_image_resource(
         &self,
         source: &str,
         mime_type: &str,
         sha256: &str,
     ) -> Result<Option<ImageResourceId>, Error> {
-        let bytes = {
-            let provider = self
-                .inner
-                .resource_provider
-                .try_borrow()
-                .map_err(|_| Error::ReentrantMutation)?;
-            provider.as_ref().and_then(|provider| provider(source))
-        };
-        bytes
-            .map(|bytes| self.register_image_resource(source, mime_type, sha256, bytes))
-            .transpose()
+        match self.lookup_resource(source)? {
+            crate::resource_provider::ResourceLookup::Provided(bytes) => self
+                .register_image_resource(source, mime_type, sha256, bytes)
+                .map(Some),
+            _ => Ok(None),
+        }
     }
 
     pub(crate) fn add_listener(
@@ -2348,7 +2346,10 @@ impl Document {
             options.capture,
             options.once,
             options.resolved_passive(event_type, top_level),
-            RegisteredCallback::Rust(listener.callback),
+            RegisteredCallback::Rust(crate::error_boundary::bind_listener(
+                self,
+                listener.callback,
+            )),
         )?;
         Ok(crate::ListenerHandle {
             document: Rc::downgrade(&self.inner),
@@ -2368,22 +2369,12 @@ impl Document {
 
     /// Remove the listener registered as `id`, if it is still registered.
     pub(crate) fn remove_listener(&self, id: u64) -> Result<(), Error> {
-        let removed = {
-            let mut map = self
-                .inner
-                .listeners
-                .try_borrow_mut()
-                .map_err(|_| Error::ReentrantMutation)?;
-            let mut removed = None;
-            for list in map.values_mut() {
-                if let Some(index) = list.iter().position(|listener| listener.id == id) {
-                    removed = Some(list.remove(index));
-                    break;
-                }
-            }
-            map.retain(|_, list| !list.is_empty());
-            removed
-        };
+        let removed = self
+            .inner
+            .listeners
+            .try_borrow_mut()
+            .map_err(|_| Error::ReentrantMutation)?
+            .remove(id);
         if removed.is_some() {
             // The callback's captures can run Drop; release the list borrow first.
             drop(removed);
@@ -2411,40 +2402,20 @@ impl Document {
         callback: RegisteredCallback,
     ) -> Result<u64, Error> {
         self.with_engine(|engine| handle.downgrade().upgrade(engine))??;
-        let key = (handle, owned_listener_event_key(event_type)?);
-        let mut map = self
-            .inner
+        let event_type = owned_listener_event_key(event_type)?;
+        self.inner
             .listeners
             .try_borrow_mut()
-            .map_err(|_| Error::ReentrantMutation)?;
-        if let Some(list) = map.get_mut(&key) {
-            list.try_reserve(1)
-                .map_err(|_| listener_allocation_error())?;
-        } else {
-            map.try_reserve(1)
-                .map_err(|_| listener_allocation_error())?;
-        }
-        let mut fresh = Vec::new();
-        if !map.contains_key(&key) {
-            fresh
-                .try_reserve(1)
-                .map_err(|_| listener_allocation_error())?;
-        }
-        let id = next_listener_id()?;
-        let listener = RegisteredListener {
-            id,
-            capture,
-            once,
-            passive,
-            callback,
-        };
-        if let Some(list) = map.get_mut(&key) {
-            list.push(listener);
-        } else {
-            fresh.push(listener);
-            map.insert(key, fresh);
-        }
-        Ok(id)
+            .map_err(|_| Error::ReentrantMutation)?
+            .add(handle, event_type, || {
+                Ok(RegisteredListener {
+                    id: next_listener_id()?,
+                    capture,
+                    once,
+                    passive,
+                    callback,
+                })
+            })
     }
 
     #[cfg(feature = "ffi-integration")]
@@ -2475,9 +2446,7 @@ impl Document {
             .listeners
             .try_borrow()
             .map_err(|_| Error::ReentrantMutation)?;
-        Ok(map
-            .values()
-            .any(|list| list.iter().any(|listener| listener.id == id)))
+        Ok(map.find(id).is_some())
     }
 
     #[cfg(feature = "ffi-integration")]
@@ -2489,18 +2458,15 @@ impl Document {
         event_type: &str,
         capture: bool,
     ) -> Result<bool, Error> {
-        let key = (node, owned_listener_event_key(event_type)?);
         let map = self
             .inner
             .listeners
             .try_borrow()
             .map_err(|_| Error::ReentrantMutation)?;
-        Ok(map.get(&key).is_some_and(|list| {
-            list.iter().any(|listener| {
-                listener.id == id
-                    && listener.capture == capture
-                    && matches!(listener.callback, RegisteredCallback::Foreign(_))
-            })
+        Ok(map.get(node, event_type).iter().any(|listener| {
+            listener.id == id
+                && listener.capture == capture
+                && matches!(listener.callback, RegisteredCallback::Foreign(_))
         }))
     }
 
@@ -2518,11 +2484,7 @@ impl Document {
             .try_borrow_mut()
             .map_err(|_| Error::ReentrantMutation)?;
         let mut count = 0;
-        for listener in map
-            .values()
-            .flatten()
-            .filter(|listener| ids.contains(&listener.id))
-        {
+        for listener in ids.iter().filter_map(|id| map.find(*id)) {
             if !matches!(listener.callback, RegisteredCallback::Foreign(_)) {
                 return Err(Error::InvalidArgument("registration is not foreign"));
             }
@@ -2532,20 +2494,15 @@ impl Document {
         removed
             .try_reserve(count)
             .map_err(|_| listener_allocation_error())?;
-        for list in map.values_mut() {
-            let mut index = 0;
-            while index < list.len() {
-                if ids.contains(&list[index].id) {
-                    let listener = list.remove(index);
-                    if let RegisteredCallback::Foreign(handler) = listener.callback {
-                        removed.push(handler);
-                    }
-                } else {
-                    index += 1;
-                }
+        for id in ids {
+            if let Some(RegisteredListener {
+                callback: RegisteredCallback::Foreign(handler),
+                ..
+            }) = map.remove(*id)
+            {
+                removed.push(handler);
             }
         }
-        map.retain(|_, list| !list.is_empty());
         drop(map);
         Ok(removed)
     }
@@ -2562,14 +2519,12 @@ impl Document {
         handle: NodeHandle,
         event_type: &str,
     ) -> Result<(), Error> {
-        let key = (handle, owned_listener_event_key(event_type)?);
-        let removed = {
-            self.inner
-                .listeners
-                .try_borrow_mut()
-                .map_err(|_| Error::ReentrantMutation)?
-                .remove(&key)
-        };
+        let removed = self
+            .inner
+            .listeners
+            .try_borrow_mut()
+            .map_err(|_| Error::ReentrantMutation)?
+            .remove_type(handle, event_type);
         // Last application captures can run Drop; release every list borrow first.
         drop(removed);
         Ok(())
@@ -2583,23 +2538,16 @@ impl Document {
             .listeners
             .try_borrow_mut()
             .map_err(|_| Error::ReentrantMutation)?;
-        let mut keys = Vec::new();
-        keys.try_reserve(map.len())
-            .map_err(|_| listener_allocation_error())?;
-        for key in map.keys().filter(|(node, _)| handles.contains(node)) {
-            keys.push((key.0, owned_listener_event_key(&key.1)?));
-        }
         let mut removed = Vec::new();
-        removed
-            .try_reserve(keys.len())
-            .map_err(|_| listener_allocation_error())?;
-        self.with_engine_mut(|engine| engine.remove(handle))?;
-        for key in keys {
-            if let Some(list) = map.remove(&key) {
-                removed.push(list);
-            }
+        if map.has_any(&handles) {
+            removed
+                .try_reserve(handles.len())
+                .map_err(|_| listener_allocation_error())?;
         }
+        self.with_engine_mut(|engine| engine.remove(handle))?;
+        map.remove_nodes(&handles, &mut removed);
         drop(map);
+        self.forget_removed_image_elements(&handles);
         drop(removed);
         Ok(())
     }
@@ -2725,7 +2673,7 @@ impl Document {
         }
     }
 
-    fn notify_control_activation(&self, target: NodeHandle) -> Result<(), Error> {
+    pub(crate) fn notify_control_activation(&self, target: NodeHandle) -> Result<(), Error> {
         if !self.control_target_is_live(target)? {
             return Ok(());
         }
@@ -2884,7 +2832,6 @@ impl Document {
             Element::from_handle(self.clone(), target).downgrade(),
             Element::from_handle(self.clone(), node).downgrade(),
         );
-        let key = (node, owned_listener_event_key(&event.event_type)?);
         // Freeze registration identities before the legacy global hook. Added
         // listeners wait until a later invocation; nested dispatch sees its own
         // current list. Callback owners are cloned only immediately before use.
@@ -2895,17 +2842,14 @@ impl Document {
                 .try_borrow()
                 .map_err(|_| Error::ReentrantMutation)?;
             let mut ids = Vec::new();
-            if let Some(list) = map.get(&key) {
-                ids.try_reserve(list.len())
-                    .map_err(|_| listener_allocation_error())?;
-                ids.extend(
-                    list.iter()
-                        .filter(|listener| {
-                            capture.is_none_or(|capture| listener.capture == capture)
-                        })
-                        .map(|listener| listener.id),
-                );
-            }
+            let list = map.get(node, &event.event_type);
+            ids.try_reserve(list.len())
+                .map_err(|_| listener_allocation_error())?;
+            ids.extend(
+                list.iter()
+                    .filter(|listener| capture.is_none_or(|capture| listener.capture == capture))
+                    .map(|listener| listener.id),
+            );
             ids
         };
         ids.sort_unstable();
@@ -2931,9 +2875,7 @@ impl Document {
                     .listeners
                     .try_borrow()
                     .map_err(|_| Error::ReentrantMutation)?;
-                map.get(&key)
-                    .and_then(|list| list.iter().find(|listener| listener.id == id))
-                    .cloned()
+                map.find(id).cloned()
             };
             let Some(listener) = listener else {
                 continue;
@@ -2946,7 +2888,11 @@ impl Document {
             let passive_scope = event.passive_listener_scope(listener.passive);
             match listener.callback {
                 RegisteredCallback::Rust(callback) => {
-                    crate::context::run_callback(self, move || callback(event));
+                    crate::context::run_callback(
+                        self,
+                        || format!("the `{}` listener", event.event_type),
+                        move || callback(event),
+                    );
                 }
                 #[cfg(feature = "ffi-integration")]
                 RegisteredCallback::Foreign(handler) => {
@@ -3029,7 +2975,7 @@ impl Document {
             .get()
             .is_some_and(|target| Some(target) != next)
         {
-            self.dispatch_composition_cancel()?;
+            self.commit_composition_preview()?;
         }
         if self.inner.modal_generation.get() != modal_generation {
             return Ok(());
@@ -3040,7 +2986,10 @@ impl Document {
             return Ok(());
         }
         if let Some(current) = current {
-            self.with_engine_mut(|engine| engine.blur(current))?;
+            self.with_engine_mut(|engine| {
+                engine.blur(current)?;
+                engine.blur_text(current)
+            })?;
             self.commit_text_edit(current)?;
             if self.target_is_live(current)? {
                 self.dispatch_focus_event(current, "blur", next)?;
@@ -3072,6 +3021,9 @@ impl Document {
                 return Ok(());
             }
             self.with_engine_mut(|engine| engine.focus_with_origin(next, origin))?;
+            // The Tab key selects a field's whole text.
+            let select_all = matches!(origin, FocusOrigin::Keyboard);
+            self.mutate_control(next, true, |engine| engine.focus_text(next, select_all))?;
             self.dispatch_focus_event(next, "focus", previous)?;
             // The focus callback may redirect, disable or destroy this target.
             // The pending focusin belongs only to the still-current focus.
@@ -3141,146 +3093,6 @@ impl Document {
             }
         }
         Ok(())
-    }
-
-    pub(crate) fn edit_focused(&self, command: EditCommand) -> Result<(), Error> {
-        self.edit_focused_with_type(command, Self::edit_input_type(command))
-    }
-
-    fn edit_focused_with_type(
-        &self,
-        command: EditCommand,
-        input_type: Option<InputType>,
-    ) -> Result<(), Error> {
-        let Some(target) = self.with_engine(|engine| engine.focused())? else {
-            return Ok(());
-        };
-        if matches!(
-            command,
-            EditCommand::Delete { .. } | EditCommand::Undo | EditCommand::Redo
-        ) {
-            if !self.is_editable_target(target)? {
-                return Ok(());
-            }
-            let before = if let Some(input_type) = input_type {
-                Event::input(
-                    "beforeinput",
-                    0,
-                    None,
-                    Modifiers::NONE,
-                    input_type,
-                    None,
-                    false,
-                )
-            } else {
-                Event::keyboard("beforeinput", 0, None, Modifiers::NONE)
-            };
-            self.dispatch_to(target, &before)?;
-            if before.default_prevented()
-                || self.with_engine(Engine::focused)? != Some(target)
-                || !self.is_editable_target(target)?
-            {
-                return Ok(());
-            }
-        }
-        match self.edit_control_with_type(target, command, input_type) {
-            // Keyboard editing on a noneditable focused control has no effect.
-            Err(Error::Engine(div_engine::EngineError::NotEditable)) => Ok(()),
-            result => result,
-        }
-    }
-
-    pub(crate) fn edit_control(
-        &self,
-        target: NodeHandle,
-        command: EditCommand,
-    ) -> Result<(), Error> {
-        self.edit_control_with_type(target, command, Self::edit_input_type(command))
-    }
-
-    fn edit_control_with_type(
-        &self,
-        target: NodeHandle,
-        command: EditCommand,
-        input_type: Option<InputType>,
-    ) -> Result<(), Error> {
-        let changed = self.with_engine(|engine| {
-            engine
-                .control_state(target)
-                .map(|state| state.map(|state| state.value.clone()))
-        })??;
-        self.mutate_control(target, true, |engine| engine.edit_text(target, command))?;
-        let after = self.with_engine(|engine| {
-            engine
-                .control_state(target)
-                .map(|state| state.map(|state| state.value.clone()))
-        })??;
-        if changed != after {
-            let event = if let Some(input_type) = input_type {
-                Event::input("input", 0, None, Modifiers::NONE, input_type, None, false)
-            } else {
-                Event::keyboard("input", 0, None, Modifiers::NONE)
-            };
-            self.dispatch_to(target, &event)?;
-        }
-        Ok(())
-    }
-
-    fn edit_input_type(command: EditCommand) -> Option<InputType> {
-        match command {
-            EditCommand::Delete {
-                direction: TextDirection::Backward,
-                unit: TextUnit::Grapheme,
-            } => Some(InputType::DeleteContentBackward),
-            EditCommand::Delete {
-                direction: TextDirection::Forward,
-                unit: TextUnit::Grapheme,
-            } => Some(InputType::DeleteContentForward),
-            EditCommand::Delete {
-                direction: TextDirection::Backward,
-                unit: TextUnit::Word,
-            } => Some(InputType::DeleteWordBackward),
-            EditCommand::Delete {
-                direction: TextDirection::Forward,
-                unit: TextUnit::Word,
-            } => Some(InputType::DeleteWordForward),
-            EditCommand::Undo => Some(InputType::HistoryUndo),
-            EditCommand::Redo => Some(InputType::HistoryRedo),
-            _ => None,
-        }
-    }
-
-    pub(crate) fn copy_selection(&self, cut: bool) -> Result<(), Error> {
-        let Some(target) = self.with_engine(|engine| engine.focused())? else {
-            return Ok(());
-        };
-        let selection = self.with_engine(|engine| {
-            engine.control_state(target).map(|state| {
-                state.map(|state| {
-                    let (start, end) = state.selection();
-                    state.value[start..end].to_owned()
-                })
-            })
-        })??;
-        let Some(selection) = selection else {
-            return Ok(());
-        };
-        self.set_clipboard_text(selection)?;
-        if cut {
-            self.edit_focused_with_type(
-                EditCommand::Delete {
-                    direction: TextDirection::Backward,
-                    unit: TextUnit::Grapheme,
-                },
-                Some(InputType::DeleteByCut),
-            )?;
-        }
-        Ok(())
-    }
-
-    pub(crate) fn paste_clipboard(&self) -> Result<(), Error> {
-        let text = self.clipboard_text()?;
-        self.dispatch_text_input_with_type(&text, InputType::InsertFromPaste, Some(&text))
     }
 
     fn adjust_focused(&self, adjustment: ControlAdjustment) -> Result<(), Error> {

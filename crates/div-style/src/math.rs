@@ -1151,6 +1151,11 @@ impl MathFunction {
         Some(Self { root })
     }
 
+    /// The value of a calculation that gives a `<number>`.
+    pub fn number(&self, resolver: &MathResolver) -> Option<f64> {
+        (self.category() == MathCategory::Number).then(|| compute_double(&self.root, resolver))
+    }
+
     pub fn category(&self) -> MathCategory {
         self.root.category()
     }

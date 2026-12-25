@@ -8,16 +8,26 @@ use crate::{LengthValue, StyleProperty, StyleValue};
 /// Whether the property is a `<line-width>`: `<length [0,∞]>`, `thin`,
 /// `medium` or `thick`.
 pub(crate) fn is_line_width(property: StyleProperty) -> bool {
+    line_width_index(property).is_some()
+}
+
+/// The property's place in `ComputedStyleFields::line_width_fractions`.
+pub(crate) fn line_width_index(property: StyleProperty) -> Option<usize> {
     use StyleProperty as P;
-    matches!(
-        property,
-        P::BorderTopWidth
-            | P::BorderRightWidth
-            | P::BorderBottomWidth
-            | P::BorderLeftWidth
-            | P::OutlineWidth
-            | P::ColumnRuleWidth
-    )
+    Some(match property {
+        P::BorderTopWidth => 0,
+        P::BorderRightWidth => 1,
+        P::BorderBottomWidth => 2,
+        P::BorderLeftWidth => 3,
+        P::OutlineWidth => 4,
+        P::ColumnRuleWidth => 5,
+        _ => return None,
+    })
+}
+
+/// What `line_width_fractions` keeps of a width: nothing when it is whole.
+pub(crate) fn line_width_fraction(width: f32) -> Option<f32> {
+    (width.fract() != 0.0).then_some(width)
 }
 
 /// The value of a longhand this file owns, or `None` for other properties.
@@ -69,6 +79,14 @@ pub(crate) fn snap_line_width(width: f32) -> i32 {
 /// `<line-width> || <line-style> || <color>`, for one line.
 pub(crate) fn line(shorthand: Shorthand, parts: &[Part]) -> Result<Longhands, String> {
     any_order(shorthand, shorthand.longhands(), parts)
+}
+
+/// The same for the two sides of `border-block` or `border-inline`.
+pub(crate) fn two_lines(shorthand: Shorthand, parts: &[Part]) -> Result<Longhands, String> {
+    let (start, end) = shorthand.longhands().split_at(3);
+    let mut declarations = any_order(shorthand, start, parts)?;
+    declarations.extend(any_order(shorthand, end, parts)?);
+    Ok(declarations)
 }
 
 /// The same for all four sides. `border` also resets `border-image`, and, in

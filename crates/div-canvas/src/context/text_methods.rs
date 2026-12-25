@@ -6,16 +6,17 @@ use div_style::{parse_literal, StyleProperty, StyleValue, TextAutospace, Typogra
 use div_text::shaping::TextRasterPolicy;
 use std::sync::Arc;
 
+use div_geometry::RasterConfiguration;
 use div_geometry::TextEdging;
-use div_text::{Font, FontDescription, TextDirection};
+use div_text::{Font, FontCollection, FontDescription, TextDirection};
 
 use super::CanvasRenderingContext2D;
 use crate::math::clamp_to_f32;
 use crate::state::PaintType;
 use crate::text::{
     description_from_shorthand, is_web_font, CanvasDirection, CanvasFontKerning, CanvasFontStretch,
-    CanvasFontVariantCaps, CanvasTextRendering, PrimaryMetrics, TextAlign, TextBaseline, TextItem,
-    TextMetrics, TextNode, TextState,
+    CanvasFontVariantCaps, CanvasTextRendering, GlyphUnits, PrimaryMetrics, TextAlign,
+    TextBaseline, TextItem, TextMetrics, TextNode, TextState,
 };
 
 /// `CanvasFontCache::ParseFont` for a canvas without a computed style: the
@@ -60,6 +61,8 @@ fn resolve_relative_size(input: &str, base: (f32, f32)) -> Option<String> {
             "em" => value * base.0,
             "%" => value / 100.0 * base.0,
             "rem" => value * base.1,
+            // A numeric weight, or the angle of `oblique`: the size follows.
+            "" | "deg" | "grad" | "rad" | "turn" => continue,
             _ => return None,
         };
         let mut rewritten: Vec<String> = tokens.iter().map(|t| t.to_string()).collect();
@@ -70,6 +73,12 @@ fn resolve_relative_size(input: &str, base: (f32, f32)) -> Option<String> {
         return Some(rewritten.join(" "));
     }
     None
+}
+
+/// Whether [`CanvasRenderingContext2D::set_font`] resolves this font's size
+/// against the base that `set_font_size_base` sets.
+pub fn font_size_is_relative(font: &str) -> bool {
+    resolve_relative_size(font, (1.0, 1.0)).is_some()
 }
 
 impl CanvasRenderingContext2D {
@@ -112,8 +121,11 @@ impl CanvasRenderingContext2D {
         let Some(description) = parse_font(relative.as_deref().unwrap_or(font)) else {
             return;
         };
+        let (fonts, raster) = (self.fonts.clone(), self.raster);
         let state = self.text_state_mut();
-        state.set_font(description);
+        state.set_font(description, |d| {
+            GlyphUnits::of(&canvas_font(d, raster, &fonts))
+        });
         state.unparsed_font = font.to_string();
     }
 
@@ -175,10 +187,13 @@ impl CanvasRenderingContext2D {
 
     pub fn set_letter_spacing(&mut self, value: &str) {
         self.realize_font();
-        let state = self.text_state_mut();
-        if state.letter_spacing.set(value) {
-            let size = state.font.as_ref().map_or(0.0, |d| d.size);
-            let px = state.letter_spacing.px(size);
+        if self.text_state_mut().letter_spacing.set(value) {
+            let (fonts, raster) = (self.fonts.clone(), self.raster);
+            let state = self.text_state_mut();
+            let description = state.font.clone().expect("realized font");
+            let px = state.letter_spacing.px(description.size, || {
+                GlyphUnits::of(&canvas_font(&description, raster, &fonts))
+            });
             state.update_font(|d| d.letter_spacing = px);
         }
     }
@@ -189,10 +204,13 @@ impl CanvasRenderingContext2D {
 
     pub fn set_word_spacing(&mut self, value: &str) {
         self.realize_font();
-        let state = self.text_state_mut();
-        if state.word_spacing.set(value) {
-            let size = state.font.as_ref().map_or(0.0, |d| d.size);
-            let px = state.word_spacing.px(size);
+        if self.text_state_mut().word_spacing.set(value) {
+            let (fonts, raster) = (self.fonts.clone(), self.raster);
+            let state = self.text_state_mut();
+            let description = state.font.clone().expect("realized font");
+            let px = state.word_spacing.px(description.size, || {
+                GlyphUnits::of(&canvas_font(&description, raster, &fonts))
+            });
             state.update_font(|d| d.word_spacing = px);
         }
     }
@@ -317,11 +335,7 @@ impl CanvasRenderingContext2D {
         self.shape_caches
             .node(&description_key, text, direction, |segment| {
                 TextItem::shape(segment, |word, dir, starts_text| {
-                    if starts_text {
-                        shaper.shape_at_text_start(word, font, dir)
-                    } else {
-                        shaper.shape(word, font, dir)
-                    }
+                    shaper.shape_with_caps(word, font, dir, !starts_text)
                 })
             })
     }
@@ -331,6 +345,12 @@ impl CanvasRenderingContext2D {
     /// and texts not used in the frame that ends are shaped again later.
     pub fn did_switch_frame(&mut self) {
         self.shape_caches.did_switch_frame();
+    }
+
+    /// How many shaped texts are kept for later draws. For tests.
+    #[doc(hidden)]
+    pub fn cached_text_count(&self) -> usize {
+        self.shape_caches.text_count()
     }
 
     pub fn fill_text(&mut self, text: &str, x: f64, y: f64, max_width: Option<f64>) {
@@ -436,6 +456,18 @@ impl CanvasRenderingContext2D {
 }
 
 /// Whether the font's primary face is a web font.
+/// The font a description gives on this canvas, for its glyph sizes.
+fn canvas_font(
+    description: &FontDescription,
+    raster: RasterConfiguration,
+    fonts: &Arc<FontCollection>,
+) -> Font {
+    let mut description = description.clone();
+    description.raster_configuration = raster;
+    description.device_scale_factor = 1.0;
+    Font::new_in_collection(description, fonts.clone())
+}
+
 fn primary_is_web_font(font: &Font) -> bool {
     font.primary_font()
         .is_some_and(|primary| is_web_font(primary))
@@ -460,7 +492,16 @@ mod tests {
             resolve_relative_size("1.5rem/2 monospace", base).as_deref(),
             Some("24px/2 monospace")
         );
+        assert_eq!(
+            resolve_relative_size("700 2em serif", base).as_deref(),
+            Some("700 40px serif")
+        );
+        assert_eq!(
+            resolve_relative_size("oblique 10deg 600 1.5rem/2 serif", base).as_deref(),
+            Some("oblique 10deg 600 24px/2 serif")
+        );
         assert_eq!(resolve_relative_size("12px serif", base), None);
+        assert_eq!(resolve_relative_size("700 12px '2em'", base), None);
         assert_eq!(resolve_relative_size("1e1px serif", base), None);
         assert_eq!(resolve_relative_size("italic 700 serif", base), None);
     }

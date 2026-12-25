@@ -13,7 +13,8 @@
 //! Div has no context API yet (RFC 0003, request 1), so the root's state is
 //! a [`CheckboxState`] handle that both parts are built from. Radix's hidden
 //! form input (`CheckboxBubbleInput`), which it renders after the button
-//! inside a `<form>`, is out of scope until forms (RFC 0003).
+//! inside a `<form>`, is
+//! [`CheckboxState::form_input`].
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -21,6 +22,7 @@ use std::rc::Rc;
 use div::prelude::{create_effect, current_document, with_document, Element, Signal};
 
 use super::controllable::{Controllable, OnChange};
+use super::form_input::FormInput;
 use super::keys::Key;
 use super::roving_focus::{listen, set_attribute};
 use crate::css::set;
@@ -28,9 +30,12 @@ use crate::css::set;
 /// Radix's `CheckedState`: `boolean | 'indeterminate'`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum CheckedState {
+    /// The checkable item is off.
     #[default]
     Unchecked,
+    /// The checkable item is on.
     Checked,
+    /// The checkable item represents a mixed or partial choice.
     Indeterminate,
 }
 
@@ -82,11 +87,17 @@ pub struct CheckboxOptions {
     pub default_checked: CheckedState,
     /// Called with the new state when the user toggles the checkbox.
     pub on_checked_change: Option<OnChange<CheckedState>>,
+    /// Whether the checkbox blocks interaction.
     pub disabled: bool,
     /// Sets `aria-required="true"`; Radix leaves the attribute out unless
     /// `required` is given.
     pub required: bool,
-    /// The button's `value` (`"on"` by default).
+    /// The name the form's data has the value under. Without one, and
+    /// outside a named field, nothing is sent.
+    pub name: Option<String>,
+    /// The id of the form that owns the control, when that isn't an ancestor.
+    pub form: Option<String>,
+    /// The value sent while it is on (`"on"` by default).
     pub value: String,
 }
 
@@ -98,6 +109,8 @@ impl Default for CheckboxOptions {
             on_checked_change: None,
             disabled: false,
             required: false,
+            name: None,
+            form: None,
             value: "on".to_owned(),
         }
     }
@@ -107,7 +120,11 @@ struct Checkbox {
     checked: Controllable<CheckedState>,
     disabled: bool,
     required: bool,
+    name: Option<String>,
+    form: Option<String>,
     value: String,
+    /// The state a reset of the form returns to.
+    initial: CheckedState,
 }
 
 /// The state of one checkbox, shared by its parts. Clones share it.
@@ -125,11 +142,15 @@ impl CheckboxState {
             // Radix: `defaultProp: defaultChecked ?? false`.
             None => Controllable::uncontrolled(options.default_checked, options.on_checked_change),
         };
+        let initial = checked.get_untracked();
         Self {
             checkbox: Rc::new(Checkbox {
                 checked,
                 disabled: options.disabled,
                 required: options.required,
+                name: options.name,
+                form: options.form,
+                initial,
                 value: options.value,
             }),
         }
@@ -146,6 +167,7 @@ impl CheckboxState {
         self.checkbox.checked.set(self.checked().toggled());
     }
 
+    /// Return whether this checkbox blocks interaction.
     pub fn disabled(&self) -> bool {
         self.checkbox.disabled
     }
@@ -193,6 +215,30 @@ impl CheckboxState {
             }
         });
         root
+    }
+
+    /// The native checkbox that the control's form reads, for right after
+    /// `root` in the document. `name` stands in for
+    /// the option. `None` when the form has no use for one: no name, and not
+    /// required.
+    pub fn form_input(&self, root: &Element, name: Option<&str>) -> Option<Element> {
+        let own = &self.checkbox;
+        let name = own.name.as_deref().or(name);
+        if name.is_none() && !own.required {
+            return None;
+        }
+        let options = FormInput {
+            kind: "checkbox",
+            name,
+            form: own.form.as_deref(),
+            required: own.required,
+            disabled: own.disabled,
+        };
+        let state = self.clone();
+        let checked = move || state.checked() == CheckedState::Checked;
+        let state = self.clone();
+        let reset = move || state.checkbox.checked.restore(state.checkbox.initial);
+        Some(options.checkable(root, &own.value, checked, reset))
     }
 
     /// Radix's `CheckboxIndicator`: a `span` with the root's `data-state`

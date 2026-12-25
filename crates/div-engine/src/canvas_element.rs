@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 
 use div_canvas::{CanvasImage, CanvasRenderingContext2D};
-use div_dom::{CanvasSlotId, NodeId, ReplacedContent, ReplacedResourceKind};
+use div_dom::{CanvasSlotId, ElementTag, NodeId, ReplacedContent, ReplacedResourceKind};
 
 use crate::{Engine, EngineError, InvalidationClass, NodeHandle};
 
@@ -134,6 +134,34 @@ fn frame_of(context: &mut CanvasRenderingContext2D, alpha: bool) -> Option<div_d
         Some(snapshot) => Some(div_paint::canvas_frame(snapshot.image().clone())),
         None if !alpha => div_paint::opaque_black_canvas_frame(context.width(), context.height()),
         None => None,
+    }
+}
+
+/// What an element is as a `CanvasImageSource` (HTML Standard, "check the
+/// usability of the image argument").
+#[derive(Clone)]
+pub enum CanvasSource {
+    /// The image to draw.
+    Image(CanvasImage),
+    /// Nothing to draw, which is no error: an `<img>` without a `src`, a
+    /// canvas without pixels.
+    Empty,
+    /// An `<img>` whose `src` names no picture that decodes: an
+    /// `InvalidStateError`.
+    Broken,
+}
+
+impl CanvasSource {
+    /// The image, if there is one.
+    pub fn image(self) -> Option<CanvasImage> {
+        match self {
+            Self::Image(image) => Some(image),
+            Self::Empty | Self::Broken => None,
+        }
+    }
+
+    fn or_empty(image: Option<CanvasImage>) -> Self {
+        image.map_or(Self::Empty, Self::Image)
     }
 }
 
@@ -368,47 +396,77 @@ impl Engine {
 
     /// The element as a `CanvasImageSource` for `drawImage` or
     /// `createPattern`: a `<canvas>`'s bitmap now (transparent before its
-    /// first `getContext`), or an `<img>`'s decoded image. `Ok(None)` when it
-    /// has nothing to draw: a lost context, an empty canvas, an image without
-    /// a raster resource, or one that does not decode. Fails for a node that
-    /// is neither.
-    pub fn canvas_image_source(
-        &mut self,
-        handle: NodeHandle,
-    ) -> Result<Option<CanvasImage>, EngineError> {
+    /// first `getContext`), or an `<img>`'s picture. Fails for a node that is
+    /// neither.
+    pub fn canvas_image_source(&mut self, handle: NodeHandle) -> Result<CanvasSource, EngineError> {
         let node = self.resolve(handle)?;
         if let Some(slot) = self.canvas_slot(node) {
             let entry = self.canvases.entry_mut(slot);
             let (width, height) = (entry.width, entry.height);
             if entry.context_lost || width == 0 || height == 0 {
-                return Ok(None);
+                return Ok(CanvasSource::Empty);
             }
-            return Ok(match entry.context.as_mut() {
+            return Ok(CanvasSource::or_empty(match entry.context.as_mut() {
                 Some(context) => context.image_source().ok(),
                 None => CanvasRenderingContext2D::new(width as i32, height as i32)
                     .and_then(|mut blank| blank.image_source().ok()),
-            });
+            }));
         }
         let Some(ReplacedContent {
-            resource: ReplacedResourceKind::Image(id),
+            resource: ReplacedResourceKind::Image(id) | ReplacedResourceKind::StaticSvg(id),
             ..
         }) = self.document.node(node).replaced
         else {
-            return Err(EngineError::InvalidInput("not an image or canvas element"));
+            if self.element_tag(handle)? != ElementTag::Image {
+                return Err(EngineError::InvalidInput("not an image or canvas element"));
+            }
+            if let Some(reason) = self.missing_image(handle) {
+                return Ok(if reason == crate::MissingImage::Broken {
+                    CanvasSource::Broken
+                } else {
+                    CanvasSource::Empty
+                });
+            }
+            // An empty or missing `src` is the unavailable state, and any
+            // other without a picture the broken one.
+            let named = self
+                .attribute(handle, "src")?
+                .is_some_and(|src| !src.is_empty());
+            return Ok(if named {
+                CanvasSource::Broken
+            } else {
+                CanvasSource::Empty
+            });
         };
         let Some(resource) = self.document.image_resource(id) else {
-            return Ok(None);
+            return Ok(CanvasSource::Empty);
         };
         if let Some(image) = self.canvases.decoded.get(&resource.sha256) {
-            return Ok(Some(image.clone()));
+            return Ok(CanvasSource::Image(image.clone()));
         }
-        let Some(image) = CanvasImage::decode(&resource.bytes) else {
-            return Ok(None);
+        let image = if resource.mime_type == "image/svg+xml" {
+            match div_paint::image_resource::svg_resource_picture(&self.document, id) {
+                // A picture with no width or no height is usable but bad:
+                // nothing is drawn and `createPattern` gives null.
+                Ok((_, width, height)) if width <= 0.0 || height <= 0.0 => {
+                    return Ok(CanvasSource::Empty);
+                }
+                Ok((picture, width, height)) => CanvasImage::from_picture(picture, width, height),
+                Err(_) => None,
+            }
+        } else {
+            CanvasImage::decode(&resource.bytes)
+        };
+        let Some(image) = image else {
+            return Ok(CanvasSource::Broken);
         };
         self.canvases
             .decoded
+            .retain(|sha256, _| self.document.shows_image_content(sha256));
+        self.canvases
+            .decoded
             .insert(resource.sha256.clone(), image.clone());
-        Ok(Some(image))
+        Ok(CanvasSource::Image(image))
     }
 
     /// Whether a canvas was drawn on since its bitmap was last committed, so
@@ -426,6 +484,11 @@ impl Engine {
     /// [`Engine::commit_canvas_frame`] does for one. A frame shows what was
     /// drawn before it, so [`Engine::scene`] calls this first.
     pub(crate) fn commit_drawn_canvas_frames(&mut self) {
+        // A decoded picture is large: it goes with the last element that
+        // shows the image.
+        self.canvases
+            .decoded
+            .retain(|sha256, _| self.document.shows_image_content(sha256));
         let mut changed = false;
         for (index, entry) in self.canvases.entries.iter_mut().enumerate() {
             let Some(entry) = entry.as_mut() else {
@@ -434,6 +497,9 @@ impl Engine {
             let Some(context) = entry.context.as_mut() else {
                 continue;
             };
+            // This frame ends for the text caches, also of a canvas that only
+            // measured text.
+            context.did_switch_frame();
             let version = context.content_version();
             if entry.committed_version == Some(version) {
                 continue;
@@ -528,5 +594,38 @@ mod tests {
         assert_eq!(reused, first);
         assert_eq!(table.entry_mut(reused).width, 5);
         assert_eq!(table.entry_mut(second).height, 4);
+    }
+
+    /// A decoded picture is kept while an element shows it, and no longer.
+    #[test]
+    fn a_decoded_image_goes_with_the_last_element_that_shows_it() {
+        let png = include_bytes!(
+            "../../../tests/fidelity/fixtures/canvas-traces-v1/images/opaque-8x6.png"
+        );
+        let viewport = div_geometry::ViewportMetrics::from_logical_size(80.0, 60.0, 1.0).unwrap();
+        let mut engine = Engine::new(viewport).unwrap();
+        let root = engine.root();
+        let mut images = Vec::new();
+        for name in ["one", "two"] {
+            let resource = engine.register_image_resource(name, "image/png", name, png.to_vec());
+            let image = engine
+                .create_native_element(div_dom::ElementTag::Image)
+                .unwrap();
+            engine
+                .set_image_resource(image, resource, Some((8.0, 6.0)))
+                .unwrap();
+            engine.append_child(root, image).unwrap();
+            assert!(engine.canvas_image_source(image).unwrap().image().is_some());
+            images.push(image);
+        }
+        engine.scene().unwrap();
+        assert_eq!(engine.canvases.decoded.len(), 2);
+        for (left, image) in [(1, images[0]), (0, images[1])] {
+            engine.remove(image).unwrap();
+            engine.scene().unwrap();
+            // The layout just replaced held the removed node until now.
+            engine.scene().unwrap();
+            assert_eq!(engine.canvases.decoded.len(), left);
+        }
     }
 }

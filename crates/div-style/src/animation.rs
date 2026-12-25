@@ -3,7 +3,7 @@
 use crate::{
     apply_to_computed, Color, CompositedStyleValue, ComputedStyle, Edges, FontSizeAdjust,
     FontStretch, FontWeight, Gap, InitialLetterValue, InterpolationKind, LengthValue, LineHeight,
-    StyleColor, StyleProperty, StyleValue, TextDecorationThickness, TextSizeAdjust, TransformList,
+    StyleColor, StyleProperty, StyleValue, TextDecorationThickness, TextSizeAdjust,
     TypographyValue, VerticalAlign,
 };
 use div_geometry::{Length, LengthType};
@@ -38,6 +38,10 @@ impl std::fmt::Display for AnimationError {
 impl std::error::Error for AnimationError {}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "constructor-tokens",
+    derive(crate::constructor_tokens::ConstructorTokens)
+)]
 pub enum StepPosition {
     JumpStart,
     JumpEnd,
@@ -46,6 +50,10 @@ pub enum StepPosition {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(
+    feature = "constructor-tokens",
+    derive(crate::constructor_tokens::ConstructorTokens)
+)]
 pub struct LinearStop {
     /// A normalized input converted to percentage units by ordinary IEEE `* 100`.
     /// Use `PercentageLinearStop` to preserve an authored CSS percentage.
@@ -55,12 +63,20 @@ pub struct LinearStop {
 
 /// An authored percentage knot, preserved without a normalized round trip.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(
+    feature = "constructor-tokens",
+    derive(crate::constructor_tokens::ConstructorTokens)
+)]
 pub struct PercentageLinearStop {
     pub input_percent: f64,
     pub output: f64,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(
+    feature = "constructor-tokens",
+    derive(crate::constructor_tokens::ConstructorTokens)
+)]
 pub enum Easing {
     #[default]
     Linear,
@@ -328,6 +344,10 @@ fn sample_steps(input: f64, count: u32, position: StepPosition, before: bool) ->
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "constructor-tokens",
+    derive(crate::constructor_tokens::ConstructorTokens)
+)]
 pub enum FillMode {
     None,
     Forwards,
@@ -346,6 +366,10 @@ impl FillMode {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "constructor-tokens",
+    derive(crate::constructor_tokens::ConstructorTokens)
+)]
 pub enum PlaybackDirection {
     Normal,
     Reverse,
@@ -354,12 +378,20 @@ pub enum PlaybackDirection {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "constructor-tokens",
+    derive(crate::constructor_tokens::ConstructorTokens)
+)]
 pub enum PlayState {
     Running,
     Paused,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(
+    feature = "constructor-tokens",
+    derive(crate::constructor_tokens::ConstructorTokens)
+)]
 pub enum IterationCount {
     Number(f64),
     Infinite,
@@ -372,6 +404,10 @@ impl Default for IterationCount {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "constructor-tokens",
+    derive(crate::constructor_tokens::ConstructorTokens)
+)]
 pub enum CompositeOperation {
     Replace,
     Add,
@@ -865,6 +901,24 @@ pub struct PropertyKeyframe {
 pub struct PropertyKeyframes {
     property: StyleProperty,
     frames: Vec<PropertyKeyframe>,
+    /// Per frame, for `@keyframes` only: see [`CssKeyframe`].
+    css: Vec<CssFrame>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct CssFrame {
+    /// The keyframe takes the value below the animation.
+    neutral: bool,
+    composite: Option<CompositeOperation>,
+}
+
+/// One property's value in one `@keyframes` keyframe.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CssKeyframe {
+    pub offset: f64,
+    pub value: StyleValue,
+    pub easing: Option<Easing>,
+    pub composite: Option<CompositeOperation>,
 }
 
 impl PropertyKeyframes {
@@ -891,7 +945,69 @@ impl PropertyKeyframes {
                 easing: frame.easing,
             });
         }
-        Ok(Self { property, frames })
+        Ok(Self {
+            property,
+            frames,
+            css: Vec::new(),
+        })
+    }
+
+    /// Keyframes of one property of an `@keyframes` rule, ordered by offset.
+    /// A missing first or last keyframe takes the value below the animation,
+    /// and the interval after a missing first one has the easing `default`.
+    pub fn css(
+        property: StyleProperty,
+        keyframes: Vec<CssKeyframe>,
+        default: &Easing,
+    ) -> Option<Self> {
+        let first = keyframes.first()?;
+        let last = keyframes.last()?;
+        let neutral = |offset: f64| {
+            (
+                PropertyKeyframe {
+                    offset,
+                    value: first.value.clone(),
+                    easing: Some(default.clone()),
+                },
+                CssFrame {
+                    neutral: true,
+                    composite: None,
+                },
+            )
+        };
+        let start = (first.offset > 0.0).then(|| neutral(0.0));
+        let end = (last.offset < 1.0).then(|| neutral(1.0));
+        let (frames, css) = start
+            .into_iter()
+            .chain(keyframes.iter().map(|keyframe| {
+                (
+                    PropertyKeyframe {
+                        offset: keyframe.offset,
+                        value: keyframe.value.clone(),
+                        easing: keyframe.easing.clone(),
+                    },
+                    CssFrame {
+                        neutral: false,
+                        composite: keyframe.composite,
+                    },
+                )
+            }))
+            .chain(end)
+            .unzip();
+        Some(Self {
+            property,
+            frames,
+            css,
+        })
+    }
+
+    /// Keyframes without properties: an effect that only keeps time.
+    pub fn clock() -> Self {
+        Self {
+            property: StyleProperty::Opacity,
+            frames: Vec::new(),
+            css: Vec::new(),
+        }
     }
 
     pub fn property(&self) -> StyleProperty {
@@ -907,6 +1023,9 @@ impl PropertyKeyframes {
     #[doc(hidden)]
     pub fn effect_properties(&self) -> &[StyleProperty] {
         use StyleProperty as P;
+        if self.frames.is_empty() {
+            return &[];
+        }
         match self.property {
             P::Margin => &[P::MarginTop, P::MarginRight, P::MarginBottom, P::MarginLeft],
             P::Padding => &[
@@ -1105,19 +1224,28 @@ impl PropertyKeyframes {
         composite: CompositeOperation,
         resolve: impl Fn(&StyleValue) -> StyleValue,
     ) -> CompositedStyleValue {
-        let endpoint = |value: &StyleValue| {
+        let endpoint = |index: usize| {
+            let value = &self.frames[index].value;
+            let css = self.css.get(index);
+            if css.is_some_and(|css| css.neutral) {
+                return underlying.clone();
+            }
             let value =
                 CompositedStyleValue::from_style_value_for_property(property, resolve(value));
-            if property == StyleProperty::Transform {
-                value.compose(property, underlying, composite)
+            if property == StyleProperty::Transform || css.is_some() {
+                value.compose(
+                    property,
+                    underlying,
+                    css.and_then(|css| css.composite).unwrap_or(composite),
+                )
             } else {
                 value
             }
         };
         let sampled = if progress < 0.0 && self.frames[1].offset == 0.0 {
-            endpoint(&self.frames[0].value)
+            endpoint(0)
         } else if progress >= 1.0 && self.frames[self.frames.len() - 2].offset == 1.0 {
-            endpoint(&self.frames[self.frames.len() - 1].value)
+            endpoint(self.frames.len() - 1)
         } else {
             let upper = self
                 .frames
@@ -1131,9 +1259,16 @@ impl PropertyKeyframes {
                 .as_ref()
                 .unwrap_or(default_easing)
                 .sample_with_before(interval, before);
-            let from = endpoint(&from.value);
-            let to = endpoint(&to.value);
-            if property.metadata().interpolation != InterpolationKind::Discrete
+            let from = endpoint(index);
+            let to = endpoint(index + 1);
+            if let Some(value) = crate::interpolate_compound(
+                property,
+                &from.clone().into_style_value(property),
+                &to.clone().into_style_value(property),
+                eased,
+            ) {
+                CompositedStyleValue::Style(value)
+            } else if property.metadata().interpolation != InterpolationKind::Discrete
                 && self.property.metadata().interpolation != InterpolationKind::Discrete
             {
                 from.interpolate(&to, eased).unwrap_or_else(|| {
@@ -1156,7 +1291,7 @@ impl PropertyKeyframes {
                 to
             }
         };
-        if property == StyleProperty::Transform {
+        if property == StyleProperty::Transform || !self.css.is_empty() {
             sampled
         } else {
             sampled.compose(property, underlying, composite)
@@ -1199,6 +1334,9 @@ pub fn interpolate(
     to: &StyleValue,
     progress: f64,
 ) -> Option<StyleValue> {
+    if let Some(value) = crate::interpolate_compound(property, from, to, progress) {
+        return Some(value);
+    }
     if property.metadata().interpolation == InterpolationKind::Discrete {
         return Some(if progress < 0.5 {
             from.clone()

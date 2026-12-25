@@ -291,6 +291,17 @@ impl InlineItemsData {
     /// text range and associated style.
     pub fn shape_text(&mut self) {
         let shaper = TextShaper::new();
+        // Letter spacing leaves joined scripts alone, and which script a
+        // digit or a space belongs to depends on the text around its item.
+        let letter_spaced = self.items.iter().any(|item| {
+            item.item_type == InlineItemType::Text
+                && self.styles[item.style_index].letter_spacing != 0.0
+        });
+        let cursive = if letter_spaced {
+            div_text::shaping::cursive_ranges(&self.text)
+        } else {
+            Vec::new()
+        };
         for item in &mut self.items {
             if item.item_type == InlineItemType::Text && !item.text_range.is_empty() {
                 let text = &self.text[item.text_range.clone()];
@@ -308,6 +319,21 @@ impl InlineItemsData {
                 } else {
                     TextDirection::Ltr
                 };
+                if style.letter_spacing != 0.0 && (!cursive.is_empty() || !text.is_ascii()) {
+                    let range = &item.text_range;
+                    let cursive: Vec<_> = cursive
+                        .iter()
+                        .map(|c| c.start.max(range.start)..c.end.min(range.end))
+                        .filter(|c| c.start < c.end)
+                        .map(|c| c.start - range.start..c.end - range.start)
+                        .collect();
+                    if cursive != div_text::shaping::cursive_ranges(text) {
+                        let shape =
+                            shaper.shape_with_cursive_ranges(text, &font, direction, &cursive);
+                        item.shape_result = Some(std::sync::Arc::new(shape));
+                        continue;
+                    }
+                }
                 item.shape_result = Some(shaper.shape_shared(text, &font, direction));
             }
         }
@@ -1040,7 +1066,8 @@ impl<'a> InlineItemsBuilder<'a> {
                 self.oof_children.push(OofPlaceholder {
                     node_id: child_id,
                     item_index: self.items.len(),
-                    inline_containing_block: self.inline_containing_block_for(&node.style),
+                    inline_containing_block: self
+                        .inline_containing_block_for(child_id, &node.style),
                 });
             } else if node.style.float != Float::None {
                 let (inline_ancestor, inline_ancestor_text_offset) = self
@@ -1387,7 +1414,15 @@ impl<'a> InlineItemsBuilder<'a> {
     /// Find the nearest open inline box that establishes the relevant
     /// containing block. Relative positioning captures absolute descendants;
     /// fixed descendants pass through it until a transform/filter boundary.
-    fn inline_containing_block_for(&self, style: &ComputedStyle) -> Option<NodeId> {
+    /// No inline box holds a top-layer box.
+    fn inline_containing_block_for(
+        &self,
+        node_id: NodeId,
+        style: &ComputedStyle,
+    ) -> Option<NodeId> {
+        if crate::out_of_flow::is_in_top_layer(self.doc, node_id) {
+            return None;
+        }
         self.positioned_inline_stack
             .iter()
             .rev()
@@ -1430,6 +1465,18 @@ impl<'a> InlineItemsBuilder<'a> {
                     .to_f32()
                 + resolve_margin_or_padding(&style.padding_bottom, div_geometry::LayoutUnit::zero())
                     .to_f32()
+        };
+        // The box's own edges along the line, whatever its own writing mode.
+        let own_line_edges = {
+            let border = crate::block::resolve_border(style);
+            let padding =
+                crate::block::resolve_padding(style, div_geometry::LayoutUnit::zero());
+            if self.inline_writing_direction.is_horizontal() {
+                border.inline_sum() + padding.inline_sum()
+            } else {
+                border.block_sum() + padding.block_sum()
+            }
+            .to_f32()
         };
         let logical_inline_size = if child_direction.is_horizontal() {
             &style.width
@@ -1484,6 +1531,9 @@ impl<'a> InlineItemsBuilder<'a> {
                     && !content
                         .intrinsic_height
                         .is_some_and(|dimension| dimension > 0.0)
+            }) && !node.replaced.is_some_and(|content| {
+                // A natural width of 0 is a width: an image that is not there.
+                content.intrinsic_width == Some(0.0)
             }) && style.width.is_auto()
                 && (node
                     .replaced
@@ -1616,7 +1666,8 @@ impl<'a> InlineItemsBuilder<'a> {
             } else {
                 sizes.min_content_block_size
             };
-            flex_intrinsic_min = Some(min_w.to_f32());
+            // They are border-box sizes; the item stores content-box ones.
+            flex_intrinsic_min = Some((min_w.to_f32() - own_line_edges).max(0.0));
             let max_w = if child_direction.is_horizontal()
                 == self.inline_writing_direction.is_horizontal()
             {
@@ -1626,9 +1677,10 @@ impl<'a> InlineItemsBuilder<'a> {
             } else {
                 sizes.max_content_block_size
             };
-            let max_w = anonymous_forced_lines.unwrap_or_else(|| max_w.to_f32());
-            if max_w > 0.0 {
-                Some(max_w)
+            if anonymous_forced_lines.is_some_and(|width| width > 0.0) {
+                anonymous_forced_lines
+            } else if max_w > div_geometry::LayoutUnit::zero() {
+                Some((max_w.to_f32() - own_line_edges).max(0.0))
             } else {
                 self.compute_intrinsic_inline_size(node_id)
             }
@@ -1654,7 +1706,7 @@ impl<'a> InlineItemsBuilder<'a> {
                 probe.size.height
             }
             .to_f32();
-            (size > 0.0).then_some(size)
+            (size > 0.0).then_some((size - own_line_edges).max(0.0))
         } else {
             // Atomic shrink-to-fit uses the shared flattened intrinsic stream,
             // including float contributions and collapsed edge whitespace.
@@ -1745,7 +1797,11 @@ impl<'a> InlineItemsBuilder<'a> {
                 intrinsic
             } else {
                 let (mut min, mut max) = intrinsic.unwrap_or((0.0, 0.0));
-                if let Some(upper) = upper {
+                if let Some(mut upper) = upper {
+                    // No maximum makes a table narrower than its content.
+                    if style.display.is_table_wrapper() {
+                        upper = upper.max(min);
+                    }
                     min = min.min(upper);
                     max = max.min(upper);
                 }

@@ -98,7 +98,7 @@ fn resolved(engine: &mut Engine, id: AnimationId) -> div_engine::AnimationResolv
 }
 
 #[test]
-fn named_view_ranges_measure_small_equal_and_covering_subjects_at_five_scales() {
+fn named_view_ranges_measure_small_equal_and_covering_subjects_at_two_scales() {
     for scale in WHOLE_SCALES {
         for size in [20.0_f32, 80.0, 120.0] {
             let (mut engine, source, _, subject, target) = fixture(scale, size);
@@ -751,6 +751,47 @@ fn explicit_and_auto_view_insets_share_layout_unit_resolution_and_subject_style(
                 AnimationAttachmentRange::default()
             )
             .is_err());
+    }
+}
+
+/// `rem` is the font size of the document element (CSS Values 4, "Font
+/// relative lengths"), not of the viewport around it.
+#[test]
+fn rem_insets_and_range_offsets_follow_the_document_element() {
+    for scale in WHOLE_SCALES {
+        let (mut engine, _, _, subject, target) = fixture(scale, 20.0);
+        let root = engine.root();
+        let html = engine.create_native_element(ElementTag::Html).unwrap();
+        engine.append_child(root, html).unwrap();
+        set(
+            &mut engine,
+            html,
+            StyleProperty::FontSize,
+            LengthValue::px(10.0),
+        );
+        let mut ranges = |length: LengthValue| {
+            let inset = div_style::ViewTimelineInset::new(Some(length), None).unwrap();
+            let id = animate(
+                &mut engine,
+                target,
+                AnimationTimelineSource::ViewWithInset {
+                    subject,
+                    axis: TimelineAxis::Y,
+                    inset,
+                },
+                AnimationAttachmentRange {
+                    start: Some(endpoint(TimelineNamedRange::Cover, length)),
+                    end: None,
+                },
+                options(),
+            );
+            let ranges = resolved(&mut engine, id);
+            engine.cancel_animation(id).unwrap();
+            ranges
+        };
+        let expected = ranges(LengthValue::px(20.0));
+        assert_ne!(ranges(LengthValue::px(32.0)), expected);
+        assert_eq!(ranges(LengthValue::Rem(2.0)), expected);
     }
 }
 

@@ -45,7 +45,8 @@ const SHOW_MODAL_DISCONNECTED: &str = "The element is not in a Document.";
 /// © WHATWG, CC BY 4.0, as last updated 20 November 2026; the copy the
 /// fidelity lane fetched for RFC 0004 has sha256
 /// `7c8fbef654ba0090903a110e7bf3dacff1bf763184a808d7a35be7b05e12b764`.
-/// `::backdrop` arrives with RFC 0015 PR 4.
+/// `::backdrop`, and the `max-width` and `max-height` of `dialog:modal`, are
+/// in the top layer's sheet (`top_layer.rs`).
 ///
 /// These restate the specification's value exactly:
 ///
@@ -62,18 +63,6 @@ const SHOW_MODAL_DISCONNECTED: &str = "The element is not in a Document.";
 ///   `inset-inline` or `inset-block`, so the sheet uses `left`, `right`,
 ///   `top` and `bottom`. A non-modal dialog in a vertical writing mode gets
 ///   the wrong axis.
-/// - **System colors** (engine, with the `color-scheme` property of item
-///   S7). Div has no `Canvas` or `CanvasText`, so the sheet uses their
-///   light-scheme values, white and black. A dialog under a dark
-///   `color-scheme` property keeps them. Only that property closes this
-///   gap: with `prefers-color-scheme: dark` and no `color-scheme` property,
-///   pinned Chromium keeps the white background and black text, so RFC
-///   0014's `Document::set_color_scheme` alone must not change them.
-/// - **`dialog:modal`'s `max-width` and `max-height`**,
-///   `calc(100% - 6px - 2em)` (engine 0.2 PR 2: `calc()` in `width`,
-///   `height`, `min-*` and `max-*`, with `em` and `%`). Div's lengths cannot hold a percentage less a
-///   font-relative length, so a modal dialog larger than the viewport is
-///   not clamped.
 pub(crate) const DIALOG_USER_AGENT_RULES: &[(&str, &str)] = &[
     (
         "dialog",
@@ -83,7 +72,7 @@ pub(crate) const DIALOG_USER_AGENT_RULES: &[(&str, &str)] = &[
             "border-right-style: solid; border-right-width: 3; border-right-color: currentcolor; ",
             "border-bottom-style: solid; border-bottom-width: 3; border-bottom-color: currentcolor; ",
             "border-left-style: solid; border-left-width: 3; border-left-color: currentcolor; ",
-            "padding: 1em; background-color: white; color: black",
+            "padding: 1em; background-color: Canvas; color: CanvasText",
         ),
     ),
     ("dialog:not([open])", "display: none"),
@@ -280,6 +269,7 @@ impl Engine {
         }
         self.top_layer.elements.retain(|element| *element != handle);
         self.top_layer.elements.push(handle);
+        self.note_top_layer_entry(handle);
         self.note_top_layer_change();
         self.set_attribute(handle, "open", "")?;
         self.dialog_focusing_steps(handle)
@@ -405,7 +395,9 @@ impl Engine {
     fn note_top_layer_change(&mut self) {
         self.note_selector_state_change();
         self.dirty.hit_test = true;
-        self.mark_dirty(InvalidationClass::Accessibility);
+        // The viewport is a top-layer element's containing block, and its
+        // backdrop is painted, even when none of its own styles change.
+        self.mark_dirty(InvalidationClass::Layout);
     }
 
     /// A removed subtree leaves the top layer, as Blink's

@@ -44,9 +44,8 @@ A warning does not stop a build. It changes nothing on your system.
 ## 2. Create an app
 
 There are three templates. `default` is used below. `shadcn` starts you with
-shadcn/ui components and a light and dark theme; the
-[tutorial](/docs/tutorial/) builds a small app from it. `minimal` is one
-file.
+shadcn/ui components and a light and dark theme. `minimal` is one file;
+the [notes tutorial](/docs/tutorial/) starts there.
 
 ```sh
 div new my-app

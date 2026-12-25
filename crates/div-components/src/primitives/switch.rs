@@ -16,6 +16,7 @@ use std::rc::Rc;
 use div::prelude::{create_effect, current_document, Element, Signal};
 
 use super::controllable::{Controllable, OnChange};
+use super::form_input::FormInput;
 use super::roving_focus::{listen, set_attribute};
 
 /// How a [`SwitchState`] starts. Radix's `Switch` props.
@@ -27,11 +28,17 @@ pub struct SwitchOptions {
     pub default_checked: bool,
     /// Called with the new state when the user toggles the switch.
     pub on_checked_change: Option<OnChange<bool>>,
+    /// Whether the switch blocks interaction.
     pub disabled: bool,
     /// Sets `aria-required="true"`; Radix leaves the attribute out unless
     /// `required` is given.
     pub required: bool,
-    /// The button's `value` (`"on"` by default).
+    /// The name the form's data has the value under. Without one, and
+    /// outside a named field, nothing is sent.
+    pub name: Option<String>,
+    /// The id of the form that owns the control, when that isn't an ancestor.
+    pub form: Option<String>,
+    /// The value sent while it is on (`"on"` by default).
     pub value: String,
 }
 
@@ -43,6 +50,8 @@ impl Default for SwitchOptions {
             on_checked_change: None,
             disabled: false,
             required: false,
+            name: None,
+            form: None,
             value: "on".to_owned(),
         }
     }
@@ -52,7 +61,11 @@ struct Switch {
     checked: Controllable<bool>,
     disabled: bool,
     required: bool,
+    name: Option<String>,
+    form: Option<String>,
     value: String,
+    /// The state a reset of the form returns to.
+    initial: bool,
 }
 
 /// The state of one switch, shared by its parts. Clones share it.
@@ -70,11 +83,15 @@ impl SwitchState {
             // Radix: `defaultProp: defaultChecked ?? false`.
             None => Controllable::uncontrolled(options.default_checked, options.on_checked_change),
         };
+        let initial = checked.get_untracked();
         Self {
             switch: Rc::new(Switch {
                 checked,
                 disabled: options.disabled,
                 required: options.required,
+                name: options.name,
+                form: options.form,
+                initial,
                 value: options.value,
             }),
         }
@@ -91,6 +108,7 @@ impl SwitchState {
         self.switch.checked.set(!self.switch.checked.get());
     }
 
+    /// Return whether this switch blocks interaction.
     pub fn disabled(&self) -> bool {
         self.switch.disabled
     }
@@ -133,6 +151,30 @@ impl SwitchState {
             }
         });
         root
+    }
+
+    /// The native checkbox that the control's form reads, for right after
+    /// `root` in the document. `name` stands in for
+    /// the option. `None` when the form has no use for one: no name, and not
+    /// required.
+    pub fn form_input(&self, root: &Element, name: Option<&str>) -> Option<Element> {
+        let own = &self.switch;
+        let name = own.name.as_deref().or(name);
+        if name.is_none() && !own.required {
+            return None;
+        }
+        let options = FormInput {
+            kind: "checkbox",
+            name,
+            form: own.form.as_deref(),
+            required: own.required,
+            disabled: own.disabled,
+        };
+        let state = self.clone();
+        let checked = move || state.is_checked();
+        let state = self.clone();
+        let reset = move || state.switch.checked.restore(state.switch.initial);
+        Some(options.checkable(root, &own.value, checked, reset))
     }
 
     /// Radix's `SwitchThumb`: a `span` with the root's `data-state`.

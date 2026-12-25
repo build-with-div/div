@@ -7,15 +7,16 @@
 #![allow(non_snake_case)]
 
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 
 use crate::context::current_document;
 use crate::effect::create_effect;
 use crate::element::{Element, WeakElement};
+use crate::error_boundary::build_region;
 use crate::runtime::{current_scope, ScopeId};
-use crate::scope::{create_kept_scope, dispose_scope};
-use crate::view_node::{mount_view, IntoView, ViewNode};
+use crate::scope::{create_kept_scope, create_scope, dispose_scope};
+use crate::view_node::{IntoView, ViewNode};
 use div_style::{Display, StyleProperty};
 
 /// Conditionally render content based on a reactive boolean expression.
@@ -66,30 +67,32 @@ where
         if showing_cell.get() == Some(show) {
             return;
         }
-        showing_cell.set(Some(show));
-
-        // Dispose previous branch scope (tears down effects + cleanups).
-        if let Some(old) = scope_cell.get() {
-            dispose_scope(old);
-        }
-
         let Some(container_ref) = weak.upgrade() else {
             return;
         };
-        let scope_id = create_kept_scope(owner, || {
-            container_ref
-                .remove_all_children()
-                .expect("Show: clear prior branch");
 
-            if show {
-                let view = children().into_view();
-                mount_view(&container_ref, view);
-            } else {
-                let view = fallback().into_view();
-                mount_view(&container_ref, view);
-            }
-        });
+        // Dispose previous branch scope (tears down effects + cleanups).
+        // Until the new branch is there, none is shown: a cleanup may panic.
+        showing_cell.set(None);
+        if let Some(old) = scope_cell.take() {
+            dispose_scope(old);
+        }
+        container_ref
+            .remove_all_children()
+            .expect("Show: clear prior branch");
+        showing_cell.set(Some(show));
 
+        let scope_id = build_region(
+            &container_ref,
+            |build| create_kept_scope(owner, build),
+            || {
+                if show {
+                    children().into_view()
+                } else {
+                    fallback().into_view()
+                }
+            },
+        );
         scope_cell.set(Some(scope_id));
     });
 
@@ -106,6 +109,11 @@ where
 ///
 /// Each item is wrapped in a transparent `<div style="display:contents">`
 /// container to simplify tracking.
+///
+/// Keys must be unique. Items with the same key are all shown, and the
+/// document reports it once ([`Document::on_error`](crate::Document::on_error)).
+/// An item whose key stays is not built again when its data changes: put
+/// what changes in signals, or make it part of the key.
 ///
 /// # Example
 ///
@@ -134,84 +142,210 @@ where
         .expect("For: set transparent layout");
 
     let weak = container.downgrade();
-
-    // Ordered state: (key, scope_id, weak wrapper) for each item currently
-    // in the DOM.
-    let state: RefCell<Vec<(K, ScopeId, WeakElement)>> = RefCell::new(Vec::new());
+    let rows: RefCell<Vec<Row<K>>> = RefCell::new(Vec::new());
     let owner = current_scope();
+    let created_at = std::panic::Location::caller();
+    let reported_duplicates = Cell::new(false);
 
     create_effect(move || {
-        let new_data = each();
-
-        let Some(container_ref) = weak.upgrade() else {
+        let items = each();
+        let Some(container) = weak.upgrade() else {
             return;
         };
 
-        let mut old_state = state.borrow_mut();
+        // Items that share a key are told apart by their order.
+        let mut occurrences: HashMap<K, usize> = HashMap::new();
+        let keys: Vec<(K, usize)> = items
+            .iter()
+            .map(|item| {
+                let key = key(item);
+                let count = occurrences.entry(key.clone()).or_default();
+                *count += 1;
+                (key, *count - 1)
+            })
+            .collect();
+        let duplicates = keys.len() - occurrences.len();
+        if duplicates > 0 && !reported_duplicates.replace(true) {
+            container.document.report_error(&format!(
+                "`For` at {created_at}: {duplicates} of {} items have the key of an earlier \
+                 item. They are all shown, but give each item a key of its own, or an update \
+                 may show an item's old content in another's place.",
+                keys.len()
+            ));
+        }
 
-        // Build the new key list and a fast lookup set.
-        let new_keys: Vec<K> = new_data.iter().map(&key).collect();
-        let new_key_set: HashMap<K, ()> = new_keys.iter().map(|k| (k.clone(), ())).collect();
-
-        // Partition old items into kept (reusable) and removed.
-        let mut kept: HashMap<K, (ScopeId, WeakElement)> = HashMap::new();
-        for (k, scope_id, element) in old_state.drain(..) {
-            if new_key_set.contains_key(&k) {
-                kept.insert(k, (scope_id, element));
-            } else {
-                dispose_scope(scope_id);
-                if let Some(element) = element.upgrade() {
+        // No borrow is held while code of the app runs. Whatever happens
+        // there, the rows that exist are written back.
+        let mut update = Update {
+            rows: &rows,
+            next: Vec::with_capacity(items.len()),
+            kept: rows
+                .take()
+                .into_iter()
+                .enumerate()
+                .map(|(position, row)| (row.key.clone(), (position, row)))
+                .collect(),
+        };
+        let wanted: HashSet<&(K, usize)> = keys.iter().collect();
+        let mut obsolete: Vec<usize> = Vec::new();
+        let mut gone = Vec::new();
+        for (key, (position, _)) in &update.kept {
+            if !wanted.contains(key) {
+                obsolete.push(*position);
+                gone.push(key.clone());
+            }
+        }
+        drop(wanted);
+        // In the order they were shown in.
+        let mut gone: Vec<_> = obsolete.into_iter().zip(gone).collect();
+        gone.sort_unstable_by_key(|(position, _)| *position);
+        for (_, key) in gone {
+            if let Some((_, row)) = update.kept.remove(&key) {
+                if let Some(element) = row.element.upgrade() {
                     element.remove().expect("For: remove obsolete item");
                 }
+                dispose_scope(row.scope);
             }
         }
 
-        // Build new state: reuse kept items and create new ones, appending in
-        // order. `move_before` with no reference node moves a kept item to the
-        // end and keeps its focus and scroll offsets. It refuses a node of
-        // another tree, so an item the app took out is inserted instead.
-        let mut new_state = Vec::with_capacity(new_data.len());
-        for (item, k) in new_data.into_iter().zip(new_keys.into_iter()) {
-            if let Some((scope_id, element)) = kept.remove(&k) {
-                // Re-use existing element — move it to the end.
-                if let Some(element_ref) = element.upgrade() {
-                    let parent = element_ref.parent().expect("For: find item");
+        // The old position of each row that is still in the container.
+        let mut positions: Vec<Option<usize>> = Vec::with_capacity(items.len());
+        for (item, key) in items.into_iter().zip(keys) {
+            if let Some((position, row)) = update.kept.remove(&key) {
+                if let Some(element) = row.element.upgrade() {
+                    let parent = element.parent().expect("For: find item");
                     let in_place = parent.is_some_and(|parent| {
-                        parent.is_same_node(&container_ref).expect("For: find item")
+                        parent.is_same_node(&container).expect("For: find item")
                     });
-                    if in_place {
-                        container_ref.move_before(&element_ref, None)
-                    } else {
-                        container_ref.append_child(&element_ref)
+                    if !in_place {
+                        container
+                            .append_child(&element)
+                            .expect("For: reattach item");
                     }
-                    .expect("For: reorder item");
-                    new_state.push((k, scope_id, element));
+                    positions.push(in_place.then_some(position));
+                    update.next.push(row);
+                    continue;
                 }
-            } else {
-                // Create a new wrapper + content.
-                let wrapper = Element::create(&current_document(), "div")
-                    .expect("For: failed to create item wrapper");
-                wrapper
-                    .set_property(StyleProperty::Display, Display::Contents.into())
-                    .expect("For: set item layout");
-                let wrapper_weak = wrapper.downgrade();
-
-                let scope_id = create_kept_scope(owner, || {
-                    let view = children(item).into_view();
-                    mount_view(&wrapper, view);
-                });
-
-                container_ref
-                    .append_child(&wrapper)
-                    .expect("For: append item");
-                new_state.push((k, scope_id, wrapper_weak));
+                dispose_scope(row.scope);
             }
+            let wrapper = Element::create(&current_document(), "div")
+                .expect("For: failed to create item wrapper");
+            wrapper
+                .set_property(StyleProperty::Display, Display::Contents.into())
+                .expect("For: set item layout");
+            let mut item = Some(item);
+            let scope = build_region(
+                &wrapper,
+                |build| create_kept_scope(owner, build),
+                || match item.take() {
+                    Some(item) => children(item).into_view(),
+                    None => ViewNode::Empty,
+                },
+            );
+            positions.push(None);
+            let element = wrapper.downgrade();
+            update.next.push(Row {
+                key,
+                scope,
+                element,
+            });
+            // In the document at once, so that nothing is lost if a later
+            // item panics. It goes to its place below.
+            container.append_child(&wrapper).expect("For: append item");
         }
 
-        *old_state = new_state;
+        // Move only the rows that are out of order: a row that stays keeps
+        // its layout, and the cost of a small change does not grow with the
+        // list. New rows are at the end, in order.
+        let shown = update.next.len();
+        let old = positions
+            .iter()
+            .flatten()
+            .copied()
+            .max()
+            .map_or(0, |max| max + 1);
+        let current: Vec<usize> = positions
+            .iter()
+            .enumerate()
+            .map(|(index, position)| position.unwrap_or(old + index))
+            .collect();
+        let stays = longest_increasing(&current);
+        let mut next: Option<Element> = None;
+        for index in (0..shown).rev() {
+            let Some(element) = update.next[index].element.upgrade() else {
+                continue;
+            };
+            if !stays[index] {
+                let in_place = element
+                    .parent()
+                    .expect("For: find item")
+                    .is_some_and(|parent| parent.is_same_node(&container).expect("For: find item"));
+                // `move_before` keeps focus and scroll offsets. It refuses a
+                // node of another tree, so an item the app took out is
+                // inserted instead.
+                match (&next, in_place) {
+                    (next, true) => container
+                        .move_before(&element, next.as_ref().map(crate::Node::from).as_ref()),
+                    (Some(next), false) => container.insert_before(&element, next),
+                    (None, false) => container.append_child(&element),
+                }
+                .expect("For: reorder item");
+            }
+            next = Some(element);
+        }
     });
 
     ViewNode::Element(container)
+}
+
+/// One item of a [`For`]: its key and occurrence, its scope and its wrapper.
+struct Row<K> {
+    key: (K, usize),
+    scope: ScopeId,
+    element: WeakElement,
+}
+
+/// The rows of a [`For`] while it updates. Dropping it stores them, also when
+/// code of the app panics half-way; rows not looked at yet then stay.
+struct Update<'a, K> {
+    rows: &'a RefCell<Vec<Row<K>>>,
+    next: Vec<Row<K>>,
+    kept: HashMap<(K, usize), (usize, Row<K>)>,
+}
+
+impl<K> Drop for Update<'_, K> {
+    fn drop(&mut self) {
+        let mut rest: Vec<_> = std::mem::take(&mut self.kept).into_values().collect();
+        rest.sort_unstable_by_key(|(position, _)| *position);
+        let mut rows = std::mem::take(&mut self.next);
+        rows.extend(rest.into_iter().map(|(_, row)| row));
+        self.rows.replace(rows);
+    }
+}
+
+/// Mark a longest strictly increasing subsequence of `values`, which are
+/// distinct: the rows that need not move.
+fn longest_increasing(values: &[usize]) -> Vec<bool> {
+    // `ends[n]` is the index of the smallest value that ends an increasing
+    // subsequence of length n + 1.
+    let mut ends: Vec<usize> = Vec::new();
+    let mut before: Vec<Option<usize>> = Vec::with_capacity(values.len());
+    for (index, value) in values.iter().enumerate() {
+        let length = ends.partition_point(|&end| values[end] < *value);
+        before.push(length.checked_sub(1).map(|last| ends[last]));
+        if length == ends.len() {
+            ends.push(index);
+        } else {
+            ends[length] = index;
+        }
+    }
+    let mut marked = vec![false; values.len()];
+    let mut next = ends.last().copied();
+    while let Some(index) = next {
+        marked[index] = true;
+        next = before[index];
+    }
+    marked
 }
 
 /// Render a dynamic child that re-renders whenever its reactive
@@ -250,9 +384,11 @@ where
         container_ref
             .remove_all_children()
             .expect("DynChild: clear prior content");
-
-        let view = f().into_view();
-        mount_view(&container_ref, view);
+        build_region(
+            &container_ref,
+            |build| create_scope(build),
+            || f().into_view(),
+        );
     });
 
     ViewNode::Element(container)

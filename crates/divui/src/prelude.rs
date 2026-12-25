@@ -12,12 +12,14 @@ pub use crate::app::{
 pub use crate::app_spec::AppSpec;
 pub use crate::children::Children;
 pub use crate::context::{current_document, with_document};
-pub use crate::document::Document;
+pub use crate::document::{Document, FormData};
 pub use crate::element::{Element, WeakElement};
+pub use crate::error_boundary::{use_error_boundary, ErrorBoundary, ErrorBoundaryHandle};
 pub use crate::events::*;
 pub use crate::keyboard::Key;
 pub use crate::node::{Node, NodeType};
 pub use crate::node_ref::{create_node_ref, NodeRef};
+pub use crate::panics::PanicPolicy;
 pub use crate::pointer::{
     Buttons, MouseInfo, Point, PointerId, PointerInfo, PointerInput, PointerInputKind, PointerType,
 };

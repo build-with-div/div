@@ -666,8 +666,8 @@ pub(crate) fn replay(canvas: &Canvas) {
             ProgramOperation::OpacityBarrier => {
                 tracked.legacy_helper_boundary();
             }
-            ProgramOperation::SaveLayerAlpha(bounds, alpha) => {
-                tracked.save_layer_alpha_f(*bounds, *alpha);
+            ProgramOperation::SaveLayerAlpha(bounds, alpha, preserve_lcd_text) => {
+                tracked.save_alpha_layer_tracked(*bounds, *alpha, *preserve_lcd_text);
             }
             ProgramOperation::SaveLayer {
                 bounds,
@@ -675,6 +675,9 @@ pub(crate) fn replay(canvas: &Canvas) {
                 flags,
             } => {
                 tracked.save_layer_owned(*bounds, paint.as_ref(), *flags);
+            }
+            ProgramOperation::SaveLayerBackdrop(paint, backdrop) => {
+                tracked.save_layer_backdrop(paint, backdrop);
             }
             ProgramOperation::Restore => {
                 tracked.restore();
@@ -1134,6 +1137,7 @@ fn operation_comparable(
         ProgramOperation::SaveLayer {
             paint: Some(paint), ..
         } => paint_comparable(paint),
+        ProgramOperation::SaveLayerBackdrop(..) => Err(NotComparable::PaintEffect),
         ProgramOperation::Draw(index) => draw_comparable(blobs, &program.chunks[*index].draw),
         _ => Ok(()),
     }
@@ -1486,8 +1490,8 @@ fn operation_equal(a: Side<'_>, x: &ProgramOperation, b: Side<'_>, y: &ProgramOp
         | (O::OpacityBarrier, O::OpacityBarrier)
         | (O::Restore, O::Restore)
         | (O::ExitOwner, O::ExitOwner) => true,
-        (O::SaveLayerAlpha(r, alpha), O::SaveLayerAlpha(s, beta)) => {
-            option_rect_eq(r, s) && alpha.to_bits() == beta.to_bits()
+        (O::SaveLayerAlpha(r, alpha, lcd), O::SaveLayerAlpha(s, beta, other_lcd)) => {
+            option_rect_eq(r, s) && alpha.to_bits() == beta.to_bits() && lcd == other_lcd
         }
         (
             O::SaveLayer {

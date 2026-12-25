@@ -20,10 +20,15 @@
 //! viewport, which the primitive sets. A disabled item's styles are inline:
 //! nothing changes them while it is built.
 //!
-//! Not built: the lucide icons (the checkbox item's check, the radio item's
-//! circle, the sub-trigger's chevron), which wait for inline SVG drawing;
-//! `select-none` (Div has no `user-select`); the open and close animations;
-//! submenus.
+//! Submenus: the sub-trigger has the item's classes plus
+//! `data-[state=open]:bg-accent data-[state=open]:text-accent-foreground`
+//! and ends with Lucide's chevron right (`ml-auto size-4`); the
+//! sub-content has the content's classes with `shadow-lg` and
+//! `overflow-hidden`, and no `max-height`.
+//!
+//! Checked items show Lucide's check, the chosen radio item its circle.
+//! Not built: the open and close animations (tw-animate-css's keyframes
+//! are not recorded).
 
 use div::prelude::*;
 
@@ -31,7 +36,9 @@ use crate::css::{
     black_shadow, set, set_border, set_border_color, set_box_shadow, set_color, styled,
     with_opacity,
 };
+use crate::icons::{icon_element, item_indicator, Icon};
 use crate::primitives::menu::{Align, MenuOptions, MenuRadioGroup, MenuState, OnSelect};
+use crate::primitives::tooltip::Side;
 use crate::primitives::{Controllable, OnChange};
 use crate::states::{theme_name, StateRules, When};
 use crate::{current_theme, Theme};
@@ -113,28 +120,9 @@ pub fn DropdownMenuContent(
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let state = part_state("DropdownMenuContent");
-    let theme = current_theme();
     state.set_placement(align, side_offset);
     let content = state.content();
-    // `rounded-md`: calc(var(--radius) * 0.8).
-    let radius = format!("{}px", theme.radius * 0.8);
-    styled(
-        &content,
-        "dropdown-menu-content",
-        &[
-            ("z-index", "50"),
-            ("min-width", "128px"),
-            ("overflow-x", "hidden"),
-            ("overflow-y", "auto"),
-            ("border-radius", &radius),
-            ("padding", "4px"),
-            ("outline-style", "none"),
-        ],
-    );
-    set_border(&content, "1");
-    set_border_color(&content, theme.border);
-    set_color(&content, "background-color", theme.popover);
-    set_color(&content, "color", theme.popover_foreground);
+    style_content(&content, "dropdown-menu-content", "auto");
     // `shadow-md`.
     set_box_shadow(
         &content,
@@ -143,6 +131,115 @@ pub fn DropdownMenuContent(
             black_shadow(0.0, 2.0, 4.0, -2.0, 0.1),
         ],
     );
+    for child in children {
+        mount_view(&content, child);
+    }
+    ViewNode::Empty
+}
+
+/// The classes the content and the sub-content share, with `overflow-y`.
+fn style_content(content: &Element, slot: &str, overflow_y: &str) {
+    let theme = current_theme();
+    // `rounded-md`: calc(var(--radius) * 0.8).
+    let radius = format!("{}px", theme.radius * 0.8);
+    styled(
+        content,
+        slot,
+        &[
+            ("z-index", "50"),
+            ("min-width", "128px"),
+            ("overflow-x", "hidden"),
+            ("overflow-y", overflow_y),
+            ("border-radius", &radius),
+            ("padding", "4px"),
+            ("outline-style", "none"),
+        ],
+    );
+    set_border(content, "1");
+    set_border_color(content, theme.border);
+    set_color(content, "background-color", theme.popover);
+    set_color(content, "color", theme.popover_foreground);
+}
+
+/// A submenu: provides a submenu of the nearest menu to `children`, its
+/// [`DropdownMenuSubTrigger`] and [`DropdownMenuSubContent`]. Open when the
+/// caller holds `open` (with `on_open_change`), else starting at
+/// `default_open`. It renders no element of its own.
+#[allow(non_snake_case)]
+#[component]
+pub fn DropdownMenuSub(
+    #[prop(optional)] default_open: bool,
+    #[prop(optional, into)] open: Option<Signal<bool>>,
+    #[prop(optional, into)] on_open_change: Option<OnChange<bool>>,
+    children: Children,
+) -> ViewNode {
+    let parent = part_state("DropdownMenuSub");
+    provide_context(parent.sub(MenuOptions {
+        open,
+        default_open,
+        on_open_change,
+    }));
+    ViewNode::Fragment(children.build())
+}
+
+/// The item that opens its [`DropdownMenuSub`]: shown as an item with a
+/// chevron at its end, and in the accent colors while the submenu is open.
+#[allow(non_snake_case)]
+#[component]
+pub fn DropdownMenuSubTrigger(
+    #[prop(optional)] inset: bool,
+    #[prop(optional)] disabled: bool,
+    children: Vec<ViewNode>,
+) -> ViewNode {
+    let state = part_state("DropdownMenuSubTrigger");
+    let theme = current_theme();
+    let item = state.sub_trigger(disabled);
+    let padding = if inset { "6px 8px 6px 32px" } else { "6px 8px" };
+    style_item(
+        &item,
+        "dropdown-menu-sub-trigger",
+        theme,
+        padding,
+        DropdownMenuItemVariant::Default,
+        disabled,
+    );
+    // `data-[state=open]:bg-accent data-[state=open]:text-accent-foreground`.
+    StateRules::default()
+        .rule(&[When::Attribute("data-state", "open")], |rule| {
+            rule.set("background-color", theme.accent)
+                .set("color", theme.accent_foreground)
+        })
+        .apply(
+            &item,
+            &format!("div-menu-sub-trigger-{}", theme_name(theme)),
+        );
+    if inset {
+        item.set_attribute("data-inset", "")
+            .expect("set data-inset");
+    }
+    for child in children {
+        mount_view(&item, child);
+    }
+    // `<ChevronRightIcon className="ml-auto size-4" />`.
+    let chevron = icon_element(Icon::ChevronRight, 16.0);
+    set(&chevron, &[("margin-left", "auto")]);
+    item.append_child(&chevron).expect("add the chevron");
+    ViewNode::Element(item)
+}
+
+/// The submenu's items, shown beside its trigger while the submenu is
+/// open; in place it renders nothing.
+#[allow(non_snake_case)]
+#[component]
+pub fn DropdownMenuSubContent(children: Vec<ViewNode>) -> ViewNode {
+    let state = part_state("DropdownMenuSubContent");
+    // Up by the content's padding and border, so the first item is level
+    // with the trigger.
+    state.set_side(Side::Right, -5.0);
+    let content = state.content();
+    // `overflow-hidden`.
+    style_content(&content, "dropdown-menu-sub-content", "hidden");
+    set_box_shadow(&content, crate::dialog::shadow_lg());
     for child in children {
         mount_view(&content, child);
     }
@@ -214,6 +311,7 @@ fn style_item(
             ("line-height", "calc(1.25 / 0.875)"),
             // `outline-hidden`: `outline-style: none` outside forced colors.
             ("outline-style", "none"),
+            ("user-select", "none"),
         ],
     );
     item.set_attribute("data-variant", variant.name())
@@ -244,11 +342,7 @@ fn style_item(
     };
     rules.apply(
         item,
-        &format!(
-            "div-menu-item-{}-{}",
-            variant.name(),
-            theme_name(theme.dark)
-        ),
+        &format!("div-menu-item-{}-{}", variant.name(), theme_name(theme)),
     );
 }
 
@@ -310,6 +404,10 @@ pub fn DropdownMenuCheckboxItem(
         DropdownMenuItemVariant::Default,
         disabled,
     );
+    // `<span className="pointer-events-none absolute left-2 flex size-3.5
+    // items-center justify-center"><ItemIndicator><CheckIcon
+    // className="size-4" />`.
+    item_indicator(&item, false, Icon::Check, 16.0, false, "aria-checked");
     holding(item, children)
 }
 
@@ -357,6 +455,8 @@ pub fn DropdownMenuRadioItem(
         DropdownMenuItemVariant::Default,
         disabled,
     );
+    // The same span holding `<CircleIcon className="size-2 fill-current" />`.
+    item_indicator(&item, false, Icon::Circle, 8.0, true, "aria-checked");
     holding(item, children)
 }
 
@@ -784,6 +884,15 @@ mod tests {
         let status = menu.item("Status Bar");
         assert_eq!(attr(&status, "role").as_deref(), Some("menuitemcheckbox"));
         assert_eq!(attr(&status, "aria-checked").as_deref(), Some("false"));
+        let check = find(&status, &|element| {
+            element.local_name().unwrap().as_deref() == Some("svg")
+        })
+        .expect("a check");
+        assert_eq!(
+            format!("{:?}", check.computed_style().unwrap().visibility),
+            "Hidden",
+            "an unchecked item hides its check"
+        );
         menu.click_at(&status);
         assert!(!menu.is_open(), "choosing an item closes the menu");
         assert_eq!(attr(&status, "aria-checked").as_deref(), Some("true"));
@@ -795,10 +904,363 @@ mod tests {
         assert_eq!(attr(&top, "role").as_deref(), Some("menuitemradio"));
         assert_eq!(attr(&top, "aria-checked").as_deref(), Some("true"));
         assert_eq!(attr(&bottom, "aria-checked").as_deref(), Some("false"));
+        // Only the chosen radio item shows its dot, only a checked
+        // checkbox item its check.
+        let shows = |item: &Element| {
+            let icon = find(item, &|element| {
+                element.local_name().unwrap().as_deref() == Some("svg")
+            })
+            .expect("an indicator");
+            format!("{:?}", icon.computed_style().unwrap().visibility) == "Visible"
+        };
+        assert!(shows(&top) && !shows(&bottom), "the chosen dot only");
+        assert!(
+            shows(&menu.item("Status Bar")),
+            "the check of a checked item"
+        );
         bottom.focus().unwrap();
         menu.press(Key::Space);
         assert!(!menu.is_open());
         assert_eq!(attr(&top, "aria-checked").as_deref(), Some("false"));
         assert_eq!(attr(&bottom, "aria-checked").as_deref(), Some("true"));
+    }
+
+    /// A menu item that opens a dialog: closing the dialog returns focus to
+    /// the menu's trigger (APG dialog pattern), because the menu closes,
+    /// focusing its trigger, before the item's action runs.
+    #[test]
+    fn a_dialog_opened_from_an_item_returns_focus_to_the_trigger() {
+        use crate::{
+            Dialog, DialogContent, DialogContentProps, DialogProps, DialogTitle, DialogTitleProps,
+        };
+        let document = Document::new(800, 600).unwrap();
+        let dialog = with_document(&document, || {
+            crate::primitives::DialogState::new(crate::primitives::DialogOptions::default())
+        });
+        let given = dialog.clone();
+        let opener = dialog.clone();
+        with_document(&document, || {
+            let view = with_theme(Theme::LIGHT, || {
+                view! {
+                    <div style:padding="100px 200px">
+                        <DropdownMenu>
+                            <DropdownMenuTrigger>
+                                <Button variant={ButtonVariant::Outline} size={ButtonSize::Default} disabled={false}>
+                                    "Open"
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent>
+                                <DropdownMenuItem on_select={move || opener.set_open(true)}>
+                                    "Rename"
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                        <Dialog state={given}>
+                            <DialogContent>
+                                <DialogTitle>"Rename"</DialogTitle>
+                            </DialogContent>
+                        </Dialog>
+                    </div>
+                }
+            });
+            mount_view(&document.body(), view);
+        });
+        document.update_all().unwrap();
+        let trigger = find(&document.body(), &|element| {
+            attr(element, "data-slot").as_deref() == Some("dropdown-menu-trigger")
+        })
+        .expect("a trigger");
+        let menu = Menu {
+            document: document.clone(),
+            trigger: trigger.clone(),
+            selected: Rc::new(Cell::new(0)),
+        };
+        trigger.focus().unwrap();
+        menu.press(Key::Enter);
+        assert!(menu.is_open());
+        assert_eq!(menu.focused(), "Rename");
+        menu.press(Key::Enter);
+        assert!(!menu.is_open());
+        assert!(dialog.is_open(), "the item opened the dialog");
+        menu.press(Key::Escape);
+        assert!(!dialog.is_open());
+        assert_eq!(menu.focused(), "trigger");
+    }
+
+    /// A menu that goes away while open takes its content with it, and the
+    /// page takes presses again.
+    #[test]
+    fn a_menu_disposed_while_open_leaves_nothing_behind() {
+        let document = Document::new(800, 600).unwrap();
+        let mut wrapper = None;
+        let scope = with_document(&document, || {
+            div::prelude::create_scope(|| {
+                let view = with_theme(Theme::LIGHT, || {
+                    view! {
+                        <div>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger>
+                                    <Button variant={ButtonVariant::Outline} size={ButtonSize::Default} disabled={false}>
+                                        "Open"
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent>
+                                    <DropdownMenuItem>"Delete"</DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
+                    }
+                });
+                let ViewNode::Element(element) = view else {
+                    panic!("an element");
+                };
+                wrapper = Some(element);
+            })
+        });
+        let wrapper = wrapper.expect("the view");
+        document.body().append_child(&wrapper).unwrap();
+        document.update_all().unwrap();
+        let trigger = find(&wrapper, &|element| {
+            attr(element, "data-slot").as_deref() == Some("dropdown-menu-trigger")
+        })
+        .expect("a trigger");
+        let menu = Menu {
+            document: document.clone(),
+            trigger: trigger.clone(),
+            selected: Rc::new(Cell::new(0)),
+        };
+        menu.click_at(&trigger);
+        let open_menu = || {
+            find(&document.body(), &|element| {
+                attr(element, "role").as_deref() == Some("menu")
+            })
+        };
+        assert!(open_menu().is_some(), "the menu opens");
+        // Outside any document, as when the app goes away with it open.
+        wrapper.detach().unwrap();
+        div::prelude::dispose_scope(scope);
+        assert!(open_menu().is_none(), "the menu went with the component");
+        let clicks = Rc::new(Cell::new(0));
+        let button = with_document(&document, || {
+            let button = Element::create(&document, "button").unwrap();
+            button.set_text("Page").unwrap();
+            let count = clicks.clone();
+            button
+                .on("click", move |_| count.set(count.get() + 1))
+                .unwrap();
+            document.body().append_child(&button).unwrap();
+            button
+        });
+        document.update_all().unwrap();
+        menu.click_at(&button);
+        assert_eq!(clicks.get(), 1, "the page takes presses again");
+        document.begin_frame(16.0).unwrap();
+    }
+
+    /// A menu with a submenu, its trigger `left` pixels from the left.
+    fn sub_menu(left: u32) -> Menu {
+        let document = Document::new(800, 600).unwrap();
+        let selected = Rc::new(Cell::new(0));
+        let count = selected.clone();
+        with_document(&document, || {
+            let view = with_theme(Theme::LIGHT, || {
+                view! {
+                    <div style:padding={format!("100px {left}px")}>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger>
+                                <Button variant={ButtonVariant::Outline} size={ButtonSize::Default} disabled={false}>
+                                    "Open"
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent>
+                                <DropdownMenuItem>"Profile"</DropdownMenuItem>
+                                <DropdownMenuSub>
+                                    <DropdownMenuSubTrigger>"Invite users"</DropdownMenuSubTrigger>
+                                    <DropdownMenuSubContent>
+                                        <DropdownMenuItem on_select={move || count.set(count.get() + 1)}>
+                                            "Email"
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem>"Message"</DropdownMenuItem>
+                                    </DropdownMenuSubContent>
+                                </DropdownMenuSub>
+                                <DropdownMenuItem>"Settings"</DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
+                }
+            });
+            mount_view(&document.body(), view);
+        });
+        document.update_all().unwrap();
+        let trigger = find(&document.body(), &|element| {
+            attr(element, "data-slot").as_deref() == Some("dropdown-menu-trigger")
+        })
+        .expect("a trigger");
+        Menu {
+            document,
+            trigger,
+            selected,
+        }
+    }
+
+    impl Menu {
+        /// The open submenu's content.
+        fn sub_content(&self) -> Option<Element> {
+            find(&self.document.body(), &|element| {
+                attr(element, "data-slot").as_deref() == Some("dropdown-menu-sub-content")
+                    && element.is_connected().unwrap()
+            })
+        }
+
+        fn sub_item(&self, text: &str) -> Element {
+            let content = self.sub_content().expect("an open submenu");
+            find(&content, &|element| {
+                attr(element, "role").as_deref() == Some("menuitem")
+                    && element.text_content().unwrap() == text
+            })
+            .unwrap_or_else(|| panic!("no submenu item {text:?}"))
+        }
+
+        fn move_to(&self, x: f32, y: f32) {
+            self.mouse(&[MouseEventType::Move], x, y);
+        }
+    }
+
+    fn rect(element: &Element) -> div::Rect {
+        element.bounding_rect().unwrap().expect("a box")
+    }
+
+    #[test]
+    fn a_submenu_opens_and_closes_from_the_keyboard() {
+        let menu = sub_menu(200);
+        with_document(&menu.document, || menu.trigger.focus().unwrap());
+        menu.press(Key::Enter);
+        assert_eq!(menu.focused(), "Profile");
+        menu.press(Key::ArrowDown);
+        assert_eq!(menu.focused(), "Invite users");
+        let trigger = menu.item("Invite users");
+        assert_eq!(attr(&trigger, "aria-haspopup").as_deref(), Some("menu"));
+        assert_eq!(attr(&trigger, "aria-expanded").as_deref(), Some("false"));
+        menu.press(Key::ArrowRight);
+        assert_eq!(
+            menu.focused(),
+            "Email",
+            "ArrowRight opens it on its first item"
+        );
+        assert_eq!(attr(&trigger, "aria-expanded").as_deref(), Some("true"));
+        assert_eq!(attr(&trigger, "data-state").as_deref(), Some("open"));
+        let content = menu.sub_content().unwrap();
+        assert_eq!(
+            attr(&trigger, "aria-controls"),
+            attr(&content, "id"),
+            "the trigger names the submenu"
+        );
+        assert_eq!(attr(&content, "data-side").as_deref(), Some("right"));
+        let (beside, first) = (rect(&trigger), rect(&menu.sub_item("Email")));
+        assert!(
+            (first.x - (beside.x + beside.width) - 5.0).abs() < 0.5,
+            "right of the trigger: {first:?} beside {beside:?}"
+        );
+        assert!(
+            (first.y - beside.y).abs() < 0.5,
+            "its first item level with the trigger: {first:?} beside {beside:?}"
+        );
+        menu.press(Key::ArrowDown);
+        assert_eq!(menu.focused(), "Message", "arrows move inside the submenu");
+        menu.press(Key::ArrowLeft);
+        assert!(menu.sub_content().is_none(), "ArrowLeft closes it");
+        assert_eq!(menu.focused(), "Invite users");
+        assert!(menu.is_open(), "and leaves the menu open");
+        menu.press(Key::Enter);
+        assert_eq!(menu.focused(), "Email", "Enter opens it");
+        menu.press(Key::Escape);
+        assert!(menu.sub_content().is_none(), "Escape closes the submenu");
+        assert_eq!(menu.focused(), "Invite users");
+        assert!(menu.is_open());
+        menu.press(Key::Space);
+        assert_eq!(menu.focused(), "Email", "Space opens it");
+        menu.press(Key::Enter);
+        assert_eq!(menu.selected.get(), 1, "Enter chooses the item");
+        assert!(!menu.is_open(), "and closes every menu");
+        assert!(menu.content().is_none() && menu.sub_content().is_none());
+        assert_eq!(menu.focused(), "trigger");
+        menu.press(Key::Enter);
+        menu.press(Key::ArrowDown);
+        menu.press(Key::ArrowRight);
+        menu.press(Key::Tab);
+        assert!(!menu.is_open(), "Tab closes every menu");
+        assert!(menu.sub_content().is_none());
+    }
+
+    #[test]
+    fn the_pointer_opens_a_submenu_and_may_head_for_it() {
+        let menu = sub_menu(200);
+        menu.click_at(&menu.trigger);
+        let trigger = menu.item("Invite users");
+        let beside = rect(&trigger);
+        let middle = beside.y + beside.height / 2.0;
+        menu.move_to(beside.x + 20.0, middle);
+        assert!(menu.sub_content().is_some(), "hovering opens it");
+        assert_eq!(
+            menu.focused(),
+            "Invite users",
+            "without moving focus into it"
+        );
+        // Down and to the right, across Settings, toward the submenu.
+        let sub = rect(&menu.sub_content().unwrap());
+        let settings = rect(&menu.item("Settings"));
+        menu.move_to(sub.x - 3.0, middle);
+        menu.move_to(sub.x - 1.0, settings.y + settings.height / 2.0);
+        assert!(
+            menu.sub_content().is_some(),
+            "heading for the submenu keeps it open"
+        );
+        assert_eq!(menu.focused(), "Invite users");
+        let message = rect(&menu.sub_item("Message"));
+        menu.move_to(message.x + 10.0, message.y + message.height / 2.0);
+        assert_eq!(menu.focused(), "Message");
+        // Back to the trigger, then straight down onto Settings.
+        menu.move_to(beside.x + beside.width / 2.0, middle);
+        assert!(menu.sub_content().is_some());
+        menu.move_to(
+            beside.x + beside.width / 2.0,
+            settings.y + settings.height / 2.0,
+        );
+        assert!(menu.sub_content().is_none(), "moving away closes it");
+        assert_eq!(menu.focused(), "Settings");
+        // The grace area lasts 300ms.
+        menu.move_to(beside.x + 20.0, middle);
+        let sub = rect(&menu.sub_content().unwrap());
+        menu.move_to(sub.x - 3.0, middle);
+        menu.move_to(sub.x - 1.0, settings.y + settings.height / 2.0 - 4.0);
+        assert!(menu.sub_content().is_some());
+        menu.document.advance_time_by(400.0).unwrap();
+        menu.move_to(sub.x - 1.0, settings.y + settings.height / 2.0);
+        assert!(menu.sub_content().is_none(), "a late move closes it");
+        assert_eq!(menu.focused(), "Settings");
+        // A click in the submenu chooses and closes every menu.
+        menu.move_to(beside.x + 20.0, middle);
+        menu.click_at(&menu.sub_item("Email"));
+        assert_eq!(menu.selected.get(), 1);
+        assert!(!menu.is_open());
+        assert!(menu.sub_content().is_none());
+        assert_eq!(menu.focused(), "trigger");
+    }
+
+    #[test]
+    fn a_submenu_flips_left_at_the_window_edge() {
+        let menu = sub_menu(680);
+        menu.click_at(&menu.trigger);
+        let trigger = menu.item("Invite users");
+        let beside = rect(&trigger);
+        menu.move_to(beside.x + 10.0, beside.y + beside.height / 2.0);
+        let content = menu.sub_content().expect("open");
+        assert_eq!(attr(&content, "data-side").as_deref(), Some("left"));
+        let sub = rect(&content);
+        assert!(
+            (sub.x + sub.width - beside.x).abs() < 0.5,
+            "left of the trigger: {sub:?} beside {beside:?}"
+        );
+        assert!(sub.x >= 0.0);
     }
 }

@@ -29,14 +29,6 @@ const ORACLE: &str =
 /// other change to a listed part still fails.
 const KNOWN_DIFFERENCES: &[(&str, &[(&str, &str)])] = &[
     (
-        "a select has no value until one is chosen, where Chromium selects its first option",
-        &[
-            ("enter_in_select/0/controls", r#"{"a":{"value":""}}"#),
-            ("enter_in_select/1/controls", r#"{"a":{"value":""}}"#),
-            ("label_select/0/controls", r#"{"c":{"value":""}}"#),
-        ],
-    ),
-    (
         "a select focused by a click doesn't match :focus-visible",
         &[("label_select/0/focus_visible", r#"[]"#)],
     ),
@@ -93,27 +85,6 @@ const KNOWN_DIFFERENCES: &[(&str, &[(&str, &str)])] = &[
         )],
     ),
     (
-        "focus() puts the caret after the value, where Chromium puts it before",
-        &[
-            ("enter_on_reset/1/controls", r#"{"t":{"value":"vx"}}"#),
-            ("enter_on_reset/2/controls", r#"{"t":{"value":"vx"}}"#),
-            ("reset_edited/1/controls", r#"{"t":{"value":"onex"}}"#),
-        ],
-    ),
-    (
-        "removing a value attribute keeps the live value, also without an edit",
-        &[
-            (
-                "reset_after_attribute/5/controls",
-                r#"{"c":{"checked":true},"t":{"value":"three"}}"#,
-            ),
-            (
-                "reset_after_attribute/6/controls",
-                r#"{"c":{"checked":false},"t":{"value":"three"}}"#,
-            ),
-        ],
-    ),
-    (
         "a label hovers the control it names now, where Chromium waits for the next move",
         &[("label_listener_changes_for/0/hover", r#"["l","d"]"#)],
     ),
@@ -126,30 +97,11 @@ const KNOWN_DIFFERENCES: &[(&str, &[(&str, &str)])] = &[
         ],
     ),
     (
-        "the element a closed dialog took the focus from keeps its :focus-visible style",
-        &[
-            ("dialog_formmethod_only/1/focus_visible", r#"["b"]"#),
-            ("dialog_request_submit/1/focus_visible", r#"["d"]"#),
-            ("dialog_submit/1/focus_visible", r#"["b"]"#),
-            ("dialog_submit_without_value/2/focus_visible", r#"["a"]"#),
-        ],
-    ),
-    (
         "a toggled details fires input and change",
         &[(
             "inside_details/1/events",
             r#"[["mousedown","s",{"detail":1,"shift":false,"x":23.0,"y":23.0}],["focus","s"],["focusin","s"],["mouseup","s",{"detail":1,"shift":false,"x":23.0,"y":23.0}],["click","s",{"bubbles":true,"cancelable":true,"detail":1,"shift":false,"x":23.0,"y":23.0}],["input","x"],["change","x"]]"#,
         )],
-    ),
-    (
-        "a link can't be focused",
-        &[
-            (
-                "inside_link/0/events",
-                r#"[["mousedown","x",{"detail":1,"shift":false,"x":23.0,"y":23.0}],["mouseup","x",{"detail":1,"shift":false,"x":23.0,"y":23.0}],["click","x",{"bubbles":true,"cancelable":true,"detail":1,"shift":false,"x":23.0,"y":23.0}]]"#,
-            ),
-            ("inside_link/0/focus", r#"null"#),
-        ],
     ),
     (
         "a meter and a progress can be focused",

@@ -1,0 +1,176 @@
+/* The page a Markdown text becomes: the preview shows it, and an exported
+   page carries it. */
+
+.markdown {
+    --text: #1f2328;
+    --muted: #59636e;
+    --line: #d1d9e0;
+    --soft-line: #e4e9ee;
+    --accent: #0969da;
+    --code: #f0f2f5;
+    --block: #f6f8fa;
+    --mark: #fff8c5;
+    --keyword: #b3255e;
+    --string: #0a5a8a;
+    --number: #0b62b8;
+    --comment: #6a737d;
+    --function: #6b3fc0;
+    --type: #a04a08;
+    --added: #dafbe1;
+    --removed: #ffebe9;
+    --note: #0969da;
+    --tip: #1a7f37;
+    --important: #8250df;
+    --warning: #9a6700;
+    --caution: #cf222e;
+    color: var(--text);
+    font-family: "Segoe UI", Inter, "Noto Sans", Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    overflow-wrap: break-word;
+}
+.dark .markdown {
+    --text: #e6edf3;
+    --muted: #9198a1;
+    --line: #3d444d;
+    --soft-line: #2a3038;
+    --accent: #4493f8;
+    --code: #262c36;
+    --block: #151b23;
+    --mark: #5a4a12;
+    --keyword: #ff8fab;
+    --string: #a5d6ff;
+    --number: #79c0ff;
+    --comment: #8b949e;
+    --function: #d2a8ff;
+    --type: #ffb070;
+    --added: #12361f;
+    --removed: #4a1d20;
+    --note: #4493f8;
+    --tip: #3fb950;
+    --important: #ab7df8;
+    --warning: #d29922;
+    --caution: #f85149;
+}
+.markdown > :first-child { margin-top: 0; }
+.markdown > :last-child { margin-bottom: 0; }
+
+.markdown p, .markdown ul, .markdown ol, .markdown dl, .markdown table,
+.markdown pre, .markdown blockquote, .markdown details, .markdown .alert,
+.markdown figure {
+    margin: 0 0 16px;
+}
+.markdown h1, .markdown h2, .markdown h3, .markdown h4, .markdown h5, .markdown h6 {
+    margin: 24px 0 16px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+.markdown h1 { padding-bottom: 9px; border-bottom: 1px solid var(--soft-line); font-size: 32px; }
+.markdown h2 { padding-bottom: 7px; border-bottom: 1px solid var(--soft-line); font-size: 24px; }
+.markdown h3 { font-size: 20px; }
+.markdown h4 { font-size: 16px; }
+.markdown h5 { font-size: 14px; }
+.markdown h6 { color: var(--muted); font-size: 13.6px; }
+
+.markdown strong, .markdown b, .markdown dt { font-weight: 600; }
+.markdown em, .markdown i, .markdown cite, .markdown dfn, .markdown var { font-style: italic; }
+.markdown del, .markdown s, .markdown strike { text-decoration: line-through; }
+.markdown ins, .markdown u { text-decoration: underline; }
+.markdown small { font-size: 13px; }
+.markdown mark { background-color: var(--mark); color: var(--text); }
+.markdown sub, .markdown sup { font-size: 12px; line-height: 0; }
+.markdown sub { vertical-align: sub; }
+.markdown sup { vertical-align: super; }
+.markdown center { text-align: center; }
+
+.markdown a { color: var(--accent); text-decoration: underline; cursor: pointer; }
+.markdown a:hover { text-decoration: none; }
+.markdown .footnote a, .markdown a.footnote-back { text-decoration: none; }
+
+.markdown img { max-width: 100%; vertical-align: middle; }
+.markdown hr { height: 4px; margin: 24px 0; border: 0; background-color: var(--line); }
+
+.markdown code, .markdown tt, .markdown samp, .markdown kbd {
+    font-family: Consolas, "Cascadia Mono", "DejaVu Sans Mono", "Liberation Mono", monospace;
+    font-size: 13.6px;
+}
+.markdown code, .markdown tt {
+    padding: 2.7px 5.4px;
+    border-radius: 6px;
+    background-color: var(--code);
+}
+.markdown kbd {
+    padding: 3px 6px;
+    border: 1px solid var(--line);
+    border-bottom-width: 2px;
+    border-radius: 6px;
+    background-color: var(--block);
+    font-size: 12px;
+}
+.markdown pre {
+    padding: 16px;
+    border-radius: 6px;
+    background-color: var(--block);
+    line-height: 1.45;
+    white-space: pre;
+    overflow-x: auto;
+}
+.markdown pre code { padding: 0; background-color: transparent; font-size: 13.6px; }
+
+.tok-keyword { color: var(--keyword); }
+.tok-string { color: var(--string); }
+.tok-number { color: var(--number); }
+.tok-comment { color: var(--comment); }
+.tok-function { color: var(--function); }
+.tok-type { color: var(--type); }
+.tok-added { background-color: var(--added); }
+.tok-removed { background-color: var(--removed); }
+
+.markdown blockquote {
+    padding: 0 16px;
+    border-left: 4px solid var(--line);
+    color: var(--muted);
+}
+.markdown blockquote > :last-child, .markdown .alert > :last-child,
+.markdown li > :last-child, .markdown details > :last-child { margin-bottom: 0; }
+.markdown .alert { padding: 8px 16px; border-left: 4px solid var(--note); }
+.markdown .alert-title { margin-bottom: 8px; color: var(--note); font-weight: 600; }
+.markdown .tip { border-left-color: var(--tip); }
+.markdown .tip .alert-title { color: var(--tip); }
+.markdown .important { border-left-color: var(--important); }
+.markdown .important .alert-title { color: var(--important); }
+.markdown .warning { border-left-color: var(--warning); }
+.markdown .warning .alert-title { color: var(--warning); }
+.markdown .caution { border-left-color: var(--caution); }
+.markdown .caution .alert-title { color: var(--caution); }
+
+.markdown ul, .markdown ol { padding: 0 0 0 32px; }
+.markdown ul { list-style-type: disc; }
+.markdown ol { list-style-type: decimal; }
+.markdown li ul { list-style-type: circle; }
+.markdown li li ul { list-style-type: square; }
+.markdown li ol { list-style-type: lower-roman; }
+.markdown li li ol { list-style-type: lower-alpha; }
+.markdown li > ul, .markdown li > ol { margin-bottom: 0; }
+.markdown li + li { margin-top: 4px; }
+.markdown li > p { margin-top: 16px; }
+.markdown li.task { list-style-type: none; }
+.markdown li.task input { width: 13px; height: 13px; margin: 0 6px 3px -22px; vertical-align: middle; }
+.markdown dd { margin: 0 0 16px; padding: 0 16px; }
+
+.markdown table { border-collapse: collapse; border-spacing: 0; }
+.markdown th, .markdown td { padding: 6px 13px; border: 1px solid var(--line); }
+.markdown th { font-weight: 600; text-align: center; }
+.markdown tbody tr:nth-child(2n) { background-color: var(--block); }
+.markdown [align=left] { text-align: left; }
+.markdown [align=center] { text-align: center; }
+.markdown [align=right] { text-align: right; }
+
+.markdown summary { cursor: pointer; }
+.markdown .footnotes {
+    margin-top: 32px;
+    padding-top: 16px;
+    border-top: 1px solid var(--soft-line);
+    color: var(--muted);
+    font-size: 13px;
+}

@@ -104,21 +104,21 @@ impl From<&Node> for Node {
 type Link = fn(&Engine, NodeHandle) -> Result<Option<NodeHandle>, EngineError>;
 
 impl Node {
-    fn document(&self) -> &Document {
+    pub(crate) fn document(&self) -> &Document {
         match self {
             Self::Element(element) => &element.document,
             Self::Text(text) => &text.document,
         }
     }
 
-    fn handle(&self) -> NodeHandle {
+    pub(crate) fn handle(&self) -> NodeHandle {
         match self {
             Self::Element(element) => element.handle,
             Self::Text(text) => text.handle,
         }
     }
 
-    fn from_handle(
+    pub(crate) fn from_handle(
         document: &Document,
         engine: &Engine,
         handle: NodeHandle,
@@ -144,14 +144,10 @@ impl Node {
     }
 
     /// The node's name (DOM `Node.nodeName`): `#text` for text, and an
-    /// element's [local name](Element::local_name) with its ASCII letters in
-    /// upper case, as for an HTML element in an HTML document. The viewport,
-    /// which stands for the document, is `#document`.
+    /// element's [own](Element::node_name) otherwise.
     pub fn node_name(&self) -> Result<String, Error> {
         match self {
-            Self::Element(element) => Ok(element
-                .local_name()?
-                .map_or_else(|| "#document".to_owned(), |name| name.to_ascii_uppercase())),
+            Self::Element(element) => element.node_name(),
             Self::Text(text) => {
                 text.document
                     .with_engine(|engine| engine.element_tag(text.handle))??;

@@ -203,6 +203,13 @@ jobs:
           check --locked --manifest-path site/showcase/Cargo.toml
           --target-dir target
 
+      - name: Check the generated CSS property samples
+        if: steps.scope.outputs.scope != 'skip'
+        run: |
+          cargo --config 'target.x86_64-unknown-linux-gnu.rustflags=[]' \
+            build --locked --manifest-path site/tools/style-table/Cargo.toml --target-dir target
+          python3 site/tools/style-table/generate.py --probe target/debug/div-style-table --check
+
       - name: Report and keep the compiled Skia libraries
         if: always() && steps.scope.outputs.scope != 'skip'
         uses: ./.github/actions/skia-ninja/save
@@ -643,6 +650,7 @@ jobs:
             tools.qualification.test_scrollbar_probe_tools \
             tools.style.test_generate_properties \
             tools.test_skia_prebuilt \
+            tools.ci.test_check_debug_assert_side_effects \
             tools.ci.test_check_platform_scoped_tests \
             tools.ci.test_check_skia_flags \
             tools.ci.test_msvc_toolset \
@@ -680,6 +688,7 @@ jobs:
           python3 tools/licensing/generate_notices.py --check
           python3 tools/ci/check_platform_scoped_tests.py
           python3 tools/ci/check_skia_flags.py
+          python3 tools/ci/check_debug_assert_side_effects.py
           python3 tools/accountability/restore_frozen_openui_archive.py --check
           python3 tools/qualification/generate_renderer_contract.py --check
           python3 tools/wpt_script/ledger.py --check

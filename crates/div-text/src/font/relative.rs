@@ -84,7 +84,13 @@ pub fn used_line_height_metrics(
     };
     let leading = line_height - (font_ascent + font_descent);
     let layout_grid = 1.0 / 64.0;
-    let ascent_half = (leading / 2.0 / layout_grid).floor() * layout_grid;
+    // The half above the text is a whole number of pixels, rounded down
+    // (`tests/fidelity/fixtures/ua-defaults-v1`, cases `line-*`).
+    let ascent_half = if line_height <= 1.0 {
+        (leading / 2.0 / layout_grid).floor() * layout_grid
+    } else {
+        (leading / 2.0).floor()
+    };
     let descent_half = leading - ascent_half;
     UsedLineHeightMetrics {
         line_height,

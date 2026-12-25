@@ -30,7 +30,9 @@ pub enum ResizeObserverBox {
 /// horizontal writing mode and the height in a vertical one.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct ResizeObserverSize {
+    /// Size along the element's inline axis.
     pub inline_size: f64,
+    /// Size along the element's block axis.
     pub block_size: f64,
 }
 
@@ -51,11 +53,15 @@ impl From<LogicalBoxSize> for ResizeObserverSize {
 /// box's fragments, and so does Div.
 #[derive(Debug, Clone)]
 pub struct ResizeObserverEntry {
+    /// The observed element whose size changed.
     pub target: Element,
     /// The content box: `x` and `y` are the left and top padding.
     pub content_rect: Rect,
+    /// The observed border box in logical CSS pixels.
     pub border_box_size: ResizeObserverSize,
+    /// The observed content box in logical CSS pixels.
     pub content_box_size: ResizeObserverSize,
+    /// The observed content box in device pixels.
     pub device_pixel_content_box_size: ResizeObserverSize,
 }
 
@@ -354,9 +360,15 @@ impl Document {
                 return Ok(());
             };
             for observer in &observers {
-                crate::context::with_document(self, || {
-                    crate::runtime::untracked(|| observer.deliver())
-                });
+                crate::panics::guard(
+                    Some(self),
+                    || "a ResizeObserver callback".into(),
+                    || {
+                        crate::context::with_document(self, || {
+                            crate::runtime::untracked(|| observer.deliver())
+                        })
+                    },
+                );
             }
             depth = shallowest;
             self.update_all()?;

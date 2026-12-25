@@ -31,13 +31,13 @@
 //! The content is the caller's: the `mask` element's children, painted in
 //! the content's own user space, recorded into a picture.
 
+use crate::canvas::Canvas;
 use crate::length::{Axis, Length, LengthContext, Unit};
 use crate::paint::to_sk_matrix;
 use crate::paint_server::{units_context, Units};
 use crate::transform::Matrix;
 use crate::Rect;
-use skia_safe::canvas::SaveLayerRec;
-use skia_safe::{BlendMode, Canvas, ClipOp, ColorFilter, Paint, Picture, Rect as SkRect};
+use skia_safe::{BlendMode, ClipOp, ColorFilter, Paint, Picture, Rect as SkRect};
 
 /// `mask-type`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -149,6 +149,12 @@ impl<T> Mask<T> {
     }
 }
 
+thread_local! {
+    /// One filter for every mask, so that a recording of the same mask has
+    /// the same operands each time.
+    static LUMA: ColorFilter = ColorFilter::luma();
+}
+
 fn sk_rect(rect: Rect) -> SkRect {
     SkRect::from_xywh(rect.x, rect.y, rect.width, rect.height)
 }
@@ -157,7 +163,7 @@ impl Mask<Picture> {
     /// `PaintSVGMaskLayer` for the bottom (only) mask layer: the mask's
     /// coverage in the masked element's user space, the canvas's current
     /// one.
-    pub fn paint_mask(&self, canvas: &Canvas, reference_box: Rect) {
+    pub fn paint_mask<C: Canvas + ?Sized>(&self, canvas: &C, reference_box: Rect) {
         let Some(region) = self.region(reference_box) else {
             return;
         };
@@ -166,11 +172,11 @@ impl Mask<Picture> {
         let luminance = self.mask_type == MaskType::Luminance;
         if luminance {
             let mut paint = Paint::default();
-            paint.set_color_filter(ColorFilter::luma());
-            canvas.save_layer(&SaveLayerRec::default().paint(&paint));
+            paint.set_color_filter(LUMA.with(ColorFilter::clone));
+            canvas.save_layer(Some(&paint));
         }
         canvas.concat(&to_sk_matrix(&self.content_transform(reference_box)));
-        canvas.draw_picture(&self.content, None, None);
+        canvas.draw_picture(&self.content);
         if luminance {
             canvas.restore();
         }
@@ -185,12 +191,12 @@ impl Mask<Picture> {
 /// The content is drawn into a layer and the mask is composited onto it
 /// with `DstIn`, both clipped to the mask clip: the mask region united
 /// with the visual rect.
-pub fn mask_content(
-    canvas: &Canvas,
+pub fn mask_content<C: Canvas + ?Sized>(
+    canvas: &C,
     mask: &Mask<Picture>,
     reference_box: Rect,
     visual_rect: Rect,
-    content: impl FnOnce(&Canvas),
+    content: impl FnOnce(&C),
 ) {
     let Some(region) = mask.region(reference_box) else {
         return;
@@ -199,13 +205,13 @@ pub fn mask_content(
     clip.join(sk_rect(visual_rect));
     canvas.save();
     canvas.clip_rect(clip, ClipOp::Intersect, true);
-    canvas.save_layer(&SaveLayerRec::default());
+    canvas.save_layer(None);
     let matrix = canvas.local_to_device();
     content(canvas);
     canvas.set_matrix(&matrix);
     let mut paint = Paint::default();
     paint.set_blend_mode(BlendMode::DstIn);
-    canvas.save_layer(&SaveLayerRec::default().paint(&paint));
+    canvas.save_layer(Some(&paint));
     mask.paint_mask(canvas, reference_box);
     canvas.restore();
     canvas.restore();
