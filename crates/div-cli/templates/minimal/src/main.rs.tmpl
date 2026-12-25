@@ -2,37 +2,58 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use div::prelude::*;
+use div::StylePreset;
 
 fn main() -> Result<(), Error> {
     App::builder()
         .title("{{name}}")
         .size(LogicalSize::new(640.0, 400.0))
+        // Headings, buttons and fields start as they look in a browser.
+        .style_preset(StylePreset::BROWSER)
         .build()?
         .run(app)
 }
 
+// The app's CSS, checked when it compiles. It can be a file, too:
+// `stylesheet!(styles, "src/app.css");`
+stylesheet!(styles {
+    /* Light or dark, as the system is set. */
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif }
+    body { margin: 0 }
+    main {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 24px;
+        min-height: 100vh;
+    }
+    h1 { margin: 0 }
+    .count {
+        padding: 8px 20px;
+        border: 0;
+        border-radius: 8px;
+        background-color: rgb(37, 99, 235);
+        color: white;
+        font: inherit;
+    }
+    .count:hover { background-color: rgb(29, 78, 216) }
+    .count:focus-visible { outline: 2px solid rgb(96, 165, 250); outline-offset: 2px }
+});
+
 /// The root view. Edit it while `div dev` runs: the app rebuilds and
 /// restarts on save.
 fn app() -> ViewNode {
+    current_document()
+        .adopt_stylesheet(&styles::SHEET)
+        .expect("the style sheet applies");
     let count = create_signal(0_i32);
     view! {
-        <div
-            style:display="flex"
-            style:flex-direction="column"
-            style:align-items="center"
-            style:justify-content="center"
-            style:gap="16px"
-            style:min-height="100vh"
-            style:font-family="sans-serif"
-        >
-            <h1 style:font-size="24px">"{{name}}"</h1>
-            <button
-                style:padding="8px 20px"
-                style:font-size="16px"
-                on:click={move |_| count.set(count.get() + 1)}
-            >
-                {format!("Clicked {} times", count.get())}
+        <main>
+            <h1>"{{name}}"</h1>
+            <button class="count" on:click={move |_| count.set(count.get() + 1)}>
+                {format!("Count: {}", count.get())}
             </button>
-        </div>
+        </main>
     }
 }

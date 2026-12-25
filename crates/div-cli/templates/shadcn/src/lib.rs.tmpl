@@ -60,6 +60,11 @@ impl State {
         self.tasks.set(tasks);
         self.draft.set(String::new());
     }
+
+    pub fn remove_task(&self, id: u32) {
+        self.tasks
+            .update(|tasks| tasks.retain(|task| task.id != id));
+    }
 }
 
 impl Default for State {

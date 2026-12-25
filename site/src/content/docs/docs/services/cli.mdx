@@ -40,9 +40,10 @@ exist.
 | `--path <dir>` | Create it somewhere other than `./<name>`. |
 | `--framework-path <dir>` | Depend on a local Div checkout instead of the Git repository. |
 
-The app depends on Div's `main` branch from GitHub, and gets the
-framework's `Cargo.lock` and a `.cargo/config.toml` with the settings the
-Skia build needs. The first build compiles Skia from source and takes
+The app depends on Div from GitHub at the commit your `div` command was built
+from (`div --version` prints it), so it keeps building when Div changes. It
+gets the framework's `Cargo.lock` and a `.cargo/config.toml` with the settings
+the Skia build needs. The first build compiles Skia from source and takes
 several minutes. The Skia settings differ between Windows and Linux: after
 moving a project to the other system, run `div dev` or `div build` once,
 which rewrites an unedited `.cargo/config.toml`. Plain `cargo build` does

@@ -11,7 +11,9 @@ use div::testing::TestApp;
 use {{crate_name}}::{app, State};
 
 fn ui(state: State) -> TestApp {
-    TestApp::new(LogicalSize::new(720.0, 600.0)).mount(move || app::root(state))
+    TestApp::new(LogicalSize::new(720.0, 600.0))
+        .style_preset(div_components::PRESET)
+        .mount(move || app::root(state))
 }
 
 #[test]
@@ -39,11 +41,42 @@ fn a_task_survives_a_change_of_theme() {
 }
 
 #[test]
+fn a_task_added_in_the_dark_looks_like_the_others() {
+    let state = State::new();
+    state.dark.set(true);
+    let mut ui = ui(state);
+    state.draft.set("Water the plants".to_owned());
+    let add = ui.by_text("Add");
+    ui.click(&add);
+    ui.find_by_text("Water the plants");
+    let boxes: Vec<_> = ui
+        .document()
+        .elements_of_kind(ElementTag::Button)
+        .unwrap()
+        .into_iter()
+        .filter(|button| button.get_attribute("role").unwrap().as_deref() == Some("checkbox"))
+        .map(|checkbox| checkbox.computed_style().unwrap().background_color)
+        .collect();
+    assert_eq!(boxes.len(), 3);
+    assert_eq!(boxes[0], boxes[2]);
+}
+
+#[test]
 fn clicking_a_task_ticks_it_off() {
     let mut ui = ui(State::new());
     let task = ui.by_text("Try the dark mode switch");
     ui.click(&task);
     ui.find_by_text("1 open");
+}
+
+#[test]
+fn a_task_is_removed() {
+    let mut ui = ui(State::new());
+    let remove = ui.document().elements_with_class("remove").unwrap();
+    ui.click(&remove[0]);
+    ui.find_by_text("1 open");
+    let removed = ui.find_text("Edit src/app.rs while `div dev` runs");
+    assert!(removed.is_none());
 }
 
 #[test]
@@ -53,6 +86,9 @@ fn the_switch_turns_on_dark_mode() {
     let label = ui.by_text("Dark mode");
     ui.click(&label);
     assert!(state.dark.get());
+    // The page's scroll bars follow it.
+    let page = ui.document().document_element().computed_style().unwrap();
+    assert!(page.color_scheme.is_dark(false));
     div::assert_snapshot!(ui, "dark");
 }
 
