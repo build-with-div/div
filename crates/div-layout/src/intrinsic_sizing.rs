@@ -745,8 +745,9 @@ fn compute_inline_items_intrinsic_sizes(
                         // This boundary precedes the current grapheme. Leave
                         // it in the next contextual range; do not slice it as
                         // a Unicode scalar or drop its shaped advance.
+                        // After a space it is the opportunity that the space
+                        // already gave, on the same side of the open edges.
                         soft_break_pending = true;
-                        soft_break_after_pending_edges = false;
                         run_start = byte_index;
                         run_start_char = index;
                         continue;
@@ -2971,6 +2972,7 @@ fn compute_logical_intrinsic_inline_sizes_uncached(
     let mut min_inline = LayoutUnit::zero();
     let mut max_inline = LayoutUnit::zero();
     let mut current_line_max = LayoutUnit::zero();
+    let mut flex_items = crate::flex::InlineAxis::of(&node.style);
 
     let child_ids: Vec<NodeId> = doc.children(node_id).collect();
     for (child_index, child_id) in child_ids.iter().copied().enumerate() {
@@ -3077,6 +3079,10 @@ fn compute_logical_intrinsic_inline_sizes_uncached(
 
         let child_min = contribution.min + margin_inline;
         let child_max = contribution.max + margin_inline;
+        if let Some(items) = &mut flex_items {
+            items.add(MinMaxSizes::new(child_min, child_max));
+            continue;
+        }
         min_inline = min_inline.max_of(child_min);
         if child_style.display.is_block_level() && child_style.float == div_style::Float::None {
             // Normal-flow block children occupy separate block-axis rows. Their
@@ -3093,6 +3099,10 @@ fn compute_logical_intrinsic_inline_sizes_uncached(
     }
 
     max_inline = max_inline.max_of(current_line_max);
+    if let Some(items) = flex_items {
+        let sizes = items.total();
+        (min_inline, max_inline) = (sizes.min, sizes.max);
+    }
     MinMaxSizes::new(min_inline + container_edges, max_inline + container_edges)
 }
 

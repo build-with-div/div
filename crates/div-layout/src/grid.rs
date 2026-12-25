@@ -26,6 +26,7 @@ mod alignment;
 mod container;
 mod fragmentation;
 mod placement;
+mod row_feedback;
 mod template;
 mod track_sizing;
 
@@ -43,6 +44,7 @@ use self::placement::{
     cells_free, collect_grid_children, occupy, placement_area, positioned_area, positioned_lines,
     resolve_axis_range, span_count, AxisRange, GridItem,
 };
+use self::row_feedback::contributions_with_rows;
 use self::template::{
     collapse_empty_auto_fit_tracks, ensure_tracks, expand_tracks, repeated_auto_track, AxisTracks,
     RepeatSpace, Track,
@@ -326,6 +328,17 @@ pub(crate) fn grid_layout_contents(
     node_id: NodeId,
     space: &ConstraintSpace,
 ) -> Fragment {
+    layout_pass(doc, node_id, space, None)
+}
+
+/// Lays out the grid. `settled` has the items' contributions if a first pass
+/// found that its rows change them.
+fn layout_pass(
+    doc: &dyn LayoutDocument,
+    node_id: NodeId,
+    space: &ConstraintSpace,
+    settled: Option<HashMap<NodeId, IntrinsicSizes>>,
+) -> Fragment {
     let style = &doc.node(node_id).style;
     let logical_box = crate::ResolvedLogicalBox::from_style(style);
     let writing_direction = logical_box.writing_direction;
@@ -446,7 +459,8 @@ pub(crate) fn grid_layout_contents(
     );
     collapse_empty_auto_fit_tracks(&mut columns.tracks, &items, true);
     collapse_empty_auto_fit_tracks(&mut rows.tracks, &items, false);
-    let mut intrinsic_cache = HashMap::new();
+    let is_first_pass = settled.is_none();
+    let mut intrinsic_cache = settled.unwrap_or_default();
     size_intrinsic_tracks(
         doc,
         &items,
@@ -573,6 +587,19 @@ pub(crate) fn grid_layout_contents(
         row_gap,
     );
     let row_positions = TrackPositions::new(&rows.tracks, row_initial, row_gap + row_between);
+    if is_first_pass && writing_direction.is_horizontal() && !space.has_block_fragmentation() {
+        let changed = contributions_with_rows(
+            doc,
+            style,
+            &items,
+            &row_positions,
+            content_inline,
+            &intrinsic_cache,
+        );
+        if changed.is_some() {
+            return layout_pass(doc, node_id, space, changed);
+        }
+    }
 
     let physical_size =
         logical_box.physical_size(LogicalSize::new(container_inline, container_block));

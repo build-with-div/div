@@ -2218,6 +2218,14 @@ pub fn svg_resource_picture(
         .ok_or_else(|| format!("failed to record SVG resource {}", resource.source))
 }
 
+/// Whether an SVG file states neither a width nor a height, so that it is
+/// drawn at the size of the area it fills.
+pub(crate) fn svg_fills_its_area(doc: &Document, id: ImageResourceId) -> bool {
+    doc.image_resource(id)
+        .and_then(|resource| parsed_svg_resource(resource).ok())
+        .is_some_and(|svg| svg.width.is_none() && svg.height.is_none())
+}
+
 /// The natural width, height and `viewBox` size an SVG file states.
 pub(crate) fn svg_natural_size(
     bytes: &[u8],

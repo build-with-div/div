@@ -17,7 +17,7 @@ use std::sync::{Arc, Weak};
 use div_dom::{Document, FormControlRole, NodeId};
 use div_geometry::LayoutUnit;
 use div_style::{
-    ComputedStyle, Direction, LineHeight, OverflowWrap, TabSize, TextAlign, UnicodeBidi,
+    ComputedStyle, Direction, LineHeight, OverflowWrap, TabSize, TextAlign, UnicodeBidi, WhiteSpace,
 };
 use div_text::shaping::ShapeResult;
 use div_text::{BidiParagraph, Font, FontCollection, TextDirection, TextShaper};
@@ -714,6 +714,19 @@ pub fn text_control_style(doc: &Document, node: NodeId) -> ComputedStyle {
     doc.node(node).style.clone()
 }
 
+/// Whether a textarea's lines wrap at its edge: neither its `wrap` attribute
+/// nor its own `white-space` keeps them whole.
+pub(crate) fn textarea_wraps(doc: &Document, node: NodeId) -> bool {
+    let keeps_lines = matches!(
+        doc.node(node).style.white_space,
+        WhiteSpace::Pre | WhiteSpace::Nowrap
+    );
+    !keeps_lines
+        && !doc
+            .attribute(node, "wrap")
+            .is_some_and(|wrap| wrap.eq_ignore_ascii_case("off"))
+}
+
 /// Whether a control hides its value behind bullets.
 pub fn text_control_masked(doc: &Document, node: NodeId) -> bool {
     doc.node(node).form_control == Some(FormControlRole::TextInput)
@@ -767,9 +780,7 @@ pub fn text_control_editor(
     let content_bottom = bottom - padding.bottom.to_f32();
     let options = EditorOptions {
         multiline,
-        wrap: !doc
-            .attribute(fragment.node_id, "wrap")
-            .is_some_and(|wrap| wrap.eq_ignore_ascii_case("off")),
+        wrap: textarea_wraps(doc, fragment.node_id),
         masked,
         width: (content_right - left).max(0.0),
     };
