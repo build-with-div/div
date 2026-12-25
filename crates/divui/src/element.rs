@@ -1396,13 +1396,7 @@ impl Element {
         let children = self
             .document
             .with_engine(|engine| engine.children(self.handle))??;
-        for &child in &children {
-            self.document.validate_document_root_move(child)?;
-        }
-        for child in children {
-            self.document.remove_node(child)?;
-        }
-        Ok(())
+        self.document.remove_nodes(&children)
     }
 
     fn control_flag(

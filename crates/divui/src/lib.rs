@@ -211,6 +211,7 @@ pub mod __view_child;
 mod children;
 pub mod context;
 mod presence;
+pub(crate) mod region;
 pub use presence::{use_presence, Presence, PresenceFor, PresenceHold, PresenceMode, PresenceShow};
 pub mod renderer;
 pub mod view_node;

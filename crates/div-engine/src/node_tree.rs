@@ -168,10 +168,54 @@ impl Engine {
         let next = self.next_sibling(node)?;
         let before = if before == Some(node) { next } else { before };
         if self.document.node(moved).parent == parent_node && before == next {
+            self.move_selection_for_removal(moved);
+            self.move_selection_for_insertion(moved);
             return Ok(());
         }
         let before = before.map_or(Ok(NodeId::NONE), |before| self.resolve(before))?;
         self.place_child(parent_node, moved, before)
+    }
+
+    /// Put nodes in their places in `parent`: each `(node, before)` in turn,
+    /// as [`Self::move_before`] does for a child of `parent` and
+    /// [`Self::insert_before`] for another node. Styles are computed once,
+    /// after the last. At the first place that is refused it stops.
+    pub fn place_children(
+        &mut self,
+        parent: NodeHandle,
+        places: &[(NodeHandle, Option<NodeHandle>)],
+    ) -> Result<(), EngineError> {
+        self.edit_children(|engine| {
+            for &(node, before) in places {
+                if engine.parent(node)? == Some(parent) {
+                    engine.move_before(parent, node, before)?;
+                    continue;
+                }
+                engine.validate_node_insertion(parent, node, before)?;
+                match before {
+                    Some(before) => engine.insert_before(parent, node, before)?,
+                    None => engine.append_or_move_child(parent, node)?,
+                }
+            }
+            Ok(())
+        })
+    }
+
+    /// Remove and destroy several nodes as [`Self::remove`] does, and
+    /// compute styles once, after the last. A node that went with an earlier
+    /// one, as its descendant, is skipped.
+    pub fn remove_nodes(&mut self, nodes: &[NodeHandle]) -> Result<(), EngineError> {
+        for node in nodes {
+            self.resolve(*node)?;
+        }
+        self.edit_children(|engine| {
+            for node in nodes {
+                if engine.resolve(*node).is_ok() {
+                    engine.remove(*node)?;
+                }
+            }
+            Ok(())
+        })
     }
 
     /// Forget the scroll offsets of a tree that leaves its place. Chromium

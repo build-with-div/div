@@ -1,7 +1,7 @@
 //! Time mounting, reordering and clearing the rows of a `For` in a `ul`.
 //!
 //! Run it in release: `cargo run --release -p divui --example
-//! list_rows_timing [-- ROWS..]`. Each number is the median of the runs, in
+//! list_rows_timing [-- RUNS ROWS..]`. Each number is the median of the runs, in
 //! milliseconds: the change itself (signal write, DOM edits and the restyle
 //! they ask for), then the style and layout update after it. The list is in a
 //! scroller of 600 px, as in an app. It is a measurement, not a test.
@@ -27,8 +27,6 @@ stylesheet!(structural {
     li span { flex: 1; color: #222; }
     li button { color: #a00; }
 });
-
-const RUNS: usize = 5;
 
 type Step = (&'static str, fn(&mut Vec<u32>));
 
@@ -120,10 +118,11 @@ fn run(count: u32, sheet: Option<&'static std::sync::LazyLock<div::StyleSheet>>)
 }
 
 fn main() {
-    let mut counts: Vec<u32> = std::env::args()
+    let mut arguments = std::env::args()
         .skip(1)
-        .map(|count| count.parse().expect("a number of rows"))
-        .collect();
+        .map(|count| count.parse::<u32>().expect("a number"));
+    let repeats = arguments.next().unwrap_or(5);
+    let mut counts: Vec<u32> = arguments.collect();
     if counts.is_empty() {
         counts = vec![1_000, 5_000];
     }
@@ -134,7 +133,7 @@ fn main() {
             ("style sheet with sibling rules", Some(&structural::SHEET)),
         ] {
             println!("{count} rows, {name}");
-            let runs: Vec<_> = (0..RUNS).map(|_| run(count, sheet)).collect();
+            let runs: Vec<_> = (0..repeats).map(|_| run(count, sheet)).collect();
             let names = std::iter::once("mount").chain(STEPS.iter().map(|(name, _)| *name));
             for (index, name) in names.enumerate() {
                 let change = median(runs.iter().map(|run| run[index].0).collect());
