@@ -18,6 +18,8 @@
 mod alert;
 mod alert_dialog;
 mod avatar;
+mod combobox;
+mod command;
 mod context_menu;
 mod dialog;
 mod dropdown_menu;
@@ -102,6 +104,16 @@ const COMPONENTS: &[Entry] = &[
         name: "Checkbox",
         build: checkboxes,
         slots: &["checkbox", "label"],
+    },
+    Entry {
+        name: "Combobox",
+        build: combobox::section,
+        slots: &["popover-trigger"],
+    },
+    Entry {
+        name: "Command",
+        build: command::section,
+        slots: &["command", "command-input", "command-item"],
     },
     Entry {
         name: "Context Menu",
@@ -782,7 +794,7 @@ mod pictures {
                 &[MouseEventType::Move],
             )?,
             "Toast" => pointer(&document, &needed("button", Some("Default")), CLICK)?,
-            "Popover" => pointer(&document, &needed("popover-trigger", None), CLICK)?,
+            "Popover" | "Combobox" => pointer(&document, &needed("popover-trigger", None), CLICK)?,
             "Context Menu" => {
                 let area = needed("context-menu-trigger", None);
                 let rect = area.bounding_rect()?.expect("a box");
