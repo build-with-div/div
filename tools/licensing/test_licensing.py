@@ -22,7 +22,7 @@ from unittest import mock
 
 from tools.licensing import (
     check_dependency_licences, check_pr_sources, check_provenance, citations, common, fetch_upstream,
-    generate_notices,
+    generate_notices, rust_items,
 )
 
 GNU = "GNU "
@@ -849,25 +849,22 @@ class ProvenanceTests(unittest.TestCase):
         code, output = self.check("--base", replaced)
         self.assertEqual(code, 0, output)
 
-    def test_an_approved_keep_accepts_an_interface_kept_out_of_order(self):
+    def test_a_keep_row_without_an_interface_list_is_refused(self):
         base = self.class_r_file()
         lines = self.LINES.splitlines(keepends=True)
-        interface = [lines[i] for i in (25, 18, 9, 2)]  # about 13%, out of order
-        write(self.root, {"crates/plain/src/lib.rs": "fn written_from_the_specification() {}\n" + "".join(interface)})
-        self.commit()
-        output = self.check("--base", base)[1]
-        self.assertIn("keeps 13% of the substantive lines in any order (3% in order)", output)
-        self.approve("crates/plain/src/lib.rs", "keep")
+        reordered = [lines[i] for i in reversed(range(18))]  # 60% of the file, out of order
+        write(self.root, {"crates/plain/src/lib.rs": "fn written_from_the_specification() {}\n" + "".join(reordered)})
+        self.approve("crates/plain/src/lib.rs", "keep", **self.KEEP)
         self.commit()
         code, output = self.check("--base", base)
-        self.assertEqual(code, 0, output)
-        # The entry may leave in the same pull request.
-        baseline = self.root / check_provenance.BASELINE
-        baseline.write_text(baseline.read_text().split("[[file]]")[0].rstrip() + "\n")
-        (self.root / check_provenance.BASELINE_TXT).write_text(check_provenance.BASELINE_TXT_GRAMMAR)
-        self.commit()
-        code, output = self.check("--base", base)
-        self.assertEqual(code, 0, output)
+        self.assertEqual(code, 1)
+        self.assertIn("crates/plain/src/lib.rs: keeps 60% of its substantive lines in any order (3% in order); "
+                      "0% are on its interface list; the rest is 60% in any order (3% in order)", output)
+        self.assertIn("a keep row names its interface list, "
+                      'interfaces = "licensing/interfaces/crates/plain/src/lib.rs.txt"', output)
+        self.assertIn("class R files change only by", output)
+        # The stated rest is compared with the measured one, list or not.
+        self.assertIn("crates/plain/src/lib.rs: the keep row states rest = 0, the measured rest is 60%", output)
 
     def test_a_keep_approval_does_not_accept_lines_kept_in_order(self):
         self.class_r_file()
@@ -875,10 +872,228 @@ class ProvenanceTests(unittest.TestCase):
         write(self.root, {"crates/plain/src/lib.rs": self.LINES + padding})
         padded = self.commit()
         write(self.root, {"crates/plain/src/lib.rs": self.LINES.replace("(3)", "(4)")})
-        self.approve("crates/plain/src/lib.rs", "keep")
+        self.approve("crates/plain/src/lib.rs", "keep", **self.KEEP)
         self.commit()
         self.assertIn("crates/plain/src/lib.rs: 97% of the substantive lines this class R file had",
                       self.check("--base", padded)[1])
+
+    KEEP = {"reason": "names and declarations that other code uses", "forced": "0", "names": "13", "rest": "0"}
+    PATH = "crates/plain/src/lib.rs"
+    LIST = "licensing/interfaces/crates/plain/src/lib.rs.txt"
+    DECLARATIONS = (["#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]", "pub enum AlignmentBaselineKind {"]
+                    + [f"    AlignmentVariantNumber{i}," for i in range(20)]
+                    + ["}", "pub fn compute_alignment_for_value(value: u32) -> AlignmentBaselineKind {"])
+    BODY = [f"    let computed_value_number_{i} = value + {i};" for i in range(77)]
+
+    def interface_file(self):
+        """A class R file of 100 substantive lines: 23 declarations, 77 body lines."""
+        write(self.root, {self.PATH: "\n".join(self.DECLARATIONS + self.BODY + ["    unreachable!()", "}"]) + "\n"})
+        self.commit()
+        return self.seed(f"R {self.PATH}")
+
+    def rewrite(self, kept_body=0, extra=()):
+        own = [f"    let own_specification_step_{i} = value * {i} + 7;" for i in range(40)]
+        write(self.root, {self.PATH: "\n".join(self.DECLARATIONS + own + self.BODY[:kept_body] + list(extra)
+                                                + ["    unreachable!()", "}"]) + "\n"})
+
+    def keep_with_list(self, entries, **fields):
+        write(self.root, {self.LIST: "".join(line + "\n" for line in entries)})
+        self.approve(self.PATH, "keep", **{**self.KEEP, "names": "23", "interfaces": self.LIST, **fields})
+
+    def leave_baseline(self):
+        baseline = self.root / check_provenance.BASELINE
+        baseline.write_text(baseline.read_text().split("[[file]]")[0].rstrip() + "\n")
+        (self.root / check_provenance.BASELINE_TXT).write_text(check_provenance.BASELINE_TXT_GRAMMAR)
+
+    def test_an_interface_list_takes_declarations_kept_in_order_out_of_the_counts(self):
+        base = self.interface_file()
+        self.rewrite()
+        self.approve(self.PATH, "keep", **self.KEEP)
+        self.commit()
+        output = self.check("--base", base)[1]
+        # Without a list, declarations in their old order count as kept in order.
+        self.assertIn(f"{self.PATH}: keeps 23% of its substantive lines in any order (23% in order); 0% are on "
+                      f"its interface list; the rest is 23% in any order (23% in order)", output)
+        self.assertIn("class R files change only by", output)
+        (self.root / check_provenance.APPROVALS).unlink()
+        self.keep_with_list(line.strip() for line in self.DECLARATIONS if line != "}")
+        self.leave_baseline()
+        self.commit()
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 0, output)
+        self.assertIn(f"{self.PATH}: keeps 23% of its substantive lines in any order (23% in order); 23% are on "
+                      f"its interface list; the rest is 0% in any order (0% in order)", output)
+
+    def test_the_rest_beyond_the_list_is_at_most_ten_percent(self):
+        base = self.interface_file()
+        self.rewrite(kept_body=11)
+        self.keep_with_list((line.strip() for line in self.DECLARATIONS if line != "}"), rest="11")
+        self.commit()
+        output = self.check("--base", base)[1]
+        self.assertIn("rest is 11; it may be at most 10%", output)
+        self.assertIn(f"{self.PATH}: the rest beyond its interface list is 11% in any order and 11% in order; "
+                      f"each may be at most 10%", output)
+        self.rewrite(kept_body=10)
+        (self.root / check_provenance.APPROVALS).unlink()
+        self.keep_with_list((line.strip() for line in self.DECLARATIONS if line != "}"), rest="10")
+        self.commit()
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 0, output)
+        # The row may not state less than the tool measures.
+        (self.root / check_provenance.APPROVALS).unlink()
+        self.keep_with_list((line.strip() for line in self.DECLARATIONS if line != "}"), rest="2")
+        self.commit()
+        self.assertIn(f"{self.PATH}: the keep row states rest = 2, the measured rest is 10%",
+                      self.check("--base", base)[1])
+
+    def test_an_interface_list_holds_declaration_lines_of_the_new_file_only(self):
+        base = self.interface_file()
+        self.rewrite(extra=["    let computed_alignment_result = value;",
+                            "    let alignment_names = [",
+                            "        first_alignment_value, second_alignment_value,",
+                            "    ];",
+                            "    // AlignmentBaselineKind values follow their numbers",
+                            "    let described_variants = \"",
+                            "    AlignmentVariantNumberNinety,",
+                            "    \";"])
+        declarations = [line.strip() for line in self.DECLARATIONS if line != "}"]
+        self.keep_with_list(declarations + [
+            "let never_written_alignment_value = value;",          # 24: not in the file
+            "let computed_alignment_result = value;",              # 25: a body line
+            "first_alignment_value, second_alignment_value,",      # 26: names only, in a body
+            "// AlignmentBaselineKind values follow their numbers",  # 27: a comment
+            "AlignmentVariantNumberNinety,",                       # 28: names only, in a string
+            "AlignmentVariantNumber3,",                            # 29: listed twice, declared once
+            "pub fn padding_declaration_never_written(value: u32);",  # 30: padding
+            "pub const MAXIMUM_ALIGNMENT_DEPTH: usize = 512;",     # 31: a number
+            "pub fn checked_alignment(value: u32) -> u32 { value / other }",  # 32: an operator
+        ])
+        self.commit()
+        output = self.check("--base", base)[1]
+        self.assertIn(f"{self.LIST}:24: does not occur in {self.PATH}", output)
+        for number in (25, 26, 28):
+            self.assertIn(f"{self.LIST}:{number}: occurs only in a body, a comment, a string or another place that "
+                          f"is not a declaration in {self.PATH}", output)
+        for number in (27, 31, 32):
+            self.assertIn(f"{self.LIST}:{number}: holds more than names, keywords and the punctuation of "
+                          f"declarations", output)
+        self.assertIn(f"{self.LIST}:29: does not occur in {self.PATH}", output)
+        self.assertIn(f"{self.LIST}:30: does not occur in {self.PATH}", output)
+        self.assertIn("class R files change only by", output)
+
+    def test_an_interface_list_needs_a_keep_row_that_names_it(self):
+        base = self.interface_file()
+        self.rewrite()
+        write(self.root, {self.LIST: "pub enum AlignmentBaselineKind {\n"})
+        self.approve(self.PATH, "keep", **self.KEEP)
+        self.commit()
+        self.assertIn(f"{self.LIST}: an interface list needs a keep row in {check_provenance.APPROVALS} that "
+                      f"names it", self.check("--base", base)[1])
+        (self.root / check_provenance.APPROVALS).unlink()
+        self.approve(self.PATH, "remove", interfaces=self.LIST)
+        self.commit()
+        self.assertIn("only a keep row names an interface list", self.check("--base", base)[1])
+
+    def test_a_keep_row_gives_its_reason_and_shares(self):
+        base = self.interface_file()
+        self.rewrite()
+        self.approve(self.PATH, "keep", forced="0", names="23")
+        self.commit()
+        output = self.check("--base", base)[1]
+        self.assertIn("a keep row gives its reason", output)
+        self.assertIn("a keep row gives rest, the measured share in percent", output)
+        (self.root / check_provenance.APPROVALS).unlink()
+        self.keep_with_list(["pub enum AlignmentBaselineKind {"], interfaces="licensing/interfaces/other.txt")
+        self.commit()
+        self.assertIn(f"interfaces must be {self.LIST}", self.check("--base", base)[1])
+
+    def test_a_file_that_left_the_baseline_may_change_without_taking_more_of_its_origin(self):
+        base = self.interface_file()
+        self.rewrite()
+        self.keep_with_list(line.strip() for line in self.DECLARATIONS if line != "}")
+        self.leave_baseline()
+        left = self.commit()
+        self.assertEqual(self.check("--base", base)[0], 0)
+        self.rewrite(extra=["    let one_more_specification_step = value * 99;"])
+        edited = self.commit()
+        code, output = self.check("--base", left)
+        self.assertEqual(code, 0, output)
+        self.rewrite(kept_body=15)
+        self.commit()
+        self.assertIn(f"{self.PATH}: 38% of the substantive lines this class R file had when it entered the "
+                      f"baseline are in changed files", self.check("--base", edited)[1])
+
+    def test_declaration_lines_of_rust_files(self):
+        sample = """\
+//! Module text.
+use std::fmt;
+#[derive(
+    Clone, Copy, Debug,
+)]
+#[repr(u8)]
+pub enum Kind {
+    /// A variant.
+    First = 0,
+    Second(TypeName,
+        OtherTypeName),
+    Third { inner: u32 },
+}
+pub struct Record {
+    pub ascent: f32,
+    descent: f32,
+    pub(crate) leading:
+        f32,
+}
+pub const LIMIT: usize = 512;
+pub const NORMAL: Self = Self {
+    ordinal: false,
+};
+#[cfg_attr(
+    feature = "constructor-tokens",
+    derive(Tokens)
+)]
+#[cfg(feature = "a-feature-with-a-long-name")]
+const TABLE: [u8; 4] = [1, 2, 3, 4];
+static LIST: &[u32] = &[
+    100, 200,
+];
+impl fmt::Display for Kind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        First,
+    }
+}
+pub fn compute(
+    value: u32,
+) -> Kind where TypeName: Clone {
+    let brace = '{';
+    let text = "a { brace";
+}
+fn one_line() -> u32 { 42 }
+fn empty() {}
+#[doc = "written as an attribute"]
+#[custom_macro(let x = 2; x)]
+#[must_use]
+pub fn commented(value: u32) -> u32 /* a comment with more text */ {
+}
+pub fn short(value: u32) -> u32 { // ok
+}
+macro_rules! some_macro { () => { compute(1) } }
+pub trait Provider {
+    fn provide(&self) -> Kind;
+}
+"""
+        flags = "".join("D" if flag else "." for flag in rust_items.declaration_flags(sample))
+        features = frozenset({"constructor-tokens"})
+        self.assertTrue(rust_items.interface_only('feature = "constructor-tokens",', features))
+        self.assertFalse(rust_items.interface_only('feature = "constructor-tokens",'))
+        self.assertFalse(rust_items.interface_only('feature = "other-feature",', features))
+        self.assertFalse(rust_items.interface_only('name = "constructor-tokens",', features))
+        self.assertTrue(rust_items.interface_only("pub fn provide<'a>(&'a self) -> Option<&'a Kind>;"))
+        self.assertFalse(rust_items.interface_only("pub const THIN: Self = Self(100.0);"))
+        write(self.root, {"crates/plain/Cargo.toml": '[package]\n[features]\nconstructor-tokens = []\n'})
+        self.commit()
+        self.assertEqual(check_provenance.crate_features(self.root, "crates/plain/src/lib.rs"), features)
+        self.assertEqual(flags, "..DDDDD.DDDDDDD.DD.DD..DDDDD.D..DD...DDD....D..D..D..DD.")
 
     def test_downgrading_a_class_r_entry_needs_a_structured_approval(self):
         base = self.class_r_file()
