@@ -1,6 +1,11 @@
-//! `fillStyle` / `strokeStyle` strings from the WPT
-//! `html/canvas/element/fill-and-stroke-styles` suite (`2d.fillStyle.parse.*`):
-//! set `#f00`, then the string, fill the canvas and read one pixel back.
+//! `fillStyle` / `strokeStyle` strings and expected pixels from WPT pages in
+//! `html/canvas/element/fill-and-stroke-styles/` (web-platform-tests as
+//! pinned at Chromium 09d377d9): set `#f00`, then the string, fill the
+//! canvas and read one pixel back. The pages are
+//! `2d.fillStyle.parse.<name>.html` for these names: `css-color-4-hsl-1`,
+//! `-2`, `-4`, `-6` and `-9`, `hsl-4`, `hsl-clamp-negative-saturation`,
+//! `hsla-1`, `hsla-clamp-alpha-2`, `rgb-eof` and `rgba-solid-3`. The case
+//! `hsl(0, 0% 0%)` is from `css/css-color/parsing/color-invalid-hsl.html`.
 
 use super::CanvasRenderingContext2D;
 
@@ -63,9 +68,9 @@ fn currentcolor_is_the_color_set_when_the_style_is_assigned() {
     assert_eq!(ctx.shadow_color(), "#000000");
 }
 
-/// `2d.fillStyle.colormix`, `2d.fillStyle.colormix.currentcolor`,
-/// `2d.fillStyle.relative-color` and `2d.fillStyle.relative-color.currentcolor`
-/// in WPT `html/canvas/element/fill-and-stroke-styles`: colours that are not
+/// WPT `html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.html`,
+/// `2d.fillStyle.colormix.currentcolor.html`, `2d.fillStyle.relativecolor.html`
+/// and `2d.fillStyle.relativecolor.currentcolor.html`: colours that are not
 /// legacy sRGB read back in their own space; legacy ones as before.
 #[test]
 fn colour_styles_keep_their_colour_space() {
@@ -114,8 +119,8 @@ fn colour_styles_keep_their_colour_space() {
     assert_eq!(image.data(), [0, 255, 255, 255]);
 }
 
-/// `2d.gradient.interpolate.colorspace`-style pages in WPT
-/// `fill-and-stroke-styles`: a stop that is not a legacy colour makes the
+/// WPT `html/canvas/element/fill-and-stroke-styles/2d.gradient.colormix.html`
+/// and `2d.gradient.relativecolor.html`: a stop that is not a legacy colour makes the
 /// gradient interpolate in OKLab (CSS Color 4 section 12.1). The red channel
 /// at x = 25 is 212 there (sRGB would give 190); WPT allows 3 either way.
 #[test]
