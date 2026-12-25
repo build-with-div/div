@@ -448,6 +448,90 @@
    20,
    0
   ],
+  "cluster/emoji_zwj/ltr": [
+   "\ud83d\udc69\u200d\ud83d\udcbbx",
+   179.203125,
+   20,
+   0
+  ],
+  "cluster/emoji_zwj/rtl": [
+   "\ud83d\udc69\u200d\ud83d\udcbbx",
+   179.21875,
+   20,
+   0
+  ],
+  "cluster/flag/ltr": [
+   "\ud83c\udde9\ud83c\uddeax",
+   179.203125,
+   20,
+   0
+  ],
+  "cluster/flag/rtl": [
+   "\ud83c\udde9\ud83c\uddeax",
+   179.203125,
+   20,
+   0
+  ],
+  "cluster/keycap/ltr": [
+   "1\ufe0f\u20e3x",
+   182.8125,
+   20,
+   0
+  ],
+  "cluster/keycap/rtl": [
+   "1\ufe0f\u20e3x",
+   182.8125,
+   20,
+   0
+  ],
+  "cluster/skin_tone/ltr": [
+   "\ud83d\udc4d\ud83c\udffdx",
+   179.203125,
+   20,
+   0
+  ],
+  "cluster/skin_tone/rtl": [
+   "\ud83d\udc4d\ud83c\udffdx",
+   179.21875,
+   20,
+   0
+  ],
+  "cluster/jamo/ltr": [
+   "\u1100\u1161\u11a8x",
+   239.21875,
+   20,
+   0
+  ],
+  "cluster/jamo/rtl": [
+   "\u1100\u1161\u11a8x",
+   239.21875,
+   20,
+   0
+  ],
+  "cluster/spacing_mark/ltr": [
+   "\u0915\u093fx",
+   179.203125,
+   20,
+   0
+  ],
+  "cluster/spacing_mark/rtl": [
+   "\u0915\u093fx",
+   179.203125,
+   20,
+   0
+  ],
+  "cluster/arabic_mark_in_latin/ltr": [
+   "a\u064ex",
+   120.46875,
+   20,
+   0
+  ],
+  "cluster/arabic_mark_in_latin/rtl": [
+   "a\u064ex",
+   120.46875,
+   20,
+   0
+  ],
   "mixed/arabic_space_latin/ltr": [
    "\u0628\u062a ab",
    282.578125,
@@ -663,6 +747,150 @@
    127.25,
    20,
    0
+  ],
+  "mixed/paired/ltr": [
+   "ab (\u0628\u062a) cd",
+   510.859375,
+   80,
+   20
+  ],
+  "mixed/paired/rtl": [
+   "ab (\u0628\u062a) cd",
+   510.875,
+   80,
+   20
+  ],
+  "mixed/paired_reverse/ltr": [
+   "\u0628\u062a (ab) \u062a\u0628",
+   518.421875,
+   20,
+   20
+  ],
+  "mixed/paired_reverse/rtl": [
+   "\u0628\u062a (ab) \u062a\u0628",
+   518.421875,
+   20,
+   20
+  ],
+  "mixed/unpaired/ltr": [
+   "ab \u0628\u062a) cd",
+   471.84375,
+   50,
+   20
+  ],
+  "mixed/unpaired/rtl": [
+   "ab \u0628\u062a) cd",
+   471.859375,
+   50,
+   20
+  ],
+  "mixed/nested/ltr": [
+   "\u0628\u062a [a(b)c] \u062a",
+   619.546875,
+   50,
+   20
+  ],
+  "mixed/nested/rtl": [
+   "\u0628\u062a [a(b)c] \u062a",
+   619.546875,
+   50,
+   20
+  ],
+  "mixed/comma_only/ltr": [
+   "\u060c",
+   32.28125,
+   0,
+   0
+  ],
+  "mixed/comma_only/rtl": [
+   "\u060c",
+   32.28125,
+   0,
+   0
+  ],
+  "mixed/latin_comma/ltr": [
+   "a\u060cb",
+   157.03125,
+   20,
+   0
+  ],
+  "mixed/latin_comma/rtl": [
+   "a\u060cb",
+   157.03125,
+   20,
+   0
+  ],
+  "mixed/latin_tatweel/ltr": [
+   "a\u0640b",
+   154.0625,
+   20,
+   0
+  ],
+  "mixed/latin_tatweel/rtl": [
+   "a\u0640b",
+   154.0625,
+   20,
+   0
+  ],
+  "mixed/latin_comma_space/ltr": [
+   "a\u060c 1b",
+   252.453125,
+   20,
+   10
+  ],
+  "mixed/latin_comma_space/rtl": [
+   "a\u060c 1b",
+   252.453125,
+   20,
+   10
+  ],
+  "mixed/comma_latin/ltr": [
+   "\u060ca",
+   93.5625,
+   10,
+   0
+  ],
+  "mixed/comma_latin/rtl": [
+   "\u060ca",
+   93.5625,
+   10,
+   0
+  ],
+  "mixed/comma_hebrew/ltr": [
+   "\u05d0\u060c \u05d1",
+   188.734375,
+   20,
+   10
+  ],
+  "mixed/comma_hebrew/rtl": [
+   "\u05d0\u060c \u05d1",
+   188.734375,
+   20,
+   10
+  ],
+  "mixed/leading_digits_two/ltr": [
+   "12 34 \u0628\u062a",
+   444.109375,
+   0,
+   20
+  ],
+  "mixed/leading_digits_two/rtl": [
+   "12 34 \u0628\u062a",
+   444.109375,
+   0,
+   20
+  ],
+  "mixed/three/ltr": [
+   "ab \u0628\u062a \u05d0\u05d1 12 cd",
+   748.3125,
+   110,
+   40
+  ],
+  "mixed/three/rtl": [
+   "ab \u0628\u062a \u05d0\u05d1 12 cd",
+   748.328125,
+   110,
+   40
   ],
   "separator/space/ltr": [
    "a b",

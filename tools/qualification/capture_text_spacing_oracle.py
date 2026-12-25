@@ -46,6 +46,9 @@ CLUSTERS = {
     "soft_hyphen": "a\u00adb", "variation": "a\ufe0fb", "word_joiner": "a\u2060b",
     "conjunct": "क्षa", "hebrew_point": "שָx", "ffi": "ffi", "lrm": "a\u200eb", "one": "a",
     "surrogate": "\U0001D400\U0001D401", "leading_mark": "\u0301a",
+    "emoji_zwj": "\U0001F469\u200d\U0001F4BBx", "flag": "\U0001F1E9\U0001F1EAx",
+    "keycap": "1\ufe0f\u20e3x", "skin_tone": "\U0001F44D\U0001F3FDx", "jamo": "\u1100\u1161\u11a8x",
+    "spacing_mark": "\u0915\u093fx", "arabic_mark_in_latin": "a\u064ex",
 }
 MIXED = {
     "arabic_space_latin": "بت ab", "latin_space_arabic": "ab بت", "arabic_digits": "بت12",
@@ -53,6 +56,11 @@ MIXED = {
     "arabic_stop": "بت.", "stop_arabic": ".بت", "arabic_spaces": "بت بت", "tatweel": "بـت",
     "tatweel_only": "ــ", "arabic_marks": "بَتِ", "arabic_hebrew": "בגبت", "hebrew_arabic_space": "בג بت",
     "arabic_comma": "بت، بت", "space_only": "  ", "nbsp_pair": "a\u00a0\u00a0b", "digits_only": "12",
+    "paired": "ab (بت) cd", "paired_reverse": "بت (ab) تب", "unpaired": "ab بت) cd",
+    "nested": "بت [a(b)c] ت", "comma_only": "\u060c", "latin_comma": "a\u060cb",
+    "latin_tatweel": "a\u0640b",
+    "latin_comma_space": "a\u060c 1b", "comma_latin": "\u060ca", "comma_hebrew": "א\u060c ב",
+    "leading_digits_two": "12 34 بت", "three": "ab بت אב 12 cd",
 }
 PROBES = {f"{group}/{name}": text for group, table in (
     ("script", SCRIPTS), ("cluster", CLUSTERS), ("mixed", MIXED)) for name, text in table.items()}
