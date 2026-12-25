@@ -136,13 +136,6 @@ approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner na
 "first_letter_utils.cc" = 1
 
 [[file]]
-path = "crates/div-layout/src/inline/first_line.rs"
-class = "R"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-"style_adjuster.cc" = 1
-
-[[file]]
 path = "crates/div-layout/src/inline/line_width.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
