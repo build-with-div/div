@@ -450,6 +450,12 @@ impl InvalidationIndex {
 #[derive(Default)]
 pub(crate) struct RuleSet {
     pub(crate) sheets: Vec<AdoptedSheet>,
+    /// How many of the first sheets are the document's base sheets.
+    pub(crate) base_count: usize,
+    /// Whether the browser's defaults outside its sheet apply.
+    pub(crate) browser_defaults: bool,
+    /// Whether controls have a `BrowserControl` from an earlier update.
+    pub(crate) browser_controls: bool,
     next_id: u64,
     /// Per sheet, the origin-wide rank of each of its layers.
     pub(crate) layer_ranks: Vec<Vec<u32>>,
@@ -691,7 +697,7 @@ impl RuleSet {
         self.sheets.is_empty()
     }
 
-    fn compile(&mut self, sheet: &StyleSheet) -> Result<AdoptedSheet, StyleSheetError> {
+    pub(crate) fn compile(&mut self, sheet: &StyleSheet) -> Result<AdoptedSheet, StyleSheetError> {
         let mut rules = Vec::new();
         for rule in sheet.rules() {
             for selector in rule.selectors() {
@@ -795,7 +801,7 @@ impl RuleSet {
 
     /// Recompute layer ranks, buckets, flags and media results from the
     /// adopted sheets.
-    fn rebuild(&mut self, media: &MediaValues) {
+    pub(crate) fn rebuild(&mut self, media: &MediaValues) {
         let mut table: Vec<(Vec<MediaQueryListData>, bool)> = Vec::new();
         for sheet in &mut self.sheets {
             for rule in &mut sheet.rules {
@@ -1021,6 +1027,8 @@ pub(crate) struct PreviousInlineBlock {
 pub(crate) struct Cascaded<'a> {
     pub(crate) declarations: Cow<'a, AuthoredStyleDeclarations>,
     pub(crate) important: CanonicalStyleFields,
+    /// Whether an author sets this control's background or border.
+    pub(crate) author_frame: bool,
 }
 
 impl Engine {
@@ -1290,7 +1298,7 @@ impl Engine {
             .map_or(&[], |attribute| &attribute.dropped))
     }
 
-    fn restyle_document_for_rules(&mut self) -> Result<(), EngineError> {
+    pub(crate) fn restyle_document_for_rules(&mut self) -> Result<(), EngineError> {
         self.selector_restyle_pending = false;
         self.publish_native_cascade(self.document.root())?;
         self.note_css_keyframes_change();
@@ -1309,6 +1317,12 @@ impl Engine {
             return Ok(());
         }
         match change {
+            SelectorChange::Attribute { node, name, .. } if self.is_html_hint(node, name) => {
+                self.publish_native_cascade(node)?;
+                self.dirty.hit_test = true;
+                self.mark_dirty(InvalidationClass::Subtree);
+                Ok(())
+            }
             SelectorChange::Attribute {
                 node,
                 name,
@@ -1819,6 +1833,7 @@ impl Engine {
             return Ok(Cascaded {
                 declarations: Cow::Borrowed(&slot.authored),
                 important: CanonicalStyleFields::EMPTY,
+                author_frame: false,
             });
         }
         let matched = if self.rule_set.is_empty() {
@@ -1849,6 +1864,19 @@ impl Engine {
             });
             list
         };
+        let author_frame = self.controls.contains_key(&index) && {
+            let sets_frame = crate::browser_controls::sets_frame;
+            sets_frame(&slot.authored)
+                || slot.style_attribute.as_ref().is_some_and(|attribute| {
+                    sets_frame(&attribute.normal) || sets_frame(&attribute.important)
+                })
+                || matched.iter().any(|m| {
+                    let sheet = &rules.sheets[m.sheet as usize];
+                    let rule = &sheet.rules[m.rule as usize];
+                    sheet.origin == CascadeOrigin::Author
+                        && (sets_frame(&rule.normal) || sets_frame(&rule.important))
+                })
+        };
         let mut out = AuthoredStyleDeclarations::default();
         let mut important = CanonicalStyleFields::EMPTY;
         let rule = |m: &Matched| &rules.sheets[m.sheet as usize].rules[m.rule as usize];
@@ -1874,6 +1902,9 @@ impl Engine {
             origin_base,
             origin_base,
         )?;
+        if let Some(hints) = self.html_hints(self.resolve(self.handle_for_slot(index))?)? {
+            fold(&hints, &mut out, origin_base, origin_base)?;
+        }
         let mut layer: Option<(u32, Option<AuthoredStyleDeclarations>)> = None;
         for m in ordered(CascadeOrigin::Author, false) {
             let rank = rules.layer_rank(m.sheet, rule(m), false);
@@ -1933,6 +1964,7 @@ impl Engine {
         Ok(Cascaded {
             declarations: Cow::Owned(out),
             important,
+            author_frame,
         })
     }
 }

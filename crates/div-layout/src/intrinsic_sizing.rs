@@ -966,7 +966,7 @@ fn compute_intrinsic_block_sizes_uncached(
     }
 
     // Replaced elements use their own intrinsic dimensions.
-    if node.replaced.is_some() || is_replaced_element(tag) {
+    if is_replaced(node) {
         return apply_size_containment_with_border(
             style,
             used_border,
@@ -1006,8 +1006,10 @@ fn compute_intrinsic_block_sizes_uncached(
 
     let border = used_border.unwrap_or_else(|| resolve_border(style));
     let padding = resolve_padding(style, LayoutUnit::zero());
-    let bp_inline = border.inline_sum() + padding.inline_sum();
-    let bp_block = border.block_sum() + padding.block_sum();
+    // A forced scrollbar takes its space beside the content.
+    let scrollbars = crate::scrollbars::intrinsic_insets(doc, node_id);
+    let bp_inline = border.inline_sum() + padding.inline_sum() + scrollbars.inline_sum();
+    let bp_block = border.block_sum() + padding.block_sum() + scrollbars.block_sum();
 
     let mut min_inline = LayoutUnit::zero();
     // CSS Sizing 3 §4.1: Max-content inline size must accommodate all floats
@@ -2490,7 +2492,7 @@ pub(crate) fn compute_child_intrinsic_contribution_with_layout(
     // For text nodes and inline-level elements, use inline intrinsic sizing.
     // Block-size contribution requires running inline layout at the given
     // width to determine how many lines wrap.
-    let child_intrinsic = if doc.node(child_id).replaced.is_some() || is_replaced_element(child_tag)
+    let child_intrinsic = if is_replaced(doc.node(child_id))
     {
         // Replaced elements are atomic in both axes even when their computed
         // outer display is inline-level. Their natural block size therefore
@@ -2758,7 +2760,7 @@ pub(crate) fn compute_intrinsic_inline_sizes_with_layout(
                 MinMaxSizes::zero()
             }
         }
-        _ if node.replaced.is_some() || is_replaced_element(tag) => {
+        _ if is_replaced(node) => {
             let sizes = compute_replaced_intrinsic_sizes_for_node_with_layout(doc, node_id);
             MinMaxSizes::new(sizes.min_content_inline_size, sizes.max_content_inline_size)
         }
@@ -2829,7 +2831,7 @@ pub(crate) fn has_block_dependent_replaced_descendant(
         let depends_on_block = block_lengths
             .iter()
             .any(|length| length.is_percent() || length.length_type() == LengthType::Calculated);
-        ((child.replaced.is_some() || is_replaced_element(child.tag)) && depends_on_block)
+        (is_replaced(child) && depends_on_block)
             || has_block_dependent_replaced_descendant(doc, child_id)
     })
 }
@@ -2848,8 +2850,7 @@ pub(crate) fn has_nested_block_dependent_replaced_descendant(
         let child = doc.node(child_id);
         if child.style.display == div_style::Display::None
             || child.style.position.is_absolutely_positioned()
-            || child.replaced.is_some()
-            || is_replaced_element(child.tag)
+            || is_replaced(child)
         {
             return false;
         }
@@ -2908,7 +2909,7 @@ fn compute_logical_intrinsic_inline_sizes_impl(
             .map(|text| compute_text_intrinsic_sizes(doc, text, &node.style))
             .unwrap_or_else(MinMaxSizes::zero);
     }
-    if node.replaced.is_some() || is_replaced_element(node.tag) {
+    if is_replaced(node) {
         let physical = compute_replaced_intrinsic_sizes_for_node_with_layout(doc, node_id);
         let direction = IntrinsicAxisMapping::for_style(&node.style).writing_direction;
         return if direction.is_horizontal() {
@@ -2999,7 +3000,7 @@ fn compute_logical_intrinsic_inline_sizes_impl(
                 })
                 .unwrap_or_else(MinMaxSizes::zero)
         } else if let Some(content_block_size) = definite_content_block_size
-            .filter(|_| child.replaced.is_some() || is_replaced_element(child.tag))
+            .filter(|_| is_replaced(child))
         {
             // The intrinsic walk normally measures a replaced child without a
             // containing-block opportunity. Once this vertical container's
@@ -3862,6 +3863,12 @@ fn is_replaced_element(tag: ElementTag) -> bool {
             | ElementTag::Audio
             | ElementTag::Video
     )
+}
+
+/// Whether `node` is laid out as a replaced element. An `img` element that
+/// shows fallback content is the box of that content.
+fn is_replaced(node: &div_dom::NodeData) -> bool {
+    node.replaced.is_some() || (is_replaced_element(node.tag) && !node.image_fallback)
 }
 
 /// Derive height from width using the default aspect ratio.

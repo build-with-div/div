@@ -25,6 +25,16 @@ pub fn section() -> ViewNode {
             },
         ),
         field(
+            "Grows with its text",
+            view! {
+                <Textarea default_value={Some("First line
+Second line
+Third line
+Fourth line")}
+                    rows={None} disabled={false} invalid={false} />
+            },
+        ),
+        field(
             "Disabled",
             view! {
                 <Textarea placeholder={Some("Disabled")} default_value={None}

@@ -21,6 +21,7 @@ mod form;
 mod icons;
 mod input;
 mod label;
+mod preset;
 pub mod primitives;
 mod progress;
 mod radio_group;
@@ -37,6 +38,7 @@ mod tabs;
 #[cfg(test)]
 mod test_support;
 mod textarea;
+mod text_limits;
 mod theme;
 mod toast;
 mod tooltip;
@@ -55,7 +57,7 @@ pub use alert_dialog::{
 pub use avatar::{
     Avatar, AvatarBadge, AvatarBadgeProps, AvatarFallback, AvatarFallbackProps, AvatarGroup,
     AvatarGroupCount, AvatarGroupCountProps, AvatarGroupProps, AvatarImage, AvatarImageProps,
-    AvatarProps, AvatarSize,
+    AvatarProps, AvatarSize, AvatarSource,
 };
 pub use badge::{Badge, BadgeProps, BadgeVariant};
 pub use button::{Button, ButtonProps, ButtonSize, ButtonVariant};
@@ -89,6 +91,7 @@ pub use form::{
 pub use icons::{Icon, LucideIcon, LucideIconProps};
 pub use input::{Input, InputProps};
 pub use label::{Label, LabelProps};
+pub use preset::PRESET;
 pub use progress::{Progress, ProgressProps};
 pub use radio_group::{RadioGroup, RadioGroupItem, RadioGroupItemProps, RadioGroupProps};
 pub use select::{

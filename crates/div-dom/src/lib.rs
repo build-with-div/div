@@ -9,15 +9,17 @@
 //! that the layout algorithm traverses.
 
 mod attributes;
+mod browser_control;
+mod list_ordinals;
 mod generated_text;
 mod identity;
 mod image_registry;
-mod list_item;
 mod namespace;
 mod selected_text;
 mod top_layer;
 mod tree;
 
+pub use browser_control::BrowserControl;
 pub use attributes::{Attribute, Attributes};
 pub use selected_text::SelectedText;
 pub use namespace::{

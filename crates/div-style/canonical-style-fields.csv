@@ -199,7 +199,7 @@ Order,Order,order
 Orphans,Orphans,orphans
 OutlineColor,OutlineColor,outline_color
 OutlineOffset,OutlineOffset,outline_offset
-OutlineStyle,OutlineStyle,outline_style
+OutlineStyle,OutlineStyle,outline_style;outline_auto
 OverflowClipBox,OverflowClipBox,overflow_clip_box
 OverflowClipMargin,OverflowClipMargin,overflow_clip_margin
 OverflowX,OverflowX,overflow_x

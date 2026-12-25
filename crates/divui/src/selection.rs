@@ -7,13 +7,32 @@
 //! its own ([`Element::set_selection`]).
 //!
 //! ```no_run
-//! # fn main() -> Result<(), div::Error> {
-//! # let document = div::Document::new_headless(800, 600)?;
-//! # let paragraph = div::Element::create(&document, "p")?;
-//! let selection = document.selection();
-//! selection.select_all_children(&paragraph)?;
-//! println!("{}", selection.text()?);
-//! document.on("selectionchange", |_| println!("changed"))?;
+//! use div::prelude::*;
+//!
+//! # fn main() -> Result<(), Error> {
+//! let app = App::builder().title("Selection").build()?;
+//!
+//! // What the user selects, as they select it.
+//! let selection = app.document().selection();
+//! let selected = create_signal(String::new());
+//! let changed = selection.clone();
+//! app.document().on("selectionchange", move |_| {
+//!     selected.set(changed.text().unwrap_or_default());
+//! })?;
+//!
+//! // A button that selects a whole paragraph.
+//! let paragraph = create_node_ref();
+//! app.run(move || view! {
+//!     <div>
+//!         <p ref={paragraph}>"Select me, with the mouse or the button."</p>
+//!         <button on:click={move |_| {
+//!             if let Some(paragraph) = paragraph.get() {
+//!                 selection.select_all_children(&paragraph).unwrap();
+//!             }
+//!         }}>"Select the paragraph"</button>
+//!         <p>{selected.get()}</p>
+//!     </div>
+//! })?;
 //! # Ok(())
 //! # }
 //! ```

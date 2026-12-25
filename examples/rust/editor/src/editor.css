@@ -1,0 +1,112 @@
+/* The editor's style sheet. */
+
+.app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    background-color: white;
+    color: #18181b;
+    font-family: sans-serif;
+    font-size: 13px;
+}
+.find {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-bottom: 1px solid #e4e4e7;
+    background-color: #fafafa;
+}
+.find-text { width: 260px; padding: 4px 8px; border: 1px solid #d4d4d8; border-radius: 4px; }
+.find-count { min-width: 90px; color: #71717a; }
+.button {
+    padding: 4px 10px;
+    border: 1px solid #d4d4d8;
+    border-radius: 4px;
+    background-color: white;
+    color: #18181b;
+}
+.button:hover { background-color: #f4f4f5; }
+.main { background-color: #2563eb; border-color: #2563eb; color: white; }
+.main:hover { background-color: #1d4ed8; }
+
+.code {
+    display: flex;
+    flex: 1 1 0;
+    min-height: 0;
+    font-family: "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+    font-size: 14px;
+    line-height: 20px;
+}
+.gutter {
+    position: relative;
+    flex: none;
+    overflow: hidden;
+    background-color: #fafafa;
+    color: #a1a1aa;
+    text-align: right;
+    user-select: none;
+}
+.numbers { position: absolute; left: 0; top: 0; width: 100%; }
+.number { position: absolute; left: 0; right: 14px; height: 20px; }
+.scroller { flex: 1 1 0; min-width: 0; overflow: auto; cursor: text; user-select: none; }
+.content { position: relative; min-width: 100%; }
+.layer { position: absolute; left: 0; top: 0; width: 100%; height: 0; }
+.line {
+    position: absolute;
+    left: 0;
+    min-width: 100%;
+    height: 20px;
+    box-sizing: border-box;
+    padding: 0 8px;
+    white-space: pre;
+    tab-size: 4;
+}
+.current { position: absolute; left: 0; width: 100%; height: 20px; background-color: #f4f4f5; }
+.selected { position: absolute; background-color: #bfdbfe; }
+.found { position: absolute; background-color: #fde68a; }
+.composed { position: absolute; border-bottom: 1px solid #18181b; box-sizing: border-box; }
+.caret {
+    position: absolute;
+    width: 2px;
+    height: 20px;
+    background-color: #18181b;
+    pointer-events: none;
+    visibility: hidden;
+}
+.focused .caret { visibility: visible; }
+.blink-a { animation: blink-a 1060ms step-end infinite; }
+.blink-b { animation: blink-b 1060ms step-end infinite; }
+@keyframes blink-a { 50% { opacity: 0; } }
+@keyframes blink-b { 50% { opacity: 0; } }
+/* Takes the keys and the input method's text; the lines show the result. */
+.keys {
+    position: absolute;
+    width: 2px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    margin: 0;
+    outline: none;
+    resize: none;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.status {
+    display: flex;
+    gap: 20px;
+    padding: 4px 12px;
+    border-top: 1px solid #e4e4e7;
+    background-color: #fafafa;
+    color: #52525b;
+    font-size: 12px;
+}
+.message { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dialog { width: 380px; padding: 20px; border: 1px solid #e4e4e7; border-radius: 8px; }
+.question { margin: 0 0 16px 0; font-size: 14px; }
+.answers { display: flex; justify-content: flex-end; gap: 8px; }

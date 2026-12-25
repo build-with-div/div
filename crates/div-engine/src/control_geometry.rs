@@ -175,8 +175,12 @@ impl Engine {
         let nodes: Vec<_> = self
             .controls
             .iter()
-            .filter(|(_, state)| state.native_intrinsic_sizing)
-            .filter_map(|(index, _)| self.slots[*index as usize].node.map(|node| (*index, node)))
+            .filter_map(|(index, state)| {
+                let node = self.slots[*index as usize].node?;
+                let sized = state.native_intrinsic_sizing
+                    || self.document.node(node).browser_control.is_some();
+                sized.then_some((*index, node))
+            })
             .collect();
         for (index, node) in nodes {
             let data = self.document.node(node);
@@ -197,6 +201,9 @@ impl Engine {
     }
 
     fn native_control_metadata(&self, node: NodeId) -> Option<ReplacedContent> {
+        if let Some(content) = self.browser_control_size(node) {
+            return Some(content);
+        }
         let data = self.document.node(node);
         let role = data.form_control?;
         if !matches!(role, FormControlRole::TextInput | FormControlRole::TextArea) {
@@ -260,7 +267,18 @@ impl Engine {
             )
         };
         let (inline, block) = if style.field_sizing == div_style::FieldSizing::Content {
-            self.content_size(node, &font, LayoutUnit::from_f32(line).to_f32())
+            let (width, height) = div_layout::field_content_size::measure(
+                &self.document,
+                node,
+                style,
+                role,
+                None,
+            );
+            if role == FormControlRole::TextInput {
+                (width.to_f32(), LayoutUnit::from_f32(line).to_f32())
+            } else {
+                (width.to_f32(), height.to_f32())
+            }
         } else {
             (inline, block)
         };
@@ -275,38 +293,6 @@ impl Engine {
             intrinsic_height: Some(height),
             intrinsic_ratio: None,
         })
-    }
-}
-
-impl Engine {
-    /// The size of what a text control holds, or else of its placeholder
-    /// (CSS Basic User Interface 4, `field-sizing: content`). Lines are the
-    /// ones paint draws, which only a line feed ends.
-    fn content_size(&self, node: NodeId, font: &Font, line: f32) -> (f32, f32) {
-        let attribute = |name| {
-            let text = self.document.attribute(node, name);
-            text.filter(|text| !text.is_empty())
-        };
-        let child = || {
-            let mut children = self.document.children(node);
-            children.find_map(|child| self.document.node(child).text.as_deref())
-        };
-        let text = attribute("value")
-            .or_else(child)
-            .or_else(|| attribute("placeholder"))
-            .unwrap_or_default();
-        let lines = text.split('\n');
-        let shaper = div_text::TextShaper::new();
-        let width = |line| {
-            shaper
-                .shape(line, font, div_text::TextDirection::Ltr)
-                .width()
-        };
-        let widest = lines.clone().map(width).fold(0.0, f32::max);
-        // An empty field has room for the caret (`field-*` in
-        // everyday-css-boxes-v1).
-        let width = if text.is_empty() { 1.0 } else { widest };
-        (width, line * lines.count() as f32)
     }
 }
 

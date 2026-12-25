@@ -1,10 +1,14 @@
 //! Retained, thread-affine Div document engine.
 
 mod accessibility;
+mod subtree_walk;
 mod animation;
+mod animation_store;
 mod animation_timeline;
 mod authored_source;
+mod base_sheets;
 mod blockify;
+mod browser_controls;
 mod canvas_element;
 mod client_geometry;
 mod compositor_scene;
@@ -18,16 +22,20 @@ mod dialog;
 mod element_dimensions;
 mod font_face_sheet;
 mod focus_navigation;
+mod font_size_defaults;
 mod foreign_elements;
 mod form_validation;
 mod forms;
 mod generated_boxes;
 mod hit_geometry;
+mod html_hints;
 mod image;
+mod image_fallback;
 pub use css_images::LoadedImage;
 #[doc(hidden)]
 pub use div_paint::RecordingReuseMode;
 pub use image::{image_as_icon, probe_image, ImageFile};
+pub use image_fallback::MissingImage;
 mod interaction;
 mod keyboard_scroll;
 mod links;
@@ -51,7 +59,9 @@ mod selector_match;
 mod svg_presentation;
 mod table_spans;
 mod text_caret;
+mod textarea_value;
 mod text_entry;
+mod text_range;
 mod top_layer;
 mod window_focus;
 mod zoom;
@@ -80,6 +90,9 @@ pub use accessibility::{
     AccessibilityNode, AccessibilityNodeId, AccessibilityPlatformAction, AccessibilityRelation,
     AccessibilityRole, AccessibilityScrollDirection, AccessibilityToggled, AccessibilityTreeUpdate,
 };
+
+#[doc(hidden)]
+pub use div_paint::image_resource::decoded_image_cache_entries;
 
 pub use animation_timeline::{
     AnimationAttachmentSnapshot, AnimationResolvedTimelineRanges, AnimationTimelineSnapshot,
@@ -492,6 +505,7 @@ pub struct Engine {
     /// Rules of adopted sheets whose font could not be loaded.
     font_face_problems: Vec<String>,
     document: NativeDocument,
+    image_fallbacks: image_fallback::ImageFallbacks,
     slots: Vec<Slot>,
     free_slots: Vec<u32>,
     node_slots: HashMap<NodeId, u32>,
@@ -551,7 +565,7 @@ pub struct Engine {
     css_images: css_images::CssImages,
     animation_time_ms: f64,
     css_animations: css_animations::CssAnimations,
-    animations: BTreeMap<AnimationId, animation::AnimationInstance>,
+    animations: animation_store::AnimationStore,
     animation_events: Vec<AnimationEvent>,
     scroll_notifications: scroll_notifications::ScrollNotifications,
     next_animation_id: u64,
@@ -635,6 +649,7 @@ impl Engine {
             free_slots: Vec::new(),
             node_slots: HashMap::from([(root_node, 0)]),
             removed_nodes: Default::default(),
+            image_fallbacks: Default::default(),
             dirty: DirtyState {
                 layout: true,
                 paint: true,
@@ -681,7 +696,7 @@ impl Engine {
             css_images: Default::default(),
             animation_time_ms: 0.0,
             css_animations: Default::default(),
-            animations: BTreeMap::new(),
+            animations: animation_store::AnimationStore::default(),
             animation_events: Vec::new(),
             scroll_notifications: Default::default(),
             next_animation_id: 1,
@@ -984,8 +999,7 @@ impl Engine {
             ElementTag::TableFoot => Display::TableFooterGroup,
             ElementTag::TableRow => Display::TableRow,
             ElementTag::TableCell | ElementTag::TableHeaderCell => Display::TableCell,
-            ElementTag::Image
-            | ElementTag::Canvas
+            ElementTag::Canvas
             | ElementTag::Svg
             | ElementTag::IFrame
             | ElementTag::Object
@@ -999,6 +1013,7 @@ impl Engine {
             | ElementTag::Select
             | ElementTag::Embed => Display::InlineBlock,
             ElementTag::Span
+            | ElementTag::Image
             | ElementTag::Text
             | ElementTag::Break
             | ElementTag::WordBreak
@@ -1006,7 +1021,11 @@ impl Engine {
             | ElementTag::RubyText
             | ElementTag::Style => Display::Inline,
         };
-        self.create_native_element_with_display_default(tag, display)
+        let handle = self.create_native_element_with_display_default(tag, display)?;
+        if tag == ElementTag::Image {
+            self.show_missing_image(handle, MissingImage::NoSource)?;
+        }
+        Ok(handle)
     }
 
     /// Create a native alias with its constructor-owned display default.
@@ -1384,6 +1403,7 @@ impl Engine {
             .filter_map(|child| self.node_slots.get(&child))
             .map(|index| self.handle_for_slot(*index))
             .filter(|handle| !self.scroll_buttons.bindings.contains_key(handle))
+            .filter(|_| !self.document.node(node).image_fallback)
             .filter(|handle| {
                 self.resolve(*handle)
                     .is_ok_and(|node| self.generated_box(node).is_none())
@@ -1424,6 +1444,7 @@ impl Engine {
             data.next_sibling = NodeId::NONE;
             data.prev_sibling = NodeId::NONE;
             data.pseudo_origin = NodeId::NONE;
+            data.image_fallback = false;
             data.scroll_left = 0.0;
             data.scroll_top = 0.0;
             // Snap mode follows the copied native authored style. Target IDs,
@@ -1438,6 +1459,9 @@ impl Engine {
                 self.document.install_computed_style(duplicate_node, base);
             }
             self.finish_canvas_clone(duplicate_node, fresh_replaced);
+            if let Some(reason) = self.missing_image(original) {
+                self.show_missing_image(duplicate, reason)?;
+            }
             self.slots[duplicate.index as usize].native_source =
                 self.slots[original.index as usize].native_source.clone();
             self.slots[duplicate.index as usize].authored = authored;
@@ -1524,6 +1548,7 @@ impl Engine {
         let former_next = self.document.node(node).next_sibling;
         self.reset_subtree_scroll(node);
         self.document.detach(node);
+        self.text_children_changed(former_parent)?;
         self.relocate_owned_scroll_buttons()?;
         let detached_handles: Vec<_> = descendants
             .iter()
@@ -2061,10 +2086,7 @@ impl Engine {
         if slot.native_source.is_snapshot()
             && slot.authored.contributions().is_empty()
             && slot.authored_pseudo.iter().all(Option::is_none)
-            && !self
-                .animations
-                .values()
-                .any(|animation| animation.target == handle)
+            && !self.animations.has_target(handle)
             // Derived presentation can equal an explicit renderer input even
             // while its permanent source differs (for example text-area Auto
             // overflow adjusted from Visible). Retain that input before a later
@@ -2309,7 +2331,11 @@ impl Engine {
             &self.rule_set.registered,
             lengths,
         );
-        style.update_derived(|fields| fields.custom_properties = custom);
+        let (substituted, font_rule) = self.font_defaults(substituted, parent);
+        style.update_derived(|fields| {
+            fields.custom_properties = custom;
+            fields.font_size_basis = font_rule.basis;
+        });
         // Flow-relative properties become physical ones, in their order.
         let substituted = match div_style::settle_virtual_properties(&substituted, &style, parent) {
             Some(settled) => std::borrow::Cow::Owned(settled),
@@ -2373,7 +2399,8 @@ impl Engine {
                     })?;
             }
         }
-        let font_size = font_style.font_size;
+        let font_size = font_rule.size(font_style.font_size);
+        font_style.update_derived(|fields| fields.font_size = font_size);
         style.update_derived(|fields| fields.font_size = font_size);
         // Metric-dependent lengths see every final font/line-height property,
         // even when width or padding was declared before the font family.
@@ -2712,6 +2739,8 @@ impl Engine {
                         | ReplacedResourceKind::MediaPoster(id)
                         | ReplacedResourceKind::PackagedDocument(id) => Some(id),
                         ReplacedResourceKind::TransparentCanvas
+                        | ReplacedResourceKind::MissingImage
+                        | ReplacedResourceKind::BrokenImageIcon
                         | ReplacedResourceKind::InlineSvg => None,
                         // A canvas slot is only ever the node's own: a forged
                         // or stale id would alias another canvas.
@@ -2726,6 +2755,7 @@ impl Engine {
                         return Err(EngineError::UnknownResource);
                     }
                 }
+                self.end_image_fallback(handle)?;
                 self.release_overwritten_canvas_slot(node, value);
                 if let Some(control) = self.controls.get_mut(&handle.index) {
                     control.native_intrinsic_sizing = false;
@@ -2907,6 +2937,7 @@ impl Engine {
             control.native_intrinsic_sizing = false;
             control.intrinsic_capture_scrollbar_width = None;
         }
+        self.end_image_fallback(handle)?;
         self.release_canvas_slot(node);
         self.document.set_replaced_content(
             node,
@@ -3411,11 +3442,7 @@ impl Engine {
         self.start_awaiting_css_effects();
         self.sample_animations()?;
         self.sample_scroll_animations()?;
-        if self
-            .animations
-            .values()
-            .any(|instance| !instance.timeline.is_document())
-        {
+        if self.animations.has_progress_timelines() {
             self.update_once()?;
             self.sample_progress_animations_after_layout()?;
         }
@@ -3464,6 +3491,7 @@ impl Engine {
         self.sync_generated_boxes()?;
         self.settle_container_queries()?;
         self.update_css_animations()?;
+        self.update_image_fallbacks()?;
         self.load_css_images();
         if let Some(phase) = phase {
             self.phase_times.style += phase.elapsed();
@@ -3502,6 +3530,8 @@ impl Engine {
             }
             self.dirty.hit_test = false;
         }
+        self.sync_browser_controls()?;
+        self.sync_canvas_scheme();
         if !self.dirty.visual() {
             return self
                 .latest_scene
@@ -3511,6 +3541,7 @@ impl Engine {
         let hidden_details_content = self.hide_closed_details_content();
         self.sync_top_layer_to_document()?;
         let unboxed_svg_content = self.hide_unboxed_svg_content();
+        let image_styles = self.use_image_fallback_styles();
         let viewport = self.device_viewport();
         let (width, height) = viewport.logical_size();
         let phase = self.phase_timing.then(std::time::Instant::now);
@@ -3618,6 +3649,7 @@ impl Engine {
             )
             .map(|recording| (recording, None))
         };
+        self.restore_image_styles(image_styles);
         self.restore_unboxed_svg_content(unboxed_svg_content);
         self.restore_closed_details_content(hidden_details_content);
         let (recording, capture) = recording.map_err(EngineError::Render)?;
@@ -3872,26 +3904,6 @@ impl Engine {
         }
         slot.node.ok_or(EngineError::StaleHandle)
     }
-    fn collect_subtree(&self, node: NodeId, out: &mut Vec<NodeId>) {
-        fn walk(
-            engine: &Engine,
-            node: NodeId,
-            out: &mut Vec<NodeId>,
-            seen: &mut std::collections::HashSet<NodeId>,
-        ) {
-            if !seen.insert(node) {
-                return;
-            }
-            out.push(node);
-            for child in engine.document.children(node) {
-                walk(engine, child, out, seen);
-            }
-            for button in engine.owned_buttons(node) {
-                walk(engine, button, out, seen);
-            }
-        }
-        walk(self, node, out, &mut std::collections::HashSet::new());
-    }
     /// Marks a change that is not attributed to a node: the next recording
     /// reuses nothing.
     fn mark_dirty(&mut self, class: InvalidationClass) {
@@ -4098,7 +4110,7 @@ impl Engine {
                     .filter(|_| pointer_eligible && box_width > 0.0 && box_height > 0.0)
                 {
                     out.push(HitEntry {
-                        node: fragment.node_id,
+                        node: Engine::image_of_fallback(document, fragment.node_id),
                         world_to_local,
                         width: box_width,
                         height: box_height,

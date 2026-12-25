@@ -77,8 +77,12 @@ pub enum ListStyleType {
     DisclosureClosed,
     Circle,
     Square,
-    /// A number or letters: the item's place in its list, in this style.
-    Counter(crate::CounterStyle),
+    Decimal,
+    DecimalLeadingZero,
+    LowerAlpha,
+    UpperAlpha,
+    LowerRoman,
+    UpperRoman,
 }
 
 impl Display {

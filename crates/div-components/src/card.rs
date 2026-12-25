@@ -111,15 +111,19 @@ fn has_child_slot(parent: &Element, slot: &str) -> bool {
     false
 }
 
-/// `leading-none font-semibold`
+/// `leading-none font-semibold`. Optionally limit the heading to a positive
+/// line count, like adding a `line-clamp-*` utility to the title.
 #[allow(non_snake_case)]
 #[component]
-pub fn CardTitle(children: Vec<ViewNode>) -> ViewNode {
+pub fn CardTitle(#[prop(optional)] line_clamp: Option<u32>, children: Vec<ViewNode>) -> ViewNode {
     let title = element(
         "div",
         "card-title",
         &[("line-height", "1"), ("font-weight", "600")],
     );
+    if let Some(lines) = line_clamp.filter(|lines| *lines > 0) {
+        crate::text_limits::clamp(&title, lines);
+    }
     mount(&title, children);
     ViewNode::Element(title)
 }

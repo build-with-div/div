@@ -5,6 +5,8 @@
 mod authored_projection;
 pub mod bfc_resolution;
 pub mod block;
+pub mod browser_control;
+pub mod date_control;
 mod constraint_space;
 mod containment;
 pub mod css_sizing;
@@ -20,6 +22,7 @@ pub mod inline;
 pub mod intrinsic_sizing;
 pub mod layout_result;
 pub(crate) mod length_resolver;
+pub mod list_marker;
 pub mod logical_geometry;
 pub mod margin_collapsing;
 pub mod multicol;
@@ -37,6 +40,8 @@ pub mod sticky;
 mod sticky_layout;
 pub mod table;
 pub mod text_control;
+#[doc(hidden)]
+pub mod field_content_size;
 mod transform;
 mod viewport;
 

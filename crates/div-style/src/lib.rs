@@ -5,6 +5,7 @@
 //! Every enum, every initial value, every type is extracted character-by-character
 //! from Blink's generated `computed_style_base.h` and `computed_style_constants.h`.
 
+pub mod decorations;
 mod animation;
 mod animation_value;
 mod authored_boxes;
@@ -33,6 +34,7 @@ mod enums;
 mod filter;
 pub mod font_face_rule;
 mod font_keywords;
+mod font_size_keywords;
 mod font_types;
 mod gradient_literal;
 mod grid_shorthands;
@@ -42,7 +44,6 @@ mod image_url;
 mod inline_style;
 mod interpolate_css;
 mod layout_systems;
-mod list_style;
 mod literals_box;
 mod literals_components;
 mod literals_misc;
@@ -60,6 +61,7 @@ pub mod selector;
 pub mod selector_parser;
 mod shadow_literal;
 mod shorthand;
+mod text_limits_literal;
 pub mod stylesheet;
 mod stylesheet_ingest;
 #[doc(hidden)]
@@ -104,6 +106,8 @@ pub use css_animations::*;
 pub use custom_property::*;
 pub use div_geometry::Length;
 pub use enums::*;
+pub use decorations::{TextDecoration, TextDecorations};
+pub use font_size_keywords::*;
 pub use font_types::*;
 pub use inline_style::*;
 pub use interpolate_css::*;

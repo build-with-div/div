@@ -83,7 +83,6 @@ pub enum GeneratedContentItem {
     feature = "constructor-tokens",
     derive(crate::constructor_tokens::ConstructorTokens)
 )]
-#[derive(Hash)]
 pub enum CounterStyle {
     Decimal,
     DecimalLeadingZero,
@@ -126,6 +125,8 @@ pub enum LineClamp {
     None,
     Auto,
     Lines(u32),
+    /// An authored count requiring a vertical legacy box.
+    LegacyLines(u32),
 }
 
 /// The marker appended at a line-clamp point.
@@ -1343,6 +1344,14 @@ pub struct ComputedStyleFields {
     /// CSS `marker-end`. Initial: `none`.
     pub marker_end: crate::SvgReference,
     pub custom_properties: crate::CustomProperties,
+    pub font_size_basis: crate::FontSizeBasis,
+    /// `outline-style: auto`, the browser's focus ring; `outline_style` is then solid.
+    pub outline_auto: bool,
+    /// Whether the browser draws this form control's frame: no author sets
+    /// its background or border.
+    pub native_frame: bool,
+    /// The decorations ancestors and this element draw on its text.
+    pub decorations: crate::TextDecorations,
     pub transition_property: crate::AnimationList<crate::TransitionTarget>,
     pub transition_duration: crate::AnimationList<crate::AnimationTime>,
     pub transition_timing_function: crate::AnimationList<crate::Easing>,
@@ -1869,6 +1878,10 @@ impl ComputedStyle {
                 marker_mid: crate::SvgReference::None,
                 marker_end: crate::SvgReference::None,
                 custom_properties: crate::CustomProperties::NONE,
+                font_size_basis: crate::FontSizeBasis::INITIAL,
+                outline_auto: false,
+                native_frame: false,
+                decorations: None,
                 transition_property: Default::default(),
                 transition_duration: Default::default(),
                 transition_timing_function: Default::default(),
