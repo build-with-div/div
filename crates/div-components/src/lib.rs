@@ -228,3 +228,11 @@ pub use resizable::{
     ResizablePanelGroupProps, ResizablePanelProps, ResizableState,
 };
 pub use scroll_area::{ScrollArea, ScrollAreaProps, ScrollAxes};
+
+mod navigation_menu;
+pub use navigation_menu::{
+    NavigationMenu, NavigationMenuContent, NavigationMenuContentProps, NavigationMenuItem,
+    NavigationMenuItemProps, NavigationMenuLink, NavigationMenuLinkProps, NavigationMenuList,
+    NavigationMenuListProps, NavigationMenuProps, NavigationMenuTrigger,
+    NavigationMenuTriggerProps,
+};
