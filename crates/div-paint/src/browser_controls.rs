@@ -307,12 +307,14 @@ struct Frame {
     edge: Color,
     smooth: bool,
     disabled: bool,
+    /// The CSS `zoom` at the control, which scales the edge and the corners.
+    zoom: f32,
 }
 
 impl Frame {
     fn draw(&self, canvas: &Canvas, doc: &Document, bounds: Rect, opacity: f32) {
-        let line = line_width(doc);
-        let radius = doc.zoomed(2.0);
+        let line = (line_width(doc) * self.zoom).floor().max(1.0);
+        let radius = doc.zoomed(2.0) * self.zoom;
         let middle = bounds.with_inset((line / 2.0, line / 2.0));
         if middle.is_empty() {
             return;
@@ -333,6 +335,7 @@ impl Frame {
 fn button_frame(doc: &Document, node: NodeId) -> Frame {
     let face = button_color(doc, node);
     Frame {
+        zoom: doc.element_zoom(node) as f32,
         face,
         // A dark button has no edge of its own colour.
         edge: if dark(doc, node) {
@@ -508,6 +511,7 @@ pub(super) fn paint_frame(
                 _ => edge_color(doc, node),
             };
             Frame {
+                zoom: doc.element_zoom(node) as f32,
                 face: field_color(doc, node),
                 edge,
                 smooth: false,
