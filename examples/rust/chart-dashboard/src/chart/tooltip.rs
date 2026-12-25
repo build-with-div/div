@@ -25,11 +25,12 @@ fn place(at: Hover, size: (f64, f64), width: f64, height: f64) -> (f64, f64) {
 /// The tooltip of a chart whose box has the size `chart`. `title` and
 /// `value` give the texts for a category and, of `value`, a series. With
 /// `only`, it has the one row of the series the pointer is at.
+#[allow(clippy::too_many_arguments)]
 pub fn tooltip(
     id: &'static str,
     series: &'static [Series],
     choice: Choice,
-    hover: Signal<Option<Hover>>,
+    hover: Memo<Option<Hover>>,
     chart: Signal<(f64, f64)>,
     only: bool,
     title: impl Fn(usize) -> String + 'static,
