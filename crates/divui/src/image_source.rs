@@ -184,9 +184,15 @@ mod tests {
     fn file_urls_name_local_paths() {
         assert_eq!(file_path("https://example.com/a.png"), None);
         let local = if cfg!(windows) {
-            [("FILE:///C:/a%20b.png?x#y", "C:/a b.png"), ("file://localhost/C:/a.png", "C:/a.png")]
+            [
+                ("FILE:///C:/a%20b.png?x#y", "C:/a b.png"),
+                ("file://localhost/C:/a.png", "C:/a.png"),
+            ]
         } else {
-            [("FILE:///a%20b.png?x#y", "/a b.png"), ("file://localhost/a.png", "/a.png")]
+            [
+                ("FILE:///a%20b.png?x#y", "/a b.png"),
+                ("file://localhost/a.png", "/a.png"),
+            ]
         };
         for (url, path) in local {
             assert_eq!(file_path(url), Some(PathBuf::from(path)), "{url}");

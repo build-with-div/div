@@ -2583,6 +2583,7 @@ pub(crate) fn block_layout_contents(
                     let float_block_offset = block_offset + source_block;
                     handle_float(
                         doc,
+                        node_id,
                         child_id,
                         space,
                         child_available_inline,
@@ -3114,6 +3115,7 @@ pub(crate) fn block_layout_contents(
                                     });
                                 if nested.style.position == Position::Fixed
                                     && inherited_transform_inline_cb.is_some()
+                                    && !crate::out_of_flow::is_in_top_layer(doc, nested.node_id)
                                 {
                                     nested.containing_block_offset =
                                         candidate.containing_block_offset;
@@ -3551,6 +3553,7 @@ pub(crate) fn block_layout_contents(
                     let float_fragment_index = child_fragments.len();
                     handle_float(
                         doc,
+                        node_id,
                         child_id,
                         space,
                         child_available_inline,
@@ -3675,6 +3678,7 @@ pub(crate) fn block_layout_contents(
                             .max_of(content_edge + clearing_float_floor);
                         handle_float(
                             doc,
+                            node_id,
                             placeholder.node_id,
                             space,
                             child_available_inline,
@@ -4144,6 +4148,7 @@ pub(crate) fn block_layout_contents(
                     let child_parent_space = unclamped_legacy_space.as_ref().unwrap_or(space);
                     layout_block_child(
                         doc,
+                        node_id,
                         child_id,
                         child_parent_space,
                         adjusted_available,
@@ -4457,6 +4462,7 @@ pub(crate) fn block_layout_contents(
                 }
                 handle_float(
                     doc,
+                    node_id,
                     child_id,
                     space,
                     child_available_inline,
@@ -4712,6 +4718,7 @@ pub(crate) fn block_layout_contents(
 
             layout_block_child(
                 doc,
+                node_id,
                 child_id,
                 space,
                 adjusted_available,
@@ -4837,6 +4844,7 @@ pub(crate) fn block_layout_contents(
                         // Re-layout with corrected available width.
                         layout_block_child(
                             doc,
+                            node_id,
                             child_id,
                             space,
                             verified_available,
@@ -5928,6 +5936,7 @@ fn clear_type_from_style(clear: Clear) -> ClearType {
 #[allow(clippy::too_many_arguments)]
 fn handle_float(
     doc: &dyn LayoutDocument,
+    container: NodeId,
     child_id: NodeId,
     space: &ConstraintSpace,
     child_available_inline: LayoutUnit,
@@ -6105,8 +6114,7 @@ fn handle_float(
             } else {
                 establishes_cb_for_abspos
             };
-            let captures =
-                captures && crate::out_of_flow::held_by(doc, doc.node(child_id).parent, c.node_id);
+            let captures = captures && crate::out_of_flow::held_by(doc, container, c.node_id);
             if captures {
                 oof_candidates.push(c);
             } else {
@@ -6648,6 +6656,7 @@ fn subtree_ends_in_forced_line_break(doc: &dyn LayoutDocument, node_id: NodeId) 
 #[allow(clippy::too_many_arguments)]
 fn layout_block_child(
     doc: &dyn LayoutDocument,
+    container: NodeId,
     child_id: NodeId,
     space: &ConstraintSpace,
     child_available_inline: LayoutUnit,
@@ -7165,8 +7174,7 @@ fn layout_block_child(
             } else {
                 establishes_cb_for_abspos
             };
-            let captures =
-                captures && crate::out_of_flow::held_by(doc, doc.node(child_id).parent, c.node_id);
+            let captures = captures && crate::out_of_flow::held_by(doc, container, c.node_id);
             if captures {
                 oof_candidates.push(c);
             } else {
@@ -21299,6 +21307,22 @@ fn layout_inline_multicol(
         child_available_inline + padding.left + padding.right,
         content_height + padding.top + padding.bottom,
     );
+    let hold = |candidate: &mut OutOfFlowCandidate| {
+        let captures = if candidate.style.position == Position::Fixed {
+            style.has_transform_containing_block()
+        } else {
+            captures_oof
+        };
+        if !captures || !crate::out_of_flow::held_by(doc, node_id, candidate.node_id) {
+            return false;
+        }
+        candidate.containing_block_offset = PhysicalOffset::zero();
+        candidate.containing_block_size = cb_size;
+        candidate.containing_block_border = *border;
+        candidate.containing_block_direction = style.direction;
+        candidate.containing_block_node = node_id;
+        true
+    };
     let mut local_candidates = Vec::new();
     let mut deferred_candidates = Vec::new();
     for mut candidate in full.oof_candidates {
@@ -21307,19 +21331,17 @@ fn layout_inline_multicol(
             candidate.containing_block_offset =
                 map_inline_flow_point(candidate.containing_block_offset);
             local_candidates.push(candidate);
-        } else if captures_oof {
-            candidate.containing_block_size = cb_size;
-            candidate.containing_block_border = *border;
-            candidate.containing_block_direction = style.direction;
-            candidate.containing_block_node = node_id;
+        } else if hold(&mut candidate) {
             local_candidates.push(candidate);
         } else {
             deferred_candidates.push(candidate);
         }
     }
-    result_children.extend(crate::out_of_flow::layout_out_of_flow_children_with_layout(
+    result_children.extend(crate::out_of_flow::layout_held_children(
         doc,
-        &local_candidates,
+        local_candidates,
+        &mut deferred_candidates,
+        hold,
     ));
     fragment_direct_positioned_children_in_multicol(
         &mut result_children,
@@ -21367,6 +21389,18 @@ fn layout_multicol(
         resolve_column_count_and_width,
     };
     use div_style::{ColumnFill, ColumnSpan};
+
+    // `min-content`, `max-content` and `fit-content` block sizes are the size
+    // the columns take, as for `auto` (CSS Sizing 3 §5.2.1).
+    let automatic;
+    let style = if style.height.is_content_or_intrinsic() {
+        let mut copy = style.clone();
+        copy.update_derived(|computed| computed.height = div_geometry::Length::auto());
+        automatic = copy;
+        &automatic
+    } else {
+        style
+    };
 
     let mut algo = algo.clone();
     if let Some(column_gap) = &style.column_gap {
@@ -22481,14 +22515,41 @@ fn layout_multicol(
                             inline_containing_block_node: None,
                         });
                     }
-                    if container_style.position.is_positioned()
-                        || container_style.has_transform_containing_block()
-                    {
-                        let mut positioned_fragments =
-                            crate::out_of_flow::layout_out_of_flow_children_with_layout(
+                    let hold = |candidate: &mut OutOfFlowCandidate| {
+                        let captures = container_style.has_transform_containing_block()
+                            || (candidate.style.position != Position::Fixed
+                                && container_style.position.is_positioned());
+                        if !captures
+                            || !crate::out_of_flow::held_by(
                                 doc,
-                                &positioned_candidates,
-                            );
+                                split.container_id,
+                                candidate.node_id,
+                            )
+                        {
+                            return false;
+                        }
+                        candidate.containing_block_node = split.container_id;
+                        candidate.containing_block_offset = PhysicalOffset::zero();
+                        candidate.containing_block_size = containing_block_size;
+                        candidate.containing_block_border = full_border;
+                        candidate.containing_block_direction = container_style.direction;
+                        true
+                    };
+                    let mut held = Vec::new();
+                    for mut candidate in positioned_candidates {
+                        if hold(&mut candidate) {
+                            held.push(candidate);
+                        } else {
+                            wrapper.oof_candidates.push(candidate);
+                        }
+                    }
+                    if !held.is_empty() {
+                        let mut positioned_fragments = crate::out_of_flow::layout_held_children(
+                            doc,
+                            held,
+                            &mut wrapper.oof_candidates,
+                            hold,
+                        );
                         for fragment in &mut positioned_fragments {
                             fragment.offset.top = fragment.offset.top - split.source_block_offset;
                             if let Some(positioned) = &mut fragment.positioned_fragmentation {
@@ -22509,8 +22570,6 @@ fn layout_multicol(
                             }
                         }
                         wrapper_children.extend(positioned_fragments);
-                    } else {
-                        wrapper.oof_candidates = positioned_candidates;
                     }
                     let include_block_end_decoration =
                         if split.is_last && !container_style.height.is_auto() {
@@ -35882,12 +35941,13 @@ fn layout_multicol(
         let mut oof_candidates: Vec<crate::out_of_flow::OutOfFlowCandidate> = Vec::new();
         let should_defer_to_parent_containing_block =
             |candidate: &crate::out_of_flow::OutOfFlowCandidate| -> bool {
-                !candidate.has_inline_containing_block
-                    && ((candidate.style.position == Position::Absolute
-                        && !style.position.is_positioned()
-                        && !style.has_transform_containing_block())
-                        || (candidate.style.position == Position::Fixed
-                            && !style.has_transform_containing_block()))
+                !crate::out_of_flow::held_by(doc, node_id, candidate.node_id)
+                    || (!candidate.has_inline_containing_block
+                        && ((candidate.style.position == Position::Absolute
+                            && !style.position.is_positioned()
+                            && !style.has_transform_containing_block())
+                            || (candidate.style.position == Position::Fixed
+                                && !style.has_transform_containing_block())))
             };
         let fixed_oof_wraps_rows = algo.column_wrap == div_style::ColumnWrap::Wrap
             || (algo.column_wrap == div_style::ColumnWrap::Auto && algo.column_height.is_some());
@@ -36160,6 +36220,7 @@ fn layout_multicol(
                         .filter(|target| doc.node(*target).style.has_transform_containing_block());
                     if c.style.position == Position::Fixed
                         && inherited_transform_inline_cb.is_some()
+                        && !crate::out_of_flow::is_in_top_layer(doc, c.node_id)
                     {
                         let positioned = frag.positioned_fragmentation.unwrap();
                         c.containing_block_offset = positioned.containing_block_offset;
@@ -36173,8 +36234,9 @@ fn layout_multicol(
                         c.has_inline_containing_block = true;
                         c.inline_containing_block_node = inherited_transform_inline_cb;
                         pending.push(c);
-                    } else if c.style.position == Position::Fixed
-                        && !style.has_transform_containing_block()
+                    } else if !crate::out_of_flow::held_by(doc, node_id, c.node_id)
+                        || (c.style.position == Position::Fixed
+                            && !style.has_transform_containing_block())
                     {
                         deferred_oof_to_parent.push(c);
                     } else {

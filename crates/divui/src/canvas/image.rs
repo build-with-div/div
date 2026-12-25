@@ -38,7 +38,7 @@ impl<'a> From<&'a HtmlCanvasElement> for CanvasImageSource<'a> {
 
 impl CanvasRenderingContext2d {
     /// The source's image: `Ok(None)` when it has nothing to draw (an `<img>`
-    /// without a `src`, a lost context). An `<img>` whose `src` names no
+    /// without a `src` or still loading, a lost context). An `<img>` whose `src` names no
     /// picture that decodes, or a `<canvas>` with a zero width or height, is
     /// an `InvalidStateError`, and a node that is neither an image nor a
     /// canvas a `TypeError`.

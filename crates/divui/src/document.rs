@@ -90,7 +90,10 @@ pub(crate) struct RegisteredListener {
 /// `disabled` or loses its `tabindex` (`focus-fixup-v1`). A change that
 /// stops it being rendered waits for the frame's focus fixup instead.
 fn changes_focusability(name: &str) -> bool {
-    name.eq_ignore_ascii_case("disabled") || name.eq_ignore_ascii_case("tabindex")
+    name.eq_ignore_ascii_case("disabled")
+        || name.eq_ignore_ascii_case("tabindex")
+        // A link without `href` is no longer focusable.
+        || name.eq_ignore_ascii_case("href")
 }
 
 /// The HTML Standard's document under the engine's viewport: an `html`

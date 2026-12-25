@@ -19,22 +19,18 @@
 //!   own typeface), its variation design coordinates, the physical text size,
 //!   the resolved hinting and whether the mask is LCD.
 //! - **Value:** the font data, the skrifa location and hinting instance, the
-//!   hinted path of every glyph drawn so far, and a typeface holding those
-//!   paths. A run that needs a glyph the typeface lacks rebuilds it once with
-//!   the union of glyphs.
-//! - **Eviction:** least recently used, at most [`ENTRY_CAPACITY`] entries.
-//!   An entry whose glyph set would exceed [`GLYPH_CAPACITY`] restarts with
-//!   only the glyphs of the current run.
+//!   [`GlyphTypefaces`] of the font. A run that needs a glyph no typeface
+//!   draws builds one with the union of glyphs; the same glyphs keep the
+//!   typeface they had.
+//! - **Eviction:** least recently used, at most [`ENTRY_CAPACITY`] entries and
+//!   [`BYTE_LIMIT`](super::glyph_typefaces::BYTE_LIMIT) estimated bytes of
+//!   paths and typefaces.
 //! - **Lifetime:** the last font client releases every entry
 //!   (`FontCacheLifetime`), including its copy of the font data.
 
-use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
-use skia_safe::{
-    font::Edging, utils::CustomTypefaceBuilder, Font, FontHinting, FontMetrics, Matrix, Path,
-    Typeface,
-};
+use skia_safe::{font::Edging, Font, FontHinting, Matrix, Typeface};
 use skrifa::{
     instance::{Location, LocationRef, Size},
     outline::{
@@ -44,12 +40,11 @@ use skrifa::{
     FontRef, GlyphId, MetadataProvider,
 };
 
+use super::glyph_typefaces::{trim, GlyphTypefaces};
 use super::shape_result::SkiaPathPen;
 
 /// Most typefaces kept at once.
 pub(crate) const ENTRY_CAPACITY: usize = 32;
-/// Most glyph paths one typeface keeps before it restarts.
-pub(crate) const GLYPH_CAPACITY: usize = 4096;
 
 /// Skia's `SK_MAX_SIZE_FOR_LCDTEXT`: above this device size, a glyph's LCD
 /// mask becomes grayscale.
@@ -203,8 +198,7 @@ struct OutlineEntry {
     ttc_index: u32,
     location: Location,
     hinting: Option<HintingInstance>,
-    paths: BTreeMap<u16, Path>,
-    typeface: Option<Typeface>,
+    typefaces: GlyphTypefaces,
 }
 
 #[derive(Default)]
@@ -336,51 +330,38 @@ fn new_entry(source_font: &Font, key: OutlineKey) -> Option<OutlineEntry> {
         ttc_index,
         location,
         hinting,
-        paths: BTreeMap::new(),
-        typeface: None,
+        typefaces: GlyphTypefaces::default(),
     })
 }
 
 impl OutlineEntry {
     /// The typeface holding at least `glyphs`, drawing the missing ones.
     fn typeface_for(&mut self, glyphs: &[u16]) -> Option<Typeface> {
-        let missing = glyphs
-            .iter()
-            .filter(|glyph| !self.paths.contains_key(glyph))
-            .count();
-        if missing == 0 {
-            if let Some(typeface) = &self.typeface {
-                return Some(typeface.clone());
+        let Self {
+            key,
+            data,
+            ttc_index,
+            location,
+            hinting,
+            typefaces,
+        } = self;
+        typefaces.typeface(glyphs, |missing| {
+            let font_ref = FontRef::from_index(data, *ttc_index).ok()?;
+            let outlines = font_ref.outline_glyphs();
+            let size = Size::new(f32::from_bits(key.size_bits));
+            let mut paths = Vec::with_capacity(missing.len());
+            for &glyph_id in missing {
+                let glyph = outlines.get(GlyphId::new(u32::from(glyph_id)))?;
+                let settings = match hinting {
+                    Some(hinting) => DrawSettings::hinted(hinting, false),
+                    None => DrawSettings::unhinted(size, LocationRef::from(&*location)),
+                };
+                let mut pen = SkiaPathPen::default();
+                glyph.draw(settings, &mut pen).ok()?;
+                paths.push((glyph_id, pen.0.detach()));
             }
-        }
-        if self.paths.len() + missing > GLYPH_CAPACITY {
-            self.paths.clear();
-            self.typeface = None;
-        }
-        let font_ref = FontRef::from_index(&self.data, self.ttc_index).ok()?;
-        let outlines = font_ref.outline_glyphs();
-        let size = Size::new(f32::from_bits(self.key.size_bits));
-        for &glyph_id in glyphs {
-            if self.paths.contains_key(&glyph_id) {
-                continue;
-            }
-            let glyph = outlines.get(GlyphId::new(u32::from(glyph_id)))?;
-            let settings = match &self.hinting {
-                Some(hinting) => DrawSettings::hinted(hinting, false),
-                None => DrawSettings::unhinted(size, LocationRef::from(&self.location)),
-            };
-            let mut pen = SkiaPathPen::default();
-            glyph.draw(settings, &mut pen).ok()?;
-            self.paths.insert(glyph_id, pen.0.detach());
-        }
-        let mut builder = CustomTypefaceBuilder::new();
-        builder.set_metrics(&FontMetrics::default(), 1.0);
-        for (&glyph_id, path) in &self.paths {
-            builder.set_glyph(glyph_id, 0.0, path);
-        }
-        let typeface = builder.detach()?;
-        self.typeface = Some(typeface.clone());
-        Some(typeface)
+            Some(paths)
+        })
     }
 }
 
@@ -440,14 +421,16 @@ impl OutlineCache {
         };
         let entry = self.entries.remove(index);
         self.entries.push(entry);
-        self.entries.last_mut()?.typeface_for(glyphs)
+        let typeface = self.entries.last_mut()?.typeface_for(glyphs);
+        trim(&mut self.entries, |entry| entry.typefaces.bytes());
+        typeface
     }
 
     #[cfg(test)]
     fn contents(&self) -> Vec<(OutlineKey, usize)> {
         self.entries
             .iter()
-            .map(|entry| (entry.key.clone(), entry.paths.len()))
+            .map(|entry| (entry.key.clone(), entry.typefaces.glyph_count()))
             .collect()
     }
 }
@@ -658,6 +641,8 @@ mod tests {
 
     #[test]
     fn a_typeface_grows_by_union_and_restarts_past_its_glyph_capacity() {
+        use super::super::glyph_typefaces::GLYPH_CAPACITY;
+
         let mut cache = OutlineCache::default();
         let font = dejavu(13.0);
         let first = typeface(&mut cache, &font, &[36, 37]).unwrap();
@@ -668,6 +653,9 @@ mod tests {
         let grown = typeface(&mut cache, &font, &[38]).unwrap();
         assert_ne!(first.unique_id(), grown.unique_id());
         assert_eq!(cache.contents()[0].1, 3);
+        // Text drawn before keeps its typeface, so its blob is unchanged.
+        let unchanged = typeface(&mut cache, &font, &[37, 36]).unwrap();
+        assert_eq!(first.unique_id(), unchanged.unique_id());
         let glyphs: Vec<u16> = (1..=GLYPH_CAPACITY as u16).collect();
         typeface(&mut cache, &font, &glyphs).unwrap();
         assert_eq!(cache.contents()[0].1, GLYPH_CAPACITY);

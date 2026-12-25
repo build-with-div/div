@@ -369,7 +369,12 @@ impl Document {
                 };
                 let document = Document { inner };
                 let image = read.ok().map(Image::from_read);
-                let load = document.inner.image_elements.loads.borrow_mut().remove(&name);
+                let load = document
+                    .inner
+                    .image_elements
+                    .loads
+                    .borrow_mut()
+                    .remove(&name);
                 let Some(Load { waiting, task }) = load else {
                     return;
                 };

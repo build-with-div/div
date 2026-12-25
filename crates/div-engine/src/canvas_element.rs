@@ -420,6 +420,13 @@ impl Engine {
             if self.element_tag(handle)? != ElementTag::Image {
                 return Err(EngineError::InvalidInput("not an image or canvas element"));
             }
+            if let Some(reason) = self.missing_image(handle) {
+                return Ok(if reason == crate::MissingImage::Broken {
+                    CanvasSource::Broken
+                } else {
+                    CanvasSource::Empty
+                });
+            }
             // An empty or missing `src` is the unavailable state, and any
             // other without a picture the broken one.
             let named = self

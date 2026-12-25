@@ -1604,60 +1604,39 @@ fn resolve_table_box_oof(doc: &dyn LayoutDocument, fragment: &mut Fragment) {
         (fragment.size.height - fragment.border.block_sum() - gutters.block_sum())
             .clamp_negative_to_zero(),
     );
+    let border = fragment.border;
+    let hold = |candidate: &mut crate::out_of_flow::OutOfFlowCandidate| {
+        if !crate::out_of_flow::held_by(doc, node_id, candidate.node_id) {
+            return false;
+        }
+        if candidate.has_inline_containing_block {
+            return true;
+        }
+        let captures = if candidate.style.position == div_style::Position::Fixed {
+            captures_fixed
+        } else {
+            captures_abs
+        };
+        if captures {
+            candidate.containing_block_size = cb_size;
+            candidate.containing_block_border = border;
+            candidate.containing_block_offset = PhysicalOffset::new(gutters.left, gutters.top);
+            candidate.containing_block_direction = style.direction;
+            candidate.containing_block_node = node_id;
+        }
+        captures
+    };
     let mut pending = Vec::new();
     let mut deferred = Vec::new();
     for mut candidate in std::mem::take(&mut fragment.oof_candidates) {
-        let captures = candidate.has_inline_containing_block
-            || if candidate.style.position == div_style::Position::Fixed {
-                captures_fixed
-            } else {
-                captures_abs
-            };
-        if captures {
-            if !candidate.has_inline_containing_block {
-                candidate.containing_block_size = cb_size;
-                candidate.containing_block_border = fragment.border;
-                candidate.containing_block_offset = PhysicalOffset::new(gutters.left, gutters.top);
-                candidate.containing_block_direction = style.direction;
-                candidate.containing_block_node = node_id;
-            }
+        if hold(&mut candidate) {
             pending.push(candidate);
         } else {
             deferred.push(candidate);
         }
     }
-
-    while !pending.is_empty() {
-        let laid_out = crate::out_of_flow::layout_out_of_flow_children_with_layout(doc, &pending);
-        pending = Vec::new();
-        for mut positioned in laid_out {
-            let positioned_offset = positioned.offset;
-            for mut nested in std::mem::take(&mut positioned.oof_candidates) {
-                nested.static_position.left = nested.static_position.left + positioned_offset.left;
-                nested.static_position.top = nested.static_position.top + positioned_offset.top;
-                let captures = nested.has_inline_containing_block
-                    || if nested.style.position == div_style::Position::Fixed {
-                        captures_fixed
-                    } else {
-                        captures_abs
-                    };
-                if captures {
-                    if !nested.has_inline_containing_block {
-                        nested.containing_block_size = cb_size;
-                        nested.containing_block_border = fragment.border;
-                        nested.containing_block_offset =
-                            PhysicalOffset::new(gutters.left, gutters.top);
-                        nested.containing_block_direction = style.direction;
-                        nested.containing_block_node = node_id;
-                    }
-                    pending.push(nested);
-                } else {
-                    deferred.push(nested);
-                }
-            }
-            fragment.children.push(positioned);
-        }
-    }
+    let positioned = crate::out_of_flow::layout_held_children(doc, pending, &mut deferred, hold);
+    fragment.children.extend(positioned);
     fragment.oof_candidates = deferred;
 }
 

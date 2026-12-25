@@ -264,7 +264,10 @@ fn events_and_states_follow_chromium() {
                     } else {
                         format!("{}/{source}?{round}", server.address)
                     };
-                    images.image(&step[1]).set_attribute("src", &source).unwrap();
+                    images
+                        .image(&step[1])
+                        .set_attribute("src", &source)
+                        .unwrap();
                 }
                 "remove" => assert!(images.image(&step[1]).remove_attribute("src").unwrap()),
                 "append" => document
@@ -419,7 +422,10 @@ fn images_without_a_picture_are_laid_out_as_in_chromium() {
             wanted.push(expected["box_height"].clone());
             let wanted: Vec<f64> = wanted.iter().map(|value| value.as_f64().unwrap()).collect();
             checked += 1;
-            let differs = actual.iter().zip(&wanted).any(|(a, b)| (a - b).abs() > 1.0 / 128.0);
+            let differs = actual
+                .iter()
+                .zip(&wanted)
+                .any(|(a, b)| (a - b).abs() > 1.0 / 128.0);
             if differs {
                 failures.push(format!(
                     "{state} {name}: chromium {wanted:?}, div {actual:?}"
@@ -471,9 +477,7 @@ fn images_without_a_picture_are_painted_as_in_chromium() {
         for (index, (a, b)) in expected.1.chunks(3).zip(actual.chunks(3)).enumerate() {
             if a != b {
                 let (x, y) = (index % 1180, index / 1180);
-                let entry = boxes
-                    .entry(x / 215 * 14 + y / 72)
-                    .or_insert((0, 0, x, y));
+                let entry = boxes.entry(x / 215 * 14 + y / 72).or_insert((0, 0, x, y));
                 entry.0 += 1;
                 let step = a.iter().zip(b).map(|(a, b)| a.abs_diff(*b)).max();
                 entry.1 = entry.1.max(step.unwrap());
@@ -624,9 +628,7 @@ fn an_absolute_element_keeps_its_place_in_the_line() {
     let app = app(200.0, 100.0);
     register_ahem(app.document());
     let block = Element::create(app.document(), "div").unwrap();
-    block
-        .set_attribute("style", "font:10px/12px Ahem")
-        .unwrap();
+    block.set_attribute("style", "font:10px/12px Ahem").unwrap();
     app.document().body().append_child(&block).unwrap();
     block.create_text_child("X").unwrap();
     let inner = Element::create(app.document(), "span").unwrap();
@@ -657,7 +659,10 @@ fn object_fit_and_ratio_hold_before_and_after_the_load() {
         ("object-fit:cover", [0, 0, 100, 100]),
         ("object-fit:none", [30, 40, 40, 20]),
         ("object-fit:none;object-position:0 100%", [0, 80, 40, 20]),
-        ("object-fit:scale-down;object-position:right 10px top 5px", [50, 5, 40, 20]),
+        (
+            "object-fit:scale-down;object-position:right 10px top 5px",
+            [50, 5, 40, 20],
+        ),
     ] {
         let mut app = app(200.0, 200.0);
         let image = Element::create(app.document(), "img").unwrap();

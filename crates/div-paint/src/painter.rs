@@ -6795,10 +6795,7 @@ fn paint_image_outline(
         Color4f::new(0.7529412, 0.7529412, 0.7529412, opacity_multiplier),
         None::<&ColorSpace>,
     );
-    canvas.draw_rect(
-        edges.with_inset((line / 2.0, line / 2.0)),
-        &silver,
-    );
+    canvas.draw_rect(edges.with_inset((line / 2.0, line / 2.0)), &silver);
     canvas.restore();
 }
 
