@@ -1250,6 +1250,20 @@ impl Element {
     /// Listen for `event_type` in the target and bubble phases, as the DOM's
     /// `addEventListener` without options. The handle removes exactly this
     /// listener; dropping it leaves the listener in place.
+    ///
+    /// The callback runs with the element's document current, so
+    /// [`current_document`](crate::current_document) and `view!` work in it,
+    /// and the signals it reads subscribe no effect, even when an effect
+    /// caused the event. It runs with no current scope:
+    /// [`use_context`](crate::use_context) returns `None`, so read context in
+    /// the component's body and move the value in.
+    ///
+    /// What the callback creates belongs to no scope either. Build a view with
+    /// dynamic text (`{signal.get()}`) inside a
+    /// [`create_scope`](crate::create_scope), and dispose that scope when the
+    /// view goes away: outside a scope, the text keeps its document in memory
+    /// after the window closes. An effect created outside a scope runs until
+    /// its document is gone.
     pub fn on<F>(&self, event_type: &str, callback: F) -> Result<ListenerHandle, Error>
     where
         F: Fn(&Event) + 'static,
