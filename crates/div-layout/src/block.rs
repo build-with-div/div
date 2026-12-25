@@ -4357,8 +4357,11 @@ pub(crate) fn block_layout_contents(
             // unresolved inter-sibling margin gap.
             if child_style.position.is_absolutely_positioned() {
                 let static_block = block_offset + margin_strut.sum();
+                let hypothetical_box_is_inline_level_in_flow = child_style
+                    .display_before_blockification()
+                    .is_inline_level();
                 let (static_inline, static_horizontal_edge) =
-                    if child_style.display.is_inline_level()
+                    if hypothetical_box_is_inline_level_in_flow
                         && exclusion_space.has_floats()
                         && space.writing_direction.is_horizontal()
                     {
@@ -5208,7 +5211,16 @@ pub(crate) fn block_layout_contents(
     let laid_out_content_block_size =
         (intrinsic_block_size - bottom_edge - content_edge).clamp_negative_to_zero();
     let alignment_free_space = resolved_content_block_size - laid_out_content_block_size;
+    // HTML's button layout wraps a button's contents in an anonymous box and
+    // centers that box in the content box, whatever the button's
+    // `appearance` or `align-content`. Contents that don't fit start at the
+    // content edge. Flex and grid buttons have their own layout and never
+    // get here.
+    let button = doc.node(node_id);
+    let is_button = button.form_control == Some(div_dom::FormControlRole::Button)
+        && button.pseudo_kind.is_none();
     let content_alignment_offset = match style.align_content.position {
+        _ if is_button => alignment_free_space.clamp_negative_to_zero() / 2,
         ContentPosition::Center => alignment_free_space / 2,
         ContentPosition::End | ContentPosition::FlexEnd => alignment_free_space,
         _ => LayoutUnit::zero(),
@@ -5217,49 +5229,14 @@ pub(crate) fn block_layout_contents(
         for child in &mut child_fragments {
             child.offset.top = child.offset.top + content_alignment_offset;
         }
-        for candidate in &mut oof_candidates {
+        // Candidates that a farther ancestor contains have a static position
+        // in this box too, so they move with the contents as well.
+        for candidate in oof_candidates.iter_mut().chain(&mut bubbled_oof_candidates) {
             candidate.static_position.top =
                 candidate.static_position.top + content_alignment_offset;
         }
         first_baseline_result = first_baseline_result.map(|value| value + content_alignment_offset);
         last_baseline_result = last_baseline_result.map(|value| value + content_alignment_offset);
-    }
-
-    // Native buttons center their anonymous contents in the final border
-    // box. This is normally invisible at the intrinsic control height, but
-    // matters when stretch or a definite size makes the button much taller.
-    if space.writing_direction.is_horizontal()
-        && doc.node(node_id).form_control == Some(div_dom::FormControlRole::Button)
-        && doc.node(node_id).form_control_native_appearance
-        && doc.node(node_id).pseudo_kind.is_none()
-    {
-        // Out-of-flow descendants have not been materialized yet at this
-        // point, so every current child belongs to the in-flow content group.
-        let in_flow_end = child_fragments.len();
-        if let (Some(group_top), Some(group_bottom)) = (
-            child_fragments[..in_flow_end]
-                .iter()
-                .map(|child| child.offset.top)
-                .min(),
-            child_fragments[..in_flow_end]
-                .iter()
-                .map(|child| child.offset.top + child.size.height)
-                .max(),
-        ) {
-            let group_extent = group_bottom - group_top;
-            // Oversized contents align to block-start instead of acquiring a
-            // negative centering offset. This is observable when a 100%-high
-            // replaced child also contributes a baseline descent.
-            if group_extent <= resolved_content_block_size {
-                let centered_top = (resolved_block_size - group_extent) / 2;
-                let shift = centered_top - group_top;
-                for child in &mut child_fragments[..in_flow_end] {
-                    child.offset.top = child.offset.top + shift;
-                }
-                first_baseline_result = first_baseline_result.map(|value| value + shift);
-                last_baseline_result = last_baseline_result.map(|value| value + shift);
-            }
-        }
     }
 
     // HTML fieldsets place their first legend in the border-start area.  The
@@ -7309,6 +7286,9 @@ fn establishes_new_fc_for_node(doc: &dyn LayoutDocument, node: NodeId) -> bool {
         || style.position.is_absolutely_positioned()
         || style.float != Float::None
         || crate::scroll_area::is_scroll_container(doc, node)
+        // HTML's button layout: a button is a formatting context root, even
+        // with `display: block`.
+        || doc.node(node).form_control == Some(div_dom::FormControlRole::Button)
 }
 
 /// Inline-axis static position of an out-of-flow inline-level child in a
@@ -7321,7 +7301,10 @@ fn aligned_out_of_flow_static_inline_offset(
     inline_start: LayoutUnit,
     available_inline_size: LayoutUnit,
 ) -> LayoutUnit {
-    if !child_style.display.is_inline_level() {
+    if !child_style
+        .display_before_blockification()
+        .is_inline_level()
+    {
         return inline_start;
     }
     let align_to_end = match parent_style.text_align {
@@ -11153,6 +11136,7 @@ fn suppress_unowned_direct_spanner_decorations(
             || style.box_decoration_break == BoxDecorationBreak::Clone
             || style.has_transform()
             || style.opacity < 1.0
+            || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
             || style.clip_path_inset.is_some()
@@ -14257,6 +14241,7 @@ fn split_portions_have_finite_principal_source(
         || owner_style.box_decoration_break == BoxDecorationBreak::Clone
         || owner_style.has_transform()
         || owner_style.opacity < 1.0
+        || owner_style.has_compositing_effect()
         || owner_style.filter_blur > 0.0
         || owner_style.filter_grayscale > 0.0
         || owner_style.clip_path_inset.is_some()
@@ -14276,6 +14261,7 @@ fn split_portions_have_finite_principal_source(
         || style.box_decoration_break == BoxDecorationBreak::Clone
         || style.has_transform()
         || style.opacity < 1.0
+        || style.has_compositing_effect()
         || style.filter_blur > 0.0
         || style.filter_grayscale > 0.0
         || style.clip_path_inset.is_some()
@@ -16120,6 +16106,7 @@ fn project_completed_split_principal_rows(
         || style.box_decoration_break == BoxDecorationBreak::Clone
         || style.has_transform()
         || style.opacity < 1.0
+        || style.has_compositing_effect()
         || style.filter_blur > 0.0
         || style.filter_grayscale > 0.0
         || style.clip_path_inset.is_some()
@@ -16227,6 +16214,7 @@ fn project_completed_split_principal_rows(
                     || cb_style.is_out_of_flow()
                     || cb_style.box_sizing != BoxSizing::ContentBox
                     || cb_style.opacity < 1.0
+                    || cb_style.has_compositing_effect()
                     || cb_style.filter_blur > 0.0
                     || cb_style.filter_grayscale > 0.0
                     || cb_style.clip_path_inset.is_some()
@@ -16381,6 +16369,7 @@ fn project_completed_split_principal_rows(
                 || doc.node(child.node_id).style.display != Display::Block
                 || doc.node(child.node_id).style.has_transform()
                 || doc.node(child.node_id).style.opacity < 1.0
+                || doc.node(child.node_id).style.has_compositing_effect()
                 || doc.node(child.node_id).style.filter_blur > 0.0
                 || doc.node(child.node_id).style.filter_grayscale > 0.0
                 || doc.node(child.node_id).style.clip_path_inset.is_some()
@@ -16884,6 +16873,7 @@ fn split_replayed_spanner_leaf_decorations(fragment: &mut Fragment, doc: &dyn La
                         && style.border_image.is_none()
                         && !style.has_border_radius()
                         && !style.has_transform()
+                        && !style.has_compositing_effect()
                         && style.filter_blur <= 0.0
                         && style.filter_grayscale <= 0.0
                 };
@@ -29993,6 +29983,7 @@ fn layout_multicol(
                                 == space.writing_direction
                             && !child_style.has_transform()
                             && child_style.opacity >= 1.0
+                            && !child_style.has_compositing_effect()
                             && child_style.filter_blur <= 0.0
                             && child_style.filter_grayscale <= 0.0
                             && child_style.clip_path_inset.is_none()
@@ -31538,6 +31529,7 @@ fn layout_multicol(
                                     == space.writing_direction
                                 && !child_style.has_transform()
                                 && child_style.opacity >= 1.0
+                                && !child_style.has_compositing_effect()
                                 && child_style.filter_blur <= 0.0
                                 && child_style.filter_grayscale <= 0.0
                                 && child_style.clip_path_inset.is_none()

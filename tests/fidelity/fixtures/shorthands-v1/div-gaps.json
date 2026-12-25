@@ -1,246 +1,142 @@
 {
- "rejected": [
-  {
-   "reason": "`calc()` in these longhands waits for the calc() work; only sizes and `line-height` take it.",
-   "cases": {
-    "margin": [
-     "calc(1px + 2px)"
-    ],
-    "padding": [
-     "calc(1px + 2px)"
-    ],
-    "inset": [
-     "calc(1px + 2px)"
-    ],
-    "gap": [
-     "calc(1px + 2px)"
-    ],
-    "flex": [
-     "1 1 calc(1px + 2px)"
-    ],
-    "columns": [
-     "calc(1px + 2px)"
-    ],
-    "border-radius": [
-     "calc(1px + 2px)"
-    ],
-    "border": [
-     "calc(1px + 1.5px) solid"
-    ],
-    "border-top": [
-     "calc(1px + 1.5px) solid"
-    ],
-    "font": [
-     "calc(10px + 6px) serif"
-    ],
-    "text-decoration": [
-     "underline calc(1px + 2px)"
-    ],
-    "background": [
-     "red calc(1px + 2px) 0"
-    ]
-   }
-  },
-  {
-   "reason": "Div has no `background-image` literal: `url()` and gradients wait for it, with the position, size, repeat and origin of a layer.",
-   "cases": {
-    "background": [
-     "url(data:,a) red",
-     "linear-gradient(red, blue)",
-     "linear-gradient(red, blue) center / cover no-repeat blue"
-    ]
-   }
-  },
-  {
-   "reason": "Div has no `list-style-image`.",
-   "cases": {
-    "list-style": [
-     "url(data:,a)",
-     "url(data:,a) disc"
-    ]
-   }
-  },
-  {
-   "reason": "Div's `list-style-type` has `none` and `disc` only: Chrome also takes the other counter styles, strings and any other identifier.",
-   "cases": {
-    "list-style": [
-     "inside outside",
-     "circle",
-     "square inside",
-     "decimal",
-     "lower-roman",
-     "\"-\"",
-     "\"- \" inside",
-     "nonsense",
-     "inside inside",
-     "disclosure-open"
-    ]
-   }
-  },
-  {
-   "reason": "Div's `outline-style` has no `auto`.",
-   "cases": {
-    "outline": [
-     "auto",
-     "2px auto blue"
-    ]
-   }
-  },
-  {
-   "reason": "Div's `font-size` takes no keywords.",
-   "cases": {
-    "font": [
-     "medium serif",
-     "small serif",
-     "x-large serif",
-     "larger serif"
-    ]
-   }
-  },
-  {
-   "reason": "Div's `font-weight` takes no relative keywords.",
-   "cases": {
-    "font": [
-     "bolder 16px serif",
-     "lighter 16px serif"
-    ]
-   }
-  },
-  {
-   "reason": "Div has no system fonts.",
-   "cases": {
-    "font": [
-     "caption",
-     "menu"
-    ]
-   }
-  },
-  {
-   "reason": "Div has no `anchor-center`.",
-   "cases": {
-    "place-items": [
-     "anchor-center"
-    ],
-    "place-self": [
-     "anchor-center"
-    ]
-   }
-  },
-  {
-   "reason": "Div's `justify-items` takes `legacy` alone, not with a side.",
-   "cases": {
-    "place-items": [
-     "center legacy left",
-     "center left legacy"
-    ]
-   }
-  },
-  {
-   "reason": "Div has no `hsl()` colours.",
-   "cases": {
-    "border": [
-     "1px solid hsl(0 100% 50%)"
-    ],
-    "border-top": [
-     "1px solid hsl(0 100% 50%)"
-    ]
-   }
-  },
-  {
-   "reason": "Div has no `dvw`, `dvh`, `svw`, `svh`, `lvw`, `lvh`, `vi`, `vb` (and their `d`, `s` and `l` forms), `cap`, `ic`, `rcap`, `rch`, `rex`, `ric`, `rlh` or container units.",
-   "cases": {
-    "margin": [
-     "1dvh",
-     "1cqw 1vi"
-    ]
-   }
-  }
- ],
- "computed": [
-  {
-   "reason": "Div has no properties for the position, size, repeat and origin of a layer. They are checked and dropped; without an image they have no effect.",
-   "cases": {
-    "background": [
-     "red no-repeat",
-     "center red",
-     "left 10px top 5px red",
-     "red 0 0 / cover",
-     "red center / 10px auto",
-     "red center/contain no-repeat fixed",
-     "red border-box content-box",
-     "red content-box padding-box",
-     "red repeat-x",
-     "red repeat no-repeat",
-     "0",
-     "red text border-box",
-     "red border-box text",
-     "red left 10px",
-     "red 10px top",
-     "red top center",
-     "red left 10px top",
-     "red center top 5px",
-     "red 10px / cover",
-     "red 0 0 / auto auto",
-     "red space round",
-     "red round"
-    ]
-   }
-  },
-  {
-   "reason": "Div keeps the last layer of `background-attachment` and `background-clip` only, and has no properties for the other lists.",
-   "cases": {
-    "background": [
-     "none, red",
-     "none, none fixed content-box red",
-     "none, none"
-    ]
-   }
-  },
-  {
-   "reason": "Chrome's initial font is Times New Roman, Div's is the generic sans-serif.",
-   "cases": {
-    "font": [
-     "inherit",
-     "initial",
-     "unset",
-     "var(--missing)"
-    ]
-   }
-  },
-  {
-   "reason": "Chrome computes `oblique` without an angle to `italic`; Div keeps an angle of 14 degrees.",
-   "cases": {
-    "font": [
-     "oblique 16px serif"
-    ]
-   }
-  },
-  {
-   "reason": "Chrome rounds a `font-style` angle down to a quarter degree.",
-   "cases": {
-    "font": [
-     "oblique 1rad 16px serif",
-     "oblique 10.1deg 16px serif"
-    ]
-   }
-  },
-  {
-   "reason": "Chrome computes `legacy` without a `legacy` ancestor to `normal`.",
-   "cases": {
-    "place-items": [
-     "center legacy"
-    ]
-   }
-  },
-  {
-   "reason": "A line width longhand still takes a number without a unit, because Div's user-agent sheet for `<dialog>` and the borders of `div-components` have one; no shorthand does.",
-   "cases": {
-    "block": [
-     "border-top-width: 5; border-top-style: solid",
-     "outline-width: 5",
-     "column-rule-width: 7"
-    ]
-   }
-  }
- ]
+  "rejected": [
+    {
+      "reason": "Div has no `background-image` literal: `url()` and gradients wait for it, with the position, size, repeat and origin of a layer.",
+      "cases": {
+        "background": [
+          "url(data:,a) red"
+        ]
+      }
+    },
+    {
+      "reason": "Div has no `list-style-image`.",
+      "cases": {
+        "list-style": [
+          "url(data:,a)",
+          "url(data:,a) disc"
+        ]
+      }
+    },
+    {
+      "reason": "Div's `list-style-type` has `none` and `disc` only: Chrome also takes the other counter styles, strings and any other identifier.",
+      "cases": {
+        "list-style": [
+          "inside outside",
+          "circle",
+          "square inside",
+          "decimal",
+          "lower-roman",
+          "\"-\"",
+          "\"- \" inside",
+          "nonsense",
+          "inside inside"
+        ]
+      }
+    },
+    {
+      "reason": "Div's `outline-style` has no `auto`.",
+      "cases": {
+        "outline": [
+          "auto",
+          "2px auto blue"
+        ]
+      }
+    },
+    {
+      "reason": "Div's `font-size` takes no keywords.",
+      "cases": {
+        "font": [
+          "medium serif",
+          "small serif",
+          "x-large serif",
+          "larger serif"
+        ]
+      }
+    },
+    {
+      "reason": "Div has no system fonts.",
+      "cases": {
+        "font": [
+          "caption",
+          "menu"
+        ]
+      }
+    },
+    {
+      "reason": "Div has no `anchor-center`.",
+      "cases": {
+        "place-items": [
+          "anchor-center"
+        ],
+        "place-self": [
+          "anchor-center"
+        ]
+      }
+    },
+    {
+      "reason": "Div's `justify-items` takes `legacy` alone, not with a side.",
+      "cases": {
+        "place-items": [
+          "center legacy left",
+          "center left legacy"
+        ]
+      }
+    },
+    {
+      "reason": "Div has no `dvw`, `dvh`, `svw`, `svh`, `lvw`, `lvh`, `vi`, `vb` (and their `d`, `s` and `l` forms), `cap`, `ic`, `rcap`, `rch`, `rex`, `ric`, `rlh` or container units.",
+      "cases": {
+        "margin": [
+          "1cqw 1vi"
+        ]
+      }
+    }
+  ],
+  "computed": [
+    {
+      "reason": "Chrome's initial font is Times New Roman, Div's is the generic sans-serif.",
+      "cases": {
+        "font": [
+          "inherit",
+          "initial",
+          "unset",
+          "var(--missing)"
+        ]
+      }
+    },
+    {
+      "reason": "Chrome computes `oblique` without an angle to `italic`; Div keeps an angle of 14 degrees.",
+      "cases": {
+        "font": [
+          "oblique 16px serif"
+        ]
+      }
+    },
+    {
+      "reason": "Chrome rounds a `font-style` angle down to a quarter degree.",
+      "cases": {
+        "font": [
+          "oblique 1rad 16px serif",
+          "oblique 10.1deg 16px serif"
+        ]
+      }
+    },
+    {
+      "reason": "Chrome computes `legacy` without a `legacy` ancestor to `normal`.",
+      "cases": {
+        "place-items": [
+          "center legacy"
+        ]
+      }
+    },
+    {
+      "reason": "A line width longhand still takes a number without a unit, because Div's user-agent sheet for `<dialog>` and the borders of `div-components` have one; no shorthand does.",
+      "cases": {
+        "block": [
+          "border-top-width: 5; border-top-style: solid",
+          "outline-width: 5",
+          "column-rule-width: 7"
+        ]
+      }
+    }
+  ]
 }

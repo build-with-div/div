@@ -20,9 +20,8 @@
 //! viewport, which the primitive sets. A disabled item's styles are inline:
 //! nothing changes them while it is built.
 //!
-//! Not built: the lucide icons (the checkbox item's check, the radio item's
-//! circle, the sub-trigger's chevron), which wait for inline SVG drawing;
-//! `select-none` (Div has no `user-select`); the open and close animations;
+//! Checked items show Lucide's check, the chosen radio item its circle.
+//! Not built: `select-none` (Div has no `user-select`); the open and close animations;
 //! submenus.
 
 use div::prelude::*;
@@ -31,6 +30,7 @@ use crate::css::{
     black_shadow, set, set_border, set_border_color, set_box_shadow, set_color, styled,
     with_opacity,
 };
+use crate::icons::{item_indicator, Icon};
 use crate::primitives::menu::{Align, MenuOptions, MenuRadioGroup, MenuState, OnSelect};
 use crate::primitives::{Controllable, OnChange};
 use crate::states::{theme_name, StateRules, When};
@@ -244,11 +244,7 @@ fn style_item(
     };
     rules.apply(
         item,
-        &format!(
-            "div-menu-item-{}-{}",
-            variant.name(),
-            theme_name(theme.dark)
-        ),
+        &format!("div-menu-item-{}-{}", variant.name(), theme_name(theme)),
     );
 }
 
@@ -310,6 +306,10 @@ pub fn DropdownMenuCheckboxItem(
         DropdownMenuItemVariant::Default,
         disabled,
     );
+    // `<span className="pointer-events-none absolute left-2 flex size-3.5
+    // items-center justify-center"><ItemIndicator><CheckIcon
+    // className="size-4" />`.
+    item_indicator(&item, false, Icon::Check, 16.0, false, "aria-checked");
     holding(item, children)
 }
 
@@ -357,6 +357,8 @@ pub fn DropdownMenuRadioItem(
         DropdownMenuItemVariant::Default,
         disabled,
     );
+    // The same span holding `<CircleIcon className="size-2 fill-current" />`.
+    item_indicator(&item, false, Icon::Circle, 8.0, true, "aria-checked");
     holding(item, children)
 }
 
@@ -800,5 +802,138 @@ mod tests {
         assert!(!menu.is_open());
         assert_eq!(attr(&top, "aria-checked").as_deref(), Some("false"));
         assert_eq!(attr(&bottom, "aria-checked").as_deref(), Some("true"));
+    }
+
+    /// A menu item that opens a dialog: closing the dialog returns focus to
+    /// the menu's trigger (APG dialog pattern), because the menu closes,
+    /// focusing its trigger, before the item's action runs.
+    #[test]
+    fn a_dialog_opened_from_an_item_returns_focus_to_the_trigger() {
+        use crate::{
+            Dialog, DialogContent, DialogContentProps, DialogProps, DialogTitle, DialogTitleProps,
+        };
+        let document = Document::new(800, 600).unwrap();
+        let dialog = with_document(&document, || {
+            crate::primitives::DialogState::new(crate::primitives::DialogOptions::default())
+        });
+        let given = dialog.clone();
+        let opener = dialog.clone();
+        with_document(&document, || {
+            let view = with_theme(Theme::LIGHT, || {
+                view! {
+                    <div style:padding="100px 200px">
+                        <DropdownMenu>
+                            <DropdownMenuTrigger>
+                                <Button variant={ButtonVariant::Outline} size={ButtonSize::Default} disabled={false}>
+                                    "Open"
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent>
+                                <DropdownMenuItem on_select={move || opener.set_open(true)}>
+                                    "Rename"
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                        <Dialog state={given}>
+                            <DialogContent>
+                                <DialogTitle>"Rename"</DialogTitle>
+                            </DialogContent>
+                        </Dialog>
+                    </div>
+                }
+            });
+            mount_view(&document.body(), view);
+        });
+        document.update_all().unwrap();
+        let trigger = find(&document.body(), &|element| {
+            attr(element, "data-slot").as_deref() == Some("dropdown-menu-trigger")
+        })
+        .expect("a trigger");
+        let menu = Menu {
+            document: document.clone(),
+            trigger: trigger.clone(),
+            selected: Rc::new(Cell::new(0)),
+        };
+        trigger.focus().unwrap();
+        menu.press(Key::Enter);
+        assert!(menu.is_open());
+        assert_eq!(menu.focused(), "Rename");
+        menu.press(Key::Enter);
+        assert!(!menu.is_open());
+        assert!(dialog.is_open(), "the item opened the dialog");
+        menu.press(Key::Escape);
+        assert!(!dialog.is_open());
+        assert_eq!(menu.focused(), "trigger");
+    }
+
+    /// A menu that goes away while open takes its content with it, and the
+    /// page takes presses again.
+    #[test]
+    fn a_menu_disposed_while_open_leaves_nothing_behind() {
+        let document = Document::new(800, 600).unwrap();
+        let mut wrapper = None;
+        let scope = with_document(&document, || {
+            div::prelude::create_scope(|| {
+                let view = with_theme(Theme::LIGHT, || {
+                    view! {
+                        <div>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger>
+                                    <Button variant={ButtonVariant::Outline} size={ButtonSize::Default} disabled={false}>
+                                        "Open"
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent>
+                                    <DropdownMenuItem>"Delete"</DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
+                    }
+                });
+                let ViewNode::Element(element) = view else {
+                    panic!("an element");
+                };
+                wrapper = Some(element);
+            })
+        });
+        let wrapper = wrapper.expect("the view");
+        document.body().append_child(&wrapper).unwrap();
+        document.update_all().unwrap();
+        let trigger = find(&wrapper, &|element| {
+            attr(element, "data-slot").as_deref() == Some("dropdown-menu-trigger")
+        })
+        .expect("a trigger");
+        let menu = Menu {
+            document: document.clone(),
+            trigger: trigger.clone(),
+            selected: Rc::new(Cell::new(0)),
+        };
+        menu.click_at(&trigger);
+        let open_menu = || {
+            find(&document.body(), &|element| {
+                attr(element, "role").as_deref() == Some("menu")
+            })
+        };
+        assert!(open_menu().is_some(), "the menu opens");
+        with_document(&document, || {
+            wrapper.detach().unwrap();
+            div::prelude::dispose_scope(scope);
+        });
+        assert!(open_menu().is_none(), "the menu went with the component");
+        let clicks = Rc::new(Cell::new(0));
+        let button = with_document(&document, || {
+            let button = Element::create(&document, "button").unwrap();
+            button.set_text("Page").unwrap();
+            let count = clicks.clone();
+            button
+                .on("click", move |_| count.set(count.get() + 1))
+                .unwrap();
+            document.body().append_child(&button).unwrap();
+            button
+        });
+        document.update_all().unwrap();
+        menu.click_at(&button);
+        assert_eq!(clicks.get(), 1, "the page takes presses again");
+        document.begin_frame(16.0).unwrap();
     }
 }

@@ -138,7 +138,7 @@ fn grid_lines<'a, 'p>(parts: &'p [Part<'a>]) -> Result<Vec<GridLine>, Option<&'p
 /// `auto | <custom-ident> | [ <integer> && <custom-ident>? ] |
 /// [ span && [ <integer [1,∞]> || <custom-ident> ] ]`. `span` stands at
 /// either end, not between the other two.
-fn grid_line(words: &[Part]) -> Option<GridLine> {
+pub(crate) fn grid_line(words: &[Part]) -> Option<GridLine> {
     if let [word] = words {
         if word.is("auto") {
             return Some(GridLine::Auto);
@@ -174,7 +174,7 @@ fn grid_line(words: &[Part]) -> Option<GridLine> {
 }
 
 /// An `<integer>` token.
-fn integer(text: &str) -> Option<i32> {
+pub(crate) fn integer(text: &str) -> Option<i32> {
     let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
     (!digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit()))
         .then(|| text.parse().ok())

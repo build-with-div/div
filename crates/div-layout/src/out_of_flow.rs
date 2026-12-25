@@ -558,7 +558,8 @@ fn layout_out_of_flow_child_with_gutter(
     // zero-width cursor itself as static-right shifts the box one full width
     // toward inline-end.
     let sp_horizontal_start_is_left = axes.static_horizontal_start_is_left()
-        || (axes.static_position.is_horizontal() && style.display.is_inline_level());
+        || (axes.static_position.is_horizontal()
+            && style.display_before_blockification().is_inline_level());
     let sp_vertical_start_is_top = axes.static_vertical_start_is_top();
 
     // If we have AR width-from-height, use it as a known width in the constraint equation
@@ -1202,7 +1203,7 @@ fn layout_out_of_flow_child_with_gutter(
                 resolved_margin_top,
                 resolved_margin_bottom,
             )
-        } else if style.display.is_inline_level()
+        } else if style.display_before_blockification().is_inline_level()
             && style.top.is_auto()
             && style.bottom.is_auto()
             && !sp_vertical_start_is_top

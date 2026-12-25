@@ -45,6 +45,17 @@ pub enum SheetItem {
     /// `@layer a, b;`: declares layers in order.
     Layers(Vec<String>),
     Rule(SheetRule),
+    Keyframes(SheetKeyframes),
+}
+
+/// An `@keyframes` rule.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SheetKeyframes {
+    pub name: String,
+    /// Each block's offsets and declarations.
+    pub frames: Vec<(Vec<f64>, Vec<BlockDeclaration>)>,
+    pub layer: Option<String>,
+    pub media: Vec<MediaQueryListData>,
 }
 
 /// Something the sheet cannot accept, with its byte range in the source.
@@ -270,12 +281,77 @@ impl SheetParser<'_> {
                 };
                 self.top_level(block, layer, &media);
             }
+            "keyframes" | "-webkit-keyframes" => match block {
+                Some(block) => self.keyframes_rule(whole, prelude, block, layer, media),
+                None => self.error("`@keyframes` needs a block", whole),
+            },
             "supports" => self.error("`@supports` is not supported yet", whole),
             _ => self.error(
                 format!("`@{name}` is not supported in a style sheet"),
                 whole,
             ),
         }
+    }
+
+    /// An `@keyframes` rule's blocks. `!important` has no meaning in a
+    /// keyframe, and CSS Animations ignores such a declaration.
+    fn keyframes_rule(
+        &mut self,
+        whole: Range<usize>,
+        prelude: Range<usize>,
+        block: Range<usize>,
+        layer: Option<&str>,
+        media: &[MediaQueryListData],
+    ) {
+        let name = match crate::parse_keyframes_name(self.text[prelude].trim()) {
+            Ok(name) => name,
+            Err(message) => return self.error(message, whole),
+        };
+        let mut frames = Vec::new();
+        for item in self.items_in(block) {
+            let Item::Qualified { prelude, block } = item else {
+                self.error(
+                    "`@keyframes` holds only keyframe blocks, such as `50% { }`",
+                    whole.clone(),
+                );
+                continue;
+            };
+            let offsets = match crate::parse_keyframe_selectors(&self.text[prelude.clone()]) {
+                Ok(offsets) => offsets,
+                Err(message) => {
+                    self.error(message, prelude);
+                    continue;
+                }
+            };
+            let mut declarations = Vec::new();
+            for item in self.items_in(block) {
+                match item {
+                    Item::Declaration(range) => {
+                        match parse_declaration(self.text, trimmed_range(self.text, range)) {
+                            Ok(parsed) => declarations.extend(
+                                parsed
+                                    .into_iter()
+                                    .filter(|declaration| !declaration.important),
+                            ),
+                            Err(error) => self.error(error.message, error.source),
+                        }
+                    }
+                    Item::Qualified { prelude, .. } => {
+                        self.error("a rule inside a keyframe has no meaning", prelude)
+                    }
+                    Item::AtRule { whole, .. } => {
+                        self.error("an at-rule inside a keyframe has no meaning", whole)
+                    }
+                }
+            }
+            frames.push((offsets, declarations));
+        }
+        self.items.push(SheetItem::Keyframes(SheetKeyframes {
+            name,
+            frames,
+            layer: layer.map(str::to_owned),
+            media: media.to_vec(),
+        }));
     }
 
     /// A style rule's block: its declarations, and its nested rules, which
@@ -603,7 +679,7 @@ mod tests {
     fn rule(item: &SheetItem) -> &SheetRule {
         match item {
             SheetItem::Rule(rule) => rule,
-            SheetItem::Layers(_) => panic!("expected a rule"),
+            SheetItem::Layers(_) | SheetItem::Keyframes(_) => panic!("expected a rule"),
         }
     }
 

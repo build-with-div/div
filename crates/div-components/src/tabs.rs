@@ -18,13 +18,14 @@
 //! `state`, which it then uses instead. The trigger's `hover:`,
 //! `focus-visible:` and `data-[state=active]:` styles are style rules on a
 //! state class ([`crate::states`]). The `line` variant is not built: its
-//! active indicator is an `::after` box, which Div cannot draw. Not built:
-//! `transition-[color,box-shadow]`.
+//! active indicator is an `::after` box, which Div cannot draw.
 
 use div::prelude::*;
 use div::typed_style::{Length, RendererStyleValue, StyleProperty};
 
-use crate::css::{black_shadow, set, set_border, set_color, set_typed, styled, with_opacity};
+use crate::css::{
+    black_shadow, set, set_border, set_color, set_transition, set_typed, styled, with_opacity,
+};
 use crate::primitives::TabsState;
 use crate::states::{ring, theme_name, translucent, StateRules, When};
 use crate::{current_theme, Orientation};
@@ -238,10 +239,8 @@ pub fn TabsTrigger(
                 rule.border_color(theme.ring)
             }
         })
-        .apply(
-            &trigger,
-            &format!("div-tabs-trigger-{}", theme_name(theme.dark)),
-        );
+        .apply(&trigger, &format!("div-tabs-trigger-{}", theme_name(theme)));
+    set_transition(&trigger, "all");
 
     mount(&trigger, children);
     ViewNode::Element(trigger)

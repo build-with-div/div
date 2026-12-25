@@ -32,15 +32,88 @@ const GAPS: &str = include_str!("../../../tests/fidelity/fixtures/shorthands-v1/
 
 /// Chromium longhands Div has no property for, and their initial values: all
 /// that Div can stand for, so any other value is a gap.
-const MISSING: [(&str, &str); 7] = [
-    ("background-image", "none"),
-    ("background-origin", "padding-box"),
-    ("background-position-x", "0%"),
-    ("background-position-y", "0%"),
-    ("background-repeat", "repeat"),
-    ("background-size", "auto"),
-    ("list-style-image", "none"),
+const MISSING: [(&str, &str); 1] = [("list-style-image", "none")];
+
+/// The lists of a background's layers. Chromium writes one item for each
+/// image; Div keeps a list as it was declared, and an empty one for the
+/// initial value.
+const LAYERS: [&str; 8] = [
+    "background-attachment",
+    "background-clip",
+    "background-image",
+    "background-origin",
+    "background-position-x",
+    "background-position-y",
+    "background-repeat",
+    "background-size",
 ];
+
+/// How Div's list of `name` differs from Chromium's text, which is read with
+/// Div's own parser.
+fn layer_difference(style: &ComputedStyle, name: &str, chromium: &str) -> Option<String> {
+    fn compare<T: PartialEq + std::fmt::Debug>(
+        name: &str,
+        chromium: &[T],
+        div: &[T],
+        initial: T,
+    ) -> Option<String> {
+        let div: Vec<&T> = (0..chromium.len())
+            .map(|index| div.get(index % div.len().max(1)).unwrap_or(&initial))
+            .collect();
+        (div != chromium.iter().collect::<Vec<_>>())
+            .then(|| format!("{name}: Chromium {chromium:?}, Div {div:?}"))
+    }
+    use div::typed_style::{
+        BackgroundPosition, BackgroundRepeat, BackgroundSize, RendererStyleValue as V, StyleValue,
+    };
+    let text = format!("{name}: {chromium}");
+    let parsed = parse_style_attribute(&text);
+    let list = parsed.declarations.iter().find_map(|declaration| {
+        let StyleValue::Renderer(value) = &declaration.value else {
+            return None;
+        };
+        let repeat = (BackgroundRepeat::Repeat, BackgroundRepeat::Repeat);
+        Some(match value {
+            V::BackgroundImages(list) => compare(name, list, style.background_images(), None),
+            V::BackgroundPositionX(list) => compare(
+                name,
+                list,
+                style.background_position_x(),
+                BackgroundPosition::Percent(0.0),
+            ),
+            V::BackgroundPositionY(list) => compare(
+                name,
+                list,
+                style.background_position_y(),
+                BackgroundPosition::Percent(0.0),
+            ),
+            V::BackgroundSizes(list) => {
+                compare(name, list, style.background_sizes(), BackgroundSize::Auto)
+            }
+            V::BackgroundRepeats(list) => compare(name, list, style.background_repeats(), repeat),
+            V::BackgroundOrigins(list) => compare(
+                name,
+                list,
+                style.background_origins(),
+                BackgroundClip::PaddingBox,
+            ),
+            V::BackgroundClips(list) => compare(
+                name,
+                list,
+                style.background_clips(),
+                BackgroundClip::BorderBox,
+            ),
+            V::BackgroundAttachments(list) => compare(
+                name,
+                list,
+                style.background_attachments(),
+                BackgroundAttachment::Scroll,
+            ),
+            _ => return None,
+        })
+    });
+    list.unwrap_or_else(|| Some(format!("{name}: Div does not read {chromium}")))
+}
 
 /// The parts of `border-image`, which Div keeps in one property without a
 /// literal: every case here leaves them at their initial values.
@@ -126,6 +199,9 @@ fn differences<'a>(
     expected
         .into_iter()
         .filter_map(|(name, chromium)| {
+            if LAYERS.contains(&name) {
+                return layer_difference(style, name, chromium);
+            }
             let div = value(style, name);
             (div != normal(name, chromium))
                 .then(|| format!("{name}: Chromium {chromium}, Div {div}"))

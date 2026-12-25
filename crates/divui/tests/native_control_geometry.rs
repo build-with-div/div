@@ -36,12 +36,20 @@ mod recorded;
 /// widths use the unrounded average width of Linux fonts. The widths on
 /// Windows are not recorded.
 const SCALES: &[f64] = if cfg!(windows) {
-    &[1.0, 1.25, 1.5]
+    &[1.0, 1.25, 1.5, 2.0, 3.0]
 } else {
     &[1.0, 1.25, 1.5, 1.75, 2.0, 3.0]
 };
 
 fn recorded_size(scale: f64, step: &str) -> (f32, f32) {
+    // What this test expected on Windows at 2 and 3 before there was a capture
+    // for each scale: the sizes at 1. A change there shows, but a capture on
+    // Windows has to say what is right.
+    let scale = if cfg!(windows) && scale > 1.5 {
+        1.0
+    } else {
+        scale
+    };
     let [_, _, width, height] = recorded::bounds(scale, "controls", step);
     (width, height)
 }
