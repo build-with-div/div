@@ -9,6 +9,7 @@
 //! With the `linux` or `windows` feature it opens a window; without one it
 //! renders `components-gallery.png` headlessly.
 
+mod alert;
 mod avatar;
 mod textarea;
 
@@ -71,6 +72,7 @@ fn panel(theme: Theme, name: &'static str) -> ViewNode {
                 {section("Switch", switches())}
                 {section("Tabs", tabs())}
                 {section("Card and Separator", card())}
+                {section("Alert", alert::section())}
                 {section("Textarea", textarea::section())}
                 {section("Avatar", avatar::section())}
             </div>
@@ -369,6 +371,9 @@ mod tests {
             "card",
             "separator",
             "label",
+            "alert",
+            "alert-title",
+            "alert-description",
             "textarea",
             "avatar",
             "avatar-image",
