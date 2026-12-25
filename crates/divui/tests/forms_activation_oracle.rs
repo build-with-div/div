@@ -75,23 +75,12 @@ const KNOWN_DIFFERENCES: &[(&str, &[(&str, &str)])] = &[
         ],
     ),
     (
-        "a press and a release on different elements click the released one, \
-         where Chromium clicks their nearest common ancestor",
-        &[
-            ("state_for/6/controls", r#"{"c":{"checked":false}}"#),
-            (
-                "state_for/6/events",
-                r#"[["mouseup","c",{"detail":1,"shift":false,"x":153.0,"y":13.0}],["click","c",{"bubbles":true,"cancelable":true,"detail":1,"shift":false,"x":153.0,"y":13.0}],["input","c"],["change","c"]]"#,
-            ),
-        ],
-    ),
-    (
         "a drag over a label's text selects nothing, so it clicks and activates",
         &[
             ("label_select_text/3/controls", r#"{"c":{"checked":true}}"#),
             (
                 "label_select_text/3/events",
-                r#"[["mouseup","s",{"detail":1,"shift":false,"x":73.0,"y":53.0}],["click","s",{"bubbles":true,"cancelable":true,"detail":1,"shift":false,"x":73.0,"y":53.0}],["focus","c"],["focusin","c"],["click","c",{"bubbles":true,"cancelable":true,"detail":0,"shift":false,"x":73.0,"y":53.0}],["input","c"],["change","c"]]"#,
+                r#"[["mouseup","s",{"detail":1,"shift":false,"x":73.0,"y":53.0}],["click","l",{"bubbles":true,"cancelable":true,"detail":1,"shift":false,"x":73.0,"y":53.0}],["focus","c"],["focusin","c"],["click","c",{"bubbles":true,"cancelable":true,"detail":0,"shift":false,"x":73.0,"y":53.0}],["input","c"],["change","c"]]"#,
             ),
             ("label_select_text/3/focus", r#""c""#),
         ],
