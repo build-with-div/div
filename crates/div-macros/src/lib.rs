@@ -3,10 +3,12 @@
 use proc_macro::TokenStream;
 
 mod component;
+mod css_macro;
 mod style_macro;
 mod stylesheet_macro;
 mod typed_style_cases;
 mod view;
+mod view_attribute;
 
 /// JSX-like declarative UI macro.
 ///
@@ -129,6 +131,34 @@ pub fn style(input: TokenStream) -> TokenStream {
 pub fn stylesheet(input: TokenStream) -> TokenStream {
     let source = proc_macro::Span::call_site().source_text();
     stylesheet_macro::expand(input.into(), source).into()
+}
+
+/// A block of CSS with a class of its own, as a `div::ScopedStyle`.
+///
+/// The block is read at compile time with `stylesheet!`'s grammar: nested
+/// rules, where `&` is the element the block is given to, and `@media` work,
+/// and an unknown property or an invalid value is a compile error.
+///
+/// ```ignore
+/// static BUTTON: ScopedStyle = css! {
+///     padding: 8px 16px;
+///     background-color: var(--primary);
+///     &:hover { opacity: 0.9 }
+///     @media (max-width: 600px) { padding: 6px 12px }
+/// };
+///
+/// view! { <button class={BUTTON}>"Save"</button> }
+/// element.apply_scoped(&BUTTON)?;
+/// ```
+///
+/// A document adopts the block's rules the first time it is used there. The
+/// class name comes from the text, so it is the same in every build. Write
+/// CSS that Rust cannot read as tokens, or a block inside another macro, as
+/// a string: `css!("color: #3e3")`.
+#[proc_macro]
+pub fn css(input: TokenStream) -> TokenStream {
+    let source = proc_macro::Span::call_site().source_text();
+    css_macro::expand(input.into(), source).into()
 }
 
 /// Component attribute macro.

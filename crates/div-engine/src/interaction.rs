@@ -193,6 +193,9 @@ pub struct ControlState {
     pub disabled: bool,
     pub checked: bool,
     checked_dirty: bool,
+    /// HTML's dirty value flag: the user or a program has set the live
+    /// value, so the `value` attribute is only its default.
+    pub(crate) value_dirty: bool,
     pub selected: bool,
     pub open: bool,
     pub indeterminate: bool,
@@ -240,6 +243,7 @@ impl ControlState {
             disabled: false,
             checked: false,
             checked_dirty: false,
+            value_dirty: false,
             selected: false,
             open: false,
             indeterminate: false,
@@ -291,6 +295,7 @@ impl ControlState {
 
     fn note_user_edit(&mut self, before: &str) {
         if before != self.value {
+            self.value_dirty = true;
             self.pending_user_edit = true;
         }
     }
@@ -996,6 +1001,7 @@ impl Engine {
             .controls
             .get_mut(&handle.index)
             .ok_or(EngineError::NotAControl)?;
+        control.value_dirty = true;
         if control.value == value {
             control.note_programmatic_value();
             return Ok(());
@@ -1034,6 +1040,7 @@ impl Engine {
         }
         control.last_committed_value = control.value.clone();
         control.pending_user_edit = false;
+        control.value_dirty = false;
         if default.is_none() {
             let node = self.resolve(handle)?;
             self.write_engine_attribute(node, "value", None);

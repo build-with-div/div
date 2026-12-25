@@ -95,6 +95,7 @@ pub fn __forward_listener(
     view: ViewNode,
     component: &str,
     event_type: &str,
+    options: crate::ListenerOptions,
     handler: impl Fn(&crate::Event) + 'static,
 ) -> ViewNode {
     fn roots<'a>(view: &'a ViewNode, found: &mut Vec<&'a Element>) {
@@ -114,7 +115,7 @@ pub fn __forward_listener(
     for element in elements {
         let handler = handler.clone();
         element
-            .on(event_type, move |event| handler(event))
+            .on_with(event_type, options, move |event| handler(event))
             .expect("forward a component listener");
     }
     view

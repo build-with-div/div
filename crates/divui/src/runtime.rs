@@ -449,6 +449,20 @@ fn stop_effect(id: EffectId) {
     drop(closure);
 }
 
+/// Stop an effect that read no signal, so nothing can run it again.
+pub(crate) fn stop_effect_without_dependencies(id: EffectId) {
+    let unused = RUNTIME.with(|rt| {
+        rt.borrow()
+            .effects
+            .get(id.0 as usize)
+            .and_then(Option::as_ref)
+            .is_some_and(|effect| effect.active && effect.dependencies.is_empty())
+    });
+    if unused {
+        stop_effect(id);
+    }
+}
+
 /// Reset the entire runtime (useful for test isolation).
 #[cfg(test)]
 pub(crate) fn reset_runtime() {

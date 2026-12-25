@@ -156,6 +156,8 @@ pub(crate) struct DocumentInner {
     /// the document.
     compositor: RefCell<Option<SoftwareCompositor>>,
     style_preset: Cell<crate::StylePreset>,
+    /// The classes of the `css!` blocks this document has adopted.
+    pub(crate) scoped_styles: RefCell<HashSet<&'static str>>,
     user_agent_sheet: Cell<Option<div_engine::StyleSheetId>>,
     #[cfg(feature = "ffi-integration")]
     foreign_event_handler: RefCell<Option<Rc<ForeignEventHandler>>>,
@@ -289,6 +291,7 @@ impl Document {
                 transaction_depth: Cell::new(0),
                 compositor: RefCell::new(None),
                 style_preset: Cell::new(crate::StylePreset::NONE),
+                scoped_styles: RefCell::default(),
                 user_agent_sheet: Cell::new(None),
                 #[cfg(feature = "ffi-integration")]
                 foreign_event_handler: RefCell::new(None),
@@ -342,6 +345,7 @@ impl Document {
                 transaction_depth: Cell::new(0),
                 compositor: RefCell::new(None),
                 style_preset: Cell::new(crate::StylePreset::NONE),
+                scoped_styles: RefCell::default(),
                 user_agent_sheet: Cell::new(None),
                 foreign_event_handler: RefCell::new(None),
             }),

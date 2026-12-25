@@ -17,6 +17,7 @@ pub use crate::element::{Element, WeakElement};
 pub use crate::events::*;
 pub use crate::keyboard::Key;
 pub use crate::node::{Node, NodeType};
+pub use crate::node_ref::{create_node_ref, NodeRef};
 pub use crate::pointer::{
     Buttons, MouseInfo, Point, PointerId, PointerInfo, PointerInput, PointerInputKind, PointerType,
 };
@@ -25,6 +26,7 @@ pub use crate::reported_error::ReportedError;
 pub use crate::resize_observer::{
     ResizeObserver, ResizeObserverBox, ResizeObserverEntry, ResizeObserverSize,
 };
+pub use crate::scoped_style::ScopedStyle;
 pub use crate::scroll_button::{
     ScrollButton, ScrollButtonAvailability, ScrollButtonDirection, ScrollButtonState,
     ScrollSnapStrictness,
@@ -42,7 +44,7 @@ pub use crate::{
     ScrollMetrics, SelectionDirection, TextDirection, TextEdging, TextHinting,
     TextRasterConfiguration, TextUnit, ViewportAuthority, ViewportMetrics,
 };
-pub use div_macros::{component, style, view};
+pub use div_macros::{component, css, style, stylesheet, view};
 pub use div_text::{
     FontAxisRange, FontCollection, FontFaceDescriptor, FontFaceHandle, FontFeatureDefault,
     FontMetricOverrides, FontPaletteBase, FontPaletteEntryOverride, FontPaletteHandle,

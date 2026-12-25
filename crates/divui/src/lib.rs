@@ -93,6 +93,10 @@ pub mod signal;
 // ─── DOM wrapper modules ────────────────────────────────────
 
 mod animation_frame;
+#[doc(hidden)]
+#[path = "attribute.rs"]
+pub mod __attribute;
+pub use __attribute::{AttributeValue, ClassValue};
 pub use animation_frame::AnimationFrameHandle;
 mod reported_error;
 pub use reported_error::ReportedError;
@@ -117,7 +121,13 @@ mod element_names;
 pub mod events;
 mod keyboard;
 pub mod node;
+mod node_ref;
+#[doc(hidden)]
+pub use node_ref::{__call_ref, __forward_ref};
+pub use node_ref::{create_node_ref, ElementRef, NodeRef};
 pub mod pointer;
+mod runtime_style;
+mod scoped_style;
 pub mod scroll_button;
 pub mod style;
 mod style_preset;
@@ -194,6 +204,7 @@ pub use scroll_button::{
     ScrollButton, ScrollButtonAvailability, ScrollButtonDirection, ScrollButtonState,
     ScrollSnapStrictness,
 };
+pub use scoped_style::ScopedStyle;
 pub use style::{Bitmap, Error, Rect};
 pub use style_preset::{StylePreset, UserAgentStyle};
 pub use text_node::{TextNode, WeakTextNode};
@@ -257,7 +268,7 @@ pub use div_platform::{KeyboardInput, PlatformEvent};
 
 // ─── Re-exports: proc macros ────────────────────────────────
 
-pub use div_macros::{component, style, stylesheet, view};
+pub use div_macros::{component, css, style, stylesheet, view};
 
 #[cfg(test)]
 mod dialog_oracle_tests;

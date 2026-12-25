@@ -23,6 +23,7 @@ mod offset_metrics;
 mod removed_nodes;
 mod resize_observation;
 mod rule_cascade;
+mod runtime_style;
 mod scroll_button;
 mod scroll_into_view;
 mod scroll_notifications;
@@ -1668,6 +1669,10 @@ impl Engine {
         let node = self.resolve(handle)?;
         if namespace == AttributeNamespace::None {
             self.note_control_default(handle, name, Some(&value));
+            // The engine keeps the live value in this attribute's place.
+            if name == "value" && self.value_attribute_is_default(handle) {
+                return Ok(());
+            }
         }
         let attributes = &mut self.document.node_mut(node).attributes;
         if attributes.get_ns(namespace, name) == Some(&value) {
@@ -1777,6 +1782,9 @@ impl Engine {
         let node = self.resolve(handle)?;
         if namespace == AttributeNamespace::None {
             self.note_control_default(handle, name, None);
+            if name == "value" && self.value_attribute_is_default(handle) {
+                return Ok(true);
+            }
         }
         let previous = self
             .document
@@ -1827,12 +1835,6 @@ impl Engine {
         property: StyleProperty,
         value: StyleValue,
     ) -> Result<(), EngineError> {
-        // Run-time writes of CSS-wide keywords and `var()` are RFC 0014
-        // step 5. Until then they come only from `style!`, `stylesheet!`
-        // and the `style` attribute.
-        if let Some(limit) = div_style::runtime_value_limit(&value) {
-            return Err(EngineError::InvalidInput(limit));
-        }
         let node = self.resolve(handle)?;
         let old_transform = (property == StyleProperty::Transform).then(|| {
             div_style::value_from_computed(self.document.node(node).computed_style(), property)
