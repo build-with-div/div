@@ -239,10 +239,7 @@ pub fn TabsTrigger(
                 rule.border_color(theme.ring)
             }
         })
-        .apply(
-            &trigger,
-            &format!("div-tabs-trigger-{}", theme_name(theme.dark)),
-        );
+        .apply(&trigger, &format!("div-tabs-trigger-{}", theme_name(theme)));
     set_transition(&trigger, "all");
 
     mount(&trigger, children);

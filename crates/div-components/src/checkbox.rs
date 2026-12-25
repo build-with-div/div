@@ -78,7 +78,7 @@ pub fn Checkbox(state: CheckboxState, invalid: bool) -> ViewNode {
         .rule(&[When::Attribute("data-state", "checked")], |rule| {
             rule.border_color(theme.primary)
         })
-        .apply(&root, &format!("div-checkbox-{}", theme_name(theme.dark)));
+        .apply(&root, &format!("div-checkbox-{}", theme_name(theme)));
     set_transition(&root, "box-shadow");
     if state.disabled() {
         set(&root, &[("cursor", "not-allowed"), ("opacity", "0.5")]);

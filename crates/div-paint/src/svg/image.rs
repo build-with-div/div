@@ -360,6 +360,9 @@ mod tests {
             ("RebeccaPurple", 0xff663399),
             ("rgb(0,128,128)", 0xff008080),
             ("rgba(0 128 128 / .5)", 0x80008080),
+            // Out of sRGB, so clipped to it (CSS Color 4, 10.2 and 13).
+            ("color(display-p3 1 0 0)", 0xffff0000),
+            ("rgb(from teal r g b)", 0xff008080),
         ] {
             let image = read(&format!("><path id='t' fill='{literal}'/>"));
             assert_eq!(fill(&image), Some(Color::from(argb)), "{literal}");

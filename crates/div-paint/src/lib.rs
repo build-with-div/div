@@ -13,10 +13,12 @@ mod collapsed_table_painter;
 mod content_layer;
 mod damage;
 pub mod decoration_painter;
+mod effects;
 pub mod emphasis_painter;
 pub mod image_probe;
 pub mod image_resource;
 mod layered_program;
+mod outline;
 pub mod paint_order;
 mod paint_program;
 mod paint_record;
@@ -61,9 +63,9 @@ pub use render::{
 pub use source_layer_program::*;
 pub use surface_program::*;
 #[doc(hidden)]
-pub use svg::{svg_element_at, svg_element_rect};
-#[doc(hidden)]
 pub use svg::{svg_declared_properties, svg_presentation_declarations};
+#[doc(hidden)]
+pub use svg::{svg_element_at, svg_element_rect};
 
 pub use div_text::initialize_skia;
 #[doc(hidden)]

@@ -184,6 +184,89 @@ border-top-width: thick
 outline-width: 0.5em
 row-gap: normal
 flex-basis: content
+aspect-ratio: 16 / 9
+background-clip: text
+box-shadow: 0 1px 2px 3px rgb(1, 2, 3)
+clear: both
+contain: layout paint
+contain-intrinsic-height: auto 10px
+contain-intrinsic-width: 10px
+container-type: inline-size
+content: "a" counter(x)
+float: left
+grid-template-areas: "a b" "a c"
+object-fit: cover
+object-position: right 10px
+position-anchor: --a
+resize: both
+table-layout: fixed
+transform-origin: left 10px
+anchor-name: --a
+content-visibility: auto
+quotes: "<" ">"
+shape-outside: circle(10px at left top)
+background-image: linear-gradient(red, blue), none
+background-position-x: 10px, center
+background-position-y: bottom
+background-size: cover, 10px auto
+background-origin: border-box
+background-clip-layers: text
+filter: blur(1px) drop-shadow(1px 2px 3px red)
+backdrop-filter: invert(50%)
+clip-path: inset(1px 2% round 3px)
+translate: 10px 20%
+rotate: x 45deg
+scale: 2 1
+mix-blend-mode: multiply
+isolation: isolate
+user-select: none
+touch-action: pan-x
+appearance: none
+image-rendering: pixelated
+caret-color: red
+accent-color: currentcolor
+scroll-behavior: smooth
+overscroll-behavior-x: none
+overscroll-behavior-y: contain
+-webkit-tap-highlight-color: red
+margin-block-start: 1.5rem
+margin-block-end: 1.5rem
+margin-inline-start: 1.5rem
+margin-inline-end: 1.5rem
+padding-block-start: 1.5rem
+padding-block-end: 1.5rem
+padding-inline-start: 1.5rem
+padding-inline-end: 1.5rem
+inset-block-start: 1.5rem
+inset-block-end: 1.5rem
+inset-inline-start: 1.5rem
+inset-inline-end: 1.5rem
+border-block-start-width: 2px
+border-block-end-width: 2px
+border-inline-start-width: 2px
+border-inline-end-width: 2px
+border-block-start-style: dotted
+border-block-end-style: dotted
+border-inline-start-style: dotted
+border-inline-end-style: dotted
+border-block-start-color: red
+border-block-end-color: red
+border-inline-start-color: red
+border-inline-end-color: red
+border-start-start-radius-x: 1.5rem
+border-start-start-radius-y: 1.5rem
+border-start-end-radius-x: 1.5rem
+border-start-end-radius-y: 1.5rem
+border-end-start-radius-x: 1.5rem
+border-end-start-radius-y: 1.5rem
+border-end-end-radius-x: 1.5rem
+border-end-end-radius-y: 1.5rem
+inline-size: 1.5rem
+min-inline-size: 1.5rem
+max-inline-size: 1.5rem
+block-size: 1.5rem
+min-block-size: 1.5rem
+max-block-size: 1.5rem
 transition-property: all
 transition-property: none
 transition-property: color, --x, nonsense
@@ -200,5 +283,3 @@ animation-direction: alternate-reverse, normal
 animation-fill-mode: both, forwards
 animation-play-state: paused, running
 animation-composition: add, accumulate, replace
-float: left
-clear: both

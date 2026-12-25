@@ -1357,18 +1357,6 @@ pub fn interpolate(
             from, to, progress,
         )));
     }
-    if let (
-        StyleValue::Renderer(crate::RendererStyleValue::StrokeDasharray(from)),
-        StyleValue::Renderer(crate::RendererStyleValue::StrokeDasharray(to)),
-    ) = (from, to)
-    {
-        if let Some(value) = from.interpolate(to, |a, b| interpolate_length(a, b, progress as f32))
-        {
-            return Some(StyleValue::Renderer(
-                crate::RendererStyleValue::StrokeDasharray(value),
-            ));
-        }
-    }
     let progress = progress as f32;
     match (from, to) {
         (StyleValue::Number(from), StyleValue::Number(to)) => {

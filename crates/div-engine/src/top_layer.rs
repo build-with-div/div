@@ -79,6 +79,14 @@ impl Engine {
             .unwrap_or(self.document.root())
     }
 
+    /// The size of a `rem` in CSS pixels.
+    pub(crate) fn root_font_size(&self) -> f32 {
+        self.document
+            .node(self.rem_root())
+            .computed_style()
+            .font_size
+    }
+
     /// Adopt the top layer's user agent rules beside the dialog rules.
     pub(crate) fn adopt_top_layer_user_agent_sheet(&mut self) -> Result<(), EngineError> {
         let sheet = top_layer_user_agent_sheet()?;
@@ -135,7 +143,7 @@ impl Engine {
         for handle in elements {
             let node = self.resolve(handle)?;
             let backdrop = self.compute_backdrop(handle, node)?;
-            boxes.push(TopLayerBox { node, backdrop });
+            boxes.push(TopLayerBox::new(node, backdrop, self.document.zoom()));
         }
         self.document.set_top_layer(boxes);
         Ok(())
@@ -149,8 +157,8 @@ impl Engine {
         handle: NodeHandle,
         node: NodeId,
     ) -> Result<ComputedStyle, EngineError> {
-        let origin = self.document.node(node).style.clone();
-        let root_font = self.document.node(self.rem_root()).style.font_size;
+        let origin = self.document.node(node).computed_style().clone();
+        let root_font = self.root_font_size();
         let viewport = (
             self.viewport.logical_width() as f32,
             self.viewport.logical_height() as f32,
@@ -199,18 +207,17 @@ impl Engine {
         // Hit testing works in the device pixels of the layout.
         let (width, height) = self.device_viewport().logical_size();
         let (width, height) = (width as f32, height as f32);
-        let zoom = self.document.zoom() as f32;
         // Each hittable backdrop's box, as `(x, y, width, height)`.
         let backdrops: Vec<Option<(f32, f32, f32, f32)>> = self
             .document
             .top_layer()
             .iter()
             .map(|entry| {
-                let backdrop = &entry.backdrop;
+                let backdrop = &entry.used_backdrop;
                 (backdrop.display != div_style::Display::None
                     && backdrop.visibility == div_style::Visibility::Visible
                     && backdrop.pointer_events != div_style::PointerEvents::None)
-                    .then(|| div_dom::backdrop_rect(backdrop, width, height, zoom))
+                    .then(|| div_dom::backdrop_rect(backdrop, width, height))
             })
             .collect();
         if top.is_empty() {

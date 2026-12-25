@@ -209,7 +209,7 @@ pub struct SvgPaintServer {
 }
 
 /// `clip-path`, `mask-image` and the `marker` properties: `none` or `url()`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(
     feature = "constructor-tokens",
     derive(crate::constructor_tokens::ConstructorTokens)
@@ -219,18 +219,28 @@ pub enum SvgReference {
     None,
     /// What `url()` names, such as `#clip`.
     Url(String),
+    /// A basic shape of `clip-path`, for boxes.
+    Shape(crate::ClipShape),
 }
 
 impl SvgReference {
     /// The `id` of a reference into the same document.
     pub fn fragment(&self) -> Option<&str> {
         match self {
-            Self::None => None,
+            Self::None | Self::Shape(_) => None,
             Self::Url(href) => href.strip_prefix('#'),
         }
     }
 
-    fn parse(text: &str) -> Option<Self> {
+    /// The basic shape of a `clip-path`.
+    pub fn shape(&self) -> Option<&crate::ClipShape> {
+        match self {
+            Self::Shape(shape) => Some(shape),
+            Self::None | Self::Url(_) => None,
+        }
+    }
+
+    pub(crate) fn parse(text: &str) -> Option<Self> {
         if text.eq_ignore_ascii_case("none") {
             return Some(Self::None);
         }
@@ -537,15 +547,18 @@ pub(crate) fn reference_shorthand(
         .collect()
 }
 
-/// The paint a plain color value stands for, as an animation's sample is.
-pub(crate) fn color_paint(value: &StyleValue) -> Option<SvgPaintValue> {
-    match value {
-        StyleValue::Color(color) => Some((*color).into()),
-        StyleValue::Typography(TypographyValue::StyleColor(color)) => {
-            Some(SvgPaintValue::Color(*color))
+/// The paint a color sample of an animation stands for, on an element whose
+/// `color` is `current`.
+pub(crate) fn color_paint(value: &StyleValue, current: crate::Color) -> Option<SvgPaintValue> {
+    let color = match value {
+        StyleValue::Color(color) => (*color).into(),
+        StyleValue::Typography(TypographyValue::StyleColor(color)) => *color,
+        StyleValue::ColorExpression(expression) if expression.is_finite() => {
+            StyleColor::Resolved(expression.resolve(current))
         }
-        _ => None,
-    }
+        _ => return None,
+    };
+    Some(SvgPaintValue::Color(color))
 }
 
 impl SvgDashArray {

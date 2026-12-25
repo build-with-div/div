@@ -124,6 +124,7 @@ fn computed(style: &ComputedStyle, name: &str) -> String {
     let reference = |value: &SvgReference| match value {
         SvgReference::None => "none".to_owned(),
         SvgReference::Url(url) => format!("url(\"{url}\")"),
+        SvgReference::Shape(shape) => format!("{shape:?}"),
     };
     let debug = |value: &dyn std::fmt::Debug| format!("{value:?}").to_lowercase();
     match name {
@@ -293,9 +294,7 @@ fn attributes_and_declarations_match_chromium() {
         total,
         found,
         &[
-            // `calc()` in a list of dashes is not read yet.
-            "attribute path stroke-dasharray 5 calc(1px + 2px)",
-            "style path stroke-dasharray 5 calc(1px + 2px)",
+            // `calc()` in a list of dashes is not read from a style sheet yet.
             "rule path stroke-dasharray 5 calc(1px + 2px)",
             // The `style` attribute of an SVG element takes lengths without
             // a unit for more properties than a rule does.
@@ -441,8 +440,8 @@ fn hits_match_chromium() {
     check("hits", total, found, &[]);
 }
 
-/// `Element::transition`, which takes the end value. Div has no CSS
-/// `transition` property yet, so the captured pairs that start no transition
+/// `Element::transition`, which takes the end value. It starts a transition
+/// for any pair, so the captured pairs that start none
 /// are left out.
 #[test]
 fn transitions_match_chromium() {

@@ -89,6 +89,34 @@ fn the_three_entry_points_agree_on_every_case() {
     }
 }
 
+/// The same for every value and block of `everyday-css-v1`.
+#[test]
+fn the_three_entry_points_agree_on_everyday_css() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../tests/fidelity/fixtures/everyday-css-v1/cases.json"
+    ))
+    .expect("cases");
+    let mut accepted = 0;
+    for (name, values) in cases["properties"].as_object().expect("properties") {
+        for value in values.as_array().expect("values") {
+            let value = value.as_str().expect("text");
+            // Rust reads no macro with an open parenthesis.
+            if value.matches('(').count() != value.matches(')').count() {
+                continue;
+            }
+            accepted += usize::from(agree(&format!("{name}: {value}")).is_some());
+        }
+    }
+    assert!(accepted > 800, "{accepted}");
+    for block in cases["blocks"].as_array().expect("blocks") {
+        let block = block.as_str().expect("text");
+        // `longhands` has no form for a custom property.
+        if !block.contains("--") {
+            agree(block);
+        }
+    }
+}
+
 /// The errors a developer sees name the longhand and the offending text.
 #[test]
 fn errors_name_the_longhand_and_the_text() {

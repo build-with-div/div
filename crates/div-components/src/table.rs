@@ -112,10 +112,7 @@ pub fn TableHeader(children: Vec<ViewNode>) -> ViewNode {
             rule.set("border-bottom-style", "solid")
                 .set("border-bottom-width", "1")
         })
-        .apply(
-            &header,
-            &format!("div-table-header-{}", theme_name(theme.dark)),
-        );
+        .apply(&header, &format!("div-table-header-{}", theme_name(theme)));
     mount(&header, children);
     ViewNode::Element(header)
 }
@@ -136,7 +133,7 @@ pub fn TableBody(children: Vec<ViewNode>) -> ViewNode {
                         .set(&format!("border-{side}-width"), "0")
                 })
         })
-        .apply(&body, &format!("div-table-body-{}", theme_name(theme.dark)));
+        .apply(&body, &format!("div-table-body-{}", theme_name(theme)));
     mount(&body, children);
     ViewNode::Element(body)
 }
@@ -169,10 +166,7 @@ pub fn TableFooter(children: Vec<ViewNode>) -> ViewNode {
             rule.set("border-bottom-style", "solid")
                 .set("border-bottom-width", "0")
         })
-        .apply(
-            &footer,
-            &format!("div-table-footer-{}", theme_name(theme.dark)),
-        );
+        .apply(&footer, &format!("div-table-footer-{}", theme_name(theme)));
     mount(&footer, children);
     ViewNode::Element(footer)
 }
@@ -220,7 +214,7 @@ pub fn TableRow(selected: Option<Signal<bool>>, children: Vec<ViewNode>) -> View
         .rule(&[When::Attribute("data-state", "selected")], |rule| {
             rule.set("background-color", theme.muted)
         })
-        .apply(&row, &format!("div-table-row-{}", theme_name(theme.dark)));
+        .apply(&row, &format!("div-table-row-{}", theme_name(theme)));
     set_transition(&row, COLORS);
     mount(&row, children);
     ViewNode::Element(row)
