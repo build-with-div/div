@@ -7,8 +7,6 @@ What changed, so that the branch `next` passes the cheap CI gates before one pul
 - **Formatting**: rustfmt 1.94.1 on 35 files that `next` left unformatted; the unused `components-gallery/build.rs` copy is gone.
 - **Contracts**: `dependency-policy.json` regenerated for the new lockfile. `.gitattributes` marks the recorded WPT expectation TSVs (an empty last field ends in a tab) and the vendored tw-animate-css stylesheet as `-whitespace`.
 
-**Verify**: `python tools/style/generate_properties.py --check`, `python tools/licensing/check_provenance.py --base origin/main`, `python tools/release/generate_v02_contract.py --check`, `git diff --check origin/main...HEAD`.
-
 - **Restored**: `tools/qualification/native_collapsed_tables/pinned-source-receipt.json` and its provenance baseline lines, byte for byte from main; its removal was not approved.
 - **Expanded-v36 tool**: `tools/qualification/revise_expanded_manifest.py` writes the policy-only successor of expanded-v35 (audit v5 from the contract generator, the same 201 additions, a record of every pending candidate) and moves the v35 and audit v4 references. Its dry run at `next`'s current tip: pending 35 to 41 (six `inline-size` cases from 27d259bb), non-visual 157 to 151, exact 201. It runs once `next` is frozen.
 
