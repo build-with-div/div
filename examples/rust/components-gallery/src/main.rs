@@ -16,6 +16,8 @@ mod select;
 mod skeleton;
 mod table;
 mod textarea;
+mod toast;
+mod tooltip;
 
 use div::prelude::*;
 use div_components::primitives::{
@@ -91,6 +93,8 @@ fn panel(theme: Theme, name: &'static str) -> ViewNode {
                 {section("Table", table::section())}
                 {section("Dropdown Menu", dropdown_menu::section())}
                 {section("Select", select::section())}
+                {section("Tooltip", tooltip::section())}
+                {section("Toast", toast::section())}
             </div>
         }
     })
@@ -440,6 +444,9 @@ mod tests {
     /// page, and the menus are below the first screen.)
     #[test]
     fn the_dropdown_menu_opens_and_chooses() {
+    /// Hovering the tooltip demo's trigger shows "Add to library".
+    #[test]
+    fn hovering_shows_the_tooltip() {
         let mut app =
             HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
                 .unwrap();
@@ -472,6 +479,56 @@ mod tests {
     /// Enter chooses it and shows it in the trigger.
     #[test]
     fn the_select_opens_and_chooses() {
+        let trigger = slot_with_text(&document.body(), "button", "Hover").expect("the trigger");
+        // The section is below the fold.
+        trigger
+            .scroll_into_view(div::ScrollIntoViewOptions {
+                block: div::ScrollAlignment::Center,
+                ..div::ScrollIntoViewOptions::default()
+            })
+            .unwrap();
+        document.update_all().unwrap();
+        let rect = trigger.bounding_rect().unwrap().expect("a box");
+        document
+            .dispatch_mouse_event(
+                MouseEventType::Move,
+                rect.x + rect.width / 2.0,
+                rect.y + rect.height / 2.0,
+                MouseButton::Main,
+                Modifiers::NONE,
+            )
+            .unwrap();
+        document.update_all().unwrap();
+        let content = slot_with_text(&document.body(), "tooltip-content", "Add to library")
+            .expect("the tooltip is open");
+        assert_eq!(
+            content.get_attribute("role").unwrap().as_deref(),
+            Some("tooltip")
+        );
+        if let Ok(path) = std::env::var("DIV_GALLERY_TOOLTIP_PNG") {
+            app.render_png_to(0.0, &path).unwrap();
+        }
+    }
+
+    fn slot_with_text(element: &Element, slot: &str, text: &str) -> Option<Element> {
+        if element.get_attribute("data-slot").unwrap().as_deref() == Some(slot)
+            && element.text_content().unwrap().trim() == text
+        {
+            return Some(element.clone());
+        }
+        let mut child = element.first_child().unwrap();
+        while let Some(node) = child {
+            if let Some(found) = slot_with_text(&node, slot, text) {
+                return Some(found);
+            }
+            child = node.next_sibling().unwrap();
+        }
+        None
+    }
+
+    /// Pressing "Default" in the toast section raises a toast.
+    #[test]
+    fn pressing_default_raises_a_toast() {
         let mut app =
             HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
                 .unwrap();
@@ -495,6 +552,46 @@ mod tests {
         enter();
         assert!(first_slot(&document.body(), "select-content").is_none());
         assert_eq!(trigger.text_content().unwrap(), "Light");
+        let mut buttons = Vec::new();
+        all_with_text(&document.body(), "button", "Default", &mut buttons);
+        // The button section has a "Default" variant and a "Default" size;
+        // the toast section's "Default" is the light panel's third.
+        let button = buttons.get(2).expect("the toast section's button").clone();
+        button
+            .scroll_into_view(div::ScrollIntoViewOptions {
+                block: div::ScrollAlignment::Center,
+                ..div::ScrollIntoViewOptions::default()
+            })
+            .unwrap();
+        document.update_all().unwrap();
+        let rect = button.bounding_rect().unwrap().expect("a box");
+        let (x, y) = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+        for kind in [
+            MouseEventType::Move,
+            MouseEventType::Down,
+            MouseEventType::Up,
+        ] {
+            document
+                .dispatch_mouse_event(kind, x, y, MouseButton::Main, Modifiers::NONE)
+                .unwrap();
+        }
+        document.update_all().unwrap();
+        let toast = slot_with_text(&document.body(), "toast-title", "Event has been created.")
+            .expect("a toast");
+        assert!(toast.is_connected().unwrap());
+    }
+
+    fn all_with_text(element: &Element, slot: &str, text: &str, found: &mut Vec<Element>) {
+        if element.get_attribute("data-slot").unwrap().as_deref() == Some(slot)
+            && element.text_content().unwrap().trim() == text
+        {
+            found.push(element.clone());
+        }
+        let mut child = element.first_child().unwrap();
+        while let Some(node) = child {
+            all_with_text(&node, slot, text, found);
+            child = node.next_sibling().unwrap();
+        }
     }
 
     fn first_slot(element: &Element, slot: &str) -> Option<Element> {

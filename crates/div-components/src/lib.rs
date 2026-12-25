@@ -27,6 +27,8 @@ mod table;
 mod tabs;
 mod textarea;
 mod theme;
+mod toast;
+mod tooltip;
 
 pub use alert::{
     Alert, AlertDescription, AlertDescriptionProps, AlertProps, AlertTitle, AlertTitleProps,
@@ -76,6 +78,10 @@ pub use tabs::{
 };
 pub use textarea::{Textarea, TextareaProps};
 pub use theme::{Theme, Token};
+pub use toast::{toast, ToastAction, ToastOptions, Toaster, ToasterPosition, ToasterProps, Toasts};
+pub use tooltip::{
+    Tooltip, TooltipContent, TooltipContentProps, TooltipProps, TooltipTrigger, TooltipTriggerProps,
+};
 
 use std::cell::Cell;
 
