@@ -210,7 +210,7 @@ impl Rt {
                     return Err(Throw::unsupported(format!("surface:toDataURL({kind})")));
                 }
                 canvas
-                    .to_data_url(&kind)
+                    .to_data_url(&kind, None)
                     .map(|url| Value::str(&url))
                     .map_err(|error| Throw::unsupported(format!("toDataURL ({error:?})")))
             })),
@@ -281,6 +281,9 @@ impl Rt {
                     return Err(Throw::unsupported("left-out:color-type"));
                 }
             }
+            // The pinned Chrome 147 gives the default settings for a
+            // boolean, number or string (probed 25 December 2026).
+            Value::Bool(_) | Value::Number(_) | Value::Str(_) => {}
             other => {
                 return Err(Throw::unsupported(format!(
                     "surface:getContext(2d, {})",

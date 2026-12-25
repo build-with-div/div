@@ -61,6 +61,12 @@ pub(crate) fn begin_paint() {
     SVG_CACHE.with(|cache| cache.borrow_mut().begin_paint());
 }
 
+/// How many paints this thread's caches were told of.
+#[cfg(test)]
+pub(crate) fn paints_begun() -> u64 {
+    IMAGE_CACHE.with(|cache| cache.borrow().paints())
+}
+
 fn cached_image(key: &DecodedImageKey) -> Option<Image> {
     IMAGE_CACHE.with(|cache| cache.borrow_mut().reuse(key))
 }
@@ -2279,6 +2285,32 @@ fn rasterize_static_svg(
     surface.canvas().clear(skia_safe::Color::TRANSPARENT);
     paint_static_svg(surface.canvas(), svg, width as f32, height as f32, None);
     Ok(surface.image_snapshot())
+}
+
+/// An SVG resource as a picture in a box of its natural size, for a drawing
+/// that scales it as vectors (a canvas's `drawImage`), with that size.
+pub fn svg_resource_picture(
+    doc: &Document,
+    id: ImageResourceId,
+) -> Result<(skia_safe::Picture, f32, f32), String> {
+    let resource = doc
+        .image_resource(id)
+        .ok_or_else(|| format!("missing image resource {}", id.0))?;
+    let svg = parsed_svg_resource(resource)?;
+    let (width, height) = static_svg_intrinsic_size(&svg);
+    let bounds = Rect::from_wh(width, height);
+    let mut recorder = skia_safe::PictureRecorder::new();
+    paint_static_svg(
+        recorder.begin_recording(bounds, false),
+        &svg,
+        width,
+        height,
+        None,
+    );
+    recorder
+        .finish_recording_as_picture(Some(&bounds))
+        .map(|picture| (picture, width, height))
+        .ok_or_else(|| format!("failed to record SVG resource {}", resource.source))
 }
 
 /// The natural width, height and `viewBox` size an SVG file states.

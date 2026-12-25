@@ -5211,7 +5211,16 @@ pub(crate) fn block_layout_contents(
     let laid_out_content_block_size =
         (intrinsic_block_size - bottom_edge - content_edge).clamp_negative_to_zero();
     let alignment_free_space = resolved_content_block_size - laid_out_content_block_size;
+    // HTML's button layout wraps a button's contents in an anonymous box and
+    // centers that box in the content box, whatever the button's
+    // `appearance` or `align-content`. Contents that don't fit start at the
+    // content edge. Flex and grid buttons have their own layout and never
+    // get here.
+    let button = doc.node(node_id);
+    let is_button = button.form_control == Some(div_dom::FormControlRole::Button)
+        && button.pseudo_kind.is_none();
     let content_alignment_offset = match style.align_content.position {
+        _ if is_button => alignment_free_space.clamp_negative_to_zero() / 2,
         ContentPosition::Center => alignment_free_space / 2,
         ContentPosition::End | ContentPosition::FlexEnd => alignment_free_space,
         _ => LayoutUnit::zero(),
@@ -5220,49 +5229,14 @@ pub(crate) fn block_layout_contents(
         for child in &mut child_fragments {
             child.offset.top = child.offset.top + content_alignment_offset;
         }
-        for candidate in &mut oof_candidates {
+        // Candidates that a farther ancestor contains have a static position
+        // in this box too, so they move with the contents as well.
+        for candidate in oof_candidates.iter_mut().chain(&mut bubbled_oof_candidates) {
             candidate.static_position.top =
                 candidate.static_position.top + content_alignment_offset;
         }
         first_baseline_result = first_baseline_result.map(|value| value + content_alignment_offset);
         last_baseline_result = last_baseline_result.map(|value| value + content_alignment_offset);
-    }
-
-    // Native buttons center their anonymous contents in the final border
-    // box. This is normally invisible at the intrinsic control height, but
-    // matters when stretch or a definite size makes the button much taller.
-    if space.writing_direction.is_horizontal()
-        && doc.node(node_id).form_control == Some(div_dom::FormControlRole::Button)
-        && doc.node(node_id).form_control_native_appearance
-        && doc.node(node_id).pseudo_kind.is_none()
-    {
-        // Out-of-flow descendants have not been materialized yet at this
-        // point, so every current child belongs to the in-flow content group.
-        let in_flow_end = child_fragments.len();
-        if let (Some(group_top), Some(group_bottom)) = (
-            child_fragments[..in_flow_end]
-                .iter()
-                .map(|child| child.offset.top)
-                .min(),
-            child_fragments[..in_flow_end]
-                .iter()
-                .map(|child| child.offset.top + child.size.height)
-                .max(),
-        ) {
-            let group_extent = group_bottom - group_top;
-            // Oversized contents align to block-start instead of acquiring a
-            // negative centering offset. This is observable when a 100%-high
-            // replaced child also contributes a baseline descent.
-            if group_extent <= resolved_content_block_size {
-                let centered_top = (resolved_block_size - group_extent) / 2;
-                let shift = centered_top - group_top;
-                for child in &mut child_fragments[..in_flow_end] {
-                    child.offset.top = child.offset.top + shift;
-                }
-                first_baseline_result = first_baseline_result.map(|value| value + shift);
-                last_baseline_result = last_baseline_result.map(|value| value + shift);
-            }
-        }
     }
 
     // HTML fieldsets place their first legend in the border-start area.  The
@@ -7312,6 +7286,9 @@ fn establishes_new_fc_for_node(doc: &dyn LayoutDocument, node: NodeId) -> bool {
         || style.position.is_absolutely_positioned()
         || style.float != Float::None
         || crate::scroll_area::is_scroll_container(doc, node)
+        // HTML's button layout: a button is a formatting context root, even
+        // with `display: block`.
+        || doc.node(node).form_control == Some(div_dom::FormControlRole::Button)
 }
 
 /// Inline-axis static position of an out-of-flow inline-level child in a
@@ -11162,8 +11139,8 @@ fn suppress_unowned_direct_spanner_decorations(
             || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
-            || style.clip_path_inset.is_some()
-            || !style.mask_layers.is_empty()
+            || style.has_clip_path()
+            || style.has_mask()
             || style.has_paint_containment()
             || !style.box_shadow.is_empty()
             || style.border_image.is_some()
@@ -14267,8 +14244,8 @@ fn split_portions_have_finite_principal_source(
         || owner_style.has_compositing_effect()
         || owner_style.filter_blur > 0.0
         || owner_style.filter_grayscale > 0.0
-        || owner_style.clip_path_inset.is_some()
-        || !owner_style.mask_layers.is_empty()
+        || owner_style.has_clip_path()
+        || owner_style.has_mask()
         || owner_style.has_paint_containment()
         || owner_style.has_layout_containment()
         || owner_style.has_block_size_containment()
@@ -14287,8 +14264,8 @@ fn split_portions_have_finite_principal_source(
         || style.has_compositing_effect()
         || style.filter_blur > 0.0
         || style.filter_grayscale > 0.0
-        || style.clip_path_inset.is_some()
-        || !style.mask_layers.is_empty()
+        || style.has_clip_path()
+        || style.has_mask()
         || style.has_paint_containment()
         || style.has_layout_containment()
         || style.has_block_size_containment()
@@ -16132,8 +16109,8 @@ fn project_completed_split_principal_rows(
         || style.has_compositing_effect()
         || style.filter_blur > 0.0
         || style.filter_grayscale > 0.0
-        || style.clip_path_inset.is_some()
-        || !style.mask_layers.is_empty()
+        || style.has_clip_path()
+        || style.has_mask()
         || style.has_paint_containment()
         || style.has_layout_containment()
         || style.has_block_size_containment()
@@ -16240,8 +16217,8 @@ fn project_completed_split_principal_rows(
                     || cb_style.has_compositing_effect()
                     || cb_style.filter_blur > 0.0
                     || cb_style.filter_grayscale > 0.0
-                    || cb_style.clip_path_inset.is_some()
-                    || !cb_style.mask_layers.is_empty()
+                    || cb_style.has_clip_path()
+                    || cb_style.has_mask()
                     || !cb_style.box_shadow.is_empty()
                     || cb_style.border_image.is_some()
                     || cb_style.has_outline()
@@ -16395,8 +16372,8 @@ fn project_completed_split_principal_rows(
                 || doc.node(child.node_id).style.has_compositing_effect()
                 || doc.node(child.node_id).style.filter_blur > 0.0
                 || doc.node(child.node_id).style.filter_grayscale > 0.0
-                || doc.node(child.node_id).style.clip_path_inset.is_some()
-                || !doc.node(child.node_id).style.mask_layers.is_empty()
+                || doc.node(child.node_id).style.has_clip_path()
+                || doc.node(child.node_id).style.has_mask()
                 || !doc.node(child.node_id).style.box_shadow.is_empty()
                 || doc.node(child.node_id).style.border_image.is_some()
                 || doc.node(child.node_id).style.has_outline()
@@ -30009,8 +29986,8 @@ fn layout_multicol(
                             && !child_style.has_compositing_effect()
                             && child_style.filter_blur <= 0.0
                             && child_style.filter_grayscale <= 0.0
-                            && child_style.clip_path_inset.is_none()
-                            && child_style.mask_layers.is_empty()
+                            && !child_style.has_clip_path()
+                            && !child_style.has_mask()
                             && !child_style.has_paint_containment()
                             && child_style.box_shadow.is_empty()
                             && child_style.border_image.is_none()
@@ -31555,8 +31532,8 @@ fn layout_multicol(
                                 && !child_style.has_compositing_effect()
                                 && child_style.filter_blur <= 0.0
                                 && child_style.filter_grayscale <= 0.0
-                                && child_style.clip_path_inset.is_none()
-                                && child_style.mask_layers.is_empty()
+                                && !child_style.has_clip_path()
+                                && !child_style.has_mask()
                                 && !child_style.has_paint_containment()
                                 && child_style.box_shadow.is_empty()
                                 && child_style.border_image.is_none()

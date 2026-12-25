@@ -111,9 +111,16 @@ pub use media_query_list::{MediaQueryList, MediaQueryListEvent};
 
 mod backdrop;
 pub mod canvas;
+#[cfg(any(
+    test,
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod caret_blink;
 pub mod click_count;
 mod dialog_element;
 mod dom_exception;
+mod popover_element;
 pub use dom_exception::DomException;
 pub mod document;
 pub mod element;

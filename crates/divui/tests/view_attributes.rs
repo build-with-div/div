@@ -152,6 +152,59 @@ fn a_value_without_signals_is_read_once() {
     assert_eq!(Rc::strong_count(&reads), 1);
 }
 
+/// A method of the user's own type can read a signal, whatever its name is.
+#[test]
+fn a_method_that_reads_a_signal_is_followed() {
+    #[derive(Clone, Copy)]
+    struct Cart {
+        items: Signal<Vec<i32>>,
+    }
+    impl Cart {
+        fn is_empty(&self) -> bool {
+            self.items.get().is_empty()
+        }
+        fn len(&self) -> usize {
+            self.items.get().len()
+        }
+        fn is_some(&self) -> bool {
+            !self.is_empty()
+        }
+        fn is_none(&self) -> bool {
+            self.is_empty()
+        }
+    }
+    let cart = Cart {
+        items: create_signal(Vec::new()),
+    };
+    let (_app, element) = mounted(|| {
+        view! {
+            <p
+                class:empty={cart.is_empty()}
+                data-len={cart.len()}
+                data-some={cart.is_some()}
+                data-none={cart.is_none()}
+                style:display={if cart.is_empty() { Display::None } else { Display::Block }}
+            />
+        }
+    });
+    let read = || {
+        (
+            ["class", "data-len", "data-some", "data-none"].map(|name| attribute(&element, name)),
+            element.computed_style().unwrap().display,
+        )
+    };
+    let before = read();
+    assert_eq!(before.0[0].as_deref(), Some("empty"));
+    assert_eq!(before.1, Display::None);
+    cart.items.set(vec![1]);
+    let after = read();
+    assert_ne!(after.0[0].as_deref(), Some("empty"));
+    assert_eq!(after.1, Display::Block);
+    for index in 1..4 {
+        assert_ne!(before.0[index], after.0[index], "{index}");
+    }
+}
+
 #[test]
 fn class_sources_do_not_overwrite_each_other() {
     let active = create_signal(false);

@@ -51,7 +51,9 @@ use skia_safe::{
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use unicode_segmentation::UnicodeSegmentation;
+
+#[path = "text_control_painter.rs"]
+mod text_control_painter;
 
 type Canvas = dyn crate::paint_record::PaintCanvas;
 
@@ -328,7 +330,7 @@ impl BackgroundEffectScope {
                     && !style.has_compositing_effect()
                     && style.filter_blur == 0.0
                     && style.filter_grayscale == 0.0
-                    && style.mask_layers.is_empty()
+                    && !style.has_mask()
                     && !(CONTENT_BACKGROUND_DEVICE_SPACE.with(|space| space.get())
                         && style.has_border_radius())
                     && !style_has_transform(style),
@@ -1006,6 +1008,8 @@ fn helper_paint_style(fragment: &Fragment, style: &ComputedStyle) -> Option<Comp
             adjusted.filter_grayscale = 0.0;
             adjusted.clip_path_inset = None;
             adjusted.mask_layers.clear();
+            adjusted.clip_path = div_style::SvgReference::None;
+            adjusted.mask_image = div_style::SvgReference::None;
             adjusted.position = Position::Static;
             adjusted.z_index = None;
             adjusted.float = div_style::Float::None;
@@ -1124,7 +1128,7 @@ pub fn paint_fragment(
     paint_fragment_tracked(canvas, fragment, doc, offset);
 }
 
-fn paint_fragment_tracked(
+pub(crate) fn paint_fragment_tracked(
     canvas: &Canvas,
     fragment: &Fragment,
     doc: &Document,
@@ -1977,6 +1981,17 @@ fn paint_fragment_contents(
         effect_box,
         &normalized_border_radii(style, &effect_box),
     );
+    let box_clip = fragment
+        .owns_element_box()
+        .then(|| crate::svg::BoxClip::begin(canvas, doc, fragment, abs_offset))
+        .flatten();
+    if box_clip.is_some() {
+        crate::paint_program::record_fragment_property(
+            canvas.raw_tracking_target(),
+            fragment,
+            crate::PaintPropertyDecision::ClipPath,
+        );
+    }
     let has_clip_path = fragment.owns_element_box() && style.clip_path_inset.is_some();
     if let Some(inset) = style.clip_path_inset.as_ref().filter(|_| has_clip_path) {
         crate::paint_program::record_fragment_property(
@@ -2055,6 +2070,17 @@ fn paint_fragment_contents(
             crate::PaintPropertyDecision::Filter,
         );
         canvas.save_layer_owned(None, Some(paint), SaveLayerFlags::empty());
+    }
+    let box_mask = fragment
+        .owns_element_box()
+        .then(|| crate::svg::BoxMask::begin(canvas, doc, fragment, abs_offset))
+        .flatten();
+    if box_mask.is_some() {
+        crate::paint_program::record_fragment_property(
+            canvas.raw_tracking_target(),
+            fragment,
+            crate::PaintPropertyDecision::Mask,
+        );
     }
     let needs_mask_layer = fragment.owns_element_box() && !style.mask_layers.is_empty();
     if needs_mask_layer {
@@ -2436,11 +2462,17 @@ fn paint_fragment_contents(
     if needs_layer {
         canvas.restore();
     }
+    if let Some(mask) = box_mask {
+        mask.end(canvas);
+    }
     if has_filter_layer {
         canvas.restore();
     }
     if has_clip_path {
         canvas.restore();
+    }
+    if let Some(clip) = box_clip {
+        clip.end(canvas);
     }
     crate::effects::end(canvas, &effects);
     if has_composited_layer {
@@ -2846,7 +2878,7 @@ fn paint_form_control(
             doc.node(fragment.node_id).form_control_native_appearance,
         ),
         Some(FormControlRole::TextInput) => {
-            paint_text_input_control(canvas, fragment, doc, abs_offset, opacity_multiplier)
+            text_control_painter::paint(canvas, fragment, doc, abs_offset, opacity_multiplier)
         }
         Some(FormControlRole::ColorInput) => {
             if doc.zoom() == 1.0 {
@@ -2877,7 +2909,7 @@ fn paint_form_control(
                 abs_offset,
                 opacity_multiplier,
             );
-            paint_textarea_contents(canvas, fragment, doc, abs_offset, opacity_multiplier)
+            text_control_painter::paint(canvas, fragment, doc, abs_offset, opacity_multiplier)
         }
         Some(FormControlRole::Select) => {
             paint_select_contents(canvas, fragment, doc, abs_offset, opacity_multiplier);
@@ -4096,44 +4128,6 @@ fn paint_control_text_lines(
     canvas.restore();
 }
 
-fn paint_textarea_contents(
-    canvas: &Canvas,
-    fragment: &Fragment,
-    doc: &Document,
-    abs_offset: PhysicalOffset,
-    opacity_multiplier: f32,
-) {
-    let authored = doc
-        .attribute(fragment.node_id, "value")
-        .or_else(|| first_descendant_text(doc, fragment.node_id))
-        .unwrap_or_default();
-    let showing_placeholder = authored.is_empty();
-    let text = if showing_placeholder {
-        doc.attribute(fragment.node_id, "placeholder")
-            .unwrap_or_default()
-    } else {
-        authored
-    };
-    paint_control_text_lines(
-        canvas,
-        fragment,
-        doc,
-        abs_offset,
-        opacity_multiplier,
-        text,
-        0.0,
-        false,
-        showing_placeholder
-            .then(|| {
-                doc.node(fragment.node_id)
-                    .style
-                    .placeholder_style
-                    .as_deref()
-            })
-            .flatten(),
-    );
-}
-
 fn paint_select_contents(
     canvas: &Canvas,
     fragment: &Fragment,
@@ -4317,188 +4311,6 @@ fn paint_checkable_control(
 /// child available to the compact layout tree.  Its initial value is still
 /// deterministic: shape it with the control's computed font and clip it to the
 /// CSS padding box, exactly like the anonymous editing host would be.
-fn paint_text_input_control(
-    canvas: &Canvas,
-    fragment: &Fragment,
-    doc: &Document,
-    abs_offset: PhysicalOffset,
-    opacity_multiplier: f32,
-) {
-    let node = doc.node(fragment.node_id);
-    let authored = doc
-        .attribute(fragment.node_id, "value")
-        .filter(|value| !value.is_empty());
-    let placeholder = doc
-        .attribute(fragment.node_id, "placeholder")
-        .filter(|value| !value.is_empty());
-    let focused = doc
-        .attribute(fragment.node_id, "data-divui-focused")
-        .is_some();
-    let Some(authored_value) = authored.or(placeholder).or_else(|| focused.then_some("")) else {
-        return;
-    };
-    let showing_placeholder = authored.is_none() && placeholder.is_some();
-    let is_password = doc
-        .attribute(fragment.node_id, "type")
-        .is_some_and(|input_type| input_type.eq_ignore_ascii_case("password"));
-    let masked_value;
-    let value = if is_password {
-        masked_value = "\u{2022}".repeat(authored_value.graphemes(true).count());
-        masked_value.as_str()
-    } else {
-        authored_value
-    };
-    let mut control_style = if showing_placeholder {
-        node.style
-            .placeholder_style
-            .as_deref()
-            .cloned()
-            .unwrap_or_else(|| node.style.clone())
-    } else {
-        node.style.clone()
-    };
-    control_style.update_derived(|control_style| {
-        control_style.native_button_text_metrics = true;
-        if showing_placeholder && node.style.placeholder_style.is_none() {
-            control_style.color = Color::from_rgba8(117, 117, 117, 255);
-        }
-    });
-    let style = &control_style;
-    let font = doc.resolve_font(crate::text_painter::style_to_font_description(style));
-    let direction = if style.direction == Direction::Rtl {
-        TextDirection::Rtl
-    } else {
-        TextDirection::Ltr
-    };
-    let shaped = TextShaper::new().shape(value, &font, direction);
-    let metrics = font.font_metrics().copied().unwrap_or_default();
-    let line_metrics =
-        div_text::used_line_height_metrics(&metrics, &style.line_height, style.font_size);
-    let content_left =
-        abs_offset.left.to_f32() + fragment.border.left.to_f32() + fragment.padding.left.to_f32();
-    let content_top = abs_offset.top.to_f32() + fragment.border.top.to_f32();
-    let content_right = (abs_offset.left + fragment.size.width - fragment.border.right).to_f32();
-    let content_bottom = (abs_offset.top + fragment.size.height - fragment.border.bottom).to_f32();
-    if content_right <= content_left || content_bottom <= content_top {
-        return;
-    }
-
-    canvas.save();
-    canvas.clip_rect(
-        Rect::from_ltrb(content_left, content_top, content_right, content_bottom),
-        ClipOp::Intersect,
-        false,
-    );
-    let text_style = style.derive(|text_style| {
-        text_style.color.a *= opacity_multiplier;
-        if let div_style::StyleColor::Resolved(color) = &mut text_style.text_fill_color {
-            color.a *= opacity_multiplier;
-        }
-    });
-    let content_height = content_bottom - content_top;
-    let line_height = line_metrics.ascent + line_metrics.descent;
-    let line_top = content_top + ((content_height - line_height) / 2.0).max(0.0);
-    let source_offset_to_character = |offset: usize| {
-        let mut offset = offset.min(authored_value.len());
-        while !authored_value.is_char_boundary(offset) {
-            offset -= 1;
-        }
-        if is_password {
-            authored_value[..offset].graphemes(true).count()
-        } else {
-            authored_value[..offset].chars().count()
-        }
-    };
-    let selection_anchor = doc
-        .attribute(fragment.node_id, "data-divui-selection-anchor")
-        .and_then(|value| value.parse::<usize>().ok())
-        .unwrap_or(0);
-    let selection_focus = doc
-        .attribute(fragment.node_id, "data-divui-selection-focus")
-        .and_then(|value| value.parse::<usize>().ok())
-        .unwrap_or(selection_anchor);
-    let (selection_start, selection_end) = if selection_anchor <= selection_focus {
-        (selection_anchor, selection_focus)
-    } else {
-        (selection_focus, selection_anchor)
-    };
-    let start_character = source_offset_to_character(selection_start);
-    let end_character = source_offset_to_character(selection_end);
-    let selection_left = content_left + shaped.width_for_range(0, start_character);
-    let selection_right = content_left + shaped.width_for_range(0, end_character);
-    if focused && selection_start != selection_end {
-        let mut selection_paint = Paint::default();
-        selection_paint.set_style(PaintStyle::Fill);
-        set_paint_css_color_with_alpha(
-            &mut selection_paint,
-            &Color::from_rgba8(51, 103, 209, 120),
-            opacity_multiplier,
-        );
-        canvas.draw_rect(
-            Rect::from_ltrb(
-                selection_left.min(selection_right),
-                line_top,
-                selection_left.max(selection_right),
-                line_top + line_height,
-            ),
-            &selection_paint,
-        );
-    }
-    // Blink's single-line inner editor is one line tall and clips its own
-    // overflow. Glyph ink above or below that line box, such as the
-    // grid-fitted Ahem row above the ascent, stays hidden even when the
-    // input's padding box would show it.
-    canvas.save();
-    canvas.clip_rect(
-        Rect::from_ltrb(
-            content_left,
-            line_top,
-            content_right,
-            line_top + line_height,
-        ),
-        ClipOp::Intersect,
-        false,
-    );
-    crate::text_painter::paint_text_tracked(
-        canvas,
-        &shaped,
-        (content_left, line_top + line_metrics.ascent),
-        &text_style,
-    );
-    canvas.restore();
-    if focused && selection_start == selection_end && !showing_placeholder {
-        let mut caret = Paint::default();
-        caret.set_style(PaintStyle::Stroke);
-        caret.set_stroke_width(line_width(doc));
-        set_paint_css_color_with_alpha(&mut caret, &style.color, opacity_multiplier);
-        canvas.draw_line(
-            (selection_left, line_top),
-            (selection_left, line_top + line_height),
-            &caret,
-        );
-    }
-    let composition_start = doc
-        .attribute(fragment.node_id, "data-divui-composition-start")
-        .and_then(|value| value.parse::<usize>().ok());
-    let composition_end = doc
-        .attribute(fragment.node_id, "data-divui-composition-end")
-        .and_then(|value| value.parse::<usize>().ok());
-    if let (Some(start), Some(end)) = (composition_start, composition_end) {
-        let left = content_left + shaped.width_for_range(0, source_offset_to_character(start));
-        let right = content_left + shaped.width_for_range(0, source_offset_to_character(end));
-        let mut composition = Paint::default();
-        composition.set_style(PaintStyle::Stroke);
-        composition.set_stroke_width(line_width(doc));
-        set_paint_css_color_with_alpha(&mut composition, &style.color, opacity_multiplier);
-        canvas.draw_line(
-            (left.min(right), line_top + line_height),
-            (left.max(right), line_top + line_height),
-            &composition,
-        );
-    }
-    canvas.restore();
-}
-
 fn paint_single_line_control_text(
     canvas: &Canvas,
     doc: &Document,
@@ -8547,8 +8359,8 @@ fn paint_children_with_stacking_order(
                 && !style.has_compositing_effect()
                 && style.filter_blur == 0.0
                 && style.filter_grayscale == 0.0
-                && style.clip_path_inset.is_none()
-                && style.mask_layers.is_empty()
+                && !style.has_clip_path()
+                && !style.has_mask()
                 && !style.has_border_radius()
                 && style.overflow_x == Overflow::Visible
                 && style.overflow_y == Overflow::Visible
@@ -8796,8 +8608,8 @@ fn table_part_has_layer(fragment: &Fragment, doc: &Document) -> bool {
         || style.has_compositing_effect()
         || style.filter_blur > 0.0
         || style.filter_grayscale > 0.0
-        || style.clip_path_inset.is_some()
-        || !style.mask_layers.is_empty()
+        || style.has_clip_path()
+        || style.has_mask()
 }
 
 fn prepaint_collapsed_table_backgrounds(
@@ -9002,7 +8814,7 @@ fn prepaint_in_flow_block_decorations(
             || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
-            || style.clip_path_inset.is_some()
+            || style.has_clip_path()
             || style.visibility != Visibility::Visible
             || style.opacity < 1.0
             // Preserve the qualified deterministic-font path. Outside it,
@@ -9011,7 +8823,7 @@ fn prepaint_in_flow_block_decorations(
             || (!qualified_text_profile
                 && (style.display.is_flex()
                     || style.display.is_grid()
-                    || !style.mask_layers.is_empty()
+                    || style.has_mask()
                     || style.has_paint_containment()
                     || !earlier_inline_ink_reaches_block(
                         children,
@@ -9360,8 +9172,8 @@ fn collect_shared_column_decorations<'a>(
             && !style.has_compositing_effect()
             && style.filter_blur <= 0.0
             && style.filter_grayscale <= 0.0
-            && style.clip_path_inset.is_none()
-            && style.mask_layers.is_empty()
+            && !style.has_clip_path()
+            && !style.has_mask()
             && !HOIST_SKIP.with(|fragments| fragments.borrow().contains(&pointer))
             && !PREPAINTED_BOX_DECORATIONS.with(|fragments| fragments.borrow().contains(&pointer));
         if eligible {
@@ -9392,8 +9204,8 @@ fn collect_shared_column_decorations<'a>(
             || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
-            || style.clip_path_inset.is_some()
-            || !style.mask_layers.is_empty()
+            || style.has_clip_path()
+            || style.has_mask()
             || style.has_paint_containment()
             || (has_authored_overflow_clip && !can_retain_authored_overflow_clip)
             || style.display.is_flex()
@@ -10000,6 +9812,7 @@ fn stacking_entry_pointer(entry: &StackingEntry<'_>) -> Option<usize> {
 ///   - Positioned elements with an explicit z-index value
 ///   - Elements with opacity < 1 (composited via save_layer in paint_fragment)
 ///   - Elements with a transform, including identity-valued transforms
+///   - Elements with a clip-path or a mask (CSS Masking 1)
 fn is_fragment_stacking_context(fragment: &Fragment, doc: &Document) -> bool {
     use div_style::Position;
     if is_formatting_helper(fragment) {
@@ -10020,6 +9833,8 @@ fn is_fragment_stacking_context(fragment: &Fragment, doc: &Document) -> bool {
         || style.opacity < 1.0
         || style.has_paint_containment()
         || style.establishes_transform_containing_block
+        || style.has_clip_path()
+        || style.has_mask()
 }
 
 /// Walk an in-flow fragment subtree, collecting zero-or-positive stacking
@@ -10315,8 +10130,8 @@ fn fragmented_positioned_phase_is_simple(fragment: &Fragment, doc: &Document) ->
         && !style.has_compositing_effect()
         && style.filter_blur <= 0.0
         && style.filter_grayscale <= 0.0
-        && style.clip_path_inset.is_none()
-        && style.mask_layers.is_empty()
+        && !style.has_clip_path()
+        && !style.has_mask()
         && !style.has_paint_containment()
         && !style.has_border_radius()
         && style.box_decoration_break != div_style::BoxDecorationBreak::Clone
@@ -10697,8 +10512,8 @@ fn collect_fragmented_positioned_phase<'a>(
             || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
-            || style.clip_path_inset.is_some()
-            || !style.mask_layers.is_empty()
+            || style.has_clip_path()
+            || style.has_mask()
             || style.has_paint_containment()
             || style.has_border_radius()
             || style.overflow_x != Overflow::Visible
@@ -10846,8 +10661,8 @@ fn collect_authored_source_projection_transforms<'a>(
             || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
-            || style.clip_path_inset.is_some()
-            || !style.mask_layers.is_empty()
+            || style.has_clip_path()
+            || style.has_mask()
             || style_has_transform(style)
             || style.position != div_style::Position::Static
         {
@@ -11699,7 +11514,7 @@ fn scan_layer_lcd_text_contents(
             || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
-            || !style.mask_layers.is_empty()
+            || style.has_mask()
         {
             contents.has_save_layer = true;
         }
@@ -20396,8 +20211,8 @@ fn collapsed_cell_background_clip<'a>(
             || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
-            || style.clip_path_inset.is_some()
-            || !style.mask_layers.is_empty()
+            || style.has_clip_path()
+            || style.has_mask()
             || style.overflow_x != Overflow::Visible
             || style.overflow_y != Overflow::Visible;
         source = doc.node(source).parent;
@@ -20908,8 +20723,8 @@ fn opaque_in_flow_child_covers_inner_border_box(fragment: &Fragment, doc: &Docum
             || style_has_transform(child_style)
             || child_style.has_compositing_effect()
             || child_style.filter_blur > 0.0
-            || child_style.clip_path_inset.is_some()
-            || !child_style.mask_layers.is_empty()
+            || child_style.has_clip_path()
+            || child_style.has_mask()
             || child_style.background_attachment == BackgroundAttachment::Local
             || child_style.background_clip != BackgroundClip::BorderBox
             || (child_style.has_border_radius() && !child.ignore_border_radius)

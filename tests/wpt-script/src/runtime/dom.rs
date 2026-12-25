@@ -118,6 +118,7 @@ impl Rt {
             "left" => StyleProperty::Left,
             "top" => StyleProperty::Top,
             "writingMode" => StyleProperty::WritingMode,
+            "color" => StyleProperty::Color,
             other => return Err(Throw::unsupported(format!("surface:.style.{other}="))),
         };
         let text = self.to_string(value)?;
@@ -127,4 +128,68 @@ impl Rt {
             .set_property(property, parsed)
             .map_err(|error| dom_error("element.style", error))
     }
+}
+
+/// `getComputedStyle(element)`, of which only `getPropertyValue("width")`
+/// and `getPropertyValue("height")` are translated: the resolved value of a
+/// rendered element's size is its used content-box size (CSSOM "resolved
+/// value"). Read from layout here only where that is exact: no borders, no
+/// padding, `content-box` sizing and a whole number of pixels.
+pub(super) fn computed_style_declaration(element: Element) -> Value {
+    let get = move |_: &Rt, _: Value, args: Vec<Value>| -> Res {
+        let property = match args.first() {
+            Some(Value::Str(name)) => name.to_ascii_lowercase(),
+            _ => return Err(Throw::unsupported("surface:getPropertyValue(non-string)")),
+        };
+        if property != "width" && property != "height" {
+            return Err(Throw::unsupported(format!(
+                "surface:getComputedStyle.{property}"
+            )));
+        }
+        let style = element
+            .computed_style()
+            .map_err(|error| dom_error("getComputedStyle", error))?;
+        // A side whose style is `none` or `hidden` has no border width.
+        let no_border = |side_style: &div::typed_style::BorderStyle, width: &i32| {
+            matches!(
+                side_style,
+                div::typed_style::BorderStyle::None | div::typed_style::BorderStyle::Hidden
+            ) || *width == 0
+        };
+        let undecorated = no_border(style.border_left_style(), style.border_left_width())
+            && no_border(style.border_right_style(), style.border_right_width())
+            && no_border(style.border_top_style(), style.border_top_width())
+            && no_border(style.border_bottom_style(), style.border_bottom_width())
+            && [
+                style.padding_left(),
+                style.padding_right(),
+                style.padding_top(),
+                style.padding_bottom(),
+            ]
+            .iter()
+            .all(|padding| padding.is_fixed() && padding.value() == 0.0)
+            && matches!(style.box_sizing(), div::typed_style::BoxSizing::ContentBox);
+        if !undecorated {
+            return Err(Throw::unsupported("getComputedStyle:box-decorations"));
+        }
+        let Some(rect) = element
+            .bounding_rect()
+            .map_err(|error| dom_error("getComputedStyle", error))?
+        else {
+            return Err(Throw::unsupported("getComputedStyle:not-rendered"));
+        };
+        let size = if property == "width" {
+            rect.width
+        } else {
+            rect.height
+        };
+        if size.fract() != 0.0 {
+            return Err(Throw::unsupported("getComputedStyle:fractional-px"));
+        }
+        Ok(Value::str(&format!("{size}px")))
+    };
+    Value::record(
+        "CSSStyleDeclaration",
+        vec![("getPropertyValue", Value::function("getPropertyValue", get))],
+    )
 }

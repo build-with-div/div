@@ -215,7 +215,7 @@ impl TransparentSurfaceProgram {
                         .as_ref()
                         .is_some_and(|p| p.image_filter().is_some() || p.mask_filter().is_some()),
                 )),
-                ProgramOperation::SaveLayerAlpha(_, alpha) => {
+                ProgramOperation::SaveLayerAlpha(_, alpha, _) => {
                     let property = i
                         .checked_sub(1)
                         .and_then(|marker| {
