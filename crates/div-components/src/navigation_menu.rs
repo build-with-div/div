@@ -215,8 +215,13 @@ pub fn NavigationMenuList(children: Vec<ViewNode>) -> ViewNode {
         element(
             "ul",
             "navigation-menu-list",
+            // `group flex flex-1 list-none items-center justify-center gap-1`.
             &[
                 ("display", "flex"),
+                ("flex-grow", "1"),
+                ("flex-shrink", "1"),
+                ("flex-basis", "0%"),
+                ("list-style-type", "none"),
                 ("align-items", "center"),
                 ("justify-content", "center"),
                 ("gap", "4px"),
