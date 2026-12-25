@@ -6826,6 +6826,11 @@ fn paint_replaced_content(
             return;
         }
     }
+    let (draw_source, destination) = if clip_x && clip_y {
+        visible_image_part(draw_source, destination, content_rect)
+    } else {
+        (draw_source, destination)
+    };
     let patch = crate::image_resource::quantized_image_patch(
         &draw_image,
         draw_source,
@@ -6844,6 +6849,30 @@ fn paint_replaced_content(
         &paint,
     );
     canvas.restore();
+}
+
+/// The part of an image that shows in the content box, and where it goes. The
+/// edge of that part is an edge of the image: no colour from behind it blends
+/// in (WPT `overflow-img-scroll-replaced` at a scale of 1.5).
+fn visible_image_part(source: Rect, destination: Rect, content: Rect) -> (Rect, Rect) {
+    let visible = Rect::from_ltrb(
+        content.left.round().max(destination.left),
+        content.top.round().max(destination.top),
+        content.right.round().min(destination.right),
+        content.bottom.round().min(destination.bottom),
+    );
+    if visible.is_empty() {
+        return (source, destination);
+    }
+    let x = source.width() / destination.width();
+    let y = source.height() / destination.height();
+    let part = Rect::from_ltrb(
+        source.left + (visible.left - destination.left) * x,
+        source.top + (visible.top - destination.top) * y,
+        source.right - (destination.right - visible.right) * x,
+        source.bottom - (destination.bottom - visible.bottom) * y,
+    );
+    (part, visible)
 }
 
 /// Chromium's GPU display-item path quantizes the shared horizontal edge of

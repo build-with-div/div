@@ -23,72 +23,7 @@ const DIALOG_ORACLE: &str = include_str!(
 );
 
 // Cases that differ from Chromium: (context, property, value, what differs).
-const GAPS: &[(&str, &str, &str, &str)] = &[
-    // A zero `max-width` on the child of a shrink-to-fit box: Chromium's
-    // parent shrinks to 0, Div's keeps the child's preferred 250px. Plain
-    // `0px` differs the same way (div-layout, intrinsic sizing).
-    (
-        "shrink",
-        "max-width",
-        "0px",
-        "parent width 250 (Chromium 0)",
-    ),
-    (
-        "shrink",
-        "max-width",
-        "calc(-10px)",
-        "parent width 250 (Chromium 0)",
-    ),
-    (
-        "shrink",
-        "max-width",
-        "calc(1px * -infinity)",
-        "parent width 250 (Chromium 0)",
-    ),
-    (
-        "shrink",
-        "max-width",
-        "calc(1px * NaN)",
-        "parent width 250 (Chromium 0)",
-    ),
-    // An infinite size on a table cell (div-layout, table).
-    (
-        "table-cell",
-        "width",
-        "calc(1px * infinity)",
-        "width 33554428 (Chromium 300); parent width 33554428 (Chromium 300)",
-    ),
-    (
-        "table-cell",
-        "width",
-        "calc(1px / 0)",
-        "width 33554428 (Chromium 300); parent width 33554428 (Chromium 300)",
-    ),
-    (
-        "table-cell",
-        "min-width",
-        "calc(1px * infinity)",
-        "width 300 (Chromium 33554428); parent width 300 (Chromium 33554428)",
-    ),
-    (
-        "table-cell",
-        "min-width",
-        "calc(1px / 0)",
-        "width 300 (Chromium 33554428); parent width 300 (Chromium 33554428)",
-    ),
-    (
-        "table-cell",
-        "min-height",
-        "calc(1px * infinity)",
-        "height 33554428 (Chromium 200); parent height 33554428 (Chromium 200)",
-    ),
-    (
-        "table-cell",
-        "min-height",
-        "calc(1px / 0)",
-        "height 33554428 (Chromium 200); parent height 33554428 (Chromium 200)",
-    ),
-];
+const GAPS: &[(&str, &str, &str, &str)] = &[];
 
 fn set(element: &Element, name: &str, literal: &str) {
     // Div's parser has no `aspect-ratio` literal, so the contexts' one ratio

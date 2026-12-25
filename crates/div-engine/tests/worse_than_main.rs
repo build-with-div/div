@@ -273,7 +273,11 @@ fn a_zero_maximum_and_an_endless_cell_width_keep_their_parents_small() {
         [parent, child].map(|node| size(&mut engine, node).2)
     };
     for parent in ["display: inline-block", "display: block; float: left"] {
-        assert_eq!(widths(parent, "display: block; max-width: 0px"), [0.0, 0.0], "{parent}");
+        assert_eq!(
+            widths(parent, "display: block; max-width: 0px"),
+            [0.0, 0.0],
+            "{parent}"
+        );
     }
     for width in ["500px", "calc(1px * infinity)"] {
         assert_eq!(
@@ -285,4 +289,91 @@ fn a_zero_maximum_and_an_endless_cell_width_keep_their_parents_small() {
             "{width}"
         );
     }
+}
+
+/// WPT `css-flexbox/flex-direction-row-vertical`: both containers are as high
+/// as their three items together, and the first item of the right-to-left one
+/// is its lowest.
+#[test]
+fn a_vertical_flex_container_is_as_long_as_its_items() {
+    let mut engine = engine();
+    let root = engine.root();
+    let block = element(
+        &mut engine,
+        root,
+        ElementTag::Div,
+        "display: block; writing-mode: vertical-lr",
+    );
+    for (direction, places) in [("ltr", [0.0, 16.0, 32.0]), ("rtl", [32.0, 16.0, 0.0])] {
+        let flex = element(
+            &mut engine,
+            block,
+            ElementTag::Div,
+            &format!("display: flex; width: 48px; direction: {direction}"),
+        );
+        let items = [0; 3].map(|_| {
+            element(
+                &mut engine,
+                flex,
+                ElementTag::Span,
+                "width: 16px; height: 16px",
+            )
+        });
+        assert_eq!(size(&mut engine, flex).3, 48.0, "{direction}");
+        assert_eq!(
+            items.map(|item| place(&mut engine, item).1),
+            places,
+            "{direction}"
+        );
+    }
+}
+
+/// WPT `css-sizing/aspect-ratio/grid-aspect-ratio-041`: the column of a grid
+/// without a width has room for a box that its row makes 100px high.
+#[test]
+fn a_column_widens_for_a_ratio_that_its_row_decides() {
+    let mut engine = engine();
+    let root = engine.root();
+    let grid = element(
+        &mut engine,
+        root,
+        ElementTag::Div,
+        "display: grid; width: 0px; height: 100px; justify-items: center",
+    );
+    let item = element(
+        &mut engine,
+        grid,
+        ElementTag::Div,
+        "display: block; height: 100%",
+    );
+    let square = element(
+        &mut engine,
+        item,
+        ElementTag::Div,
+        "display: block; height: 100%; aspect-ratio: 1",
+    );
+    assert_eq!(size(&mut engine, square), (0.0, 0.0, 100.0, 100.0));
+}
+
+/// WPT `css-sizing/max-content-input-001`: `white-space: pre` keeps the lines
+/// of a textarea whole, so a narrow one is as high as its two lines.
+#[test]
+fn a_textarea_keeps_lines_that_do_not_wrap() {
+    let mut engine = engine();
+    let root = engine.root();
+    let mut height = |white_space: &str| {
+        let area = element(
+            &mut engine,
+            root,
+            ElementTag::TextArea,
+            &format!(
+                "display: block; field-sizing: content; width: 60px; font: 20px/1 Ahem; \
+                 white-space: {white_space}"
+            ),
+        );
+        text(&mut engine, area, "XX XX XX\nXX");
+        size(&mut engine, area).3
+    };
+    assert_eq!(height("pre"), 40.0);
+    assert_eq!(height("pre-wrap"), 80.0);
 }
