@@ -1,0 +1,385 @@
+//! The layout of one grid item and the size of the grid container.
+
+use div_dom::{ElementTag, NodeId};
+use div_geometry::{
+    LayoutUnit, Length, LengthType, LogicalSize, PhysicalOffset, PhysicalRect, PhysicalSize,
+    WritingModeConverter, INDEFINITE_SIZE,
+};
+use div_style::{BoxSizing, Display};
+
+use crate::block::{block_layout_with_layout, resolve_border, resolve_padding};
+use crate::constraint_space::ConstraintSpace;
+use crate::fragment::Fragment;
+use crate::layout_context::LayoutDocument;
+use crate::length_resolver::resolve_length;
+
+use super::compute_grid_intrinsic_sizes_with_layout;
+
+pub(super) fn style_axis_size(style: &div_style::ComputedStyle, inline_axis: bool) -> &Length {
+    let logical = crate::ResolvedLogicalBox::from_style(style);
+    if inline_axis {
+        logical.sizes.inline_size
+    } else {
+        logical.sizes.block_size
+    }
+}
+
+pub(super) fn layout_grid_child(
+    doc: &dyn LayoutDocument,
+    child_id: NodeId,
+    parent_space: &ConstraintSpace,
+    available_inline: LayoutUnit,
+    available_block: LayoutUnit,
+    percentage_inline: LayoutUnit,
+    percentage_block: LayoutUnit,
+    stretch_inline: bool,
+    stretch_block: bool,
+) -> Fragment {
+    let child_style = &doc.node(child_id).style;
+    let mut available_inline = if doc.node(child_id).tag == ElementTag::Text && !stretch_inline {
+        crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(doc, child_id)
+            .max
+            .min_of(available_inline)
+    } else {
+        available_inline
+    };
+    let child_logical = crate::ResolvedLogicalBox::from_style(child_style);
+    let auto_inline_fit = !stretch_inline && child_logical.sizes.inline_size.is_auto();
+    if auto_inline_fit && doc.node(child_id).tag != ElementTag::Text {
+        // An auto-sized Grid item which is not stretched is fit-content in
+        // the inline axis.  When its block size is definite, that measure
+        // participates in intrinsic sizing first so percentage-height and
+        // aspect-ratio descendants can transfer a width back to the item.
+        let intrinsic = if !available_block.is_indefinite()
+            && (stretch_block || !child_logical.sizes.block_size.is_auto())
+        {
+            crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_block_size_with_layout(
+                doc,
+                child_id,
+                available_block,
+                percentage_inline,
+            )
+        } else {
+            crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(doc, child_id)
+        };
+        if child_style.aspect_ratio.is_none() || !child_logical.sizes.block_size.is_auto() {
+            available_inline = crate::intrinsic_sizing::shrink_to_fit_inline_size(
+                intrinsic.min,
+                intrinsic.max,
+                available_inline,
+            );
+        }
+        if stretch_block || !child_logical.sizes.block_size.is_auto() {
+            if let Some(ratio) = &child_style.aspect_ratio {
+                if ratio.ratio.0 > 0.0 && ratio.ratio.1 > 0.0 {
+                    // A stretched opposite axis is a definite size for the
+                    // preferred-ratio transfer.  This transfer happens
+                    // before fit-content clamping and may overflow a narrow
+                    // grid area (for example a 1:1 item in a 50x100 area).
+                    available_inline = if child_logical.writing_direction.is_horizontal() {
+                        LayoutUnit::from_f32(
+                            available_block.to_f32() * ratio.ratio.0 / ratio.ratio.1,
+                        )
+                    } else {
+                        LayoutUnit::from_f32(
+                            available_block.to_f32() * ratio.ratio.1 / ratio.ratio.0,
+                        )
+                    };
+                }
+            }
+        }
+    }
+    let child_direction = child_style
+        .direction
+        .writing_direction(child_style.writing_mode);
+    let orthogonal =
+        child_direction.is_horizontal() != parent_space.writing_direction.is_horizontal();
+    let mut child_space = ConstraintSpace::for_block_child_from_parent(
+        parent_space,
+        available_inline,
+        available_block,
+        percentage_inline,
+        percentage_block,
+        true,
+        child_direction,
+    );
+    if stretch_inline {
+        if orthogonal {
+            child_space.stretch_block_size = true;
+            child_space.is_fixed_block_size = true;
+        } else {
+            child_space.stretch_inline_size = true;
+            child_space.is_fixed_inline_size = true;
+        }
+    } else if auto_inline_fit {
+        if orthogonal {
+            child_space.is_fixed_block_size = true;
+        } else {
+            child_space.is_fixed_inline_size = true;
+        }
+    }
+    if stretch_block {
+        if orthogonal {
+            child_space.stretch_inline_size = true;
+            child_space.is_fixed_inline_size = true;
+        } else {
+            child_space.stretch_block_size = true;
+            child_space.is_fixed_block_size = true;
+        }
+    }
+    if doc.node(child_id).tag == ElementTag::Text {
+        // Text directly exposed to a Grid container generates an anonymous
+        // grid item whose contents establish an inline formatting context.
+        // Laying out the Text node as a block would retain its advance for
+        // track sizing but produce an empty, zero-height paint fragment.
+        let mut fragment = crate::inline::algorithm::inline_layout_for_children_with_layout(
+            doc,
+            child_id,
+            &[child_id],
+            &child_space,
+        );
+        if !child_space.writing_direction.is_horizontal() {
+            let logical_size = LogicalSize::new(fragment.size.width, fragment.size.height);
+            let physical_size = WritingModeConverter::new(
+                child_space.writing_direction,
+                PhysicalSize::new(LayoutUnit::zero(), LayoutUnit::zero()),
+            )
+            .to_physical_size(logical_size);
+            for child in &mut fragment.children {
+                crate::block::project_logical_child_to_physical(
+                    child,
+                    child_space.writing_direction,
+                    physical_size,
+                );
+            }
+            fragment.size = physical_size;
+        }
+        fragment
+    } else {
+        block_layout_with_layout(doc, child_id, &child_space)
+    }
+}
+
+pub(super) fn clamp_container_axis(
+    size: LayoutUnit,
+    min: &Length,
+    max: &Length,
+    percentage_base: LayoutUnit,
+    border_padding: LayoutUnit,
+    box_sizing: BoxSizing,
+) -> LayoutUnit {
+    let resolve_bound = |length: &Length, none: LayoutUnit| {
+        let raw = resolve_length(length, percentage_base, LayoutUnit::zero(), none);
+        if box_sizing == BoxSizing::BorderBox {
+            raw
+        } else {
+            raw + border_padding
+        }
+    };
+    let min = if min.is_auto() || min.is_content_or_intrinsic() {
+        LayoutUnit::zero()
+    } else {
+        resolve_bound(min, LayoutUnit::zero())
+    };
+    let max = if max.is_none() || max.is_content_or_intrinsic() {
+        LayoutUnit::max()
+    } else {
+        resolve_bound(max, LayoutUnit::max())
+    }
+    // CSS Sizing resolves an over-constrained min/max pair by letting the
+    // minimum win. Applying the maximum after the minimum without this
+    // normalization incorrectly shrinks `min-width: 200px; max-width: 150px`
+    // Grid containers back to 150px.
+    .max_of(min);
+    size.max_of(min).min_of(max)
+}
+
+pub(super) fn resolve_container_inline_size(
+    doc: &dyn LayoutDocument,
+    node_id: NodeId,
+    style: &div_style::ComputedStyle,
+    space: &ConstraintSpace,
+    border_padding: LayoutUnit,
+) -> LayoutUnit {
+    let logical = crate::ResolvedLogicalBox::from_style(style);
+    let preferred = logical.sizes.inline_size;
+    let mut size = if space.is_fixed_inline_size || space.stretch_inline_size {
+        space.available_inline_size
+    } else if preferred.is_auto()
+        && !logical.sizes.block_size.is_auto()
+        && !logical.sizes.block_size.is_content_or_intrinsic()
+        && style
+            .aspect_ratio
+            .as_ref()
+            .is_some_and(|ratio| ratio.ratio.0 > 0.0 && ratio.ratio.1 > 0.0)
+    {
+        let raw_block = resolve_length(
+            logical.sizes.block_size,
+            space.percentage_resolution_block_size,
+            INDEFINITE_SIZE,
+            INDEFINITE_SIZE,
+        );
+        let content_block = if style.box_sizing == BoxSizing::BorderBox {
+            (raw_block
+                - resolve_border(style)
+                    .to_logical(logical.writing_direction)
+                    .block_sum()
+                - resolve_padding(style, space.percentage_resolution_inline_size)
+                    .to_logical(logical.writing_direction)
+                    .block_sum())
+            .clamp_negative_to_zero()
+        } else {
+            raw_block
+        };
+        let ratio = style.aspect_ratio.as_ref().unwrap().ratio;
+        let content_inline = if logical.writing_direction.is_horizontal() {
+            LayoutUnit::from_f32(content_block.to_f32() * ratio.0 / ratio.1)
+        } else {
+            LayoutUnit::from_f32(content_block.to_f32() * ratio.1 / ratio.0)
+        };
+        content_inline + border_padding
+    } else if preferred.is_content_or_intrinsic()
+        || (style.display == Display::InlineGrid && preferred.is_auto())
+    {
+        let (min, max) = if let Some(fallback) = crate::containment::logical_inline_fallback(style)
+        {
+            let direction = logical.writing_direction;
+            let gutters = crate::scrollbars::for_node(space, node_id)
+                .map_or(crate::scrollbars::intrinsic_insets(doc, node_id), |bars| {
+                    bars.insets
+                })
+                .to_logical(direction);
+            let contained = fallback + border_padding + gutters.inline_sum();
+            (contained, contained)
+        } else {
+            let intrinsic = crate::scrollbars::intrinsic_sizes_for_layout(
+                doc,
+                node_id,
+                space,
+                compute_grid_intrinsic_sizes_with_layout(doc, node_id),
+            );
+            (
+                intrinsic.min_content_inline_size,
+                intrinsic.max_content_inline_size,
+            )
+        };
+        match preferred.length_type() {
+            LengthType::MinContent => min,
+            LengthType::MaxContent => max,
+            _ => max.min_of(space.available_inline_size.max_of(min)),
+        }
+    } else if preferred.is_auto() {
+        if space.available_inline_size.is_indefinite() {
+            crate::scrollbars::intrinsic_sizes_for_layout(
+                doc,
+                node_id,
+                space,
+                compute_grid_intrinsic_sizes_with_layout(doc, node_id),
+            )
+            .max_content_inline_size
+        } else {
+            space.available_inline_size
+        }
+    } else {
+        let raw = resolve_length(
+            preferred,
+            space.percentage_resolution_inline_size,
+            space.available_inline_size,
+            space.available_inline_size,
+        );
+        if style.box_sizing == BoxSizing::BorderBox {
+            raw
+        } else {
+            raw + border_padding
+        }
+    };
+    size = clamp_container_axis(
+        size,
+        logical.sizes.min_inline_size,
+        logical.sizes.max_inline_size,
+        space.percentage_resolution_inline_size,
+        border_padding,
+        style.box_sizing,
+    );
+    size.max_of(border_padding)
+}
+
+pub(super) fn resolve_container_block_size(
+    style: &div_style::ComputedStyle,
+    space: &ConstraintSpace,
+    intrinsic: LayoutUnit,
+    border_padding: LayoutUnit,
+    inline_size: LayoutUnit,
+) -> LayoutUnit {
+    let logical = crate::ResolvedLogicalBox::from_style(style);
+    let preferred = logical.sizes.block_size;
+    let mut size = if space.is_fixed_block_size || space.stretch_block_size {
+        space.available_block_size
+    } else if preferred.is_auto() || preferred.is_content_or_intrinsic() {
+        if let Some(ratio) = &style.aspect_ratio {
+            if ratio.ratio.0 > 0.0 && ratio.ratio.1 > 0.0 {
+                intrinsic.max_of(LayoutUnit::from_f32(
+                    inline_size.to_f32() * ratio.ratio.1 / ratio.ratio.0,
+                ))
+            } else {
+                intrinsic
+            }
+        } else {
+            intrinsic
+        }
+    } else {
+        let raw = resolve_length(
+            preferred,
+            space.percentage_resolution_block_size,
+            intrinsic,
+            intrinsic,
+        );
+        if style.box_sizing == BoxSizing::BorderBox {
+            raw
+        } else {
+            raw + border_padding
+        }
+    };
+    // In the block axis, min-content and max-content both resolve to the
+    // Grid container's max-content block size (the sum of its row tracks).
+    // Apply those intrinsic constraints before the ordinary fixed-length
+    // clamp below.
+    if logical.sizes.min_block_size.is_content_or_intrinsic() {
+        size = size.max_of(intrinsic);
+    }
+    if logical.sizes.max_block_size.is_content_or_intrinsic() {
+        size = size.min_of(intrinsic);
+    }
+    size = clamp_container_axis(
+        size,
+        logical.sizes.min_block_size,
+        logical.sizes.max_block_size,
+        space.percentage_resolution_block_size,
+        border_padding,
+        style.box_sizing,
+    );
+    size.max_of(border_padding)
+}
+
+pub(super) fn overflow_from_children(doc: &dyn LayoutDocument, fragment: &mut Fragment) {
+    let border_box = PhysicalRect::new(PhysicalOffset::zero(), fragment.size);
+    let mut overflow = border_box;
+    for child in &fragment.children {
+        overflow = overflow.unite(&PhysicalRect::new(child.offset, child.size));
+        if !child.has_overflow_clip {
+            if let Some(child_overflow) = child.overflow_rect {
+                overflow = overflow.unite(&PhysicalRect::new(
+                    PhysicalOffset::new(
+                        child.offset.left + child_overflow.offset.left,
+                        child.offset.top + child_overflow.offset.top,
+                    ),
+                    child_overflow.size,
+                ));
+            }
+        }
+    }
+    if overflow != border_box {
+        fragment.overflow_rect = Some(overflow);
+    }
+    fragment.has_overflow_clip = crate::scroll_area::has_overflow_clip(doc, fragment.node_id);
+}
