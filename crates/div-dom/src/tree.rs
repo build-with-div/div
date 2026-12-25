@@ -384,6 +384,9 @@ pub struct NodeData {
     /// element's own CSS background layers.
     pub embedded_canvas_color: Option<Color>,
     pub form_control: Option<FormControlRole>,
+
+    /// The editor value of an engine-owned textarea, independent of its attributes.
+    pub textarea_value: Option<String>,
     /// Whether the platform-native form-control appearance remains enabled
     /// after the authored `appearance` cascade.
     pub form_control_native_appearance: bool,
@@ -473,6 +476,7 @@ impl NodeData {
             embedded_document: None,
             embedded_canvas_color: None,
             form_control: None,
+            textarea_value: None,
             form_control_native_appearance: true,
             browser_control: None,
             form_control_disabled: false,

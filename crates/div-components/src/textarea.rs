@@ -19,16 +19,6 @@
 //! border color and shadow, which `:focus-visible` and `aria-invalid`
 //! change, are style rules on a state class ([`crate::states`]).
 //!
-//! Not built:
-//!
-//! - `field-sizing-content`: Div has no `field-sizing` property, so the
-//!   textarea keeps the height of its `rows` (two by default) and does not
-//!   grow with its text. With `min-h-16` the two agree until the text needs
-//!   more than two lines.
-//! - The default value is given as the `value` attribute, which is where
-//!   Div reads a textarea's default value; HTML takes it from the element's
-//!   text content.
-
 use div::prelude::*;
 use div::typed_style::{Declaration, PseudoStyleTarget, Style, StyleProperty, StyleValue};
 
@@ -88,7 +78,6 @@ pub fn Textarea(
     let rows = rows.map(|rows| rows.to_string());
     for (name, value) in [
         ("placeholder", placeholder),
-        ("value", default_value),
         ("rows", rows.as_deref()),
         ("disabled", disabled.then_some("")),
         ("id", Some(id.as_str()).filter(|id| !id.is_empty())),
@@ -101,6 +90,9 @@ pub fn Textarea(
                 .set_attribute(name, value)
                 .unwrap_or_else(|error| panic!("set {name}: {error}"));
         }
+    }
+    if let Some(value) = default_value {
+        textarea.set_text(value).expect("set textarea default value");
     }
     set_color(&textarea, "color", theme.foreground);
     // `bg-transparent`, and `dark:bg-input/30`.

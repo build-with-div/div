@@ -672,19 +672,10 @@ fn cached_layout(
 
 /// The value a control shows: the live one, else a textarea's text children.
 pub fn text_control_value(doc: &Document, node: NodeId) -> &str {
-    fn first_text(doc: &Document, node: NodeId) -> Option<&str> {
-        if let Some(text) = doc.node(node).text.as_deref() {
-            return Some(text);
-        }
-        doc.children(node).find_map(|child| first_text(doc, child))
-    }
-    if let Some(value) = doc.attribute(node, "value") {
-        return value;
-    }
     if doc.node(node).form_control == Some(FormControlRole::TextArea) {
-        return first_text(doc, node).unwrap_or_default();
+        return doc.node(node).textarea_value.as_deref().unwrap_or_default();
     }
-    ""
+    doc.attribute(node, "value").unwrap_or_default()
 }
 
 /// The style an editor's own text uses. A single-line field's font metrics
