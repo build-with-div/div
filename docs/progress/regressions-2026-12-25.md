@@ -1,7 +1,7 @@
 # Pages that looked worse than on main (25 December 2026)
 
 - **Tables:** new column widths and row heights (CSS Tables 3) in `table_columns.rs` and `table_rows.rs`: lengths, percentages, `calc()`, limits, `<col>`s, spans and both layouts. Percentages don't widen flex and grid containers around a table. 354 captured trees, 2 named gaps.
-- **Images:** one with a percentage width or maximum width shrinks with its container; a given width or height ignores the limits of the other. 248 captured trees, 1 named gap.
+- **Images:** one with a percentage width or maximum width shrinks with its container; a given width or height ignores the limits of the other. 397 captured trees, 1 named gap.
 - **Flexbox and grid:** containers in the other writing direction add up their items, columns are looked at again when a row decides a width, stretched and shrunk images keep their ratio.
 - **Text and forms:** `white-space: pre` in textareas, line breaks before padded inline boxes, no height at font size 0, checkbox and radio lines at 1.5x, native buttons at other display scales.
 - **Painting:** gradients with one alpha, border images and their area, images cut by their box.

@@ -1,7 +1,7 @@
 # percent-images-v1
 
 Where pinned Chromium puts replaced boxes with percentage sizes, and how wide
-the boxes around them get: 248 small trees. A `<canvas>` of 80 by 40 pixels
+the boxes around them get: 397 small trees. A `<canvas>` of 80 by 40 pixels
 stands for an image. It has a percentage width or maximum width (CSS Sizing 3,
 section 5.2.2) or limits on one of its sizes (CSS 2.2, section 10.4), and sits
 in min-content, max-content and floating boxes, in cells, rows and row groups,

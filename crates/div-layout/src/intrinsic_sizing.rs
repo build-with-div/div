@@ -3771,7 +3771,12 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
         }
     }
     if crate::compressible::is_compressible(node) {
-        sizes.min_content_inline_size = min_inline.max_of(inline_edges);
+        let minimum = if style.min_width.is_content_or_intrinsic() {
+            LayoutUnit::zero()
+        } else {
+            min_inline
+        };
+        sizes.min_content_inline_size = minimum.max_of(inline_edges);
     }
     sizes
 }

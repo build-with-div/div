@@ -7734,12 +7734,14 @@ fn paint_children_with_stacking_order(
                 );
             }
             // Don't hoist across overflow-clip boundaries: elements inside a
-            // clipping container must remain inside it.
+            // clipping container must remain inside it. A stacking context
+            // paints its own descendants, with its transform and effects.
             let child_clips = if child.node_id.is_none() {
                 child.has_overflow_clip
             } else {
                 let cs = &doc.node(child.node_id).style;
                 needs_overflow_clip(child, cs, doc)
+                    || (!is_formatting_helper(child) && is_fragment_stacking_context(child, doc))
             };
             if !child_clips {
                 collect_positioned_z_auto_descendants(
