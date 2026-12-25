@@ -10,3 +10,5 @@
 ## Sources
 
 Original work.
+
+- Notes tutorial: Windows `test -p divui --features async,http,testing,dialog,menu --test guides`: 29 passed. The tutorial verifies editing, explicit save and reopening; native menu dispatch and following the setup from an empty folder were not run.
