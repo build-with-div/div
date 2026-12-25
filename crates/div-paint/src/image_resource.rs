@@ -29,6 +29,8 @@ const DECODED_IMAGE_BUDGET: usize = 128 * 1024 * 1024;
 /// The bytes of parsed SVG shapes one thread keeps for later paints.
 const PARSED_SVG_BUDGET: usize = 8 * 1024 * 1024;
 
+type RecordedCanvas = dyn crate::paint_record::PaintCanvas;
+
 /// A decoded image: the SHA-256 of its encoded bytes and how it was decoded.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 struct DecodedImageKey {
@@ -481,6 +483,30 @@ pub fn paint_svg_resource_patch(
     opacity: f32,
     predecessor_owned_seams_scale: Option<f32>,
 ) -> Result<(), String> {
+    paint_svg_resource_patch_tracked(
+        canvas,
+        doc,
+        id,
+        concrete_width,
+        concrete_height,
+        source,
+        destination,
+        opacity,
+        predecessor_owned_seams_scale,
+    )
+}
+
+pub(crate) fn paint_svg_resource_patch_tracked(
+    canvas: &RecordedCanvas,
+    doc: &Document,
+    id: ImageResourceId,
+    concrete_width: f32,
+    concrete_height: f32,
+    source: Rect,
+    destination: Rect,
+    opacity: f32,
+    predecessor_owned_seams_scale: Option<f32>,
+) -> Result<(), String> {
     let resource = doc
         .image_resource(id)
         .ok_or_else(|| format!("missing image resource {}", id.0))?;
@@ -497,6 +523,7 @@ pub fn paint_svg_resource_patch(
 
     let svg = parsed_svg_resource(resource)?;
 
+    canvas.legacy_helper_boundary();
     canvas.save();
     if let Some(device_scale) = predecessor_owned_seams_scale {
         clip_svg_patch_to_predecessor(
@@ -569,6 +596,7 @@ pub fn paint_svg_resource_patch(
             let segment_opacity = opacity * horizontal_coverage * vertical_coverage;
             if segment_opacity < 1.0 {
                 canvas.save_layer_alpha_f(destination, segment_opacity);
+                canvas.legacy_helper_boundary();
             }
             canvas.translate((destination.left, destination.top));
             canvas.scale((
@@ -595,7 +623,7 @@ pub fn paint_svg_resource_patch(
 /// the clip hard also avoids multiplying the geometry coverage by a second
 /// antialiased mask.
 pub(crate) fn clip_svg_patch_to_predecessor(
-    canvas: &Canvas,
+    canvas: &RecordedCanvas,
     source: Rect,
     concrete_width: f32,
     concrete_height: f32,
@@ -628,6 +656,7 @@ pub(crate) fn clip_svg_patch_to_predecessor(
             unbounded
         },
     );
+    canvas.legacy_helper_boundary();
     canvas.clip_rect(clip, ClipOp::Intersect, false);
 }
 
@@ -2146,7 +2175,7 @@ fn rasterize_svg(
 
 /// Fill `bounds` with an SVG file that repeats every `period` from `phase`.
 pub(crate) fn paint_svg_tiles(
-    canvas: &Canvas,
+    canvas: &RecordedCanvas,
     doc: &Document,
     id: ImageResourceId,
     tile: (f32, f32),

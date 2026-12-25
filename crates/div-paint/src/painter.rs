@@ -6686,7 +6686,7 @@ fn paint_replaced_content(
         // into a fractional CSS box exposes transparent edge texels between
         // adjacent replaced boxes. Chromium records the SVG display item in
         // the concrete object viewport instead.
-        let _ = crate::image_resource::paint_svg_resource_patch(
+        let _ = crate::image_resource::paint_svg_resource_patch_tracked(
             canvas,
             doc,
             image_id,
@@ -17935,7 +17935,7 @@ pub(crate) fn paint_background_layers(
         if let CssImage::Raster(id) = &layer.image {
             if crate::image_resource::svg_default_size(doc, *id).is_some() {
                 if let ([left], [top]) = (&xs[..], &ys[..]) {
-                    let _ = crate::image_resource::paint_svg_resource_patch(
+                    let _ = crate::image_resource::paint_svg_resource_patch_tracked(
                         canvas,
                         doc,
                         *id,
@@ -19051,7 +19051,7 @@ fn draw_border_svg_patch(
     );
     for (top, height) in ys {
         for (left, width) in &xs {
-            let _ = crate::image_resource::paint_svg_resource_patch(
+            let _ = crate::image_resource::paint_svg_resource_patch_tracked(
                 canvas,
                 doc,
                 id,
