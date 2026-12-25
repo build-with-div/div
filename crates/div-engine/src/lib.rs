@@ -1775,7 +1775,9 @@ impl Engine {
         name: &str,
     ) -> Result<bool, EngineError> {
         let node = self.resolve(handle)?;
-        self.note_control_default(handle, &name.to_ascii_lowercase(), None);
+        if namespace == AttributeNamespace::None {
+            self.note_control_default(handle, name, None);
+        }
         let previous = self
             .document
             .node_mut(node)
