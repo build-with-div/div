@@ -11,26 +11,30 @@ use div_style::ComputedStyle;
 /// or absolute, as for any top-layer box (CSS Position 4). The user agent
 /// gives it `inset: 0`, so it covers the viewport unless an author places
 /// or sizes it. Borders and padding are not drawn.
+///
+/// The viewport is in the device pixels the document is laid out in;
+/// `zoom` turns the style's CSS pixel lengths into them.
 pub fn backdrop_rect(
     style: &ComputedStyle,
     viewport_width: f32,
     viewport_height: f32,
+    zoom: f32,
 ) -> (f32, f32, f32, f32) {
-    let (x, width) = axis(style.left, style.right, style.width, viewport_width);
-    let (y, height) = axis(style.top, style.bottom, style.height, viewport_height);
+    let (x, width) = axis(style.left, style.right, style.width, viewport_width, zoom);
+    let (y, height) = axis(style.top, style.bottom, style.height, viewport_height, zoom);
     (x, y, width, height)
 }
 
 /// One axis of an absolutely positioned box with no margins: its start and
 /// size from its two insets and its size.
-fn axis(start: Length, end: Length, size: Length, available: f32) -> (f32, f32) {
+fn axis(start: Length, end: Length, size: Length, available: f32, zoom: f32) -> (f32, f32) {
     let resolve = |length: Length| -> Option<f32> {
         if length.is_fixed() {
-            Some(length.value())
+            Some(length.value() * zoom)
         } else if length.is_percent() {
             Some(length.value() * available / 100.0)
         } else if length.is_calculated() {
-            Some(length.value() * available / 100.0 + length.calc_offset())
+            Some(length.value() * available / 100.0 + length.calc_offset() * zoom)
         } else {
             None
         }

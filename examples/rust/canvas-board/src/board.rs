@@ -10,17 +10,10 @@ pub enum Tool {
     Ellipse,
     Line,
     Pen,
+    Text,
 }
 
 impl Tool {
-    pub const ALL: [Tool; 5] = [
-        Tool::Select,
-        Tool::Rectangle,
-        Tool::Ellipse,
-        Tool::Line,
-        Tool::Pen,
-    ];
-
     pub fn label(self) -> &'static str {
         match self {
             Tool::Select => "Select (V)",
@@ -28,6 +21,19 @@ impl Tool {
             Tool::Ellipse => "Ellipse (O)",
             Tool::Line => "Line (L)",
             Tool::Pen => "Pen (P)",
+            Tool::Text => "Text (T)",
+        }
+    }
+
+    /// The toolbar button's id.
+    pub fn id(self) -> &'static str {
+        match self {
+            Tool::Select => "tool-select",
+            Tool::Rectangle => "tool-rectangle",
+            Tool::Ellipse => "tool-ellipse",
+            Tool::Line => "tool-line",
+            Tool::Pen => "tool-pen",
+            Tool::Text => "tool-text",
         }
     }
 
@@ -38,31 +44,47 @@ impl Tool {
             'o' => Tool::Ellipse,
             'l' => Tool::Line,
             'p' => Tool::Pen,
+            't' => Tool::Text,
             _ => return None,
         })
     }
 }
 
 /// What a shape is. Rectangles, ellipses and lines keep two points (start
-/// and end); a pen stroke keeps every point.
+/// and end); a pen stroke keeps every point; a text keeps its top left
+/// corner.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
     Rectangle,
     Ellipse,
     Line,
     Pen,
+    Text,
 }
+
+/// A text's font size in world units.
+pub const TEXT_SIZE: f64 = 20.0;
+/// A text line's height in world units.
+pub const TEXT_LINE: f64 = TEXT_SIZE * 1.25;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Shape {
     pub kind: Kind,
     pub points: Vec<(f64, f64)>,
     pub color: &'static str,
+    /// A text's characters.
+    pub text: String,
+    /// A text's advance width in world units, measured by the canvas.
+    pub width: f64,
 }
 
 impl Shape {
     /// The bounding box: left, top, right, bottom.
     pub fn bounds(&self) -> (f64, f64, f64, f64) {
+        if self.kind == Kind::Text {
+            let (x, y) = self.points[0];
+            return (x, y, x + self.width.max(2.0), y + TEXT_LINE);
+        }
         let mut b = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
         for &(x, y) in &self.points {
             b = (b.0.min(x), b.1.min(y), b.2.max(x), b.3.max(y));
@@ -75,7 +97,7 @@ impl Shape {
     /// their path.
     pub fn hit(&self, x: f64, y: f64, tolerance: f64) -> bool {
         match self.kind {
-            Kind::Rectangle => {
+            Kind::Rectangle | Kind::Text => {
                 let (l, t, r, b) = self.bounds();
                 x >= l - tolerance && x <= r + tolerance && y >= t - tolerance && y <= b + tolerance
             }
@@ -106,8 +128,11 @@ impl Shape {
         }
     }
 
-    /// Too small to keep: a click without a drag.
+    /// Too small to keep: a click without a drag, or an empty text.
     fn is_degenerate(&self) -> bool {
+        if self.kind == Kind::Text {
+            return self.text.is_empty();
+        }
         let (l, t, r, b) = self.bounds();
         (r - l) < 2.0 && (b - t) < 2.0
     }
@@ -142,6 +167,8 @@ pub struct Board {
     pub tool: Tool,
     pub color: &'static str,
     pub selected: Option<usize>,
+    /// The text being typed.
+    pub editing: Option<usize>,
     /// screen = world * zoom + offset.
     pub zoom: f64,
     pub offset: (f64, f64),
@@ -150,6 +177,8 @@ pub struct Board {
     redo: Vec<Vec<Shape>>,
     /// Something changed since the last draw.
     pub dirty: bool,
+    /// The board's size in CSS pixels and its device pixel ratio.
+    pub view: (f64, f64, f64),
 }
 
 impl Default for Board {
@@ -159,12 +188,14 @@ impl Default for Board {
             tool: Tool::Rectangle,
             color: COLORS[0],
             selected: None,
+            editing: None,
             zoom: 1.0,
             offset: (0.0, 0.0),
             drag: None,
             undo: Vec::new(),
             redo: Vec::new(),
             dirty: true,
+            view: (1200.0, 748.0, 1.0),
         }
     }
 }
@@ -180,12 +211,9 @@ impl Board {
         )
     }
 
-    pub fn can_undo(&self) -> bool {
+    #[cfg(test)]
+    fn can_undo(&self) -> bool {
         !self.undo.is_empty()
-    }
-
-    pub fn can_redo(&self) -> bool {
-        !self.redo.is_empty()
     }
 
     fn snapshot(&mut self) {
@@ -194,6 +222,7 @@ impl Board {
     }
 
     pub fn set_tool(&mut self, tool: Tool) {
+        self.commit_text();
         self.tool = tool;
         if tool != Tool::Select {
             self.selected = None;
@@ -215,6 +244,7 @@ impl Board {
     /// A button press at a screen point. `button` is the DOM's
     /// `MouseEvent.button`: 0 main, 1 middle.
     pub fn pointer_down(&mut self, screen: (f64, f64), button: i32) {
+        self.commit_text();
         let world = self.to_world(screen);
         if button == 1 {
             self.drag = Some(Drag::Panning { last: screen });
@@ -244,6 +274,19 @@ impl Board {
             Tool::Ellipse => Kind::Ellipse,
             Tool::Line => Kind::Line,
             Tool::Pen => Kind::Pen,
+            Tool::Text => {
+                self.snapshot();
+                self.shapes.push(Shape {
+                    kind: Kind::Text,
+                    points: vec![(world.0, world.1 - TEXT_LINE / 2.0)],
+                    color: self.color,
+                    text: String::new(),
+                    width: 0.0,
+                });
+                self.editing = Some(self.shapes.len() - 1);
+                self.dirty = true;
+                return;
+            }
         };
         self.snapshot();
         let points = if kind == Kind::Pen {
@@ -255,6 +298,8 @@ impl Board {
             kind,
             points,
             color: self.color,
+            text: String::new(),
+            width: 0.0,
         });
         self.drag = Some(Drag::Creating);
         self.dirty = true;
@@ -315,13 +360,59 @@ impl Board {
         self.dirty = true;
     }
 
+    /// The board's new size in CSS pixels and device pixel ratio.
+    pub fn resize(&mut self, width: f64, height: f64, scale: f64) {
+        if self.view != (width, height, scale) {
+            self.view = (width, height, scale);
+            self.dirty = true;
+        }
+    }
+
     pub fn reset_view(&mut self) {
         self.zoom = 1.0;
         self.offset = (0.0, 0.0);
         self.dirty = true;
     }
 
+    /// Adds a typed character to the text being edited.
+    pub fn type_char(&mut self, c: char) {
+        if let Some(index) = self.editing {
+            self.shapes[index].text.push(c);
+            self.dirty = true;
+        }
+    }
+
+    pub fn backspace(&mut self) {
+        if let Some(index) = self.editing {
+            self.shapes[index].text.pop();
+            self.dirty = true;
+        }
+    }
+
+    /// The text being edited, to measure.
+    pub fn editing_text(&self) -> Option<&str> {
+        self.editing.map(|index| self.shapes[index].text.as_str())
+    }
+
+    pub fn set_editing_width(&mut self, width: f64) {
+        if let Some(index) = self.editing {
+            self.shapes[index].width = width;
+        }
+    }
+
+    /// Ends typing; an empty text is dropped with its history entry.
+    pub fn commit_text(&mut self) {
+        if let Some(index) = self.editing.take() {
+            if self.shapes[index].is_degenerate() {
+                self.shapes.remove(index);
+                self.undo.pop();
+            }
+            self.dirty = true;
+        }
+    }
+
     pub fn undo(&mut self) {
+        self.commit_text();
         if let Some(shapes) = self.undo.pop() {
             self.redo.push(std::mem::replace(&mut self.shapes, shapes));
             self.after_history();
@@ -329,6 +420,7 @@ impl Board {
     }
 
     pub fn redo(&mut self) {
+        self.commit_text();
         if let Some(shapes) = self.redo.pop() {
             self.undo.push(std::mem::replace(&mut self.shapes, shapes));
             self.after_history();
@@ -344,6 +436,9 @@ impl Board {
     }
 
     pub fn delete_selected(&mut self) {
+        if self.editing.is_some() {
+            return;
+        }
         if let Some(index) = self.selected.take() {
             self.snapshot();
             self.shapes.remove(index);
@@ -396,6 +491,29 @@ mod tests {
         assert!(board.shapes.is_empty());
         board.redo();
         assert_eq!(board.shapes.len(), 1);
+    }
+
+    #[test]
+    fn typing_a_text_and_an_empty_one() {
+        let mut board = Board::default();
+        board.set_tool(Tool::Text);
+        board.pointer_down((50.0, 60.0), 0);
+        for c in "Hi!".chars() {
+            board.type_char(c);
+        }
+        board.backspace();
+        board.set_editing_width(18.0);
+        board.commit_text();
+        assert_eq!(board.shapes.len(), 1);
+        assert_eq!(board.shapes[0].text, "Hi");
+        assert!(board.shapes[0].hit(60.0, 60.0, 0.0));
+
+        board.pointer_down((300.0, 300.0), 0);
+        board.pointer_down((400.0, 300.0), 0);
+        board.commit_text();
+        assert_eq!(board.shapes.len(), 1, "empty texts are dropped");
+        board.undo();
+        assert!(board.shapes.is_empty());
     }
 
     #[test]

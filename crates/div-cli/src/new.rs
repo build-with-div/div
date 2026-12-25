@@ -31,6 +31,7 @@ pub fn run(options: &NewOptions) -> Result<()> {
     let app_id = format!("com.example.{crate_name}");
     let dependency = source.dependency();
     let framework_source = source.source();
+    let components_source = source.components_source();
     let patch_table = source.patch_table()?;
     let values = [
         ("name", options.name.as_str()),
@@ -38,6 +39,7 @@ pub fn run(options: &NewOptions) -> Result<()> {
         ("app_id", app_id.as_str()),
         ("framework_dependency", dependency.as_str()),
         ("framework_source", framework_source.as_str()),
+        ("components_source", components_source.as_str()),
         ("patch_table", patch_table.as_str()),
     ];
 
@@ -139,6 +141,7 @@ pub fn sample_values() -> Vec<(&'static str, &'static str)> {
         ("app_id", "com.example.sample_app"),
         ("framework_dependency", "divui = { path = 'x' }"),
         ("framework_source", "path = 'x'"),
+        ("components_source", "path = 'y'"),
         ("patch_table", "[patch.crates-io]"),
     ]
 }

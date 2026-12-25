@@ -450,3 +450,60 @@ fn a_canvas_element_draws_and_patterns_as_its_bitmap() {
     target_context.set_image_smoothing_quality("high");
     assert_eq!(target_context.image_smoothing_quality(), "high");
 }
+
+#[test]
+fn a_canvas_exports_its_pixels_as_png() {
+    let document = document();
+    let canvas = small_canvas(&document, 4, 3);
+    assert!(canvas
+        .to_data_url("image/png")
+        .unwrap()
+        .starts_with("data:image/png;base64,"));
+    let context = context(&canvas);
+    context.set_fill_style("#00ff00");
+    context.fill_rect(0.0, 0.0, 2.0, 3.0);
+    let png = canvas.to_png().unwrap().expect("a canvas with pixels");
+    let decoded = div::canvas::CanvasImage::decode(&png).unwrap();
+    let copy = small_canvas(&document, 4, 3);
+    let copy_context = context_of(&copy);
+    copy_context.draw_image(&decoded, 0.0, 0.0).unwrap();
+    assert_eq!(
+        copy_context.get_image_data(1, 1, 1, 1).unwrap().data(),
+        &[0, 255, 0, 255]
+    );
+    assert_eq!(
+        copy_context.get_image_data(3, 1, 1, 1).unwrap().data(),
+        &[0; 4]
+    );
+
+    let empty = small_canvas(&document, 0, 3);
+    assert_eq!(empty.to_data_url("image/png").unwrap(), "data:,");
+}
+
+#[cfg(feature = "testing")]
+#[test]
+fn to_blob_calls_back_in_a_later_task() {
+    use div::testing::TestApp;
+
+    let app = TestApp::new(LogicalSize::new(100.0, 100.0)).mount(|| view! { <div></div> });
+    let canvas = small_canvas(app.document(), 2, 2);
+    context(&canvas).fill_rect(0.0, 0.0, 2.0, 2.0);
+    let got: Rc<RefCell<Option<Option<Vec<u8>>>>> = Rc::default();
+    let sink = got.clone();
+    canvas
+        .to_blob(move |png| *sink.borrow_mut() = Some(png), "image/png")
+        .unwrap();
+    assert!(got.borrow().is_none(), "the callback waits for a task");
+    let mut app = app;
+    app.advance_frame(16.0);
+    let png = got
+        .borrow_mut()
+        .take()
+        .expect("called back")
+        .expect("pixels");
+    assert_eq!(&png[1..4], b"PNG");
+}
+
+fn context_of(canvas: &HtmlCanvasElement) -> CanvasRenderingContext2d {
+    context(canvas)
+}

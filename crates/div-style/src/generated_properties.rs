@@ -1741,6 +1741,7 @@ impl ComputedStyle {
     #[doc(hidden)]
     pub fn inherit_properties_from(&mut self, parent: &Self) {
         self.fields.border_collapse = parent.fields.border_collapse.clone();
+        self.fields.caption_side = parent.fields.caption_side.clone();
         self.fields.color = parent.fields.color.clone();
         self.fields.direction = parent.fields.direction.clone();
         self.fields.empty_cells = parent.fields.empty_cells.clone();
@@ -3941,7 +3942,7 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
         rust_type: "CaptionSide",
         value_kind: ValueKind::Compound,
         initial: "renderer-initial",
-        inherited: false,
+        inherited: true,
         invalidation: InvalidationClass::Layout,
         interpolation: InterpolationKind::Discrete,
     },

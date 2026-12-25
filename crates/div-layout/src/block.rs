@@ -3131,6 +3131,8 @@ pub(crate) fn block_layout_contents(
                                 } else {
                                     establishes_cb_for_abspos
                                 };
+                                let captures = captures
+                                    && crate::out_of_flow::held_by(doc, node_id, nested.node_id);
                                 if captures {
                                     oof_candidates.push(nested);
                                 } else {
@@ -3145,6 +3147,8 @@ pub(crate) fn block_layout_contents(
                         } else {
                             establishes_cb_for_abspos
                         };
+                        let captures = captures
+                            && crate::out_of_flow::held_by(doc, node_id, candidate.node_id);
                         if captures {
                             oof_candidates.push(candidate);
                         } else {
@@ -3242,6 +3246,8 @@ pub(crate) fn block_layout_contents(
                     } else {
                         establishes_cb_for_abspos || candidate.has_inline_containing_block
                     };
+                    let captures =
+                        captures && crate::out_of_flow::held_by(doc, node_id, candidate.node_id);
                     if captures {
                         oof_candidates.push(candidate);
                     } else {
@@ -3506,6 +3512,7 @@ pub(crate) fn block_layout_contents(
                     } else {
                         establishes_cb_for_abspos
                     };
+                    let captures = captures && crate::out_of_flow::held_by(doc, node_id, child_id);
                     if captures {
                         candidate.containing_block_node = node_id;
                         oof_candidates.push(candidate);
@@ -3738,6 +3745,8 @@ pub(crate) fn block_layout_contents(
                             } else {
                                 establishes_cb_for_abspos || candidate.has_inline_containing_block
                             };
+                            let captures = captures
+                                && crate::out_of_flow::held_by(doc, node_id, candidate.node_id);
                             if captures {
                                 oof_candidates.push(candidate);
                             } else {
@@ -3866,6 +3875,8 @@ pub(crate) fn block_layout_contents(
                         } else {
                             establishes_cb_for_abspos || candidate.has_inline_containing_block
                         };
+                        let captures = captures
+                            && crate::out_of_flow::held_by(doc, node_id, candidate.node_id);
                         if captures {
                             oof_candidates.push(candidate);
                         } else {
@@ -4417,6 +4428,7 @@ pub(crate) fn block_layout_contents(
                 } else {
                     establishes_cb_for_abspos
                 };
+                let captures = captures && crate::out_of_flow::held_by(doc, node_id, child_id);
                 if captures {
                     candidate.containing_block_node = node_id;
                     oof_candidates.push(candidate);
@@ -5427,6 +5439,7 @@ pub(crate) fn block_layout_contents(
                     } else {
                         establishes_cb_for_abspos
                     };
+                    let captures = captures && crate::out_of_flow::held_by(doc, node_id, c.node_id);
                     if captures {
                         c.containing_block_size = physical_cb_size;
                         c.containing_block_border = physical_border.clone();
@@ -6112,6 +6125,8 @@ fn handle_float(
             } else {
                 establishes_cb_for_abspos
             };
+            let captures =
+                captures && crate::out_of_flow::held_by(doc, doc.node(child_id).parent, c.node_id);
             if captures {
                 oof_candidates.push(c);
             } else {
@@ -7170,6 +7185,8 @@ fn layout_block_child(
             } else {
                 establishes_cb_for_abspos
             };
+            let captures =
+                captures && crate::out_of_flow::held_by(doc, doc.node(child_id).parent, c.node_id);
             if captures {
                 oof_candidates.push(c);
             } else {

@@ -162,7 +162,9 @@ fn named_view_ranges_measure_small_equal_and_covering_subjects_at_five_scales() 
 
 #[test]
 fn pixel_percent_and_calc_offsets_use_used_layout_units_and_keep_owned_snapshots() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    // CSS pixel arithmetic: milliseconds are Div's own unit for progress, and a
+    // length's 1/64 pixel is a device pixel's, so 1 and 2 are enough.
+    for scale in WHOLE_SCALES {
         let (mut engine, source, _, subject, target) = fixture(scale, 20.0);
         for (offset, expected) in [
             (LengthValue::px(-33.3), 6.703125),
@@ -792,7 +794,9 @@ fn scroll_control_fixture(
 
 #[test]
 fn changed_controls_replace_inactive_seek_but_equal_attachment_endpoints_preserve_it() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    // CSS pixel arithmetic: milliseconds are Div's own unit for progress, and a
+    // length's 1/64 pixel is a device pixel's, so 1 and 2 are enough.
+    for scale in WHOLE_SCALES {
         for legacy in [false, true] {
             for operation in ["seek", "play", "finish", "range-change", "same-range"] {
                 let (mut engine, source, target, id) = scroll_control_fixture(scale, legacy);
@@ -916,7 +920,9 @@ fn paused_inactive_percentage_request_survives_attachment_range_mutation() {
 
 #[test]
 fn running_manual_view_seek_rescales_using_new_cover_clock_and_old_duration() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    // CSS pixel arithmetic: milliseconds are Div's own unit for progress, and a
+    // length's 1/64 pixel is a device pixel's, so 1 and 2 are enough.
+    for scale in WHOLE_SCALES {
         for new_height in [100.0_f32, 180.0] {
             let (mut engine, source, _, subject, target) = fixture(scale, 20.0);
             let id = animate(

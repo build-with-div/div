@@ -91,3 +91,45 @@ fn an_authored_backdrop_replaces_the_default() {
         "{mid} {high}"
     );
 }
+
+/// An author-placed backdrop sits at its CSS position at any device scale,
+/// and catches presses only there.
+#[test]
+fn a_placed_backdrop_scales_with_the_device() {
+    let document = Document::with_viewport_metrics(
+        ViewportMetrics::from_logical_size(200.0, 200.0, 2.0).unwrap(),
+    )
+    .unwrap();
+    let dialog = Element::create(&document, "dialog").unwrap();
+    dialog
+        .set_attribute(
+            "style",
+            "margin: 0; padding: 0; border: none; width: 10px; height: 10px; \
+             background-color: rgb(0, 255, 0)",
+        )
+        .unwrap();
+    document.body().append_child(&dialog).unwrap();
+    dialog
+        .set_backdrop_style(&div::style! {
+            position: absolute; top: 100px; left: 100px; width: 50px; height: 50px;
+            background-color: rgb(0, 0, 255);
+        })
+        .unwrap();
+    dialog.show_modal().unwrap();
+    let bitmap = document.render_to_bitmap().unwrap();
+    assert_eq!(bitmap.width(), 400);
+    // Device pixels: the backdrop covers (200, 200) to (300, 300).
+    assert_eq!(channels(pixel(&bitmap, 210, 210)), [0, 0, 255]);
+    assert_eq!(channels(pixel(&bitmap, 290, 290)), [0, 0, 255]);
+    assert_ne!(channels(pixel(&bitmap, 310, 310)), [0, 0, 255]);
+    assert_ne!(channels(pixel(&bitmap, 190, 190)), [0, 0, 255]);
+    // Presses in CSS pixels: on the backdrop they reach the dialog.
+    let hits_dialog = |x: f32, y: f32| {
+        document
+            .hit_test(x, y)
+            .unwrap()
+            .is_some_and(|hit| hit.is_same_node(&dialog).unwrap())
+    };
+    assert!(hits_dialog(120.0, 120.0));
+    assert!(!hits_dialog(170.0, 170.0));
+}
