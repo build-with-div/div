@@ -36,7 +36,7 @@ const expr = (text: string) => (text.startsWith('yes') ? inline(text.replace(/^y
               )}
               {row.inherited && <div class="ou-initial">inherited</div>}
             </td>
-            <td set:html={row.literal ? inline(row.literal) : '<em>no literal: use the setter</em>'} />
+            <td set:html={row.literal ? inline(row.literal) : '<em>no sampled literal: see the setter</em>'} />
             <td>
               <span set:html={expr(row.expr)} />
               {row.setter && (
