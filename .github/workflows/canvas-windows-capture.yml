@@ -1,0 +1,129 @@
+# Temporary: captures pinned Chromium's Windows oracles for the canvas
+# traces in this branch. Lives only on the temporary branch
+# canvas/windows-capture-tmp, which is deleted after the run.
+name: canvas-windows-capture
+
+on:
+  push:
+    branches: [canvas/windows-capture-tmp]
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/canvas/windows-capture-tmp'
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: 1
+      CHROME_BASE: https://storage.googleapis.com/chrome-for-testing-public/147.0.7727.50
+      WINDOWS_CHROME_SHA256: 5a261cd9e0fa71f40fa5df4b9841da4f3311f9175d2e5868c27cb510ccd28505
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            crates/div-text/fonts
+            tests/fidelity/fixtures/canvas-traces-v1
+      - name: CPU and RCPPS fingerprint
+        run: |
+          mkdir -p out/fingerprint
+          # FNV-1a 64 over AVX RCPPS of every float in [1, 2), as #126's
+          # crates/div-canvas/tests/support/rcpps.rs computes it.
+          cat > out/fingerprint/main.rs <<'RS'
+          fn main() {
+              #[cfg(target_arch = "x86_64")]
+              {
+                  if std::arch::is_x86_feature_detected!("avx") {
+                      println!("{:016x}", unsafe { sweep() });
+                      return;
+                  }
+              }
+              eprintln!("no AVX");
+              std::process::exit(1);
+          }
+
+          #[cfg(target_arch = "x86_64")]
+          #[target_feature(enable = "avx")]
+          unsafe fn sweep() -> u64 {
+              use std::arch::x86_64::{_mm256_loadu_ps, _mm256_rcp_ps, _mm256_storeu_ps};
+              let mut hash: u64 = 14_695_981_039_346_656_037;
+              let mut input = [0f32; 8];
+              let mut output = [0f32; 8];
+              for m in (0..1u32 << 23).step_by(8) {
+                  for (i, value) in input.iter_mut().enumerate() {
+                      *value = f32::from_bits(0x3f80_0000 + m + i as u32);
+                  }
+                  _mm256_storeu_ps(output.as_mut_ptr(), _mm256_rcp_ps(_mm256_loadu_ps(input.as_ptr())));
+                  for value in output {
+                      hash ^= u64::from(value.to_bits());
+                      hash = hash.wrapping_mul(1_099_511_628_211);
+                  }
+              }
+              hash
+          }
+          RS
+          model=$(powershell -NoProfile -Command "(Get-CimInstance Win32_Processor | Select-Object -First 1).Name")
+          exe=out/fingerprint/rcpps.exe
+          rustc --edition 2021 -O out/fingerprint/main.rs -o "$exe"
+          fingerprint=$("$exe")
+          echo "FINGERPRINT=$fingerprint" >> "$GITHUB_ENV"
+          echo "CPU_MODEL=$(echo "$model" | tr -d '\r')" >> "$GITHUB_ENV"
+          echo "cpu: $model"
+          echo "fingerprint: $fingerprint"
+      - name: Pinned Chromium
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/chrome.zip" "$CHROME_BASE/win64/chrome-win64.zip"
+          unzip -q "$RUNNER_TEMP/chrome.zip" -d "$RUNNER_TEMP"
+          chrome="$RUNNER_TEMP/chrome-win64/chrome.exe"
+          python -m pip install Pillow==12.2.0
+          # From stdin: Git Bash prefixes the hash with a backslash for a
+          # path that contains one.
+          actual=$(sha256sum < "$chrome" | cut -d' ' -f1)
+          if [ "$actual" != "$WINDOWS_CHROME_SHA256" ]; then
+            echo "Chrome sha256 $actual does not match the pin $WINDOWS_CHROME_SHA256"
+            exit 1
+          fi
+          echo "CHROME=$chrome" >> "$GITHUB_ENV"
+          echo "CHROME_SHA256=$actual" >> "$GITHUB_ENV"
+      - name: Capture every trace
+        run: |
+          # A copy of the whole fixture: the capture rewrites every trace's
+          # entry, old and new, and the old ones are checked against the
+          # stored oracles after the run. The script checks the RFC 0012 text
+          # raster pin itself. Chrome can still hold its temporary profile
+          # when the script deletes it, so only that cleanup error is ignored.
+          mkdir -p out
+          cp -r tests/fidelity/fixtures/canvas-traces-v1 out/capture
+          python -c "import functools, runpy, sys, tempfile; tempfile.TemporaryDirectory = functools.partial(tempfile.TemporaryDirectory, ignore_cleanup_errors=True); sys.argv = ['capture_canvas_traces.py', '--platform', 'windows', '--chrome', sys.argv[1], '--cpu-fingerprint', sys.argv[2], 'out/capture']; runpy.run_path('tools/canvas/capture_canvas_traces.py', run_name='__main__')" "$CHROME" "$FINGERPRINT" 2>&1 | tee out/capture/capture.log
+          exit "${PIPESTATUS[0]}"
+      - name: Receipt
+        if: always()
+        run: |
+          mkdir -p out/capture
+          python - <<'PY'
+          import json, os
+          receipt = {
+              "chromium": "147.0.7727.50",
+              "chrome_sha256": os.environ.get("CHROME_SHA256", ""),
+              "cpu_model": os.environ.get("CPU_MODEL", "").strip(),
+              "fingerprint": os.environ.get("FINGERPRINT", ""),
+              "platform": "windows",
+              "run_id": os.environ["GITHUB_RUN_ID"],
+              "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "commit": os.environ["GITHUB_SHA"],
+          }
+          with open("out/capture/receipt.json", "w", encoding="utf-8") as f:
+              json.dump(receipt, f, indent=1, sort_keys=True)
+          print(json.dumps(receipt, indent=1, sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: canvas-windows-capture
+          path: out/capture
+          retention-days: 7
