@@ -1,0 +1,50 @@
+name: component-popups-tmp
+
+# Temporary (branch components/popups-reference-tmp only): build static
+# pages of the shadcn/ui popups from the committed lockfile and upload only
+# the pages, their CSS and provenance.json. No secrets; read-only token.
+
+on:
+  push:
+    branches: [components/popups-reference-tmp]
+
+permissions:
+  contents: read
+
+jobs:
+  pages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.18.0
+
+      - name: Install the pinned reference build (lockfile unchanged)
+        working-directory: tests/fidelity/components/reference
+        # `npm ci` fails rather than change the lockfile; its SHA-256 is in
+        # provenance.json.
+        run: npm ci --no-audit --no-fund --ignore-scripts
+
+      - name: Build the popup pages
+        working-directory: tests/fidelity/components/reference
+        env:
+          CHROME: google-chrome
+        run: |
+          google-chrome --version
+          node popups/build-popups.mjs "$GITHUB_WORKSPACE/out/component-popups"
+          find "$GITHUB_WORKSPACE/out/component-popups" -type f | sort
+          if find "$GITHUB_WORKSPACE/out/component-popups" -name '*.js' -o -name node_modules | grep -q .; then
+            echo "a script or node_modules in the output"; exit 1
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: component-popups
+          path: out/component-popups
+          if-no-files-found: error
+          retention-days: 7
