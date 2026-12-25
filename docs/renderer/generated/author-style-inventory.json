@@ -3802,6 +3802,7 @@
         "crates/div-engine/src/interaction.rs",
         "crates/div-engine/src/lib.rs",
         "crates/div-engine/src/offset_metrics.rs",
+        "crates/div-engine/src/removed_nodes.rs",
         "crates/div-engine/src/resize_observation.rs",
         "crates/div-engine/src/scroll_button.rs",
         "crates/div-engine/src/scroll_into_view.rs",

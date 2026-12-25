@@ -160,7 +160,7 @@ thread_local! {
     static PREPAINTED_COLLAPSED_TABLE_BORDERS: RefCell<HashSet<usize>> = RefCell::new(HashSet::new());
     static PREPAINTED_COLUMN_RULES: RefCell<HashSet<usize>> = RefCell::new(HashSet::new());
     static FRAGMENTED_OOF_HOIST_ACTIVE: RefCell<bool> = const { RefCell::new(false) };
-    static FRAGMENTED_INLINE_SKIP_AFTER: RefCell<Option<usize>> = const { RefCell::new(None) };
+    static FRAGMENTED_INLINE_SKIP_AFTER: RefCell<Option<NodeId>> = const { RefCell::new(None) };
     static VIEWPORT_SIZE: RefCell<(f32, f32)> = const { RefCell::new((800.0, 600.0)) };
     static RASTER_TILED_REPLAY: RefCell<bool> = const { RefCell::new(false) };
     static DEFER_VIEWPORT_SCROLLBARS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -1102,6 +1102,7 @@ pub fn paint_fragment(
     offset: PhysicalOffset,
 ) {
     crate::initialize_skia();
+    crate::image_resource::begin_paint();
     paint_fragment_tracked(canvas, fragment, doc, offset);
 }
 
@@ -1292,9 +1293,10 @@ fn paint_fragment_contents(
     if !fragment.node_id.is_none()
         && fragment.is_inline_box_fragment
         && FRAGMENTED_INLINE_SKIP_AFTER.with(|source_after| {
-            source_after
-                .borrow()
-                .is_some_and(|source_after| fragment.node_id.index() > source_after)
+            source_after.borrow().is_some_and(|source_after| {
+                doc.compare_tree_order(fragment.node_id, source_after)
+                    .is_gt()
+            })
         })
     {
         return;
@@ -7480,8 +7482,8 @@ fn repaint_fragmented_inline_source_range(
     fragment: &Fragment,
     doc: &Document,
     parent_offset: PhysicalOffset,
-    source_after: usize,
-    source_through: Option<usize>,
+    source_after: NodeId,
+    source_through: Option<NodeId>,
     inherited_clip: Rect,
     repaint_clip: Rect,
 ) {
@@ -7522,14 +7524,17 @@ fn repaint_fragmented_inline_source_range(
     }
 
     if !fragment.node_id.is_none() {
-        let node_id = fragment.node_id.index();
         let style = &doc.node(fragment.node_id).style;
         if matches!(style.position, Position::Absolute | Position::Fixed) {
             return;
         }
-        let in_source_range = node_id > source_after
-            && source_through.is_none_or(|source_through| node_id <= source_through);
-        if in_source_range && fragment.is_inline_box_fragment {
+        let in_source_range = |node| {
+            doc.compare_tree_order(node, source_after).is_gt()
+                && source_through.is_none_or(|source_through| {
+                    doc.compare_tree_order(node, source_through).is_le()
+                })
+        };
+        if fragment.is_inline_box_fragment && in_source_range(fragment.node_id) {
             canvas.save();
             canvas.clip_rect(clip, ClipOp::Intersect, false);
             paint_fragment_tracked(canvas, fragment, doc, parent_offset);
@@ -7673,7 +7678,7 @@ fn paint_shared_inline_oof_across_column_row(
     if selected_ids.len() < 2 && candidate_ids.len() != 1 {
         return false;
     }
-    let mut inline_groups: BTreeMap<usize, BTreeSet<usize>> = BTreeMap::new();
+    let mut inline_groups: Vec<(NodeId, BTreeSet<usize>)> = Vec::new();
     for entry in entries
         .iter()
         .filter(|entry| entry.visible && selected_ids.contains(&entry.fragment.node_id.index()))
@@ -7681,16 +7686,18 @@ fn paint_shared_inline_oof_across_column_row(
         let selected_id = entry.fragment.node_id.index();
         let parent = doc.node(entry.fragment.node_id).parent;
         if !parent.is_none() {
-            inline_groups
-                .entry(parent.index())
-                .or_default()
-                .insert(selected_id);
+            match inline_groups.iter_mut().find(|(owner, _)| *owner == parent) {
+                Some((_, ids)) => {
+                    ids.insert(selected_id);
+                }
+                None => inline_groups.push((parent, BTreeSet::from([selected_id]))),
+            }
         }
     }
     if inline_groups.is_empty() {
         return false;
     }
-    let inline_groups: Vec<(usize, BTreeSet<usize>)> = inline_groups.into_iter().collect();
+    inline_groups.sort_by(|(left, _), (right, _)| doc.compare_tree_order(*left, *right));
     let selected_ids: BTreeSet<usize> = inline_groups
         .iter()
         .flat_map(|(_, ids)| ids.iter().copied())

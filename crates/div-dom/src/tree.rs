@@ -500,6 +500,8 @@ impl NodeData {
 pub struct Document {
     nodes: Vec<NodeData>,
     free_nodes: Vec<u32>,
+    /// Whether each arena entry is in `free_nodes`, by index.
+    released: Vec<bool>,
     root: NodeId,
     image_resources: Vec<EncodedImageResource>,
     /// Each canvas slot's current frame, indexed by [`CanvasSlotId`].
@@ -540,6 +542,7 @@ impl Document {
         let mut doc = Self {
             nodes: Vec::new(),
             free_nodes: Vec::new(),
+            released: Vec::new(),
             root: NodeId::NONE,
             image_resources: Vec::new(),
             canvas_frames: Vec::new(),
@@ -879,10 +882,12 @@ impl Document {
     pub fn create_node(&mut self, tag: ElementTag) -> NodeId {
         let node = if let Some(index) = self.free_nodes.pop() {
             self.nodes[index as usize] = NodeData::new(tag);
+            self.released[index as usize] = false;
             NodeId(index)
         } else {
             let id = NodeId(self.nodes.len() as u32);
             self.nodes.push(NodeData::new(tag));
+            self.released.push(false);
             id
         };
         let style = self.nodes[node.index()].style.clone();
@@ -935,8 +940,8 @@ impl Document {
 
     /// Detach a node from its parent while retaining its arena allocation.
     ///
-    /// Arena entries are intentionally never reused here. Higher-level owners
-    /// may layer generation-checked handles over the stable `NodeId` storage.
+    /// The node keeps its `NodeId` and can be attached again. An owner that
+    /// drops it for good calls [`Self::release_detached_node`].
     pub fn detach(&mut self, child: NodeId) -> bool {
         if child == self.root || child.index() >= self.nodes.len() {
             return false;
@@ -968,7 +973,9 @@ impl Document {
     /// This is intentionally explicit: legacy layout builders may retain
     /// stable `NodeId` values and never call it. Generation-checked owners
     /// such as `div-engine` can release an already-invalidated subtree in
-    /// postorder and safely reuse its storage.
+    /// postorder and safely reuse its storage. Returns whether the entry was
+    /// released: the root, an attached node, a node with children and an
+    /// entry that is already free are refused. Takes constant time.
     pub fn release_detached_node(&mut self, node: NodeId) -> bool {
         if node == self.root || node.index() >= self.nodes.len() {
             return false;
@@ -977,9 +984,13 @@ impl Document {
         if !data.parent.is_none() || !data.first_child.is_none() || !data.last_child.is_none() {
             return false;
         }
-        if self.free_nodes.contains(&node.0) {
+        if self.released[node.index()] {
             return false;
         }
+        if self.legacy_canvas_body == Some(node) {
+            self.legacy_canvas_body = None;
+        }
+        self.released[node.index()] = true;
         self.nodes[node.index()] = NodeData::new(ElementTag::Div);
         self.free_nodes.push(node.0);
         true
@@ -1124,10 +1135,14 @@ impl Document {
 
     /// Resolve counters, quotes and `attr()` and materialize generated text as
     /// normal Text children. Call after the generated pseudo styles are set.
-    pub fn materialize_generated_content(&mut self) {
+    /// Returns the created Text nodes in creation order; they may reuse
+    /// released arena entries.
+    pub fn materialize_generated_content(&mut self) -> Vec<NodeId> {
         let mut counters: HashMap<String, Vec<i32>> = HashMap::new();
         let mut quote_depth = 0usize;
-        self.materialize_subtree(self.root, &mut counters, &mut quote_depth);
+        let mut created = Vec::new();
+        self.materialize_subtree(self.root, &mut counters, &mut quote_depth, &mut created);
+        created
     }
 
     fn materialize_subtree(
@@ -1135,6 +1150,7 @@ impl Document {
         node: NodeId,
         counters: &mut HashMap<String, Vec<i32>>,
         quote_depth: &mut usize,
+        created: &mut Vec<NodeId>,
     ) {
         let style = self.nodes[node.index()].style.clone();
         let mut reset_names = Vec::new();
@@ -1184,6 +1200,7 @@ impl Document {
                     self.install_computed_style(text, style);
                     self.nodes[text.index()].text = Some(generated);
                     self.append_child(node, text);
+                    created.push(text);
                 }
             }
         }
@@ -1191,7 +1208,7 @@ impl Document {
         // Snapshot because generated text can extend the arena while walking.
         let children: Vec<_> = self.children(node).collect();
         for child in children {
-            self.materialize_subtree(child, counters, quote_depth);
+            self.materialize_subtree(child, counters, quote_depth, created);
         }
         for name in reset_names.into_iter().rev() {
             if let Some(values) = counters.get_mut(&name) {
@@ -1259,13 +1276,6 @@ impl Document {
         self.nodes.len()
     }
 
-    /// Resolve an arena index while an engine adopts nodes created by DOM
-    /// materialization. This does not expose mutable tree storage.
-    #[doc(hidden)]
-    pub fn node_id_at(&self, index: usize) -> Option<NodeId> {
-        (index < self.nodes.len()).then_some(NodeId(index as u32))
-    }
-
     /// Number of arena entries currently available for reuse.
     pub fn reusable_node_count(&self) -> usize {
         self.free_nodes.len()
@@ -1322,14 +1332,77 @@ impl Document {
 
     /// Find the first element exposing a given CSS anchor name.
     ///
-    /// Generated documents retain computed anchor names directly in style;
-    /// the arena order is document order, which supplies deterministic tie
-    /// breaking for the compact anchor-positioning model.
+    /// Generated documents retain computed anchor names directly in style.
+    /// The search follows the tree, so detached nodes never match and the
+    /// first match in tree order wins, whichever arena entries nodes use.
     pub fn find_anchor_named(&self, name: &str) -> Option<NodeId> {
-        self.nodes
+        self.tree_order()
+            .find(|node| self.node(*node).style.anchor_name.as_deref() == Some(name))
+    }
+
+    /// Every node attached to the root, in tree order, starting at the root.
+    fn tree_order(&self) -> impl Iterator<Item = NodeId> + '_ {
+        std::iter::successors(Some(self.root), |node| {
+            let data = self.node(*node);
+            if !data.first_child.is_none() {
+                return Some(data.first_child);
+            }
+            let mut current = *node;
+            while current != self.root {
+                let data = self.node(current);
+                if !data.next_sibling.is_none() {
+                    return Some(data.next_sibling);
+                }
+                current = data.parent;
+            }
+            None
+        })
+    }
+
+    /// Compare two nodes of one tree in tree order: an ancestor precedes its
+    /// descendants, and siblings follow their parent's child order. Arena
+    /// indices say nothing about it, because insertion and reuse of released
+    /// entries give any index to any position.
+    ///
+    /// # Panics
+    /// Panics if the nodes are in different trees.
+    pub fn compare_tree_order(&self, left: NodeId, right: NodeId) -> std::cmp::Ordering {
+        use std::cmp::Ordering;
+
+        let path = |node: NodeId| {
+            let mut path: Vec<_> = std::iter::successors(Some(node), |node| {
+                let parent = self.node(*node).parent;
+                (!parent.is_none()).then_some(parent)
+            })
+            .collect();
+            path.reverse();
+            path
+        };
+        if left == right {
+            return Ordering::Equal;
+        }
+        let (left_path, right_path) = (path(left), path(right));
+        let shared = left_path
             .iter()
-            .position(|node| node.style.anchor_name.as_deref() == Some(name))
-            .map(|index| NodeId(index as u32))
+            .zip(&right_path)
+            .take_while(|(left, right)| left == right)
+            .count();
+        assert!(shared > 0, "compared nodes must share a tree");
+        match (left_path.get(shared), right_path.get(shared)) {
+            (None, _) => Ordering::Less,
+            (_, None) => Ordering::Greater,
+            (Some(left), Some(right)) => {
+                let later = std::iter::successors(Some(*left), |node| {
+                    let next = self.node(*node).next_sibling;
+                    (!next.is_none()).then_some(next)
+                });
+                if later.skip(1).any(|node| node == *right) {
+                    Ordering::Less
+                } else {
+                    Ordering::Greater
+                }
+            }
+        }
     }
 
     /// Register deterministic encoded image bytes and return their stable
@@ -1438,7 +1511,9 @@ impl Document {
             // Do not infer a body from an arbitrary first child: ordinary
             // fragment/unit-test documents contain direct div children that
             // must retain normal box-scoped backgrounds.
-            let body = self.legacy_canvas_body?;
+            let body = self
+                .legacy_canvas_body
+                .filter(|body| self.node(*body).parent == self.root)?;
             let style = &self.node(body).style;
             return (!matches!(style.display, Display::None | Display::Contents)
                 && (!style.background_color.is_transparent()
@@ -1772,6 +1847,129 @@ mod tests {
         assert_eq!(document.reusable_node_count(), 0);
         assert_eq!(document.node_count(), 2);
         assert_eq!(document.node(replacement).tag, ElementTag::Span);
+    }
+
+    #[test]
+    fn a_node_is_released_once_and_only_when_detached_and_empty() {
+        let mut document = Document::new();
+        let root = document.root();
+        let parent = document.create_node(ElementTag::Div);
+        let child = document.create_node(ElementTag::Div);
+        document.append_child(root, parent);
+        document.append_child(parent, child);
+        assert!(!document.release_detached_node(root));
+        assert!(!document.release_detached_node(parent));
+        assert!(!document.release_detached_node(child));
+        assert!(document.detach(parent));
+        assert!(!document.release_detached_node(parent));
+        assert!(document.detach(child));
+        assert!(document.release_detached_node(child));
+        assert!(!document.release_detached_node(child));
+        assert!(document.release_detached_node(parent));
+        assert_eq!(document.reusable_node_count(), 2);
+
+        // Once reused, the entry can be released again.
+        let reused = document.create_node(ElementTag::Div);
+        assert_eq!(reused, parent);
+        assert!(document.release_detached_node(reused));
+        assert_eq!(document.reusable_node_count(), 2);
+    }
+
+    /// A document whose first two children were released and created again,
+    /// so that arena order and tree order differ: `[late, early]` in the
+    /// tree has decreasing arena indices.
+    fn reused_document() -> (Document, NodeId, NodeId) {
+        let mut document = Document::new();
+        let root = document.root();
+        let first = document.create_node(ElementTag::Div);
+        let second = document.create_node(ElementTag::Div);
+        assert!(document.release_detached_node(first));
+        assert!(document.release_detached_node(second));
+        let late = document.create_node(ElementTag::Div);
+        let early = document.create_node(ElementTag::Div);
+        document.append_child(root, late);
+        document.append_child(root, early);
+        assert!(late.index() > early.index());
+        (document, late, early)
+    }
+
+    #[test]
+    fn tree_order_does_not_depend_on_arena_order() {
+        use std::cmp::Ordering;
+        let (mut document, late, early) = reused_document();
+        let root = document.root();
+        let inside = document.create_node(ElementTag::Span);
+        document.append_child(late, inside);
+        assert_eq!(
+            document.tree_order().collect::<Vec<_>>(),
+            [root, late, inside, early]
+        );
+        let order = [root, late, inside, early];
+        for (left_index, left) in order.iter().enumerate() {
+            for (right_index, right) in order.iter().enumerate() {
+                assert_eq!(
+                    document.compare_tree_order(*left, *right),
+                    left_index.cmp(&right_index)
+                );
+            }
+        }
+        assert_eq!(document.compare_tree_order(late, early), Ordering::Less);
+    }
+
+    #[test]
+    fn anchors_are_found_in_tree_order_and_only_when_attached() {
+        let (mut document, late, early) = reused_document();
+        for node in [late, early] {
+            document
+                .node_mut(node)
+                .style
+                .update_derived(|style| style.anchor_name = Some("--a".into()));
+        }
+        assert_eq!(document.find_anchor_named("--a"), Some(late));
+        assert!(document.detach(late));
+        assert_eq!(document.find_anchor_named("--a"), Some(early));
+        assert!(document.detach(early));
+        assert_eq!(document.find_anchor_named("--a"), None);
+    }
+
+    #[test]
+    fn generated_text_in_reused_entries_is_reported() {
+        let mut document = Document::new();
+        let root = document.root();
+        let released = document.create_node(ElementTag::Div);
+        let pseudo = document.insert_pseudo_element(root, PseudoElementKind::Before);
+        document.node_mut(pseudo).style.update_derived(|style| {
+            style.content = Some(vec![GeneratedContentItem::String("generated".into())]);
+        });
+        assert!(document.release_detached_node(released));
+        assert_eq!(document.materialize_generated_content(), [released]);
+        assert_eq!(document.node(released).parent, pseudo);
+    }
+
+    #[test]
+    fn a_removed_legacy_canvas_body_no_longer_paints_the_canvas() {
+        let mut document = Document::new();
+        let root = document.root();
+        let body = document.create_node(ElementTag::Div);
+        document.append_child(root, body);
+        document.set_legacy_canvas_body(body);
+        let red = |style: &mut ComputedStyle| {
+            style.update_derived(|style| {
+                style.background_color = Color::from_rgba8(255, 0, 0, 255);
+            });
+        };
+        red(&mut document.node_mut(body).style);
+        assert_eq!(document.canvas_background_source(), Some(body));
+        assert!(document.detach(body));
+        assert_eq!(document.canvas_background_source(), None);
+        assert!(document.release_detached_node(body));
+
+        // An ordinary child that reuses the entry is not the canvas body.
+        let reused = document.create_node(ElementTag::Div);
+        assert_eq!(reused, body);
+        document.append_child(root, reused);
+        red(&mut document.node_mut(reused).style);
+        assert_eq!(document.canvas_background_source(), None);
     }
 
     #[test]

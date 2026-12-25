@@ -20,6 +20,7 @@ mod keyboard_scroll;
 mod match_media;
 mod node_tree;
 mod offset_metrics;
+mod removed_nodes;
 mod resize_observation;
 mod rule_cascade;
 mod scroll_button;
@@ -324,6 +325,9 @@ pub struct DirtyGenerations {
 struct Slot {
     generation: u32,
     node: Option<NodeId>,
+    /// `stats.layouts` when the node was created: until it changes, the
+    /// retained layout cannot name the node.
+    created_at_layout: u64,
     native_source: NativeStyleSource,
     authored: AuthoredStyleDeclarations,
     /// Presentational hints, which rank below every author rule.
@@ -434,6 +438,7 @@ pub struct Engine {
     slots: Vec<Slot>,
     free_slots: Vec<u32>,
     node_slots: HashMap<NodeId, u32>,
+    removed_nodes: removed_nodes::RemovedNodes,
     dirty: DirtyState,
     dirty_generations: DirtyGenerations,
     latest_fragment: Option<Arc<Fragment>>,
@@ -540,6 +545,7 @@ impl Engine {
         let root_slot = Slot {
             generation: 1,
             node: Some(root_node),
+            created_at_layout: 0,
             native_source: NativeStyleSource::Defaults(
                 document.node(root_node).computed_style().clone(),
             ),
@@ -559,6 +565,7 @@ impl Engine {
             slots: vec![root_slot],
             free_slots: Vec::new(),
             node_slots: HashMap::from([(root_node, 0)]),
+            removed_nodes: Default::default(),
             dirty: DirtyState {
                 layout: true,
                 paint: true,
@@ -1000,6 +1007,7 @@ impl Engine {
         let index = if let Some(index) = self.free_slots.pop() {
             let slot = &mut self.slots[index as usize];
             slot.node = Some(node);
+            slot.created_at_layout = self.stats.layouts;
             slot.native_source = defaults;
             slot.authored = AuthoredStyleDeclarations::default();
             slot.presentational_hints = AuthoredStyleDeclarations::default();
@@ -1013,6 +1021,7 @@ impl Engine {
             self.slots.push(Slot {
                 generation: 1,
                 node: Some(node),
+                created_at_layout: self.stats.layouts,
                 native_source: defaults,
                 authored: AuthoredStyleDeclarations::default(),
                 presentational_hints: AuthoredStyleDeclarations::default(),
@@ -1507,8 +1516,9 @@ impl Engine {
         }
         let mut descendants = Vec::new();
         self.collect_subtree(node, &mut descendants);
+        self.collect_marker_groups(&mut descendants);
         let former_parent = self.document.node(node).parent;
-        let former_next = self.document.node(node).next_sibling;
+        let former_next = self.next_sibling_outside(node, &descendants);
         self.document.detach(node);
         let removed_handles: Vec<_> = descendants
             .iter()
@@ -1518,6 +1528,10 @@ impl Engine {
         self.clear_subtree_presentation_state(&removed_handles, former_parent, former_next);
         self.forget_scroll_button_handles(&removed_handles);
         self.remove_radio_subtree(node)?;
+        let laid_out: Vec<_> = descendants
+            .iter()
+            .map(|node| self.may_be_laid_out(*node))
+            .collect();
         for node in &descendants {
             if let Some(index) = self.node_slots.remove(node) {
                 self.release_canvas_slot(*node);
@@ -1538,11 +1552,11 @@ impl Engine {
                 self.free_slots.push(index);
             }
         }
-        for node in descendants.into_iter().rev() {
+        for (node, laid_out) in descendants.into_iter().zip(laid_out).rev() {
             if !self.document.node(node).parent.is_none() {
                 self.document.detach(node);
             }
-            debug_assert!(self.document.release_detached_node(node));
+            self.release_removed_node(node, laid_out);
         }
         self.scene_registry.retire(&removed_handles);
         self.scroll_notifications.retire(&removed_handles);
@@ -2582,19 +2596,16 @@ impl Engine {
         let origin = self.resolve(origin)?;
         let node = self.document.insert_pseudo_element(origin, kind);
         let handle = self.register_native_node(node);
+        if kind == PseudoElementKind::ScrollMarkerGroup {
+            self.note_marker_group(origin, node);
+        }
         self.mark_dirty(InvalidationClass::Subtree);
         Ok(handle)
     }
 
     #[doc(hidden)]
     pub fn materialize_generated_content(&mut self) -> Result<(), EngineError> {
-        let first_new = self.document.node_count();
-        self.document.materialize_generated_content();
-        for index in first_new..self.document.node_count() {
-            let node = self
-                .document
-                .node_id_at(index)
-                .ok_or_else(|| EngineError::Render("generated node disappeared".into()))?;
+        for node in self.document.materialize_generated_content() {
             self.register_native_node(node);
         }
         self.mark_dirty(InvalidationClass::Subtree);
@@ -3284,6 +3295,7 @@ impl Engine {
             self.stats.layouts += 1;
             self.rebuild_hit_test(&fragment);
             self.latest_fragment = Some(fragment);
+            self.release_nodes_of_replaced_layout();
             self.scroll_buttons.dirty = true;
         }
         self.refresh_scroll_button_states();
