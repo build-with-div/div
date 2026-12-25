@@ -49,6 +49,7 @@ from the source on `main`:
 | `password` | Shows one `•` per character. |
 | `email`, `url` | The value is checked when a form is submitted. |
 | `number` | Takes only the characters of a number. The Up and Down keys and its arrow buttons change it by `step`. |
+| `search` | Has a clear button while it is focused and not empty. The button and Escape empty it; Enter fires `search`. |
 | `month`, `week`, `time`, `datetime-local` | Edited part by part like `date`, with a picker. |
 | `hidden` | Not shown with the browser preset; its value is in the form's data. Without a preset it is drawn as a text field: give it `display: none`. |
 | `image` | Submits its form as a button, but its picture isn't drawn: use a `<button>` with an `<img>`. |
@@ -139,8 +140,9 @@ no event. A click fires `click`, then `input` and `change`. A range fires
 
 With the browser preset, a date, time or color field opens its picker on a
 click of its button or swatch, from the keyboard, or with
-`Element::show_picker()` in an event handler. The pickers are drawn over the
-page, inside the window, in Div's own design. Date and time fields show the
+`Element::show_picker()` in an event handler. The pickers have Div's own
+design. On Windows and X11 they are small windows that can reach past the
+app's window; on Wayland they stay inside it. Date and time fields show the
 order and names of US English.
 
 On a display with a scale other than 100%, date, time and file inputs are
