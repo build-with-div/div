@@ -14,6 +14,7 @@ mod css_animations;
 mod custom_properties;
 mod dialog;
 mod element_dimensions;
+mod font_face_sheet;
 mod focus_navigation;
 mod foreign_elements;
 mod forms;
@@ -464,6 +465,8 @@ pub struct Engine {
     viewport: ViewportMetrics,
     raster_configuration: RasterConfiguration,
     font_collection_generation: u64,
+    /// Rules of adopted sheets whose font could not be loaded.
+    font_face_problems: Vec<String>,
     document: NativeDocument,
     slots: Vec<Slot>,
     free_slots: Vec<u32>,
@@ -598,6 +601,7 @@ impl Engine {
             viewport,
             raster_configuration: options.raster_configuration,
             font_collection_generation,
+            font_face_problems: Vec::new(),
             document,
             slots: vec![root_slot],
             free_slots: Vec::new(),

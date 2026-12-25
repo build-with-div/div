@@ -28,6 +28,7 @@ mod custom_property;
 pub mod declaration_block;
 mod enums;
 mod filter;
+pub mod font_face_rule;
 mod font_keywords;
 mod font_types;
 mod gradient_literal;

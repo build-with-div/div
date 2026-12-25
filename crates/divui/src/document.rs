@@ -1038,7 +1038,13 @@ impl Document {
             .engine
             .try_borrow_mut()
             .map_err(|_| Error::ReentrantMutation)?;
-        Ok(engine.adopt_style_sheet(sheet)?)
+        let adopted = engine.adopt_style_sheet(sheet);
+        let problems = engine.take_font_face_problems();
+        drop(engine);
+        for problem in problems {
+            self.report_error(&problem);
+        }
+        Ok(adopted?)
     }
 
     /// Remove an adopted style sheet. Its rules no longer apply.
