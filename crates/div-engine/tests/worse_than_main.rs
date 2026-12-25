@@ -424,3 +424,67 @@ fn a_given_size_of_an_image_ignores_the_limits_of_the_other() {
         assert_eq!(image("max-height: 10px"), (20.0, 10.0, 10.0));
     }
 }
+
+/// `css-sizing/replaced-aspect-ratio-stretch-fit-001.html`: the minimum height
+/// widens the image past its container, as far as the maximum width allows.
+#[test]
+fn a_stretched_width_follows_the_limits_of_the_height() {
+    let mut engine = engine();
+    let root = engine.root();
+    let parent = element(
+        &mut engine,
+        root,
+        ElementTag::Div,
+        "display: block; width: 50px",
+    );
+    let image = element(
+        &mut engine,
+        parent,
+        ElementTag::Svg,
+        "display: block; width: stretch; max-width: 100px; min-height: 100px",
+    );
+    engine
+        .set_renderer_node_state(
+            image,
+            RendererNodeState::Replaced(Some(ReplacedContent {
+                resource: ReplacedResourceKind::TransparentCanvas,
+                intrinsic_width: None,
+                intrinsic_height: None,
+                intrinsic_ratio: Some((2.0, 1.0)),
+            })),
+        )
+        .unwrap();
+    let (_, _, width, height) = size(&mut engine, image);
+    assert_eq!((width, height), (100.0, 100.0));
+}
+
+/// `css-grid/alignment/grid-align-baseline-multicol-002.html`: a row makes room
+/// for all columns of an item whose lines are vertical. Three columns of 30px
+/// and two gaps of 1em; a box across all columns counts once.
+#[test]
+fn a_row_holds_every_column_of_a_vertical_item() {
+    let mut engine = engine();
+    let root = engine.root();
+    for (spanning, expected) in [("0", 130.0), ("200px", 200.0)] {
+        let grid = element(&mut engine, root, ElementTag::Div, "display: grid");
+        let item = element(
+            &mut engine,
+            grid,
+            ElementTag::Div,
+            "display: block; writing-mode: vertical-rl; column-count: 3; font: 20px/0 Ahem",
+        );
+        element(
+            &mut engine,
+            item,
+            ElementTag::Div,
+            "display: block; width: 10px; height: 30px",
+        );
+        element(
+            &mut engine,
+            item,
+            ElementTag::Div,
+            &format!("display: block; column-span: all; width: 10px; height: {spanning}"),
+        );
+        assert_eq!(size(&mut engine, grid).3, expected, "{spanning}");
+    }
+}

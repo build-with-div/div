@@ -2957,6 +2957,9 @@ fn compute_logical_intrinsic_inline_sizes_uncached(
     let mut max_inline = LayoutUnit::zero();
     let mut current_line_max = LayoutUnit::zero();
     let mut flex_items = crate::flex::InlineAxis::of(&node.style);
+    let columns = crate::multicol::ColumnLayoutAlgorithm::from_style(&node.style);
+    let mut spanning = MinMaxSizes::zero();
+    let mut has_columnar_content = false;
 
     let child_ids: Vec<NodeId> = doc.children(node_id).collect();
     for (child_index, child_id) in child_ids.iter().copied().enumerate() {
@@ -3067,6 +3070,15 @@ fn compute_logical_intrinsic_inline_sizes_uncached(
             items.add(MinMaxSizes::new(child_min, child_max));
             continue;
         }
+        if columns.is_some() && child_style.column_span == div_style::ColumnSpan::All {
+            spanning.min = spanning.min.max_of(child_min);
+            spanning.max = spanning.max.max_of(child_max);
+            max_inline = max_inline.max_of(current_line_max);
+            current_line_max = LayoutUnit::zero();
+            continue;
+        }
+        has_columnar_content |=
+            child.tag != ElementTag::Text || child_max > LayoutUnit::zero();
         min_inline = min_inline.max_of(child_min);
         if child_style.display.is_block_level() && child_style.float == div_style::Float::None {
             // Normal-flow block children occupy separate block-axis rows. Their
@@ -3085,6 +3097,10 @@ fn compute_logical_intrinsic_inline_sizes_uncached(
     max_inline = max_inline.max_of(current_line_max);
     if let Some(items) = flex_items {
         let sizes = items.total();
+        (min_inline, max_inline) = (sizes.min, sizes.max);
+    } else if let Some(columns) = columns {
+        let columnar = has_columnar_content.then(|| MinMaxSizes::new(min_inline, max_inline));
+        let sizes = columns.content_sizes(columnar, spanning);
         (min_inline, max_inline) = (sizes.min, sizes.max);
     }
     MinMaxSizes::new(min_inline + container_edges, max_inline + container_edges)

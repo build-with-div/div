@@ -7758,12 +7758,26 @@ fn paint_children_with_stacking_order(
     if collects {
         // An ancestor that is a stacking context has already taken some.
         let taken = |pointer: usize| HOIST_SKIP.with(|skip| skip.borrow().contains(&pointer));
+        // The part of an item's descendant that reaches over later items can be
+        // a fragment of its own here, which already paints above them.
+        let here: Vec<NodeId> = non_negative_z[..direct]
+            .iter()
+            .map(|(_, _, entry)| stacking_entry_fragment(entry, children).node_id)
+            .collect();
         let mut index = 0;
         non_negative_z.retain(|(_, _, entry)| {
             index += 1;
-            index <= direct || !taken(stacking_entry_fragment(entry, children) as *const _ as usize)
+            let fragment = stacking_entry_fragment(entry, children);
+            let pointer = fragment as *const Fragment as usize;
+            if index <= direct {
+                return true;
+            }
+            let keep = !taken(pointer) && !here.contains(&fragment.node_id);
+            if !keep {
+                hoisted_ptrs.retain(|hoisted| *hoisted != pointer);
+            }
+            keep
         });
-        hoisted_ptrs.retain(|pointer| !taken(*pointer));
     }
 
     if let Some(owner) = table_owner.filter(|owner| owner.owns_element_box()) {
