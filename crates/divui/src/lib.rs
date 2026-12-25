@@ -102,6 +102,8 @@ mod error_boundary;
 mod listener_store;
 mod panics;
 mod reported_error;
+mod resource_provider;
+mod view_traversal;
 pub use error_boundary::{use_error_boundary, ErrorBoundary, ErrorBoundaryHandle};
 pub use panics::PanicPolicy;
 pub use reported_error::ReportedError;

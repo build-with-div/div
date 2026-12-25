@@ -98,15 +98,7 @@ pub fn __forward_listener(
     options: crate::ListenerOptions,
     handler: impl Fn(&crate::Event) + 'static,
 ) -> ViewNode {
-    fn roots<'a>(view: &'a ViewNode, found: &mut Vec<&'a Element>) {
-        match view {
-            ViewNode::Element(element) => found.push(element),
-            ViewNode::Fragment(nodes) => nodes.iter().for_each(|node| roots(node, found)),
-            ViewNode::Text(_) | ViewNode::Empty | ViewNode::MountFn(_) => {}
-        }
-    }
-    let mut elements = Vec::new();
-    roots(&view, &mut elements);
+    let elements = crate::view_traversal::elements(&view);
     assert!(
         !elements.is_empty(),
         "`<{component} on:{event_type}>`: `{component}` returns no element to          attach the listener to; give it a handler prop instead"
@@ -126,19 +118,5 @@ pub fn __forward_listener(
 /// Elements are appended and then "forgotten" (ownership transfers to the
 /// DOM tree). Text nodes are appended as proper DOM `Text` nodes.
 pub fn mount_view(parent: &Element, view: ViewNode) {
-    match view {
-        ViewNode::Element(el) => {
-            parent.append_child(&el).expect("mount element");
-        }
-        ViewNode::Text(text) => {
-            parent.append_text_node(&text).expect("mount text");
-        }
-        ViewNode::Fragment(nodes) => {
-            for node in nodes {
-                mount_view(parent, node);
-            }
-        }
-        ViewNode::Empty => {}
-        ViewNode::MountFn(f) => f(parent),
-    }
+    crate::view_traversal::mount(parent, view);
 }
