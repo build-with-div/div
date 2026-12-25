@@ -1178,7 +1178,12 @@ fn resolve_container_block_size_for_flex(
                     } else {
                         LayoutUnit::zero()
                     };
-                    let max_h = if !max_block_size.is_auto() && !max_block_size.is_none() {
+                    let max_h = if !max_block_size.is_auto()
+                        && !max_block_size.is_none()
+                        && !crate::length_resolver::max_size_is_indefinite(
+                            max_block_size,
+                            space.percentage_resolution_block_size,
+                        ) {
                         let raw = resolve_length(
                             max_block_size,
                             space.percentage_resolution_block_size,

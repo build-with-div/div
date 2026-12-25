@@ -5,5 +5,8 @@ use div_components::*;
 
 /// A standalone pressed button.
 pub fn section() -> ViewNode {
-    view! { <Toggle state={ToggleState::new(Default::default())} variant={ToggleVariant::Outline}>"Mute"</Toggle> }
+    // In a row: the panel's column would stretch the toggle.
+    crate::row(vec![
+        view! { <Toggle state={ToggleState::new(Default::default())} variant={ToggleVariant::Outline}>"Mute"</Toggle> },
+    ])
 }

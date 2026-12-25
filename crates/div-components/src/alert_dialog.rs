@@ -510,7 +510,6 @@ mod tests {
     /// short text the header's implicit `auto` columns stretch into the
     /// free space (`justify-content: normal`), in Chrome as in Div.
     #[test]
-    #[ignore = "engine gap: div-layout's grid auto-placement puts an auto item after a definite-column item at the next row's first column instead of the next free cell in the row (the description lands under the media)"]
     fn media_spans_two_rows_beside_the_title_from_sm() {
         let document = page(800, 600, with_media);
         let (trigger, content) = parts(&document);

@@ -119,6 +119,7 @@ pub struct CanvasRenderingContext2D {
 #[cfg(test)]
 mod color_parse_tests;
 mod filter_methods;
+mod focus_ring;
 mod image_methods;
 mod path2d_methods;
 mod readback;

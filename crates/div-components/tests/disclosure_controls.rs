@@ -190,6 +190,20 @@ mod toggle_gallery;
 #[path = "../../../examples/rust/components-gallery/src/toggle_group.rs"]
 mod toggle_group_gallery;
 
+/// The gallery's layout helper, which its Toggle section calls.
+pub(crate) fn row(children: Vec<ViewNode>) -> ViewNode {
+    view! {
+        <div
+            style:display="flex"
+            style:flex-wrap="wrap"
+            style:align-items="center"
+            style:gap="8px"
+        >
+            {children}
+        </div>
+    }
+}
+
 #[test]
 fn gallery_handoff_mounts() {
     page(|| {
