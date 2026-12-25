@@ -202,8 +202,12 @@ mod tests {
         format!("1{}", "0".repeat(digits))
     }
 
-    /// WPT `html/canvas/element/fill-and-stroke-styles` `2d.fillStyle.parse.*`
-    /// strings and their expected pixels.
+    /// Strings and expected pixels from WPT
+    /// `html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.<name>.html`
+    /// (web-platform-tests as pinned at Chromium 09d377d9), for these names:
+    /// `css-color-4-hsl-1` to `-9`, `hsl-1` to `-6`,
+    /// `hsl-clamp-negative-saturation`, `hsla-clamp-negative-saturation`,
+    /// `hsla-1`, `hsla-2`, `hsla-clamp-alpha-1` and `hsla-clamp-alpha-2`.
     #[test]
     fn hsl_canvas_parse_cases_resolve_to_the_expected_pixels() {
         let green = [0, 255, 0, 255];
@@ -236,8 +240,11 @@ mod tests {
         }
     }
 
-    /// The same suite's `rgb()` / `rgba()` cases that need the full number
-    /// grammar, clamping of huge values and the end-of-input close.
+    /// `rgb()` / `rgba()` cases that need the full number grammar, clamping of
+    /// huge values and the end-of-input close, from the same folder's
+    /// `2d.fillStyle.parse.<name>.html` pages: `rgb-eof`, `rgba-eof`,
+    /// `rgba-solid-3`, `rgba-solid-4`, `rgba-num-1` and `rgb-clamp-3` to `-5`.
+    /// The unclosed `hsl(` case is our own.
     #[test]
     fn hsl_suite_rgb_number_grammar_eof_and_huge_values() {
         let huge = big(310);

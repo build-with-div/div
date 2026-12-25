@@ -189,7 +189,8 @@ impl Default for CanvasState {
 
 impl CanvasState {
     /// The filter quality of image draws and pattern fills, from the
-    /// smoothing attributes (`UpdateFilterQuality`).
+    /// smoothing attributes (`imageSmoothingEnabled` and
+    /// `imageSmoothingQuality`).
     pub fn filter_quality(&self) -> FilterQuality {
         FilterQuality::new(self.image_smoothing_enabled, self.image_smoothing_quality)
     }
