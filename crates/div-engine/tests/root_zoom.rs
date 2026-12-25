@@ -5,7 +5,10 @@
 use div_compositor::{Frame, SoftwareCompositor};
 use div_dom::ElementTag;
 use div_engine::{Engine, FontCollection, NodeHandle, ViewportMetrics};
-use div_style::{parse_literal, StyleProperty};
+use div_style::{
+    parse_literal, parse_style_attribute, Declaration, LengthValue, RendererStyleValue, Style,
+    StyleProperty, StyleValue, Transform2D,
+};
 
 const SCALES: [f64; 4] = [1.25, 1.5, 2.0, 3.0];
 
@@ -32,9 +35,20 @@ impl Page {
 
     /// Adds a block. `<number>u` is that many CSS pixels of the original page.
     fn block(&mut self, parent: Option<usize>, style: &str) -> usize {
-        let node = self.engine.create_native_element(ElementTag::Div).unwrap();
+        self.element(parent, ElementTag::Div, style)
+    }
+
+    /// Adds an element of any kind, like [`Page::block`].
+    fn element(&mut self, parent: Option<usize>, tag: ElementTag, style: &str) -> usize {
+        let node = self.engine.create_native_element(tag).unwrap();
         let parent = parent.map_or(self.engine.root(), |index| self.nodes[index]);
         self.engine.append_child(parent, node).unwrap();
+        self.declare(node, style);
+        self.nodes.push(node);
+        self.nodes.len() - 1
+    }
+
+    fn declare(&mut self, node: NodeHandle, style: &str) {
         for declaration in style.split(';').filter(|text| !text.trim().is_empty()) {
             let (name, value) = declaration.split_once(':').unwrap();
             // Border widths are stored as whole numbers of pixels.
@@ -48,8 +62,6 @@ impl Page {
                 .unwrap_or_else(|error| panic!("{declaration}: {error:?}"));
             self.engine.set_property(node, property, value).unwrap();
         }
-        self.nodes.push(node);
-        self.nodes.len() - 1
     }
 
     fn word(&self, word: &str, suffix: &str) -> String {
@@ -214,6 +226,160 @@ fn a_new_scale_equals_a_page_created_at_that_scale() {
         assert_eq!(
             page.frame().pixels,
             boxes(1.0, scale).frame().pixels,
+            "{scale}"
+        );
+    }
+}
+
+/// The content of a closed `details` is not rendered (HTML, "The details and
+/// summary elements"), text controls with a measured size included.
+#[test]
+fn a_text_control_in_a_closed_details_is_hidden_at_any_scale() {
+    for scale in [1.0, 1.25, 2.0] {
+        for tag in [ElementTag::Input, ElementTag::TextArea] {
+            let mut page = Page::new(1.0, scale);
+            let details = page.element(None, ElementTag::Details, "display: block; width: 300u");
+            let details_handle = page.nodes[details];
+            let summary = "display: block; height: 20u; background-color: #d0e0f0";
+            page.element(Some(details), ElementTag::Summary, summary);
+            let without = page.frame().pixels;
+
+            let control = "display: block; width: 100u; height: 40u; background-color: #aa3322";
+            let control = page.element(Some(details), tag, control);
+            assert_eq!(page.frame().pixels, without, "{tag:?} at {scale}");
+            let control = Some(page.nodes[control]);
+            assert_ne!(page.engine.hit_test(50.0, 40.0).unwrap(), control);
+
+            page.engine
+                .set_attribute(details_handle, "open", "")
+                .unwrap();
+            assert_ne!(page.frame().pixels, without, "{tag:?} at {scale}");
+            assert_eq!(page.engine.hit_test(50.0, 40.0).unwrap(), control);
+
+            page.engine
+                .remove_attribute(details_handle, "open")
+                .unwrap();
+            assert_eq!(page.frame().pixels, without, "{tag:?} at {scale}");
+        }
+    }
+}
+
+/// A modal dialog whose `::backdrop` has the declarations in `backdrop`.
+fn backdrop(unit: f64, scale: f64, backdrop: &str) -> (Page, NodeHandle) {
+    let mut page = Page::new(unit, scale);
+    let root = page.engine.root();
+    let rem = StyleValue::from(LengthValue::px((10.0 * unit) as f32));
+    page.engine
+        .set_property(root, StyleProperty::FontSize, rem)
+        .unwrap();
+    let dialog = page
+        .engine
+        .create_native_element_named(ElementTag::Div, "dialog")
+        .unwrap();
+    page.engine.append_child(root, dialog).unwrap();
+    page.declare(
+        dialog,
+        "width: 40u; height: 30u; font-size: 16u; background-color: #22aa33",
+    );
+    let words: Vec<String> = backdrop
+        .split(' ')
+        .map(|word| match word.split_once('u') {
+            // `20u`, `20u,` and `20u)` are lengths.
+            Some((number, rest)) if number.parse::<f64>().is_ok() => {
+                format!("{}px{rest}", number.parse::<f64>().unwrap() * unit)
+            }
+            _ => word.to_owned(),
+        })
+        .collect();
+    let parsed = parse_style_attribute(&words.join(" "));
+    assert!(parsed.dropped.is_empty(), "{:?}", parsed.dropped);
+    let style: Style = parsed
+        .declarations
+        .into_iter()
+        .map(|declaration| Declaration {
+            property: declaration.property,
+            value: declaration.value,
+        })
+        .collect();
+    page.engine.set_backdrop_style(dialog, &style).unwrap();
+    page.engine.show_modal(dialog).unwrap();
+    (page, dialog)
+}
+
+#[test]
+fn a_backdrop_scales_its_font_relative_box_and_its_background_layers() {
+    let backdrops = [
+        "left: 1em; top: 2rem; right: auto; bottom: auto; width: 10em; height: 12rem; \
+         background-color: #aa3322",
+        "background-color: transparent; background-size: 20u 24u; \
+         background-image: linear-gradient(#ff0000 50%, #0000ff 50%)",
+        "background-color: transparent; background-size: 40u 40u; \
+         background-position: 12u 8u; background-repeat: no-repeat; \
+         background-image: linear-gradient(#ff0000 0 10u , #0000ff 10u 40u )",
+        "background-color: transparent; \
+         background-image: repeating-linear-gradient(#000000 0 10u , #ffffff 10u 20u )",
+    ];
+    for scale in SCALES {
+        for declarations in backdrops {
+            let (mut scaled, _) = backdrop(1.0, scale, declarations);
+            let (mut authored, _) = backdrop(scale, 1.0, declarations);
+            assert!(
+                scaled.frame().pixels == authored.frame().pixels,
+                "{declarations} at {scale}"
+            );
+        }
+        // The style is read, and a press lands, in CSS pixels: the box is
+        // 160 by 120 at (16, 20).
+        let (mut page, dialog) = backdrop(1.0, scale, backdrops[0]);
+        let style = page.engine.backdrop_style(dialog).unwrap().unwrap();
+        assert_eq!(style.font_size, 16.0);
+        assert_eq!(style.width, div_style::Length::px(160.0));
+        assert_eq!(style.height, div_style::Length::px(120.0));
+        for (x, y, hit) in [
+            (17.0, 21.0, true),
+            (175.0, 139.0, true),
+            (15.0, 21.0, false),
+            (177.0, 30.0, false),
+            (30.0, 141.0, false),
+        ] {
+            let target = page.engine.hit_test(x, y).unwrap();
+            assert_eq!(target == Some(dialog), hit, "({x}, {y}) at {scale}");
+        }
+    }
+}
+
+/// A new transform is compared with the old one in the same pixels: at scale
+/// 2 the old 20 CSS pixels are not the new 20 device pixels.
+#[test]
+fn a_renderer_transform_replaces_one_of_equal_device_pixels() {
+    let translate = |x: f32| {
+        RendererStyleValue::Transform(Transform2D {
+            e: x,
+            ..Transform2D::IDENTITY
+        })
+    };
+    for scale in SCALES {
+        let mut page = Page::new(1.0, scale);
+        page.block(
+            None,
+            "display: block; width: 10u; height: 10u; background-color: #aa3322",
+        );
+        let node = page.nodes[0];
+        let old = 10.0 * scale as f32;
+        page.engine
+            .set_renderer_style(node, translate(old))
+            .unwrap();
+        let before = page.frame().pixels;
+        assert_eq!(page.engine.hit_test(old + 9.0, 5.0).unwrap(), Some(node));
+
+        page.engine
+            .set_renderer_style(node, translate(10.0))
+            .unwrap();
+        assert_ne!(page.frame().pixels, before, "{scale}");
+        assert_eq!(page.engine.hit_test(11.0, 5.0).unwrap(), Some(node));
+        assert_ne!(
+            page.engine.hit_test(old + 9.0, 5.0).unwrap(),
+            Some(node),
             "{scale}"
         );
     }

@@ -1971,7 +1971,7 @@ impl Engine {
         }
         self.commit_intrinsic_capture_width(handle.index, &value);
         if let Some((old_policy, old_value)) = old_transform {
-            let style = self.document.node(node).style.clone();
+            let style = self.document.node(node).computed_style().clone();
             self.invalidate_transform_containing_block_change(node, old_policy, &style);
             if div_style::value_from_computed(&style, property) == old_value {
                 return Ok(());
