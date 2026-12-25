@@ -2430,10 +2430,15 @@ pub(crate) fn block_layout_contents(
                 div_style::LineClamp::Lines(lines) => Some(lines as usize),
                 _ => None,
             };
-            let retained_float_block_budget = crate::inline::algorithm::line_clamp_auto_block_size(
-                style,
-                space.available_block_size,
-            );
+            // Only a clamped box drops the floats of the lines it drops.
+            let retained_float_block_budget = (style.line_clamp != div_style::LineClamp::None)
+                .then(|| {
+                    crate::inline::algorithm::line_clamp_auto_block_size(
+                        style,
+                        space.available_block_size,
+                    )
+                })
+                .flatten();
             let mut previous_float_item_index = 0usize;
             let mut cleared_float_shelf = None;
             let mut discarded_auto_float_line_extent = LayoutUnit::zero();

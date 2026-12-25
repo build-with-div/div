@@ -54,8 +54,9 @@ struct Content {
     /// Whether the element keeps the size its style asks for.
     sized: bool,
     right_to_left: bool,
-    /// The width and height of the outlined box around the icon.
-    outline: Option<(StyleValue, StyleValue)>,
+    /// The width, height and largest width of the outlined box around the
+    /// icon.
+    outline: Option<[(StyleProperty, StyleValue); 3]>,
     text: Option<String>,
 }
 
@@ -154,7 +155,17 @@ fn wanted(reason: MissingImage, style: &ComputedStyle, alt: Option<&str>) -> Sho
         icon: true,
         sized: true,
         right_to_left,
-        outline: Some((width, value_from_computed(style, StyleProperty::Height))),
+        outline: Some([
+            (StyleProperty::Width, width),
+            (
+                StyleProperty::Height,
+                value_from_computed(style, StyleProperty::Height),
+            ),
+            (
+                StyleProperty::MaxWidth,
+                value_from_computed(style, StyleProperty::MaxWidth),
+            ),
+        ]),
         text: None,
     })
 }
@@ -281,11 +292,12 @@ impl Engine {
     ) -> Result<Vec<NodeHandle>, EngineError> {
         let mut nodes = Vec::new();
         let mut parent = image;
-        if let Some((width, height)) = &content.outline {
+        if let Some(size) = &content.outline {
             parent = self.create_element(ElementTag::Span)?;
             self.style_fallback_node(parent, OUTLINE_STYLE)?;
-            self.set_property(parent, StyleProperty::Width, width.clone())?;
-            self.set_property(parent, StyleProperty::Height, height.clone())?;
+            for (property, value) in size {
+                self.set_property(parent, *property, value.clone())?;
+            }
             self.adopt_fallback_node(image, image, parent)?;
             nodes.push(parent);
         }

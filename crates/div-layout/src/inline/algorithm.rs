@@ -2558,12 +2558,15 @@ fn append_positioned_inline_candidates(
             continue;
         }
         let oof_style = doc.node(oof.node_id).style.clone();
+        // The hypothetical box is that of `position: static`, before the
+        // position made its display a block-level one (CSS 2.1, 10.3.7).
+        let block_level = oof_style.display_before_blockification().is_block_level();
         let mut static_block = find_static_block_for_item_index(
             oof.item_index,
             &fragment.children,
             line_item_bounds,
             intrinsic_block_size,
-            oof_style.display.is_block_level()
+            block_level
                 && items_data.items[..oof.item_index]
                     .iter()
                     .any(|item| match item.item_type {
@@ -2622,7 +2625,7 @@ fn append_positioned_inline_candidates(
             oof.item_index,
             line_static_inline_data,
             doc.node(node_id).style.direction,
-            oof_style.display.is_block_level(),
+            block_level,
             border_box_size.width,
         );
         static_inline = logical_inline_axis_offset(
