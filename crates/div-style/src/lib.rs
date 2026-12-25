@@ -23,6 +23,7 @@ pub mod declaration_block;
 mod enums;
 mod font_keywords;
 mod font_types;
+mod hsl_color;
 mod inline_style;
 mod layout_systems;
 mod literals_box;
