@@ -33,7 +33,7 @@ use std::cell::RefCell;
 
 use div_dom::{Document, ElementTag, LayoutChange, NodeId};
 use div_geometry::{BfcOffset, BoxStrut, LayoutUnit, MinMaxSizes};
-use div_style::{LineClamp, TextOverflow};
+use div_style::{Display, LineClamp, TextOverflow};
 
 use crate::intrinsic_sizing::IntrinsicSizes;
 use crate::layout_context::LayoutDocument;
@@ -148,8 +148,14 @@ impl Results {
                     }
                 }
             } else {
-                for child in doc.children(node) {
+                // The boxes directly inside, which `display: contents` can put
+                // further down the tree.
+                let mut pending: Vec<_> = doc.children(node).collect();
+                while let Some(child) = pending.pop() {
                     self.drop_box(child);
+                    if doc.node(child).style.display == Display::Contents {
+                        pending.extend(doc.children(child));
+                    }
                 }
             }
         }
