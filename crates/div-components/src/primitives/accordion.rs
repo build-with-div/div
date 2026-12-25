@@ -172,6 +172,7 @@ impl AccordionState {
                 disabled: disabled || self.accordion.disabled,
                 trigger_id: unique_id("accordion-trigger"),
                 content_id: unique_id("accordion-content"),
+                controls: crate::landmark_parts::Controls::named_target(),
             }),
         }
     }
@@ -220,6 +221,7 @@ struct Item {
     disabled: bool,
     trigger_id: String,
     content_id: String,
+    controls: crate::landmark_parts::Controls,
 }
 
 /// One section of an accordion, shared by its parts. Clones share it.
@@ -256,6 +258,7 @@ impl AccordionItemState {
         set_attribute(&trigger, "type", "button");
         set_attribute(&trigger, "id", &self.item.trigger_id);
         set_attribute(&trigger, "aria-controls", &self.item.content_id);
+        self.item.controls.controller(&trigger);
         if self.item.disabled {
             set_attribute(&trigger, "disabled", "");
         }
@@ -325,6 +328,8 @@ impl AccordionItemState {
         let content = self.part("div");
         set_attribute(&content, "id", &self.item.content_id);
         set_attribute(&content, "role", "region");
+        crate::landmark_parts::role(&content, div::AccessibilityRole::Region);
+        self.item.controls.target(&content);
         set_attribute(&content, "aria-labelledby", &self.item.trigger_id);
         let reveal = Rc::new(Reveal::new(&content, self.is_open()));
         let state = self.clone();

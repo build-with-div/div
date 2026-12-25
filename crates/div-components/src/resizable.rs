@@ -54,6 +54,7 @@ pub struct ResizableState {
     options: ResizableOptions,
     previous: Rc<Cell<f64>>,
     primary_id: Rc<str>,
+    controls: Rc<crate::landmark_parts::Controls>,
 }
 
 impl ResizableState {
@@ -74,6 +75,7 @@ impl ResizableState {
             options,
             previous: Rc::new(Cell::new(initial_previous)),
             primary_id: unique_id("resizable-primary").into(),
+            controls: Default::default(),
         }
     }
 
@@ -179,6 +181,7 @@ pub fn ResizablePanel(#[prop(optional)] primary: bool, children: Vec<ViewNode>) 
     );
     if primary {
         set_attribute(&panel, "id", &state.primary_id);
+        state.controls.target(&panel);
     }
     let weak = panel.downgrade();
     create_effect(move || {
@@ -244,6 +247,8 @@ pub fn ResizableHandle(
         );
     }
     set_attribute(&handle, "role", "separator");
+    crate::landmark_parts::role(&handle, div::AccessibilityRole::Splitter);
+    state.controls.controller(&handle);
     set_attribute(&handle, "tabindex", "0");
     set_attribute(&handle, "aria-controls", &state.primary_id);
     set_attribute(
@@ -307,6 +312,9 @@ pub fn ResizableHandle(
         let value = values.value();
         if let Some(handle) = weak.upgrade() {
             set_attribute(&handle, "aria-valuenow", &value.to_string());
+            handle
+                .set_accessibility_value(&value.to_string())
+                .expect("splitter accessibility value");
         }
     });
     let keys = state.clone();

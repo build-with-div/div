@@ -62,6 +62,7 @@ pub fn ScrollArea(
     name(&viewport, &label);
     set_attribute(&viewport, "dir", dir.name());
     set_attribute(&viewport, "role", "region");
+    crate::landmark_parts::role(&viewport, div::AccessibilityRole::Region);
     set_attribute(&viewport, "tabindex", "0");
     let theme = current_theme();
     StateRules::default()
