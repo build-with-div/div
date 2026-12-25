@@ -313,6 +313,94 @@ CONTROLS = {
                            ("attr", "i", "value", "#123456")),
 }
 
+KEY_EVENTS = ["keydown", "keypress", "keyup"]
+PRESS_EVENTS = ["pointerdown", "mousedown", "pointerup", "mouseup", "focusin", "focusout"]
+WHEN = {"date": "2026-01-15", "month": "2026-01", "week": "2026-W03", "datetime-local": "2026-01-15T11:59", "time": "11:59"}
+
+
+def opened(kind: str, *names, **attributes) -> dict:
+    """The keys `names` in the open picker of a field that has a value."""
+    return scenario([field(kind, value=WHEN[kind], **attributes)], ("focus", "i"),
+                    *keys(("ArrowDown", ["alt"]), *names))
+
+
+# What happens around an open picker or list: which events the page sees, what
+# closes it, and what its keys do.
+PICKERS = {
+    "select_keys_seen": {**scenario([select()], ("focus", "s"), *keys(" ", "ArrowDown", "c", "Enter", "a")),
+                         "trace": KEY_EVENTS},
+    "select_press_outside": {**scenario([select(), OUT], ("press", "s"), ("release", "s"), ("press", "out"), ("release", "out"),
+                                        ("click", "out")), "trace": PRESS_EVENTS},
+    "select_press_again": {**scenario([select()], ("press", "s"), ("release", "s"), ("press", "s"), ("release", "s"),
+                                      ("click", "s")), "trace": PRESS_EVENTS},
+    "select_click_option": {**scenario([select()], ("click", "s"), ("move_at", 40, 60), ("press_at", 40, 60), ("release_at", 40, 60)),
+                            "trace": PRESS_EVENTS},
+    "select_blur": scenario([select(), OUT], ("focus", "s"), *keys(" ", "ArrowDown"), ("blur", "s")),
+    "select_focus_other": scenario([select(), OUT], ("focus", "s"), *keys(" ", "ArrowDown"), ("focus", "out")),
+    "select_removed": scenario([select()], ("focus", "s"), *keys(" ", "ArrowDown"), ("remove", "s")),
+    "select_hidden": scenario([select()], ("focus", "s"), *keys(" ", "ArrowDown"), ("attr", "s", "style", "display: none")),
+    "select_disabled_open": scenario([select()], ("focus", "s"), *keys(" ", "ArrowDown"), ("attr", "s", "disabled", "")),
+    "select_value_set_open": scenario([select()], ("focus", "s"), *keys(" ", "ArrowDown"), ("set", "s", "value", "d"), *keys("Enter")),
+    "select_option_removed_open": scenario([select()], ("focus", "s"), *keys(" ", "ArrowDown"), ("remove", "o1"), *keys("Enter")),
+    "select_open_keys": scenario([select()], ("focus", "s"), *keys(
+        " ", "End", "ArrowDown", "Home", "ArrowUp", "PageDown", "PageUp", "ArrowRight", "ArrowLeft", "Enter")),
+    "select_open_space": scenario([select()], ("focus", "s"), *keys(" ", "ArrowDown", " ", "Enter")),
+    "select_open_empty": scenario([el("select", "s", style=at(10, 10))], ("focus", "s"), *keys(" ", "Enter"), ("click", "s")),
+    "select_keydown_prevented": scenario([select()], ("focus", "s"), *keys(" ", "ArrowDown", "Enter"),
+                                         on={"keydown:s": "preventDefault"}),
+    "select_keypress_prevented": scenario([select()], ("focus", "s"), *keys(" ", "Enter", "b"),
+                                          on={"keypress:s": "preventDefault"}),
+    "select_right_press": scenario([select()], ("right_press", "s"), ("right_release", "s")),
+    "select_wheel": scenario([select(), el("div", "tall", style="height: 3000px")], ("click", "s"), ("wheel_at", 300, 300, 40), ("key", "Enter")),
+    "select_show_picker": scenario([select(), OUT], call("s", "showPicker"), ("click", "out"), call("s", "showPicker"), ("key", "ArrowDown"),
+                                   ("key", "Enter"), ("click", "out"), ("wait", 5500), call("s", "showPicker")),
+    "show_picker_errors": scenario(
+        [select(disabled=""), field("text"), el("input", "r", type="date", readonly="", style=at(10, 50, 200)),
+         el("input", "n", type="number", style=at(10, 90, 200)), el("input", "k", type="checkbox", style=at(10, 130, 20)), OUT],
+        ("click", "out"), call("s", "showPicker"), call("i", "showPicker"), call("r", "showPicker"), call("n", "showPicker"),
+        call("k", "showPicker")),
+    "date_keys_seen": {**opened("date", "ArrowRight", "1", "Enter", "1"), "trace": KEY_EVENTS},
+    "date_open_f4": scenario([field("date", value="2026-01-15")], ("focus", "i"), *keys("F4", "ArrowLeft", "Enter")),
+    "date_open_space": scenario([field("date", value="2026-01-15")], ("focus", "i"), *keys(" ", "ArrowLeft", " ")),
+    "date_open_enter": scenario([field("date", value="2026-01-15")], ("focus", "i"), *keys("Enter", "Escape")),
+    "date_open_moves": opened("date", "Home", "End", "PageDown", "PageUp", ("PageDown", ["shift"]), "ArrowUp", "ArrowLeft", "t", "m", "Enter"),
+    "date_open_step": opened("date", "ArrowRight", "ArrowDown", "ArrowLeft", "Enter", step="3", min="2026-01-05", max="2026-02-01"),
+    "date_open_limits": opened("date", "PageDown", "PageDown", "PageUp", "PageUp", "Enter", min="2026-01-05", max="2026-02-01"),
+    "date_open_empty_limits": scenario([field("date", min="2020-03-05", max="2022-10-11")], ("focus", "i"), *keys(
+        ("ArrowDown", ["alt"]), "ArrowLeft", "Enter")),
+    "date_open_escape_twice": opened("date", "ArrowRight", "Escape", "Escape"),
+    "date_open_escape_clean": opened("date", "Escape", "Escape"),
+    "date_open_blur": scenario([field("date", value="2026-01-15")], ("focus", "i"), *keys(
+        ("ArrowDown", ["alt"]), "ArrowRight"), ("blur", "i")),
+    "date_open_tab": opened("date", "ArrowRight", "Tab", "Tab", "Tab", "Tab"),
+    "date_open_mouse": scenario([field("date", value="2026-01-15")], ("press_at", 196, 20), ("release_at", 196, 20), *keys("ArrowRight"),
+                                ("press_at", 400, 400), ("release_at", 400, 400)),
+    "date_open_mouse_again": scenario([field("date", value="2026-01-15")], ("press_at", 196, 20), ("release_at", 196, 20),
+                                      ("press_at", 196, 20), ("release_at", 196, 20), ("press_at", 196, 20), ("release_at", 196, 20)),
+    "date_text_press": scenario([field("date", value="2026-01-15")], ("press_at", 20, 20), ("release_at", 20, 20)),
+    "date_readonly_open": scenario([field("date", value="2026-01-15", readonly="")], ("press_at", 196, 20), ("release_at", 196, 20),
+                                   *keys(("ArrowDown", ["alt"]))),
+    "month_open": opened("month", "ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "PageDown", "PageUp", "End", "Home", "Enter"),
+    "week_open": opened("week", "ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft", "PageDown", "PageUp", "Enter"),
+    "time_open": opened("time", "ArrowDown", "ArrowDown", "ArrowUp", "ArrowRight", "ArrowDown", "ArrowRight", "ArrowDown", "ArrowLeft", "End",
+                        "Home", "PageDown", "PageUp", "Enter"),
+    "time_open_escape": opened("time", "ArrowDown", "Escape", "Escape"),
+    "time_open_empty": scenario([field("time")], ("focus", "i"), *keys(("ArrowDown", ["alt"]), "Escape")),
+    "time_open_seconds": opened("time", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowDown", "ArrowLeft", "ArrowDown", "Enter", step="1"),
+    "time_open_step": opened("time", "ArrowDown", "ArrowRight", "ArrowDown", "Enter", step="900"),
+    "datetime_open": opened("datetime-local", "ArrowRight", "ArrowDown", "Tab", "Tab", "Tab", "ArrowDown", "Enter"),
+    "color_open": scenario([field("color", value="#ff0000")], ("focus", "i"), *keys(" ", "ArrowLeft", "ArrowDown", "Enter")),
+    "color_open_escape": scenario([field("color", value="#ff0000")], ("focus", "i"), *keys("Enter", "ArrowLeft", "ArrowDown", "Escape")),
+    "color_open_tabs": scenario([field("color", value="#336699")], ("focus", "i"), *keys(" ", "Tab", "ArrowRight", "Tab", "Tab", "ArrowUp", "Enter")),
+    **{f"color_open_moves_{tabs}": scenario([field("color", value="#336699")], ("focus", "i"), *keys(
+        " ", *["Tab"] * tabs, "ArrowLeft", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowUp", "ArrowDown", "Home", "End", "Enter"))
+       for tabs in range(5)},
+    "date_open_step_left": opened("date", "ArrowLeft", "ArrowUp", "Enter", step="3", min="2026-01-05", max="2026-02-01"),
+    "date_open_clear": opened("date", "Tab", "Enter"),
+    "date_open_today": opened("date", "Tab", "Tab", "Enter", max="2026-01-20"),
+    "color_open_mouse": scenario([field("color", value="#336699"), OUT], ("click", "i"), ("key", "ArrowLeft"), ("press", "out"), ("release", "out")),
+}
+
 VALUES = {
     "number": ["", "1", "-1", "+1", "1.5", ".5", "5.", "1e3", "1E3", "1e", "abc", " 1", "1 ", "0x10", "Infinity", "-0", "1e999", "01"],
     "range": ["", "0", "7", "7.4", "-5", "105", "abc", "50.5"],
@@ -369,6 +457,7 @@ SCRIPT = """
 window.div = (() => {
   const spec = SCENARIO;
   let log = [];
+  const QUIET = ["keydown", "mousedown", "pointerdown", "pointerup", "mouseup", "keypress", "keyup", "focusin", "focusout"];
   const build = node => {
     if (typeof node === "string") return document.createTextNode(node);
     const [tag, attributes, ...children] = node;
@@ -380,11 +469,12 @@ window.div = (() => {
   document.body.style.margin = "0";
   document.body.replaceChildren(...spec.tree.map(build));
   const get = id => document.getElementById(id);
-  for (const type of ["beforetoggle", "toggle", "cancel", "close", "command", "input", "change", "click", "submit", "keydown", "mousedown"])
+  for (const type of ["beforetoggle", "toggle", "cancel", "close", "command", "input", "change", "click", "submit", "keydown", "mousedown",
+                      "pointerdown", "pointerup", "mouseup", "keypress", "keyup", "focusin", "focusout"])
     window.addEventListener(type, event => {
       const id = event.target.id || event.target.localName || "document";
       if (spec.on[`${type}:${id}`] === "preventDefault") event.preventDefault();
-      if (type === "keydown" || type === "mousedown") return;
+      if (QUIET.includes(type) && !(spec.trace || []).includes(type)) return;
       const entry = [type, id];
       if (type === "beforetoggle" || type === "toggle") entry.push(`${event.oldState}>${event.newState}`);
       if (type === "beforetoggle") entry.push(event.cancelable);
@@ -458,6 +548,7 @@ class Page:
     def __init__(self, browser):
         self.browser = browser
         self.buttons = 0
+        self.settle = False
 
     def mouse(self, kind: str, x: float, y: float, button="none", count=0, modifiers=0) -> None:
         self.browser.client.command("Input.dispatchMouseEvent", {
@@ -484,9 +575,19 @@ class Page:
                    "nativeVirtualKeyCode": virtual, "modifiers": modifiers}
             typed = {"type": "keyDown", "text": text} if text and not modifiers & 3 else {"type": "rawKeyDown"}
             self.browser.client.command("Input.dispatchKeyEvent", {**typed, **key})
+            if self.settle:
+                # A closed picker's `change` comes later than the key that closed it.
+                self.browser.evaluate(FRAMES, await_promise=True)
             self.browser.client.command("Input.dispatchKeyEvent", {"type": "keyUp", **key})
         elif operation == "wait":
             self.browser.evaluate(f"new Promise(r => setTimeout(r, {args[0]}))", await_promise=True)
+        elif operation in ("right_press", "right_release"):
+            x, y = self.browser.evaluate(f"div.point({json.dumps(args[0])})")
+            self.buttons = 2 if operation == "right_press" else 0
+            self.mouse("mousePressed" if self.buttons else "mouseReleased", x, y, "right", 1)
+        elif operation == "wheel_at":
+            self.browser.client.command("Input.dispatchMouseEvent", {
+                "type": "mouseWheel", "x": args[0], "y": args[1], "deltaX": 0, "deltaY": args[2]})
         elif operation.endswith("_at"):
             self.pointer(operation[:-3], *args)
         elif operation in ("click", "press", "release", "move"):
@@ -508,6 +609,7 @@ def scenarios(chrome: Path, directory: Path, specs: dict) -> dict:
             browser.evaluate(SCRIPT.replace("SCENARIO", json.dumps(spec)))
             browser.evaluate(FRAMES, await_promise=True)
             state = Page(browser)
+            state.settle = "keyup" in spec.get("trace", [])
             records[name] = []
             for step in spec["steps"]:
                 result = state.step(step)
@@ -620,15 +722,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--chrome", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=FIXTURES)
-    parser.add_argument("--only", choices=["popovers", "controls", "values", "boxes"])
+    parser.add_argument("--only", choices=["popovers", "controls", "pickers", "values", "boxes"])
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="div-native-popups-") as name:
         directory = Path(name)
-        for part, specs in [("popovers", POPOVERS), ("controls", CONTROLS), ("values", None), ("boxes", BOXES)]:
+        for part, specs in [("popovers", POPOVERS), ("controls", CONTROLS), ("pickers", PICKERS), ("values", None), ("boxes", BOXES)]:
             if args.only not in (None, part):
                 continue
-            if part in ("popovers", "controls"):
+            if part in ("popovers", "controls", "pickers"):
                 records = twice(lambda: scenarios(args.chrome, directory, specs))
                 content = {key: {**spec, "records": records[key]} for key, spec in specs.items()}
             else:
