@@ -10,9 +10,8 @@
 //! `:hover`, `:active`, `:focus`, `:focus-visible` and `:focus-within` read
 //! the engine's interaction state, and the form pseudo-classes read control
 //! state as Blink's `SelectorChecker` does. `:open` and `:modal` read the
-//! `open` attribute and the top layer (`dialog.rs`). `:invalid` is not
-//! matched yet; it returns [`SelectorMatchError::UnsupportedPseudoClass`]
-//! rather than a silent non-match.
+//! `open` attribute and the top layer (`dialog.rs`). `:valid` and `:invalid`
+//! read the constraints of controls (`form_validation.rs`).
 
 use div_dom::{AttributeNamespace, ElementTag, Namespace};
 use div_style::selector::{
