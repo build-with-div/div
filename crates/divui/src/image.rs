@@ -345,9 +345,8 @@ fn forgiving_base64(data: &[u8]) -> Option<Vec<u8>> {
         .filter(|byte| !matches!(byte, b' ' | b'\t' | b'\n' | b'\x0c' | b'\r'))
         .collect();
     if data.len() % 4 == 0 {
-        for _ in 0..2 {
-            data.pop_if(|last| *last == b'=');
-        }
+        let padding = data.iter().rev().take(2).take_while(|&&byte| byte == b'=');
+        data.truncate(data.len() - padding.count());
     }
     if data.len() % 4 == 1 {
         return None;

@@ -803,7 +803,11 @@ impl Engine {
                 // hidden after pointer focus.
                 FocusOrigin::Script => {}
             }
-            if let Some(node) = self.resolve(handle).ok().filter(|_| self.has_window_focus()) {
+            if let Some(node) = self
+                .resolve(handle)
+                .ok()
+                .filter(|_| self.has_window_focus())
+            {
                 self.write_engine_attribute(node, "data-divui-focused", Some(""));
             }
             self.dirty.paint = true;
