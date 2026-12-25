@@ -41,6 +41,9 @@ pub(crate) const FIXTURES: &[(&str, Fixture, bool)] = &[
     ("popup-context-menu-open", context_menu, true),
 ];
 
+/// The popup trace fixtures of `popup-traces.json`, closed at the start.
+pub(crate) const TRACE_FIXTURES: &[(&str, Fixture)] = &[("popup-dialog", || dialog(false))];
+
 /// Fixtures opened by a secondary click at a viewport point after mounting.
 pub(crate) const CONTEXT_CLICKS: &[(&str, (f32, f32))] =
     &[("popup-context-menu-open", (100.0, 60.0))];

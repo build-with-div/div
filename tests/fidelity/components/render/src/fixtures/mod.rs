@@ -39,6 +39,7 @@ const TRACE_FIXTURES: &[&[(&str, Fixture)]] = &[
     switch::TRACE_FIXTURES,
     input::TRACE_FIXTURES,
     checkbox::TRACE_FIXTURES,
+    popups::TRACE_FIXTURES,
 ];
 
 /// Every fixture, in the order of fixtures.tsx.

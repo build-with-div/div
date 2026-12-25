@@ -784,13 +784,14 @@ TRACES_SCHEMA = "div-components-traces-v1"
 TRACE_RESULTS_SCHEMA = "div-components-trace-results-v1"
 
 # The state `div-components-render trace` records, read from the page: the
-# elements with a data-slot under <main>, named slot#k in tree order, with
+# elements with a data-slot under <main> (or under the traces file's
+# `scope`, `body` for portaled popups), named slot#k in tree order, with
 # the listed attributes (id references as names), their element children,
 # and the focused element. Attributes outside the list are reported, so a
 # Radix attribute the list misses cannot pass unseen.
 TRACE_SNAPSHOT_SCRIPT = r"""
-((attributes, references) => {
-  const elements = [...document.querySelector('main').querySelectorAll('[data-slot]')];
+((attributes, references, scope) => {
+  const elements = [...document.querySelector(scope ?? 'main').querySelectorAll('[data-slot]')];
   const counts = {}, names = new Map(), ids = {};
   for (const element of elements) {
     const slot = element.getAttribute('data-slot');
@@ -899,8 +900,10 @@ def chromium_trace(client, script: dict, traces: dict, manifest: dict) -> list[d
     })
     client.command("Page.navigate", {"url": "file:" + urllib.request.pathname2url(str(page))})
     evaluate(client, TRACE_READY_SCRIPT)
+    scope = traces.get("scope", "main")
     snapshot = (f"({TRACE_SNAPSHOT_SCRIPT})"
-                f"({json.dumps(traces['attributes'])}, {json.dumps(traces['id_references'])})")
+                f"({json.dumps(traces['attributes'])}, {json.dumps(traces['id_references'])},"
+                f" {json.dumps(scope)})")
     snapshots = [evaluate(client, snapshot)]
     for step in script["steps"]:
         if "press" in step:
@@ -909,7 +912,7 @@ def chromium_trace(client, script: dict, traces: dict, manifest: dict) -> list[d
         elif "click" in step:
             center = evaluate(client, (
                 f"(() => {{ const s = {snapshot}; const name = {json.dumps(step['click'])};"
-                " const all = [...document.querySelector('main').querySelectorAll('[data-slot]')];"
+                f" const all = [...document.querySelector({json.dumps(scope)}).querySelectorAll('[data-slot]')];"
                 " const element = all[s.elements.findIndex(e => e.name === name)];"
                 " const r = element.getBoundingClientRect();"
                 " return [r.x + r.width / 2, r.y + r.height / 2]; })()"
@@ -941,8 +944,12 @@ def div_trace(renderer: Path, trace_id: str, traces_path: Path = TRACES) -> list
     return json.loads(completed.stdout)["snapshots"]
 
 
-def trace_differences(script: dict, chromium: list[dict], div: list[dict]) -> list[dict]:
-    """Each step after which the two sides' states differ."""
+def trace_differences(script: dict, chromium: list[dict], div: list[dict],
+                      by_name: bool = False) -> list[dict]:
+    """Each step after which the two sides' states differ. With `by_name`
+    (body-scoped traces, where a popup sits in the top layer in place on one
+    side and is portaled to the end of the body on the other) the elements
+    are matched by name only; `slot#k` still keeps the order within a slot."""
     differences = []
     labels = ["ready", *(json.dumps(step, sort_keys=True) for step in script["steps"])]
     for index, label in enumerate(labels):
@@ -958,7 +965,11 @@ def trace_differences(script: dict, chromium: list[dict], div: list[dict]) -> li
         if expected["focused"] != actual["focused"]:
             found["focused"] = {"chromium": expected["focused"], "div": actual["focused"]}
         strip = [{k: v for k, v in e.items() if k != "unlisted"} for e in expected["elements"]]
-        if strip != actual["elements"]:
+        actual_elements = actual["elements"]
+        if by_name:
+            strip = sorted(strip, key=lambda e: e["name"])
+            actual_elements = sorted(actual_elements, key=lambda e: e["name"])
+        if strip != actual_elements:
             by_name = {e["name"]: e for e in actual["elements"]}
             elements = {}
             for element in strip:
@@ -974,36 +985,67 @@ def trace_differences(script: dict, chromium: list[dict], div: list[dict]) -> li
 
 
 def command_trace(args: argparse.Namespace) -> int:
-    manifest = load_manifest()
-    traces = load_traces()
-    version = chromium_version(args.chrome)
-    if version != EXPECTED_CHROMIUM:
-        raise SystemExit(f"Chromium {version} is not the pinned {EXPECTED_CHROMIUM}")
+    traces_path = args.traces or TRACES
+    traces = load_traces(traces_path)
     scripts = traces["traces"]
     if args.trace:
         scripts = [script for script in scripts if script["id"] in set(args.trace)]
+    by_name = traces.get("scope", "main") == "body"
     rows = []
-    with chromium_page(args.chrome) as client:
+    if args.chromium_snapshots:
+        # Snapshots recorded elsewhere (the runner's trace-popups.mjs), for
+        # this very traces file.
+        recorded = json.loads(args.chromium_snapshots.read_text(encoding="utf-8"))
+        if recorded["traces_sha256"] != sha256_file(traces_path):
+            raise SystemExit(f"{args.chromium_snapshots} was recorded for another {traces_path.name}")
+        version = recorded["chrome"]
+        chromium_rows = {row["trace"]: row for row in recorded["rows"]}
         for script in scripts:
             row = {"trace": script["id"], "fixture": script["fixture"],
                    "steps": len(script["steps"])}
             try:
-                chromium = chromium_trace(client, script, traces, manifest)
-                div = div_trace(args.renderer, script["id"])
+                recorded_row = chromium_rows[script["id"]]
+                if "error" in recorded_row:
+                    raise RuntimeError(f"Chromium: {recorded_row['error']}")
+                chromium = recorded_row["snapshots"]
+                div = div_trace(args.renderer, script["id"], traces_path)
             except (RuntimeError, KeyError) as error:
                 rows.append({**row, "status": "error", "error": str(error)})
                 continue
-            differences = trace_differences(script, chromium, div)
+            differences = trace_differences(script, chromium, div, by_name)
             rows.append({**row, "status": "different" if differences else "same",
                          "differences": differences, "chromium": chromium})
+        source = {"version": version, "recorded": str(args.chromium_snapshots),
+                  "recorded_sha256": sha256_file(args.chromium_snapshots),
+                  "provenance": recorded.get("provenance")}
+    else:
+        manifest = load_manifest()
+        version = chromium_version(args.chrome)
+        if version != EXPECTED_CHROMIUM:
+            raise SystemExit(f"Chromium {version} is not the pinned {EXPECTED_CHROMIUM}")
+        with chromium_page(args.chrome) as client:
+            for script in scripts:
+                row = {"trace": script["id"], "fixture": script["fixture"],
+                       "steps": len(script["steps"])}
+                try:
+                    chromium = chromium_trace(client, script, traces, manifest)
+                    div = div_trace(args.renderer, script["id"], traces_path)
+                except (RuntimeError, KeyError) as error:
+                    rows.append({**row, "status": "error", "error": str(error)})
+                    continue
+                differences = trace_differences(script, chromium, div, by_name)
+                rows.append({**row, "status": "different" if differences else "same",
+                             "differences": differences, "chromium": chromium})
+        source = {"version": version}
     if args.output:
         write_json(args.output, {
             "schema": TRACE_RESULTS_SCHEMA,
-            "chromium": {"version": version},
+            "chromium": source,
             "renderer_sha256": sha256_file(args.renderer),
             "repository": repository_identity(args.repository_commit),
-            "traces_sha256": sha256_file(TRACES),
-            "interactive_sha256": sha256_file(PAGES / "interactive.js"),
+            "traces_sha256": sha256_file(traces_path),
+            "interactive_sha256": (None if args.chromium_snapshots
+                                   else sha256_file(PAGES / "interactive.js")),
             "rows": rows,
         })
     same = sum(1 for row in rows if row["status"] == "same")
@@ -1066,6 +1108,11 @@ def main(argv: list[str] | None = None) -> int:
     trace.add_argument("--renderer", type=Path, required=True)
     trace.add_argument("--output", type=Path)
     trace.add_argument("--trace", action="append", default=[])
+    trace.add_argument("--traces", type=Path,
+                       help="another traces file (popup-traces.json); default traces.json")
+    trace.add_argument("--chromium-snapshots", type=Path,
+                       help="Chromium snapshots recorded for --traces elsewhere (the runner's "
+                            "traces-chromium.json) instead of running the pinned Chromium here")
     trace.add_argument("--repository-commit",
                        help="the checked-out commit, when git cannot read the checkout")
     trace.set_defaults(func=command_trace)
