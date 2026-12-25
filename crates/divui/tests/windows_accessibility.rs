@@ -182,7 +182,11 @@ fn read(client: &Client) {
         let tab: IUIAutomationSelectionItemPattern = pattern(&tab, UIA_SelectionItemPatternId);
         assert!(tab.CurrentIsSelected().unwrap().as_bool());
         let switch = client.find(UIA_ButtonControlTypeId, "Wi-Fi");
-        assert_eq!(switch.CurrentHelpText().unwrap().to_string(), "Uses data");
+        let switch: IUIAutomationElement6 = switch.cast().unwrap();
+        assert_eq!(
+            switch.CurrentFullDescription().unwrap().to_string(),
+            "Uses data"
+        );
         let slider = client.find(UIA_SliderControlTypeId, "Volume");
         let slider: IUIAutomationRangeValuePattern = pattern(&slider, UIA_RangeValuePatternId);
         assert_eq!(slider.CurrentValue().unwrap(), 40.0);

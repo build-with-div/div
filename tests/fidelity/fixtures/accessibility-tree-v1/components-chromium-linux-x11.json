@@ -1,7 +1,7 @@
 {
  "chromium": "147.0.7727.50",
  "chromeSha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
- "casesSha256": "e829f74bfa3ff52da72942d44d550c2f0b5ff39de055eeeefcfa1df6cd071cc5",
+ "casesSha256": "822013035a2aa902e3a03fdcca3e29c17162b2fffa5ebf2ac85ae7c0eb304a5a",
  "trees": {
   "accordion": [
    {
@@ -429,6 +429,36 @@
      {
       "role": "StaticText",
       "name": "Release details"
+     }
+    ]
+   }
+  ],
+  "collapsible_open": [
+   {
+    "role": "button",
+    "name": "Release details",
+    "properties": {
+     "controls": [
+      "div-collapsible-1"
+     ],
+     "expanded": true,
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Release details"
+     }
+    ]
+   },
+   {
+    "role": "paragraph",
+    "name": "",
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Includes the desktop and headless builds."
      }
     ]
    }
@@ -1326,6 +1356,111 @@
     ]
    }
   ],
+  "navigation_menu_open": [
+   {
+    "role": "navigation",
+    "name": "Main navigation",
+    "children": [
+     {
+      "role": "list",
+      "name": "",
+      "children": [
+       {
+        "role": "listitem",
+        "name": "",
+        "properties": {
+         "level": 1
+        },
+        "children": [
+         {
+          "role": "button",
+          "id": "div-nav-trigger-1",
+          "name": "Products",
+          "properties": {
+           "controls": [
+            "div-nav-panel-2"
+           ],
+           "expanded": true,
+           "focusable": true,
+           "invalid": "false"
+          },
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "Products"
+           }
+          ]
+         },
+         {
+          "role": "group",
+          "id": "div-nav-panel-2",
+          "name": "Products",
+          "properties": {
+           "labelledby": [
+            "div-nav-trigger-1"
+           ]
+          },
+          "children": [
+           {
+            "role": "link",
+            "name": "Editor",
+            "properties": {
+             "focusable": true,
+             "url": "PAGE#editor"
+            },
+            "children": [
+             {
+              "role": "StaticText",
+              "name": "Editor"
+             }
+            ]
+           },
+           {
+            "role": "link",
+            "name": "Dashboard",
+            "properties": {
+             "focusable": true,
+             "url": "PAGE#dashboard"
+            },
+            "children": [
+             {
+              "role": "StaticText",
+              "name": "Dashboard"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "role": "listitem",
+        "name": "",
+        "properties": {
+         "level": 1
+        },
+        "children": [
+         {
+          "role": "link",
+          "name": "About",
+          "properties": {
+           "focusable": true,
+           "url": "PAGE#about"
+          },
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "About"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
   "pagination": [
    {
     "role": "navigation",
@@ -1990,6 +2125,136 @@
      {
       "role": "StaticText",
       "name": "Bottom"
+     }
+    ]
+   }
+  ],
+  "sheet_open": [
+   {
+    "role": "dialog",
+    "id": "div-dialog-content-1",
+    "name": "Edit profile",
+    "description": "Make changes to your profile here. Click save when you're done.",
+    "properties": {
+     "describedby": [
+      "div-dialog-description-3"
+     ],
+     "focusable": true,
+     "labelledby": [
+      "div-dialog-title-2"
+     ],
+     "modal": true
+    },
+    "children": [
+     {
+      "role": "heading",
+      "id": "div-dialog-title-2",
+      "name": "Edit profile",
+      "properties": {
+       "level": 2
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Edit profile"
+       }
+      ]
+     },
+     {
+      "role": "paragraph",
+      "id": "div-dialog-description-3",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Make changes to your profile here. Click save when you're done."
+       }
+      ]
+     },
+     {
+      "role": "LabelText",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Name"
+       }
+      ]
+     },
+     {
+      "role": "textbox",
+      "name": "",
+      "value": "Ada Lovelace",
+      "properties": {
+       "editable": "plaintext",
+       "focusable": true,
+       "focused": true,
+       "invalid": "false",
+       "multiline": false,
+       "readonly": false,
+       "required": false,
+       "settable": true
+      },
+      "children": [
+       {
+        "role": "generic",
+        "name": "",
+        "properties": {
+         "editable": "plaintext"
+        },
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Ada Lovelace",
+          "properties": {
+           "editable": "plaintext"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "role": "button",
+      "name": "Save changes",
+      "properties": {
+       "focusable": true,
+       "invalid": "false"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Save changes"
+       }
+      ]
+     },
+     {
+      "role": "button",
+      "name": "Close",
+      "properties": {
+       "focusable": true,
+       "invalid": "false"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Close"
+       }
+      ]
+     },
+     {
+      "role": "button",
+      "name": "Close",
+      "properties": {
+       "focusable": true,
+       "invalid": "false"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Close"
+       }
+      ]
      }
     ]
    }
@@ -3007,6 +3272,209 @@
     }
    }
   ],
+  "toast_shown": [
+   {
+    "role": "button",
+    "name": "Default",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Default"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Success",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Success"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Info",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Info"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Warning",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Warning"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Error",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Error"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "With action",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "With action"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "With close",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "With close"
+     }
+    ]
+   },
+   {
+    "role": "region",
+    "name": "Notifications",
+    "properties": {
+     "focusable": true
+    },
+    "children": [
+     {
+      "role": "status",
+      "name": "",
+      "properties": {
+       "atomic": true,
+       "live": "polite",
+       "relevant": "additions text"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Event has been created."
+       },
+       {
+        "role": "StaticText",
+        "name": "Sunday, December 03, 2023 at 9:00 AM"
+       },
+       {
+        "role": "button",
+        "name": "Close toast",
+        "properties": {
+         "focusable": true,
+         "invalid": "false"
+        }
+       }
+      ]
+     },
+     {
+      "role": "status",
+      "name": "",
+      "properties": {
+       "atomic": true,
+       "live": "polite",
+       "relevant": "additions text"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Event has been created."
+       },
+       {
+        "role": "StaticText",
+        "name": "Sunday, December 03, 2023 at 9:00 AM"
+       },
+       {
+        "role": "button",
+        "name": "Undo",
+        "properties": {
+         "focusable": true,
+         "invalid": "false"
+        },
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "Undo"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "role": "alert",
+      "name": "",
+      "properties": {
+       "atomic": true,
+       "live": "assertive",
+       "relevant": "additions text"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Event could not be created."
+       }
+      ]
+     },
+     {
+      "role": "status",
+      "name": "",
+      "properties": {
+       "atomic": true,
+       "live": "polite",
+       "relevant": "additions text"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Event has been created."
+       },
+       {
+        "role": "StaticText",
+        "name": "Sunday, December 03, 2023 at 9:00 AM"
+       }
+      ]
+     }
+    ]
+   }
+  ],
   "toggle": [
    {
     "role": "button",
@@ -3133,6 +3601,100 @@
      {
       "role": "StaticText",
       "name": "Left"
+     }
+    ]
+   }
+  ],
+  "tooltip_open": [
+   {
+    "role": "button",
+    "name": "Hover",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Hover"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Top",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Top"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Right",
+    "description": "To the right",
+    "properties": {
+     "describedby": [
+      "div-tooltip-content-1"
+     ],
+     "focusable": true,
+     "focused": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Right"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Bottom",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Bottom"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Left",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Left"
+     }
+    ]
+   },
+   {
+    "role": "tooltip",
+    "id": "div-tooltip-content-1",
+    "name": "To the right",
+    "children": [
+     {
+      "role": "paragraph",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "To the right"
+       }
+      ]
      }
     ]
    }

@@ -152,7 +152,7 @@ HTML gives them, so an `<h2>` is a heading and a `<nav>` navigation, and the
 `role` attribute gives any element another role of WAI-ARIA 1.2:
 
 ```rust
-let on = signal(false);
+let on = create_signal(false);
 view! {
     <div role="switch" tabindex="0" aria-checked={on.get()} aria-label="Wi-Fi" />
 }
