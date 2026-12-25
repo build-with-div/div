@@ -16,7 +16,8 @@ pixels, and at scale 1 nothing is multiplied.
 
 ## Measured
 
-Subset check of `css_sizing` (606 pages; not a census result), base cece46e2:
+Subset check of `css_sizing` (606 pages; not a census result), base cece46e2, run
+before the last changes to how public rectangles, sizes and offsets are read back:
 
 | Profile | Exact before | Exact now |
 | --- | ---: | ---: |
