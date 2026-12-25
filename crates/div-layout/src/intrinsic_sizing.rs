@@ -1366,6 +1366,11 @@ fn compute_intrinsic_block_sizes_uncached(
         max_content_block = max_content_block + max_frag.size.height;
     }
 
+    if let Some(width) = crate::compressible::drawn_content_width(doc, node_id) {
+        min_inline = min_inline.max_of(width);
+        max_inline = max_inline.max_of(width);
+    }
+
     if let Some(algo) = multicol_algo {
         let column_count = algo.column_count.max(1);
         let count = if algo.column_count > 0 {
@@ -2534,6 +2539,14 @@ pub(crate) fn compute_child_intrinsic_contribution_with_layout(
         LengthType::MaxContent => (max_inline, max_inline),
         _ => (min_inline, max_inline),
     };
+    let min_inline = crate::compressible::min_content_width(
+        doc,
+        child_id,
+        resolve_border(child_style).inline_sum()
+            + resolve_padding(child_style, LayoutUnit::zero()).inline_sum(),
+    )
+    .filter(|_| doc.node(child_id).form_control.is_some())
+    .unwrap_or(min_inline);
     let min_inline = apply_min_max_inline(child_style, min_inline, intrinsic_for_keywords, false);
     let max_inline = apply_min_max_inline(child_style, max_inline, intrinsic_for_keywords, true);
 
@@ -2702,7 +2715,7 @@ pub(crate) fn compute_child_intrinsic_contribution_with_layout(
             .direction
             .writing_direction(child_style.writing_mode)
             .is_horizontal()
-        && crate::compressible::is_compressible(doc.node(child_id))
+        && crate::compressible::min_content_width(doc, child_id, LayoutUnit::zero()).is_some()
     {
         compute_replaced_intrinsic_sizes_for_node_with_layout(doc, child_id).min_content_inline_size
     } else if child_style.width.is_auto()
@@ -3664,6 +3677,10 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
         let raw = match length.length_type() {
             LengthType::MinContent => min_content,
             LengthType::MaxContent | LengthType::FitContent | LengthType::Content => max_content,
+            // A maximum with a percentage is none, a minimum resolves it to zero.
+            LengthType::Calculated if !is_minimum && crate::compressible::has_percentage(length) => {
+                return None;
+            }
             LengthType::Calculated => {
                 LayoutUnit::from_f32(crate::length_resolver::calc_value(length, 0.0))
             }
@@ -3764,16 +3781,6 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
     sizes.max_content_block_size = max_pair.1;
 
     if node.form_control == Some(div_dom::FormControlRole::Range) {
-        // CSS Sizing 3 §5.2.1: a cyclic percentage preferred size contributes
-        // zero to min-content while the control's natural size remains its
-        // max-content contribution. This distinction is what lets a range
-        // shrink inside a definite wrapper without erasing its auto size.
-        if matches!(
-            node.style.width.length_type(),
-            div_geometry::LengthType::Percent | div_geometry::LengthType::Calculated
-        ) {
-            sizes.min_content_inline_size = border.inline_sum() + padding.inline_sum();
-        }
         if matches!(
             node.style.height.length_type(),
             div_geometry::LengthType::Percent | div_geometry::LengthType::Calculated
@@ -3786,13 +3793,13 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
             sizes.min_content_block_size = border.block_sum() + padding.block_sum();
         }
     }
-    if crate::compressible::is_compressible(node) {
+    if let Some(width) = crate::compressible::min_content_width(doc, node_id, inline_edges) {
         let minimum = if style.min_width.is_content_or_intrinsic() {
             LayoutUnit::zero()
         } else {
             min_inline
         };
-        sizes.min_content_inline_size = minimum.max_of(inline_edges);
+        sizes.min_content_inline_size = width.min_of(max_inline).max_of(minimum);
     }
     sizes
 }

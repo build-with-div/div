@@ -5,7 +5,17 @@
     all(feature = "windows", target_os = "windows")
 ))]
 mod desktop;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod native_window_icon;
 mod window_icon;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod popup_windows;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows")
@@ -28,6 +38,11 @@ pub use desktop::{run, run_windows};
 #[cfg(any(feature = "linux", feature = "windows"))]
 pub use accesskit::{ActionRequest, TreeUpdate};
 
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod local_clock;
 /// Calls to the user's desktop and account, outside any window.
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
@@ -39,11 +54,6 @@ pub mod paths;
     all(feature = "windows", target_os = "windows")
 ))]
 pub mod shell;
-#[cfg(any(
-    all(feature = "linux", target_os = "linux"),
-    all(feature = "windows", target_os = "windows")
-))]
-mod local_clock;
 mod time_zone;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
@@ -470,6 +480,16 @@ pub enum PlatformEvent {
         x: f32,
         y: f32,
     },
+    /// Where popups may go: the work area of the window's monitor, in
+    /// logical pixels from the window's client area. Sent where popups are
+    /// windows of their own (Windows, X11), when the window opens, moves or
+    /// changes size or scale. Without it popups stay inside the window.
+    ScreenArea {
+        x: f32,
+        y: f32,
+        width: f32,
+        height: f32,
+    },
     HoveredFileCancelled,
     Presented {
         frame_number: u64,
@@ -520,6 +540,20 @@ pub struct SoftwareFrame {
 }
 
 /// Application-side contract used by the owned native event loop.
+/// A popup the application shows in a window of its own: a select's list, a
+/// picker or a menu.
+#[derive(Debug, Clone)]
+pub struct PopupFrame {
+    /// Stays the same while the popup is open.
+    pub id: u64,
+    /// Where it is, in logical pixels from the owner's client area. It may
+    /// be outside the owner, within the last [`PlatformEvent::ScreenArea`].
+    pub x: f32,
+    pub y: f32,
+    /// What it shows, at the owner's scale.
+    pub frame: SoftwareFrame,
+}
+
 pub trait PlatformApplication: 'static {
     fn event(&mut self, event: PlatformEvent) -> Result<(), String>;
 
@@ -570,6 +604,14 @@ pub trait PlatformApplication: 'static {
 
     fn is_animating(&self) -> bool {
         false
+    }
+
+    /// The popups to show in windows of their own after a frame, the
+    /// innermost last, or `None` when they are the same as the last time.
+    /// Pointer input over them reaches [`Self::event`] in the owner's
+    /// coordinates.
+    fn popup_frames(&mut self) -> Result<Option<Vec<PopupFrame>>, String> {
+        Ok(None)
     }
 
     fn needs_redraw(&self) -> bool {
