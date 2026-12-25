@@ -1,6 +1,8 @@
 //! A native motion playground. Without a desktop feature, render it headlessly.
 
 mod entrance;
+mod gesture;
+mod spring;
 #[cfg(test)]
 mod tests;
 
@@ -14,6 +16,7 @@ fn view() -> ViewNode {
         <main>
             <h1>"Motion playground"</h1>
             <p>"Interrupt any animation and try it again."</p>
+            {gesture::panel()}
             {entrance::panel()}
         </main>
     }
@@ -42,7 +45,6 @@ fn main() -> Result<(), Error> {
 
 fn reduced(document: &Document) -> bool {
     document
-        .match_media("(prefers-reduced-motion: reduce)")
-        .and_then(|query| query.matches())
+        .prefers_reduced_motion()
         .expect("match reduced motion preference")
 }

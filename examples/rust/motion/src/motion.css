@@ -21,3 +21,23 @@ button {
     padding: 6px 12px;
 }
 #presence-card { color: #a5f3fc; margin: 8px 0 0; }
+#spring-track {
+    position: relative;
+    width: 240px;
+    margin-top: 10px;
+    border-radius: 16px;
+    background: #162234;
+}
+#spring-knob {
+    box-sizing: border-box;
+    width: 56px;
+    padding: 6px 0;
+    text-align: center;
+    border-radius: 16px;
+    background: #78e4ee;
+    color: #142136;
+    user-select: none;
+    touch-action: none;
+    cursor: grab;
+}
+#spring-knob:active { cursor: grabbing; }
