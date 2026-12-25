@@ -387,7 +387,11 @@ fn controls_in_a_draggable_element_keep_their_press() {
         let list = add(
             &source,
             "select",
-            &[("size", "4"), ("id", "list"), ("style", &place(0, 0, 100, 80))],
+            &[
+                ("size", "4"),
+                ("id", "list"),
+                ("style", &place(0, 0, 100, 80)),
+            ],
         );
         let num = add(
             &source,
