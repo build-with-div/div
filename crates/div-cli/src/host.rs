@@ -81,7 +81,8 @@ pub fn clang(program: &str) -> std::path::PathBuf {
 pub fn clang_reads_msvc(studio: Option<&str>) -> CheckResult {
     const PROBE: &str = "#include <cstdio>\n#include <vector>\nint main() { std::vector<int> v{1}; std::printf(\"%d\", v[0]); }\n";
     let file = std::env::temp_dir().join(format!("div-doctor-{}.cpp", std::process::id()));
-    std::fs::write(&file, PROBE).map_err(|error| format!("cannot write {}: {error}", file.display()))?;
+    std::fs::write(&file, PROBE)
+        .map_err(|error| format!("cannot write {}: {error}", file.display()))?;
     let mut command = Command::new(clang("clang++"));
     command
         .args(["-std=c++17", "-fsyntax-only"])
@@ -168,7 +169,11 @@ pub fn free_disk() -> Option<CheckResult> {
     let bytes = if cfg!(windows) {
         output(
             "powershell",
-            &["-NoProfile", "-Command", "(Get-PSDrive -Name (Get-Location).Drive.Name).Free"],
+            &[
+                "-NoProfile",
+                "-Command",
+                "(Get-PSDrive -Name (Get-Location).Drive.Name).Free",
+            ],
         )?
         .parse()
         .ok()?
@@ -180,7 +185,13 @@ pub fn free_disk() -> Option<CheckResult> {
 
 /// The available bytes in `df -Pk` output.
 fn df_available(text: &str) -> Option<u64> {
-    let kib: u64 = text.lines().nth(1)?.split_whitespace().nth(3)?.parse().ok()?;
+    let kib: u64 = text
+        .lines()
+        .nth(1)?
+        .split_whitespace()
+        .nth(3)?
+        .parse()
+        .ok()?;
     kib.checked_mul(1024)
 }
 
