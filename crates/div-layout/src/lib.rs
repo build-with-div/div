@@ -48,6 +48,7 @@ pub mod size_constraints;
 pub mod sticky;
 mod sticky_layout;
 pub mod table;
+pub mod spin_button;
 pub mod text_control;
 mod transform;
 mod viewport;

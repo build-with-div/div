@@ -57,7 +57,7 @@ pub fn is_list_box(doc: &Document, select: NodeId) -> bool {
 }
 
 /// HTML's display size of a select.
-fn display_size(doc: &Document, select: NodeId) -> u32 {
+pub fn display_size(doc: &Document, select: NodeId) -> u32 {
     doc.attribute(select, "size")
         .map(|size| size.trim_start().trim_start_matches('+'))
         .map(|size| &size[..size.bytes().take_while(u8::is_ascii_digit).count()])

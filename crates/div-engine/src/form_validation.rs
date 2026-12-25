@@ -169,7 +169,10 @@ impl Engine {
 
     /// The options of `select` that are chosen. One the application or the
     /// user chose by value wins over the authored `selected`.
-    pub(crate) fn chosen_options(&self, select: NodeHandle) -> Result<Vec<NodeHandle>, EngineError> {
+    pub(crate) fn chosen_options(
+        &self,
+        select: NodeHandle,
+    ) -> Result<Vec<NodeHandle>, EngineError> {
         let options = self.list_of_options(select)?;
         if self.attribute(select, "multiple")?.is_none() {
             let control = &self.controls[&select.index];
@@ -178,7 +181,11 @@ impl Engine {
                 let mut first = None;
                 for &option in &options {
                     if self.option_value(option)? == control.value {
-                        if self.controls.get(&option.index).is_some_and(|it| it.selected) {
+                        if self
+                            .controls
+                            .get(&option.index)
+                            .is_some_and(|it| it.selected)
+                        {
                             return Ok(vec![option]);
                         }
                         first = first.or(Some(option));
@@ -268,7 +275,13 @@ impl Engine {
             }
             Some("url") => validity.type_mismatch = !value.is_empty() && !is_absolute_url(&value),
             Some("number") => validity.bad_input = value.is_empty() && !state.value.is_empty(),
-            _ => {}
+            _ => {
+                // A date with some parts but no value.
+                validity.bad_input = value.is_empty()
+                    && self
+                        .date_field(control)?
+                        .is_some_and(|field| field.parts.iter().any(|part| part.is_filled()));
+            }
         }
         if let Some(scale) = self.scale(control)? {
             let below = scale.min.is_some_and(|min| scale.value < min);
@@ -760,7 +773,7 @@ fn parse_time(text: &str) -> Option<f64> {
 }
 
 /// Days from 1970-01-01 to a date of the Gregorian calendar.
-fn days_since_1970(year: i64, month: i64, day: i64) -> i64 {
+pub(crate) fn days_since_1970(year: i64, month: i64, day: i64) -> i64 {
     const BEFORE: [i64; 12] = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
     let leap_days = |year: i64| year / 4 - year / 100 + year / 400;
     let is_leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
@@ -789,7 +802,7 @@ pub(crate) fn civil(days: i64) -> (i64, i64, i64) {
 
 /// The number of the ISO week 1 of `year`, counted from the week of
 /// 1970-01-01: the week that holds January 4.
-fn first_week(year: i64) -> i64 {
+pub(crate) fn first_week(year: i64) -> i64 {
     // 1970-01-01 is a Thursday, so its week starts three days before it.
     (days_since_1970(year, 1, 4) + 3).div_euclid(7)
 }

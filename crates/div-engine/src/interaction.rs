@@ -227,6 +227,7 @@ pub struct ControlState {
     /// The parts of a date or time field that has been edited, and whether a
     /// program has set a value since.
     pub(crate) date_edit: Option<crate::date_fields::DateEdit>,
+    pub(crate) spinning: Option<bool>,
     pub(crate) date_outdated: bool,
     /// When the moving bar of a progress element started.
     pub(crate) moving_since: Option<f64>,
@@ -243,6 +244,8 @@ pub struct ControlState {
     pub(crate) user_edited: bool,
     /// The application's own validation message, or empty.
     pub(crate) custom_validity: String,
+    /// The files chosen in a file input.
+    pub(crate) files: Vec<std::path::PathBuf>,
 }
 
 impl ControlState {
@@ -288,12 +291,14 @@ impl ControlState {
             caret_column: None,
             last_committed_value: String::new(),
             date_edit: None,
+            spinning: None,
             date_outdated: false,
             moving_since: None,
             typed: None,
             pending_user_edit: false,
             user_edited: false,
             custom_validity: String::new(),
+            files: Vec::new(),
             default_value: None,
             default_selected: false,
         })
@@ -921,6 +926,8 @@ impl Engine {
     fn may_trigger_virtual_keyboard(&self, handle: NodeHandle) -> bool {
         match self.controls.get(&handle.index).map(|control| control.role) {
             Some(FormControlRole::TextArea) => true,
+            // native-popups-v1, `spins`: a pressed date field has its ring.
+            Some(FormControlRole::DateInput) => self.input_type(handle) == Ok(Some("date")),
             Some(FormControlRole::TextInput) => !self
                 .attribute(handle, "type")
                 .ok()
@@ -1077,6 +1084,11 @@ impl Engine {
     ) -> Result<(), EngineError> {
         let node = self.resolve(handle)?;
         let value = self.sanitized_value(handle, value.into())?;
+        let value = self.range_value(handle, &value).unwrap_or(value);
+        let value = self.color_value(handle, &value).unwrap_or(value);
+        if self.clear_file_input(handle, &value)? {
+            return Ok(());
+        }
         let control = self
             .controls
             .get_mut(&handle.index)
@@ -1102,6 +1114,7 @@ impl Engine {
     /// the authored one, else empty, or a range's midpoint. Any edit in
     /// progress is over, so no `change` follows for it.
     pub(crate) fn reset_control_value(&mut self, handle: NodeHandle) -> Result<(), EngineError> {
+        self.clear_file_input(handle, "")?;
         let default = self.default_text(handle)?;
         let authored = self.controls[&handle.index].default_value.is_some();
         self.set_control_value(handle, default.clone().unwrap_or_default())?;
@@ -1639,34 +1652,6 @@ impl Engine {
             FormControlRole::Radio => {
                 changed.extend(self.change_checked_state(handle, true, true)?);
             }
-            FormControlRole::Select => {
-                let open = {
-                    let control = self.controls.get_mut(&handle.index).expect("role exists");
-                    control.open = !control.open;
-                    control.open
-                };
-                self.sync_bool_attribute(handle, "open", open);
-                changed.push(handle);
-            }
-            FormControlRole::Option => {
-                let mut ancestor = self.parent(handle)?;
-                while let Some(node) = ancestor {
-                    if self
-                        .controls
-                        .get(&node.index)
-                        .is_some_and(|state| state.role == FormControlRole::Select)
-                    {
-                        self.choose_option(node, handle)?;
-                        if let Some(select) = self.controls.get_mut(&node.index) {
-                            select.open = false;
-                        }
-                        self.sync_bool_attribute(node, "open", false);
-                        changed.extend([handle, node]);
-                        break;
-                    }
-                    ancestor = self.parent(node)?;
-                }
-            }
             _ => {}
         }
         if !changed.is_empty() {
@@ -1742,23 +1727,20 @@ impl Engine {
         }
         match state.role {
             FormControlRole::Range => {
-                let current = finite_number(&state.value).unwrap_or(state.min);
-                let delta = match adjustment {
-                    ControlAdjustment::Previous => -state.step,
-                    ControlAdjustment::Next => state.step,
-                    ControlAdjustment::PageBackward => -state.step * 10.0,
-                    ControlAdjustment::PageForward => state.step * 10.0,
-                    ControlAdjustment::Minimum => state.min - current,
-                    ControlAdjustment::Maximum => state.max - current,
-                };
-                let next =
-                    (current + delta).clamp(state.min.min(state.max), state.max.max(state.min));
-                if next == current {
-                    return Ok(ActivationResult { changed: vec![] });
-                }
-                self.set_control_value(handle, format_control_number(next))?;
+                use crate::RangeMove::{End, Page, Step};
+                let changed = self.move_range(
+                    handle,
+                    match adjustment {
+                        ControlAdjustment::Previous => Step { up: false },
+                        ControlAdjustment::Next => Step { up: true },
+                        ControlAdjustment::PageBackward => Page { up: false },
+                        ControlAdjustment::PageForward => Page { up: true },
+                        ControlAdjustment::Minimum => End { up: false },
+                        ControlAdjustment::Maximum => End { up: true },
+                    },
+                )?;
                 Ok(ActivationResult {
-                    changed: vec![handle],
+                    changed: changed.then_some(handle).into_iter().collect(),
                 })
             }
             FormControlRole::Radio => {
@@ -2001,7 +1983,12 @@ impl Engine {
         match name {
             // The value is not dirty here. A select's value is its chosen
             // option's, whatever attribute it carries.
-            "value" if !matches!(control.role, FormControlRole::Select | FormControlRole::TextArea) => {
+            "value"
+                if !matches!(
+                    control.role,
+                    FormControlRole::Select | FormControlRole::TextArea
+                ) =>
+            {
                 control.clear_composition();
                 let text = match default_text {
                     None if control.role == FormControlRole::Range => control.middle_value(),
@@ -2253,24 +2240,6 @@ impl Engine {
             stack.extend(self.children(node)?.into_iter().rev());
         }
         Ok(members)
-    }
-
-    fn collect_options(
-        &self,
-        node: NodeHandle,
-        result: &mut Vec<NodeHandle>,
-    ) -> Result<(), EngineError> {
-        for child in self.children(node)? {
-            if self
-                .controls
-                .get(&child.index)
-                .is_some_and(|control| control.role == FormControlRole::Option)
-            {
-                result.push(child);
-            }
-            self.collect_options(child, result)?;
-        }
-        Ok(())
     }
 
     pub(crate) fn sync_bool_attribute(&mut self, handle: NodeHandle, name: &str, value: bool) {

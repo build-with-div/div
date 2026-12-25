@@ -85,6 +85,10 @@ struct Tooltip {
     pressing: Cell<bool>,
     escape: RefCell<Option<ListenerHandle>>,
     described_by: RefCell<Option<String>>,
+    /// The trigger's box at the last placement, while a frame loop follows
+    /// it.
+    followed: RefCell<Option<Rect>>,
+    following: Cell<bool>,
 }
 
 /// The state of one tooltip, shared by its parts. Clones share it.
@@ -116,6 +120,8 @@ impl TooltipState {
                 pressing: Cell::new(false),
                 escape: RefCell::new(None),
                 described_by: RefCell::new(None),
+                followed: RefCell::new(None),
+                following: Cell::new(false),
             }),
         }
     }
@@ -435,18 +441,37 @@ impl TooltipState {
                 .unwrap_or_else(|error| panic!("listen for Escape: {error}"));
             *self.tooltip.escape.borrow_mut() = Some(handle);
         }
-        if !self.position(&container, content) {
-            // The trigger has no box yet: place the content on the next
-            // frame.
-            let state = self.clone();
-            document.request_animation_frame(move |_| {
-                if state.is_still_open() {
-                    if let Some(content) = state.content_element() {
-                        state.position(&container, &content);
-                    }
-                }
-            });
+        // Place it now, then follow the trigger while open: a trigger with
+        // no box yet, or one that moves (in a dialog that is still zooming
+        // in, or under a layout change), places it again on the frame it
+        // changes. Floating UI's `autoUpdate`, which Radix uses, does the
+        // same.
+        self.position(&container, content);
+        if !self.tooltip.following.replace(true) {
+            self.follow(container);
         }
+    }
+
+    /// On each frame while the tooltip is open, place it again if the
+    /// trigger's box changed since the last placement.
+    fn follow(&self, container: Element) {
+        let state = self.clone();
+        current_document().request_animation_frame(move |_| {
+            if !state.is_still_open() || !container.is_connected().unwrap_or(false) {
+                state.tooltip.following.set(false);
+                return;
+            }
+            let anchor = state
+                .trigger_element()
+                .and_then(|trigger| trigger.bounding_rect().ok().flatten())
+                .map(|rect| Rect::from(&rect));
+            if anchor != *state.tooltip.followed.borrow() {
+                if let Some(content) = state.content_element() {
+                    state.position(&container, &content);
+                }
+            }
+            state.follow(container);
+        });
     }
 
     fn unmount(&self) {
@@ -472,8 +497,10 @@ impl TooltipState {
         };
         let (Ok(Some(anchor)), Ok(Some(own))) = (trigger.bounding_rect(), content.bounding_rect())
         else {
+            *self.tooltip.followed.borrow_mut() = None;
             return false;
         };
+        *self.tooltip.followed.borrow_mut() = Some(Rect::from(&anchor));
         let root = current_document().document_element();
         let viewport = (
             root.client_width().unwrap_or(0) as f32,

@@ -2328,23 +2328,6 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
             _ => None,
         }
         .map(|value| StyleValue::Renderer(RendererStyleValue::CaptionSide(value))),
-        P::ListStyleType => match input {
-            "none" => Some(ListStyleType::None),
-            "disc" => Some(ListStyleType::Disc),
-            "circle" => Some(ListStyleType::Circle),
-            "square" => Some(ListStyleType::Square),
-            "disclosure-open" => Some(ListStyleType::DisclosureOpen),
-            "disclosure-closed" => Some(ListStyleType::DisclosureClosed),
-            "decimal" => Some(ListStyleType::Decimal),
-            "decimal-leading-zero" => Some(ListStyleType::DecimalLeadingZero),
-            "lower-alpha" | "lower-latin" => Some(ListStyleType::LowerAlpha),
-            "upper-alpha" | "upper-latin" => Some(ListStyleType::UpperAlpha),
-            "lower-roman" => Some(ListStyleType::LowerRoman),
-            "upper-roman" => Some(ListStyleType::UpperRoman),
-            "lower-greek" => Some(ListStyleType::LowerGreek),
-            _ => crate::counter_names::list_style_type(input),
-        }
-        .map(StyleValue::ListStyle),
         P::Transform => crate::transform_literal::parse(input).map(StyleValue::Transform),
         P::PointerEvents => match input {
             "auto" => Some(PointerEvents::Auto),

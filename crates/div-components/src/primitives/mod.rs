@@ -28,6 +28,7 @@ pub mod menu;
 pub mod menubar;
 pub mod popover;
 mod popup;
+pub(crate) mod presence;
 pub mod progress;
 pub mod radio_group;
 pub mod roving_focus;
