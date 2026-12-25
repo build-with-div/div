@@ -18,6 +18,7 @@ pub mod fonts;
 mod input;
 mod label;
 pub mod primitives;
+mod select;
 mod separator;
 mod states;
 mod switch;
@@ -54,6 +55,12 @@ pub use dropdown_menu::{
 pub use fonts::register_fonts;
 pub use input::{Input, InputProps};
 pub use label::{Label, LabelProps};
+pub use select::{
+    Select, SelectContent, SelectContentProps, SelectGroup, SelectGroupProps, SelectItem,
+    SelectItemProps, SelectLabel, SelectLabelProps, SelectProps, SelectSeparator,
+    SelectSeparatorProps, SelectSize, SelectTrigger, SelectTriggerProps, SelectValue,
+    SelectValueProps,
+};
 pub use separator::{Orientation, Separator, SeparatorProps};
 pub use switch::{Switch, SwitchProps, SwitchSize};
 pub use table::{

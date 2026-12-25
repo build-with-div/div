@@ -7,12 +7,11 @@
 //!   the menu and focuses the menu itself; Enter and Space toggle it and
 //!   ArrowDown opens it, focusing the first item; ArrowUp opens it focusing
 //!   the last item.
-//! - The content (`role="menu"`) lives in a `position: fixed` wrapper that
-//!   is appended to the body while the menu is open, placed below the
-//!   trigger `side_offset` pixels away, aligned at the start, center or end
-//!   of the trigger, flipped above it when it does not fit below and there
-//!   is room above, and shifted to stay inside the viewport. Its
-//!   `max-height` is the height left on that side. It is placed again when
+//! - The content (`role="menu"`) shows in a popup ([`super::popup`]) while
+//!   the menu is open: appended to the body in a `position: fixed` wrapper,
+//!   `side_offset` pixels below the trigger, aligned at its start, center or
+//!   end, flipped above it when it fits only there, shifted into the
+//!   viewport, with a `max-height` of the room left, and placed again when
 //!   anything scrolls.
 //! - In the menu ArrowDown and ArrowUp move focus between the enabled items,
 //!   wrapping; Home, End, PageUp and PageDown go to the first or last.
@@ -38,38 +37,16 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use div::prelude::{create_effect, current_document, Element, Event, WeakElement};
-use div::typed_style::StyleProperty;
-use div::ListenerHandle;
 
 use super::collection::sort_in_tree_order;
 use super::controllable::{Controllable, OnChange};
 use super::id::unique_id;
 use super::keys::{Held, Key};
+use super::popup::Popup;
 use super::roving_focus::{is_primary_press, listen, same, set_attribute};
 use crate::css::set;
 
-/// Where the content lines up with the trigger along the trigger's width.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum Align {
-    /// The content's left edge at the trigger's left edge.
-    #[default]
-    Start,
-    /// Centered on the trigger.
-    Center,
-    /// The content's right edge at the trigger's right edge.
-    End,
-}
-
-impl Align {
-    /// The `data-align` value.
-    pub fn name(self) -> &'static str {
-        match self {
-            Align::Start => "start",
-            Align::Center => "center",
-            Align::End => "end",
-        }
-    }
-}
+pub use super::popup::Align;
 
 /// How a [`MenuState`] starts.
 #[derive(Clone, Default)]
@@ -125,13 +102,11 @@ struct Menu {
     content_id: String,
     trigger_id: RefCell<String>,
     trigger: RefCell<Option<WeakElement>>,
-    wrapper: RefCell<Option<Element>>,
+    popup: RefCell<Option<Rc<Popup>>>,
     content: RefCell<Option<Element>>,
     items: RefCell<Vec<Item>>,
     entry: Cell<Entry>,
-    align: Cell<Align>,
-    side_offset: Cell<f32>,
-    listeners: RefCell<Vec<ListenerHandle>>,
+    placement: Cell<(Align, f32)>,
     search: RefCell<(String, f64)>,
 }
 
@@ -175,13 +150,11 @@ impl MenuState {
                 content_id: unique_id("menu-content"),
                 trigger_id: RefCell::new(unique_id("menu-trigger")),
                 trigger: RefCell::new(None),
-                wrapper: RefCell::new(None),
+                popup: RefCell::new(None),
                 content: RefCell::new(None),
                 items: RefCell::new(Vec::new()),
                 entry: Cell::new(Entry::Content),
-                align: Cell::new(Align::Start),
-                side_offset: Cell::new(4.0),
-                listeners: RefCell::new(Vec::new()),
+                placement: Cell::new((Align::Start, 4.0)),
                 search: RefCell::new((String::new(), f64::NEG_INFINITY)),
             }),
         }
@@ -202,8 +175,10 @@ impl MenuState {
     /// Where the content goes: `align` along the trigger and `side_offset`
     /// pixels below it.
     pub fn set_placement(&self, align: Align, side_offset: f32) {
-        self.menu.align.set(align);
-        self.menu.side_offset.set(side_offset);
+        self.menu.placement.set((align, side_offset));
+        if let Some(popup) = self.menu.popup.borrow().as_ref() {
+            popup.set_placement(align, side_offset);
+        }
     }
 
     /// A new `button` that opens the menu ([`Self::attach_trigger`]).
@@ -226,6 +201,9 @@ impl MenuState {
         }
         set_attribute(trigger, "aria-haspopup", "menu");
         *self.menu.trigger.borrow_mut() = Some(trigger.downgrade());
+        if let Some(popup) = self.menu.popup.borrow().as_ref() {
+            popup.set_trigger(trigger);
+        }
         let state = self.clone();
         let weak = trigger.downgrade();
         create_effect(move || {
@@ -276,17 +254,6 @@ impl MenuState {
     /// The content: a `role="menu"` element, shown in a fixed wrapper
     /// appended to the body while the menu is open. Build one per state.
     pub fn content(&self) -> Element {
-        let wrapper = create("div");
-        set(
-            &wrapper,
-            &[
-                ("position", "fixed"),
-                ("left", "0px"),
-                ("top", "0px"),
-                ("z-index", "50"),
-                ("pointer-events", "auto"),
-            ],
-        );
         let content = create("div");
         set_attribute(&content, "id", &self.menu.content_id);
         set_attribute(&content, "role", "menu");
@@ -295,8 +262,13 @@ impl MenuState {
         set_attribute(&content, "tabindex", "-1");
         set_attribute(&content, "data-state", "closed");
         set(&content, &[("outline-style", "none")]);
-        wrapper.append_child(&content).expect("hold the content");
-        *self.menu.wrapper.borrow_mut() = Some(wrapper);
+        let popup = Popup::new(&content);
+        let (align, side_offset) = self.menu.placement.get();
+        popup.set_placement(align, side_offset);
+        if let Some(trigger) = self.trigger_element() {
+            popup.set_trigger(&trigger);
+        }
+        *self.menu.popup.borrow_mut() = Some(popup);
         *self.menu.content.borrow_mut() = Some(content.clone());
 
         let state = self.clone();
@@ -622,52 +594,29 @@ impl MenuState {
         }
     }
 
-    /// Bring the document to the state's value: attach, place and focus the
-    /// content when opening, detach it and focus the trigger when closing.
+    /// Bring the document to the state's value: show and focus the content
+    /// when opening, hide it (focusing the trigger) when closing.
     fn sync(&self, open: bool) {
-        let (Some(wrapper), Some(content)) =
-            (self.menu.wrapper.borrow().clone(), self.content_element())
+        let (Some(popup), Some(content)) =
+            (self.menu.popup.borrow().clone(), self.content_element())
         else {
             return;
         };
-        let attached = wrapper.is_connected().unwrap_or(false);
         set_attribute(&content, "data-state", state_name(open));
-        let document = current_document();
-        if open && !attached {
-            let Some(trigger) = self.trigger_element() else {
-                return;
-            };
-            if !trigger.is_connected().unwrap_or(false) {
+        if open && !popup.is_shown() {
+            if !popup.can_show() {
                 // A menu open from the start opens once its trigger is in
                 // the document.
                 let state = self.clone();
-                document.request_animation_frame(move |_| {
+                current_document().request_animation_frame(move |_| {
                     if state.is_open() {
                         state.sync(true);
                     }
                 });
                 return;
             }
-            let body = document.body();
-            body.append_child(&wrapper).expect("attach the menu");
-            set(&body, &[("pointer-events", "none")]);
-            self.place();
-            let mut listeners = self.menu.listeners.borrow_mut();
             let state = self.clone();
-            listeners.push(
-                document
-                    .on("pointerdown", move |event| {
-                        state.pointer_down_outside(event)
-                    })
-                    .expect("listen for presses"),
-            );
-            let state = self.clone();
-            listeners.push(
-                document
-                    .on_capture("scroll", move |_| state.place())
-                    .expect("listen for scrolls"),
-            );
-            drop(listeners);
+            popup.show(move || state.set_open(false));
             match self.menu.entry.replace(Entry::Content) {
                 Entry::Content => {
                     let _ = content.focus();
@@ -682,97 +631,10 @@ impl MenuState {
                     let _ = item.unwrap_or(&content).focus();
                 }
             }
-        } else if !open && attached {
-            for listener in self.menu.listeners.borrow_mut().drain(..) {
-                let _ = listener.remove();
-            }
-            let body = document.body();
-            let _ = body.remove_property(StyleProperty::PointerEvents);
-            if let Some(trigger) = self.trigger_element() {
-                let _ = trigger.focus();
-            }
-            wrapper.detach().expect("detach the menu");
+        } else if !open && popup.is_shown() {
+            popup.hide();
             self.menu.search.borrow_mut().0.clear();
         }
-    }
-
-    /// A press anywhere outside the menu closes it. The press does not move
-    /// focus, which returns to the trigger.
-    fn pointer_down_outside(&self, event: &Event) {
-        let Some(wrapper) = self.menu.wrapper.borrow().clone() else {
-            return;
-        };
-        if let Some(target) = event.target() {
-            let inside = wrapper.contains(&target).unwrap_or(false)
-                || self
-                    .trigger_element()
-                    .is_some_and(|trigger| trigger.contains(&target).unwrap_or(false));
-            if inside {
-                return;
-            }
-        }
-        event.prevent_default();
-        self.set_open(false);
-    }
-
-    /// Place the open content below the trigger (or above it, when it fits
-    /// there and not below), aligned and kept inside the viewport.
-    fn place(&self) {
-        let (Some(wrapper), Some(content), Some(trigger)) = (
-            self.menu.wrapper.borrow().clone(),
-            self.content_element(),
-            self.trigger_element(),
-        ) else {
-            return;
-        };
-        let Ok(Some(anchor)) = trigger.bounding_rect() else {
-            return;
-        };
-        // Measure at the origin, where the fixed wrapper's shrink-to-fit
-        // width is the content's own (Div has no `min-width: max-content`
-        // literal to keep it so elsewhere).
-        let _ = content.remove_property(StyleProperty::MaxHeight);
-        set(&wrapper, &[("left", "0px"), ("top", "0px")]);
-        let Ok(Some(natural)) = wrapper.bounding_rect() else {
-            return;
-        };
-        let root = current_document().document_element();
-        let viewport_width = root.client_width().unwrap_or(0) as f32;
-        let viewport_height = root.client_height().unwrap_or(0) as f32;
-        let offset = self.menu.side_offset.get();
-        let below = anchor.y + anchor.height + offset;
-        let room_below = viewport_height - below;
-        let room_above = anchor.y - offset;
-        let above =
-            viewport_height > 0.0 && natural.height > room_below && natural.height <= room_above;
-        let available = if above { room_above } else { room_below };
-        if viewport_height > 0.0 && natural.height > available {
-            set(
-                &content,
-                &[("max-height", &format!("{}px", available.max(0.0)))],
-            );
-        }
-        let height = natural.height.min(available.max(0.0));
-        let top = if above {
-            anchor.y - offset - height
-        } else {
-            below
-        };
-        let align = self.menu.align.get();
-        let mut left = match align {
-            Align::Start => anchor.x,
-            Align::Center => anchor.x + (anchor.width - natural.width) / 2.0,
-            Align::End => anchor.x + anchor.width - natural.width,
-        };
-        if viewport_width > 0.0 {
-            left = left.min(viewport_width - natural.width).max(0.0);
-        }
-        set(
-            &wrapper,
-            &[("left", &format!("{left}px")), ("top", &format!("{top}px"))],
-        );
-        set_attribute(&content, "data-side", if above { "top" } else { "bottom" });
-        set_attribute(&content, "data-align", align.name());
     }
 }
 
