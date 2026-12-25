@@ -15,7 +15,7 @@ use div_geometry::{
 };
 use div_style::{BoxSizing, ComputedStyle, Direction, WritingMode};
 
-use crate::block::{block_layout_with_layout, resolve_border, resolve_padding};
+use crate::block::{block_layout_with_layout, resolve_border, resolve_margins, resolve_padding};
 use crate::constraint_space::ConstraintSpace;
 use crate::fragment::Fragment;
 use crate::intrinsic_sizing::compute_intrinsic_block_sizes_with_layout;
@@ -348,6 +348,9 @@ struct FirstWidth {
 /// Lay out a single out-of-flow child: twice when an auto scrollbar takes
 /// space inside a box whose width comes from its content.
 fn layout_out_of_flow_child(doc: &dyn LayoutDocument, candidate: &OutOfFlowCandidate) -> Fragment {
+    let containing_block = OutOfFlowAxisMapping::for_candidate(doc, candidate).containing_block;
+    let candidate =
+        &*crate::abspos_alignment::sized_for_alignment(doc, candidate, containing_block);
     let (fragment, width) =
         layout_out_of_flow_child_with_gutter(doc, candidate, LayoutUnit::zero(), None)
             .expect("a first layout always has a result");
@@ -599,6 +602,37 @@ fn layout_out_of_flow_child_with_gutter(
             intrinsic.max_content_inline_size,
         )
     };
+    let vertical_fit = (!axes.child.is_horizontal()
+        && doc.node(candidate.node_id).replaced.is_none()
+        && effective_aspect_ratio.is_none()
+        && (style.height.is_fit_content()
+            || style.height.is_auto() && (style.top.is_auto() || style.bottom.is_auto())))
+    .then(|| {
+        let zero = LayoutUnit::zero();
+        let between_insets = if style.top.is_auto() && style.bottom.is_auto() {
+            StaticPositionInterval::new(
+                static_top,
+                cb_height,
+                candidate.static_position_vertical_edge,
+                axes.static_vertical_start_is_top(),
+            )
+            .size()
+        } else {
+            cb_height
+                - resolve_length(&style.top, cb_height, zero, zero)
+                - resolve_length(&style.bottom, cb_height, zero, zero)
+        };
+        crate::vertical_out_of_flow::vertical_fit_content_size(
+            doc,
+            candidate.node_id,
+            between_insets - resolve_margins(style, cb_width).block_sum(),
+            candidate.containing_block_size,
+        )
+    });
+    let (intrinsic_width_min, intrinsic_width_max) = vertical_fit
+        .map_or((intrinsic_width_min, intrinsic_width_max), |size| {
+            (size.width, size.width)
+        });
     let (intrinsic_width_min, intrinsic_width_max) =
         (intrinsic_width_min + gutter, intrinsic_width_max + gutter);
     let shrink_to_fit_max = (intrinsic_width_max - border_padding_h).clamp_negative_to_zero();
@@ -764,6 +798,9 @@ fn layout_out_of_flow_child_with_gutter(
     // an indefinite block size. Measured at another width, wrapped lines
     // would not count.
     let content_block_size = |intrinsic_size: LayoutUnit| {
+        if let Some(size) = vertical_fit {
+            return size.height;
+        }
         if !axes.child.is_horizontal() || doc.node(candidate.node_id).replaced.is_some() {
             return intrinsic_size;
         }
@@ -1078,7 +1115,15 @@ fn layout_out_of_flow_child_with_gutter(
     // percentage resolution for auto-height elements with AR (lines 220-257).
     let ar_content_floor = height_from_ar && style.min_height.is_auto();
     let fixed_block = height_is_definite && !ar_content_floor;
-    let available_block = if fixed_block || height_from_ar {
+    // The fit-content height of a box with vertical lines is its used inline
+    // size, which percentages inside resolve against.
+    let vertical_fit = vertical_fit.filter(|_| !fixed_block && style.height.is_auto());
+    let child_percentage_block_size = vertical_fit.map_or(child_percentage_block_size, |size| {
+        (size.height - border_padding_v).clamp_negative_to_zero()
+    });
+    let available_block = if let Some(size) = vertical_fit {
+        size.height
+    } else if fixed_block || height_from_ar {
         resolved_height
     } else if !axes.child.is_horizontal() && style.height.is_auto() {
         // A vertical child's physical auto height is its logical inline size.
@@ -1093,7 +1138,7 @@ fn layout_out_of_flow_child_with_gutter(
         PhysicalSize::new(resolved_width, available_block),
         PhysicalSize::new(content_width, child_percentage_block_size),
         true, // Physical width is pre-determined by the constraint equation.
-        fixed_block,
+        fixed_block || vertical_fit.is_some(),
     );
     child_space.is_initial_block_size_indefinite = content_sized_height;
 

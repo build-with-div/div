@@ -14,7 +14,9 @@ use crate::intrinsic_sizing::{compute_child_intrinsic_contribution_with_layout, 
 use crate::layout_context::LayoutDocument;
 
 use super::alignment::{visible_track_count, TrackPositions};
-use super::baseline::{item_baseline, BaselineKind, BaselinePosition, TrackBaselines};
+use super::baseline::{
+    item_baselines, BaselineKind, BaselinePosition, ItemBaseline, ItemBaselines, TrackBaselines,
+};
 use super::container::{is_replaced_box, style_axis_size};
 use super::contribution::{Contribution, Minimum};
 use super::fragmentation::fragmented_inline_content_extent;
@@ -82,8 +84,7 @@ struct MeasuredBlock {
     size: LayoutUnit,
     /// The size with its lines moved to whole fragmentainers.
     fragmented: LayoutUnit,
-    first: LayoutUnit,
-    last: LayoutUnit,
+    baselines: ItemBaselines,
 }
 
 impl<'a> Measure<'a> {
@@ -438,11 +439,12 @@ impl<'a> Grid<'a> {
             _ => INDEFINITE_SIZE,
         };
         let margins = self.margins(node, area_inline);
-        let margins = if columns {
-            margins.inline_sum()
+        let (before, after) = if columns {
+            (margins.inline_start, margins.inline_end)
         } else {
-            margins.block_sum()
+            (margins.block_start, margins.block_end)
         };
+        let margins = before + after;
         let sized = if columns { (None, other) } else { (other, None) };
         let subgrid = self.subgrid_space(item, sized.0, sized.1, None);
         let horizontal = self.doc.node(node).style.writing_mode.is_horizontal();
@@ -470,6 +472,24 @@ impl<'a> Grid<'a> {
         } else {
             (item.row_start, item.row_span)
         };
+        // Lines do not stack along this axis, so the item's baseline follows
+        // from its size.
+        let baseline = self.item_baseline(item, columns).map(|baseline| {
+            let baselines = ItemBaselines::synthesized(
+                self.style,
+                columns == self.direction.is_horizontal(),
+                runs_forward(self.direction, columns),
+                max_content - margins,
+            );
+            BaselinePosition {
+                kind: baseline.group,
+                distance: baselines.distance(baseline)
+                    + match baseline.group {
+                        BaselineKind::First => before,
+                        BaselineKind::Last => after,
+                    },
+            }
+        });
         Contribution {
             start,
             end: start + span,
@@ -478,7 +498,7 @@ impl<'a> Grid<'a> {
             base_content,
             min_content,
             max_content,
-            baseline: None,
+            baseline,
             nested: false,
         }
     }
@@ -650,13 +670,16 @@ impl<'a> Grid<'a> {
         contribution.base_content = size;
         contribution.min_content = size;
         contribution.max_content = size;
-        contribution.baseline = self.baseline_kind(item, columns).map(|kind| BaselinePosition {
-            kind,
-            distance: match kind {
-                BaselineKind::First => before + measured.first,
-                BaselineKind::Last => measured.last + after,
-            },
-        });
+        contribution.baseline = self
+            .item_baseline(item, columns)
+            .map(|baseline| BaselinePosition {
+                kind: baseline.group,
+                distance: measured.baselines.distance(baseline)
+                    + match baseline.group {
+                        BaselineKind::First => before,
+                        BaselineKind::Last => after,
+                    },
+            });
         contribution
     }
 
@@ -697,13 +720,11 @@ impl<'a> Grid<'a> {
             })
             .unwrap_or(size);
         let forward = runs_forward(self.direction, columns);
-        let (first, last) = item_baseline(self.doc, &child, horizontal, forward);
         MeasuredBlock {
             area,
             size,
             fragmented,
-            first,
-            last,
+            baselines: item_baselines(self.doc, self.style, &child, horizontal, forward),
         }
     }
 
@@ -716,10 +737,10 @@ impl<'a> Grid<'a> {
         items: &[(&GridItem, crate::fragment::Fragment, div_geometry::LogicalBoxStrut)],
     ) -> TrackBaselines {
         measured.with_items(items.iter().filter_map(|(item, child, margins)| {
-            let kind = self.baseline_kind(item, columns)?;
+            let baseline = self.item_baseline(item, columns)?;
             let horizontal = columns == self.direction.is_horizontal();
             let forward = runs_forward(self.direction, columns);
-            let (first, last) = item_baseline(self.doc, child, horizontal, forward);
+            let baselines = item_baselines(self.doc, self.style, child, horizontal, forward);
             let (start, span, before, after) = if columns {
                 (
                     item.column_start,
@@ -735,17 +756,21 @@ impl<'a> Grid<'a> {
                     margins.block_end,
                 )
             };
-            let distance = match kind {
-                BaselineKind::First => before + first,
-                BaselineKind::Last => last + after,
+            let position = BaselinePosition {
+                kind: baseline.group,
+                distance: baselines.distance(baseline)
+                    + match baseline.group {
+                        BaselineKind::First => before,
+                        BaselineKind::Last => after,
+                    },
             };
-            Some((start, start + span, BaselinePosition { kind, distance }))
+            Some((start, start + span, position))
         }))
     }
 
     /// Which baseline the item shares in this axis, if it takes part in
     /// baseline alignment. Automatic margins win over alignment.
-    pub(super) fn baseline_kind(&self, item: &GridItem, columns: bool) -> Option<BaselineKind> {
+    pub(super) fn item_baseline(&self, item: &GridItem, columns: bool) -> Option<ItemBaseline> {
         let style = &self.doc.node(item.node_id).style;
         let own_columns = columns == self.is_parallel(item.node_id);
         let subgridded = subgridded_axes(self.doc, item.node_id);
@@ -775,17 +800,24 @@ impl<'a> Grid<'a> {
             }
         }
         let position = item_alignment(style, self.style, self.direction, columns, false);
-        let kind = match position {
-            ItemPosition::Baseline => BaselineKind::First,
-            ItemPosition::LastBaseline => BaselineKind::Last,
+        let (line, opposite) = match position {
+            ItemPosition::Baseline => (BaselineKind::First, BaselineKind::Last),
+            ItemPosition::LastBaseline => (BaselineKind::Last, BaselineKind::First),
             _ => return None,
         };
+        // Columns of vertical lines that stack against the axis share their
+        // first baselines at its end, and their last ones at its start.
+        let own = style.direction.writing_direction(style.writing_mode);
+        let against = columns == self.direction.is_horizontal()
+            && !own.is_horizontal()
+            && own.is_flipped_blocks() == runs_forward(self.direction, columns);
+        let group = if against { opposite } else { line };
         let automatic = if columns == self.direction.is_horizontal() {
             style.margin_left.is_auto() || style.margin_right.is_auto()
         } else {
             style.margin_top.is_auto() || style.margin_bottom.is_auto()
         };
-        (!automatic).then_some(kind)
+        (!automatic).then_some(ItemBaseline { line, group })
     }
 }
 

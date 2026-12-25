@@ -303,6 +303,29 @@ for index, (mode, direction) in enumerate(itertools.product(("horizontal-tb", "v
         add(f"modes-{index}-items-{inner}-auto", grid(container + "width: 300px; height: 200px; grid-template-columns: auto 1fr auto; align-content: start", *children))
         add(f"modes-{index}-items-{inner}-content", grid(container + "grid-template-columns: auto auto auto", *children))
 
+# Baselines of items without lines, in a group with items that have them.
+for number, container in enumerate([
+    "", "direction: rtl", "writing-mode: vertical-rl", "writing-mode: vertical-lr",
+    "writing-mode: vertical-rl; direction: rtl", "writing-mode: vertical-rl; text-orientation: sideways",
+    "writing-mode: vertical-lr; text-orientation: sideways", "text-orientation: sideways",
+]):
+    for axis, flow in (("justify-items", "row"), ("align-items", "column")):
+        for value in ("baseline", "last baseline"):
+            for mode in ("horizontal-tb", "vertical-rl", "vertical-lr"):
+                other = "vertical-lr" if mode == "vertical-rl" else "vertical-rl"
+                add(
+                    f"synthesized-{number}-{axis[:-6]}-{value.replace(' ', '-')}-{mode}",
+                    grid(
+                        f"{container}; width: 300px; height: 200px; place-content: start; grid-auto-flow: {flow}; {axis}: {value}",
+                        ["width: 40px; height: 25px; writing-mode: " + mode],
+                        text(30, f"writing-mode: {mode}", width=20),
+                        text(14, f"writing-mode: {mode}; padding: 1px 2px 3px 4px", width=12),
+                        ["width: 23px; height: 17px"],
+                        text(22, f"writing-mode: {other}", width=16),
+                        ["width: 9px; height: 11px; margin: 4px 3px 2px 1px; writing-mode: " + other],
+                    ),
+                )
+
 SCRIPT = """(() => {
   const build = (tree, parent) => {
     const element = document.createElement('div');

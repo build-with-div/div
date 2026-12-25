@@ -6,6 +6,7 @@ mod abspos_alignment;
 mod authored_projection;
 pub mod bfc_resolution;
 pub mod block;
+mod block_axis;
 pub mod browser_control;
 pub mod date_control;
 mod constraint_space;
@@ -44,6 +45,7 @@ pub mod text_control;
 #[doc(hidden)]
 pub mod field_content_size;
 mod transform;
+mod vertical_out_of_flow;
 mod viewport;
 
 pub use crate::inline::algorithm::inline_layout;

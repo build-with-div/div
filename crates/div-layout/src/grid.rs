@@ -40,12 +40,13 @@ mod vertical_sizes;
 
 pub(crate) use self::self_alignment::item_alignment;
 pub(crate) use self::subgrid::runs_forward;
+pub(crate) use self::vertical_sizes::vertical_inline_sizes;
 pub use self::subgrid::SubgridSpace;
 
 use self::alignment::{
     content_alignment, item_alignment_offset, resolve_gap, tracks_used_size, TrackPositions,
 };
-use self::baseline::{container_baselines, item_baseline, BaselineKind, TrackBaselines};
+use self::baseline::{container_baselines, item_baselines, BaselineKind, TrackBaselines};
 use self::container::{
     block_size_from_ratio, definite_sizes, overflow_from_children, resolve_container_block_size,
     resolve_container_inline_size,
@@ -746,7 +747,7 @@ pub(crate) fn grid_layout_contents(
         };
         // Where a baseline-aligned item goes in its area, without its margin.
         let baseline_shift = |item: &GridItem, child: &Fragment, columns: bool| {
-            let kind = grid.baseline_kind(item, columns)?;
+            let baseline = grid.item_baseline(item, columns)?;
             let (groups, start, span, area, size, before, after) = if columns {
                 (
                     &column_baselines,
@@ -768,16 +769,18 @@ pub(crate) fn grid_layout_contents(
                     logical_margins.block_end,
                 )
             };
-            let group = groups.group(kind, start, start + span)?;
-            let (first, last) = item_baseline(
+            let group = groups.group(baseline.group, start, start + span)?;
+            let distance = item_baselines(
                 doc,
+                style,
                 child,
                 columns == writing_direction.is_horizontal(),
                 self::subgrid::runs_forward(writing_direction, columns),
-            );
-            Some(match kind {
-                BaselineKind::First => group - before - first,
-                BaselineKind::Last => area - size - before - after - (group - after - last),
+            )
+            .distance(baseline);
+            Some(match baseline.group {
+                BaselineKind::First => group - before - distance,
+                BaselineKind::Last => area - size - before - after - (group - after - distance),
             })
         };
         let inline_offset = column_start

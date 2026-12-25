@@ -3,6 +3,7 @@
 
 use div_dom::NodeId;
 use div_geometry::{LayoutUnit, PhysicalSize};
+use div_style::{ComputedStyle, TextOrientation, WritingMode};
 
 use crate::fragment::Fragment;
 use crate::layout_context::LayoutDocument;
@@ -11,12 +12,45 @@ use super::contribution::Contribution;
 use super::placement::GridItem;
 use super::solver::Grid;
 
-/// Which baseline of an item is aligned. A first baseline is aligned in the
-/// first track the item spans, a last baseline in the last one.
+/// A first or a last baseline, and the group that shares it: at the start of
+/// the first track an item spans, or at the end of the last one.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) enum BaselineKind {
     First,
     Last,
+}
+
+/// The baseline that an item aligns, and the group it aligns it with.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) struct ItemBaseline {
+    pub(super) line: BaselineKind,
+    pub(super) group: BaselineKind,
+}
+
+/// The first and the last baseline of an item, from the left or the top edge
+/// of its border box, in an axis of the grid.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct ItemBaselines {
+    first: LayoutUnit,
+    last: LayoutUnit,
+    size: LayoutUnit,
+    forward: bool,
+}
+
+impl ItemBaselines {
+    /// The distance of a baseline from the edge of the item's border box on
+    /// the side of its group.
+    pub(super) fn distance(&self, baseline: ItemBaseline) -> LayoutUnit {
+        let position = match baseline.line {
+            BaselineKind::First => self.first,
+            BaselineKind::Last => self.last,
+        };
+        if (baseline.group == BaselineKind::First) == self.forward {
+            position
+        } else {
+            self.size - position
+        }
+    }
 }
 
 /// An item's part in a baseline-sharing group.
@@ -165,17 +199,56 @@ impl TrackBaselines {
     }
 }
 
-/// The distance from the start edge of an item's border box to its first
-/// baseline, and from its last baseline to the end edge, in one axis of the
-/// grid. `horizontal` is the direction of that axis, and `forward` whether it
-/// runs toward larger coordinates. An item without a baseline in this axis has
-/// one at the edge under its content.
-pub(super) fn item_baseline(
+impl ItemBaselines {
+    /// The baselines of an item of `container` without lines in this axis.
+    pub(super) fn synthesized(
+        container: &ComputedStyle,
+        horizontal: bool,
+        forward: bool,
+        size: LayoutUnit,
+    ) -> Self {
+        let position = synthesized_position(container, horizontal, size);
+        Self {
+            first: position,
+            last: position,
+            size,
+            forward,
+        }
+    }
+}
+
+fn synthesized_position(
+    container: &ComputedStyle,
+    horizontal: bool,
+    size: LayoutUnit,
+) -> LayoutUnit {
+    let central = matches!(
+        container.writing_mode,
+        WritingMode::VerticalRl | WritingMode::VerticalLr
+    ) && container.text_orientation != TextOrientation::Sideways;
+    if central {
+        size / 2
+    } else if horizontal {
+        LayoutUnit::zero()
+    } else {
+        size
+    }
+}
+
+/// The baselines of an item of `container` in one of its axes. `horizontal`
+/// is the direction of the axis, and `forward` whether it runs toward larger
+/// coordinates.
+///
+/// An item without a baseline in this axis has an alphabetic one at its left
+/// or bottom edge, or a central one in the middle where vertical text stands
+/// upright (CSS Align 3, section 9.1).
+pub(super) fn item_baselines(
     doc: &dyn LayoutDocument,
+    container: &ComputedStyle,
     child: &Fragment,
     horizontal: bool,
     forward: bool,
-) -> (LayoutUnit, LayoutUnit) {
+) -> ItemBaselines {
     let size = if horizontal {
         child.size.width
     } else {
@@ -190,25 +263,17 @@ pub(super) fn item_baseline(
     let has_baselines = own.is_none_or(|own| own.is_horizontal() != horizontal);
     let from_right = own.is_some_and(|own| !own.is_horizontal() && own.is_flipped_blocks());
     let physical = |baseline: LayoutUnit| if from_right { size - baseline } else { baseline };
-    let under = if horizontal && !forward {
-        LayoutUnit::zero()
-    } else {
-        size
+    let synthesized = synthesized_position(container, horizontal, size);
+    let position = |baseline: Option<LayoutUnit>| {
+        baseline
+            .filter(|_| has_baselines)
+            .map_or(synthesized, physical)
     };
-    let first = child
-        .first_baseline
-        .or(child.last_baseline)
-        .filter(|_| has_baselines)
-        .map_or(under, physical);
-    let last = child
-        .last_baseline
-        .or(child.first_baseline)
-        .filter(|_| has_baselines)
-        .map_or(under, physical);
-    if forward {
-        (first, size - last)
-    } else {
-        (size - first, last)
+    ItemBaselines {
+        first: position(child.first_baseline.or(child.last_baseline)),
+        last: position(child.last_baseline.or(child.first_baseline)),
+        size,
+        forward,
     }
 }
 
@@ -238,7 +303,14 @@ pub(super) fn container_baselines(
             (offset, offset + extent)
         }
     };
-    let aligned = |item: &GridItem, kind| grid.baseline_kind(item, false) == Some(kind);
+    let aligned = |item: &GridItem, kind| {
+        grid.item_baseline(item, false)
+            .is_some_and(|baseline| baseline.group == kind)
+    };
+    let distance = |child: &Fragment, kind| {
+        item_baselines(doc, &doc.node(node).style, child, vertical, !vertical || !flipped)
+            .distance(ItemBaseline { line: kind, group: kind })
+    };
     let first_row = items.iter().map(|(item, _)| item.row_start).min();
     let last_row = items
         .iter()
@@ -248,7 +320,7 @@ pub(super) fn container_baselines(
         .iter()
         .filter(|(item, _)| Some(item.row_start) == first_row)
         .min_by_key(|(item, _)| (!aligned(item, BaselineKind::First), item.column_start))
-        .map(|(_, child)| edges(child).0 + item_baseline(doc, child, vertical, !vertical || !flipped).0);
+        .map(|(_, child)| edges(child).0 + distance(child, BaselineKind::First));
     let last = items
         .iter()
         .filter(|(item, _)| Some(item.row_start + item.row_span) == last_row)
@@ -259,7 +331,7 @@ pub(super) fn container_baselines(
             )
         })
         .map(|(_, child)| {
-            edges(child).1 - item_baseline(doc, child, vertical, !vertical || !flipped).1
+            edges(child).1 - distance(child, BaselineKind::Last)
         });
     // A scroll container's baselines are within its border box.
     if crate::scroll_area::is_scroll_container(doc, node) {

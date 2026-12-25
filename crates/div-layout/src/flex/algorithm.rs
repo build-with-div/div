@@ -18,6 +18,7 @@ use div_style::{
 };
 
 use crate::block::{resolve_border, resolve_margins, resolve_padding};
+use crate::block_axis::distance_from_block_start;
 use crate::constraint_space::ConstraintSpace;
 use crate::fragment::Fragment;
 use crate::intrinsic_sizing::compute_intrinsic_block_sizes_with_layout;
@@ -968,10 +969,12 @@ pub(crate) fn flex_layout_contents(
     // may produce a baseline that extends beyond the container's block size).
     // This matches Blink's BaselineAccumulator::AccumulateLine behavior where
     // first_major_baseline_ = line.cross_axis_offset + line.major_baseline.
-    if computed_first_baseline.is_some() {
+    // The group is measured from the top edge.
+    let measured_from_block_start = style.writing_mode.is_horizontal();
+    if measured_from_block_start && computed_first_baseline.is_some() {
         fragment.first_baseline = computed_first_baseline;
     }
-    if computed_last_baseline.is_some() {
+    if measured_from_block_start && computed_last_baseline.is_some() {
         fragment.last_baseline = computed_last_baseline;
     }
 
@@ -5266,9 +5269,10 @@ fn flex_baseline_from_child(
     } else {
         child.last_baseline.or(child.first_baseline)
     };
+    let start = distance_from_block_start(style.writing_mode, fragment.size, child);
     if is_column {
         child_baseline
-            .map(|baseline| child.offset.top + baseline)
+            .map(|baseline| start + baseline)
             .or_else(|| {
                 if child.height() == LayoutUnit::zero() {
                     Some(child.offset.top)
@@ -5278,7 +5282,7 @@ fn flex_baseline_from_child(
             })
     } else {
         child_baseline
-            .map(|baseline| child.offset.top + baseline)
+            .map(|baseline| start + baseline)
             .or_else(|| {
                 // A horizontal flex item without a natural baseline
                 // synthesizes one from its cross-end margin edge. In an

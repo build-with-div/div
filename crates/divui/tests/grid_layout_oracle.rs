@@ -9,8 +9,13 @@
 use div::prelude::*;
 use serde_json::Value;
 
-const ORACLE: &str =
+const GRIDS: &str =
     include_str!("../../../tests/fidelity/fixtures/grid-layout-v1/chromium-linux.json");
+const POSITIONED: &str =
+    include_str!("../../../tests/fidelity/fixtures/positioned-alignment-v1/chromium-linux.json");
+
+/// Chromium's grids have 10,000,000 lines on each side, and Div's 1,000,000.
+const BEYOND_THE_LINE_LIMIT: [&str; 3] = ["implicit-far-0", "implicit-far-3", "implicit-far-4"];
 
 fn append(document: &Document, parent: &Element, tree: &Value, boxes: &mut Vec<Element>) {
     let tree = tree.as_array().unwrap();
@@ -66,9 +71,10 @@ fn layout(tree: &Value) -> Vec<[f64; 4]> {
         .collect()
 }
 
-#[test]
-fn grids_match_chromium() {
-    let oracle: Value = serde_json::from_str(ORACLE).unwrap();
+/// The cases of an oracle whose boxes are not Chromium's. `GRID_CASE` selects
+/// and prints cases.
+fn different(oracle: &str) -> Vec<String> {
+    let oracle: Value = serde_json::from_str(oracle).unwrap();
     let only = std::env::var("GRID_CASE").ok();
     let mut different = Vec::new();
     for (name, case) in oracle["cases"].as_object().unwrap() {
@@ -94,8 +100,23 @@ fn grids_match_chromium() {
         if only.is_some() {
             println!("{name}\n  {tree}\n  chromium {expected:?}\n  div      {actual:?}");
         }
-        different.push(name.as_str());
+        different.push(name.clone());
     }
     println!("different: {} {}", different.len(), different.join(" "));
-    assert!(different.is_empty(), "{} cases differ", different.len());
+    different
+}
+
+#[test]
+fn grids_match_chromium() {
+    let different = different(GRIDS);
+    if std::env::var_os("GRID_CASE").is_none() {
+        assert_eq!(different, BEYOND_THE_LINE_LIMIT, "the cases that differ");
+    }
+}
+
+/// `justify-self` and `align-self` between two insets, in blocks, flex
+/// containers and grids (the `positioned-alignment-v1` fixture).
+#[test]
+fn positioned_boxes_align_like_chromium() {
+    assert!(different(POSITIONED).is_empty());
 }

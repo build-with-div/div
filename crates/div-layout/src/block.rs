@@ -28,6 +28,7 @@ use div_style::{
     TextEmphasisMark, VerticalAlign, WebkitBoxOrient, WhiteSpace,
 };
 
+use crate::block_axis::distance_from_block_start;
 use crate::constraint_space::ConstraintSpace;
 use crate::exclusions::float_utils::{position_float, UnpositionedFloat};
 use crate::exclusions::{ClearType, ExclusionArea, ExclusionSpace, ExclusionType};
@@ -5609,11 +5610,12 @@ pub(crate) fn block_layout_contents(
                 continue;
             }
             if let Some(child_first) = child.first_baseline {
+                let start = distance_from_block_start(writing_mode, fragment.size, child);
                 if fragment.first_baseline.is_none() {
-                    fragment.first_baseline = Some(child.offset.top + child_first);
+                    fragment.first_baseline = Some(start + child_first);
                 }
                 fragment.last_baseline =
-                    Some(child.offset.top + child.last_baseline.unwrap_or(child_first));
+                    Some(start + child.last_baseline.unwrap_or(child_first));
             }
         }
     }
@@ -36451,12 +36453,16 @@ fn layout_multicol(
     }
     container.oof_candidates = deferred_oof_to_parent;
     container.children = result_children;
-    container.first_baseline = container.children.iter().find_map(|child| {
-        fragment_tree_first_baseline(child).map(|baseline| child.offset.top + baseline)
+    let start =
+        |child: &Fragment| distance_from_block_start(style.writing_mode, container.size, child);
+    let first_baseline = container.children.iter().find_map(|child| {
+        fragment_tree_first_baseline(child).map(|baseline| start(child) + baseline)
     });
-    container.last_baseline = container.children.iter().rev().find_map(|child| {
-        fragment_tree_last_baseline(child).map(|baseline| child.offset.top + baseline)
+    let last_baseline = container.children.iter().rev().find_map(|child| {
+        fragment_tree_last_baseline(child).map(|baseline| start(child) + baseline)
     });
+    container.first_baseline = first_baseline;
+    container.last_baseline = last_baseline;
     container
 }
 
