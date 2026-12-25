@@ -1,9 +1,12 @@
-//! Alert examples: shadcn's default "Heads up!" alert and a destructive one.
+//! Alert examples, after shadcn's demo: a success alert with an icon, one
+//! with only a title, a plain "Heads up!" and a destructive one. (The demo's
+//! popcorn and circle-alert icons are not among the bundled Lucide icons;
+//! info and triangle-alert stand in.)
 
 use div::prelude::*;
 use div_components::{
     Alert, AlertDescription, AlertDescriptionProps, AlertProps, AlertTitle, AlertTitleProps,
-    AlertVariant,
+    AlertVariant, Icon, LucideIcon, LucideIconProps,
 };
 
 /// The alert examples, in shadcn's demo column: `grid w-full max-w-xl
@@ -18,15 +21,27 @@ pub fn section() -> ViewNode {
             style:gap="16px"
         >
             <Alert variant={AlertVariant::Default}>
+                <LucideIcon icon={Icon::CircleCheck} />
+                <AlertTitle>"Success! Your changes have been saved"</AlertTitle>
+                <AlertDescription>
+                    "This is an alert with icon, title and description."
+                </AlertDescription>
+            </Alert>
+            <Alert variant={AlertVariant::Default}>
+                <LucideIcon icon={Icon::Info} />
+                <AlertTitle>"This Alert has a title and an icon. No description."</AlertTitle>
+            </Alert>
+            <Alert variant={AlertVariant::Default}>
                 <AlertTitle>"Heads up!"</AlertTitle>
                 <AlertDescription>
                     "You can add components and dependencies to your app using the cli."
                 </AlertDescription>
             </Alert>
             <Alert variant={AlertVariant::Destructive}>
-                <AlertTitle>"Error"</AlertTitle>
+                <LucideIcon icon={Icon::TriangleAlert} />
+                <AlertTitle>"Unable to process your payment."</AlertTitle>
                 <AlertDescription>
-                    <p>"Your session has expired. Please log in again."</p>
+                    <p>"Please verify your billing information and try again."</p>
                 </AlertDescription>
             </Alert>
         </div>

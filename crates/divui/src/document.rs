@@ -1309,14 +1309,14 @@ impl Document {
         self.with_engine_mut(|engine| Ok(engine.take_phase_times()))
     }
 
-    /// Partially rastered frames and their tiles so far, and the damaged
-    /// physical area of the last render (`None`: all of it). For measuring
-    /// frame costs; not stable API.
+    /// Partially rastered frames, their tiles and their pixels so far, and
+    /// the damaged physical area of the last render (`None`: all of it).
+    /// For measuring frame costs; not stable API.
     #[doc(hidden)]
-    pub fn raster_stats(&self) -> (u64, u64, Option<u64>) {
+    pub fn raster_stats(&self) -> (u64, u64, u64, Option<u64>) {
         let compositor = self.inner.compositor.borrow();
         let Some(compositor) = compositor.as_ref() else {
-            return (0, 0, None);
+            return (0, 0, 0, None);
         };
         let partial = compositor.partial_raster_stats();
         let damage = compositor.last_render_damage().map(|rects| {
@@ -1325,7 +1325,7 @@ impl Document {
                 .map(|rect| u64::from(rect.width) * u64::from(rect.height))
                 .sum()
         });
-        (partial.frames, partial.tiles, damage)
+        (partial.frames, partial.tiles, partial.pixels, damage)
     }
 
     /// The physical rects the last render re-rastered (`None`: all). For

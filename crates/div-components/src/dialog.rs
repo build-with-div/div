@@ -14,8 +14,7 @@
 //! (`ui.shadcn.com/r/styles/new-york-v4/dialog.json`, read 24 December
 //! 2026), which is newer than the vendored tag `shadcn@4.23.0`; that tag's
 //! sources hold no dialog. Not built: the `animate-in`/`animate-out`
-//! fade and zoom, and the close button's lucide `XIcon` (it waits for
-//! inline SVG drawing), so the close button draws only its focus ring.
+//! fade and zoom. The close button draws Lucide's `XIcon`.
 
 use div::prelude::*;
 
@@ -162,6 +161,11 @@ pub(crate) fn corner_close(button: &Element, slot: &str) {
             button,
             &format!("div-dialog-close-{}", crate::states::theme_name(theme.dark)),
         );
+    // `<XIcon />`, `size-4` by `[&_svg:not([class*='size-'])]:size-4`, with
+    // `[&_svg]:pointer-events-none [&_svg]:shrink-0`.
+    let icon = crate::icons::icon_element(crate::icons::Icon::X, 16.0);
+    set(&icon, &[("pointer-events", "none")]);
+    button.append_child(&icon).expect("append the icon");
     let label = Element::create(&current_document(), "span").expect("create a span");
     // Tailwind's `sr-only`, without its `clip-path: inset(50%)`: Div has
     // no `clip-path` yet (a named gap), so only the 1px box clips it.
@@ -606,7 +610,9 @@ mod tests {
         close.focus().unwrap();
         document.update_all().unwrap();
         assert_eq!(close.computed_style().unwrap().box_shadow.len(), 2);
-        // It draws no box without its icon; Enter presses it.
+        // Its X icon gives it a 16px box; Enter presses it.
+        let rect = close.bounding_rect().unwrap().expect("a box");
+        assert_eq!((rect.width, rect.height), (16.0, 16.0));
         press(&document, "Enter");
         assert!(content.backdrop_style().unwrap().is_none());
     }

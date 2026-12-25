@@ -11,6 +11,7 @@
 mod attributes;
 mod list_ordinals;
 mod identity;
+mod image_registry;
 mod namespace;
 mod top_layer;
 mod tree;

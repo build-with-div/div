@@ -1382,7 +1382,7 @@ impl Engine {
             data.attributes.remove("data-divui-composition-start");
             data.attributes.remove("data-divui-composition-end");
             let fresh_replaced = self.document.node(duplicate_node).replaced;
-            *self.document.node_mut(duplicate_node) = data;
+            self.document.install_copied_node(duplicate_node, data);
             if let Some(base) = base {
                 self.document.install_computed_style(duplicate_node, base);
             }
