@@ -98,8 +98,11 @@ export type PopupFixture = {
   render: (open: boolean) => React.ReactElement
 }
 
-const dialog = (open: boolean) => (
-  <Dialog open={open}>
+const dialog = (open: boolean) => dialogWith({ open })
+
+// `open` controls it (the static pages); without, it is uncontrolled (the traces).
+const dialogWith = (root: { open?: boolean }) => (
+  <Dialog {...root}>
     <DialogTrigger asChild>
       <Button variant="outline">Edit Profile</Button>
     </DialogTrigger>
@@ -302,4 +305,9 @@ export const popupFixtures: PopupFixture[] = [
     contextMenuAt: [100, 60],
     render: contextMenu,
   },
+]
+
+// The fixtures of popup-traces.json, as interactive pages: uncontrolled, closed.
+export const traceFixtures: { id: string; render: () => React.ReactElement }[] = [
+  { id: "popup-dialog", render: () => dialogWith({}) },
 ]
