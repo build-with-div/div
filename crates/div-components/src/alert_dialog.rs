@@ -6,10 +6,12 @@
 //! cancel button or Escape. Opening focuses the cancel button, as Radix
 //! does, through its `autofocus` attribute.
 //!
-//! The class lists are shadcn's `alert-dialog.tsx` from the public registry
-//! (`ui.shadcn.com/r/styles/new-york-v4/alert-dialog.json`, read
-//! 24 December 2026). Not built: the open and close animations, and
-//! `AlertDialogMedia` with the header and title rules that depend on it.
+//! The class lists are `alert-dialog.tsx` of shadcn/ui at tag
+//! `shadcn@4.23.0` (commit 96da9cc, MIT), vendored in
+//! `tests/fidelity/components/reference/shadcn/ui/`. [`AlertDialogMedia`]'s header and title rules
+//! (`has-data-[slot=alert-dialog-media]:…`) are applied when the media is
+//! a child of the header, beside the title, as shadcn's examples place it.
+//! Not built: the open and close animations.
 
 use div::prelude::*;
 
@@ -142,7 +144,11 @@ pub fn AlertDialogContent(
 
 /// The title and description: `grid grid-rows-[auto_1fr]
 /// place-items-center gap-1.5 text-center`, left aligned from the `sm`
-/// breakpoint in the default size.
+/// breakpoint in the default size. With an [`AlertDialogMedia`] among its
+/// children (`has-data-[slot=alert-dialog-media]:`) the rows are
+/// `auto auto 1fr` and the columns 24px apart; from the `sm` breakpoint in
+/// the default size the media spans two rows (`row-span-2`), the title
+/// starts the second column (`col-start-2`) and the rows are `auto 1fr`.
 #[allow(non_snake_case)]
 #[component]
 pub fn AlertDialogHeader(children: Vec<ViewNode>) -> ViewNode {
@@ -150,25 +156,92 @@ pub fn AlertDialogHeader(children: Vec<ViewNode>) -> ViewNode {
     let header = crate::css::element(
         "div",
         "alert-dialog-header",
-        &[
-            ("display", "grid"),
-            ("grid-template-rows", "auto 1fr"),
-            ("gap", "6px"),
-        ],
+        &[("display", "grid"), ("gap", "6px")],
     );
+    let view = holding(header.clone(), children);
+    let media = child_in_slot(&header, "alert-dialog-media").map(|media| media.downgrade());
+    let title = child_in_slot(&header, "alert-dialog-title").map(|title| title.downgrade());
+    if media.is_some() {
+        // `gap-x-6`.
+        set(&header, &[("column-gap", "24px")]);
+    }
     at_sm(&header, move |header, sm| {
         let start = sm && size == AlertDialogSize::Default;
         let place = if start { "start" } else { "center" };
+        let rows = match (media.is_some(), start) {
+            (true, false) => "auto auto 1fr",
+            _ => "auto 1fr",
+        };
         set(
             header,
             &[
+                ("grid-template-rows", rows),
                 ("align-items", place),
                 ("justify-items", place),
                 ("text-align", if start { "left" } else { "center" }),
             ],
         );
+        if let Some(media) = media.as_ref().and_then(|media| media.upgrade()) {
+            set(
+                &media,
+                &[("grid-row", if start { "span 2 / span 2" } else { "auto" })],
+            );
+            if let Some(title) = title.as_ref().and_then(|title| title.upgrade()) {
+                set(
+                    &title,
+                    &[("grid-column-start", if start { "2" } else { "auto" })],
+                );
+            }
+        }
     });
-    holding(header, children)
+    view
+}
+
+/// The first child of `parent` whose `data-slot` is `slot`.
+fn child_in_slot(parent: &Element, slot: &str) -> Option<Element> {
+    let mut child = parent.first_child().ok().flatten();
+    while let Some(node) = child {
+        if node.get_attribute("data-slot").ok().flatten().as_deref() == Some(slot) {
+            return Some(node);
+        }
+        child = node.next_sibling().ok().flatten();
+    }
+    None
+}
+
+/// An icon or picture beside the title: `mb-2 inline-flex size-16
+/// items-center justify-center rounded-md bg-muted`, its `svg` children
+/// `size-8` (`*:[svg:not([class*='size-'])]:size-8`, here every direct
+/// `svg` child). Put it in the [`AlertDialogHeader`], before the title.
+#[allow(non_snake_case)]
+#[component]
+pub fn AlertDialogMedia(children: Vec<ViewNode>) -> ViewNode {
+    let theme = current_theme();
+    // `rounded-md`: calc(var(--radius) * 0.8).
+    let radius = format!("{}px", theme.radius * 0.8);
+    let media = crate::css::element(
+        "div",
+        "alert-dialog-media",
+        &[
+            ("margin-bottom", "8px"),
+            ("display", "inline-flex"),
+            ("width", "64px"),
+            ("height", "64px"),
+            ("align-items", "center"),
+            ("justify-content", "center"),
+            ("border-radius", &radius),
+            ("background-color", theme.muted.css()),
+        ],
+    );
+    let view = holding(media.clone(), children);
+    let mut child = media.first_child().ok().flatten();
+    while let Some(node) = child {
+        if node.local_name().ok().flatten().as_deref() == Some("svg") {
+            set(&node, &[("width", "32px"), ("height", "32px")]);
+        }
+        child = node.next_sibling().ok().flatten();
+    }
+    view
 }
 
 /// The buttons: `flex flex-col-reverse gap-2 sm:flex-row sm:justify-end`,
@@ -396,5 +469,63 @@ mod tests {
         let header = child(&content, 0);
         let align = format!("{:?}", header.computed_style().unwrap().text_align);
         assert!(align.to_lowercase().contains("left"), "{align}");
+    }
+
+    fn with_media() -> ViewNode {
+        view! {
+            <AlertDialog>
+                <AlertDialogTrigger variant={ButtonVariant::Outline}>"Share"</AlertDialogTrigger>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogMedia>"!"</AlertDialogMedia>
+                        <AlertDialogTitle>"Share this project?"</AlertDialogTitle>
+                        <AlertDialogDescription>"Anyone with the link will be able to view this project, its files and its history, and to leave comments on any of them."</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>"Cancel"</AlertDialogCancel>
+                        <AlertDialogAction>"Share"</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        }
+    }
+
+    fn rects(content: &Element) -> [div::Rect; 3] {
+        let header = child(content, 0);
+        [0, 1, 2].map(|index| child(&header, index).bounding_rect().unwrap().unwrap())
+    }
+
+    /// The description is long enough to fill its column, as in use: with
+    /// short text the header's implicit `auto` columns stretch into the
+    /// free space (`justify-content: normal`), in Chrome as in Div.
+    #[test]
+    #[ignore = "engine gap: div-layout's grid auto-placement puts an auto item after a definite-column item at the next row's first column instead of the next free cell in the row (the description lands under the media)"]
+    fn media_spans_two_rows_beside_the_title_from_sm() {
+        let document = page(800, 600, with_media);
+        let (trigger, content) = parts(&document);
+        click(&document, &trigger);
+        let [media, title, description] = rects(&content);
+        assert_eq!((media.width, media.height), (64.0, 64.0), "size-16");
+        assert_eq!(title.x, media.x + 64.0 + 24.0, "col-start-2, gap-x-6");
+        assert_eq!(title.y, media.y, "the first row");
+        assert_eq!(description.x, title.x, "the second column");
+        assert_eq!(
+            description.y,
+            title.y + title.height + 6.0,
+            "gap-1.5 between rows"
+        );
+    }
+
+    #[test]
+    fn media_sits_above_the_title_below_sm() {
+        let document = page(500, 600, with_media);
+        let (trigger, content) = parts(&document);
+        click(&document, &trigger);
+        let [media, title, description] = rects(&content);
+        // `mb-2` and `gap-1.5` under the media.
+        assert_eq!(title.y, media.y + 64.0 + 8.0 + 6.0);
+        assert!(description.y > title.y);
+        let middle = |rect: &div::Rect| rect.x + rect.width / 2.0;
+        assert!((middle(&media) - middle(&title)).abs() < 1.0, "centred");
     }
 }

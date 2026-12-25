@@ -1,0 +1,42 @@
+{
+ "chromium": "147.0.7727.50",
+ "flags": [
+  "--headless",
+  "--disable-gpu",
+  "--enable-features=FontDataServiceLinux:typeface/Freetype"
+ ],
+ "platform": "linux",
+ "traces": {
+  "svg-path": {
+   "canvases": {
+    "paint": {
+     "height": 88,
+     "sha256": "c10d8b7de46ad69957ac4136a3c0cb64c9779100c5120a704565a7c074c009d1",
+     "width": 128
+    }
+   },
+   "observations": [
+    {
+     "call": "isPointInStroke",
+     "canvas": "paint",
+     "return": true
+    },
+    {
+     "call": "isPointInPath",
+     "canvas": "paint",
+     "return": true
+    },
+    {
+     "call": "isPointInPath",
+     "canvas": "paint",
+     "return": true
+    },
+    {
+     "call": "isPointInPath",
+     "canvas": "paint",
+     "return": false
+    }
+   ]
+  }
+ }
+}

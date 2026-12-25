@@ -1666,7 +1666,7 @@ pub(crate) fn block_layout_contents(
     // remains on the block-flow compatibility path so its line descendants
     // can be counted and clipped by the clamp implementation.
     let active_legacy_flex = physical_style.legacy_webkit_box
-        && !(physical_style.line_clamp != div_style::LineClamp::None
+        && !(physical_style.used_line_clamp() != div_style::LineClamp::None
             && (physical_style.webkit_box_orient == WebkitBoxOrient::Vertical
                 || !physical_style.writing_mode.is_horizontal()));
     if physical_style.display.is_flex() || active_legacy_flex {
@@ -2148,7 +2148,7 @@ pub(crate) fn block_layout_contents(
     // (first child with no border/padding/new-FC), we need to propagate it
     // via end_margin_strut so the parent can merge it with its own margin.
     // CSS 2.1 §8.3.1: parent/first-child margin collapsing.
-    let mut start_margin_resolved = style.line_clamp != div_style::LineClamp::None;
+    let mut start_margin_resolved = style.used_line_clamp() != div_style::LineClamp::None;
     // Holds the margin strut as it was before the first child's trailing reset.
     // CSS 2.1 §8.3.1: when the parent has no border/padding/FC, the first
     // child's top margin collapses with the parent's top margin. This saved
@@ -2437,12 +2437,13 @@ pub(crate) fn block_layout_contents(
                     })
                     .collect()
             };
-            let retained_float_line_budget = match style.line_clamp {
+            let retained_float_line_budget = match style.used_line_clamp() {
                 div_style::LineClamp::Lines(lines) => Some(lines as usize),
                 _ => None,
             };
             // Only a clamped box drops the floats of the lines it drops.
-            let retained_float_block_budget = (style.line_clamp != div_style::LineClamp::None)
+            let retained_float_block_budget = (style.used_line_clamp()
+                != div_style::LineClamp::None)
                 .then(|| {
                     crate::inline::algorithm::line_clamp_auto_block_size(
                         style,
@@ -3238,7 +3239,7 @@ pub(crate) fn block_layout_contents(
                         intrinsic_block_size.max_of(positioned_line.offset.top + line_height);
                     child_fragments.push(positioned_line);
                 }
-                if style.line_clamp != div_style::LineClamp::None
+                if style.used_line_clamp() != div_style::LineClamp::None
                     || space.line_clamp_context.is_some()
                 {
                     intrinsic_block_size =
@@ -3389,7 +3390,7 @@ pub(crate) fn block_layout_contents(
                 // reconstruction exposes it as the next mixed-flow child. Keep it
                 // at the retained line boundary; a float after an authored break is
                 // already part of the discarded continuation.
-                let boundary_float_within_integer_budget = match style.line_clamp {
+                let boundary_float_within_integer_budget = match style.used_line_clamp() {
                     div_style::LineClamp::Lines(lines) => {
                         1 + children_ids[..i]
                             .iter()
@@ -5101,7 +5102,7 @@ pub(crate) fn block_layout_contents(
     };
     let end_margin_resolved = !margin_strut.is_empty()
         && (space.is_new_formatting_context
-            || style.line_clamp != div_style::LineClamp::None
+            || style.used_line_clamp() != div_style::LineClamp::None
             || bottom_edge > LayoutUnit::zero()
             || has_non_auto_height
             || has_aspect_ratio_block_size
@@ -5162,7 +5163,7 @@ pub(crate) fn block_layout_contents(
     // CSS 2.1 §10.6.7: If this element establishes a BFC, its auto height
     // must include any floating descendants whose bottom margin edge extends
     // below the element's bottom content edge.
-    if (space.is_new_formatting_context || style.line_clamp != div_style::LineClamp::None)
+    if (space.is_new_formatting_context || style.used_line_clamp() != div_style::LineClamp::None)
         && max_float_bottom > LayoutUnit::zero()
     {
         let float_bottom_border_box = max_float_bottom + content_edge + bottom_edge;
@@ -6856,7 +6857,7 @@ fn layout_block_child(
                 let parent_id = doc.node(child_id).parent;
                 let margin_is_separated = !parent_id.is_none() && {
                     let parent_style = &doc.node(parent_id).style;
-                    parent_style.line_clamp != div_style::LineClamp::None
+                    parent_style.used_line_clamp() != div_style::LineClamp::None
                         || parent_style.creates_new_formatting_context()
                         || resolve_border(parent_style).block_sum() > LayoutUnit::zero()
                         || resolve_padding(parent_style, child_available_inline).block_sum()

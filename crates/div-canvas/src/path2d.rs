@@ -2,8 +2,9 @@
 //! `path_2d.cc`, Adobe and Chromium BSD licences) over [`CanvasPath`].
 //!
 //! A `Path2D` has no transform of its own: its coordinates are taken in the
-//! context's user space when it is drawn, clipped or hit-tested. The string
-//! constructor (SVG path data) is not here yet.
+//! context's user space when it is drawn, clipped or hit-tested.
+
+mod svg_data;
 
 use crate::affine::AffineTransform;
 use crate::{CanvasError, CanvasPath};

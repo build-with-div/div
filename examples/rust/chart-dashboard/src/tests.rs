@@ -228,6 +228,111 @@ fn the_system_theme_changes_the_colors_of_the_marks() {
     assert_eq!(at(&app), LIGHT[0]);
 }
 
+/// Every picture of a page that is drawn again and again is the picture a
+/// new app draws of it once. Each new app has a thread of its own, so it
+/// shares no state of the painter's with the app that keeps drawing.
+#[test]
+fn every_frame_is_the_picture_of_a_fresh_drawing() {
+    let fresh = |theme: Theme, frames: usize| {
+        std::thread::spawn(move || {
+            let app = frame_app(theme);
+            app.advance_frames(frames, 16.0).unwrap();
+            app.document().render_to_bitmap().unwrap()
+        })
+        .join()
+        .unwrap()
+    };
+    for theme in [Theme::Light, Theme::Dark] {
+        let app = frame_app(theme);
+        for frame in 0..=45 {
+            let shown = app.document().render_to_bitmap().unwrap();
+            // The marks come in until about frame 38; then the page rests.
+            if frame % 9 == 0 {
+                let whole = fresh(theme, frame);
+                assert_eq!(shown.stride(), whole.stride());
+                let rows = shown.pixels().chunks(shown.stride());
+                let different: Vec<usize> = rows
+                    .zip(whole.pixels().chunks(whole.stride()))
+                    .enumerate()
+                    .filter_map(|(y, (shown, whole))| (shown != whole).then_some(y))
+                    .collect();
+                assert!(
+                    different.is_empty(),
+                    "frame {frame} differs from a fresh drawing in rows {different:?}"
+                );
+            }
+            app.advance_frame(16.0).unwrap();
+        }
+    }
+}
+
+fn frame_app(theme: Theme) -> HeadlessApp {
+    let viewport = ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap();
+    let mut app = HeadlessApp::new(viewport).unwrap();
+    app.mount(move || dashboard(theme)).unwrap();
+    app
+}
+
+/// After 40 frames, each drawn, the box of every word that shows has ink.
+#[test]
+fn every_word_is_drawn() {
+    const MONTHS: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    for theme in [Theme::Light, Theme::Dark] {
+        let mut app =
+            TestApp::new(LogicalSize::new(SIZE.0, SIZE.1)).mount(move || dashboard(theme));
+        for _ in 0..40 {
+            app.advance_frames(1, 16.0);
+            app.document().render_to_bitmap().unwrap();
+        }
+        let bitmap = app.document().render_to_bitmap().unwrap();
+        let mut drawn = Vec::new();
+        let mut open = vec![app.by_id("app")];
+        while let Some(element) = open.pop() {
+            // These two are in the page without showing.
+            if element.has_class("tooltip").unwrap() || element.has_class("ruler").unwrap() {
+                continue;
+            }
+            let first = element.first_child().unwrap();
+            let text = element.text_content().unwrap();
+            let mut child = first.clone();
+            while let Some(element) = child {
+                child = element.next_sibling().unwrap();
+                open.push(element);
+            }
+            let Some(rect) = element.bounding_rect().unwrap() else {
+                continue;
+            };
+            let whole = f64::from(rect.y + rect.height) <= SIZE.1;
+            if first.is_some() || text.trim().is_empty() || !whole {
+                continue;
+            }
+            let at = |x: usize, y: usize| {
+                let start = y * bitmap.stride() + x * 4;
+                &bitmap.pixels()[start..start + 4]
+            };
+            // Inside the box, clear of a button's round corners.
+            let (left, top) = (rect.x as usize + 1, rect.y as usize + 4);
+            let right = (rect.x + rect.width) as usize - 1;
+            let bottom = (rect.y + rect.height) as usize - 4;
+            let paper = at(left + 1, top);
+            let ink = (top..bottom).any(|y| (left + 1..right - 1).any(|x| at(x, y) != paper));
+            assert!(ink, "`{text}` at {rect:?} is missing");
+            drawn.push(text);
+        }
+        let count = |word: &str| drawn.iter().filter(|text| *text == word).count();
+        for month in MONTHS {
+            assert_eq!(count(month), 2, "{month} in {drawn:?}");
+        }
+        for word in ["2024", "2025", "2026", "System", "Light", "Dark"] {
+            assert_eq!(count(word), 1, "{word} in {drawn:?}");
+        }
+        let shares = drawn.iter().filter(|text| text.ends_with('%')).count();
+        assert_eq!(shares, 4, "{drawn:?}");
+    }
+}
+
 /// A bounded headless profile using the dashboard's installed fonts.
 #[test]
 #[ignore = "manual system-font frame timing"]

@@ -39,6 +39,7 @@ struct Collapsible {
     disabled: bool,
     animated: bool,
     content_id: String,
+    controls: crate::landmark_parts::Controls,
 }
 
 /// The state of one collapsible, shared by its parts. Clones share it.
@@ -61,6 +62,7 @@ impl CollapsibleState {
                 disabled: options.disabled,
                 animated: options.animated,
                 content_id: unique_id("collapsible"),
+                controls: Default::default(),
             }),
         }
     }
@@ -105,6 +107,7 @@ impl CollapsibleState {
     /// panel.
     pub fn attach_trigger(&self, trigger: &Element) {
         set_attribute(trigger, "aria-controls", &self.collapsible.content_id);
+        self.collapsible.controls.controller(trigger);
         if self.collapsible.disabled {
             set_attribute(trigger, "disabled", "");
         }
@@ -133,6 +136,7 @@ impl CollapsibleState {
     pub fn content(&self) -> Element {
         let content = create("div");
         set_attribute(&content, "id", &self.collapsible.content_id);
+        self.collapsible.controls.target(&content);
         self.mark(&content);
         let reveal = Rc::new(Reveal::new(&content, self.is_open()));
         let state = self.clone();

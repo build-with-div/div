@@ -73,6 +73,47 @@ fn scroll_area_keeps_native_scroll_geometry() {
         (port.client_height().unwrap(), port.scroll_height().unwrap()),
         (80, 240)
     );
-    port.scroll_to(0.0, 500.0).unwrap();
+    assert_eq!(port.scroll_top().unwrap(), 0.0);
+    press(&doc, div_components::primitives::Key::End);
+    for frame in 1..=30 {
+        doc.begin_frame(f64::from(frame) * 16.0).unwrap();
+    }
+    assert_eq!(port.scroll_top().unwrap(), 160.0);
+    press(&doc, div_components::primitives::Key::Home);
+    for frame in 31..=60 {
+        doc.begin_frame(f64::from(frame) * 16.0).unwrap();
+    }
+    assert_eq!(port.scroll_top().unwrap(), 0.0);
+}
+
+#[test]
+fn scroll_area_thumb_drag_uses_the_native_scroll_port() {
+    // CSSOM View scrollTop is clamped to the overflow extent. Drag beyond the
+    // end of the track to also prove that the thumb holds pointer capture.
+    use div::{PointerInput, PointerInputKind};
+    let doc = page(scroll_gallery::section);
+    let area = doc.body().first_child().unwrap().unwrap();
+    let port = area.first_child().unwrap().unwrap();
+    let track = port.next_sibling().unwrap().unwrap();
+    port.focus().unwrap();
+    doc.begin_frame(16.0).unwrap();
+    let thumb = track
+        .first_child()
+        .unwrap()
+        .unwrap()
+        .bounding_rect()
+        .unwrap()
+        .unwrap();
+    let x = thumb.x + thumb.width / 2.0;
+    let y = thumb.y + thumb.height / 2.0;
+    for (kind, x, y) in [
+        (PointerInputKind::Move, x, y),
+        (PointerInputKind::Down, x, y),
+        (PointerInputKind::Move, x + 50.0, y + 300.0),
+        (PointerInputKind::Up, x + 50.0, y + 300.0),
+    ] {
+        doc.dispatch_pointer_input(PointerInput::mouse(kind, x, y))
+            .unwrap();
+    }
     assert_eq!(port.scroll_top().unwrap(), 160.0);
 }

@@ -326,6 +326,56 @@ pub(crate) fn take_viewport_content_layer() -> Option<crate::RecordedContentLaye
     VIEWPORT_CONTENT_LAYER.with(|layer| layer.borrow_mut().take())
 }
 
+/// Runs `action` on each set that names fragments by address and that paint
+/// phases fill and empty in pairs. [`reset_picture_paint_state`] clears the
+/// two outline sets that last a whole recording.
+fn with_fragment_address_sets(mut action: impl FnMut(&'static str, &mut HashSet<usize>)) {
+    HOIST_SKIP.with(|set| action("HOIST_SKIP", &mut set.borrow_mut()));
+    PREPAINTED_BOX_DECORATIONS
+        .with(|set| action("PREPAINTED_BOX_DECORATIONS", &mut set.borrow_mut()));
+    PREPAINTED_COLLAPSED_TABLE_BORDERS
+        .with(|set| action("PREPAINTED_COLLAPSED_TABLE_BORDERS", &mut set.borrow_mut()));
+    PREPAINTED_COLUMN_RULES.with(|set| action("PREPAINTED_COLUMN_RULES", &mut set.borrow_mut()));
+    DEFERRED_OUTLINE_REPLAYS.with(|set| action("DEFERRED_OUTLINE_REPLAYS", &mut set.borrow_mut()));
+}
+
+/// One recording's walk over one fragment tree.
+///
+/// The painter names fragments by their address, which means something only
+/// while the tree is borrowed: once it is freed, the next layout may put any
+/// fragment there. So each walk starts with sets of its own, and gives the
+/// enclosing walk's back when it ends, on unwind too. Every phase must also
+/// take out what it put in, or it hides fragments later in the same walk;
+/// debug builds check that here.
+pub(crate) struct FragmentTreeWalk {
+    outer: Vec<HashSet<usize>>,
+}
+
+impl FragmentTreeWalk {
+    pub(crate) fn start() -> Self {
+        let mut outer = Vec::new();
+        with_fragment_address_sets(|_, set| outer.push(std::mem::take(set)));
+        Self { outer }
+    }
+}
+
+impl Drop for FragmentTreeWalk {
+    fn drop(&mut self) {
+        let mut outer = std::mem::take(&mut self.outer).into_iter();
+        let mut left = Vec::new();
+        with_fragment_address_sets(|name, set| {
+            if !set.is_empty() {
+                left.push(name);
+            }
+            *set = outer.next().unwrap_or_default();
+        });
+        debug_assert!(
+            left.is_empty() || std::thread::panicking(),
+            "a paint phase left fragment addresses in {left:?}"
+        );
+    }
+}
+
 struct BackgroundEffectScope((f32, bool));
 
 impl BackgroundEffectScope {
@@ -8053,25 +8103,26 @@ fn paint_children_with_stacking_order(
         });
     }
 
-    if parent_is_flex {
-        for &idx in &in_flow {
-            collect_positioned_descendant_stacking_contexts(
-                &children[idx],
-                doc,
-                offset,
-                &mut order,
-                &mut negative_z,
-                &mut non_negative_z,
-                false,
-            );
-        }
-    }
-
     // When painting a true stacking context, hoist any positioned z:auto
     // descendants from in-flow subtrees so they paint in document tree order
     // alongside the already-classified non_negative_z entries (CSS 2.1 §E step 5).
     let mut negative_hoisted_ptrs: Vec<usize> = Vec::new();
     let mut hoisted_ptrs: Vec<usize> = Vec::new();
+    // Inside a clip that is no stacking context, no ancestor collects these:
+    // a flex container then stacks them itself. A stacking context's own
+    // collection below already takes in all of them.
+    if parent_is_flex && !is_stacking_context {
+        for &idx in &in_flow {
+            collect_flex_descendant_stacking_contexts(
+                &children[idx],
+                doc,
+                offset,
+                &mut order,
+                &mut non_negative_z,
+                &mut hoisted_ptrs,
+            );
+        }
+    }
     if is_stacking_context {
         for &idx in &in_flow {
             let child = &children[idx];
@@ -8165,13 +8216,12 @@ fn paint_children_with_stacking_order(
         non_negative_z.extend(entries.into_iter().flatten());
     }
 
-    // Register hoisted fragments in HOIST_SKIP so Phase 2 skips them.
+    // Register hoisted fragments in HOIST_SKIP so Phase 2 skips them. Those
+    // an ancestor registered stay registered when this walk ends.
     if !hoisted_ptrs.is_empty() {
         HOIST_SKIP.with(|s| {
             let mut set = s.borrow_mut();
-            for &p in &hoisted_ptrs {
-                set.insert(p);
-            }
+            hoisted_ptrs.retain(|&p| set.insert(p));
         });
     }
 
@@ -8183,9 +8233,7 @@ fn paint_children_with_stacking_order(
     if !negative_hoisted_ptrs.is_empty() {
         HOIST_SKIP.with(|s| {
             let mut set = s.borrow_mut();
-            for &p in &negative_hoisted_ptrs {
-                set.insert(p);
-            }
+            negative_hoisted_ptrs.retain(|&p| set.insert(p));
         });
     }
 
@@ -8722,12 +8770,8 @@ fn paint_children_with_stacking_order(
             // Keep its independently hoisted inline-positioned descendants
             // suppressed while the ancestor paints, then replay each descendant
             // at its own document-order position.
-            let entry_pointer = stacking_entry_pointer(entry);
-            if let Some(pointer) = entry_pointer {
-                HOIST_SKIP.with(|s| {
-                    s.borrow_mut().remove(&pointer);
-                });
-            }
+            let entry_pointer = stacking_entry_pointer(entry)
+                .filter(|pointer| HOIST_SKIP.with(|s| s.borrow_mut().remove(pointer)));
             paint_stacking_entry(canvas, entry, children, doc, offset);
             if let Some(pointer) = entry_pointer {
                 HOIST_SKIP.with(|s| {
@@ -11046,62 +11090,75 @@ fn collect_negative_z_descendants<'a>(
     }
 }
 
-fn collect_positioned_descendant_stacking_contexts<'a>(
+/// Collects the positioned descendants with a `z-index` of zero or more of a
+/// flex container's in-flow item, for a container that paints them itself.
+/// Each one is recorded in `hoisted_ptrs`, so the item's own painting skips
+/// it, and left out if an ancestor has already taken it.
+///
+/// Stops at stacking contexts, overflow clips and columns: those paint their
+/// descendants inside their own group, transform and clip.
+fn collect_flex_descendant_stacking_contexts<'a>(
     fragment: &'a Fragment,
     doc: &Document,
     parent_offset: PhysicalOffset,
     order: &mut usize,
-    negative_z: &mut Vec<(i32, usize, StackingEntry<'a>)>,
     non_negative_z: &mut Vec<(i32, usize, StackingEntry<'a>)>,
-    use_dom_order: bool,
+    hoisted_ptrs: &mut Vec<usize>,
 ) {
     use div_style::Position;
 
+    let keeps_descendants = fragment.kind == FragmentKind::ColumnBox
+        || if fragment.node_id.is_none() || is_formatting_helper(fragment) {
+            fragment.has_overflow_clip
+        } else {
+            let style = &doc.node(fragment.node_id).style;
+            is_fragment_stacking_context(fragment, doc)
+                || style.has_transform_containing_block()
+                || style.has_compositing_effect()
+                || style.filter_blur > 0.0
+                || style.filter_grayscale > 0.0
+                || needs_overflow_clip(fragment, style, doc)
+        };
+    if keeps_descendants {
+        return;
+    }
     let fragment_offset = PhysicalOffset::new(
         parent_offset.left + fragment.offset.left,
         parent_offset.top + fragment.offset.top,
     );
 
     for child in &fragment.children {
-        let mut collected = false;
         if !child.node_id.is_none() && !is_formatting_helper(child) {
-            let child_id = child.node_id;
-            let child_style = &doc.node(child_id).style;
-            let is_positioned = matches!(
-                child_style.position,
-                Position::Absolute | Position::Fixed | Position::Relative | Position::Sticky
-            );
-            if is_positioned || is_grid_item_with_z_index(child_id, doc) {
-                if let Some(z) = child_style.z_index {
-                    let entry = StackingEntry::Descendant(child, fragment_offset);
-                    let paint_order = if use_dom_order {
-                        child_id.index()
-                    } else {
-                        *order
-                    };
-                    if z < 0 {
-                        // Negative descendants of flex items were painted before
-                        // the flex container's own decoration.
-                    } else {
-                        non_negative_z.push((z, paint_order, entry));
-                    }
-                    *order += 1;
-                    collected = true;
+            let style = &doc.node(child.node_id).style;
+            let stacked = style.z_index.filter(|_| {
+                matches!(
+                    style.position,
+                    Position::Absolute | Position::Fixed | Position::Relative | Position::Sticky
+                ) || is_grid_item_with_z_index(child.node_id, doc)
+            });
+            if let Some(z) = stacked {
+                let pointer = child as *const Fragment as usize;
+                // The container's negative pass owns what is below zero.
+                if z >= 0 && !HOIST_SKIP.with(|skip| skip.borrow().contains(&pointer)) {
+                    non_negative_z.push((
+                        z,
+                        *order,
+                        StackingEntry::Descendant(child, fragment_offset),
+                    ));
+                    hoisted_ptrs.push(pointer);
                 }
+                *order += 1;
+                continue;
             }
         }
-
-        if !collected && (!is_formatting_helper(child) || !child.has_overflow_clip) {
-            collect_positioned_descendant_stacking_contexts(
-                child,
-                doc,
-                fragment_offset,
-                order,
-                negative_z,
-                non_negative_z,
-                use_dom_order,
-            );
-        }
+        collect_flex_descendant_stacking_contexts(
+            child,
+            doc,
+            fragment_offset,
+            order,
+            non_negative_z,
+            hoisted_ptrs,
+        );
     }
 }
 

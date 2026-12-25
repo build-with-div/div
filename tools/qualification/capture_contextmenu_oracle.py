@@ -38,6 +38,10 @@ body { margin: 0; font: 16px/20px sans-serif; }
 </div>
 <button id="button" class="box" style="left: 20px; top: 300px">button</button>
 <input id="field" class="box" style="left: 300px; top: 300px; font: 16px monospace" value="abcdefghij">
+<textarea id="area" class="box" style="left: 500px; top: 300px; height: 100px; font: 16px/20px monospace">first
+second line
+third</textarea>
+<button id="odd" class="box" style="left: 20.5px; top: 400.25px; width: 101px; height: 31px">odd</button>
 <script>
 window.log = [];
 const name = el => el ? (el.id || el.nodeName) : null;
@@ -45,12 +49,18 @@ for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click',
                     'keydown', 'keyup']) {
   window.addEventListener(type, e => log.push([type, name(e.target)]), true);
 }
+window.prevent = null;
+for (const type of ['keydown', 'keyup']) {
+  window.addEventListener(type, e => {
+    if (prevent && prevent[0] === type && prevent[1] === e.key) e.preventDefault();
+  });
+}
 window.addEventListener('contextmenu', e => {
   e.preventDefault();
   log.push(['contextmenu', name(e.target), e.clientX, e.clientY, e.button, e.buttons]);
 }, true);
 window.settle = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
-window.rects = () => Object.fromEntries(['a', 'b', 'wrap', 'button', 'field'].map(id => {
+window.rects = () => Object.fromEntries(['a', 'b', 'wrap', 'button', 'field', 'area', 'odd'].map(id => {
   const r = document.getElementById(id).getBoundingClientRect();
   return [id, [r.x, r.y, r.width, r.height]];
 }));
@@ -87,6 +97,15 @@ KEYS = {
                        "menu"),
     "field_selection_menu_key": (
         "const f = document.getElementById('field'); f.focus(); f.setSelectionRange(2, 6)", "menu"),
+    "area_line_two_menu_key": (
+        "const f = document.getElementById('area'); f.focus(); f.setSelectionRange(9, 9)", "menu"),
+    "odd_button_menu_key": ("document.getElementById('odd').focus()", "menu"),
+    "button_menu_key_keydown_prevented": (
+        "document.getElementById('button').focus(); prevent = ['keydown', 'ContextMenu']", "menu"),
+    "button_menu_key_keyup_prevented": (
+        "document.getElementById('button').focus(); prevent = ['keyup', 'ContextMenu']", "menu"),
+    "button_shift_f10_keydown_prevented": (
+        "document.getElementById('button').focus(); prevent = ['keydown', 'F10']", "shift_f10"),
     "nothing_shift_f10": ("document.activeElement && document.activeElement.blur()", "shift_f10"),
     "nothing_menu_key": ("document.activeElement && document.activeElement.blur()", "menu"),
 }

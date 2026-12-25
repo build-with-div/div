@@ -2,7 +2,7 @@
 //! `Path2D` argument.
 //!
 //! - `{"path2d": name}` creates `new Path2D()`, and with `"from": other`
-//!   creates `new Path2D(other)`;
+//!   creates `new Path2D(other)`; `"d": string` supplies SVG path data;
 //! - `{"path2d": name, "call": method, "args": [...]}` calls a `CanvasPath`
 //!   method or `addPath` on it, observed only if it throws;
 //! - `{"path2d": name}` as an argument passes a kept path, and a
@@ -24,9 +24,13 @@ pub(super) fn path_line(
     observations: &mut Vec<Value>,
 ) -> Result<(), String> {
     let Some(method) = entry.get("call").and_then(Value::as_str) else {
-        let path = match entry.get("from") {
-            None => Path2D::new(),
-            Some(from) => {
+        let path = match (entry.get("from"), entry.get("d")) {
+            (None, None) => Path2D::new(),
+            (None, Some(d)) => {
+                Path2D::from_svg_path_data(d.as_str().ok_or("path2d: d is not a string")?)
+            }
+            (Some(_), Some(_)) => return Err("path2d: specify either from or d".into()),
+            (Some(from), None) => {
                 let from = from.as_str().ok_or("path2d: from is not a name")?;
                 Path2D::from_path(kept(paths, from)?)
             }
