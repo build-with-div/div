@@ -190,3 +190,32 @@ fn flex_items_in_containers_without_a_size_of_their_own_take_their_contents() {
         [(200.0, 30.0), (200.0, 10.0), (200.0, 20.0)]
     );
 }
+
+/// `css-sizing/slice-intrinsic-size.html` (`css-sizing/clone-intrinsic-size.html`
+/// with `clone`): the frame shows an unbreakable `aaa]aa[` of 66px with the
+/// opening edge of the next box, whose own space is where the line may end.
+#[test]
+fn an_opening_edge_before_a_space_counts_for_the_line_it_ends() {
+    let mut engine = engine();
+    let root = engine.root();
+    let mut width = |decoration: &str, middle: &str, last: &str| {
+        let block = element(
+            &mut engine,
+            root,
+            ElementTag::Div,
+            "display: block; font: 10px/1 Ahem; width: min-content",
+        );
+        let edges = format!(
+            "margin: 0 4px 0 3px; padding: 0 10px 0 6px; border: 0 solid gray; \
+             border-width: 0 8px 0 5px; box-decoration-break: {decoration}"
+        );
+        let first = element(&mut engine, block, ElementTag::Span, &edges);
+        text(&mut engine, first, "aaa");
+        text(&mut engine, block, middle);
+        let second = element(&mut engine, block, ElementTag::Span, &edges);
+        text(&mut engine, second, last);
+        size(&mut engine, block).2
+    };
+    assert_eq!(width("slice", "aa", " aaa"), 14.0 + 30.0 + 22.0 + 20.0 + 14.0);
+    assert_eq!(width("slice", "aa ", "aaa"), 14.0 + 30.0 + 22.0 + 20.0);
+}

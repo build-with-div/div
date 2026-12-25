@@ -745,8 +745,9 @@ fn compute_inline_items_intrinsic_sizes(
                         // This boundary precedes the current grapheme. Leave
                         // it in the next contextual range; do not slice it as
                         // a Unicode scalar or drop its shaped advance.
+                        // After a space it is the opportunity that the space
+                        // already gave, on the same side of the open edges.
                         soft_break_pending = true;
-                        soft_break_after_pending_edges = false;
                         run_start = byte_index;
                         run_start_char = index;
                         continue;
