@@ -1882,7 +1882,7 @@ impl Document {
         // DefaultSpaceEventHandler`): Shift pages back; Ctrl, Alt and Meta
         // do not scroll.
         if let Some(text) = committed {
-            if self.date_field_text(target, text)? {
+            if self.date_field_text(target, text)? || self.select_text(target, text)? {
                 return Ok(());
             }
             self.dispatch_text_input(text)?;
@@ -2105,7 +2105,9 @@ impl Document {
                 }
             }
         }
-        if matches!(role, Some(FormControlRole::Range | FormControlRole::Select)) {
+        // With Alt, a select's arrows open its list.
+        let opens = role == Some(FormControlRole::Select) && modifiers.contains(Modifiers::ALT);
+        if matches!(role, Some(FormControlRole::Range | FormControlRole::Select)) && !opens {
             if let Some(adjustment) = adjustment {
                 return self.adjust_focused(adjustment).map(|_| KeyDefault::Handled);
             }
