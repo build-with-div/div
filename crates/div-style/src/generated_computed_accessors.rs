@@ -266,6 +266,10 @@ impl ComputedStyle {
         &self.fields.custom_properties
     }
     #[inline]
+    pub fn decorations(&self) -> &crate::TextDecorations {
+        &self.fields.decorations
+    }
+    #[inline]
     pub fn device_scale_factor(&self) -> &f64 {
         &self.fields.device_scale_factor
     }

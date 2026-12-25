@@ -1044,19 +1044,14 @@ fn attach_inline_line_child(
 fn inline_decoration_content_bounds(
     baseline: LayoutUnit,
     metrics: &FontMetrics,
-    snap_block_edges: bool,
 ) -> (LayoutUnit, LayoutUnit) {
     // CSS 2.2 §10.6.1: the content area of a non-replaced inline box is
     // established by that box's font, independently of descendant ink. Blink
     // uses its rounded fixed ascent/descent for these decoration bounds. Glyph
     // ink and nested inline boxes may overflow them, but must not enlarge the
     // box's background or vertical border/padding area.
-    let mut content_top = baseline - LayoutUnit::from_f32(metrics.int_ascent());
-    let mut content_bottom = baseline + LayoutUnit::from_f32(metrics.int_descent());
-    if snap_block_edges {
-        content_top = content_top.floor();
-        content_bottom = content_bottom.floor();
-    }
+    let content_top = baseline - LayoutUnit::from_f32(metrics.int_ascent());
+    let content_bottom = baseline + LayoutUnit::from_f32(metrics.int_descent());
     (content_top, content_bottom)
 }
 
@@ -1070,7 +1065,6 @@ fn materialize_inline_line_child(
     line_height: LayoutUnit,
     parent_metrics: &FontMetrics,
     parent_font_size: f32,
-    snap_block_edges: bool,
     font_baseline: FontBaseline,
 ) -> Fragment {
     match child {
@@ -1106,14 +1100,13 @@ fn materialize_inline_line_child(
                         line_height,
                         &metrics,
                         style.font_size,
-                        snap_block_edges,
                         font_baseline,
                     ),
                 })
                 .collect();
 
             let (content_top, content_bottom) =
-                inline_decoration_content_bounds(baseline, &metrics, snap_block_edges);
+                inline_decoration_content_bounds(baseline, &metrics);
 
             let border = BoxStrut::new(
                 LayoutUnit::from_i32(style.effective_border_top()),
@@ -3785,7 +3778,12 @@ fn snap_line_baseline(
     line_height: &LineHeight,
     is_horizontal_writing_direction: bool,
 ) -> LayoutUnit {
-    if *line_height == LineHeight::Normal || !is_horizontal_writing_direction {
+    // Boxes on the line already have whole-pixel leading. Only a line thinner
+    // than a pixel still has fractional face metrics to round here.
+    if *line_height == LineHeight::Normal
+        || !is_horizontal_writing_direction
+        || line_ascent >= 1.0
+    {
         LayoutUnit::from_f32_ceil(line_ascent)
     } else {
         LayoutUnit::from_f32(line_ascent).floor()
@@ -3950,6 +3948,31 @@ fn create_line_box(
     // and popped on CloseTag.
     let mut inline_metrics_stack: Vec<FontMetrics> = Vec::new();
     let mut inline_font_size_stack: Vec<f32> = Vec::new();
+    // How far each open box lowers its content from the line's baseline, with
+    // the boxes around it. A box that continues from the line before counts.
+    let mut inline_shift_stack: Vec<f32> = Vec::new();
+    for open_box in boxes_open_at_line_start {
+        let style = &items_data.styles[open_box.style_index];
+        let metrics = collected_items::primary_font_metrics(doc, style)
+            .relative_to_baseline(ifc_baseline);
+        let item_lh = compute_line_height_metrics(&metrics, &style.line_height, style.font_size);
+        let parent_metrics = inline_metrics_stack.last().unwrap_or(block_metrics);
+        let shift = compute_baseline_shift(
+            &style.vertical_align,
+            *inline_font_size_stack
+                .last()
+                .unwrap_or(&block_style.font_size),
+            parent_metrics.ascent,
+            parent_metrics.descent,
+            parent_metrics.x_height,
+            item_lh.ascent,
+            item_lh.descent,
+            item_lh.line_height,
+        );
+        inline_shift_stack.push(inline_shift_stack.last().unwrap_or(&0.0) + shift);
+        inline_metrics_stack.push(metrics);
+        inline_font_size_stack.push(style.font_size);
+    }
 
     // === PRE-STEP: Run block_layout_with_layout for atomic inlines ===
     // Per CSS 2.1 §10.6.1, inline-block/inline-flex/inline-grid establish a new
@@ -4089,7 +4112,7 @@ fn create_line_box(
                     item_lh.ascent,
                     item_lh.descent,
                     element_line_height,
-                );
+                ) + inline_shift_stack.last().unwrap_or(&0.0);
 
                 match effective_vertical_align {
                     VerticalAlign::Top => {
@@ -4275,6 +4298,12 @@ fn create_line_box(
                             .map(|baseline| baseline.to_f32())
                     });
 
+                // Inside a raised or lowered box, its part of the line moves too.
+                let boxes_shift = *inline_shift_stack.last().unwrap_or(&0.0);
+                let other_items = (line_ascent, line_descent);
+                if boxes_shift != 0.0 {
+                    (line_ascent, line_descent) = (f32::NEG_INFINITY, f32::NEG_INFINITY);
+                }
                 match style.vertical_align {
                     VerticalAlign::Top => {
                         deferred_items.push(DeferredItem {
@@ -4371,6 +4400,10 @@ fn create_line_box(
                         }
                     }
                 }
+                if boxes_shift != 0.0 {
+                    line_ascent = other_items.0.max(line_ascent - boxes_shift);
+                    line_descent = other_items.1.max(line_descent + boxes_shift);
+                }
             }
             // OpenTag: push this inline element's font metrics onto the stack
             // so nested content uses the parent inline's metrics for vertical-align.
@@ -4416,7 +4449,7 @@ fn create_line_box(
                     item_lh.ascent,
                     item_lh.descent,
                     element_line_height,
-                );
+                ) + inline_shift_stack.last().unwrap_or(&0.0);
                 // Font metrics from an inline box only enlarge an established
                 // line. A line made solely of empty, undecorated inline boxes
                 // is zero-height under CSS 2.1 §9.4.2.
@@ -4440,11 +4473,13 @@ fn create_line_box(
                 }
                 inline_metrics_stack.push(metrics);
                 inline_font_size_stack.push(style.font_size);
+                inline_shift_stack.push(baseline_shift);
             }
             // CloseTag: pop the parent inline's font metrics.
             InlineItemType::CloseTag => {
                 inline_metrics_stack.pop();
                 inline_font_size_stack.pop();
+                inline_shift_stack.pop();
             }
             InlineItemType::Control => {
                 // A semantic <br> has no inline-size or painted fragment, but
@@ -5506,8 +5541,6 @@ fn create_line_box(
                 line_height,
                 block_metrics,
                 block_style.font_size,
-                block_style.line_clamp == div_style::LineClamp::None
-                    && space.line_clamp_context.is_none(),
                 ifc_baseline,
             )
         })
@@ -7014,7 +7047,7 @@ mod tests {
     fn inline_decoration_uses_rounded_font_content_bounds() {
         let metrics = test_metrics(9.296_875, 2.343_75, 0.0);
         let (top, bottom) =
-            inline_decoration_content_bounds(LayoutUnit::from_i32(8), &metrics, true);
+            inline_decoration_content_bounds(LayoutUnit::from_i32(8), &metrics);
         assert_eq!(top, LayoutUnit::from_i32(-1));
         assert_eq!(bottom, LayoutUnit::from_i32(10));
     }
@@ -7081,12 +7114,13 @@ mod tests {
 
     #[test]
     fn line_height_half_leading_odd() {
-        // Odd leading: sub-pixel precision preserved (no floor/ceil rounding)
+        // The half above the text is rounded down to a whole pixel, as Chromium
+        // draws it (tests/fidelity/fixtures/ua-defaults-v1, cases `line-*`).
         let metrics = test_metrics(10.0, 4.0, 2.0);
         let m = compute_line_height_metrics(&metrics, &LineHeight::Length(25.0), 16.0);
-        // leading = 25 - 14 = 11, half = 5.5, rest = 5.5
-        assert_eq!(m.ascent, 15.5);
-        assert_eq!(m.descent, 9.5);
+        // leading = 25 - 14 = 11, 5 above and 6 below
+        assert_eq!(m.ascent, 15.0);
+        assert_eq!(m.descent, 10.0);
     }
 
     #[test]

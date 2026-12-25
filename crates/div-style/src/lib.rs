@@ -5,6 +5,7 @@
 //! Every enum, every initial value, every type is extracted character-by-character
 //! from Blink's generated `computed_style_base.h` and `computed_style_constants.h`.
 
+pub mod decorations;
 mod animation;
 mod animation_value;
 mod authored_style;
@@ -64,6 +65,7 @@ pub use computed::{
 pub use custom_property::*;
 pub use div_geometry::Length;
 pub use enums::*;
+pub use decorations::{TextDecoration, TextDecorations};
 pub use font_size_keywords::*;
 pub use font_types::*;
 pub use inline_style::*;

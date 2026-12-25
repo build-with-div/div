@@ -108,6 +108,37 @@ def text_cases() -> dict[str, dict]:
     return cases
 
 
+def line_cases() -> dict[str, dict]:
+    """Where text and its decorations sit on a line. The decorated text is
+    no-break spaces, so the decorations are all that is drawn."""
+    cases: dict[str, dict] = {}
+    for name, height in (("normal", "normal"), ("loose", "30.3px"), ("tight", "10.3px"), ("number", "1.4")):
+        cases[f"line-{name}"] = {"probe": True, "html": f'<div style="{PROBE}font-size:16px;line-height:{height}">' + "".join(
+            f"<p id=p{index}>x{inner}<u id=u{index}>x</u></p>" for index, inner in enumerate((
+                "<sup id=sup>x</sup>", "<sub id=sub>x</sub>", '<sup id=small style="font-size:10px">x</sup>',
+                '<span id=big style="font-size:23px">x</span>',
+                '<span id=box style="display:inline-block;height:20.3px;width:9px"></span>'))) + "</div>"}
+    text = "\u00a0" * 7
+    rows = {
+        "elements": [f"<u>{text}</u>", f"<s>{text}</s>", f"<ins>{text}</ins>", f"<del>{text}</del>", f"<strike>{text}</strike>",
+                     f'<a href="https://example.invalid/never">{text}</a>', f"<abbr title=x>{text}</abbr>"],
+        "nested": [f"<u>{text}<b>{text}</b></u>", f'<u>{text}<span style="display:inline-block">{text}</span></u>',
+                   f"<u>{text}<s>{text}</s></u>", f'<u style="color:red">{text}<b style="color:blue">{text}</b></u>',
+                   f'<span style="text-decoration:overline"><u>{text}</u></span>'],
+    }
+    for style in ("solid", "double", "dotted", "dashed"):
+        rows[style] = [f'<span style="font-size:{size}px;text-decoration:{line} {style}">{text}</span>'
+                       for size in (10, 16, 20, 32) for line in ("underline", "overline", "line-through")]
+    rows["lengths"] = [f'<span style="text-decoration:underline;{extra}">{text}</span>' for extra in (
+        "text-decoration-thickness:3px", "text-underline-offset:4px", "text-decoration-thickness:from-font",
+        "text-decoration-thickness:3px;text-underline-offset:1px", "text-decoration-color:red")]
+    for name, lines in rows.items():
+        cases[f"decoration-{name}"] = {"probe": True, "ink": True, "height": 1200, "html": "".join(
+            f'<p id=p{index} style="{PROBE}font-size:16px;line-height:50px;margin:0">{line}</p>'
+            for index, line in enumerate(lines))}
+    return cases
+
+
 def list_cases() -> dict[str, dict]:
     cases: dict[str, dict] = {}
     cases["lists"] = {"html": """
@@ -240,7 +271,7 @@ def form_cases() -> dict[str, dict]:
 
 
 def all_cases() -> dict[str, dict]:
-    return {**text_cases(), **list_cases(), **table_cases(), **form_cases()}
+    return {**text_cases(), **line_cases(), **list_cases(), **table_cases(), **form_cases()}
 
 
 SCRIPT = """

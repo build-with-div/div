@@ -1218,6 +1218,8 @@ pub struct ComputedStyleFields {
     pub font_size_basis: crate::FontSizeBasis,
     /// `outline-style: auto`, the browser's focus ring; `outline_style` is then solid.
     pub outline_auto: bool,
+    /// The decorations ancestors and this element draw on its text.
+    pub decorations: crate::TextDecorations,
 }
 
 impl ComputedStyleFields {
@@ -1652,6 +1654,7 @@ impl ComputedStyle {
                 custom_properties: crate::CustomProperties::NONE,
                 font_size_basis: crate::FontSizeBasis::INITIAL,
                 outline_auto: false,
+                decorations: None,
             },
         }
     }

@@ -267,3 +267,30 @@ fn an_app_starts_with_its_preset() {
     assert_eq!((style.font_size, style.font_weight.0), (32.0, 700.0));
     assert_eq!(color(&heading), [1, 2, 3]);
 }
+
+/// A decoration reaches the inline text below the element that sets it, and
+/// goes from there when the element drops it.
+#[test]
+fn changing_a_decoration_redraws_the_text_inside() {
+    let build = |style: &str| {
+        let document = document();
+        document.set_style_preset(StylePreset::BROWSER).unwrap();
+        let outer = child(&document, "span");
+        outer.set_attribute("style", style).unwrap();
+        let inner = Element::create(&document, "b").unwrap();
+        inner.set_text_content("\u{a0}\u{a0}\u{a0}\u{a0}").unwrap();
+        outer.append_child(&inner).unwrap();
+        (document, outer)
+    };
+    let pixels = |document: &Document| document.render_to_bitmap().unwrap().pixels().to_vec();
+    let (document, outer) = build("text-decoration: underline");
+    let underlined = pixels(&document);
+    let plain = pixels(&build("").0);
+    assert_ne!(underlined, plain);
+    outer.set_attribute("style", "").unwrap();
+    assert_eq!(pixels(&document), plain);
+    outer
+        .set_attribute("style", "text-decoration: underline")
+        .unwrap();
+    assert_eq!(pixels(&document), underlined);
+}

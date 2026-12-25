@@ -1705,6 +1705,7 @@ pub enum RendererInternalStyleValue {
     BorderRadiusLengths([Option<(Length, Length)>; 4]),
     CustomProperties(crate::CustomProperties),
     FontSizeBasis(crate::FontSizeBasis),
+    Decorations(crate::TextDecorations),
     OutlineAuto(bool),
 }
 
@@ -1734,6 +1735,7 @@ impl RendererInternalStyleValue {
             Self::BorderRadiusLengths(value) => style.border_radius_lengths = value,
             Self::CustomProperties(value) => style.custom_properties = value,
             Self::FontSizeBasis(value) => style.font_size_basis = value,
+            Self::Decorations(value) => style.decorations = value,
             Self::OutlineAuto(value) => style.outline_auto = value,
         });
     }

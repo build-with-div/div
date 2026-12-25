@@ -15552,6 +15552,15 @@ fn paint_text_fragment(
         crate::decoration_painter::DecorationPhase::BeforeText,
         text_content,
     );
+    crate::applied_decorations::paint(
+        canvas,
+        shape_result,
+        origin,
+        style,
+        &metrics,
+        crate::decoration_painter::DecorationPhase::BeforeText,
+        text_content,
+    );
 
     // 3. Text glyphs — text-combine remains horizontal within its one-em cell;
     // ordinary upright runs consume layout's physical vertical fragment.
@@ -15699,6 +15708,15 @@ fn paint_text_fragment(
 
     // 5. Line-through decoration (painted in front of text per CSS spec)
     crate::decoration_painter::paint_text_decorations_tracked(
+        canvas,
+        shape_result,
+        origin,
+        style,
+        &metrics,
+        crate::decoration_painter::DecorationPhase::AfterText,
+        text_content,
+    );
+    crate::applied_decorations::paint(
         canvas,
         shape_result,
         origin,
@@ -24010,10 +24028,7 @@ fn paint_borders(
                 BorderSide::Bottom => &style.border_bottom_color,
                 BorderSide::Left => &style.border_left_color,
             };
-            let platform_current_color = matches!(border_color, StyleColor::CurrentColor)
-                && color.r == 0.0
-                && color.g == 0.0
-                && color.b == 0.0;
+            let platform_current_color = matches!(border_color, StyleColor::CurrentColor);
             paint_blink_3d_border_side(
                 canvas,
                 side,
@@ -24911,10 +24926,7 @@ fn paint_column_rule(
     ) {
         let resolved = style.column_rule_color.resolve(&style.color);
         let color = Color4f::new(resolved.r, resolved.g, resolved.b, resolved.a);
-        let platform_current_color = matches!(style.column_rule_color, StyleColor::CurrentColor)
-            && resolved.r == 0.0
-            && resolved.g == 0.0
-            && resolved.b == 0.0;
+        let platform_current_color = matches!(style.column_rule_color, StyleColor::CurrentColor);
         let side = if style.writing_mode.is_horizontal() {
             BorderSide::Left
         } else {
@@ -25086,10 +25098,7 @@ fn fix_corner_miter_pixels(
         let resolved = style.border_top_color.resolve(inherited_color);
         let base = Color4f::new(resolved.r, resolved.g, resolved.b, resolved.a);
         let uses_platform_current_color =
-            matches!(style.border_top_color, StyleColor::CurrentColor)
-                && resolved.r == 0.0
-                && resolved.g == 0.0
-                && resolved.b == 0.0;
+            matches!(style.border_top_color, StyleColor::CurrentColor);
         let dark = shade_3d_dark(&base, uses_platform_current_color, false);
         let light = shade_3d_light(&base, uses_platform_current_color, false);
         let dark = Color {
@@ -25354,10 +25363,7 @@ fn paint_border_side_path(
                     && matches!(border_style, BorderStyle::Inset | BorderStyle::Outset)
                 {
                     let base = Color4f::new(resolved.r, resolved.g, resolved.b, resolved.a);
-                    let platform_current_color = matches!(border_color, StyleColor::CurrentColor)
-                        && resolved.r == 0.0
-                        && resolved.g == 0.0
-                        && resolved.b == 0.0;
+                    let platform_current_color = matches!(border_color, StyleColor::CurrentColor);
                     let leading_side = matches!(side, BorderSide::Top | BorderSide::Left);
                     let shaded = if leading_side == (border_style == BorderStyle::Inset) {
                         shade_3d_dark(&base, platform_current_color, false)
@@ -26131,10 +26137,7 @@ fn paint_border_side(
 
     let resolved = border_color.resolve(inherited_color);
     let base_color = Color4f::new(resolved.r, resolved.g, resolved.b, resolved.a);
-    let uses_platform_3d_current_color = matches!(border_color, StyleColor::CurrentColor)
-        && resolved.r == 0.0
-        && resolved.g == 0.0
-        && resolved.b == 0.0;
+    let uses_platform_3d_current_color = matches!(border_color, StyleColor::CurrentColor);
 
     match border_style {
         BorderStyle::Solid => {

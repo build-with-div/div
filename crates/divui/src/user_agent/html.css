@@ -144,7 +144,9 @@ code, kbd, samp, tt { font-family: monospace; }
 
 sub { vertical-align: sub; }
 sup { vertical-align: super; }
-sub, sup { line-height: normal; font-size: smaller; }
+/* The section also gives both `line-height: normal`; Chromium 147 lets them
+ * inherit it (ua-defaults-v1, cases `line-*`). */
+sub, sup { font-size: smaller; }
 big { font-size: larger; }
 small { font-size: smaller; }
 

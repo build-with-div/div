@@ -218,7 +218,7 @@ fn is_space_between_parts(doc: &dyn LayoutDocument, node: NodeId) -> bool {
         && node
             .text
             .as_deref()
-            .is_none_or(|text| text.chars().all(is_css_space))
+            .is_some_and(|text| text.chars().all(is_css_space))
 }
 
 fn collect_row_cells(doc: &dyn LayoutDocument, row_id: NodeId, cells: &mut Vec<NodeId>) {
