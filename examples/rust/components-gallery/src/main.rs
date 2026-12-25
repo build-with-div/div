@@ -13,6 +13,7 @@ mod alert;
 mod avatar;
 mod dropdown_menu;
 mod select;
+mod skeleton;
 mod table;
 mod textarea;
 
@@ -84,6 +85,7 @@ fn panel(theme: Theme, name: &'static str) -> ViewNode {
                 {section("Tabs", tabs())}
                 {section("Card and Separator", card())}
                 {section("Alert", alert::section())}
+                {section("Skeleton", skeleton::section())}
                 {section("Textarea", textarea::section())}
                 {section("Avatar", avatar::section())}
                 {section("Table", table::section())}
@@ -393,6 +395,7 @@ mod tests {
             "avatar-image",
             "avatar-group-count",
             "table",
+            "skeleton",
         ] {
             assert!(
                 text_slots(&app.document().body()).contains(&slot.to_owned()),

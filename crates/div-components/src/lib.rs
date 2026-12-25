@@ -20,6 +20,7 @@ mod label;
 pub mod primitives;
 mod select;
 mod separator;
+mod skeleton;
 mod states;
 mod switch;
 mod table;
@@ -62,6 +63,7 @@ pub use select::{
     SelectValueProps,
 };
 pub use separator::{Orientation, Separator, SeparatorProps};
+pub use skeleton::{Skeleton, SkeletonProps};
 pub use switch::{Switch, SwitchProps, SwitchSize};
 pub use table::{
     Table, TableBody, TableBodyProps, TableCaption, TableCaptionProps, TableCell, TableCellProps,
