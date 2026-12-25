@@ -1477,9 +1477,9 @@ impl Document {
         self.image_resources.len()
     }
 
-    /// Whether an image with this content hash is registered.
-    pub fn has_image_content(&self, sha256: &str) -> bool {
-        self.image_resources.holds_content(sha256)
+    /// Whether a node shows an image with this content hash.
+    pub fn shows_image_content(&self, sha256: &str) -> bool {
+        self.image_resources.shows_content(sha256)
     }
 
     /// Set the frame a canvas slot shows.
