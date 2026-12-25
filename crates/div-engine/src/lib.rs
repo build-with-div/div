@@ -1207,6 +1207,11 @@ impl Engine {
         if !former_parent.is_none() && former_parent != parent_node {
             self.restyle_for_selectors(SelectorChange::Children(former_parent))?;
         }
+        if !former_parent.is_none() {
+            // A moved node takes its state along, so the ancestors above
+            // both parents can start or stop matching `:focus-within`.
+            self.note_selector_state_change();
+        }
         self.mark_dirty(InvalidationClass::Subtree);
         Ok(())
     }
@@ -1365,8 +1370,9 @@ impl Engine {
         Ok(())
     }
 
-    /// Detach an authored subtree without invalidating its handles or losing
-    /// its state. The caller may edit and reattach it later.
+    /// Detach an authored subtree without invalidating its handles. The caller
+    /// may edit and reattach it later. Attributes, styles and form state stay;
+    /// focus, running animations and the scroll offsets inside it do not.
     pub fn detach(&mut self, handle: NodeHandle) -> Result<(), EngineError> {
         self.validate_owned_scroll_button_move(handle)?;
         let node = self.resolve(handle)?;
