@@ -36,7 +36,10 @@ fn main() -> ExitCode {
             Ok(())
         }
         Command::Version => {
-            println!("div {}", env!("CARGO_PKG_VERSION"));
+            match template::FRAMEWORK_COMMIT {
+                Some(commit) => println!("div {} ({commit})", env!("CARGO_PKG_VERSION")),
+                None => println!("div {}", env!("CARGO_PKG_VERSION")),
+            }
             Ok(())
         }
         Command::New(options) => new::run(&options),

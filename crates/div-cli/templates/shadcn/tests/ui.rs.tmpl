@@ -75,7 +75,8 @@ fn a_task_is_removed() {
     let remove = ui.document().elements_with_class("remove").unwrap();
     ui.click(&remove[0]);
     ui.find_by_text("1 open");
-    assert!(ui.find_text("Edit src/app.rs while `div dev` runs").is_none());
+    let removed = ui.find_text("Edit src/app.rs while `div dev` runs");
+    assert!(removed.is_none());
 }
 
 #[test]
