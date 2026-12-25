@@ -19,6 +19,7 @@ pub mod image_probe;
 pub mod image_resource;
 mod layer_blending;
 mod layered_program;
+mod list_marker;
 mod outline;
 pub mod paint_order;
 mod paint_program;

@@ -11694,6 +11694,10 @@ fn paint_list_marker(
     let marker_y_adjust = if font_size >= 18.0 { 1.0 } else { 0.0 };
     let line_top = first_in_flow_line_top(fragment, doc, LayoutUnit::zero())
         .unwrap_or(fragment.border.top + fragment.padding.top);
+    if let ListStyleType::Counter(counter) = style.list_style_type {
+        crate::list_marker::paint_text(canvas, fragment, doc, style, abs_offset, counter);
+        return;
+    }
     if style.list_style_type == ListStyleType::DisclosureOpen {
         let left = abs_offset.left.round().to_f32();
         let top = (abs_offset.top + line_top).round().to_f32() + 3.25;
@@ -11732,10 +11736,21 @@ fn paint_list_marker(
     set_paint_css_color_with_alpha(&mut paint, &marker_style.color, 1.0);
     paint.set_anti_alias(true);
     paint.set_style(PaintStyle::Fill);
-    canvas.draw_oval(
-        Rect::from_xywh(marker_x, marker_y, marker_diameter, marker_diameter),
-        &paint,
-    );
+    let bounds = Rect::from_xywh(marker_x, marker_y, marker_diameter, marker_diameter);
+    match style.list_style_type {
+        ListStyleType::Square => {
+            paint.set_anti_alias(false);
+            canvas.draw_rect(bounds, &paint);
+        }
+        ListStyleType::Circle => {
+            paint.set_style(PaintStyle::Stroke);
+            paint.set_stroke_width(1.0);
+            canvas.draw_oval(bounds.with_inset((0.5, 0.5)), &paint);
+        }
+        _ => {
+            canvas.draw_oval(bounds, &paint);
+        }
+    }
 }
 
 /// Compute the physical client rectangle used for overflow clipping.

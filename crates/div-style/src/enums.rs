@@ -75,6 +75,10 @@ pub enum ListStyleType {
     /// The closed-state disclosure marker used by a generated `<details>`
     /// summary in the deterministic HTML surface.
     DisclosureClosed,
+    Circle,
+    Square,
+    /// A number or letters: the item's place in its list, in this style.
+    Counter(crate::CounterStyle),
 }
 
 impl Display {

@@ -83,6 +83,7 @@ pub enum GeneratedContentItem {
     feature = "constructor-tokens",
     derive(crate::constructor_tokens::ConstructorTokens)
 )]
+#[derive(Hash)]
 pub enum CounterStyle {
     Decimal,
     DecimalLeadingZero,

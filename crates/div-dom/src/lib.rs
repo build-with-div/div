@@ -12,6 +12,7 @@ mod attributes;
 mod generated_text;
 mod identity;
 mod image_registry;
+mod list_item;
 mod namespace;
 mod selected_text;
 mod top_layer;

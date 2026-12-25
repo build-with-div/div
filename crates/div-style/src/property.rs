@@ -2356,7 +2356,7 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
         P::ListStyleType => match input {
             "none" => Some(ListStyleType::None),
             "disc" => Some(ListStyleType::Disc),
-            _ => None,
+            _ => crate::list_style::counter_or_symbol(input),
         }
         .map(StyleValue::ListStyle),
         P::Transform => crate::transform_literal::parse(input).map(StyleValue::Transform),

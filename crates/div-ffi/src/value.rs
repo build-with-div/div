@@ -3,7 +3,7 @@ use crate::registry::{get, ApiError, HandleKind, LocalHandle};
 use crate::types::{DivUiLength, DivUiStatus, DivUiStyleValue};
 use div_style::{
     Color, ContentAlignment, ContentDistribution, ContentPosition, Cursor, Display, FlexDirection,
-    FlexWrap, FontWeight, ItemAlignment, ItemPosition, LengthValue, ListStyleType, Overflow,
+    CounterStyle, FlexWrap, FontWeight, ItemAlignment, ItemPosition, LengthValue, ListStyleType, Overflow,
     PointerEvents, Position, RendererStyleValue, StyleProperty, StyleValue,
 };
 
@@ -302,6 +302,14 @@ fn enum_value(property: StyleProperty, value: i32) -> Result<StyleValue, ApiErro
             1 => Some(ListStyleType::Disc),
             2 => Some(ListStyleType::DisclosureOpen),
             3 => Some(ListStyleType::DisclosureClosed),
+            4 => Some(ListStyleType::Circle),
+            5 => Some(ListStyleType::Square),
+            6 => Some(ListStyleType::Counter(CounterStyle::Decimal)),
+            7 => Some(ListStyleType::Counter(CounterStyle::DecimalLeadingZero)),
+            8 => Some(ListStyleType::Counter(CounterStyle::LowerAlpha)),
+            9 => Some(ListStyleType::Counter(CounterStyle::UpperAlpha)),
+            10 => Some(ListStyleType::Counter(CounterStyle::LowerRoman)),
+            11 => Some(ListStyleType::Counter(CounterStyle::UpperRoman)),
             _ => None,
         }
         .map(StyleValue::ListStyle),

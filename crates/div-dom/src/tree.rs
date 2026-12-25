@@ -1679,7 +1679,7 @@ pub(crate) fn resolve_generated_items(
     output
 }
 
-fn format_counter(value: i32, style: CounterStyle) -> String {
+pub(crate) fn format_counter(value: i32, style: CounterStyle) -> String {
     match style {
         CounterStyle::Decimal => value.to_string(),
         CounterStyle::DecimalLeadingZero => {
