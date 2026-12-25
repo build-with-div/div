@@ -7908,7 +7908,12 @@ fn paint_children_with_stacking_order(
                 return None;
             }
             let style = &doc.node(child.node_id).style;
-            let outline_reaches_later_sibling = if style.outline_style == BorderStyle::Solid {
+            // Flex and grid items paint one after the other as units: the next
+            // item covers an outline that reaches it.
+            let outline_reaches_later_sibling = if style.outline_style == BorderStyle::Solid
+                && !parent_is_flex
+                && !parent_is_grid
+            {
                 let outline_outset = LayoutUnit::from_i32(
                     (style.effective_outline_width() + style.outline_offset).max(0),
                 );
@@ -8085,7 +8090,10 @@ fn paint_children_with_stacking_order(
             continue;
         }
         let style = &doc.node(child.node_id).style;
-        let outline_reaches_later_sibling = if style.outline_style == BorderStyle::Solid {
+        let outline_reaches_later_sibling = if style.outline_style == BorderStyle::Solid
+            && !parent_is_flex
+            && !parent_is_grid
+        {
             let outline_outset = LayoutUnit::from_i32(
                 (style.effective_outline_width() + style.outline_offset).max(0),
             );

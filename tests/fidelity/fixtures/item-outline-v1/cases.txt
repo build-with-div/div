@@ -1,0 +1,23 @@
+# Whose paint covers an outline that reaches the next box. Read by
+# tools/qualification/capture_item_outline_oracle.py (Chromium) and
+# crates/divui/tests/item_outline.rs (Div).
+#
+# Each case is a parent of two 24px boxes, in a 90px cell, five to a row. The
+# first box has a 2px solid blue outline, the second a dark background.
+#
+# name | parent | first box | second box
+block               | |  | 
+block, offset 3     | | outline-offset: 3px | 
+flex column         | display: flex; flex-direction: column | |
+flex column, -1     | display: flex; flex-direction: column | outline-offset: -1px |
+flex column, 3      | display: flex; flex-direction: column | outline-offset: 3px |
+flex row            | display: flex | |
+flex row, 3         | display: flex | outline-offset: 3px |
+flex row, reversed  | display: flex; flex-direction: row-reverse; width: 48px | |
+flex row, order     | display: flex | order: 1 |
+flex row, z-index   | display: flex | z-index: 1 |
+grid rows           | display: grid | |
+grid columns        | display: grid; grid-template-columns: 24px 24px | |
+grid columns, 3     | display: grid; grid-template-columns: 24px 24px | outline-offset: 3px |
+flex, fraction      | display: flex; flex-direction: column; padding-top: 0.59375px | outline-offset: -1px; height: 4px |
+flex, relative next | display: flex | | position: relative
