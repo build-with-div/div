@@ -161,18 +161,24 @@ fn serialize_name(value: &str, string: bool) -> String {
     for (index, ch) in value.chars().enumerate() {
         match ch {
             '\0' => css.push('\u{fffd}'),
-            '\u{1}'..='\u{1f}' | '\u{7f}' => write!(css, "\{:x} ", ch as u32).unwrap(),
+            '\u{1}'..='\u{1f}' | '\u{7f}' => write!(css, r"\{:x} ", ch as u32).unwrap(),
             '0'..='9' if !string && (index == 0 || index == 1 && value.starts_with('-')) => {
-                write!(css, "\{:x} ", ch as u32).unwrap();
+                write!(css, r"\{:x} ", ch as u32).unwrap();
             }
-            '"' | '\' if string => {
-                css.push('\');
+            '"' | '\\' if string => {
+                css.push('\\');
                 css.push(ch);
             }
-            _ if string || ch == '_' || ch == '-' && value != "-"
-                || ch.is_ascii_alphanumeric() || !ch.is_ascii() => css.push(ch),
+            _ if string
+                || ch == '_'
+                || ch == '-' && value != "-"
+                || ch.is_ascii_alphanumeric()
+                || !ch.is_ascii() =>
+            {
+                css.push(ch)
+            }
             _ => {
-                css.push('\');
+                css.push('\\');
                 css.push(ch);
             }
         }
@@ -207,7 +213,9 @@ mod tests {
             (r"\31 st", r"\31 st"),
             (r"'A\22 B\a C'", r#""A\"B\a C""#),
         ] {
-            let StyleValue::ListStyle(value) = parse_literal(StyleProperty::ListStyleType, input).unwrap() else {
+            let StyleValue::ListStyle(value) =
+                parse_literal(StyleProperty::ListStyleType, input).unwrap()
+            else {
                 panic!("expected list style type");
             };
             assert_eq!(value.to_css(), css);

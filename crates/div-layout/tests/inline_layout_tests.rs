@@ -467,7 +467,10 @@ fn vertical_align_baseline_default() {
     let frag = layout_text(&["Hello"], 800);
     let line = &frag.children[0];
     let text = collect_text_fragments(line)[0];
-    assert_eq!(text.offset.top + lu(text.baseline_offset), lu(line.baseline_offset));
+    assert_eq!(
+        text.offset.top + lu(text.baseline_offset),
+        lu(line.baseline_offset)
+    );
 }
 
 #[test]

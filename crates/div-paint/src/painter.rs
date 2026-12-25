@@ -15425,10 +15425,7 @@ fn text_ancestor_context(
     while !ancestor.is_none() {
         let ancestor_node = doc.node(ancestor);
         let ancestor_style = &ancestor_node.style;
-        inside_ruby |= matches!(
-            ancestor_node.tag,
-            ElementTag::Ruby | ElementTag::RubyText
-        );
+        inside_ruby |= matches!(ancestor_node.tag, ElementTag::Ruby | ElementTag::RubyText);
         let ancestor_line_clamp = ancestor_style.used_line_clamp();
         inside_line_clamp |= ancestor_line_clamp != div_style::LineClamp::None;
         inside_block_content_alignment |= matches!(
@@ -15437,7 +15434,11 @@ fn text_ancestor_context(
         );
         ancestor = ancestor_node.parent;
     }
-    (inside_line_clamp, inside_block_content_alignment, inside_ruby)
+    (
+        inside_line_clamp,
+        inside_block_content_alignment,
+        inside_ruby,
+    )
 }
 
 fn paint_text_glyphs(

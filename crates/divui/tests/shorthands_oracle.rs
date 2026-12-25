@@ -20,8 +20,8 @@ use div::typed_style::{
     FontLanguageOverride, FontOpticalSizing, FontSizeAdjust, FontStyleEnum, FontVariantAlternates,
     FontVariantCaps, FontVariantEastAsian, FontVariantEmoji, FontVariantLigatures,
     FontVariantNumeric, FontVariantPosition, GridLine, ItemAlignment, ItemPosition, Length,
-    LineHeight, ListStylePosition, OverflowAlignment, StyleColor,
-    TextDecorationStyle, TextDecorationThickness,
+    LineHeight, ListStylePosition, OverflowAlignment, StyleColor, TextDecorationStyle,
+    TextDecorationThickness,
 };
 use div::{ComputedStyle, Document, Element};
 
@@ -218,6 +218,15 @@ fn differences<'a>(
                 .then(|| format!("{name}: Chromium {chromium}, Div {div}"))
         })
         .collect()
+}
+
+#[test]
+fn list_style_preserves_custom_name_case_in_computed_style() {
+    // CSS Counter Styles 3 §4 and CSS Values 4 §4.2: custom counter
+    // style names are case-sensitive, while the position is a keyword.
+    let style = Page::new().compute("list-style: INSIDE ChapterMarker");
+    assert_eq!(style.list_style_position, ListStylePosition::Inside);
+    assert_eq!(style.list_style_type.to_css(), "ChapterMarker");
 }
 
 #[test]

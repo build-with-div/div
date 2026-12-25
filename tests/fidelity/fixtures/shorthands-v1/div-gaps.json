@@ -10,18 +10,6 @@
       }
     },
     {
-      "reason": "Div does not accept these `list-style-type` strings and custom counter style names.",
-      "cases": {
-        "list-style": [
-          "inside outside",
-          "\"-\"",
-          "\"- \" inside",
-          "nonsense",
-          "inside inside"
-        ]
-      }
-    },
-    {
       "reason": "Div has no system fonts.",
       "cases": {
         "font": [

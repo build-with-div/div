@@ -5326,10 +5326,8 @@ fn create_line_box(
                     VerticalAlign::Middle => {
                         // Center of margin box at baseline - x_height/2.
                         let parent_metrics = inline_metrics_stack.last().unwrap_or(block_metrics);
-                        let above_baseline = middle_alignment_ascent(
-                            margin_box_height_lu,
-                            parent_metrics.x_height,
-                        );
+                        let above_baseline =
+                            middle_alignment_ascent(margin_box_height_lu, parent_metrics.x_height);
                         (baseline - above_baseline + margin_top_lu).max_of(LayoutUnit::zero())
                     }
                     VerticalAlign::TextTop => {

@@ -5688,13 +5688,18 @@ mod tests {
 
     #[test]
     fn baseline_line_cross_size_preserves_legacy_line_clamp_measurement() {
-        assert_eq!(baseline_line_height_with_clamp(LineClamp::Lines(3)), LayoutUnit::from_i32(12));
+        assert_eq!(
+            baseline_line_height_with_clamp(LineClamp::Lines(3)),
+            LayoutUnit::from_i32(12)
+        );
     }
 
     #[test]
     fn inactive_legacy_line_clamp_does_not_change_flex_baseline_sizing() {
-        assert_eq!(baseline_line_height_with_clamp(LineClamp::LegacyLines(3)),
-            baseline_line_height_with_clamp(LineClamp::None));
+        assert_eq!(
+            baseline_line_height_with_clamp(LineClamp::LegacyLines(3)),
+            baseline_line_height_with_clamp(LineClamp::None)
+        );
     }
 
     fn baseline_line_height_with_clamp(line_clamp: LineClamp) -> LayoutUnit {
