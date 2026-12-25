@@ -1,0 +1,23 @@
+{"image":"opaque","file":"opaque-8x6.png"}
+{"image":"alpha","file":"alpha-12x10.png"}
+{"image":"detail","file":"detail-64x48.png"}
+{"image":"detailA","file":"detail-alpha-50x37.png"}
+{"canvas":"s","width":90,"height":50}
+{"canvas":"s","set":"fillStyle","value":"#e8e0d0"}
+{"canvas":"s","call":"fillRect","args":[0,0,90,50]}
+{"canvas":"s","set":"shadowColor","value":"rgba(0, 0, 0, 0.6)"}
+{"canvas":"s","set":"shadowOffsetX","value":3}
+{"canvas":"s","set":"shadowOffsetY","value":2}
+{"canvas":"s","set":"shadowBlur","value":4}
+{"canvas":"s","call":"drawImage","args":[{"image":"opaque"},4,4,16,12]}
+{"canvas":"s","call":"drawImage","args":[{"image":"alpha"},26,4,24,20]}
+{"canvas":"s","set":"shadowBlur","value":0}
+{"canvas":"s","call":"drawImage","args":[{"image":"alpha"},56,4]}
+{"canvas":"s","call":"save","args":[]}
+{"canvas":"s","call":"rotate","args":[0.2]}
+{"canvas":"s","call":"drawImage","args":[{"image":"opaque"},10,28,16,12]}
+{"canvas":"s","call":"restore","args":[]}
+{"canvas":"s","set":"globalCompositeOperation","value":"xor"}
+{"canvas":"s","set":"shadowBlur","value":2}
+{"canvas":"s","call":"drawImage","args":[{"image":"alpha"},50,26,24,20]}
+{"canvas":"s","call":"drawImage","args":[{"image":"opaque"},70,30]}

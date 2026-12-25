@@ -232,35 +232,34 @@ fn values_split_into_runs_and_references() {
 
 #[test]
 fn substituted_values_parse_with_the_property_grammar() {
-    use crate::StyleProperty;
+    use crate::{Shorthand, StyleProperty};
     let mut resolve = values(&[("--n", "3"), ("--one", "2px"), ("--c", "rgb(0, 0, 255)")]);
-    // `calc()` over lengths in margins and padding waits for calc() PR 2,
-    // and the `border` shorthand does not read a comma-separated `rgb()`
-    // with or without `var()`; the custom-properties-v1 oracle names both
-    // as gaps.
-    for (property, source) in [
-        (StyleProperty::LineHeight, "calc(var(--n) * 1.5)"),
-        (StyleProperty::Border, "var(--one) solid blue"),
-        (StyleProperty::Margin, "var(--one) var(--one)"),
+    // `calc()` over lengths in margins and padding waits for calc() PR 2;
+    // the custom-properties-v1 oracle names it as a gap.
+    for (property, shorthand, source) in [
+        (StyleProperty::LineHeight, None, "calc(var(--n) * 1.5)"),
+        (
+            StyleProperty::BorderTopColor,
+            Some(Shorthand::Border),
+            "var(--one) solid var(--c)",
+        ),
+        (
+            StyleProperty::MarginLeft,
+            Some(Shorthand::Margin),
+            "var(--one) var(--one)",
+        ),
     ] {
         let text = UnparsedValue::parse(source)
             .unwrap()
             .substitute(&mut resolve)
             .unwrap();
-        let parsed = parse_substituted(property, text.as_str());
+        let parsed = parse_substituted(property, shorthand, text.as_str());
         assert!(
             parsed.is_ok(),
             "{source} -> {:?}: {parsed:?}",
             text.as_str()
         );
     }
-}
-
-#[test]
-fn the_border_gap_does_not_come_from_var() {
-    use crate::StyleProperty;
-    assert!(crate::parse_literal(StyleProperty::Border, "2px solid rgb(0, 0, 255)").is_err());
-    assert!(crate::parse_literal(StyleProperty::BorderTopColor, "rgb(0, 0, 255)").is_ok());
 }
 
 #[test]

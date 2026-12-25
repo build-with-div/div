@@ -8,11 +8,10 @@
 //! Indicator: `grid place-content-center text-current`, holding Lucide's
 //! `CheckIcon` at `size-3.5`.
 //!
-//! Div has no attribute selectors in the cascade yet (RFC 0003, request 6),
-//! so the `data-state` styles are set inline by an effect on the state.
-//! `focus-visible` (a 3px `ring`, or the destructive ring when invalid, and
-//! the `ring` border color) and `transition-shadow` are interactive and not
-//! built yet; the pixel fixtures compare the settled states.
+//! The background and text colors of each `data-state` are set inline by an
+//! effect on the state. The border color and shadow, which `focus-visible`, `aria-invalid` and
+//! `data-state` change, are style rules on a state class
+//! ([`crate::states`]). Not built: `transition-shadow`.
 //!
 //! Lucide's check is an inline `<svg>` with one stroked `<path>`. Div
 //! creates the outer `svg` element, a replaced box, but no SVG shapes yet
@@ -21,12 +20,10 @@
 
 use div::prelude::*;
 
-use crate::css::{
-    black_shadow, set, set_border, set_border_color, set_box_shadow, set_color, styled,
-    with_opacity,
-};
+use crate::css::{black_shadow, set, set_border, set_color, styled, with_opacity};
 use crate::current_theme;
 use crate::primitives::{CheckboxState, CheckedState};
+use crate::states::{ring, theme_name, translucent, StateRules, When};
 
 /// A shadcn/ui checkbox. `state` holds whether it is checked; see
 /// [`CheckboxState`]. `invalid` sets `aria-invalid="true"`.
@@ -57,8 +54,34 @@ pub fn Checkbox(state: CheckboxState, invalid: bool) -> ViewNode {
     }
     // `border`
     set_border(&root, "1");
+    // The border color and shadow are the state class's: `border-input` and
+    // `shadow-xs`, then the `focus-visible:` ring, then
+    // `aria-invalid:border-destructive aria-invalid:ring-destructive/20`
+    // (`dark:` /40), then `data-[state=checked]:border-primary`, in
+    // Tailwind's order: a checked checkbox keeps `border-primary` when it is
+    // also invalid.
     // `shadow-xs`: 0 1px 2px 0 rgb(0 0 0 / 0.05)
-    set_box_shadow(&root, vec![black_shadow(0.0, 1.0, 2.0, 0.0, 0.05)]);
+    let shadow = black_shadow(0.0, 1.0, 2.0, 0.0, 0.05);
+    let invalid_ring = translucent(theme.destructive, if theme.dark { 0.4 } else { 0.2 });
+    let invalid_state = When::Attribute("aria-invalid", "true");
+    StateRules::default()
+        .rule(&[], |rule| {
+            rule.border_color(theme.input).shadow(vec![shadow.clone()])
+        })
+        .rule(&[When::FocusVisible], |rule| {
+            rule.border_color(theme.ring)
+                .shadow(vec![ring(translucent(theme.ring, 0.5)), shadow.clone()])
+        })
+        .rule(&[invalid_state], |rule| {
+            rule.border_color(theme.destructive)
+        })
+        .rule(&[invalid_state, When::FocusVisible], |rule| {
+            rule.shadow(vec![ring(invalid_ring), shadow.clone()])
+        })
+        .rule(&[When::Attribute("data-state", "checked")], |rule| {
+            rule.border_color(theme.primary)
+        })
+        .apply(&root, &format!("div-checkbox-{}", theme_name(theme.dark)));
     if state.disabled() {
         set(&root, &[("cursor", "not-allowed"), ("opacity", "0.5")]);
     }
@@ -70,14 +93,6 @@ pub fn Checkbox(state: CheckboxState, invalid: bool) -> ViewNode {
         let Some(root) = weak_root.upgrade() else {
             return;
         };
-        // Tailwind puts `data-*` variants after `aria-*` ones, so a checked
-        // checkbox keeps `border-primary` when it is also invalid.
-        let border = match (checked, invalid) {
-            (true, _) => theme.primary,
-            (false, true) => theme.destructive,
-            (false, false) => theme.input,
-        };
-        set_border_color(&root, border.css());
         let background = match (checked, theme.dark) {
             (true, _) => theme.primary.css().to_owned(),
             (false, false) => "transparent".to_owned(),

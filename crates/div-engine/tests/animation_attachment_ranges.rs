@@ -8,6 +8,16 @@ use div_style::{
     TimelineRangeOffset,
 };
 
+/// Gap `layout-unit-values` (RFC 0011, item G): the values here are of the
+/// layout or of a frame recorded with an emulated scale. The layout is in
+/// device pixels above scale 1; the values expect CSS pixels.
+const UNSCALED: [f64; 1] = [1.0];
+
+/// Gap `emulated-scale-values` (RFC 0011, item G): the values here for 1.25,
+/// 1.5 and 1.75 were recorded with an emulated scale, which lays out in CSS
+/// pixels. Real zoom rounds to device pixels.
+const WHOLE_SCALES: [f64; 2] = [1.0, 2.0];
+
 fn set(
     engine: &mut Engine,
     node: NodeHandle,
@@ -89,7 +99,7 @@ fn resolved(engine: &mut Engine, id: AnimationId) -> div_engine::AnimationResolv
 
 #[test]
 fn named_view_ranges_measure_small_equal_and_covering_subjects_at_five_scales() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         for size in [20.0_f32, 80.0, 120.0] {
             let (mut engine, source, _, subject, target) = fixture(scale, size);
             let cover = bounds(40.0, 120.0 + size as f64);
@@ -574,7 +584,7 @@ fn sticky_entry_and_exit_crossing_distances_survive_scroll_and_layout_barriers()
 
 #[test]
 fn browser_scroll_attachments_resolve_logical_axes_and_signed_scroll_origins() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         for mode in [
             div_style::WritingMode::HorizontalTb,
             div_style::WritingMode::VerticalRl,
@@ -649,7 +659,7 @@ fn browser_scroll_attachments_resolve_logical_axes_and_signed_scroll_origins() {
 
 #[test]
 fn explicit_and_auto_view_insets_share_layout_unit_resolution_and_subject_style() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in UNSCALED {
         let (mut engine, source, _, subject, target) = fixture(scale, 20.0);
         set(
             &mut engine,

@@ -418,129 +418,59 @@ fn native_root_entry(overflow: &str, child_height: f64, scale: f64) -> ResizeObs
     entry
 }
 
-/// Div's sizes for the document element, per oracle case: the border box,
-/// content box and device-pixel content box, each inline then block.
-const NATIVE_ROOT_SIZES: [(&str, f64, [f64; 6]); 6] = [
-    ("visible", 1.0, [200.0, 32.0, 188.0, 20.0, 188.0, 20.0]),
-    ("scroll", 1.0, [185.0, 32.0, 173.0, 20.0, 173.0, 20.0]),
-    (
-        "auto-overflowing",
-        1.0,
-        [185.0, 512.0, 173.0, 500.0, 173.0, 500.0],
-    ),
-    ("visible", 1.25, [200.0, 32.0, 188.0, 20.0, 235.0, 25.0]),
-    ("scroll", 1.25, [185.0, 32.0, 173.0, 20.0, 216.0, 25.0]),
-    (
-        "auto-overflowing",
-        1.25,
-        [185.0, 512.0, 173.0, 500.0, 216.0, 625.0],
-    ),
-];
-
-/// Chromium 147's inline sizes at 1.25x, which Div does not match yet (gap
-/// `device-scale-edges`): the border box, content box and device-pixel
-/// content box.
-const CHROMIUM_INLINE_AT_1_25: [(&str, [f64; 3]); 3] = [
-    ("visible", [200.0, 188.390625, 236.0]),
-    ("scroll", [184.796875, 173.1875, 217.0]),
-    ("auto-overflowing", [184.796875, 173.1875, 217.0]),
-];
-
 /// Observing the document element reports the browser's `<html>`: the
 /// viewport's scrollbars are outside its box, and its height is its
 /// content's. The oracle is pinned Chromium 147 on Windows
 /// (`tools/qualification/capture_resize_observer_root_oracle.py`).
 ///
-/// At 1x every size and the content rect match Chromium exactly. At 1.25x
-/// the block sizes of the content box and device-pixel content box match;
-/// one named gap remains:
-///
-/// - `device-scale-edges`: at 1.25x Chromium lays out at device scale, so
-///   the 1px border takes one device pixel (0.8px) and the scrollbar 19
-///   device pixels (15.2px). Div lays out in CSS pixels at every scale. This
-///   is engine-wide, not `ResizeObserver`'s.
+/// At 1.25x the 1px border takes one device pixel (0.8px) and the scrollbar
+/// 19 device pixels (15.2px).
 #[test]
 fn the_native_root_matches_chromium_for_the_root_element() {
     let oracle: serde_json::Value = serde_json::from_str(ROOT_ORACLE).unwrap();
     let cases = oracle["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), NATIVE_ROOT_SIZES.len());
+    assert_eq!(cases.len(), 6);
+    let mut differences = Vec::new();
     for case in cases {
         let name = case["case"].as_str().unwrap();
         let scale = case["scale"].as_f64().unwrap();
         let child_height = case["child_height"].as_f64().unwrap();
         let entry = native_root_entry(case["overflow"].as_str().unwrap(), child_height, scale);
-        let actual = [
-            entry.border_box_size.inline_size,
-            entry.border_box_size.block_size,
-            entry.content_box_size.inline_size,
-            entry.content_box_size.block_size,
-            entry.device_pixel_content_box_size.inline_size,
-            entry.device_pixel_content_box_size.block_size,
-        ];
-        let &(_, _, expected) = NATIVE_ROOT_SIZES
-            .iter()
-            .find(|(case, at, _)| *case == name && *at == scale)
-            .unwrap();
-        assert_eq!(actual, expected, "{name} at {scale}x");
-        let rect = entry.content_rect;
-        assert_eq!((rect.x, rect.y), (5.0, 5.0), "{name} at {scale}x");
-        assert_eq!(
-            (f64::from(rect.width), f64::from(rect.height)),
-            (expected[2], expected[3]),
-        );
-
         let size = |key: &str| {
             [
                 case[key]["inline"].as_f64().unwrap(),
                 case[key]["block"].as_f64().unwrap(),
             ]
         };
-        let chromium_inline = [
-            size("border_box")[0],
-            size("content_box")[0],
-            size("device_pixel_content_box")[0],
-        ];
-        let chromium_rect: Vec<f64> = case["content_rect"]
+        for (key, div) in [
+            ("border_box", entry.border_box_size),
+            ("content_box", entry.content_box_size),
+            (
+                "device_pixel_content_box",
+                entry.device_pixel_content_box_size,
+            ),
+        ] {
+            let div = [div.inline_size, div.block_size];
+            if div != size(key) {
+                differences.push(format!(
+                    "{name} at {scale}x, {key}: {div:?}, {:?}",
+                    size(key)
+                ));
+            }
+        }
+        let rect = entry.content_rect;
+        let div = [rect.x, rect.y, rect.width, rect.height].map(f64::from);
+        let chromium: Vec<f64> = case["content_rect"]
             .as_array()
             .unwrap()
             .iter()
-            .map(|value| value.as_f64().unwrap())
+            .map(|value| f64::from(value.as_f64().unwrap() as f32))
             .collect();
-        assert_eq!(chromium_rect[..2], [5.0, 5.0]);
-        let chromium_block = [
-            size("border_box")[1],
-            size("content_box")[1],
-            size("device_pixel_content_box")[1],
-        ];
-        if scale == 1.0 {
-            assert_eq!(
-                chromium_inline,
-                [expected[0], expected[2], expected[4]],
-                "{name}: inline sizes match Chromium"
-            );
-            assert_eq!(
-                chromium_block,
-                [expected[1], expected[3], expected[5]],
-                "{name}: block sizes match Chromium"
-            );
-            assert_eq!(chromium_rect[2..], [expected[2], expected[3]]);
-        } else {
-            assert_eq!(
-                chromium_block[1..],
-                [expected[3], expected[5]],
-                "{name}: content block sizes match Chromium"
-            );
-            assert_ne!(
-                chromium_block[0], expected[1],
-                "{name}: gap device-scale-edges"
-            );
-            let &(_, gap) = CHROMIUM_INLINE_AT_1_25
-                .iter()
-                .find(|(case, _)| *case == name)
-                .unwrap();
-            assert_eq!(chromium_inline, gap, "{name}: gap device-scale-edges");
+        if div[..] != chromium[..] {
+            differences.push(format!("{name} at {scale}x, rect: {div:?}, {chromium:?}"));
         }
         // `<html>`'s content box is its content's height.
         assert_eq!(size("content_box")[1], child_height, "{name} at {scale}x");
     }
+    assert!(differences.is_empty(), "Div, Chromium: {differences:#?}");
 }

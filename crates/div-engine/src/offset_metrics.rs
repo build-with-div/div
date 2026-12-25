@@ -150,14 +150,16 @@ impl Engine {
             Some(parent) => self.offset_origin(root_fragment, parent, root),
         };
         let first = rects[0].0.offset;
+        // CSSOM rounds the value in CSS pixels.
+        let css = |value: LayoutUnit| self.css_layout_unit(value).round_i32();
         OffsetMetrics {
             parent: parent
                 .and_then(|parent| self.node_slots.get(&parent))
                 .map(|index| self.handle_for_slot(*index)),
-            left: (first.left - origin.left).round_i32(),
-            top: (first.top - origin.top).round_i32(),
-            width: size.width.round_i32(),
-            height: size.height.round_i32(),
+            left: css(first.left - origin.left),
+            top: css(first.top - origin.top),
+            width: css(size.width),
+            height: css(size.height),
         }
     }
 

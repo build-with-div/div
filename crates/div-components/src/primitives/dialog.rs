@@ -50,6 +50,14 @@ use super::id::unique_id;
 use super::keys::Key;
 use super::roving_focus::{is_target, listen, set_attribute};
 
+mod parts;
+
+pub use parts::{
+    Dialog, DialogClose, DialogCloseProps, DialogContent, DialogContentProps, DialogDescription,
+    DialogDescriptionProps, DialogProps, DialogTitle, DialogTitleProps, DialogTrigger,
+    DialogTriggerProps,
+};
+
 /// How a [`DialogState`] starts.
 #[derive(Clone, Default)]
 pub struct DialogOptions {

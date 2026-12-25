@@ -58,7 +58,7 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
 
-use div_dom::NodeId;
+use div_dom::{Namespace, NodeId};
 use div_style::media_query::{ColorScheme, MediaQueryListData, MediaValues};
 use div_style::selector::{
     Combinator, Compound, PseudoClass, Selector, SimpleSelector, Specificity,
@@ -1255,10 +1255,7 @@ impl Engine {
         if old == new {
             return Vec::new();
         }
-        let viewport = (
-            self.viewport.logical_width() as f32,
-            self.viewport.logical_height() as f32,
-        );
+        let viewport = self.css_viewport();
         let mut classes = Vec::new();
         let (mut from_old, mut from_new) = (old.clone(), new.clone());
         for &property in longhand_properties() {
@@ -1309,10 +1306,10 @@ impl Engine {
         let node = self.resolve(handle)?;
         let data = self.document.node(node);
         let mut candidates: Vec<RuleRef> = rules.universal.clone();
-        if let Some(id) = data.attributes.get("id") {
-            candidates.extend(rules.by_id.get(id.as_str()).into_iter().flatten());
+        if let Some(id) = data.plain_attribute("id") {
+            candidates.extend(rules.by_id.get(id).into_iter().flatten());
         }
-        if let Some(classes) = data.attributes.get("class") {
+        if let Some(classes) = data.plain_attribute("class") {
             for class in classes
                 .split(is_html_space)
                 .filter(|token| !token.is_empty())
@@ -1320,13 +1317,27 @@ impl Engine {
                 candidates.extend(rules.by_class.get(class).into_iter().flatten());
             }
         }
+        let is_html = data.namespace == Namespace::Html;
         if let Some(name) = data.local_name() {
-            candidates.extend(rules.by_tag.get(name).into_iter().flatten());
+            // Type selectors are kept in lowercase, and match the names of
+            // elements outside the HTML namespace in any case.
+            let rules = if is_html {
+                rules.by_tag.get(name)
+            } else {
+                rules.by_tag.get(&name.to_ascii_lowercase())
+            };
+            candidates.extend(rules.into_iter().flatten());
         }
         let mut matched: Vec<Matched> = Vec::new();
         for reference in candidates {
             let rule = &rules.sheets[reference.sheet as usize].rules[reference.rule as usize];
             if !rules.media_applies(rule) {
+                continue;
+            }
+            // The user-agent sheet is HTML's: `p` or `[hidden]` in it says
+            // nothing about an SVG element.
+            let origin = rules.sheets[reference.sheet as usize].origin;
+            if !is_html && origin == CascadeOrigin::UserAgent {
                 continue;
             }
             let (selector, specificity) = &rule.selectors[reference.selector as usize];

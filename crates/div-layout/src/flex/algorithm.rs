@@ -2311,13 +2311,13 @@ fn resolve_content_based_size(
                             {
                                 return None;
                             }
-                            let default_ratio = 300.0 / 150.0;
+                            let (width, height) = (doc.zoomed(300.0), doc.zoomed(150.0));
                             let (ratio_width, ratio_height) = ratio;
                             let (default_width, default_height) =
-                                if ratio_width / ratio_height > default_ratio {
-                                    (300.0, 300.0 * ratio_height / ratio_width)
+                                if ratio_width / ratio_height > width / height {
+                                    (width, width * ratio_height / ratio_width)
                                 } else {
-                                    (150.0 * ratio_width / ratio_height, 150.0)
+                                    (height * ratio_width / ratio_height, height)
                                 };
                             Some(if is_main_axis_horizontal {
                                 default_height

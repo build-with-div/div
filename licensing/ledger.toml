@@ -342,6 +342,8 @@ copyright = "2017 The Chromium Authors"
 note = "`DrawArcImpl`"
 ported_to = [
     "crates/div-canvas/src/context.rs",
+    "crates/div-canvas/src/context/image_methods.rs",
+    "crates/div-canvas/src/image.rs",
 ]
 referenced_by = []
 
@@ -353,7 +355,9 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
-ported_to = []
+ported_to = [
+    "crates/div-canvas/src/image.rs",
+]
 referenced_by = [
     "crates/div-svg/src/paint_server.rs",
     "tests/fidelity/fixtures/svg-paint-v4/known-gaps.txt",
@@ -1685,7 +1689,9 @@ licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
 copyright = "2025 The Chromium Authors"
 ported_to = [
     "crates/div-canvas/src/context.rs",
+    "crates/div-canvas/src/context/image_methods.rs",
     "crates/div-canvas/src/context/path2d_methods.rs",
+    "crates/div-canvas/src/image.rs",
 ]
 referenced_by = []
 
@@ -1768,6 +1774,7 @@ licence_evidence = "out/chromium-ref/SOURCES.txt:124; crates/div-canvas/THIRD_PA
 copyright = "2015 The Chromium Authors"
 ported_to = [
     "crates/div-canvas/src/context/shadow_methods.rs",
+    "crates/div-canvas/src/image.rs",
     "crates/div-canvas/src/shadow.rs",
     "crates/div-canvas/src/state.rs",
     "crates/div-canvas/src/text.rs",
@@ -2735,6 +2742,7 @@ notice = "chromium-147"
 licence_evidence = "fetch_upstream.py --classify-only, 2026-12-10: BSD-3-Clause (LICENSE file)"
 copyright = "2012 The Chromium Authors"
 ported_to = [
+    "crates/div-canvas/src/image.rs",
     "crates/div-canvas/src/shadow.rs",
     "crates/div-canvas/src/text.rs",
 ]
@@ -2750,6 +2758,7 @@ notice = "chromium-147"
 licence_evidence = "fetch_upstream.py --classify-only, 2026-12-10: BSD-3-Clause (LICENSE file)"
 copyright = "2012 The Chromium Authors"
 ported_to = [
+    "crates/div-canvas/src/image.rs",
     "crates/div-canvas/src/shadow.rs",
     "crates/div-canvas/src/text.rs",
 ]
@@ -3376,6 +3385,7 @@ notice = "chromium-147"
 licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: BSD-3-Clause (LICENSE file)"
 copyright = "2017 The Chromium Authors"
 ported_to = [
+    "crates/div-canvas/src/image.rs",
     "crates/div-canvas/src/shadow.rs",
 ]
 referenced_by = []
@@ -3390,7 +3400,92 @@ notice = "chromium-147"
 licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: BSD-3-Clause (LICENSE file)"
 copyright = "2012 The Chromium Authors"
 ported_to = [
+    "crates/div-canvas/src/image.rs",
     "crates/div-canvas/src/shadow.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0245"
+upstream = "chromium"
+path = "cc/paint/paint_flags.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-25: BSD-3-Clause (LICENSE file); canvas lane SOURCES-fetch-upstream.txt:10"
+copyright = "2017 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/image.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0246"
+upstream = "chromium"
+path = "cc/paint/draw_image.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-25: BSD-3-Clause (LICENSE file); canvas lane SOURCES-fetch-upstream.txt:17"
+copyright = "2015 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/image.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0247"
+upstream = "chromium"
+path = "cc/paint/paint_filter.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-25: BSD-3-Clause (LICENSE file); canvas lane SOURCES-fetch-upstream.txt:25"
+copyright = "2017 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/shadow.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0248"
+upstream = "chromium"
+path = "cc/tiles/mipmap_util.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-25: BSD-3-Clause (LICENSE file); canvas lane SOURCES-fetch-upstream.txt:22"
+copyright = "2016 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/image.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0249"
+upstream = "chromium"
+path = "cc/tiles/software_image_decode_cache.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-25: BSD-3-Clause (LICENSE file); canvas lane SOURCES-fetch-upstream.txt:20"
+copyright = "2015 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/image.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0250"
+upstream = "chromium"
+path = "cc/tiles/software_image_decode_cache_utils.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-25: BSD-3-Clause (LICENSE file); canvas lane SOURCES-fetch-upstream.txt:15"
+copyright = "2018 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/image.rs",
 ]
 referenced_by = []
 

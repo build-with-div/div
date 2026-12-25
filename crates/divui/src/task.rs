@@ -26,11 +26,13 @@
 //! .detach();
 //! ```
 
+use crate::document::DocumentInner;
+use crate::Document;
 use async_task::Runnable;
 use std::collections::VecDeque;
-use std::future::Future;
-use std::pin::Pin;
-use std::rc::Rc;
+use std::future::{poll_fn, Future};
+use std::pin::{pin, Pin};
+use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::task::{Context, Poll, Waker};
@@ -92,6 +94,14 @@ impl<T> std::fmt::Debug for Task<T> {
 
 /// Run `future` on the UI thread. It may hold signals, documents and
 /// elements. If a reactive scope is current, disposing it cancels the task.
+///
+/// The document that is current at the call is current again whenever the
+/// future runs, also after an `.await`, so
+/// [`current_document`](crate::current_document) and `view!` work in it. The
+/// task does not keep that document alive: if the document is dropped first,
+/// a task no scope cancelled runs on without it. The signals a task reads
+/// subscribe no effect, and it runs with no current scope, so read
+/// [`use_context`](crate::use_context) before spawning and move the value in.
 pub fn spawn_local<F>(future: F) -> Task<F::Output>
 where
     F: Future + 'static,
@@ -109,6 +119,7 @@ where
         cancel,
         _live: Live::new(&queue),
     };
+    let future = in_document(crate::context::current_document_weak(), future);
     let (runnable, task) = async_task::spawn_local(future, move |runnable| queue.push(runnable));
     runnable.schedule();
     Task(Inner::Scoped(task))
@@ -122,6 +133,7 @@ where
 {
     let queue = ui_queue();
     let live = Live::new(&queue);
+    let future = in_document(crate::context::current_document_weak(), future);
     let future = async move {
         let _live = live;
         future.await
@@ -129,6 +141,20 @@ where
     let (runnable, task) = async_task::spawn_local(future, move |runnable| queue.push(runnable));
     runnable.schedule();
     Task(Inner::Plain(task))
+}
+
+/// Poll `future` as a callback of `document`, the document that was current
+/// when its task was spawned, while that document is alive.
+async fn in_document<F: Future>(document: Option<Weak<DocumentInner>>, future: F) -> F::Output {
+    let mut future = pin!(future);
+    poll_fn(|cx| {
+        let poll = || future.as_mut().poll(cx);
+        match document.as_ref().and_then(Weak::upgrade) {
+            Some(inner) => crate::context::run_callback(&Document { inner }, poll),
+            None => crate::context::unowned(poll),
+        }
+    })
+    .await
 }
 
 /// Run `future` on the background thread pool. It must be `Send`, so it

@@ -20,7 +20,9 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
   L0004  cc/input/scroll_utils.cc @ 147.0.7727.50
          ported to crates/div-engine/src/scroll_button.rs
   L0005  cc/paint/paint_op.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/context.rs
+         ported to crates/div-canvas/src/context.rs, crates/div-canvas/src/context/image_methods.rs, crates/div-canvas/src/image.rs
+  L0006  cc/paint/paint_shader.cc @ 147.0.7727.50
+         ported to crates/div-canvas/src/image.rs
   L0008  skia/ext/legacy_display_globals.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/context.rs
   L0016  third_party/blink/renderer/core/css/css_math_function_value.cc @ 147.0.7727.50
@@ -116,11 +118,11 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
   L0103  third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/context/readback.rs, crates/div-canvas/src/context/text_methods.rs, crates/div-canvas/src/text.rs
   L0104  third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/context.rs, crates/div-canvas/src/context/path2d_methods.rs
+         ported to crates/div-canvas/src/context.rs, crates/div-canvas/src/context/image_methods.rs, crates/div-canvas/src/context/path2d_methods.rs, crates/div-canvas/src/image.rs
   L0105  third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.h @ 147.0.7727.50
          ported to crates/div-canvas/src/context.rs, crates/div-canvas/src/shadow.rs
   L0110  third_party/blink/renderer/modules/canvas/canvas2d/canvas_rendering_context_2d_state.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/context/shadow_methods.rs, crates/div-canvas/src/shadow.rs, crates/div-canvas/src/state.rs, crates/div-canvas/src/text.rs
+         ported to crates/div-canvas/src/context/shadow_methods.rs, crates/div-canvas/src/image.rs, crates/div-canvas/src/shadow.rs, crates/div-canvas/src/state.rs, crates/div-canvas/src/text.rs
   L0113  third_party/blink/renderer/modules/canvas/canvas2d/clip_list.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/context.rs
   L0119  third_party/blink/renderer/platform/fonts/plain_text_node.cc @ 147.0.7727.50
@@ -162,9 +164,9 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
   L0175  third_party/blink/renderer/core/layout/column_layout_algorithm.cc @ 147.0.7727.50
          ported to crates/div-layout/src/multicol/mod.rs
   L0179  ui/gfx/geometry/rect_f.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/shadow.rs, crates/div-canvas/src/text.rs
+         ported to crates/div-canvas/src/image.rs, crates/div-canvas/src/shadow.rs, crates/div-canvas/src/text.rs
   L0180  ui/gfx/geometry/size_f.h @ 147.0.7727.50
-         ported to crates/div-canvas/src/shadow.rs, crates/div-canvas/src/text.rs
+         ported to crates/div-canvas/src/image.rs, crates/div-canvas/src/shadow.rs, crates/div-canvas/src/text.rs
   L0182  third_party/blink/renderer/modules/canvas/canvas2d/path_2d.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/path2d.rs
   L0206  third_party/blink/renderer/core/html/canvas/canvas_rendering_context_host.cc @ 147.0.7727.50
@@ -194,9 +196,21 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
   L0233  cc/paint/draw_looper.h @ 147.0.7727.50
          ported to crates/div-canvas/src/shadow.rs
   L0234  cc/paint/paint_flags.h @ 147.0.7727.50
-         ported to crates/div-canvas/src/shadow.rs
+         ported to crates/div-canvas/src/image.rs, crates/div-canvas/src/shadow.rs
   L0235  ui/gfx/geometry/rect_f.h @ 147.0.7727.50
+         ported to crates/div-canvas/src/image.rs, crates/div-canvas/src/shadow.rs
+  L0245  cc/paint/paint_flags.cc @ 147.0.7727.50
+         ported to crates/div-canvas/src/image.rs
+  L0246  cc/paint/draw_image.cc @ 147.0.7727.50
+         ported to crates/div-canvas/src/image.rs
+  L0247  cc/paint/paint_filter.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/shadow.rs
+  L0248  cc/tiles/mipmap_util.cc @ 147.0.7727.50
+         ported to crates/div-canvas/src/image.rs
+  L0249  cc/tiles/software_image_decode_cache.cc @ 147.0.7727.50
+         ported to crates/div-canvas/src/image.rs
+  L0250  cc/tiles/software_image_decode_cache_utils.cc @ 147.0.7727.50
+         ported to crates/div-canvas/src/image.rs
 
 Copyright 2015 The Chromium Authors
 

@@ -84,12 +84,6 @@ fn sheets() -> Vec<(&'static str, &'static StyleSheet)> {
 const GAPS: &[(&str, &str, &str, &str)] = &[
     (
         "shorthands",
-        "s3",
-        "border-top-width",
-        "div-style's `border` shorthand rejects a comma-separated `rgb()`",
-    ),
-    (
-        "shorthands",
         "s5",
         "margin-top",
         "`calc()` over lengths in margins waits for calc() PR 2",

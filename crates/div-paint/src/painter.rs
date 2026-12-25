@@ -21,6 +21,7 @@
 //! (Chromium BSD), and viz's `software_renderer.cc` (Chromium BSD) for the
 //! composited draw.
 
+use crate::theme_zoom::{line_width, ThemeScale};
 use div_dom::{
     Document, ElementTag, FormControlRole, NodeId, PseudoElementKind, ReplacedResourceKind,
 };
@@ -2489,7 +2490,8 @@ fn paint_media_element(
         0.0, 0.013, 0.049, 0.104, 0.175, 0.259, 0.352, 0.45, 0.55, 0.648, 0.741, 0.825, 0.896,
         0.951, 0.987, 1.0,
     ];
-    let scrim_height = 112.0_f32.min(content_rect.height());
+    let px = |size: f32| doc.zoomed(size);
+    let scrim_height = px(112.0).min(content_rect.height());
     let scrim_top = content_rect.bottom - scrim_height;
     let colors: Vec<Color4f> = SCRIM_ALPHA
         .iter()
@@ -2522,10 +2524,10 @@ fn paint_media_element(
 
     // A source without usable metadata has the stable no-source snapshot used
     // by Chromium: the buttons and timeline remain visible at disabled opacity.
-    let button_center_y = content_rect.bottom - 48.0;
+    let button_center_y = content_rect.bottom - px(48.0);
     let icon_alpha = opacity_multiplier * 0.3;
-    let button_top = content_rect.bottom - 72.0;
-    let button_bottom = content_rect.bottom - 24.0;
+    let button_top = content_rect.bottom - px(72.0);
+    let button_bottom = content_rect.bottom - px(24.0);
     // Blink's `-internal-media-control` appearance contributes its transparent
     // native button layer before the `:disabled { opacity: .3 }` group is
     // composited. On an 8-bit surface that layer darkens the inherited scrim
@@ -2541,10 +2543,13 @@ fn paint_media_element(
         opacity_multiplier * 0.02,
     );
     for (left, right) in [
-        (content_rect.left, content_rect.left + 48.0),
-        (content_rect.right - 144.0, content_rect.right - 96.0),
-        (content_rect.right - 96.0, content_rect.right - 48.0),
-        (content_rect.right - 48.0, content_rect.right),
+        (content_rect.left, content_rect.left + px(48.0)),
+        (
+            content_rect.right - px(144.0),
+            content_rect.right - px(96.0),
+        ),
+        (content_rect.right - px(96.0), content_rect.right - px(48.0)),
+        (content_rect.right - px(48.0), content_rect.right),
     ] {
         if right > left {
             canvas.draw_rect(
@@ -2555,32 +2560,36 @@ fn paint_media_element(
     }
     paint_passive_media_icon(
         canvas,
-        Point::new(content_rect.left + 24.0, button_center_y),
+        doc,
+        Point::new(content_rect.left + px(24.0), button_center_y),
         PassiveMediaIcon::Play,
         icon_alpha,
     );
     paint_passive_media_icon(
         canvas,
-        Point::new(content_rect.right - 120.0, button_center_y),
+        doc,
+        Point::new(content_rect.right - px(120.0), button_center_y),
         PassiveMediaIcon::Volume,
         icon_alpha,
     );
     paint_passive_media_icon(
         canvas,
-        Point::new(content_rect.right - 72.0, button_center_y),
+        doc,
+        Point::new(content_rect.right - px(72.0), button_center_y),
         PassiveMediaIcon::Fullscreen,
         icon_alpha,
     );
     paint_passive_media_icon(
         canvas,
-        Point::new(content_rect.right - 24.0, button_center_y),
+        doc,
+        Point::new(content_rect.right - px(24.0), button_center_y),
         PassiveMediaIcon::Overflow,
         icon_alpha,
     );
 
     let time_style = style.derive(|time_style| {
         time_style.font_family = FontFamilyList::generic(GenericFontFamily::SansSerif);
-        time_style.font_size = 14.0;
+        time_style.font_size = px(14.0);
         time_style.color = Color::WHITE;
         time_style.letter_spacing = 0.0;
         time_style.native_control_text = false;
@@ -2592,31 +2601,31 @@ fn paint_media_element(
         "0:00",
         &time_style,
         Rect::from_xywh(
-            content_rect.left + 48.0,
-            content_rect.bottom - 72.0,
-            (content_rect.width() - 48.0 - 144.0).max(0.0),
-            48.0,
+            content_rect.left + px(48.0),
+            content_rect.bottom - px(72.0),
+            (content_rect.width() - px(48.0) - px(144.0)).max(0.0),
+            px(48.0),
         ),
         false,
         opacity_multiplier,
     );
 
     let timeline = Rect::from_xywh(
-        content_rect.left + 16.0,
-        content_rect.bottom - 24.0,
-        (content_rect.width() - 32.0).max(0.0),
-        4.0,
+        content_rect.left + px(16.0),
+        content_rect.bottom - px(24.0),
+        (content_rect.width() - px(32.0)).max(0.0),
+        px(4.0),
     );
     if timeline.width() > 0.0 {
         let timeline_style = style.derive(|timeline_style| {
-            timeline_style.border_top_left_radius = (2.0, 2.0);
-            timeline_style.border_top_right_radius = (2.0, 2.0);
-            timeline_style.border_bottom_right_radius = (2.0, 2.0);
-            timeline_style.border_bottom_left_radius = (2.0, 2.0);
+            timeline_style.border_top_left_radius = (px(2.0), px(2.0));
+            timeline_style.border_top_right_radius = (px(2.0), px(2.0));
+            timeline_style.border_bottom_right_radius = (px(2.0), px(2.0));
+            timeline_style.border_bottom_left_radius = (px(2.0), px(2.0));
             timeline_style.box_shadow = vec![div_style::BoxShadow {
                 offset_x: 0.0,
-                offset_y: 2.0,
-                blur_radius: 10.0,
+                offset_y: px(2.0),
+                blur_radius: px(10.0),
                 spread_radius: 0.0,
                 color: Color {
                     r: 0.0,
@@ -2636,13 +2645,17 @@ fn paint_media_element(
             &Color::WHITE,
             opacity_multiplier * 0.3,
         );
-        canvas.draw_rrect(RRect::new_rect_xy(timeline, 2.0, 2.0), &timeline_paint);
+        canvas.draw_rrect(
+            RRect::new_rect_xy(timeline, px(2.0), px(2.0)),
+            &timeline_paint,
+        );
     }
     canvas.restore();
 }
 
 fn paint_passive_media_icon(
     canvas: &Canvas,
+    doc: &Document,
     center: Point,
     icon: PassiveMediaIcon,
     opacity_multiplier: f32,
@@ -2654,6 +2667,7 @@ fn paint_passive_media_icon(
 
     // UA icons have a 24x24 viewBox and a 20px sizing-small background box.
     let scale = 20.0 / 24.0;
+    let _scale = ThemeScale::around(canvas, doc, (center.x, center.y));
     canvas.save();
     canvas.translate(Point::new(center.x - 10.0, center.y - 10.0));
     canvas.scale((scale, scale));
@@ -2775,22 +2789,18 @@ fn paint_form_control(
             paint_text_input_control(canvas, fragment, doc, abs_offset, opacity_multiplier)
         }
         Some(FormControlRole::ColorInput) => {
-            paint_native_button_corners(
-                canvas,
-                fragment,
-                doc,
-                abs_offset,
-                opacity_multiplier,
-                doc.effective_form_control_disabled(fragment.node_id),
-            );
-            paint_native_input_button_corners(canvas, fragment, abs_offset, opacity_multiplier);
-            paint_color_input_control(
-                canvas,
-                fragment,
-                abs_offset,
-                opacity_multiplier,
-                doc.node(fragment.node_id).style.device_scale_factor,
-            )
+            if doc.zoom() == 1.0 {
+                paint_native_button_corners(
+                    canvas,
+                    fragment,
+                    doc,
+                    abs_offset,
+                    opacity_multiplier,
+                    doc.effective_form_control_disabled(fragment.node_id),
+                );
+                paint_native_input_button_corners(canvas, fragment, abs_offset, opacity_multiplier);
+            }
+            paint_color_input_control(canvas, fragment, doc, abs_offset, opacity_multiplier)
         }
         Some(FormControlRole::DateInput) => {
             paint_date_input_control(canvas, fragment, doc, abs_offset, opacity_multiplier)
@@ -2802,6 +2812,7 @@ fn paint_form_control(
             paint_textarea_resize_grip(
                 canvas,
                 fragment,
+                doc,
                 &doc.node(fragment.node_id).style,
                 abs_offset,
                 opacity_multiplier,
@@ -2812,13 +2823,14 @@ fn paint_form_control(
             paint_select_contents(canvas, fragment, doc, abs_offset, opacity_multiplier);
             if doc.attribute(fragment.node_id, "multiple").is_some()
                 && doc.node(fragment.node_id).form_control_native_appearance
+                && doc.zoom() == 1.0
             {
                 paint_native_listbox_corners(canvas, fragment, abs_offset, opacity_multiplier);
             }
             if doc.node(fragment.node_id).form_control_native_appearance
                 && doc.attribute(fragment.node_id, "multiple").is_none()
             {
-                paint_select_arrow(canvas, fragment, abs_offset, opacity_multiplier);
+                paint_select_arrow(canvas, fragment, doc, abs_offset, opacity_multiplier);
             }
         }
         Some(FormControlRole::Checkbox | FormControlRole::Radio)
@@ -2833,7 +2845,7 @@ fn paint_form_control(
             // Preserve the byte-frozen unit-scale CPU replay. At scaled replay,
             // paint the NativeTheme primitive directly in the decoration pass
             // instead of expanding this unit-pixel corner oracle.
-            if (doc.node(fragment.node_id).style.device_scale_factor - 1.0).abs() <= f64::EPSILON {
+            if doc.zoom() == 1.0 {
                 paint_native_button_corners(
                     canvas,
                     fragment,
@@ -2866,6 +2878,7 @@ fn paint_form_control(
 fn paint_select_arrow(
     canvas: &Canvas,
     fragment: &Fragment,
+    doc: &Document,
     abs_offset: PhysicalOffset,
     opacity_multiplier: f32,
 ) {
@@ -2883,18 +2896,20 @@ fn paint_select_arrow(
     // 8x4 open path centered on the control's integer paint rect.
     let border_right = fragment.border.right.floor().to_i32();
     let right = rect_x + rect_width - border_right;
-    let arrow_x = (right as f32 - (15.0 + 8.0) / 2.0) as i32;
+    let px = |size: f32| doc.zoomed(size);
+    let arrow_x = (right as f32 - px((15.0 + 8.0) / 2.0)) as i32;
     let arrow_y = rect_y + rect_height / 2;
-    let arrow_top = arrow_y - 2;
+    let arrow_x = arrow_x as f32;
+    let arrow_top = (arrow_y - px(2.0) as i32) as f32;
 
     let mut path = PathBuilder::new();
-    path.move_to(Point::new(arrow_x as f32, arrow_top as f32));
-    path.line_to(Point::new((arrow_x + 4) as f32, (arrow_top + 4) as f32));
-    path.line_to(Point::new((arrow_x + 8) as f32, arrow_top as f32));
+    path.move_to(Point::new(arrow_x, arrow_top));
+    path.line_to(Point::new(arrow_x + px(4.0), arrow_top + px(4.0)));
+    path.line_to(Point::new(arrow_x + px(8.0), arrow_top));
 
     let mut paint = Paint::default();
     paint.set_style(PaintStyle::Stroke);
-    paint.set_stroke_width(2.0);
+    paint.set_stroke_width(px(2.0));
     paint.set_anti_alias(true);
     set_paint_css_color(
         &mut paint,
@@ -3295,6 +3310,7 @@ fn native_overflow_controls_geometry(
 fn paint_textarea_resize_grip(
     canvas: &Canvas,
     fragment: &Fragment,
+    doc: &Document,
     style: &ComputedStyle,
     abs_offset: PhysicalOffset,
     opacity_multiplier: f32,
@@ -3319,6 +3335,7 @@ fn paint_textarea_resize_grip(
     let _controls_clip = OverflowControlsClipScope::new(canvas, clip);
     let right = (abs_offset.left + fragment.size.width).round().to_f32();
     let bottom = (abs_offset.top + fragment.size.height).round().to_f32();
+    let _scale = ThemeScale::around(canvas, doc, (right, bottom));
 
     if style.background_color.a > 0.0 && style.background_color != Color::WHITE {
         // On an authored fill Chromium composites the larger native motif
@@ -3867,6 +3884,7 @@ mod overflow_controls_frame_guards {
                 paint_textarea_resize_grip(
                     surface.canvas(),
                     &fragment,
+                    &doc,
                     &doc.node(node).style,
                     PhysicalOffset::new(LayoutUnit::from_i32(20), LayoutUnit::from_i32(20)),
                     1.0,
@@ -4088,7 +4106,7 @@ fn paint_select_contents(
         abs_offset,
         opacity_multiplier,
         text,
-        if multiple { 0.0 } else { 4.0 },
+        if multiple { 0.0 } else { doc.zoomed(4.0) },
         !multiple,
         None,
     );
@@ -4129,7 +4147,8 @@ fn paint_checkable_control(
         side,
         side,
     );
-    let radius = if radio { side / 2.0 } else { 2.0 };
+    let px = |size: f32| doc.zoomed(size);
+    let radius = if radio { side / 2.0 } else { px(2.0) };
     let disabled = doc.effective_form_control_disabled(fragment.node_id);
     // Default light-scheme colors from Chromium's native color provider.
     // Disabled colors retain their alpha so authored backdrops participate.
@@ -4151,7 +4170,7 @@ fn paint_checkable_control(
     // Keep each native control inside its own border-box display item.
     canvas.save();
     canvas.clip_rect(item_rect, ClipOp::Intersect, false);
-    if side <= 2.0 {
+    if side <= px(2.0) {
         set_paint_css_color_with_alpha(&mut paint, &border, opacity_multiplier);
         canvas.draw_rect(rect, &paint);
         canvas.restore();
@@ -4159,10 +4178,10 @@ fn paint_checkable_control(
     }
     paint.set_anti_alias(true);
     let background_rect = Rect::from_ltrb(
-        rect.left + 0.2,
-        rect.top + 0.2,
-        rect.right - 0.2,
-        rect.bottom - 0.2,
+        rect.left + px(0.2),
+        rect.top + px(0.2),
+        rect.right - px(0.2),
+        rect.bottom - px(0.2),
     );
     let background_shape = RRect::new_rect_xy(background_rect, radius, radius);
     if disabled {
@@ -4179,13 +4198,14 @@ fn paint_checkable_control(
     // border. Radios always draw a border, using the accent when checked.
     if radio || !(checked || indeterminate) {
         paint.set_style(PaintStyle::Stroke);
-        paint.set_stroke_width(1.0);
+        let line = line_width(doc);
+        paint.set_stroke_width(line);
         set_paint_css_color_with_alpha(&mut paint, &border, opacity_multiplier);
         let border_rect = Rect::from_ltrb(
-            rect.left + 0.5,
-            rect.top + 0.5,
-            rect.right - 0.5,
-            rect.bottom - 0.5,
+            rect.left + line / 2.0,
+            rect.top + line / 2.0,
+            rect.right - line / 2.0,
+            rect.bottom - line / 2.0,
         );
         canvas.draw_rrect(RRect::new_rect_xy(border_rect, radius, radius), &paint);
         paint.set_style(PaintStyle::Fill);
@@ -4389,7 +4409,7 @@ fn paint_text_input_control(
     if focused && selection_start == selection_end && !showing_placeholder {
         let mut caret = Paint::default();
         caret.set_style(PaintStyle::Stroke);
-        caret.set_stroke_width(1.0);
+        caret.set_stroke_width(line_width(doc));
         set_paint_css_color_with_alpha(&mut caret, &style.color, opacity_multiplier);
         canvas.draw_line(
             (selection_left, line_top),
@@ -4408,7 +4428,7 @@ fn paint_text_input_control(
         let right = content_left + shaped.width_for_range(0, source_offset_to_character(end));
         let mut composition = Paint::default();
         composition.set_style(PaintStyle::Stroke);
-        composition.set_stroke_width(1.0);
+        composition.set_stroke_width(line_width(doc));
         set_paint_css_color_with_alpha(&mut composition, &style.color, opacity_multiplier);
         canvas.draw_line(
             (left.min(right), line_top + line_height),
@@ -4506,15 +4526,16 @@ fn paint_input_button_contents(
 fn paint_color_input_control(
     canvas: &Canvas,
     fragment: &Fragment,
+    doc: &Document,
     abs_offset: PhysicalOffset,
     opacity_multiplier: f32,
-    device_scale: f64,
 ) {
     let x = abs_offset.left.round().to_f32();
     let y = abs_offset.top.round().to_f32();
     let width = fragment.size.width.round().to_f32();
     let height = fragment.size.height.round().to_f32();
-    if width < 8.0 || height < 12.0 {
+    let px = |size: f32| doc.zoomed(size);
+    if width < px(8.0) || height < px(12.0) {
         return;
     }
     let mut paint = Paint::default();
@@ -4526,7 +4547,7 @@ fn paint_color_input_control(
         opacity_multiplier,
     );
     canvas.draw_rect(
-        Rect::from_xywh(x + 2.0, y + 2.0, width - 4.0, height - 4.0),
+        Rect::from_xywh(x + px(2.0), y + px(2.0), width - px(4.0), height - px(4.0)),
         &paint,
     );
     set_paint_css_color_with_alpha(
@@ -4535,14 +4556,14 @@ fn paint_color_input_control(
         opacity_multiplier,
     );
     canvas.draw_rect(
-        Rect::from_xywh(x + 3.0, y + 5.0, width - 6.0, height - 10.0),
+        Rect::from_xywh(x + px(3.0), y + px(5.0), width - px(6.0), height - px(10.0)),
         &paint,
     );
     draw_css_coverage_rect(
         canvas,
-        Rect::from_xywh(x + 4.0, y + 6.0, width - 8.0, height - 12.0),
+        Rect::from_xywh(x + px(4.0), y + px(6.0), width - px(8.0), height - px(12.0)),
         &Color::from_rgba8(0, 0, 0, (255.0 * opacity_multiplier).round() as u8),
-        device_scale,
+        doc.node(fragment.node_id).style.device_scale_factor,
         PhysicalCoveragePacking::LeadingBoth,
     );
 }
@@ -4559,8 +4580,9 @@ fn paint_date_input_control(
         .style
         .derive(|style| style.native_button_text_metrics = true);
     let style = &control_style;
+    let px = |size: f32| doc.zoomed(size);
     let content = Rect::from_ltrb(
-        abs_offset.left.to_f32() + fragment.border.left.to_f32() + 1.0,
+        abs_offset.left.to_f32() + fragment.border.left.to_f32() + px(1.0),
         abs_offset.top.to_f32() + fragment.border.top.to_f32(),
         (abs_offset.left + fragment.size.width - fragment.border.right).to_f32(),
         (abs_offset.top + fragment.size.height - fragment.border.bottom).to_f32(),
@@ -4582,7 +4604,7 @@ fn paint_date_input_control(
             text,
             style,
             Rect::from_ltrb(
-                content.left + inline_offset,
+                content.left + px(inline_offset),
                 content.top,
                 content.right,
                 content.bottom,
@@ -4595,8 +4617,8 @@ fn paint_date_input_control(
     let right = (abs_offset.left + fragment.size.width - fragment.border.right)
         .round()
         .to_f32();
-    let top = (content.top + (content.height() - 12.0) / 2.0).floor() - 1.0;
-    let x = right - 14.0;
+    let top = (content.top + (content.height() - px(12.0)) / 2.0).floor() - px(1.0);
+    let x = right - px(14.0);
     let rows: [&[(i32, u8)]; 12] = [
         &[(2, 127), (8, 127)],
         &[
@@ -4671,6 +4693,7 @@ fn paint_date_input_control(
             (10, 233),
         ],
     ];
+    let _scale = ThemeScale::around(canvas, doc, (x, top));
     let mut paint = Paint::default();
     paint.set_style(PaintStyle::Fill);
     paint.set_anti_alias(false);
@@ -4712,10 +4735,11 @@ fn paint_file_input_control(
     if width <= 0.0 || height <= 0.0 {
         return;
     }
-    let button_width = 92.0_f32.min(width);
-    let button_height = 21.0_f32.min(height);
+    let px = |size: f32| doc.zoomed(size);
+    let button_width = px(92.0).min(width);
+    let button_height = px(21.0).min(height);
     let device_scale = doc.node(fragment.node_id).style.device_scale_factor;
-    if (device_scale - 1.0).abs() > f64::EPSILON {
+    if doc.zoom() != 1.0 {
         let scale = device_scale as f32;
         let mut clip = canvas
             .local_clip_bounds()
@@ -4728,6 +4752,7 @@ fn paint_file_input_control(
             .max((abs_offset.top.to_f32() * scale).ceil() / scale);
         paint_direct_native_button_theme_rect(
             canvas,
+            doc,
             Rect::from_xywh(x, y, button_width, button_height),
             opacity_multiplier,
             Some(clip),
@@ -4789,7 +4814,7 @@ fn paint_file_input_control(
 
     let button_style = doc.node(fragment.node_id).style.derive(|button_style| {
         button_style.font_family = FontFamilyList::generic(GenericFontFamily::SansSerif);
-        button_style.font_size = 13.333333;
+        button_style.font_size = px(13.333333);
         button_style.native_control_text = true;
         button_style.native_button_text_metrics = false;
     });
@@ -4798,7 +4823,12 @@ fn paint_file_input_control(
         doc,
         "Choose File",
         &button_style,
-        Rect::from_xywh(x + 1.0, y + 4.0, button_width - 4.0, 16.0_f32.min(height)),
+        Rect::from_xywh(
+            x + px(1.0),
+            y + px(4.0),
+            button_width - px(4.0),
+            px(16.0).min(height),
+        ),
         true,
         opacity_multiplier,
     );
@@ -4807,7 +4837,7 @@ fn paint_file_input_control(
         filename_style.native_control_text = false;
         filename_style.native_button_text_metrics = true;
     });
-    let nominal_filename_left = x + button_width + 4.0;
+    let nominal_filename_left = x + button_width + px(4.0);
     // Chromium resolves the native label's following inline text on the
     // preceding side of an exact/late half-pixel phase. Express that in the
     // physical coverage grid instead of baking a fractional CSS inset for a
@@ -4820,9 +4850,9 @@ fn paint_file_input_control(
         &filename_style,
         Rect::from_xywh(
             filename_left,
-            y + 1.0,
-            (width - button_width - 4.0).max(0.0),
-            20.0_f32.min(height),
+            y + px(1.0),
+            (width - button_width - px(4.0)).max(0.0),
+            px(20.0).min(height),
         ),
         false,
         opacity_multiplier,
@@ -4871,6 +4901,7 @@ fn uses_native_scroll_button_theme(fragment: &Fragment, doc: &Document) -> bool 
 fn paint_direct_native_button_theme(
     canvas: &Canvas,
     fragment: &Fragment,
+    doc: &Document,
     abs_offset: PhysicalOffset,
     opacity_multiplier: f32,
     device_scale: f64,
@@ -4881,7 +4912,7 @@ fn paint_direct_native_button_theme(
     let top = abs_offset.top.round().to_f32();
     let right = (abs_offset.left + fragment.size.width).round().to_f32();
     let bottom = (abs_offset.top + fragment.size.height).round().to_f32();
-    if right - left < 5.0 || bottom - top < 5.0 {
+    if right - left < doc.zoomed(5.0) || bottom - top < doc.zoomed(5.0) {
         return;
     }
     let scale = device_scale.max(f64::EPSILON) as f32;
@@ -4910,6 +4941,7 @@ fn paint_direct_native_button_theme(
     });
     paint_direct_native_button_theme_rect(
         canvas,
+        doc,
         Rect::from_ltrb(left, top, right, bottom),
         opacity_multiplier,
         outline_clip,
@@ -4919,16 +4951,19 @@ fn paint_direct_native_button_theme(
 
 fn paint_direct_native_button_theme_rect(
     canvas: &Canvas,
+    doc: &Document,
     bounds: Rect,
     opacity_multiplier: f32,
     clip: Option<Rect>,
     disabled: bool,
 ) {
+    let line = line_width(doc);
+    let radius = doc.zoomed(2.0);
     let rect = Rect::from_ltrb(
-        bounds.left + 0.5,
-        bounds.top + 0.5,
-        bounds.right - 0.5,
-        bounds.bottom - 0.5,
+        bounds.left + line / 2.0,
+        bounds.top + line / 2.0,
+        bounds.right - line / 2.0,
+        bounds.bottom - line / 2.0,
     );
     let mut paint = Paint::default();
     paint.set_anti_alias(true);
@@ -4943,17 +4978,17 @@ fn paint_direct_native_button_theme_rect(
         canvas.save();
         canvas.clip_rect(clip, ClipOp::Intersect, false);
     }
-    canvas.draw_round_rect(rect, 2.0, 2.0, &paint);
+    canvas.draw_round_rect(rect, radius, radius, &paint);
 
     paint.set_style(PaintStyle::Stroke);
-    paint.set_stroke_width(1.0);
+    paint.set_stroke_width(line);
     paint.set_color(skia_safe::Color::from_argb(
         (255.0 * opacity_multiplier).round() as u8,
         if disabled { 208 } else { 118 },
         if disabled { 208 } else { 118 },
         if disabled { 208 } else { 118 },
     ));
-    canvas.draw_round_rect(rect, 2.0, 2.0, &paint);
+    canvas.draw_round_rect(rect, radius, radius, &paint);
     if clip.is_some() {
         canvas.restore();
     }
@@ -4962,6 +4997,7 @@ fn paint_direct_native_button_theme_rect(
 fn paint_direct_native_text_control_theme(
     canvas: &Canvas,
     fragment: &Fragment,
+    doc: &Document,
     abs_offset: PhysicalOffset,
     opacity_multiplier: f32,
     device_scale: f64,
@@ -4987,7 +5023,14 @@ fn paint_direct_native_text_control_theme(
             ((abs_offset.top + fragment.size.height).to_f32() * scale).floor() / scale,
         )
     });
-    let border_bounds = Rect::from_ltrb(left + 0.5, top + 0.5, right - 0.5, bottom - 0.5);
+    let line = line_width(doc);
+    let radius = doc.zoomed(2.0);
+    let border_bounds = Rect::from_ltrb(
+        left + line / 2.0,
+        top + line / 2.0,
+        right - line / 2.0,
+        bottom - line / 2.0,
+    );
     let alpha = (255.0 * opacity_multiplier).round() as u8;
 
     // NativeThemeBase keeps its opaque default text-field edge aliased. When
@@ -5015,12 +5058,12 @@ fn paint_direct_native_text_control_theme(
         canvas.save();
         canvas.clip_rect(clip, ClipOp::Intersect, false);
     }
-    canvas.draw_round_rect(fill_bounds, 2.0, 2.0, &paint);
+    canvas.draw_round_rect(fill_bounds, radius, radius, &paint);
 
     paint.set_style(PaintStyle::Stroke);
-    paint.set_stroke_width(1.0);
+    paint.set_stroke_width(line);
     paint.set_color(skia_safe::Color::from_argb(alpha, 118, 118, 118));
-    canvas.draw_round_rect(border_bounds, 2.0, 2.0, &paint);
+    canvas.draw_round_rect(border_bounds, radius, radius, &paint);
     if clip_to_outline {
         canvas.restore();
     }
@@ -5194,17 +5237,19 @@ fn paint_native_input_button_corners(
 fn clip_native_button_corner_cells(
     canvas: &Canvas,
     fragment: &Fragment,
+    doc: &Document,
     abs_offset: PhysicalOffset,
 ) {
     let x = abs_offset.left.round().to_f32();
     let y = abs_offset.top.round().to_f32();
     let right = (abs_offset.left + fragment.size.width).round().to_f32();
     let bottom = (abs_offset.top + fragment.size.height).round().to_f32();
+    let cell = doc.zoomed(3.0);
     for rect in [
-        Rect::from_xywh(x, y, 3.0, 3.0),
-        Rect::from_xywh(right - 3.0, y, 3.0, 3.0),
-        Rect::from_xywh(x, bottom - 3.0, 3.0, 3.0),
-        Rect::from_xywh(right - 3.0, bottom - 3.0, 3.0, 3.0),
+        Rect::from_xywh(x, y, cell, cell),
+        Rect::from_xywh(right - cell, y, cell, cell),
+        Rect::from_xywh(x, bottom - cell, cell, cell),
+        Rect::from_xywh(right - cell, bottom - cell, cell, cell),
     ] {
         canvas.clip_rect(rect, ClipOp::Difference, false);
     }
@@ -5249,6 +5294,8 @@ fn paint_scroll_button_control(
     let y = abs_offset.top.round().to_f32();
     let width = fragment.size.width.round().to_f32();
     let height = fragment.size.height.round().to_f32();
+    let (_scale, part) = ThemeScale::over(canvas, doc, Rect::from_xywh(x, y, width, height));
+    let (width, height) = (part.width(), part.height());
     if width < 5.0 || height < 5.0 {
         return;
     }
@@ -5399,9 +5446,11 @@ fn paint_meter_control(
 ) {
     let width = fragment.size.width.to_f32();
     let control_height = fragment.size.height.to_f32();
-    let compact_native_meter = control_height <= 16.0;
+    let px = |size: f32| doc.zoomed(size);
+    let line = line_width(doc);
+    let compact_native_meter = control_height <= px(16.0);
     let track_height = if compact_native_meter {
-        8.0_f32.min(control_height)
+        px(8.0).min(control_height)
     } else {
         (control_height / 2.0).max(0.0)
     };
@@ -5436,14 +5485,14 @@ fn paint_meter_control(
             },
     );
     let outer_radius_x = if compact_native_meter {
-        4.0
+        px(4.0)
     } else {
-        20.0_f32.min(width / 2.0)
+        px(20.0).min(width / 2.0)
     };
     let outer_radius_y = if compact_native_meter {
-        4.0
+        px(4.0)
     } else {
-        20.0_f32.min(track_height / 2.0)
+        px(20.0).min(track_height / 2.0)
     };
     canvas.draw_rrect(
         RRect::new_rect_xy(outer, outer_radius_x, outer_radius_y),
@@ -5456,10 +5505,10 @@ fn paint_meter_control(
         canvas.save();
         canvas.clip_rect(
             Rect::from_ltrb(
-                outer.left + 0.5 + f32::EPSILON,
-                outer.top + 0.5 + f32::EPSILON,
-                outer.right - 0.5 - f32::EPSILON,
-                outer.bottom - 0.5 - f32::EPSILON,
+                outer.left + line / 2.0 + f32::EPSILON,
+                outer.top + line / 2.0 + f32::EPSILON,
+                outer.right - line / 2.0 - f32::EPSILON,
+                outer.bottom - line / 2.0 - f32::EPSILON,
             ),
             ClipOp::Intersect,
             false,
@@ -5477,10 +5526,10 @@ fn paint_meter_control(
     }
 
     let inner = Rect::from_xywh(
-        x + 1.0,
-        y + 1.0,
-        (width - 2.0).max(0.0),
-        (track_height - 2.0).max(0.0),
+        x + line,
+        y + line,
+        (width - 2.0 * line).max(0.0),
+        (track_height - 2.0 * line).max(0.0),
     );
     set_paint_css_color_with_alpha(
         &mut paint,
@@ -5488,14 +5537,14 @@ fn paint_meter_control(
         opacity_multiplier,
     );
     let inner_radius_x = if compact_native_meter {
-        3.0
+        px(3.0)
     } else {
-        19.2_f32.min((width - 2.0).max(0.0) / 2.0)
+        px(19.2).min((width - 2.0 * line).max(0.0) / 2.0)
     };
     let inner_radius_y = if compact_native_meter {
-        3.0
+        px(3.0)
     } else {
-        19.0_f32.min((track_height / 2.0 - 1.0).max(0.0))
+        px(19.0).min((track_height / 2.0 - line).max(0.0))
     };
     canvas.draw_rrect(
         RRect::new_rect_xy(inner, inner_radius_x, inner_radius_y),
@@ -5542,14 +5591,14 @@ fn paint_meter_control(
     let value_shape = RRect::new_rect_xy(
         inner,
         if compact_native_meter {
-            3.0
+            px(3.0)
         } else {
-            19.0_f32.min((width - 2.0).max(0.0) / 2.0)
+            px(19.0).min((width - 2.0 * line).max(0.0) / 2.0)
         },
         if compact_native_meter {
-            3.0
+            px(3.0)
         } else {
-            19.0_f32.min((track_height / 2.0 - 1.0).max(0.0))
+            px(19.0).min((track_height / 2.0 - line).max(0.0))
         },
     );
     // The value part is clipped by the native track contour before its own
@@ -5584,7 +5633,7 @@ fn paint_progress_control(
         &Color::from_rgba8(239, 239, 239, 255),
         opacity_multiplier,
     );
-    let track_shape = RRect::new_rect_xy(track, 40.0, 40.0);
+    let track_shape = RRect::new_rect_xy(track, doc.zoomed(40.0), doc.zoomed(40.0));
     canvas.draw_rrect(track_shape, &paint);
     let fraction = doc
         .attribute(fragment.node_id, "value")
@@ -5604,7 +5653,8 @@ fn paint_progress_control(
     // The native Linux progress ring packs the outside and inside halves of
     // its one-pixel contour separately. The outer half uses quarter alpha;
     // the inner half closes to half alpha after the two source-over passes.
-    paint.set_stroke_width(1.0);
+    let line = line_width(doc);
+    paint.set_stroke_width(line);
     paint.set_color4f(
         Color4f::new(
             117.0 / 255.0,
@@ -5614,7 +5664,7 @@ fn paint_progress_control(
         ),
         None::<&ColorSpace>,
     );
-    let border_inset = 0.5;
+    let border_inset = line / 2.0;
     let border_track = Rect::from_xywh(
         x + border_inset,
         y + border_inset,
@@ -5657,6 +5707,7 @@ fn paint_range_control(
     let x = abs_offset.left.to_f32();
     let y = abs_offset.top.to_f32();
     let height = fragment.size.height.to_f32();
+    let px = |size: f32| doc.zoomed(size);
     let snapped_left = x.round();
     let snapped_top = y.round();
     let snapped_right = (x + width).round();
@@ -5693,14 +5744,15 @@ fn paint_range_control(
         // Chromium NativeThemeBase::PaintSliderTrack: align an 8px track
         // inside the pixel-snapped control rect, inset each inline end by one
         // pixel, then paint fill, value, and a translucent stroked border.
+        let line = line_width(doc);
         let center_y = snapped_top + snapped_height / 2.0;
         let track = Rect::from_ltrb(
-            snapped_left + 1.0,
-            snapped_top.max(center_y - 4.0),
-            (snapped_right - 1.0).max(snapped_left + 1.0),
-            snapped_bottom.min(center_y + 4.0),
+            snapped_left + line,
+            snapped_top.max(center_y - px(4.0)),
+            (snapped_right - line).max(snapped_left + line),
+            snapped_bottom.min(center_y + px(4.0)),
         );
-        let track_rrect = RRect::new_rect_xy(track, 40.0, 40.0);
+        let track_rrect = RRect::new_rect_xy(track, px(40.0), px(40.0));
         set_paint_css_color_with_alpha(
             &mut paint,
             &Color::from_rgba8(239, 239, 239, 255),
@@ -5708,13 +5760,13 @@ fn paint_range_control(
         );
         canvas.draw_rrect(track_rrect, &paint);
 
-        let thumb_local_x = ((snapped_width - 16.0) * fraction).round();
+        let thumb_local_x = ((snapped_width - px(16.0)) * fraction).round();
         canvas.save();
         canvas.clip_rect(
             Rect::from_ltrb(
                 snapped_left,
                 track.top,
-                snapped_left + thumb_local_x + 4.0,
+                snapped_left + thumb_local_x + px(4.0),
                 track.bottom,
             ),
             ClipOp::Intersect,
@@ -5725,33 +5777,38 @@ fn paint_range_control(
         canvas.restore();
 
         paint.set_style(PaintStyle::Stroke);
-        paint.set_stroke_width(1.0);
+        paint.set_stroke_width(line);
         set_paint_css_color_with_alpha(
             &mut paint,
             &Color::from_rgba8(117, 117, 117, 128),
             opacity_multiplier,
         );
         let border_rect = Rect::from_ltrb(
-            track.left + 0.5,
-            track.top + 0.5,
-            track.right - 0.5,
-            track.bottom - 0.5,
+            track.left + line / 2.0,
+            track.top + line / 2.0,
+            track.right - line / 2.0,
+            track.bottom - line / 2.0,
         );
-        canvas.draw_rrect(RRect::new_rect_xy(border_rect, 40.0, 40.0), &paint);
+        canvas.draw_rrect(RRect::new_rect_xy(border_rect, px(40.0), px(40.0)), &paint);
     }
 
     // The UA thumb is a 16x16 part whose absolute frame is pixel-snapped;
     // NativeTheme paints its 0.5px-inset rounded rectangle with radius 8.
-    let thumb_left = (x + (width - 16.0) * fraction).round();
-    let thumb_top = (y + (height - 16.0) / 2.0).round();
-    let thumb_rect = Rect::from_xywh(thumb_left + 0.5, thumb_top + 0.5, 15.0, 15.0);
+    let thumb_left = (x + (width - px(16.0)) * fraction).round();
+    let thumb_top = (y + (height - px(16.0)) / 2.0).round();
+    let thumb_rect = Rect::from_xywh(
+        thumb_left + px(0.5),
+        thumb_top + px(0.5),
+        px(15.0),
+        px(15.0),
+    );
     paint.set_style(PaintStyle::Fill);
     set_paint_css_color_with_alpha(&mut paint, &doc.form_control_accent(), opacity_multiplier);
 
     // Use one analytic rounded-rectangle primitive at every size, phase, and
     // scale. Backend policy belongs to raster configuration, never to
     // dimension-keyed post-raster sample replacement.
-    canvas.draw_rrect(RRect::new_rect_xy(thumb_rect, 8.0, 8.0), &paint);
+    canvas.draw_rrect(RRect::new_rect_xy(thumb_rect, px(8.0), px(8.0)), &paint);
 }
 
 // Chromium 147 low-resolution IDR_BROKENIMAGE.
@@ -5977,10 +6034,14 @@ fn paint_missing_image(
     {
         return;
     }
-    let Some(image) = broken_image_resource(style.device_scale_factor) else {
+    let Some(image) = broken_image_resource(doc.zoom()) else {
         return;
     };
 
+    let px = |size: f32| doc.zoomed(size);
+    // The fallback box has a 1px border and 1px of padding around its icon.
+    let line = line_width(doc);
+    let icon_inset = (line + px(1.0)).round();
     let has_ratio_dimension =
         style.aspect_ratio.is_some() && (!style.width.is_auto() || !style.height.is_auto());
     let treated_as_replaced =
@@ -5996,16 +6057,16 @@ fn paint_missing_image(
     // This decision uses the authored lengths, before percentage resolution.
     if treated_as_replaced
         && doc.attribute(fragment.node_id, "src") == Some("")
-        && ((style.width.is_fixed() && style.width.value() < 18.0)
-            || (style.height.is_fixed() && style.height.value() < 18.0))
+        && ((style.width.is_fixed() && style.width.value() < px(18.0))
+            || (style.height.is_fixed() && style.height.value() < px(18.0)))
     {
         return;
     }
     if treated_as_replaced
         && doc.attribute(fragment.node_id, "src") == Some("")
         && host_width > 0.0
-        && host_width < 18.0
-        && host_height >= 18.0
+        && host_width < px(18.0)
+        && host_height >= px(18.0)
     {
         let _host_clip_guard = skia_safe::AutoCanvasRestore::guard(canvas, true);
         if style.overflow_x != Overflow::Visible || style.overflow_y != Overflow::Visible {
@@ -6025,20 +6086,20 @@ fn paint_missing_image(
         // resolves it against the replaced host's content box. Its two
         // 1px borders and two 1px paddings establish a 4px minimum extent.
         let placeholder_width = if style.width.is_percent() || style.width.is_calculated() {
-            resolve_margin_or_padding_f32(&style.width, host_width).max(4.0)
+            resolve_margin_or_padding_f32(&style.width, host_width).max(2.0 * line + px(2.0))
         } else {
             host_width
         };
         let child_clip = Rect::from_xywh(
-            abs_offset.left.to_f32() + 1.0,
-            abs_offset.top.to_f32() + 1.0,
-            (placeholder_width - 2.0).max(0.0),
-            (host_height - 2.0).max(0.0),
+            abs_offset.left.to_f32() + line,
+            abs_offset.top.to_f32() + line,
+            (placeholder_width - 2.0 * line).max(0.0),
+            (host_height - 2.0 * line).max(0.0),
         );
 
         let mut border = Paint::default();
         border.set_style(PaintStyle::Stroke);
-        border.set_stroke_width(1.0);
+        border.set_stroke_width(line);
         border.set_anti_alias(true);
         border.set_color4f(
             Color4f::new(0.7529412, 0.7529412, 0.7529412, opacity_multiplier),
@@ -6046,10 +6107,10 @@ fn paint_missing_image(
         );
         canvas.draw_rect(
             Rect::from_xywh(
-                abs_offset.left.to_f32() + 0.5,
-                abs_offset.top.to_f32() + 0.5,
-                (placeholder_width - 1.0).max(0.0),
-                (host_height - 1.0).max(0.0),
+                abs_offset.left.to_f32() + line / 2.0,
+                abs_offset.top.to_f32() + line / 2.0,
+                (placeholder_width - line).max(0.0),
+                (host_height - line).max(0.0),
             ),
             &border,
         );
@@ -6057,9 +6118,10 @@ fn paint_missing_image(
         paint_broken_image_resource(
             canvas,
             image,
+            doc,
             style,
-            abs_offset.left.to_f32() + 2.0,
-            abs_offset.top.to_f32() + 2.0,
+            abs_offset.left.to_f32() + icon_inset,
+            abs_offset.top.to_f32() + icon_inset,
             opacity_multiplier,
             None,
             Some(child_clip),
@@ -6134,13 +6196,13 @@ fn paint_missing_image(
         let host_height = if style.height.is_fixed() {
             content_height
         } else {
-            20.0_f32.min(content_height)
+            px(20.0).min(content_height)
         };
         let host_width = content_width;
         if host_width >= 1.0 && host_height >= 1.0 {
             let mut border = Paint::default();
             border.set_style(PaintStyle::Stroke);
-            border.set_stroke_width(1.0);
+            border.set_stroke_width(line);
             border.set_anti_alias(true);
             border.set_color4f(
                 Color4f::new(0.7529412, 0.7529412, 0.7529412, opacity_multiplier),
@@ -6148,14 +6210,14 @@ fn paint_missing_image(
             );
             canvas.draw_rect(
                 Rect::from_xywh(
-                    content_x + 0.5,
-                    content_y + 0.5,
-                    (host_width - 1.0).max(0.0),
-                    (host_height - 1.0).max(0.0),
+                    content_x + line / 2.0,
+                    content_y + line / 2.0,
+                    (host_width - line).max(0.0),
+                    (host_height - line).max(0.0),
                 ),
                 &border,
             );
-            if host_height < 18.0 {
+            if host_height < px(18.0) {
                 // The native broken-image inset border keeps its two
                 // block-corner highlights when the box is too short for the
                 // icon. A single stroked rect otherwise resolves both corner
@@ -6167,9 +6229,9 @@ fn paint_missing_image(
                     Color4f::new(0.8156863, 0.8156863, 0.8156863, opacity_multiplier),
                     None::<&ColorSpace>,
                 );
-                canvas.draw_rect(Rect::from_xywh(content_x, content_y, 1.0, 1.0), &corner);
+                canvas.draw_rect(Rect::from_xywh(content_x, content_y, line, line), &corner);
                 canvas.draw_rect(
-                    Rect::from_xywh(content_x, content_y + host_height - 1.0, 1.0, 1.0),
+                    Rect::from_xywh(content_x, content_y + host_height - line, line, line),
                     &corner,
                 );
             }
@@ -6183,13 +6245,13 @@ fn paint_missing_image(
             }
             return;
         }
-        if host_width < 18.0 || host_height < 18.0 {
+        if host_width < px(18.0) || host_height < px(18.0) {
             if clips_missing_replaced {
                 canvas.restore();
             }
             return;
         }
-        (content_x + 2.0, content_y + 2.0)
+        (content_x + icon_inset, content_y + icon_inset)
     } else {
         (
             (abs_offset.left.to_f32()
@@ -6206,6 +6268,7 @@ fn paint_missing_image(
     paint_broken_image_resource(
         canvas,
         image,
+        doc,
         style,
         icon_x,
         icon_y,
@@ -6240,7 +6303,10 @@ fn paint_missing_image(
         crate::text_painter::paint_text_tracked(
             canvas,
             &shaped,
-            (icon_x + 16.0, abs_offset.top.to_f32() + line_metrics.ascent),
+            (
+                icon_x + px(16.0),
+                abs_offset.top.to_f32() + line_metrics.ascent,
+            ),
             &alt_style,
         );
     }
@@ -6254,6 +6320,7 @@ fn paint_missing_image(
 fn paint_broken_image_resource(
     canvas: &Canvas,
     image: Image,
+    doc: &Document,
     style: &ComputedStyle,
     icon_x: f32,
     icon_y: f32,
@@ -6266,12 +6333,13 @@ fn paint_broken_image_resource(
     // resource path and its separate span head.
     let source = Rect::from_xywh(0.0, 0.0, image.width() as f32, image.height() as f32);
     let main_phase = if missing_clip_rrect.is_some() {
-        3.0 / 64.0
+        doc.zoomed(3.0 / 64.0)
     } else {
-        1.0 / 16.0
+        doc.zoomed(1.0 / 16.0)
     };
-    let main_destination = Rect::from_xywh(icon_x + main_phase, icon_y, 16.0, 16.0);
-    let device_destination = Rect::from_xywh(icon_x, icon_y, 16.0, 16.0);
+    let side = doc.zoomed(16.0);
+    let main_destination = Rect::from_xywh(icon_x + main_phase, icon_y, side, side);
+    let device_destination = Rect::from_xywh(icon_x, icon_y, side, side);
     let mut paint = Paint::default();
     paint.set_alpha_f(opacity_multiplier);
     let sampling = SamplingOptions::new(FilterMode::Linear, MipmapMode::Linear);
@@ -6639,8 +6707,8 @@ fn canvas_layer_occludes_background(
     let (x, y, width, height) = replaced_object_rect(
         style,
         content_rect,
-        image.width() as f32,
-        image.height() as f32,
+        doc.zoomed(image.width() as f32),
+        doc.zoomed(image.height() as f32),
     );
     canvas_draws_background_on_layer(
         fragment,
@@ -6676,8 +6744,8 @@ fn paint_canvas_slot(
     let (object_x, object_y, object_width, object_height) = replaced_object_rect(
         style,
         content_rect,
-        image.width() as f32,
-        image.height() as f32,
+        doc.zoomed(image.width() as f32),
+        doc.zoomed(image.height() as f32),
     );
     // `ToPixelSnappedRect`. At real zoom Blink lays out in device pixels, so
     // an edge rounds to a device pixel, with halves rounding up.
@@ -6846,11 +6914,11 @@ fn paint_replaced_content(
     let intrinsic_width = replaced
         .intrinsic_width
         .filter(|value| *value > 0.0)
-        .unwrap_or(image.width() as f32);
+        .unwrap_or_else(|| doc.zoomed(image.width() as f32));
     let intrinsic_height = replaced
         .intrinsic_height
         .filter(|value| *value > 0.0)
-        .unwrap_or(image.height() as f32);
+        .unwrap_or_else(|| doc.zoomed(image.height() as f32));
     let (object_x, object_y, object_width, object_height) =
         replaced_object_rect(style, content_rect, intrinsic_width, intrinsic_height);
     // Blink records the replaced object in a CSS-pixel-snapped destination,
@@ -13416,7 +13484,7 @@ fn paint_with_overflow_clip(
         && !fragment.node_id.is_none()
         && doc.node(fragment.node_id).form_control == Some(FormControlRole::TextArea);
     if !textarea_owns_native_grip {
-        paint_resize_handle_if_needed(canvas, style, &clip_rect);
+        paint_resize_handle_if_needed(canvas, doc, style, &clip_rect);
     }
 
     drop(content_clip_scope);
@@ -14703,17 +14771,25 @@ fn paint_element_scrollbars(
         native_overflow_controls_geometry(fragment, style, offset, Some(scrollport), false)
     });
     let clip = geometry.and_then(|geometry| geometry.border_clip);
-    let scale = doc.device_scale_factor();
+    // The display's scale decides whether the scroller composites; the
+    // enclosing scissor is in the recording's own device pixels.
+    let display_scale = style.raster_configuration.display_scale();
     // Blink installs OverflowControlsClip only when the control frames leave
     // the snapped border box. How Chromium applies it depends on whether the
     // scroller is composited.
     let _controls_clip = match clip {
-        Some(border) if overflow_controls_composited(fragment, style, scrollport, scale) => {
+        Some(border)
+            if overflow_controls_composited(fragment, style, scrollport, display_scale) =>
+        {
             // The controls then cover the whole box and form their own opaque
             // tile layer: cc fills its partially covered edge texels with the
             // layer color (RasterSource::ClearForOpaqueRaster, or a solid
             // color quad), and the clip becomes an enclosing scissor.
-            let enclosing = OverflowControlsClipScope::enclosing_device_rect(canvas, border, scale);
+            let enclosing = OverflowControlsClipScope::enclosing_device_rect(
+                canvas,
+                border,
+                doc.device_scale_factor(),
+            );
             let scope = OverflowControlsClipScope::new(canvas, Some(enclosing));
             canvas.draw_rect(enclosing, &native_scrollbar_track_paint(style));
             scope
@@ -15226,7 +15302,12 @@ fn paint_fluent_scrollbar_arrow(
 /// Paint Chromium's seven-pixel native resize grip for a non-scrollbar
 /// overflow corner. The grip is two crisp black/white alpha diagonals, so its
 /// colors compose from the element background instead of being hard-coded.
-fn paint_resize_handle_if_needed(canvas: &Canvas, style: &ComputedStyle, clip_rect: &Rect) {
+fn paint_resize_handle_if_needed(
+    canvas: &Canvas,
+    doc: &Document,
+    style: &ComputedStyle,
+    clip_rect: &Rect,
+) {
     if style.resize == div_style::Resize::None
         || (style.overflow_x != div_style::Overflow::Hidden
             && style.overflow_y != div_style::Overflow::Hidden)
@@ -15235,6 +15316,8 @@ fn paint_resize_handle_if_needed(canvas: &Canvas, style: &ComputedStyle, clip_re
     }
 
     let rtl = style.direction == div_style::Direction::Rtl;
+    let corner_x = if rtl { clip_rect.left } else { clip_rect.right };
+    let _scale = ThemeScale::around(canvas, doc, (corner_x, clip_rect.bottom));
     let dark_x = |step: i32| {
         if rtl {
             clip_rect.left + 1.0 + step as f32
@@ -16454,7 +16537,12 @@ fn solid_gradient_color(image: &CssImage, current_color: &Color) -> Option<Color
 fn intrinsic_image_size(doc: &Document, image: &CssImage, area: Rect) -> (f32, f32) {
     match image {
         CssImage::Raster(id) => crate::image_resource::decode_image_resource(doc, *id)
-            .map(|image| (image.width() as f32, image.height() as f32))
+            .map(|image| {
+                (
+                    doc.zoomed(image.width() as f32),
+                    doc.zoomed(image.height() as f32),
+                )
+            })
             .unwrap_or((0.0, 0.0)),
         CssImage::LinearGradient(_) | CssImage::RadialGradient(_) | CssImage::ConicGradient(_) => {
             (area.width(), area.height())
@@ -19279,15 +19367,21 @@ fn paint_border_image(
         }
         _ => None,
     };
+    let zoom = doc.zoom() as f32;
+    // A generated image is drawn at its used size, so a slice number, which
+    // counts CSS pixels of it, is zoomed. A resource's slices count its own
+    // pixels, and each of them covers `zoom` device pixels.
+    let slice_unit = if generated_source { zoom } else { 1.0 };
+    let source_pixel = if generated_source { 1.0 } else { zoom };
+    let slice = |value: &BorderImageLength, extent: f32| match value {
+        BorderImageLength::Number(number) => (number * slice_unit).max(0.0),
+        _ => resolve_border_image_slice(value, extent),
+    };
     let mut source_slices = [
-        resolve_border_image_slice(&border_image.slice[0], source_height / source_scale)
-            * source_scale,
-        resolve_border_image_slice(&border_image.slice[1], source_width / source_scale)
-            * source_scale,
-        resolve_border_image_slice(&border_image.slice[2], source_height / source_scale)
-            * source_scale,
-        resolve_border_image_slice(&border_image.slice[3], source_width / source_scale)
-            * source_scale,
+        slice(&border_image.slice[0], source_height / source_scale) * source_scale,
+        slice(&border_image.slice[1], source_width / source_scale) * source_scale,
+        slice(&border_image.slice[2], source_height / source_scale) * source_scale,
+        slice(&border_image.slice[3], source_width / source_scale) * source_scale,
     ];
     (source_slices[0], source_slices[2]) =
         fit_opposing_edges(source_slices[0], source_slices[2], source_height);
@@ -19299,25 +19393,25 @@ fn paint_border_image(
             &border_image.width[0],
             border_widths[0],
             outer.height(),
-            source_slices[0] / source_scale,
+            source_slices[0] / source_scale * source_pixel,
         ),
         resolve_border_image_width(
             &border_image.width[1],
             border_widths[1],
             outer.width(),
-            source_slices[1] / source_scale,
+            source_slices[1] / source_scale * source_pixel,
         ),
         resolve_border_image_width(
             &border_image.width[2],
             border_widths[2],
             outer.height(),
-            source_slices[2] / source_scale,
+            source_slices[2] / source_scale * source_pixel,
         ),
         resolve_border_image_width(
             &border_image.width[3],
             border_widths[3],
             outer.width(),
-            source_slices[3] / source_scale,
+            source_slices[3] / source_scale * source_pixel,
         ),
     ];
     (widths[0], widths[2]) = fit_opposing_edges(widths[0], widths[2], outer.height());
@@ -19351,10 +19445,10 @@ fn paint_border_image(
     let middle_scale = border_image_middle_scale(
         source_slices.map(|slice| slice / source_scale),
         widths,
-        if svg_resource.is_some() || generated_source {
-            style.device_scale_factor.max(f64::EPSILON) as f32
+        if svg_resource.is_some() {
+            zoom * zoom
         } else {
-            1.0
+            zoom
         },
     );
 
@@ -20351,10 +20445,9 @@ fn paint_fragment_box_decoration(
         // strut in the fragment and narrow only the paint representation.
         native_control_style = {
             style.derive(|adjusted| {
-                let painted_border = i32::from(
-                    fragment.size.width >= LayoutUnit::from_i32(6)
-                        && fragment.size.height >= LayoutUnit::from_i32(6),
-                );
+                let has_ring = fragment.size.width >= LayoutUnit::from_f32(doc.zoomed(6.0))
+                    && fragment.size.height >= LayoutUnit::from_f32(doc.zoomed(6.0));
+                let painted_border = if has_ring { line_width(doc) as i32 } else { 0 };
                 adjusted.border_top_width = painted_border;
                 adjusted.border_right_width = painted_border;
                 adjusted.border_bottom_width = painted_border;
@@ -20407,11 +20500,12 @@ fn paint_fragment_box_decoration(
     } else {
         style
     };
-    let scaled_native_theme = (style.device_scale_factor - 1.0).abs() > f64::EPSILON;
+    let scaled_native_theme = doc.zoom() != 1.0;
     if (native_button_theme || native_color_theme) && scaled_native_theme {
         paint_direct_native_button_theme(
             canvas,
             fragment,
+            doc,
             abs_offset,
             opacity_multiplier,
             style.device_scale_factor,
@@ -20424,6 +20518,7 @@ fn paint_fragment_box_decoration(
         paint_direct_native_text_control_theme(
             canvas,
             fragment,
+            doc,
             abs_offset,
             opacity_multiplier,
             style.device_scale_factor,
@@ -20434,11 +20529,11 @@ fn paint_fragment_box_decoration(
     }
     if fragment.decoration_clip_rects.is_empty() {
         if (native_button_theme || native_scroll_button_theme || native_color_theme)
-            && fragment.size.width >= LayoutUnit::from_i32(6)
-            && fragment.size.height >= LayoutUnit::from_i32(6)
+            && fragment.size.width >= LayoutUnit::from_f32(doc.zoomed(6.0))
+            && fragment.size.height >= LayoutUnit::from_f32(doc.zoomed(6.0))
         {
             canvas.save();
-            clip_native_button_corner_cells(canvas, fragment, abs_offset);
+            clip_native_button_corner_cells(canvas, fragment, doc, abs_offset);
         }
         if clip_native_text_control_corners {
             canvas.save();
@@ -20452,13 +20547,13 @@ fn paint_fragment_box_decoration(
             abs_offset,
             opacity_multiplier,
         );
-        paint_native_marker_group_scrollbar_arrows(canvas, fragment, node, style, abs_offset);
+        paint_native_marker_group_scrollbar_arrows(canvas, fragment, doc, node, style, abs_offset);
         if clip_native_text_control_corners {
             canvas.restore();
         }
         if (native_button_theme || native_scroll_button_theme || native_color_theme)
-            && fragment.size.width >= LayoutUnit::from_i32(6)
-            && fragment.size.height >= LayoutUnit::from_i32(6)
+            && fragment.size.width >= LayoutUnit::from_f32(doc.zoomed(6.0))
+            && fragment.size.height >= LayoutUnit::from_f32(doc.zoomed(6.0))
         {
             canvas.restore();
         }
@@ -20477,7 +20572,7 @@ fn paint_fragment_box_decoration(
             false,
         );
         if native_button_theme || native_scroll_button_theme || native_color_theme {
-            clip_native_button_corner_cells(canvas, fragment, abs_offset);
+            clip_native_button_corner_cells(canvas, fragment, doc, abs_offset);
         }
         paint_box_decoration_background(
             canvas,
@@ -20497,6 +20592,7 @@ fn paint_fragment_box_decoration(
 fn paint_native_marker_group_scrollbar_arrows(
     canvas: &Canvas,
     fragment: &Fragment,
+    doc: &Document,
     node: &div_dom::NodeData,
     style: &ComputedStyle,
     abs_offset: PhysicalOffset,
@@ -20505,7 +20601,7 @@ fn paint_native_marker_group_scrollbar_arrows(
         || style.overflow_x != Overflow::Scroll
         || style.overflow_y != Overflow::Scroll
         || fragment.size.height.round() != LayoutUnit::zero()
-        || fragment.size.width < LayoutUnit::from_i32(52)
+        || fragment.size.width < LayoutUnit::from_f32(doc.zoomed(52.0))
     {
         return;
     }
@@ -20513,6 +20609,8 @@ fn paint_native_marker_group_scrollbar_arrows(
     let x = abs_offset.left.round().to_f32();
     let y = abs_offset.top.round().to_f32();
     let right = (abs_offset.left + fragment.size.width).round().to_f32();
+    let (_scale, group) = ThemeScale::over(canvas, doc, Rect::from_ltrb(x, y, right, y));
+    let right = group.right;
     let mut paint = Paint::default();
     paint.set_style(PaintStyle::Fill);
     paint.set_anti_alias(false);
@@ -28397,17 +28495,19 @@ mod tests {
         surface
             .canvas()
             .clear(skia_safe::Color::from_rgb(0, 255, 0));
-        surface.canvas().scale((2.0, 2.0));
+        let mut doc = Document::new();
+        doc.set_zoom(div_geometry::RasterConfiguration::default(), 2.0);
         let fragment = Fragment::new_box(
             NodeId::NONE,
-            PhysicalSize::new(LayoutUnit::from_i32(20), LayoutUnit::from_i32(16)),
+            PhysicalSize::new(LayoutUnit::from_i32(40), LayoutUnit::from_i32(32)),
         );
         paint_direct_native_text_control_theme(
             surface.canvas(),
             &fragment,
-            PhysicalOffset::new(LayoutUnit::from_i32(5), LayoutUnit::from_i32(5)),
+            &doc,
+            PhysicalOffset::new(LayoutUnit::from_i32(10), LayoutUnit::from_i32(10)),
             1.0,
-            2.0,
+            1.0,
             false,
             &Color::TRANSPARENT,
         );

@@ -7,6 +7,11 @@ use div_geometry::{Length, RasterConfiguration};
 use div_layout::{Fragment, FragmentKind};
 use div_style::*;
 
+/// Gap `layout-unit-values` (RFC 0011, item G): the values here are of the
+/// layout or of a frame recorded with an emulated scale. The layout is in
+/// device pixels above scale 1; the values expect CSS pixels.
+const UNSCALED: [f64; 1] = [1.0];
+
 const SCALES: [f64; 5] = [1.0, 1.25, 1.5, 1.75, 2.0];
 
 fn set(e: &mut Engine, n: NodeHandle, v: RendererStyleValue, authored: bool) {
@@ -451,7 +456,7 @@ fn assert_padding_box_source(source: &[SourceProjection], top: f32, bottom: f32)
 
 #[test]
 fn padded_split_principal_source_conserves_actual_probe_padding_and_short_tail() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         for authored in [false, true] {
             let (mut e, positioned) = fixture(scale, authored, 2);
             let (baseline, source) = observe(&mut e);
@@ -518,7 +523,7 @@ fn source_parent_column_capacities(f: &Fragment, parent: Option<&Fragment>, out:
 
 #[test]
 fn padded_split_first_and_fresh_capacities_share_source_progress_and_live_outer_size() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         for authored in [false, true] {
             let (mut e, positioned) = fixture(scale, authored, 2);
             let (baseline, source) = observe(&mut e);

@@ -80,13 +80,17 @@ fn effective_locale<'a>(
     }
     let mut current = node_id;
     while !current.is_none() {
-        if let Some(locale) = doc
-            .attribute(current, "lang")
-            .or_else(|| doc.attribute(current, "xml:lang"))
-        {
-            return Some(locale);
+        let data = doc.node(current);
+        // `lang` and `xml:lang` set no language on a MathML element.
+        if data.namespace != div_dom::Namespace::MathMl {
+            if let Some(locale) = doc
+                .attribute(current, "lang")
+                .or_else(|| doc.attribute(current, "xml:lang"))
+            {
+                return Some(locale);
+            }
         }
-        current = doc.node(current).parent;
+        current = data.parent;
     }
     None
 }
@@ -6658,6 +6662,20 @@ mod tests {
             line_spacing: ascent + descent + line_gap,
             ..FontMetrics::zero()
         }
+    }
+
+    #[test]
+    fn mathml_elements_give_line_breaking_no_language() {
+        let mut doc = Document::new();
+        let outer = doc.create_node(ElementTag::Div);
+        let inner = doc.create_node(ElementTag::Span);
+        doc.append_child(outer, inner);
+        doc.set_attribute(outer, "lang", "fr");
+        doc.set_attribute(inner, "lang", "ja");
+        let style = ComputedStyle::default();
+        assert_eq!(effective_locale(&doc, inner, &style), Some("ja"));
+        doc.node_mut(inner).namespace = div_dom::Namespace::MathMl;
+        assert_eq!(effective_locale(&doc, inner, &style), Some("fr"));
     }
 
     #[test]

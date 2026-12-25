@@ -9,9 +9,20 @@ use crate::style::Error;
 use div_engine::{NodeHandle, WeakNode};
 use std::rc::{Rc, Weak};
 
+#[derive(Clone)]
 pub struct TextNode {
     pub(crate) document: Document,
     pub(crate) handle: NodeHandle,
+}
+
+impl std::fmt::Debug for TextNode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TextNode")
+            .field("document", &self.handle.document_id())
+            .field("index", &self.handle.index())
+            .field("generation", &self.handle.generation())
+            .finish()
+    }
 }
 
 #[derive(Clone)]
