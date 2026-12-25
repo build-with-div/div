@@ -43,6 +43,7 @@ enum KeyName {
 }
 
 impl WindowKey {
+    /// Create a key from a stable name you can reuse to refer to the same window.
     pub fn new(name: impl Into<String>) -> Self {
         Self(KeyName::Named(name.into()))
     }
@@ -86,6 +87,7 @@ impl fmt::Display for WindowKey {
 /// The answer to a request to close a window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Close {
+    /// Accept a request to close the window.
     Allow,
     /// Keep the window open, for example to ask about unsaved changes. Close
     /// it later with [`WindowHandle::close`].
@@ -131,6 +133,7 @@ impl WindowSpec {
         self
     }
 
+    /// Set the initial title shown in the title bar.
     pub fn title(mut self, title: impl Into<String>) -> Self {
         self.title = Some(title.into());
         self
@@ -150,16 +153,19 @@ impl WindowSpec {
         self
     }
 
+    /// Set the minimum content size in logical pixels.
     pub fn min_size(mut self, width: f64, height: f64) -> Self {
         self.min_size = Some(LogicalSize::new(width, height));
         self
     }
 
+    /// Set the maximum content size in logical pixels.
     pub fn max_size(mut self, width: f64, height: f64) -> Self {
         self.max_size = Some(LogicalSize::new(width, height));
         self
     }
 
+    /// Choose whether the user can resize the window.
     pub fn resizable(mut self, resizable: bool) -> Self {
         self.resizable = resizable;
         self
@@ -178,6 +184,7 @@ impl WindowSpec {
         self
     }
 
+    /// Borrow the key that identifies the described window.
     pub fn key(&self) -> &WindowKey {
         &self.key
     }
@@ -208,6 +215,7 @@ pub struct WindowHandle {
 }
 
 impl WindowHandle {
+    /// Borrow the key that identifies this window.
     pub fn key(&self) -> &WindowKey {
         &self.key
     }
@@ -226,6 +234,7 @@ impl WindowHandle {
         });
     }
 
+    /// Ask the native runtime to focus this window if it is open.
     pub fn focus(&self) {
         with_registry(|registry| {
             if let Some(entry) = registry.windows.get(&self.key) {
@@ -234,6 +243,7 @@ impl WindowHandle {
         });
     }
 
+    /// Set the title of this window if it is open.
     pub fn set_title(&self, title: impl Into<String>) {
         let title = title.into();
         with_registry(|registry| {

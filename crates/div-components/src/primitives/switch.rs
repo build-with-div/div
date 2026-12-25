@@ -28,6 +28,7 @@ pub struct SwitchOptions {
     pub default_checked: bool,
     /// Called with the new state when the user toggles the switch.
     pub on_checked_change: Option<OnChange<bool>>,
+    /// Whether the switch blocks interaction.
     pub disabled: bool,
     /// Sets `aria-required="true"`; Radix leaves the attribute out unless
     /// `required` is given.
@@ -107,6 +108,7 @@ impl SwitchState {
         self.switch.checked.set(!self.switch.checked.get());
     }
 
+    /// Return whether this switch blocks interaction.
     pub fn disabled(&self) -> bool {
         self.switch.disabled
     }
@@ -152,7 +154,7 @@ impl SwitchState {
     }
 
     /// The native checkbox that the control's form reads, for right after
-    /// `root` in the document ([`super::form_input`]). `name` stands in for
+    /// `root` in the document. `name` stands in for
     /// the option. `None` when the form has no use for one: no name, and not
     /// required.
     pub fn form_input(&self, root: &Element, name: Option<&str>) -> Option<Element> {

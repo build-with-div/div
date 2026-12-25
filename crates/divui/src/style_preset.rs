@@ -30,7 +30,7 @@ pub enum UserAgentStyle {
 /// A document's starting style: a user-agent sheet, then base sheets.
 ///
 /// Set it for every window with [`AppSpec::style_preset`](crate::AppSpec::style_preset),
-/// for one window with [`WindowSpec::style_preset`](crate::WindowSpec::style_preset),
+/// for one window with [`WindowSpec::style_preset`](crate::window::WindowSpec::style_preset),
 /// or for a document with [`Document::set_style_preset`](crate::Document::set_style_preset).
 ///
 /// Two presets are equal when they name the same user-agent style and the
