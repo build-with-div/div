@@ -13,6 +13,7 @@
 pub mod avatar;
 pub mod checkbox;
 pub mod collection;
+pub mod command;
 pub mod controllable;
 pub mod dialog;
 pub(crate) mod form_input;
@@ -33,6 +34,7 @@ pub mod toast;
 pub mod tooltip;
 
 pub use checkbox::{CheckboxOptions, CheckboxState, CheckedState};
+pub use command::{CommandGroup, CommandOptions, CommandState};
 pub use controllable::{Controllable, OnChange};
 pub use dialog::{
     Dialog, DialogClose, DialogCloseProps, DialogContent, DialogContentProps, DialogDescription,
