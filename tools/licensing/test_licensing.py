@@ -677,6 +677,236 @@ class ProvenanceTests(unittest.TestCase):
         old = b"".join(b"line with enough letters number %d\n" % i for i in range(10))
         self.assertEqual(check_provenance.kept_share(old, old), 1.0)
         self.assertEqual(check_provenance.kept_share(old, b"something else entirely here\n"), 0.0)
+        # Order does not matter: reordered lines are kept lines.
+        reordered = b"".join(reversed(old.splitlines(keepends=True)))
+        self.assertEqual(check_provenance.kept_share(old, reordered), 1.0)
+
+    # The rules below follow a class R file's lines wherever they go.
+
+    LINES = "".join(f"let value_number_{i} = compute_something({i});\n" for i in range(30))
+
+    def class_r_file(self):
+        write(self.root, {"crates/plain/src/lib.rs": self.LINES})
+        self.commit()
+        return self.seed("R crates/plain/src/lib.rs")
+
+    def test_seeding_records_the_origin_of_class_r_files(self):
+        self.class_r_file()
+        origins = (self.root / check_provenance.ORIGINS).read_text(encoding="utf-8")
+        self.assertIn("crates/plain/src/lib.rs\t", origins)
+        self.assertNotIn("compute_something", origins)  # line fingerprints, never content
+        self.assertEqual(len(check_provenance.read_origins(self.root)["crates/plain/src/lib.rs"]), 30)
+
+    def test_moving_a_class_r_file_is_checked(self):
+        for target in ("crates/plain/src/moved.rs", "docs/notes/moved.txt"):
+            with self.subTest(target=target):
+                base = self.class_r_file()
+                (self.root / target).parent.mkdir(parents=True, exist_ok=True)
+                git(self.root, "mv", "crates/plain/src/lib.rs", target)
+                self.check("--shrink-baseline")
+                self.commit()
+                code, output = self.check("--base", base)
+                self.assertEqual(code, 1)
+                self.assertIn(f"crates/plain/src/lib.rs: 100% of the substantive lines this class R file had when it "
+                              f"entered the baseline are in changed files ({target})", output)
+                self.assertNotIn("compute_something", output)
+                git(self.root, "reset", "-q", "--hard", base)
+
+    def test_splitting_a_class_r_file_is_checked(self):
+        base = self.class_r_file()
+        lines = self.LINES.splitlines(keepends=True)
+        write(self.root, {"crates/plain/src/lib.rs": "".join(lines[:15]) + "mod half;\n",
+                          "crates/plain/src/half.rs": "".join(lines[15:])})
+        self.commit()
+        output = self.check("--base", base)[1]
+        self.assertIn("crates/plain/src/lib.rs: 100% of the substantive lines", output)
+        self.assertIn("(crates/plain/src/half.rs, crates/plain/src/lib.rs)", output)
+
+    def test_copying_class_r_lines_into_another_file_is_checked(self):
+        base = self.class_r_file()
+        write(self.root, {"crates/plain/src/copy.rs": "".join(self.LINES.splitlines(keepends=True)[:6])})
+        self.commit()
+        self.assertIn("crates/plain/src/lib.rs: 20% of the substantive lines", self.check("--base", base)[1])
+
+    def test_common_lines_are_not_taken_for_copies(self):
+        common = "".join(f"use crate::shared::module_number_{i};\n" for i in range(6))
+        write(self.root, {"crates/plain/src/other.rs": common})
+        self.commit()
+        write(self.root, {"crates/plain/src/lib.rs": common + self.LINES})
+        self.commit()
+        base = self.seed("R crates/plain/src/lib.rs")
+        write(self.root, {"crates/plain/src/new.rs": common + "fn own_code_written_here() {}\n"})
+        self.commit()
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 0, output)
+        # Moving the file still counts every line.
+        git(self.root, "mv", "crates/plain/src/lib.rs", "crates/plain/src/moved.rs")
+        self.check("--shrink-baseline")
+        self.commit()
+        self.assertIn("crates/plain/src/lib.rs: 83% of the substantive lines", self.check("--base", base)[1])
+
+    def test_deleted_class_r_content_cannot_come_back_later(self):
+        self.class_r_file()
+        (self.root / "crates/plain/src/lib.rs").unlink()
+        self.check("--shrink-baseline")
+        deleted = self.commit()
+        self.assertIn("crates/plain/src/lib.rs\t", (self.root / check_provenance.ORIGINS).read_text())
+        write(self.root, {"crates/plain/src/lib.rs": self.LINES})
+        self.commit()
+        self.assertIn("crates/plain/src/lib.rs: 100% of the substantive lines",
+                      self.check("--base", deleted)[1])
+
+    def test_reordered_lines_count_as_kept(self):
+        base = self.class_r_file()
+        write(self.root, {"crates/plain/src/lib.rs": "".join(reversed(self.LINES.splitlines(keepends=True)))})
+        self.commit()
+        output = self.check("--base", base)[1]
+        self.assertIn("keeps 100% of the substantive lines", output)
+
+    def test_two_pull_requests_cannot_launder_a_file(self):
+        self.class_r_file()
+        padding = "".join(f"let padding_line_number_{i} = own_value({i});\n" for i in range(300))
+        write(self.root, {"crates/plain/src/lib.rs": self.LINES + padding})
+        padded = self.commit()  # the first pull request adds lines only
+        self.assertEqual(self.check("--base", f"{padded}~1")[0], 0)
+        write(self.root, {"crates/plain/src/lib.rs": self.LINES.replace("(3)", "(4)")})
+        self.commit()  # the second removes the padding: about 9% of the padded file
+        output = self.check("--base", padded)[1]
+        self.assertNotIn("removes or changes lines and keeps", output)
+        self.assertIn("crates/plain/src/lib.rs: 97% of the substantive lines this class R file had", output)
+
+    def test_origins_may_only_grow(self):
+        base = self.class_r_file()
+        origins = self.root / check_provenance.ORIGINS
+        origins.write_text(origins.read_text().replace("\t", "\tffffffffffff,", 1))
+        self.commit()
+        self.assertIn(f"{check_provenance.ORIGINS}: the record of crates/plain/src/lib.rs changed",
+                      self.check("--base", base)[1])
+        origins.write_text(check_provenance.ORIGINS_GRAMMAR)
+        self.commit()
+        self.assertIn(f"{check_provenance.ORIGINS}: the record of crates/plain/src/lib.rs was removed",
+                      self.check("--base", base)[1])
+
+    def test_new_class_r_entries_need_an_origin(self):
+        write(self.root, {"crates/plain/src/lib.rs": self.LINES})
+        base = self.commit()
+        self.seed("R crates/plain/src/lib.rs")
+        (self.root / check_provenance.ORIGINS).unlink()
+        self.commit()
+        self.assertIn("crates/plain/src/lib.rs: a new class R entry needs its origin recorded",
+                      self.check("--base", base)[1])
+
+    def approve(self, path, change, **fields):
+        row = {"path": path, "change": change, "approved_by": "the project owner", "date": "2026-12-25",
+               "record": "https://github.com/build-with-div/div/pull/1", **fields}
+        body = "".join(f"{key} = {check_provenance._quote(value)}\n" for key, value in row.items())
+        approvals = self.root / check_provenance.APPROVALS
+        text = approvals.read_text(encoding="utf-8") if approvals.is_file() else "schema = 1\n"
+        approvals.write_text(text + "\n[[approval]]\n" + body, encoding="utf-8")
+
+    def test_class_r_entries_leave_only_with_a_structured_approval(self):
+        base = self.class_r_file()
+        baseline, plain = self.root / check_provenance.BASELINE, self.root / check_provenance.BASELINE_TXT
+        kept, kept_plain = baseline.read_text(), plain.read_text()
+        baseline.write_text(kept.split("[[file]]")[0].rstrip() + "\n")
+        (self.root / check_provenance.BASELINE_TXT).write_text(check_provenance.BASELINE_TXT_GRAMMAR)
+        self.commit()
+        self.assertIn("crates/plain/src/lib.rs: a class R entry leaves the baseline while the file keeps its lines; "
+                      "that needs a structured approval", self.check("--base", base)[1])
+        self.approve("crates/plain/src/lib.rs", "remove", approved_by="")
+        self.commit()
+        self.assertIn("approved_by", self.check("--base", base)[1])
+        (self.root / check_provenance.APPROVALS).unlink()
+        self.approve("crates/plain/src/lib.rs", "remove")
+        approved = self.commit()
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 0, output)
+        # An approval is used once: in the pull request that adds it.
+        baseline.write_text(kept)
+        plain.write_text(kept_plain)
+        self.commit()
+        self.assertEqual(self.check("--base", approved)[0], 0)
+        later = self.commit()
+        baseline.write_text(kept.split("[[file]]")[0].rstrip() + "\n")
+        (self.root / check_provenance.BASELINE_TXT).write_text(check_provenance.BASELINE_TXT_GRAMMAR)
+        self.commit()
+        self.assertIn("needs a structured approval", self.check("--base", later)[1])
+        # Approvals are append-only.
+        (self.root / check_provenance.APPROVALS).write_text("schema = 1\n")
+        self.commit()
+        self.assertIn(f"{check_provenance.APPROVALS}: approvals may only be added", self.check("--base", later)[1])
+
+    def test_a_replaced_file_leaves_the_baseline_without_an_approval(self):
+        base = self.class_r_file()
+        write(self.root, {"crates/plain/src/lib.rs": "fn written_from_the_specification() -> u32 { 7 }\n"})
+        self.commit()
+        self.assertEqual(self.check("--base", base)[0], 0)
+        replaced = self.commit()
+        baseline = self.root / check_provenance.BASELINE
+        baseline.write_text(baseline.read_text().split("[[file]]")[0].rstrip() + "\n")
+        (self.root / check_provenance.BASELINE_TXT).write_text(check_provenance.BASELINE_TXT_GRAMMAR)
+        self.commit()
+        code, output = self.check("--base", replaced)
+        self.assertEqual(code, 0, output)
+
+    def test_an_approved_keep_accepts_an_interface_kept_out_of_order(self):
+        base = self.class_r_file()
+        lines = self.LINES.splitlines(keepends=True)
+        interface = [lines[i] for i in (25, 18, 9, 2)]  # about 13%, out of order
+        write(self.root, {"crates/plain/src/lib.rs": "fn written_from_the_specification() {}\n" + "".join(interface)})
+        self.commit()
+        output = self.check("--base", base)[1]
+        self.assertIn("keeps 13% of the substantive lines in any order (3% in order)", output)
+        self.approve("crates/plain/src/lib.rs", "keep")
+        self.commit()
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 0, output)
+        # The entry may leave in the same pull request.
+        baseline = self.root / check_provenance.BASELINE
+        baseline.write_text(baseline.read_text().split("[[file]]")[0].rstrip() + "\n")
+        (self.root / check_provenance.BASELINE_TXT).write_text(check_provenance.BASELINE_TXT_GRAMMAR)
+        self.commit()
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 0, output)
+
+    def test_a_keep_approval_does_not_accept_lines_kept_in_order(self):
+        self.class_r_file()
+        padding = "".join(f"let padding_line_number_{i} = own_value({i});\n" for i in range(300))
+        write(self.root, {"crates/plain/src/lib.rs": self.LINES + padding})
+        padded = self.commit()
+        write(self.root, {"crates/plain/src/lib.rs": self.LINES.replace("(3)", "(4)")})
+        self.approve("crates/plain/src/lib.rs", "keep")
+        self.commit()
+        self.assertIn("crates/plain/src/lib.rs: 97% of the substantive lines this class R file had",
+                      self.check("--base", padded)[1])
+
+    def test_downgrading_a_class_r_entry_needs_a_structured_approval(self):
+        base = self.class_r_file()
+        self.seed("P crates/plain/src/lib.rs", approval="downgraded, approved in the test")
+        self.assertIn("crates/plain/src/lib.rs: a change from class R to P needs a structured approval",
+                      self.check("--base", base)[1])
+        self.approve("crates/plain/src/lib.rs", "downgrade")
+        self.commit()
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 0, output)
+
+    def test_root_option_checks_another_checkout(self):
+        base = self.class_r_file()
+        write(self.root, {"crates/plain/src/lib.rs": self.LINES.replace("(3)", "(4)")})
+        self.commit()
+        code, output = run(check_provenance.main, "--root", str(self.root), "--base", base,
+                           root=Path(tempfile.gettempdir()) / "not-a-checkout")
+        self.assertEqual(code, 1)
+        self.assertIn("class R files change only by", output)
+
+    def test_ci_runs_the_base_branch_copy_of_the_rules(self):
+        workflow = (common.ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        step = workflow.split("- name: Check licensing provenance and pull request sources\n", 1)[1]
+        step = step.split("\n      - name:", 1)[0]
+        self.assertIn('git archive "$BASE_SHA" tools/licensing | tar -x -C "$base_tools"', step)
+        self.assertIn('python3 -I "$base_tools/tools/licensing/check_provenance.py" --root "$GITHUB_WORKSPACE" '
+                      '--base "$BASE_SHA"', step)
+        self.assertNotIn("python3 tools/licensing/check_provenance.py --base", step)
 
 
 class DependencyLicenceTests(unittest.TestCase):

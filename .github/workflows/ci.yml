@@ -601,9 +601,20 @@ jobs:
         run: |
           # The ratchet compares with the base commit: the baseline may only
           # shrink and files in it change only by whole-file replacement.
+          # The base branch's copy of the rules judges the change, so a pull
+          # request cannot weaken the rules it is checked by; the pull
+          # request's own copy runs too, for rules it adds.
           if [ -n "$BASE_SHA" ] && [ "$BASE_SHA" != 0000000000000000000000000000000000000000 ]; then
             git fetch --no-tags --depth=1 origin "$BASE_SHA"
-            python3 tools/licensing/check_provenance.py --base "$BASE_SHA"
+            base_tools="$RUNNER_TEMP/base-tools"
+            mkdir -p "$base_tools"
+            git archive "$BASE_SHA" tools/licensing | tar -x -C "$base_tools"
+            if grep -q -- '"--root"' "$base_tools/tools/licensing/check_provenance.py"; then
+              python3 -I "$base_tools/tools/licensing/check_provenance.py" --root "$GITHUB_WORKSPACE" --base "$BASE_SHA"
+            else
+              echo "The base copy of check_provenance.py has no --root yet; the pull request's copy runs alone."
+            fi
+            python3 -I tools/licensing/check_provenance.py --root "$GITHUB_WORKSPACE" --base "$BASE_SHA"
           else
             python3 tools/licensing/check_provenance.py
           fi
