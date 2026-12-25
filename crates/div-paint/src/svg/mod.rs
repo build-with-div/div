@@ -6,10 +6,14 @@
 //! transforms and effects. Coordinates below the outer `svg` are user units;
 //! its own transform carries the document's zoom.
 
+mod attributes;
 mod bounds;
 mod hit;
+mod image;
 mod references;
+mod sheet;
 mod style;
+mod xml;
 
 use std::cell::{Cell, RefCell};
 
@@ -27,7 +31,9 @@ use div_svg::viewport::{parse_view_box, view_box_transform, NestedViewport};
 use div_svg::Rect;
 use skia_safe::{Canvas, Color4f, Rect as SkRect, M44};
 
+pub use attributes::{svg_declared_properties, svg_presentation_declarations};
 pub use hit::{svg_element_at, svg_element_rect};
+pub(crate) use image::SvgImage;
 use style::{
     color4f, fill_rule, paint_order, shape_rendering, stroke_style, Props, Source, Viewport,
 };

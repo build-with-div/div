@@ -214,7 +214,7 @@ impl Engine {
                     base,
                     style,
                     svg_declared: if self.document.node(node).namespace == div_dom::Namespace::Svg {
-                        crate::svg_presentation::declared(&cascaded.declarations)
+                        div_paint::svg_declared_properties(&cascaded.declarations)
                     } else {
                         0
                     },

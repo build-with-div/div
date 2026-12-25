@@ -710,6 +710,7 @@
         "crates/div-paint/src/paint_program.rs",
         "crates/div-paint/src/paint_record.rs",
         "crates/div-paint/src/painter.rs",
+        "crates/div-paint/src/recording_reuse.rs",
         "crates/div-paint/src/svg/bounds.rs",
         "crates/div-paint/src/svg/hit.rs",
         "crates/div-paint/src/svg/mod.rs",
@@ -1010,7 +1011,8 @@
       "canonical_schema_entry": false,
       "classification": "internal",
       "consumers": [
-        "crates/div-engine/src/lib.rs"
+        "crates/div-engine/src/lib.rs",
+        "crates/div-engine/src/runtime_style.rs"
       ],
       "css_name": null,
       "field": "custom_properties",
@@ -1833,6 +1835,7 @@
         "crates/div-paint/src/collapsed_table_painter.rs",
         "crates/div-paint/src/content_layer.rs",
         "crates/div-paint/src/damage.rs",
+        "crates/div-paint/src/image_probe.rs",
         "crates/div-paint/src/image_resource.rs",
         "crates/div-paint/src/paint_record.rs",
         "crates/div-paint/src/painter.rs",
@@ -1842,6 +1845,7 @@
         "crates/div-paint/src/svg/bounds.rs",
         "crates/div-paint/src/svg/hit.rs",
         "crates/div-paint/src/svg/mod.rs",
+        "crates/div-paint/src/svg/references.rs",
         "crates/div-paint/src/svg/style.rs",
         "crates/div-paint/src/theme_zoom.rs",
         "crates/div-engine/src/accessibility.rs",
@@ -1852,6 +1856,7 @@
         "crates/div-engine/src/element_dimensions.rs",
         "crates/div-engine/src/focus_navigation.rs",
         "crates/div-engine/src/hit_geometry.rs",
+        "crates/div-engine/src/image.rs",
         "crates/div-engine/src/lib.rs",
         "crates/div-engine/src/offset_metrics.rs",
         "crates/div-engine/src/resize_observation.rs",
@@ -3510,6 +3515,7 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
+        "crates/div-paint/src/svg/references.rs",
         "crates/div-paint/src/svg/style.rs"
       ],
       "css_name": "x",
@@ -3522,6 +3528,7 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
+        "crates/div-paint/src/svg/references.rs",
         "crates/div-paint/src/svg/style.rs"
       ],
       "css_name": "y",
@@ -4219,6 +4226,7 @@
         "crates/div-paint/src/damage.rs",
         "crates/div-paint/src/decoration_painter.rs",
         "crates/div-paint/src/emphasis_painter.rs",
+        "crates/div-paint/src/image_probe.rs",
         "crates/div-paint/src/image_resource.rs",
         "crates/div-paint/src/paint_record.rs",
         "crates/div-paint/src/painter.rs",
@@ -4228,6 +4236,7 @@
         "crates/div-paint/src/svg/bounds.rs",
         "crates/div-paint/src/svg/hit.rs",
         "crates/div-paint/src/svg/mod.rs",
+        "crates/div-paint/src/svg/references.rs",
         "crates/div-paint/src/svg/style.rs",
         "crates/div-paint/src/theme_zoom.rs",
         "crates/div-engine/src/accessibility.rs",
@@ -4238,6 +4247,7 @@
         "crates/div-engine/src/element_dimensions.rs",
         "crates/div-engine/src/focus_navigation.rs",
         "crates/div-engine/src/hit_geometry.rs",
+        "crates/div-engine/src/image.rs",
         "crates/div-engine/src/interaction.rs",
         "crates/div-engine/src/lib.rs",
         "crates/div-engine/src/offset_metrics.rs",

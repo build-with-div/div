@@ -6,117 +6,13 @@
 //! `points`, are not style; paint reads them.
 
 use div_dom::{Namespace, NodeId, ReplacedContent, ReplacedResourceKind};
-use div_style::{
-    AuthoredStyleDeclarations, CssWideKeyword, Display, Length, LengthValue, Overflow,
-    StyleProperty, StyleValue, SVG_INHERITED_PROPERTIES,
-};
+use div_paint::svg_presentation_declarations as presentation_declarations;
+use div_style::{Display, Length, Overflow};
 use div_svg::length::{Axis, Length as SvgLength, LengthContext, Unit};
 use div_svg::viewport::parse_view_box;
 
 use crate::hit_geometry::WorldTransform;
 use crate::{Engine, EngineError, InvalidationClass, NodeHandle, SceneRect};
-
-/// The presentation attributes any SVG element takes. The attribute has the
-/// property's name.
-const PRESENTATION_ATTRIBUTES: &[&str] = &[
-    "clip-path",
-    "clip-rule",
-    "color",
-    "cursor",
-    "direction",
-    "display",
-    "dominant-baseline",
-    "fill",
-    "fill-opacity",
-    "fill-rule",
-    "font-family",
-    "font-size",
-    "font-size-adjust",
-    "font-stretch",
-    "font-style",
-    "font-variant",
-    "font-weight",
-    "letter-spacing",
-    "marker-end",
-    "marker-mid",
-    "marker-start",
-    "mask-type",
-    "opacity",
-    "overflow",
-    "paint-order",
-    "pointer-events",
-    "shape-rendering",
-    "stop-color",
-    "stop-opacity",
-    "stroke",
-    "stroke-dasharray",
-    "stroke-dashoffset",
-    "stroke-linecap",
-    "stroke-linejoin",
-    "stroke-miterlimit",
-    "stroke-opacity",
-    "stroke-width",
-    "text-anchor",
-    "text-decoration",
-    "text-rendering",
-    "unicode-bidi",
-    "vector-effect",
-    "visibility",
-    "word-spacing",
-    "writing-mode",
-];
-
-/// The CSS property a presentation attribute sets on this element.
-fn property_name<'a>(element: &str, attribute: &'a str) -> Option<&'a str> {
-    let geometry = match attribute {
-        "x" | "y" | "width" | "height" => {
-            matches!(element, "svg" | "rect" | "image" | "foreignObject" | "use")
-        }
-        "cx" | "cy" => matches!(element, "circle" | "ellipse"),
-        "r" => element == "circle",
-        "rx" | "ry" => matches!(element, "rect" | "ellipse"),
-        "mask" => return Some("mask-image"),
-        _ => PRESENTATION_ATTRIBUTES.contains(&attribute),
-    };
-    geometry.then_some(attribute)
-}
-
-/// The property of an attribute that holds one length.
-fn geometry_property(name: &str) -> Option<StyleProperty> {
-    matches!(
-        name,
-        "x" | "y" | "width" | "height" | "cx" | "cy" | "r" | "rx" | "ry"
-    )
-    .then(|| StyleProperty::from_css_name(name))
-    .flatten()
-}
-
-/// What a geometry attribute declares. It holds a length, not any value of
-/// the property: with other text, keywords included, the attribute has its
-/// default, which is `100%` for the size of an `svg` and else zero (SVG 2,
-/// section 4.2, "error processing"). A negative size of an `svg` declares
-/// nothing; its natural size is zero then.
-fn geometry_value(element: &str, property: StyleProperty, text: &str) -> Option<StyleValue> {
-    let is_size = matches!(property, StyleProperty::Width | StyleProperty::Height);
-    if let Ok(value) = div_style::parse_presentation_attribute(property, text) {
-        let is_length = match &value {
-            StyleValue::Length(length) => *length != LengthValue::auto(),
-            StyleValue::Math(_) => true,
-            _ => false,
-        };
-        if is_length {
-            return Some(value);
-        }
-    }
-    let default = if element != "svg" || !is_size {
-        LengthValue::px(0.0)
-    } else if SvgLength::parse(text).is_some_and(|length| length.value < 0.0) {
-        return None;
-    } else {
-        LengthValue::percent(100.0)
-    };
-    Some(StyleValue::Length(default))
-}
 
 /// The natural size an outer `svg` takes from its attributes: `width` and
 /// `height` unless they are missing or percentages, and the ratio of the
@@ -224,8 +120,15 @@ impl Engine {
         let Some(element) = data.local_name().map(str::to_owned) else {
             return Ok(());
         };
-        if let Some(property) = property_name(&element, name) {
-            self.sync_presentation_attribute(handle, &element, property, value)?;
+        for (property, value) in presentation_declarations(&element, name, value) {
+            match value {
+                Some(value) => {
+                    self.set_attribute_hint(handle, property, value)?;
+                }
+                None => {
+                    self.remove_presentational_hint(handle, property)?;
+                }
+            }
         }
         if element == "svg" && matches!(name, "width" | "height" | "viewBox") {
             self.sync_svg_natural_size(node);
@@ -235,40 +138,6 @@ impl Engine {
         // paint. Another element may refer to this one, so the change is not
         // attributed to it alone.
         self.mark_dirty(InvalidationClass::Paint);
-        Ok(())
-    }
-
-    /// Set or remove the declarations of one presentation attribute. A value
-    /// CSS rejects sets nothing, except for a geometry attribute.
-    fn sync_presentation_attribute(
-        &mut self,
-        handle: NodeHandle,
-        element: &str,
-        property: &str,
-        value: Option<&str>,
-    ) -> Result<(), EngineError> {
-        let parsed = value.map(|text| match geometry_property(property) {
-            Some(geometry) => Ok(geometry_value(element, geometry, text)
-                .map(|value| (geometry, value))
-                .into_iter()
-                .collect()),
-            None => parse(property, text),
-        });
-        let declarations = match parsed {
-            None => Vec::new(),
-            Some(Ok(declarations)) => declarations,
-            Some(Err(_)) => Vec::new(),
-        };
-        for property in longhands(property) {
-            match declarations.iter().find(|(name, _)| *name == property) {
-                Some((_, value)) => {
-                    self.set_attribute_hint(handle, property, value.clone())?;
-                }
-                None => {
-                    self.remove_presentational_hint(handle, property)?;
-                }
-            }
-        }
         Ok(())
     }
 
@@ -286,45 +155,6 @@ impl Engine {
         };
         self.document.set_replaced_content(node, Some(content));
     }
-}
-
-fn longhands(name: &str) -> Vec<StyleProperty> {
-    match div_style::Shorthand::from_css_name(name) {
-        Some(shorthand) => shorthand.longhands().to_vec(),
-        None => div_style::longhand_named(name).into_iter().collect(),
-    }
-}
-
-fn parse(name: &str, text: &str) -> Result<div_style::Longhands, String> {
-    if div_style::Shorthand::from_css_name(name).is_none() {
-        if let Some(property) = div_style::longhand_named(name) {
-            return div_style::parse_presentation_attribute(property, text)
-                .map(|value| vec![(property, value)]);
-        }
-    }
-    div_style::expand_declaration(name, text)
-        .unwrap_or_else(|| Err(format!("unknown property `{name}`")))
-}
-
-/// Which inherited SVG properties a cascade declares
-/// ([`div_dom::NodeData::svg_declared`]). `inherit`, and `unset` with it,
-/// declare what the element would have anyway.
-pub(crate) fn declared(declarations: &AuthoredStyleDeclarations) -> u32 {
-    let mut mask = 0;
-    for contribution in declarations.contributions() {
-        if matches!(
-            contribution.value(),
-            StyleValue::Wide(CssWideKeyword::Inherit | CssWideKeyword::Unset)
-        ) {
-            continue;
-        }
-        for (bit, property) in SVG_INHERITED_PROPERTIES.iter().enumerate() {
-            if contribution.property() == *property {
-                mask |= 1 << bit;
-            }
-        }
-    }
-    mask
 }
 
 impl Engine {
