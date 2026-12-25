@@ -12,8 +12,6 @@ use div_style::*;
 /// device pixels above scale 1; the values expect CSS pixels.
 const UNSCALED: [f64; 1] = [1.0];
 
-const SCALES: [f64; 5] = [1.0, 1.25, 1.5, 1.75, 2.0];
-
 fn set(e: &mut Engine, node: NodeHandle, value: RendererStyleValue, authored: bool) {
     if authored {
         e.set_property(node, value.property(), StyleValue::Renderer(value))

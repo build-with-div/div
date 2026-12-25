@@ -18,8 +18,12 @@
 mod alert;
 mod alert_dialog;
 mod avatar;
+mod context_menu;
 mod dialog;
 mod dropdown_menu;
+mod hover_card;
+mod menubar;
+mod popover;
 mod progress;
 mod radio_group;
 mod select;
@@ -58,6 +62,7 @@ struct Entry {
     /// Its examples, built in the current theme.
     build: fn() -> ViewNode,
     /// `data-slot` names its examples show; the gallery's test checks them.
+    #[cfg_attr(not(test), allow(dead_code))]
     slots: &'static [&'static str],
 }
 
@@ -99,6 +104,11 @@ const COMPONENTS: &[Entry] = &[
         slots: &["checkbox", "label"],
     },
     Entry {
+        name: "Context Menu",
+        build: context_menu::section,
+        slots: &["context-menu-trigger"],
+    },
+    Entry {
         name: "Dialog",
         build: dialog::section,
         slots: &["dialog-trigger", "dialog-content"],
@@ -109,9 +119,24 @@ const COMPONENTS: &[Entry] = &[
         slots: &["dropdown-menu-trigger"],
     },
     Entry {
+        name: "Hover Card",
+        build: hover_card::section,
+        slots: &["hover-card-trigger"],
+    },
+    Entry {
         name: "Input",
         build: inputs,
         slots: &["input", "label"],
+    },
+    Entry {
+        name: "Menubar",
+        build: menubar::section,
+        slots: &["menubar", "menubar-trigger"],
+    },
+    Entry {
+        name: "Popover",
+        build: popover::section,
+        slots: &["popover-trigger"],
     },
     Entry {
         name: "Progress",
@@ -198,6 +223,7 @@ fn prepare_document() {
     }
 }
 
+#[cfg(any(test, feature = "linux", feature = "windows"))]
 fn application_view() -> ViewNode {
     gallery(0, Themes::Both)
 }
@@ -756,6 +782,39 @@ mod pictures {
                 &[MouseEventType::Move],
             )?,
             "Toast" => pointer(&document, &needed("button", Some("Default")), CLICK)?,
+            "Popover" => pointer(&document, &needed("popover-trigger", None), CLICK)?,
+            "Context Menu" => {
+                let area = needed("context-menu-trigger", None);
+                let rect = area.bounding_rect()?.expect("a box");
+                // A secondary click a quarter of the way in.
+                let (x, y) = (rect.x + rect.width / 4.0, rect.y + rect.height / 4.0);
+                document.dispatch_mouse_event(
+                    MouseEventType::Move,
+                    x,
+                    y,
+                    MouseButton::Main,
+                    Modifiers::NONE,
+                )?;
+                for kind in [MouseEventType::Down, MouseEventType::Up] {
+                    document.dispatch_mouse_event(
+                        kind,
+                        x,
+                        y,
+                        MouseButton::Secondary,
+                        Modifiers::NONE,
+                    )?;
+                }
+            }
+            "Menubar" => pointer(&document, &needed("menubar-trigger", Some("File")), CLICK)?,
+            "Hover Card" => {
+                pointer(
+                    &document,
+                    &needed("hover-card-trigger", None),
+                    &[MouseEventType::Move],
+                )?;
+                // Its 700 ms open delay.
+                clock.run(700.0)?;
+            }
             _ => return Ok(false),
         }
         // Longer than every transition and animation the pages run.
@@ -1165,8 +1224,13 @@ mod tests {
     /// Let the open and close animations end: the longest, the sheet's
     /// opening, takes 500 ms.
     fn end_motion(document: &Document) {
-        document.advance_time_by(500.0).unwrap();
         document.update_all().unwrap();
+        let start = document.get_time().unwrap();
+        for frame in 1..=32 {
+            document
+                .begin_frame(start + 16.0 * f64::from(frame))
+                .unwrap();
+        }
     }
 
     /// The whole gallery: the sidebar lists every component, and choosing
@@ -1198,6 +1262,10 @@ mod tests {
             .expect("a panel")
         });
         for (item, entry) in items.iter().zip(COMPONENTS) {
+            // The sidebar scrolls once its list is taller than the window.
+            item.scroll_into_view(div::ScrollIntoViewOptions::default())
+                .unwrap();
+            document.update_all().unwrap();
             click(&document, item);
             for panel in &panels {
                 let text = panel.text_content().unwrap();
@@ -1221,6 +1289,10 @@ mod tests {
                 .is_some_and(|rect| rect.width > 0.0)
         };
         assert!(shows(&panels[0]) && shows(&panels[1]));
+        themes[2]
+            .scroll_into_view(div::ScrollIntoViewOptions::default())
+            .unwrap();
+        document.update_all().unwrap();
         click(&document, &themes[2]);
         assert!(!shows(&panels[0]) && shows(&panels[1]), "Dark only");
         click(&document, &themes[1]);
@@ -1290,6 +1362,7 @@ mod tests {
         let item = first_slot(&document.body(), "dropdown-menu-item").expect("an open menu");
         assert_eq!(item.text_content().unwrap(), "Profile⇧⌘P");
         click(&document, &item);
+        end_motion(&document);
         assert!(first_slot(&document.body(), "dropdown-menu-content").is_none());
         let text = document.body().text_content().unwrap();
         assert!(text.contains("Chosen: Profile"), "{text:?}");
@@ -1308,6 +1381,7 @@ mod tests {
         let email = slot_with_text(&document.body(), "dropdown-menu-item", "Email")
             .expect("an open submenu");
         click(&document, &email);
+        end_motion(&document);
         assert!(first_slot(&document.body(), "dropdown-menu-content").is_none());
         assert!(first_slot(&document.body(), "dropdown-menu-sub-content").is_none());
         let text = document.body().text_content().unwrap();
@@ -1326,6 +1400,7 @@ mod tests {
         let item = first_slot(&document.body(), "select-item").expect("an open list");
         assert!(item.has_focus().unwrap(), "the first option takes focus");
         key(&document, div::Key::Enter);
+        end_motion(&document);
         assert!(first_slot(&document.body(), "select-content").is_none());
         assert_eq!(trigger.text_content().unwrap(), "Light");
     }

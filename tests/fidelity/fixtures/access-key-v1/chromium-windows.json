@@ -1,0 +1,749 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "windows",
+ "viewport": [
+  800,
+  600
+ ],
+ "page": "<!DOCTYPE html>\n<html><head><style>\nbody { margin: 0; font: 16px/20px sans-serif; }\n</style></head>\n<body>\n<button id=\"button\" accesskey=\"b\">button</button>\n<a id=\"link\" href=\"#x\" accesskey=\"l\">link</a>\n<input id=\"field\" accesskey=\"f\" value=\"text\">\n<input id=\"check\" type=\"checkbox\" accesskey=\"c\">\n<label id=\"label\" for=\"labelled\" accesskey=\"m\">label</label><input id=\"labelled\">\n<details id=\"details\"><summary id=\"summary\" accesskey=\"s\">summary</summary>body</details>\n<div id=\"div\" tabindex=\"0\" accesskey=\"d\">div</div>\n<span id=\"plain\" accesskey=\"p\">plain</span>\n<button id=\"disabled\" disabled accesskey=\"x\">disabled</button>\n<button id=\"first\" accesskey=\"t\">first</button><button id=\"second\" accesskey=\"t\">second</button>\n<button id=\"upper\" accesskey=\"U\">upper</button>\n<script>\nwindow.log = [];\nwindow.cancelKeydown = false;\nconst name = el => el ? (el.id || el.nodeName) : null;\nfor (const type of ['keydown', 'keyup', 'keypress', 'click', 'focus', 'blur', 'change', 'input',\n                    'mousedown', 'mouseup', 'toggle']) {\n  window.addEventListener(type, e => {\n    if (type === 'keydown' && cancelKeydown && e.key !== 'Alt') e.preventDefault();\n    const entry = [type, name(e.target)];\n    if (type === 'click') entry.push(e.detail, e.clientX, e.clientY, e.isTrusted);\n    if (type.startsWith('key')) entry.push(e.key, e.altKey);\n    log.push(entry);\n  }, true);\n}\nwindow.state = () => ({\n  focused: name(document.activeElement),\n  checked: document.getElementById('check').checked,\n  open: document.getElementById('details').open,\n  hash: location.hash,\n  visible: document.activeElement && document.activeElement.matches(':focus-visible'),\n});\nwindow.settle = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));\n</script>\n</body></html>\n",
+ "scenarios": {
+  "button": {
+   "letter": "b",
+   "shift": false,
+   "cancel_keydown": false,
+   "presses": 1,
+   "log": [
+    [
+     "keydown",
+     "BODY",
+     "Alt",
+     true
+    ],
+    [
+     "keydown",
+     "BODY",
+     "b",
+     true
+    ],
+    [
+     "focus",
+     "button"
+    ],
+    [
+     "click",
+     "button",
+     0,
+     0,
+     0,
+     true
+    ],
+    [
+     "keyup",
+     "button",
+     "b",
+     true
+    ],
+    [
+     "keyup",
+     "button",
+     "Alt",
+     false
+    ]
+   ],
+   "state": {
+    "focused": "button",
+    "checked": false,
+    "open": false,
+    "hash": "",
+    "visible": true
+   }
+  },
+  "link": {
+   "letter": "l",
+   "shift": false,
+   "cancel_keydown": false,
+   "presses": 1,
+   "log": [
+    [
+     "keydown",
+     "BODY",
+     "Alt",
+     true
+    ],
+    [
+     "keydown",
+     "BODY",
+     "l",
+     true
+    ],
+    [
+     "focus",
+     "link"
+    ],
+    [
+     "click",
+     "link",
+     0,
+     0,
+     0,
+     true
+    ],
+    [
+     "keyup",
+     "link",
+     "l",
+     true
+    ],
+    [
+     "keyup",
+     "link",
+     "Alt",
+     false
+    ]
+   ],
+   "state": {
+    "focused": "link",
+    "checked": false,
+    "open": false,
+    "hash": "#x",
+    "visible": true
+   }
+  },
+  "field": {
+   "letter": "f",
+   "shift": false,
+   "cancel_keydown": false,
+   "presses": 1,
+   "log": [
+    [
+     "keydown",
+     "BODY",
+     "Alt",
+     true
+    ],
+    [
+     "keydown",
+     "BODY",
+     "f",
+     true
+    ],
+    [
+     "focus",
+     "field"
+    ],
+    [
+     "keyup",
+     "field",
+     "f",
+     true
+    ],
+    [
+     "keyup",
+     "field",
+     "Alt",
+     false
+    ]
+   ],
+   "state": {
+    "focused": "field",
+    "checked": false,
+    "open": false,
+    "hash": "",
+    "visible": true
+   }
+  },
+  "check": {
+   "letter": "c",
+   "shift": false,
+   "cancel_keydown": false,
+   "presses": 1,
+   "log": [
+    [
+     "keydown",
+     "BODY",
+     "Alt",
+     true
+    ],
+    [
+     "keydown",
+     "BODY",
+     "c",
+     true
+    ],
+    [
+     "focus",
+     "check"
+    ],
+    [
+     "click",
+     "check",
+     0,
+     0,
+     0,
+     true
+    ],
+    [
+     "input",
+     "check"
+    ],
+    [
+     "change",
+     "check"
+    ],
+    [
+     "keyup",
+     "check",
+     "c",
+     true
+    ],
+    [
+     "keyup",
+     "check",
+     "Alt",
+     false
+    ]
+   ],
+   "state": {
+    "focused": "check",
+    "checked": true,
+    "open": false,
+    "hash": "",
+    "visible": true
+   }
+  },
+  "label": {
+   "letter": "m",
+   "shift": false,
+   "cancel_keydown": false,
+   "presses": 1,
+   "log": [
+    [
+     "keydown",
+     "BODY",
+     "Alt",
+     true
+    ],
+    [
+     "keydown",
+     "BODY",
+     "m",
+     true
+    ],
+    [
+     "focus",
+     "labelled"
+    ],
+    [
+     "keyup",
+     "labelled",
+     "m",
+     true
+    ],
+    [
+     "keyup",
+     "labelled",
+     "Alt",
+     false
+    ]
+   ],
+   "state": {
+    "focused": "labelled",
+    "checked": false,
+    "open": false,
+    "hash": "",
+    "visible": true
+   }
+  },
+  "summary": {
+   "letter": "s",
+   "shift": false,
+   "cancel_keydown": false,
+   "presses": 1,
+   "log": [
+    [
+     "keydown",
+     "BODY",
+     "Alt",
+     true
+    ],
+    [
+     "keydown",
+     "BODY",
+     "s",
+     true
+    ],
+    [
+     "focus",
+     "summary"
+    ],
+    [
+     "click",
+     "summary",
+     0,
+     0,
+     0,
+     true
+    ],
+    [
+     "keyup",
+     "summary",
+     "s",
+     true
+    ],
+    [
+     "keyup",
+     "summary",
+     "Alt",
+     false
+    ],
+    [
+     "toggle",
+     "details"
+    ]
+   ],
+   "state": {
+    "focused": "summary",
+    "checked": false,
+    "open": true,
+    "hash": "",
+    "visible": true
+   }
+  },
+  "div": {
+   "letter": "d",
+   "shift": false,
+   "cancel_keydown": false,
+   "presses": 1,
+   "log": [
+    [
+     "keydown",
+     "BODY",
+     "Alt",
+     true
+    ],
+    [
+     "keydown",
+     "BODY",
+     "d",
+     true
+    ],
+    [
+     "focus",
+     "div"
+    ],
+    [
+     "click",
+     "div",
+     0,
+     0,
+     0,
+     true
+    ],
+    [
+     "keyup",
+     "div",
+     "d",
+     true
+    ],
+    [
+     "keyup",
+     "div",
+     "Alt",
+     false
+    ]
+   ],
+   "state": {
+    "focused": "div",
+    "checked": false,
+    "open": false,
+    "hash": "",
+    "visible": true
+   }
+  },
+  "plain": {
+   "letter": "p",
+   "shift": false,
+   "cancel_keydown": false,
+   "presses": 1,
+   "log": [
+    [
+     "keydown",
+     "BODY",
+     "Alt",
+     true
+    ],
+    [
+     "keydown",
+     "BODY",
+     "p",
+     true
+    ],
+    [
+     "click",
+     "plain",
+     0,
+     0,
+     0,
+     true
+    ],
+    [
+     "keyup",
+     "BODY",
+     "p",
+     true
+    ],
+    [
+     "keyup",
+     "BODY",
+     "Alt",
+     false
+    ]
+   ],
+   "state": {
+    "focused": "BODY",
+    "checked": false,
+    "open": false,
+    "hash": "",
+    "visible": false
+   }
+  },
+  "disabled": {
+   "letter": "x",
+   "shift": false,
+   "cancel_keydown": false,
+   "presses": 1,
+   "log": [
+    [
+     "keydown",
+     "BODY",
+     "Alt",
+     true
+    ],
+    [
+     "keydown",
+     "BODY",
+     "x",
+     true
+    ],
+    [
+     "keyup",
+     "BODY",
+     "x",
+     true
+    ],
+    [
+     "keyup",
+     "BODY",
+     "Alt",
+     false
+    ]
+   ],
+   "state": {
+    "focused": "BODY",
+    "checked": false,
+    "open": false,
+    "hash": "",
+    "visible": false
+   }
+  },
+  "shared_once": {
+   "letter": "t",
+   "shift": false,
+   "cancel_keydown": false,
+   "presses": 1,
+   "log": [
+    [
+     "keydown",
+     "BODY",
+     "Alt",
+     true
+    ],
+    [
+     "keydown",
+     "BODY",
+     "t",
+     true
+    ],
+    [
+     "focus",
+     "second"
+    ],
+    [
+     "click",
+     "second",
+     0,
+     0,
+     0,
+     true
+    ],
+    [
+     "keyup",
+     "second",
+     "t",
+     true
+    ],
+    [
+     "keyup",
+     "second",
+     "Alt",
+     false
+    ]
+   ],
+   "state": {
+    "focused": "second",
+    "checked": false,
+    "open": false,
+    "hash": "",
+    "visible": true
+   }
+  },
+  "shared_twice": {
+   "letter": "t",
+   "shift": false,
+   "cancel_keydown": false,
+   "presses": 2,
+   "log": [
+    [
+     "keydown",
+     "BODY",
+     "Alt",
+     true
+    ],
+    [
+     "keydown",
+     "BODY",
+     "t",
+     true
+    ],
+    [
+     "focus",
+     "second"
+    ],
+    [
+     "click",
+     "second",
+     0,
+     0,
+     0,
+     true
+    ],
+    [
+     "keyup",
+     "second",
+     "t",
+     true
+    ],
+    [
+     "keyup",
+     "second",
+     "Alt",
+     false
+    ],
+    [
+     "keydown",
+     "second",
+     "Alt",
+     true
+    ],
+    [
+     "keydown",
+     "second",
+     "t",
+     true
+    ],
+    [
+     "click",
+     "second",
+     0,
+     0,
+     0,
+     true
+    ],
+    [
+     "keyup",
+     "second",
+     "t",
+     true
+    ],
+    [
+     "keyup",
+     "second",
+     "Alt",
+     false
+    ]
+   ],
+   "state": {
+    "focused": "second",
+    "checked": false,
+    "open": false,
+    "hash": "",
+    "visible": true
+   }
+  },
+  "upper_with_lower_letter": {
+   "letter": "u",
+   "shift": false,
+   "cancel_keydown": false,
+   "presses": 1,
+   "log": [
+    [
+     "keydown",
+     "BODY",
+     "Alt",
+     true
+    ],
+    [
+     "keydown",
+     "BODY",
+     "u",
+     true
+    ],
+    [
+     "focus",
+     "upper"
+    ],
+    [
+     "click",
+     "upper",
+     0,
+     0,
+     0,
+     true
+    ],
+    [
+     "keyup",
+     "upper",
+     "u",
+     true
+    ],
+    [
+     "keyup",
+     "upper",
+     "Alt",
+     false
+    ]
+   ],
+   "state": {
+    "focused": "upper",
+    "checked": false,
+    "open": false,
+    "hash": "",
+    "visible": true
+   }
+  },
+  "alt_shift": {
+   "letter": "b",
+   "shift": true,
+   "cancel_keydown": false,
+   "presses": 1,
+   "log": [
+    [
+     "keydown",
+     "BODY",
+     "Alt",
+     true
+    ],
+    [
+     "keydown",
+     "BODY",
+     "Shift",
+     true
+    ],
+    [
+     "keydown",
+     "BODY",
+     "B",
+     true
+    ],
+    [
+     "focus",
+     "button"
+    ],
+    [
+     "click",
+     "button",
+     0,
+     0,
+     0,
+     true
+    ],
+    [
+     "keyup",
+     "button",
+     "B",
+     true
+    ],
+    [
+     "keyup",
+     "button",
+     "Shift",
+     true
+    ],
+    [
+     "keyup",
+     "button",
+     "Alt",
+     false
+    ]
+   ],
+   "state": {
+    "focused": "button",
+    "checked": false,
+    "open": false,
+    "hash": "",
+    "visible": true
+   }
+  },
+  "keydown_cancelled": {
+   "letter": "b",
+   "shift": false,
+   "cancel_keydown": true,
+   "presses": 1,
+   "log": [
+    [
+     "keydown",
+     "BODY",
+     "Alt",
+     true
+    ],
+    [
+     "keydown",
+     "BODY",
+     "b",
+     true
+    ],
+    [
+     "focus",
+     "button"
+    ],
+    [
+     "click",
+     "button",
+     0,
+     0,
+     0,
+     true
+    ],
+    [
+     "keyup",
+     "button",
+     "b",
+     true
+    ],
+    [
+     "keyup",
+     "button",
+     "Alt",
+     false
+    ]
+   ],
+   "state": {
+    "focused": "button",
+    "checked": false,
+    "open": false,
+    "hash": "",
+    "visible": true
+   }
+  }
+ }
+}

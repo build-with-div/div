@@ -173,7 +173,9 @@ impl Page {
                 .unwrap();
         }
         if let Some(cancel) = cancel {
-            document.on(cancel, |event| event.prevent_default()).unwrap();
+            document
+                .on(cancel, |event| event.prevent_default())
+                .unwrap();
         }
         Self {
             document,
@@ -189,10 +191,9 @@ impl Page {
     fn node(&self, name: &str) -> Node {
         match name.split_once('/') {
             None => self.element(name).into(),
-            Some((id, index)) => {
-                Node::from(self.element(id)).child_nodes().unwrap()[index.parse::<usize>().unwrap()]
-                    .clone()
-            }
+            Some((id, index)) => Node::from(self.element(id)).child_nodes().unwrap()
+                [index.parse::<usize>().unwrap()]
+            .clone(),
         }
     }
 
@@ -423,7 +424,9 @@ fn script_selects_and_clears() {
     selection.select_all_children(&page.element("c")).unwrap();
     assert_eq!(selection.text().unwrap(), "one two three");
     selection.extend(page.node("b/0"), 7).unwrap();
-    assert!(selection.set_base_and_extent(page.node("a/0"), 0, page.node("a/0"), 99).is_err());
+    assert!(selection
+        .set_base_and_extent(page.node("a/0"), 0, page.node("a/0"), 99)
+        .is_err());
     let highlighted = pixel(&page.document, 150, 42);
     selection.clear().unwrap();
     assert!(selection.is_collapsed().unwrap());

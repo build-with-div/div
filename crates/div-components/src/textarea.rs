@@ -93,7 +93,9 @@ pub fn Textarea(
         }
     }
     if let Some(value) = default_value {
-        textarea.set_text(value).expect("set textarea default value");
+        textarea
+            .set_text(value)
+            .expect("set textarea default value");
     }
     set_color(&textarea, "color", theme.foreground);
     // `bg-transparent`, and `dark:bg-input/30`.

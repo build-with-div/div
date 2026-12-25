@@ -501,7 +501,9 @@ impl PageText {
     }
 
     pub fn last_gap(&self) -> Option<usize> {
-        let last = (0..self.items.len()).rev().find(|index| self.holds(*index))?;
+        let last = (0..self.items.len())
+            .rev()
+            .find(|index| self.holds(*index))?;
         Some(if self.items[last].kind == ItemKind::Empty {
             last
         } else {
@@ -616,10 +618,12 @@ impl PageText {
 
     /// Whether a point is on an item's line, between the ends of its run.
     pub fn is_on_line(&self, item: usize, x: f32, y: f32) -> bool {
-        let run = self.items.get(item).and_then(|item| self.runs.get(item.run));
+        let run = self
+            .items
+            .get(item)
+            .and_then(|item| self.runs.get(item.run));
         run.is_some_and(|run| {
-            distance(run, x) == 0.0
-                && (run.bounds.y..run.bounds.y + run.bounds.height).contains(&y)
+            distance(run, x) == 0.0 && (run.bounds.y..run.bounds.y + run.bounds.height).contains(&y)
         })
     }
 
@@ -670,7 +674,10 @@ impl PageText {
         let after = items.partition_point(|item| item.glyph <= glyph);
         if let Some(item) = after.checked_sub(1).and_then(|at| items.get(at)) {
             let end = items.get(after).map_or(piece.characters, |next| next.glyph);
-            if &self.rendered[item.shown.0..item.shown.1] == "\t" && item.glyph < glyph && glyph < end {
+            if &self.rendered[item.shown.0..item.shown.1] == "\t"
+                && item.glyph < glyph
+                && glyph < end
+            {
                 glyph = piece.nearer_edge(x, y, (item.glyph, end));
             }
         }
@@ -685,7 +692,10 @@ impl PageText {
                 gap -= 1;
             }
         }
-        if let Some((_, end)) = self.line_edges(run.line).filter(|edges| edges.1 >= run.first) {
+        if let Some((_, end)) = self
+            .line_edges(run.line)
+            .filter(|edges| edges.1 >= run.first)
+        {
             gap = gap.min(end);
         }
         (gap, gap.min(run.last - 1))

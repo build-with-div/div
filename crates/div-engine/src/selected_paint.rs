@@ -40,7 +40,8 @@ impl Engine {
             .filter(|node| self.node_slots.contains_key(node))
             .collect();
         for node in changed {
-            self.paint_changes.note(InvalidationClass::Paint, Some(node));
+            self.paint_changes
+                .note(InvalidationClass::Paint, Some(node));
         }
         self.document.set_selected_pieces(pieces);
         Ok(())
@@ -91,7 +92,11 @@ impl Engine {
                     found
                 }
             };
-            let extra = if breaks { self.space_width(parent) } else { 0.0 };
+            let extra = if breaks {
+                self.space_width(parent)
+            } else {
+                0.0
+            };
             let selected = SelectedText {
                 rect: piece.highlight(first, last, extra),
                 vertical: piece.is_vertical(),

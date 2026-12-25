@@ -13,7 +13,6 @@ use super::*;
 #[path = "text_control_overflow.rs"]
 mod text_control_overflow;
 
-
 /// The selection's background, and the color of the text on it, while its
 /// control has the focus. Chromium 147 on Linux; see `text-control-v1`.
 const SELECTION: (u8, u8, u8) = (0x33, 0x67, 0xd1);

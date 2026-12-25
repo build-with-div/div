@@ -338,7 +338,15 @@ pub fn resolve_length(text: &str, resolver: &MathResolver) -> Option<f64> {
 
 /// Words that `<container-name>` excludes.
 const NOT_NAMES: [&str; 10] = [
-    "none", "and", "or", "not", "default", "inherit", "initial", "unset", "revert",
+    "none",
+    "and",
+    "or",
+    "not",
+    "default",
+    "inherit",
+    "initial",
+    "unset",
+    "revert",
     "revert-layer",
 ];
 
@@ -464,9 +472,8 @@ impl Parser<'_> {
         self.problems.extend(problems);
         Some(parsed.unwrap_or_else(|| {
             let text = crate::media_query::serialize(std::slice::from_ref(value));
-            self.problems.push(format!(
-                "`{text}` is not a container feature Div evaluates"
-            ));
+            self.problems
+                .push(format!("`{text}` is not a container feature Div evaluates"));
             ContainerCondition::Unknown(text)
         }))
     }
@@ -484,9 +491,7 @@ impl Parser<'_> {
             at: 0,
             problems: Vec::new(),
         };
-        let condition = parser
-            .condition(group)
-            .filter(|_| parser.at == inner.len());
+        let condition = parser.condition(group).filter(|_| parser.at == inner.len());
         (condition, parser.problems)
     }
 }
@@ -630,13 +635,15 @@ fn comparison_at(
             is_delim(value, '<') || is_delim(value, '>') || is_delim(value, '=')
         })?;
     let with_equal = values.get(at + 1).is_some_and(|value| is_delim(value, '='));
-    Some(match (is_delim(&values[at], '<'), is_delim(&values[at], '>')) {
-        (true, _) if with_equal => ((at, SizeComparison::LessOrEqual), 2),
-        (true, _) => ((at, SizeComparison::Less), 1),
-        (_, true) if with_equal => ((at, SizeComparison::GreaterOrEqual), 2),
-        (_, true) => ((at, SizeComparison::Greater), 1),
-        _ => ((at, SizeComparison::Equal), 1),
-    })
+    Some(
+        match (is_delim(&values[at], '<'), is_delim(&values[at], '>')) {
+            (true, _) if with_equal => ((at, SizeComparison::LessOrEqual), 2),
+            (true, _) => ((at, SizeComparison::Less), 1),
+            (_, true) if with_equal => ((at, SizeComparison::GreaterOrEqual), 2),
+            (_, true) => ((at, SizeComparison::Greater), 1),
+            _ => ((at, SizeComparison::Equal), 1),
+        },
+    )
 }
 
 fn size_value(feature: SizeFeatureName, values: &[ComponentValue]) -> Option<SizeValue> {
@@ -647,9 +654,7 @@ fn size_value(feature: SizeFeatureName, values: &[ComponentValue]) -> Option<Siz
     match feature {
         SizeFeatureName::Orientation => match values {
             [only] if only.ident()?.eq_ignore_ascii_case("portrait") => Some(SizeValue::Portrait),
-            [only] if only.ident()?.eq_ignore_ascii_case("landscape") => {
-                Some(SizeValue::Landscape)
-            }
+            [only] if only.ident()?.eq_ignore_ascii_case("landscape") => Some(SizeValue::Landscape),
             _ => None,
         },
         SizeFeatureName::AspectRatio => {
@@ -659,9 +664,7 @@ fn size_value(feature: SizeFeatureName, values: &[ComponentValue]) -> Option<Siz
                 _ => None,
             };
             Some(match slash {
-                Some(slash) => {
-                    SizeValue::Ratio(one(&values[..slash])?, one(&values[slash + 1..])?)
-                }
+                Some(slash) => SizeValue::Ratio(one(&values[..slash])?, one(&values[slash + 1..])?),
                 None => SizeValue::Ratio(one(values)?, 1.0),
             })
         }
@@ -742,7 +745,10 @@ mod tests {
         assert!(!holds("style(--theme: light)", (1.0, 1.0)));
         assert!(holds("style(--theme)", (1.0, 1.0)));
         assert!(holds("style(not (--other))", (1.0, 1.0)));
-        assert!(holds("style((--theme) and (--theme: dark blue))", (1.0, 1.0)));
+        assert!(holds(
+            "style((--theme) and (--theme: dark blue))",
+            (1.0, 1.0)
+        ));
     }
 
     #[test]
@@ -754,7 +760,12 @@ mod tests {
         assert!(query.condition.is_none());
         let (query, _) = parse_container_condition("not (width > 1px)").unwrap();
         assert!(query.name.is_none());
-        for invalid in ["", "(width > 1px) (height > 1px)", "width > 1px", "a b (width)"] {
+        for invalid in [
+            "",
+            "(width > 1px) (height > 1px)",
+            "width > 1px",
+            "a b (width)",
+        ] {
             assert!(parse_container_condition(invalid).is_err(), "{invalid}");
         }
         let (_, problems) = parse_container_condition("(shape: round)").unwrap();

@@ -23,9 +23,9 @@ use div_geometry::{
 };
 use div_style::{
     BoxDecorationBreak, BoxSizing, BreakInside, BreakValue, Clear, ColumnSpan, ComputedStyle,
-    ContentPosition, Direction, Display, Float, FontFamily, ItemPosition, LineHeight,
-    ListStylePosition, ListStyleType, MarginTrim, Overflow, Position, PositionArea, TextAlign,
-    TextEmphasisMark, VerticalAlign, WebkitBoxOrient, WhiteSpace,
+    ContentPosition, Direction, Display, Float, FontFamily, ItemPosition, ListStylePosition,
+    ListStyleType, MarginTrim, Overflow, Position, PositionArea, TextAlign, TextEmphasisMark,
+    VerticalAlign, WebkitBoxOrient, WhiteSpace,
 };
 
 use crate::block_axis::distance_from_block_start;
@@ -6764,7 +6764,7 @@ fn layout_block_child(
         )
     });
 
-    let mut child_margin = resolve_margins_in_parent_axes(
+    let child_margin = resolve_margins_in_parent_axes(
         child_style,
         child_available_inline,
         space.writing_direction,

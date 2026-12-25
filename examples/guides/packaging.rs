@@ -1,8 +1,8 @@
 //! Packaging: the app gives its id, name and window here, and
 //! `div build` puts the binary and the `assets` folder in `dist/`.
 
-use div::AppSpec;
 use div::prelude::*;
+use div::AppSpec;
 
 #[cfg(test)]
 use div::testing::TestApp;

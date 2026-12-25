@@ -294,10 +294,7 @@ impl Engine {
             control.value_dirty
                 && matches!(
                     control.role,
-                    Role::TextInput
-                        | Role::Range
-                        | Role::ColorInput
-                        | Role::DateInput
+                    Role::TextInput | Role::Range | Role::ColorInput | Role::DateInput
                 )
         }) && self.input_type(handle) != Ok(Some("hidden"))
     }
